@@ -30,6 +30,10 @@ _DNS_MESSAGE = bytes.fromhex('0001 0100 0001 0000 0000 0000' '00 0001 0001')
 _DHCP_MESSAGE = (bytes.fromhex('01010600') + bytes(24) + bytes.fromhex('020000000001') + bytes(202)
                  + bytes.fromhex('63825363' '350101' 'ff'))
 
+#: A DHCPv6 Solicit carrying a Client Identifier option, a DUID-LL of an
+#: Ethernet address, and an Elapsed Time of zero.
+_DHCPV6_SOLICIT = bytes.fromhex('01' '00a1b2' '0001000a' '00030001' '001122334455' '00080002' '0000')
+
 #: An L2TPv2 data message with every optional field absent, matching
 #: :func:`tests.protocols.test_dispatch_bindings_unit.l2tp_data`.
 _L2TP_DATA = struct.pack('!HHH', 0x0002, 0x1234, 0x5678) + b'\xff\x03\x00\x21PPP'
@@ -45,6 +49,8 @@ _PORT_PAYLOAD = {
     68: _DHCP_MESSAGE,
     80: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
     123: _NTP_REQUEST,
+    546: _DHCPV6_SOLICIT,
+    547: _DHCPV6_SOLICIT,
     1701: _L2TP_DATA,
     5684: _DTLS_RECORD,
     8080: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
@@ -77,6 +83,8 @@ PINNED_TARGETS = {
     'udp/68': ('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
     'udp/80': ('pcapkit.protocols.application.http.protocol', 'HTTP'),
     'udp/123': ('pcapkit.protocols.application.ntp.protocol', 'NTP'),
+    'udp/546': ('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
+    'udp/547': ('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
     'udp/1701': ('pcapkit.protocols.link.l2tpv2.protocol', 'L2TPv2'),
     'udp/5684': ('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
     'udp/8080': ('pcapkit.protocols.application.http.protocol', 'HTTP'),

@@ -481,6 +481,15 @@ UNRELATED = {
                                                       'a MAC address of six octets, the 16-octet '
                                                       'Client Machine Identifier and the widest '
                                                       'classless route prefix'),
+    'pcapkit/protocols/application/dhcpv6/protocol.py': ((6, 9, 12, 16, 24, 65535),
+                                                        'the IPv6 version, a MAC address of six '
+                                                        'octets and the six a DUID-LLT gives before '
+                                                        'its address, a 16-octet IPv6 address, the '
+                                                        '12 and 24 octets an identity association '
+                                                        'and an IA Address fix, the prefix at octet '
+                                                        '9 of an IA Prefix, the digest at octet 12 '
+                                                        'of an Authentication option, and a 16-bit '
+                                                        'length (RFC 9915 section 21)'),
     'pcapkit/protocols/application/dns/const.py': ((12,), 'the DNS header length'),
     'pcapkit/protocols/application/dns/protocol.py': ((6, 16, 20, 24, 32, 40),
                                                      'DNS RDATA, EDNS(0) option and OPT TTL field '

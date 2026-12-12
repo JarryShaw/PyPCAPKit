@@ -82,6 +82,7 @@ Application Layer
    :maxdepth: 2
 
    dhcp
+   dhcpv6
    dns
    ftp
    http

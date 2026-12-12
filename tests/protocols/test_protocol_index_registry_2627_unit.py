@@ -54,6 +54,7 @@ EXPECTED = {
     'pcapkit.protocols.application.bootp.protocol.BOOTP': (APP_UDP, 67),
     'pcapkit.protocols.application.dhcp.protocol.DHCP': (APP_UDP, 67),
     'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': (APP_UDP, 67),
+    'pcapkit.protocols.application.dhcpv6.protocol.DHCPv6': (APP_UDP, 546),
     'pcapkit.protocols.application.dns.protocol.DNS': (APP_UDP, 53),
     'pcapkit.protocols.application.drarp.protocol.DRARP': (ETHERTYPE, 0x8035),
     'pcapkit.protocols.application.dtls.protocol.DTLS': (APP_UDP, 5684),
@@ -175,6 +176,7 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.bootp.protocol import BOOTP
     from pcapkit.protocols.application.dhcp.protocol import DHCP
     from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
+    from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
     from pcapkit.protocols.application.dns.protocol import DNS
     from pcapkit.protocols.application.dtls.protocol import DTLS
     from pcapkit.protocols.application.ftp.protocol import FTP
@@ -204,6 +206,7 @@ def _instances() -> 'dict[str, Any]':
         'pcapkit.protocols.application.bootp.protocol.BOOTP': BOOTP.from_fields(),
         'pcapkit.protocols.application.dhcp.protocol.DHCP': DHCP(discover.data),
         'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': discover,
+        'pcapkit.protocols.application.dhcpv6.protocol.DHCPv6': DHCPv6.from_fields(),
         'pcapkit.protocols.application.dns.protocol.DNS': DNS.from_fields(id=1),
         'pcapkit.protocols.application.dtls.protocol.DTLS': DTLS(dtls),
         'pcapkit.protocols.application.ftp.protocol.FTP': FTP(b'USER anonymous\r\n'),
