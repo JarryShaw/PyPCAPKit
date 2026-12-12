@@ -13,7 +13,6 @@ The crawler reads :data:`DATA` rather than a URL, for the reason
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -92,4 +91,4 @@ class ExtensionSubtype(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ExtensionSubtype())  # type: ignore[arg-type]
+    ExtensionSubtype()

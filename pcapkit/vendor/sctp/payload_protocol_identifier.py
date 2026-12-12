@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.sctp.payload_protocol_id
 
 """
 
-import sys
-
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.vendor.default import Vendor
 
@@ -31,4 +29,4 @@ class PayloadProtocolIdentifier(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(PayloadProtocolIdentifier())  # type: ignore[arg-type]
+    PayloadProtocolIdentifier()

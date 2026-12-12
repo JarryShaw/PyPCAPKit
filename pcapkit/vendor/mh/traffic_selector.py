@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.traffic_selector.Traf
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class TrafficSelector(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(TrafficSelector())  # type: ignore[arg-type]
+    TrafficSelector()

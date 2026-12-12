@@ -13,8 +13,6 @@ its name comes from.
 
 """
 
-import sys
-
 from pcapkit.vendor.radiotap.flags import Flags
 
 __all__ = ['AMPDUFlags']
@@ -43,4 +41,4 @@ class AMPDUFlags(Flags):
 
 
 if __name__ == '__main__':
-    sys.exit(AMPDUFlags())  # type: ignore[arg-type]
+    AMPDUFlags()

@@ -17,7 +17,6 @@ RFC's table.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -84,4 +83,4 @@ class RouterPreference(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(RouterPreference())  # type: ignore[arg-type]
+    RouterPreference()

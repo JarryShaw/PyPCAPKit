@@ -98,6 +98,7 @@ from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
+from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -1612,6 +1613,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             limit=self._make_uint(limit, bits=8, name='tunnel encapsulation limit'),
         )
 
+    @keyword_aliases({'value': 'alert'})
     def _make_opt_ra(self, code: 'Enum_Option', opt: 'Optional[Data_RouterAlertOption]' = None, *,
                      alert: 'Enum_RouterAlert | int' = Enum_RouterAlert.Datagram_contains_a_Multicast_Listener_Discovery_message,  # pylint: disable=line-too-long
                      **kwargs: 'Any') -> 'Schema_RouterAlertOption':
@@ -1630,6 +1632,12 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             ProtocolError: If the router alert value is a name, a :obj:`bool`,
                 or a member or code that does not fit in two octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``alert`` is taken as ``value`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
         """
         value = self._make_index(opt.value if opt is not None else alert, Enum_RouterAlert,
                                  bits=16, name='router alert value')
@@ -1639,6 +1647,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             alert=value,
         )
 
+    @keyword_aliases({'cmpt_bitmap': 'bitmap'})
     def _make_opt_calipso(self, code: 'Enum_Option', opt: 'Optional[Data_CALIPSOOption]' = None, *,
                           domain: 'int' = 0,
                           level: 'int' = 0,
@@ -1677,6 +1686,12 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         Note:
             ``Cmpt Length`` on the wire counts 32-bit words [:rfc:`5570#section-5.1`],
             whereas the bitmap here is sized in octets.
+
+        .. versionchanged:: 1.10.1
+
+           ``bitmap`` is taken as ``cmpt_bitmap`` as well, the data model's name for it,
+           so a rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         .. versionchanged:: 1.11.0
 
@@ -1738,6 +1753,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             schema.checksum = calipso_checksum(schema.pack())
         return schema
 
+    @keyword_aliases({'dpd_type': 'mode'})
     def _make_opt_smf_dpd(self, code: 'Enum_Option', opt: 'Optional[Data_SMFIdentificationBasedDPDOption | Data_SMFHashBasedDPDOption]' = None, *,
                           mode: 'Enum_SMFDPDMode | int' = Enum_SMFDPDMode.I_DPD,
                           tid_type: 'Optional[Enum_TaggerID | int]' = None,
@@ -1782,6 +1798,12 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
 
            Such a Tagger ID is refused on a construction alone, and a ``NULL``
            type's ``TidLen`` is kept (:issue:`3238`).
+
+        .. versionchanged:: 1.10.1
+
+           ``mode`` is taken as ``dpd_type`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if opt is not None:
@@ -1924,6 +1946,8 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                                      name='PDM delta time last sent'),
         )
 
+    @keyword_aliases({'flags': {'down': 'down', 'rank_err': 'rank_err', 'fwd_err': 'fwd_err',
+                                'reserved': 'reserved'}})
     def _make_opt_rpl(self, code: 'Enum_Option', opt: 'Optional[Data_RPLOption]' = None, *,
                       down: 'bool' = False,
                       rank_err: 'bool' = False,
@@ -1953,6 +1977,13 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         Raises:
             ProtocolError: If ``reserved``, ``id`` or ``rank`` does not fit its
                 field, or ``sub_tlvs`` does not fit in the option.
+
+        .. versionchanged:: 1.10.1
+
+           ``down``, ``rank_err``, ``fwd_err`` and ``reserved`` are taken from a
+           ``flags`` mapping as well, as the data model nests them, so a rebuild from
+           its fields keeps them; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if opt is not None:
@@ -2068,6 +2099,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         data = bytes([(func_val << 4) | rate_val, ttl_value]) + ((nonce << 2) | reserved).to_bytes(4, 'big')
         return self._make_opt_none(code, data=data)
 
+    @keyword_aliases({'flags': {'max': 'max', 'drop': 'drop', 'reserved': 'reserved'}, 'seed_id': 'seed'})
     def _make_opt_mpl(self, code: 'Enum_Option', opt: 'Optional[Data_MPLOption]' = None, *,
                       seed_type: 'Optional[Enum_SeedID | int]' = None,
                       max: 'bool' = False,
@@ -2100,6 +2132,13 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                 member or code that does not fit in two bits; if the seed ID is
                 missing or does not fit the seed-id type, or ``reserved`` or
                 ``seq`` does not fit its field.
+
+        .. versionchanged:: 1.10.1
+
+           ``max``, ``drop`` and ``reserved`` are taken from a ``flags`` mapping, and
+           ``seed`` as ``seed_id``, as well, as the data model holds them, so a rebuild
+           from its fields keeps them; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if opt is not None:
@@ -2194,6 +2233,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             nonce=nonce,
         )
 
+    @keyword_aliases({'line_id': 'id'})
     def _make_opt_lio(self, code: 'Enum_Option', opt: 'Optional[Data_LineIdentificationOption]' = None, *,
                       id: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_LineIdentificationOption':
@@ -2212,6 +2252,12 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             ProtocolError: If ``id`` is too long for the one-octet
                 ``Opt Data Len``.
 
+        .. versionchanged:: 1.10.1
+
+           ``id`` is taken as ``line_id`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
         """
         if opt is not None:
             id = opt.line_id
@@ -2223,6 +2269,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             id=id,
         )
 
+    @keyword_aliases({'jumbo_len': 'len'})
     def _make_opt_jumbo(self, code: 'Enum_Option', opt: 'Optional[Data_JumboPayloadOption]' = None, *,
                         len: 'int' = 0,
                         **kwargs: 'Any') -> 'Schema_JumboPayloadOption':
@@ -2240,6 +2287,12 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         Raises:
             ProtocolError: If ``len`` does not fit in four octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``len`` is taken as ``jumbo_len`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
         """
         if opt is not None:
             len = opt.jumbo_len
@@ -2250,6 +2303,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             jumbo_len=self._make_uint(len, bits=32, name='jumbo payload length'),
         )
 
+    @keyword_aliases({'address': 'addr'})
     def _make_opt_home(self, code: 'Enum_Option', opt: 'Optional[Data_HomeAddressOption]' = None, *,
                        addr: 'IPv6Address | str | bytes | int' = '::',
                        **kwargs: 'Any') -> 'Schema_HomeAddressOption':
@@ -2264,6 +2318,12 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``addr`` is taken as ``address`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
         """
         if opt is not None:
             addr = opt.address
@@ -2274,6 +2334,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             addr=addr,
         )
 
+    @keyword_aliases({'flags': {'dup': 'dup', 'ret': 'ret', 'reserved': 'reserved'}})
     def _make_opt_ip_dff(self, code: 'Enum_Option', opt: 'Optional[Data_IPDFFOption]' = None, *,
                          version: 'int' = 0,
                          dup: 'bool' = False,
@@ -2299,6 +2360,13 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         Raises:
             ProtocolError: If ``version``, ``reserved`` or ``seq`` does not fit
                 its field.
+
+        .. versionchanged:: 1.10.1
+
+           ``dup``, ``ret`` and ``reserved`` are taken from a ``flags`` mapping as well,
+           as the data model nests them, so a rebuild from its fields keeps them; a
+           value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if opt is not None:

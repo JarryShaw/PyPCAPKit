@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.ipv6.option_action.Optio
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -87,4 +86,4 @@ class OptionAction(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(OptionAction())  # type: ignore[arg-type]
+    OptionAction()

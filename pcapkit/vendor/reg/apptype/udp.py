@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.reg.apptype.udp.UDP`.
 
 """
 
-import sys
-
 from pcapkit.vendor.reg.apptype.apptype import AppType
 
 __all__ = ['UDP']
@@ -24,4 +22,4 @@ class UDP(AppType):
 
 
 if __name__ == '__main__':
-    sys.exit(UDP())  # type: ignore[arg-type]
+    UDP()

@@ -11,7 +11,6 @@ which is automatically generating
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -85,4 +84,4 @@ class RecordType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(RecordType())  # type: ignore[arg-type]
+    RecordType()

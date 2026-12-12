@@ -13,8 +13,6 @@ member, and where its name comes from.
 
 """
 
-import sys
-
 from pcapkit.vendor.radiotap.flags import Flags
 
 __all__ = ['HEMUFlags2Known']
@@ -39,4 +37,4 @@ class HEMUFlags2Known(Flags):
 
 
 if __name__ == '__main__':
-    sys.exit(HEMUFlags2Known())  # type: ignore[arg-type]
+    HEMUFlags2Known()

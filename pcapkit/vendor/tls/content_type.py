@@ -28,7 +28,6 @@ catch-all member.
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -139,4 +138,4 @@ class ContentType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ContentType())  # type: ignore[arg-type]
+    ContentType()

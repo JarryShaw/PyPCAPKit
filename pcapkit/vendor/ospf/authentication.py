@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.ospf.authentication.Auth
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Authentication']
@@ -26,4 +24,4 @@ class Authentication(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Authentication())  # type: ignore[arg-type]
+    Authentication()

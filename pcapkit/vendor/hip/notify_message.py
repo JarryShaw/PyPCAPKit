@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.hip.notify_message.Notif
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['NotifyMessage']
@@ -26,4 +24,4 @@ class NotifyMessage(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(NotifyMessage())  # type: ignore[arg-type]
+    NotifyMessage()

@@ -12,7 +12,6 @@ which is automatically generating :class:`pcapkit.const.ipv4.option_number.Optio
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -102,4 +101,4 @@ class OptionNumber(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(OptionNumber())  # type: ignore[arg-type]
+    OptionNumber()

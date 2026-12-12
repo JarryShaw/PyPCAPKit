@@ -12,7 +12,6 @@ which is automatically generating :class:`pcapkit.const.reg.transtype.TransType`
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.module import ModuleDescriptor
@@ -113,4 +112,4 @@ class TransType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(TransType())  # type: ignore[arg-type]
+    TransType()

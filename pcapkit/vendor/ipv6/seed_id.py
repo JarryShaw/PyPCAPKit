@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.ipv6.seed_id.SeedID`.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -78,4 +77,4 @@ class SeedID(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(SeedID())  # type: ignore[arg-type]
+    SeedID()

@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.ani_suboption.ANISubo
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -85,4 +84,4 @@ class ANISuboption(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ANISuboption())  # type: ignore[arg-type]
+    ANISuboption()

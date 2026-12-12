@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.pcapng.record_type.Recor
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 import bs4
@@ -78,4 +77,4 @@ class RecordType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(RecordType())  # type: ignore[arg-type]
+    RecordType()

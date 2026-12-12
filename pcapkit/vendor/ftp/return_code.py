@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.ftp.return_code.ReturnCo
 
 import collections
 import re
-import sys
 from typing import TYPE_CHECKING
 
 import bs4
@@ -360,4 +359,4 @@ class ReturnCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ReturnCode())  # type: ignore[arg-type]
+    ReturnCode()

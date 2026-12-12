@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.binding_ack_flag.Bind
 
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -161,4 +160,4 @@ class BindingACKFlag(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(BindingACKFlag())  # type: ignore[arg-type]
+    BindingACKFlag()
