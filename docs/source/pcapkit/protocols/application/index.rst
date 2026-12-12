@@ -14,6 +14,7 @@ protocol's layer is decided by function rather than encapsulation; see
    dhcp
    bootp
    dhcpv4
+   dhcpv6
    dns
    http
    httpv1
@@ -45,10 +46,10 @@ protocol's layer is decided by function rather than encapsulation; see
 
 .. todo::
 
-   Implement BFD, BGP, DHCPv6, IKE, IMAP, Kerberos, LACP, LDAP, LLDP,
-   mDNS and LLMNR, MQTT, NetBIOS, NNTP, ONC/RPC, RADIUS, RIP, RSVP, RTP,
-   SIP, SMB, SNMP, SSDP, syslog, Telnet, VRRP and XMPP, and
-   decode OSPF's packet bodies; :doc:`/contributing/pep` gives each its issue.
+   Implement BFD, BGP, IKE, IMAP, Kerberos, LACP, LDAP, LLDP, mDNS and
+   LLMNR, MQTT, NetBIOS, NNTP, ONC/RPC, RADIUS, RIP, RSVP, RTP, SIP, SMB,
+   SNMP, SSDP, syslog, Telnet, VRRP and XMPP, and decode OSPF's packet
+   bodies; :doc:`/contributing/pep` gives each its issue.
 
 Protocol Registry
 -----------------

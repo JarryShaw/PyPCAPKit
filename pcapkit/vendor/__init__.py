@@ -107,6 +107,7 @@ else:
     from pcapkit.vendor.arp import *
     from pcapkit.vendor.dccp import *
     from pcapkit.vendor.dhcp import *
+    from pcapkit.vendor.dhcpv6 import *
     from pcapkit.vendor.dns import *
     from pcapkit.vendor.esp import *
     from pcapkit.vendor.ftp import *
@@ -155,6 +156,10 @@ __all__ = [
     'DCCP_AckVectorState', 'DCCP_DropCode',
     # DHCP
     'DHCP_Opcode', 'DHCP_Option', 'DHCP_MessageType', 'DHCP_RelayAgentSubOption',
+    # DHCPv6
+    'DHCPv6_MessageType', 'DHCPv6_Option', 'DHCPv6_StatusCode', 'DHCPv6_DUIDType',
+    'DHCPv6_AuthProtocol', 'DHCPv6_QueryType', 'DHCPv6_NTPSuboption', 'DHCPv6_BindingStatus',
+    'DHCPv6_ServerState',
     # DNS
     'DNS_RRClass', 'DNS_RRType', 'DNS_Opcode', 'DNS_RCode', 'DNS_Option',
     # ESP

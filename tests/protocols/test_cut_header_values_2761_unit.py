@@ -49,6 +49,12 @@ MAKE = {
 #: Whole packets cut at every octet besides those ``make()`` builds, for a class whose
 #: defaults build nothing, or leave empty the fields a cut reads short.
 OCTETS = {
+    # a Relay-forward carrying a Solicit, and a DHCPv4-query with its Unicast flag
+    'pcapkit.protocols.application.dhcpv6.protocol.DHCPv6': (
+        bytes.fromhex('0c01' '20010db8000000000000000000000001' 'fe800000000000000000000000000002'
+                      '0009000a' '0100a1b2' '000800020000'),
+        bytes.fromhex('14800000' '00570004' '01020304'),
+        bytes.fromhex('18000001' '2a7b3c4d' '000800020000'),),
     'pcapkit.protocols.application.ftp.protocol.FTP': (b'XYZW arg\r\n',),
     'pcapkit.protocols.application.httpv1.protocol.HTTPv1': (b'GET / HTTP/1.1\r\n\r\n',),
     # an NGSetupRequest in aligned PER, which no cut of leaves decodable

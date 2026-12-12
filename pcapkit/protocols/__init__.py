@@ -74,6 +74,7 @@ __all__ = [
 
     # Application Layer
     'DHCP', 'BOOTP', 'DHCPv4',
+    'DHCPv6',
     'DNS',
     'FTP', 'FTP_DATA',
     'HTTP', 'HTTPv1', 'HTTPv2',

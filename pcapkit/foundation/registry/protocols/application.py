@@ -17,12 +17,14 @@ This module provides the registries of the application layer protocols in
 from typing import TYPE_CHECKING
 
 from pcapkit.const.dhcp.option import Option as DHCP_Option
+from pcapkit.const.dhcpv6.option import Option as DHCPv6_Option
 from pcapkit.const.dns.option import Option as DNS_Option
 from pcapkit.const.dns.rr_type import RRType as DNS_RRType
 from pcapkit.const.http.frame import Frame as HTTP_Frame
 from pcapkit.const.tls.extension_type import ExtensionType as TLS_ExtensionType
 from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth
 from pcapkit.protocols.application.dhcp.protocol import DHCP
+from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
 from pcapkit.protocols.application.dns.protocol import DNS
 from pcapkit.protocols.application.httpv2.protocol import HTTPv2
 from pcapkit.protocols.application.httpv2.schema import FrameType as Schema_HTTP_FrameType
@@ -37,6 +39,9 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.dhcp.protocol import \
         OptionConstructor as DHCP_OptionConstructor
     from pcapkit.protocols.application.dhcp.protocol import OptionParser as DHCP_OptionParser
+    from pcapkit.protocols.application.dhcpv6.protocol import \
+        OptionConstructor as DHCPv6_OptionConstructor
+    from pcapkit.protocols.application.dhcpv6.protocol import OptionParser as DHCPv6_OptionParser
     from pcapkit.protocols.application.dns.protocol import \
         OptionConstructor as DNS_OptionConstructor
     from pcapkit.protocols.application.dns.protocol import OptionParser as DNS_OptionParser
@@ -51,6 +56,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     'register_dhcp_option',
+    'register_dhcpv6_option',
     'register_dns_rdata', 'register_dns_option',
     'register_http_frame',
     'register_tls_extension',
@@ -99,6 +105,41 @@ def register_dhcp_option(code: 'DHCP_Option', meth: 'str | tuple[DHCP_OptionPars
 
     DHCP.register_option(code, meth)
     logger.debug('registered DHCP option parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.application.dhcpv6.protocol.DHCPv6.__option__
+def register_dhcpv6_option(code: 'DHCPv6_Option',
+                           meth: 'str | tuple[DHCPv6_OptionParser, DHCPv6_OptionConstructor]') -> 'None':
+    """Register an option parser.
+
+    The function will register the given option parser to the
+    :data:`pcapkit.protocols.application.dhcpv6.protocol.DHCPv6.__option__`
+    registry.
+
+    Args:
+        code: Option code as in :class:`~pcapkit.const.dhcpv6.option.Option`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the option's data. A name names the
+            ``_read_opt_*`` and ``_make_opt_*`` methods, and has to name an
+            existing ``_read_opt_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is not an
+            :class:`~pcapkit.const.dhcpv6.option.Option` member, e.g. a member of
+            another enum, or ``meth`` is a name with no matching
+            ``_read_opt_*`` method, or neither a name
+            nor a pair of two callables.
+
+    .. versionadded:: 1.11.0
+
+    """
+    _check_code(code, DHCPv6_Option, DHCPv6)
+    _check_meth(meth, DHCPv6)
+    if isinstance(meth, str) and not hasattr(DHCPv6, f'_read_opt_{meth}'):
+        raise RegistryError('method must be a valid DHCPv6 option parser function')
+
+    DHCPv6.register_option(code, meth)
+    logger.debug('registered DHCPv6 option parser: %s', code.name)
 
 
 # NOTE: pcapkit.protocols.application.dns.protocol.DNS.__rdata__

@@ -720,6 +720,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'BOOTP': ModuleDescriptor('pcapkit.protocols.application.bootp.protocol', 'BOOTP'),
         'DHCP': ModuleDescriptor('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
         'DHCPV4': ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4'),
+        'DHCPV6': ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
         'DNS': ModuleDescriptor('pcapkit.protocols.application.dns.protocol', 'DNS'),
         'DRARP': ModuleDescriptor('pcapkit.protocols.application.drarp.protocol', 'DRARP'),
         'DTLS': ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),

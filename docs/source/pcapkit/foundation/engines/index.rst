@@ -219,11 +219,11 @@ for each value, unset first:
      - :ref:`DCCP <mimic-mode-dccp>`, :ref:`SCTP <mimic-mode-sctp>`,
        :ref:`TCP <mimic-mode-tcp>`
    * - Application
-     - :ref:`DHCP <mimic-mode-dhcp>`, :ref:`DNS <mimic-mode-dns>`,
-       :ref:`DTLS <mimic-mode-dtls>`, :ref:`HTTP/1 <mimic-mode-httpv1>`,
-       :ref:`HTTP/2 <mimic-mode-httpv2>`, :ref:`NTP <mimic-mode-ntp>`,
-       :ref:`POP3 <mimic-mode-pop3>`, :ref:`SSH <mimic-mode-ssh>`,
-       :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`
+     - :ref:`DHCP <mimic-mode-dhcp>`, :ref:`DHCPv6 <mimic-mode-dhcpv6>`,
+       :ref:`DNS <mimic-mode-dns>`, :ref:`DTLS <mimic-mode-dtls>`,
+       :ref:`HTTP/1 <mimic-mode-httpv1>`, :ref:`HTTP/2 <mimic-mode-httpv2>`,
+       :ref:`NTP <mimic-mode-ntp>`, :ref:`POP3 <mimic-mode-pop3>`,
+       :ref:`SSH <mimic-mode-ssh>`, :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`
    * - Misc
      - :ref:`PCAP-NG <mimic-mode-pcapng>`
    * - Toolkit
