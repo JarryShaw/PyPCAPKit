@@ -80,6 +80,8 @@ REFUSED = {
              'checks the framing that tells a record from octets that are none'),
     'DHCPV4': ('DHCPv4.read', (r'^DHCP: invalid format: no magic cookie opens the options field$',),
                'tells a DHCP message from a BOOTP one by its options, which the cut leaves out'),
+    'DHCPV6': ('DHCPv6._read_dhcpv6_type', (r'^DHCPv6: invalid message type: 0, which names no format$',),
+               'reads its layout by its message type, which the cut leaves as the Reserved zero'),
     'HEADER': ('magic_number_callback', (r'^PCAP: invalid magic number: ',),
                'cannot tell the byte order of every later field from a cut magic number'),
     'HTTPV2': ('HTTPv2.unpack', (r'^HTTP/2: invalid format, packet \(\d+ octet\(s\)\) shorter than ',),
