@@ -633,9 +633,9 @@ class AssociationTests(unittest.TestCase):
                 association(**kwargs)
             self.assertEqual(str(ctx.exception), error)
         with self.assertRaises(ProtocolError) as ctx:
-            association(integrity='AES_XCBC_96')
+            association(integrity='DES_MAC')
         self.assertTrue(str(ctx.exception).startswith(
-            "AH: unsupported integrity algorithm: 'AUTH_AES_XCBC_96'; pcapkit implements "))
+            "AH: unsupported integrity algorithm: 'AUTH_DES_MAC'; pcapkit implements "))
 
     def test_accepted(self) -> None:
         from pcapkit.utilities.warnings import ProtocolWarning

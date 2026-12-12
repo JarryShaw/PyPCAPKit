@@ -150,7 +150,7 @@ class AHAssociation:
 
     Raises:
         ProtocolError: If ``integrity`` is ``NONE`` or one :mod:`pcapkit` does
-            not implement, ``integrity_key`` is of the wrong length for a CMAC,
+            not implement, ``integrity_key`` is of the wrong length for an AES MAC,
             ``icv_length`` is not positive, ``spi`` or ``seq`` does not fit,
             ``window`` is outside ``1`` to ``2**31``, ``seqh`` does not fit in
             32 bits, or is not 0 without ``esn``, or ``destination`` is a
