@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.option.Option`.
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -80,4 +79,4 @@ class Option(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Option())  # type: ignore[arg-type]
+    Option()

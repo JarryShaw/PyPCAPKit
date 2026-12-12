@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.tcp.flags.Flags`.
 
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -177,4 +176,4 @@ class Flags(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Flags())  # type: ignore[arg-type]
+    Flags()

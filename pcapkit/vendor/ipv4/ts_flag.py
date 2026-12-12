@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.ipv4.ts_flag.TSFlag`.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -76,4 +75,4 @@ class TSFlag(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(TSFlag())  # type: ignore[arg-type]
+    TSFlag()

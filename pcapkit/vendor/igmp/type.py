@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.igmp.type.Type`.
 """
 
 import csv
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -74,4 +73,4 @@ class Type(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Type())  # type: ignore[arg-type]
+    Type()

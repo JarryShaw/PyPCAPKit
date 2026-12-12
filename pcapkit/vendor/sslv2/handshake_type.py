@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.sslv2.handshake_type.Han
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -97,4 +96,4 @@ class HandshakeType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(HandshakeType())  # type: ignore[arg-type]
+    HandshakeType()

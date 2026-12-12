@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.reg.apptype.sctp.SCTP`.
 
 """
 
-import sys
-
 from pcapkit.vendor.reg.apptype.apptype import AppType
 
 __all__ = ['SCTP']
@@ -24,4 +22,4 @@ class SCTP(AppType):
 
 
 if __name__ == '__main__':
-    sys.exit(SCTP())  # type: ignore[arg-type]
+    SCTP()

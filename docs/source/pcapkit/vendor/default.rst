@@ -84,6 +84,10 @@ Instantiating a crawler fetches its registry and writes the constant module:
 
 Each failed fetch warns with :class:`~pcapkit.utilities.warnings.VendorRequestWarning`.
 
+A crawler runs by name, as ``pcapkit-vendor tls.ec_point_format``, or as a script,
+``python -m pcapkit.vendor.tls.ec_point_format``. Either exits ``0`` once it has
+written the module, and ``1`` if the crawler raises.
+
 .. _vendor-variables:
 
 Environment Variables

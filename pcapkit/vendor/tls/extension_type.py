@@ -37,7 +37,6 @@ resolve to the bare label.
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -148,4 +147,4 @@ class ExtensionType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ExtensionType())  # type: ignore[arg-type]
+    ExtensionType()

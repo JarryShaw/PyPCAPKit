@@ -15,8 +15,6 @@ The registry is IANA's ``TLS Certificate Status Types`` table, a four-column CSV
 
 """
 
-import sys
-
 from pcapkit.vendor.tls.ec_point_format import ECPointFormat
 
 __all__ = ['CertificateStatusType']
@@ -37,4 +35,4 @@ class CertificateStatusType(ECPointFormat):
 
 
 if __name__ == '__main__':
-    sys.exit(CertificateStatusType())  # type: ignore[arg-type]
+    CertificateStatusType()

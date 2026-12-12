@@ -13,8 +13,6 @@ its name comes from.
 
 """
 
-import sys
-
 from pcapkit.vendor.radiotap.flags import Flags
 
 __all__ = ['TimestampFlags']
@@ -37,4 +35,4 @@ class TimestampFlags(Flags):
 
 
 if __name__ == '__main__':
-    sys.exit(TimestampFlags())  # type: ignore[arg-type]
+    TimestampFlags()

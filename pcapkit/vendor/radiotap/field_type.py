@@ -33,7 +33,6 @@ presence words.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING, cast
 
 import bs4
@@ -148,4 +147,4 @@ class FieldType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(FieldType())  # type: ignore[arg-type]
+    FieldType()

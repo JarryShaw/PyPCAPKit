@@ -13,8 +13,6 @@ its name comes from.
 
 """
 
-import sys
-
 from pcapkit.vendor.radiotap.flags import Flags
 
 __all__ = ['S1GKnown']
@@ -43,4 +41,4 @@ class S1GKnown(Flags):
 
 
 if __name__ == '__main__':
-    sys.exit(S1GKnown())  # type: ignore[arg-type]
+    S1GKnown()

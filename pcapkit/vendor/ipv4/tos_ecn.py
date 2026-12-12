@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.ipv4.tos_ecn.ToSECN`.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -92,4 +91,4 @@ class ToSECN(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ToSECN())  # type: ignore[arg-type]
+    ToSECN()

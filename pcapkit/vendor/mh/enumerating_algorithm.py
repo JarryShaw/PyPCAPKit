@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.enumerating_algorithm
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -79,4 +78,4 @@ class EnumeratingAlgorithm(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(EnumeratingAlgorithm())  # type: ignore[arg-type]
+    EnumeratingAlgorithm()

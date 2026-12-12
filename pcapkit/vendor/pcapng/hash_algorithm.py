@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.pcapng.hash_algorithm.Ha
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -79,4 +78,4 @@ class HashAlgorithm(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(HashAlgorithm())  # type: ignore[arg-type]
+    HashAlgorithm()

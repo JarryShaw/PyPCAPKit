@@ -16,7 +16,6 @@ so they resolve under that label, although the Linux kernel's
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -103,4 +102,4 @@ class DataSubtype(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(DataSubtype())  # type: ignore[arg-type]
+    DataSubtype()

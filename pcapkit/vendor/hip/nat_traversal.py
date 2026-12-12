@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.hip.nat_traversal.NATTra
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['NATTraversal']
@@ -26,4 +24,4 @@ class NATTraversal(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(NATTraversal())  # type: ignore[arg-type]
+    NATTraversal()

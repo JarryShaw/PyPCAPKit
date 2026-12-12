@@ -21,7 +21,6 @@ in it. The Cisco references for ``Umbrella Ident`` and ``DeviceID`` are such.
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -91,4 +90,4 @@ class Option(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Option())  # type: ignore[arg-type]
+    Option()

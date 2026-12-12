@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.fb_ack_status.FlowBin
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class FlowBindingACKStatus(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(FlowBindingACKStatus())  # type: ignore[arg-type]
+    FlowBindingACKStatus()

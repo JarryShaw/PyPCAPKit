@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.handover_initiate_sta
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class HandoverInitiateStatus(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(HandoverInitiateStatus())  # type: ignore[arg-type]
+    HandoverInitiateStatus()

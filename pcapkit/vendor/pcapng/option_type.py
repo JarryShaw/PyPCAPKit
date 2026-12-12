@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.pcapng.option_type.Optio
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 import bs4
@@ -474,4 +473,4 @@ class OptionType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(OptionType())  # type: ignore[arg-type]
+    OptionType()

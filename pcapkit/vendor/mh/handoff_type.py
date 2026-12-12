@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.handoff_type.HandoffT
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class HandoffType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(HandoffType())  # type: ignore[arg-type]
+    HandoffType()

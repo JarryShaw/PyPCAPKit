@@ -15,7 +15,6 @@ which is automatically generating :class:`pcapkit.const.ospfv1.packet.Packet`.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -95,4 +94,4 @@ class Packet(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Packet())  # type: ignore[arg-type]
+    Packet()

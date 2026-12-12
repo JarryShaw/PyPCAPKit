@@ -12,7 +12,6 @@ which is automatically generating :class:`pcapkit.const.pppoe.code.Code`.
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -111,4 +110,4 @@ class Code(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Code())  # type: ignore[arg-type]
+    Code()

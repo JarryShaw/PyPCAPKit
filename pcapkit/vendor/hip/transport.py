@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.hip.transport.Transport`
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Transport']
@@ -26,4 +24,4 @@ class Transport(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Transport())  # type: ignore[arg-type]
+    Transport()

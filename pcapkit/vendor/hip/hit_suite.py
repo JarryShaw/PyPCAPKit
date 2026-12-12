@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.hip.hit_suite.HITSuite`.
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['HITSuite']
@@ -26,4 +24,4 @@ class HITSuite(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(HITSuite())  # type: ignore[arg-type]
+    HITSuite()

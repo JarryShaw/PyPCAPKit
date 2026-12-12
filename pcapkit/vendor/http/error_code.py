@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.http.error_code.ErrorCod
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -91,4 +90,4 @@ class ErrorCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ErrorCode())  # type: ignore[arg-type]
+    ErrorCode()

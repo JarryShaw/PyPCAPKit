@@ -20,7 +20,6 @@ names :rfc:`2136#section-1.3` and :rfc:`1035#section-3.2.5` give them.
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -125,4 +124,4 @@ class RRClass(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(RRClass())  # type: ignore[arg-type]
+    RRClass()

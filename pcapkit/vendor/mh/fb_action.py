@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.fb_action.FlowBinding
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -85,4 +84,4 @@ class FlowBindingAction(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(FlowBindingAction())  # type: ignore[arg-type]
+    FlowBindingAction()

@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.ipv6.tagger_id.TaggerID`
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -78,4 +77,4 @@ class TaggerID(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(TaggerID())  # type: ignore[arg-type]
+    TaggerID()

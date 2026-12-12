@@ -12,7 +12,6 @@ which is automatically generating :class:`pcapkit.const.tcp.option.Option`.
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -100,4 +99,4 @@ class Option(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Option())  # type: ignore[arg-type]
+    Option()

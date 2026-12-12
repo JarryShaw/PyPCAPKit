@@ -19,7 +19,6 @@ comment, on one line. A code of the one-octet field the registry does not list,
 """
 
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -85,4 +84,4 @@ class RelayAgentSubOption(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(RelayAgentSubOption())  # type: ignore[arg-type]
+    RelayAgentSubOption()

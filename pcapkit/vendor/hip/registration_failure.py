@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.hip.registration_failure
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['RegistrationFailure']
@@ -26,4 +24,4 @@ class RegistrationFailure(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(RegistrationFailure())  # type: ignore[arg-type]
+    RegistrationFailure()

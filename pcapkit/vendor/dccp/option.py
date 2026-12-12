@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.dccp.option.Option`.
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Option']
@@ -26,4 +24,4 @@ class Option(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Option())  # type: ignore[arg-type]
+    Option()

@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.dccp.feature.Feature`.
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Feature']
@@ -26,4 +24,4 @@ class Feature(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Feature())  # type: ignore[arg-type]
+    Feature()

@@ -13,8 +13,6 @@ member, and where its name comes from.
 
 """
 
-import sys
-
 from pcapkit.vendor.radiotap.flags import Flags
 
 __all__ = ['HEData1Known']
@@ -51,4 +49,4 @@ class HEData1Known(Flags):
 
 
 if __name__ == '__main__':
-    sys.exit(HEData1Known())  # type: ignore[arg-type]
+    HEData1Known()

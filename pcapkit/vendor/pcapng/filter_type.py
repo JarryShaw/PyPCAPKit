@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.pcapng.filter_type.Filte
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -74,4 +73,4 @@ class FilterType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(FilterType())  # type: ignore[arg-type]
+    FilterType()

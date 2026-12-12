@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.dsmip6_tls_packet.DSM
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class DSMIP6TLSPacket(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(DSMIP6TLSPacket())  # type: ignore[arg-type]
+    DSMIP6TLSPacket()

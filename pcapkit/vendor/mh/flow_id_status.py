@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.flow_id_status.FlowID
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class FlowIDStatus(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(FlowIDStatus())  # type: ignore[arg-type]
+    FlowIDStatus()

@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.ipv4.tos_pre.ToSPreceden
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -81,4 +80,4 @@ class ToSPrecedence(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ToSPrecedence())  # type: ignore[arg-type]
+    ToSPrecedence()

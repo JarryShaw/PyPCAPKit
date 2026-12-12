@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.dccp.ack_vector_state.Ac
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['AckVectorState']
@@ -26,4 +24,4 @@ class AckVectorState(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(AckVectorState())  # type: ignore[arg-type]
+    AckVectorState()

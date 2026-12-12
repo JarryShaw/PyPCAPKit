@@ -17,7 +17,6 @@ MST BPDU it is Unknown, as :ieee:`802.1D-2004` names it.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -92,4 +91,4 @@ class PortRole(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(PortRole())  # type: ignore[arg-type]
+    PortRole()

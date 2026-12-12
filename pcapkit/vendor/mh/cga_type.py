@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.cga_type.CGAType`.
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -71,4 +70,4 @@ class CGAType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(CGAType())  # type: ignore[arg-type]
+    CGAType()

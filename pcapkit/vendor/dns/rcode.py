@@ -26,7 +26,6 @@ the member name.
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -151,4 +150,4 @@ class RCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(RCode())  # type: ignore[arg-type]
+    RCode()
