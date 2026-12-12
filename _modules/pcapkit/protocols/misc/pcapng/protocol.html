@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -853,6 +854,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">fromtimestamp</span><span class="p">,</span> <span class="n">totimestamp</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">BaseError</span><span class="p">,</span> <span class="n">EnumValueError</span><span class="p">,</span> <span class="n">FormatError</span><span class="p">,</span> <span class="n">ProtocolError</span><span class="p">,</span>
                                           <span class="n">StreamEOFError</span><span class="p">,</span> <span class="n">UnsupportedCall</span><span class="p">,</span> <span class="n">stacklevel</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">keyword_aliases</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">AttributeWarning</span><span class="p">,</span> <span class="n">DeprecatedFormatWarning</span><span class="p">,</span> <span class="n">ProtocolWarning</span><span class="p">,</span>
                                         <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span><span class="p">)</span>
 
@@ -4866,6 +4868,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_block_packet">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_block_packet">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'packet'</span><span class="p">:</span> <span class="s1">'packet_data'</span><span class="p">,</span> <span class="s1">'timestamp_epoch'</span><span class="p">:</span> <span class="s1">'timestamp'</span><span class="p">},</span> <span class="n">overrides</span><span class="o">=</span><span class="p">(</span><span class="s1">'timestamp_epoch'</span><span class="p">,))</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_block_packet</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="s1">'Optional[Data_PacketBlock]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                            <span class="n">interface_id</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                            <span class="n">drop_count</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -4902,6 +4905,15 @@
 <span class="sd">           the 16-bit field cannot hold, ``-1`` included, or a :obj:`bool`</span>
 <span class="sd">           raises :exc:`~pcapkit.utilities.exceptions.ProtocolError` rather</span>
 <span class="sd">           than being written masked (:issue:`2614`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``packet_data`` is taken as ``packet`` as well, the data model's name for it,</span>
+<span class="sd">           and ``timestamp`` as ``timestamp_epoch``, the data model's exact value, which</span>
+<span class="sd">           wins over the :class:`~datetime.datetime` it derives from it as</span>
+<span class="sd">           ``timestamp``, so a rebuild from its fields keeps the payload and the</span>
+<span class="sd">           timestamp to the unit; ``packet`` given with ``packet_data`` raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="n">warn</span><span class="p">(</span><span class="s1">'PCAP-NG: Packet Block has been obsolete! Please use Enhanced Packet Block and/or '</span>
@@ -4959,6 +4971,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_block_spb">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_block_spb">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'packet'</span><span class="p">:</span> <span class="s1">'packet_data'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_block_spb</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="s1">'Optional[Data_SimplePacketBlock]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                         <span class="n">original_len</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                         <span class="n">packet_data</span><span class="p">:</span> <span class="s1">'bytes | ProtocolBase | Schema'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
@@ -4973,6 +4986,13 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed block schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``packet_data`` is taken as ``packet`` as well, the data model's name for it,</span>
+<span class="sd">           so a rebuild from its fields keeps the payload; a value given under both</span>
+<span class="sd">           names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`</span>
+<span class="sd">           (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">block</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -5047,6 +5067,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_block_isb">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_block_isb">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'timestamp_epoch'</span><span class="p">:</span> <span class="s1">'timestamp'</span><span class="p">},</span> <span class="n">overrides</span><span class="o">=</span><span class="p">(</span><span class="s1">'timestamp_epoch'</span><span class="p">,))</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_block_isb</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="s1">'Optional[Data_InterfaceStatisticsBlock]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                         <span class="n">interface_id</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                         <span class="n">timestamp</span><span class="p">:</span> <span class="s1">'Optional[dt_type | int | float | Decimal]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -5063,6 +5084,13 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed block schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``timestamp`` is taken as ``timestamp_epoch`` as well, the data model's exact</span>
+<span class="sd">           value, which wins over the :class:`~datetime.datetime` it derives from it as</span>
+<span class="sd">           ``timestamp``, so a rebuild from its fields keeps the timestamp to the unit</span>
+<span class="sd">           (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">block</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -5094,6 +5122,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_block_epb">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_block_epb">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'packet'</span><span class="p">:</span> <span class="s1">'packet_data'</span><span class="p">,</span> <span class="s1">'timestamp_epoch'</span><span class="p">:</span> <span class="s1">'timestamp'</span><span class="p">},</span> <span class="n">overrides</span><span class="o">=</span><span class="p">(</span><span class="s1">'timestamp_epoch'</span><span class="p">,))</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_block_epb</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="s1">'Optional[Data_EnhancedPacketBlock]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                         <span class="n">interface_id</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                         <span class="n">timestamp</span><span class="p">:</span> <span class="s1">'Optional[dt_type | int | float | Decimal]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -5116,6 +5145,15 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed block schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``packet_data`` is taken as ``packet`` as well, the data model's name for it,</span>
+<span class="sd">           and ``timestamp`` as ``timestamp_epoch``, the data model's exact value, which</span>
+<span class="sd">           wins over the :class:`~datetime.datetime` it derives from it as</span>
+<span class="sd">           ``timestamp``, so a rebuild from its fields keeps the payload and the</span>
+<span class="sd">           timestamp to the unit; ``packet`` given with ``packet_data`` raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">block</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="s1">'block_raw'</span><span class="p">):</span>
@@ -5167,6 +5205,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_block_systemd">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_block_systemd">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'data'</span><span class="p">:</span> <span class="s1">'entries'</span><span class="p">,</span> <span class="s1">'entry_raw'</span><span class="p">:</span> <span class="s1">'entries'</span><span class="p">},</span> <span class="n">overrides</span><span class="o">=</span><span class="p">(</span><span class="s1">'entry_raw'</span><span class="p">,))</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_block_systemd</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="s1">'Optional[Data_SystemdJournalExportBlock]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                             <span class="n">entries</span><span class="p">:</span> <span class="s1">'Optional[list[OrderedMultiDict[str, str | bytes]] | bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                             <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_SystemdJournalExportBlock'</span><span class="p">:</span>
@@ -5179,6 +5218,13 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed block schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``entries`` is taken as ``data`` as well, the data model's name for it, and</span>
+<span class="sd">           as ``entry_raw``, the malformed entry the model keeps as captured, which wins</span>
+<span class="sd">           over its empty ``data``, so a rebuild from its fields keeps the entries</span>
+<span class="sd">           (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_byte</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">byteorder</span>
@@ -5450,7 +5496,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_unknown">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_unknown">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_unknown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_UnknownOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_unknown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_UnknownOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                              <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                              <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_UnknownOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make unknown PCAP-NG option.</span>
@@ -5463,6 +5509,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -5479,7 +5530,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_endofopt">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_endofopt">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_endofopt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EndOfOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_endofopt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EndOfOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span>
                               <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_EndOfOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``opt_endofopt`` option.</span>
 
@@ -5490,6 +5541,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_opt</span><span class="p">[</span><span class="nb">type</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
@@ -5504,7 +5560,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_comment">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_comment">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_comment</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_CommentOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_comment</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_CommentOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                              <span class="n">comment</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
                              <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_CommentOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``opt_comment`` option.</span>
@@ -5517,6 +5573,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -5531,7 +5592,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_custom">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_custom">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_custom</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_CustomOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_custom</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_CustomOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                             <span class="n">pen</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mh">0xFFFFFFFF</span><span class="p">,</span>
                             <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                             <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_CustomOption'</span><span class="p">:</span>
@@ -5546,6 +5607,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -5562,7 +5628,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_name">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_name">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_NameOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_NameOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                              <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
                              <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_NameOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_name`` option.</span>
@@ -5575,6 +5641,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5594,7 +5665,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_description">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_description">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_description</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_DescriptionOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_description</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_DescriptionOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                     <span class="n">description</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
                                     <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_DescriptionOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_description`` option.</span>
@@ -5607,6 +5678,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5626,7 +5702,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_ipv4">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_ipv4">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_ipv4</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_IPv4AddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_ipv4</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_IPv4AddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                              <span class="n">interface</span><span class="p">:</span> <span class="s1">'IPv4Interface | str'</span> <span class="o">=</span> <span class="s1">'192.168.1.1/255.255.255.0'</span><span class="p">,</span>
                              <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_IPv4AddrOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_IPv4addr`` option.</span>
@@ -5639,6 +5715,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5657,7 +5738,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_ipv6">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_ipv6">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_ipv6</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_IPv6AddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_ipv6</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_IPv6AddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                              <span class="n">interface</span><span class="p">:</span> <span class="s1">'IPv6Interface | str'</span> <span class="o">=</span> <span class="s1">'2001:0db8:85a3:08d3:1319:8a2e:0370:7344/64'</span><span class="p">,</span>
                              <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_IPv6AddrOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_IPv6addr`` option.</span>
@@ -5670,6 +5751,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5688,7 +5774,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_mac">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_mac">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_mac</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_MACAddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_mac</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_MACAddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                             <span class="n">interface</span><span class="p">:</span> <span class="s1">'str | bytes | bytearray'</span> <span class="o">=</span> <span class="s1">'00:01:02:03:04:05'</span><span class="p">,</span>
                             <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_MACAddrOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_MACaddr`` option.</span>
@@ -5701,6 +5787,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5720,7 +5811,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_eui">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_eui">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_eui</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_EUIAddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_eui</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_EUIAddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                             <span class="n">interface</span><span class="p">:</span> <span class="s1">'str | bytes | bytearray'</span> <span class="o">=</span> <span class="s1">'02:34:56:FF:FE:78:9A:BC'</span><span class="p">,</span>
                             <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_EUIAddrOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_EUIaddr`` option.</span>
@@ -5733,6 +5824,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5752,7 +5848,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_speed">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_speed">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_speed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_SpeedOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_speed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_SpeedOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                               <span class="n">speed</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">100000000</span><span class="p">,</span>
                               <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_SpeedOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_speed`` option.</span>
@@ -5765,6 +5861,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5784,7 +5885,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_tsresol">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_tsresol">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_tsresol</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_TSResolOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_tsresol</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_TSResolOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                 <span class="n">resolution</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">DEFAULT_RESOLUTION</span><span class="p">,</span>
                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_TSResolOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_tsresol`` option.</span>
@@ -5797,6 +5898,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5832,7 +5938,8 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_tzone">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_tzone">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_tzone</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_TZoneOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'timezone'</span><span class="p">:</span> <span class="s1">'tzone'</span><span class="p">})</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_tzone</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_TZoneOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                               <span class="n">tzone</span><span class="p">:</span> <span class="s1">'timezone | timedelta | int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                               <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_TZoneOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_tzone`` option.</span>
@@ -5856,6 +5963,15 @@
 <span class="sd">           An offset the signed 32-bit field cannot hold, or a :obj:`bool`,</span>
 <span class="sd">           raises :exc:`~pcapkit.utilities.exceptions.ProtocolError` rather</span>
 <span class="sd">           than being written truncated (:issue:`2614`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``tzone`` is taken as ``timezone`` as well, the data model's name for it, so</span>
+<span class="sd">           a rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5888,7 +6004,8 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_filter">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_filter">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_filter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_FilterOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'code'</span><span class="p">:</span> <span class="s1">'filter'</span><span class="p">})</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_filter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_FilterOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                <span class="nb">filter</span><span class="p">:</span> <span class="s1">'Enum_FilterType | int'</span> <span class="o">=</span> <span class="n">Enum_FilterType</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span>
                                <span class="n">expression</span><span class="p">:</span> <span class="s1">'bytes | str'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_FilterOption'</span><span class="p">:</span>
@@ -5907,6 +6024,15 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``filter`` is a name, a :obj:`bool`, or a member</span>
 <span class="sd">                or code the 8-bit filter type field cannot carry.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``filter`` is taken as ``code`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5932,7 +6058,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_os">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_os">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_os</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_OSOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_os</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_OSOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                            <span class="n">os</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="n">platform</span><span class="o">.</span><span class="n">platform</span><span class="p">(),</span>
                            <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_OSOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_os`` option.</span>
@@ -5945,6 +6071,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5964,7 +6095,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_fcslen">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_fcslen">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_fcslen</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_FCSLenOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_fcslen</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_FCSLenOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                <span class="n">fcs_length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">4</span><span class="p">,</span>
                                <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_FCSLenOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_fcslen`` option.</span>
@@ -5977,6 +6108,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -5996,7 +6132,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_tsoffset">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_tsoffset">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_tsoffset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_TSOffsetOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_tsoffset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_TSOffsetOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                  <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                  <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_TSOffsetOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_tsoffset`` option.</span>
@@ -6021,6 +6157,11 @@
 <span class="sd">           rather than being written truncated, written as zero (``None``) or</span>
 <span class="sd">           failing to pack (:issue:`2614`).</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'PCAP-NG: [if_tsoffset] option must be in Interface Description Block, '</span>
@@ -6041,7 +6182,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_hardware">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_hardware">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_hardware</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_HardwareOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_hardware</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_HardwareOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                  <span class="n">hardware</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="n">platform</span><span class="o">.</span><span class="n">processor</span><span class="p">(),</span>
                                  <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_HardwareOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_hardware`` option.</span>
@@ -6054,6 +6195,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -6073,7 +6219,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_txspeed">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_txspeed">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_txspeed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_TxSpeedOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_txspeed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_TxSpeedOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                 <span class="n">speed</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">100000000</span><span class="p">,</span>
                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_TxSpeedOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_txspeed`` option.</span>
@@ -6086,6 +6232,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -6105,7 +6256,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_if_rxspeed">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_if_rxspeed">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_rxspeed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_RxSpeedOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_if_rxspeed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_IF_RxSpeedOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                 <span class="n">speed</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">100000000</span><span class="p">,</span>
                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_IF_RxSpeedOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``if_rxspeed`` option.</span>
@@ -6118,6 +6269,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Description_Block</span><span class="p">:</span>
@@ -6137,7 +6293,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_epb_flags">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_epb_flags">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_flags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_FlagsOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_flags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_FlagsOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                <span class="n">direction</span><span class="p">:</span> <span class="s1">'PacketDirection | int'</span> <span class="o">=</span> <span class="n">PacketDirection</span><span class="o">.</span><span class="n">UNKNOWN</span><span class="p">,</span>
                                <span class="n">reception</span><span class="p">:</span> <span class="s1">'PacketReception | int'</span> <span class="o">=</span> <span class="n">PacketReception</span><span class="o">.</span><span class="n">UNKNOWN</span><span class="p">,</span>
                                <span class="n">fcs_len</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -6183,6 +6339,11 @@
 <span class="sd">            ProtocolError: If ``direction`` or ``reception`` is a name, a</span>
 <span class="sd">                :obj:`bool`, or a member or code its 2-bit or 3-bit sub-field</span>
 <span class="sd">                cannot carry.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Enhanced_Packet_Block</span><span class="p">:</span>
@@ -6237,7 +6398,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_epb_hash">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_epb_hash">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_hash</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_HashOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_hash</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_HashOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                               <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'Enum_HashAlgorithm | int'</span> <span class="o">=</span> <span class="n">Enum_HashAlgorithm</span><span class="o">.</span><span class="n">two_s_complement</span><span class="p">,</span>
                               <span class="nb">hash</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                               <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_EPB_HashOption'</span><span class="p">:</span>
@@ -6256,6 +6417,11 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``algorithm`` is a name, a :obj:`bool`, or a</span>
 <span class="sd">                member or code the 8-bit hash algorithm field cannot carry.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Enhanced_Packet_Block</span><span class="p">:</span>
@@ -6279,7 +6445,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_epb_dropcount">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_epb_dropcount">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_dropcount</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_DropCountOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_dropcount</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_DropCountOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                    <span class="n">drop_count</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_EPB_DropCountOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``epb_dropcount`` option.</span>
@@ -6292,6 +6458,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Enhanced_Packet_Block</span><span class="p">:</span>
@@ -6311,7 +6482,8 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_epb_packetid">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_epb_packetid">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_packetid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_PacketIDOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_packetid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span>
+                                  <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_PacketIDOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                   <span class="n">packet_id</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                   <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_EPB_PacketIDOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``epb_packetid`` option.</span>
@@ -6324,6 +6496,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Enhanced_Packet_Block</span><span class="p">:</span>
@@ -6343,7 +6520,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_epb_queue">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_epb_queue">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_queue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_QueueOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_queue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_QueueOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                <span class="n">queue_id</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_EPB_QueueOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``epb_queue`` option.</span>
@@ -6356,6 +6533,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Enhanced_Packet_Block</span><span class="p">:</span>
@@ -6375,7 +6557,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_epb_verdict">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_epb_verdict">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_verdict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_VerdictOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_epb_verdict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_EPB_VerdictOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                  <span class="n">verdict</span><span class="p">:</span> <span class="s1">'Enum_VerdictType | int'</span> <span class="o">=</span> <span class="n">Enum_VerdictType</span><span class="o">.</span><span class="n">Hardware</span><span class="p">,</span>
                                  <span class="n">value</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                  <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_EPB_VerdictOption'</span><span class="p">:</span>
@@ -6394,6 +6576,11 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``verdict`` is a name, a :obj:`bool`, or a</span>
 <span class="sd">                member or code the 8-bit verdict type field cannot carry.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Enhanced_Packet_Block</span><span class="p">:</span>
@@ -6419,7 +6606,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_ns_dnsname">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_ns_dnsname">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_ns_dnsname</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_NS_DNSNameOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_ns_dnsname</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_NS_DNSNameOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                 <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">''</span><span class="p">,</span>
                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_NS_DNSNameOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``ns_dnsname`` option.</span>
@@ -6432,6 +6619,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Name_Resolution_Block</span><span class="p">:</span>
@@ -6451,7 +6643,8 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_ns_dnsipv4">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_ns_dnsipv4">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_ns_dnsipv4</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_NS_DNSIP4AddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_ns_dnsipv4</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span>
+                                <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_NS_DNSIP4AddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                 <span class="n">ip</span><span class="p">:</span> <span class="s1">'str | bytes | IPv4Address | int'</span> <span class="o">=</span> <span class="s1">'8.8.8.8'</span><span class="p">,</span>
                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_NS_DNSIP4AddrOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``ns_dnsIP4addr`` option.</span>
@@ -6464,6 +6657,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Name_Resolution_Block</span><span class="p">:</span>
@@ -6483,7 +6681,8 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_ns_dnsipv6">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_ns_dnsipv6">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_ns_dnsipv6</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_NS_DNSIP6AddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_ns_dnsipv6</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span>
+                                <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_NS_DNSIP6AddrOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                 <span class="n">ip</span><span class="p">:</span> <span class="s1">'str | bytes | IPv6Address | int'</span> <span class="o">=</span> <span class="s1">'2001:4860:4860::8888'</span><span class="p">,</span>
                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_NS_DNSIP6AddrOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``ns_dnsIP6addr`` option.</span>
@@ -6496,6 +6695,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Name_Resolution_Block</span><span class="p">:</span>
@@ -6515,7 +6719,8 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_isb_starttime">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_isb_starttime">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_starttime</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_StartTimeOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'timestamp_epoch'</span><span class="p">:</span> <span class="s1">'timestamp'</span><span class="p">},</span> <span class="n">overrides</span><span class="o">=</span><span class="p">(</span><span class="s1">'timestamp_epoch'</span><span class="p">,))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_starttime</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_StartTimeOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                    <span class="n">timestamp</span><span class="p">:</span> <span class="s1">'Optional[int | float | dt_type | Decimal]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ISB_StartTimeOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``isb_starttime`` option.</span>
@@ -6528,6 +6733,16 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``timestamp`` is taken as ``timestamp_epoch`` as well, the data model's exact</span>
+<span class="sd">           value, which wins over the :class:`~datetime.datetime` it derives from it as</span>
+<span class="sd">           ``timestamp``, so a rebuild from its fields keeps the timestamp to the unit</span>
+<span class="sd">           (:issue:`3602`).</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Statistics_Block</span><span class="p">:</span>
@@ -6549,7 +6764,8 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_isb_endtime">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_isb_endtime">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_endtime</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_EndTimeOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'timestamp_epoch'</span><span class="p">:</span> <span class="s1">'timestamp'</span><span class="p">},</span> <span class="n">overrides</span><span class="o">=</span><span class="p">(</span><span class="s1">'timestamp_epoch'</span><span class="p">,))</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_endtime</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_EndTimeOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                  <span class="n">timestamp</span><span class="p">:</span> <span class="s1">'Optional[int | float | dt_type | Decimal]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                  <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ISB_EndTimeOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``isb_endtime`` option.</span>
@@ -6562,6 +6778,16 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``timestamp`` is taken as ``timestamp_epoch`` as well, the data model's exact</span>
+<span class="sd">           value, which wins over the :class:`~datetime.datetime` it derives from it as</span>
+<span class="sd">           ``timestamp``, so a rebuild from its fields keeps the timestamp to the unit</span>
+<span class="sd">           (:issue:`3602`).</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Statistics_Block</span><span class="p">:</span>
@@ -6583,7 +6809,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_isb_ifrecv">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_isb_ifrecv">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_ifrecv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_IFRecvOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_ifrecv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_IFRecvOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                 <span class="n">packets</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ISB_IFRecvOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``isb_ifrecv`` option.</span>
@@ -6596,6 +6822,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Statistics_Block</span><span class="p">:</span>
@@ -6615,7 +6846,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_isb_ifdrop">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_isb_ifdrop">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_ifdrop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_IFDropOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_ifdrop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_IFDropOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                 <span class="n">packets</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ISB_IFDropOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``isb_ifdrop`` option.</span>
@@ -6628,6 +6859,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Statistics_Block</span><span class="p">:</span>
@@ -6647,7 +6883,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_isb_filteraccept">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_isb_filteraccept">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_filteraccept</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_FilterAcceptOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_filteraccept</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_FilterAcceptOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                       <span class="n">packets</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                       <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ISB_FilterAcceptOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``isb_filteraccept`` option.</span>
@@ -6660,6 +6896,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Statistics_Block</span><span class="p">:</span>
@@ -6679,7 +6920,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_isb_osdrop">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_isb_osdrop">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_osdrop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_OSDropOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_osdrop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_OSDropOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                 <span class="n">packets</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ISB_OSDropOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``isb_osdrop`` option.</span>
@@ -6692,6 +6933,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Statistics_Block</span><span class="p">:</span>
@@ -6711,7 +6957,8 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_isb_usrdeliv">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_isb_usrdeliv">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_usrdeliv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_UsrDelivOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_isb_usrdeliv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span>
+                                  <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ISB_UsrDelivOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                   <span class="n">packets</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                   <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ISB_UsrDelivOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``isb_usrdeliv`` option.</span>
@@ -6724,6 +6971,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Interface_Statistics_Block</span><span class="p">:</span>
@@ -6743,7 +6995,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_pack_flags">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_pack_flags">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_pack_flags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_PACK_FlagsOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_pack_flags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_PACK_FlagsOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                 <span class="n">direction</span><span class="p">:</span> <span class="s1">'PacketDirection | int'</span> <span class="o">=</span> <span class="n">PacketDirection</span><span class="o">.</span><span class="n">UNKNOWN</span><span class="p">,</span>
                                 <span class="n">reception</span><span class="p">:</span> <span class="s1">'PacketReception | int'</span> <span class="o">=</span> <span class="n">PacketReception</span><span class="o">.</span><span class="n">UNKNOWN</span><span class="p">,</span>
                                 <span class="n">fcs_len</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -6789,6 +7041,11 @@
 <span class="sd">            ProtocolError: If ``direction`` or ``reception`` is a name, a</span>
 <span class="sd">                :obj:`bool`, or a member or code its 2-bit or 3-bit sub-field</span>
 <span class="sd">                cannot carry.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Packet_Block</span><span class="p">:</span>
@@ -6843,7 +7100,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_option_pack_hash">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_option_pack_hash">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_pack_hash</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_PACK_HashOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_option_pack_hash</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_OptionType'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_PACK_HashOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'Enum_HashAlgorithm | int'</span> <span class="o">=</span> <span class="n">Enum_HashAlgorithm</span><span class="o">.</span><span class="n">two_s_complement</span><span class="p">,</span>
                                <span class="nb">hash</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_PACK_HashOption'</span><span class="p">:</span>
@@ -6862,6 +7119,11 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``algorithm`` is a name, a :obj:`bool`, or a</span>
 <span class="sd">                member or code the 8-bit hash algorithm field cannot carry.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_type</span> <span class="o">!=</span> <span class="n">Enum_BlockType</span><span class="o">.</span><span class="n">Packet_Block</span><span class="p">:</span>
@@ -6885,7 +7147,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_record_unknown">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_unknown">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_record_unknown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_RecordType'</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="s1">'Optional[Data_UnknownRecord]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_record_unknown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_RecordType'</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="s1">'Optional[Data_UnknownRecord]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                              <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                              <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_UnknownRecord'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG unknown name resolution record.</span>
@@ -6898,6 +7160,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed record schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -6912,7 +7179,7 @@
 
 <div class="viewcode-block" id="PCAPNG._make_record_end">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_end">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_record_end</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_RecordType'</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="s1">'Optional[Data_EndRecord]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_record_end</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_RecordType'</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="s1">'Optional[Data_EndRecord]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span>
                          <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_EndRecord'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make PCAP-NG ``nrb_record_end`` name resolution record.</span>
 
@@ -6924,6 +7191,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed record schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">Schema_EndRecord</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span>
@@ -6933,7 +7205,8 @@
 
 <div class="viewcode-block" id="PCAPNG._make_record_ipv4">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv4">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_record_ipv4</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_RecordType'</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="s1">'Optional[Data_IPv4Record]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'records'</span><span class="p">:</span> <span class="s1">'names'</span><span class="p">})</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_record_ipv4</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_RecordType'</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="s1">'Optional[Data_IPv4Record]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                           <span class="n">ip</span><span class="p">:</span> <span class="s1">'IPv4Address | str | bytes | int'</span> <span class="o">=</span> <span class="s1">'127.0.0.1'</span><span class="p">,</span>
                           <span class="n">names</span><span class="p">:</span> <span class="s1">'Optional[list[str]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                           <span class="n">unterminated</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -6956,6 +7229,15 @@
 
 <span class="sd">           Takes ``unterminated`` (:issue:`3266`).</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``names`` is taken as ``records`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">ip</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">ip</span>
@@ -6976,7 +7258,8 @@
 
 <div class="viewcode-block" id="PCAPNG._make_record_ipv6">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG._make_record_ipv6">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_record_ipv6</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_RecordType'</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="s1">'Optional[Data_IPv6Record]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'records'</span><span class="p">:</span> <span class="s1">'names'</span><span class="p">})</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_record_ipv6</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_RecordType'</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="s1">'Optional[Data_IPv6Record]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                           <span class="n">ip</span><span class="p">:</span> <span class="s1">'IPv6Address | str | bytes | int'</span> <span class="o">=</span> <span class="s1">'::1'</span><span class="p">,</span>
                           <span class="n">names</span><span class="p">:</span> <span class="s1">'Optional[list[str]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                           <span class="n">unterminated</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -6998,6 +7281,15 @@
 <span class="sd">        .. versionchanged:: 1.10.0</span>
 
 <span class="sd">           Takes ``unterminated`` (:issue:`3266`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``names`` is taken as ``records`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>

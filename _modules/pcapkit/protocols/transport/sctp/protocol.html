@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -814,6 +815,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">keep_raw</span><span class="p">,</span> <span class="n">padded_length</span><span class="p">,</span> <span class="n">reported_octets</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.transport</span><span class="w"> </span><span class="kn">import</span> <span class="n">Transport</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaughtByCaller</span><span class="p">,</span> <span class="n">ProtocolError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">keyword_aliases</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3729,6 +3731,7 @@
 
 <div class="viewcode-block" id="SCTP._make_chunk_data">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_chunk_data">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'reserved'</span><span class="p">,</span> <span class="s1">'I'</span><span class="p">:</span> <span class="s1">'I'</span><span class="p">,</span> <span class="s1">'U'</span><span class="p">:</span> <span class="s1">'U'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">:</span> <span class="s1">'B'</span><span class="p">,</span> <span class="s1">'E'</span><span class="p">:</span> <span class="s1">'E'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_DATAChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                          <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                          <span class="n">I</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>  <span class="c1"># noqa: E741</span>
@@ -3771,6 +3774,13 @@
 <span class="sd">        Note:</span>
 <span class="sd">            A parsed ``chunk`` with no user data rebuilds as received</span>
 <span class="sd">            (:meth:`_read_chunk_data`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``reserved``, ``I``, ``U``, ``B`` and ``E`` are taken from a ``flags``</span>
+<span class="sd">           mapping as well, as the data model nests them, so a rebuild from its fields</span>
+<span class="sd">           keeps them; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">chunk</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -4105,6 +4115,7 @@
 
 <div class="viewcode-block" id="SCTP._make_chunk_abort">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_chunk_abort">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'reserved'</span><span class="p">,</span> <span class="s1">'T'</span><span class="p">:</span> <span class="s1">'T'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_abort</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_AbortChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                           <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                           <span class="n">T</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -4126,6 +4137,13 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``reserved`` does not fit 7 bits.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``reserved`` and ``T`` are taken from a ``flags`` mapping as well, as the</span>
+<span class="sd">           data model nests them, so a rebuild from its fields keeps them; a value given</span>
+<span class="sd">           under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">chunk</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -4335,6 +4353,7 @@
 
 <div class="viewcode-block" id="SCTP._make_chunk_shutdown_complete">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_chunk_shutdown_complete">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'reserved'</span><span class="p">,</span> <span class="s1">'T'</span><span class="p">:</span> <span class="s1">'T'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_shutdown_complete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_ShutdownCompleteChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                       <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                       <span class="n">T</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -4354,6 +4373,13 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``reserved`` does not fit 7 bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``reserved`` and ``T`` are taken from a ``flags`` mapping as well, as the</span>
+<span class="sd">           data model nests them, so a rebuild from its fields keeps them; a value given</span>
+<span class="sd">           under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">chunk</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">reserved</span>
@@ -4371,6 +4397,7 @@
 
 <div class="viewcode-block" id="SCTP._make_chunk_i_data">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_chunk_i_data">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'I'</span><span class="p">:</span> <span class="s1">'I'</span><span class="p">,</span> <span class="s1">'U'</span><span class="p">:</span> <span class="s1">'U'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">:</span> <span class="s1">'B'</span><span class="p">,</span> <span class="s1">'E'</span><span class="p">:</span> <span class="s1">'E'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_i_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_IDATAChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                            <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                            <span class="n">I</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>  <span class="c1"># noqa: E741</span>
@@ -4420,6 +4447,14 @@
 <span class="sd">            as :rfc:`8260#section-2.1` has the sender do; a parsed chunk's is</span>
 <span class="sd">            kept as received, and so is a parsed chunk with no user data</span>
 <span class="sd">            (:meth:`_read_chunk_i_data`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``I``, ``U``, ``B`` and ``E`` are taken from a ``flags`` mapping as well, as</span>
+<span class="sd">           the data model nests them, so a rebuild from its fields keeps them, though</span>
+<span class="sd">           not the mapping's ``reserved``, which the ``reserved`` field of the chunk</span>
+<span class="sd">           shadows; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="n">field</span> <span class="o">=</span> <span class="mi">0</span>
@@ -4978,7 +5013,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_donone">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_donone">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_donone</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_UnknownCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_donone</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_UnknownCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                            <span class="n">value</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                            <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_UnknownCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP error cause of an unsupported cause code.</span>
@@ -4991,6 +5026,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cause</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -5005,7 +5045,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_invalid_stream">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_invalid_stream">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_invalid_stream</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_InvalidStreamIdentifierCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_invalid_stream</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_InvalidStreamIdentifierCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                    <span class="n">stream_id</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                    <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_InvalidStreamIdentifierCause'</span><span class="p">:</span>
@@ -5025,6 +5065,11 @@
 <span class="sd">            ProtocolError: If ``reserved`` is **NOT** exactly two bytes, or</span>
 <span class="sd">                ``stream_id`` does not fit 16 bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cause</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">stream_id</span> <span class="o">=</span> <span class="n">cause</span><span class="o">.</span><span class="n">stream_id</span>
@@ -5042,7 +5087,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_missing_param">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_missing_param">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_missing_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_MissingMandatoryParameterCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_missing_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_MissingMandatoryParameterCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                   <span class="n">types</span><span class="p">:</span> <span class="s1">'Optional[list[Enum_Parameter | int]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                   <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_MissingMandatoryParameterCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP missing mandatory parameter error cause.</span>
@@ -5066,6 +5111,11 @@
 <span class="sd">            than taken as an argument, so that it cannot disagree with the list</span>
 <span class="sd">            it counts.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cause</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">types</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">cause</span><span class="o">.</span><span class="n">types</span><span class="p">)</span>
@@ -5082,7 +5132,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_stale_cookie">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_stale_cookie">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_stale_cookie</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_StaleCookieCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_stale_cookie</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_StaleCookieCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                  <span class="n">staleness</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                  <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_StaleCookieCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP stale cookie error cause.</span>
@@ -5099,6 +5149,11 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``staleness`` does not fit 32 bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cause</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">staleness</span> <span class="o">=</span> <span class="n">cause</span><span class="o">.</span><span class="n">staleness</span>
@@ -5112,7 +5167,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_out_of_resource">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_out_of_resource">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_out_of_resource</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_OutOfResourceCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_out_of_resource</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_OutOfResourceCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span>
                                     <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_OutOfResourceCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP out of resource error cause.</span>
 
@@ -5124,6 +5179,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">Schema_OutOfResourceCause</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">,</span>
@@ -5133,7 +5193,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_unresolvable_addr">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_unresolvable_addr">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_unresolvable_addr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_UnresolvableAddressCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_unresolvable_addr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_UnresolvableAddressCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                       <span class="n">value</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                       <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_UnresolvableAddressCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP unresolvable address error cause.</span>
@@ -5148,6 +5208,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cause</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">value</span> <span class="o">=</span> <span class="n">cause</span><span class="o">.</span><span class="n">value</span>
@@ -5161,7 +5226,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_unrecognized_chunk">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_unrecognized_chunk">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_unrecognized_chunk</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_UnrecognizedChunkTypeCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_unrecognized_chunk</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_UnrecognizedChunkTypeCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                        <span class="n">value</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_UnrecognizedChunkTypeCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP unrecognized chunk type error cause.</span>
@@ -5176,6 +5241,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cause</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">value</span> <span class="o">=</span> <span class="n">cause</span><span class="o">.</span><span class="n">value</span>
@@ -5189,7 +5259,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_invalid_param">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_invalid_param">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_invalid_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_InvalidMandatoryParameterCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_invalid_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_InvalidMandatoryParameterCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span>
                                   <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_InvalidMandatoryParameterCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP invalid mandatory parameter error cause.</span>
 
@@ -5201,6 +5271,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">Schema_InvalidMandatoryParameterCause</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">,</span>
@@ -5210,7 +5285,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_unrecognized_params">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_unrecognized_params">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_unrecognized_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_UnrecognizedParametersCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_unrecognized_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_UnrecognizedParametersCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                         <span class="n">value</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                         <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_UnrecognizedParametersCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP unrecognized parameters error cause.</span>
@@ -5225,6 +5300,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cause</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">value</span> <span class="o">=</span> <span class="n">cause</span><span class="o">.</span><span class="n">value</span>
@@ -5238,7 +5318,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_no_user_data">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_no_user_data">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_no_user_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_NoUserDataCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_no_user_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_NoUserDataCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                  <span class="n">tsn</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                  <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_NoUserDataCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP no user data error cause.</span>
@@ -5255,6 +5335,11 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``tsn`` does not fit 32 bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cause</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">tsn</span> <span class="o">=</span> <span class="n">cause</span><span class="o">.</span><span class="n">tsn</span>
@@ -5268,7 +5353,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_cookie_shutdown">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_cookie_shutdown">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_cookie_shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_CookieReceivedWhileShuttingDownCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_cookie_shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_CookieReceivedWhileShuttingDownCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span>
                                     <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_CookieReceivedWhileShuttingDownCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP cookie received while shutting down error cause.</span>
 
@@ -5280,6 +5365,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">Schema_CookieReceivedWhileShuttingDownCause</span><span class="p">(</span>
             <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">,</span>
@@ -5289,7 +5379,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_restart_addr">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_restart_addr">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_restart_addr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_RestartOfAnAssociationWithNewAddressesCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_restart_addr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_RestartOfAnAssociationWithNewAddressesCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                  <span class="n">value</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                  <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_RestartOfAnAssociationWithNewAddressesCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP restart of an association with new addresses error cause.</span>
@@ -5304,6 +5394,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cause</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">value</span> <span class="o">=</span> <span class="n">cause</span><span class="o">.</span><span class="n">value</span>
@@ -5317,7 +5412,8 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_user_abort">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_user_abort">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_user_abort</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_UserInitiatedAbortCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_user_abort</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span>
+                               <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_UserInitiatedAbortCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                <span class="n">info</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_UserInitiatedAbortCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP user-initiated abort error cause.</span>
@@ -5330,6 +5426,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cause</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -5344,7 +5445,7 @@
 
 <div class="viewcode-block" id="SCTP._make_cause_protocol_violation">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_cause_protocol_violation">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_protocol_violation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_ProtocolViolationCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_cause_protocol_violation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_ProtocolViolationCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                        <span class="n">info</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ProtocolViolationCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP protocol violation error cause.</span>
@@ -5357,6 +5458,11 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schema.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``code`` is positional-only, so the data model's own ``code`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cause</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -5613,7 +5719,7 @@
 
 <div class="viewcode-block" id="SCTP._make_sctp_cause">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_sctp_cause">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_sctp_cause</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_ErrorCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_sctp_cause</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_CauseCode'</span><span class="p">,</span> <span class="n">cause</span><span class="p">:</span> <span class="s1">'Optional[Data_ErrorCause]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span>
                          <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ErrorCause'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Dispatch to the error cause constructor registered for ``code``.</span>
 

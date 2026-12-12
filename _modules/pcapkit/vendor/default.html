@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -1305,11 +1306,34 @@
 <div class="viewcode-block" id="Vendor.__init__">
 <a class="viewcode-back" href="../../../pcapkit/vendor/default.html#pcapkit.vendor.default.Vendor.__init__">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Generate new constant files."""</span>
+<span class="w">        </span><span class="sd">"""Generate new constant files.</span>
+
+<span class="sd">        Run as a script, a crawler is defined in ``__main__``, so the instance takes</span>
+<span class="sd">        the ``__module__`` the crawler imports as, and writes what</span>
+<span class="sd">        :program:`pcapkit-vendor` writes (:issue:`3603`). Run as</span>
+<span class="sd">        ``python -m pcapkit.vendor.&lt;pkg&gt;.&lt;name&gt;``, that is the name ``__main__``'s</span>
+<span class="sd">        ``__spec__`` records; run as ``python pcapkit/vendor/&lt;pkg&gt;/&lt;name&gt;.py``, the</span>
+<span class="sd">        dotted path of its file under the :mod:`pcapkit.vendor` package directory,</span>
+<span class="sd">        symbolic links resolved. A ``__main__`` with neither, or with a file outside</span>
+<span class="sd">        that directory, keeps its name.</span>
+
+<span class="sd">        """</span>
         <span class="c1">#: Name of constant enumeration.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">NAME</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span>
         <span class="c1">#: Docstring of constant enumeration.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">DOCS</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__doc__</span>  <span class="c1"># type: ignore[assignment]</span>
+        <span class="n">main</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="vm">__module__</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__module__</span> <span class="o">==</span> <span class="s1">'__main__'</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">spec</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">main</span><span class="p">,</span> <span class="s1">'__spec__'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">main</span><span class="p">,</span> <span class="s1">'__file__'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">spec</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="vm">__module__</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">name</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="kn">import</span><span class="w"> </span><span class="nn">pcapkit.vendor</span>  <span class="c1"># pylint: disable=import-outside-toplevel</span>
+
+            <span class="n">root</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">pcapkit</span><span class="o">.</span><span class="n">vendor</span><span class="o">.</span><span class="vm">__file__</span><span class="p">)),</span> <span class="s1">''</span><span class="p">)</span>
+            <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">normcase</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">normcase</span><span class="p">(</span><span class="n">root</span><span class="p">))</span> <span class="ow">and</span> <span class="n">path</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'.py'</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="vm">__module__</span> <span class="o">=</span> <span class="s1">'.'</span><span class="o">.</span><span class="n">join</span><span class="p">((</span><span class="n">pcapkit</span><span class="o">.</span><span class="n">vendor</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="o">*</span><span class="n">path</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">root</span><span class="p">):</span><span class="o">-</span><span class="mi">3</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">sep</span><span class="p">)))</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_request</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">record</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
@@ -1362,8 +1386,8 @@
 <span class="sd">        siblings at equal depth, so for a module ``m`` that is *not* under</span>
 <span class="sd">        ``vendor_root``, ``os.path.relpath(m, vendor_root)`` starts with enough</span>
 <span class="sd">        ``..`` segments that re-joining them under ``const_root`` cancels back</span>
-<span class="sd">        out to ``m`` itself. That is reachable: every crawler ends</span>
-<span class="sd">        ``sys.exit(SomeCrawler())``, so running one from a second checkout, or</span>
+<span class="sd">        out to ``m`` itself. That is reachable: every crawler instantiates</span>
+<span class="sd">        itself when run as a script, so running one from a second checkout, or</span>
 <span class="sd">        from a module that never sits under ``vendor/`` at all, resolves</span>
 <span class="sd">        :mod:`pcapkit.vendor` from wherever it is installed while</span>
 <span class="sd">        ``inspect.getfile(cls)`` names a file elsewhere entirely -- and</span>

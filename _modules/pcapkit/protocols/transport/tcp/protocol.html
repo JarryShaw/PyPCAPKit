@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -670,6 +671,7 @@
 
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">collections.abc</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
@@ -772,6 +774,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.transport</span><span class="w"> </span><span class="kn">import</span> <span class="n">Transport</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">keyword_aliases</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -3110,14 +3113,20 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If an edge of ``sack`` does not fit 32 bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``sack`` takes mappings of ``left`` and ``right`` as well, as the data model</span>
+<span class="sd">           holds its blocks, so a rebuild from its fields keeps them (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">sack</span> <span class="o">=</span> <span class="p">[(</span><span class="n">block</span><span class="o">.</span><span class="n">left</span><span class="p">,</span> <span class="n">block</span><span class="o">.</span><span class="n">right</span><span class="p">)</span> <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">opt</span><span class="o">.</span><span class="n">sack</span><span class="p">]</span>
+        <span class="c1"># NOTE: A data model holds each block as a mapping of its edges (#3602).</span>
+        <span class="n">sack</span> <span class="o">=</span> <span class="p">[(</span><span class="n">block</span><span class="p">[</span><span class="s1">'left'</span><span class="p">],</span> <span class="n">block</span><span class="p">[</span><span class="s1">'right'</span><span class="p">])</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="n">block</span>
+                <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="p">(</span><span class="n">opt</span><span class="o">.</span><span class="n">sack</span> <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">sack</span> <span class="ow">or</span> <span class="p">[])]</span>
 
         <span class="n">sack_val</span> <span class="o">=</span> <span class="p">[</span><span class="n">Schema_SACKBlock</span><span class="p">(</span>
             <span class="n">left</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[OptNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] left edge'</span><span class="p">),</span>
             <span class="n">right</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[OptNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] right edge'</span><span class="p">),</span>
-        <span class="p">)</span> <span class="k">for</span> <span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="ow">in</span> <span class="n">sack</span> <span class="ow">or</span> <span class="p">[]]</span>
+        <span class="p">)</span> <span class="k">for</span> <span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="ow">in</span> <span class="n">sack</span><span class="p">]</span>
 
         <span class="k">return</span> <span class="n">Schema_SACK</span><span class="p">(</span>
             <span class="n">kind</span><span class="o">=</span><span class="n">code</span><span class="p">,</span>
@@ -3188,6 +3197,7 @@
 
 <div class="viewcode-block" id="TCP._make_mode_ts">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_ts">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'timestamp'</span><span class="p">:</span> <span class="s1">'tsval'</span><span class="p">,</span> <span class="s1">'echo'</span><span class="p">:</span> <span class="s1">'tsecr'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_mode_ts</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_Timestamps]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                       <span class="n">tsval</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                       <span class="n">tsecr</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -3206,6 +3216,13 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``tsval`` or ``tsecr`` does not fit 32 bits.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``tsval`` and ``tsecr`` are taken as ``timestamp`` and ``echo`` as well, the</span>
+<span class="sd">           data model's names for them, so a rebuild from its fields keeps them; a value</span>
+<span class="sd">           given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -3283,6 +3300,7 @@
 
 <div class="viewcode-block" id="TCP._make_mode_cc">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_cc">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'cc'</span><span class="p">:</span> <span class="s1">'count'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_mode_cc</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_CC]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                       <span class="n">count</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                       <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_CC'</span><span class="p">:</span>
@@ -3300,6 +3318,12 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``count`` does not fit 32 bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``count`` is taken as ``cc`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">count</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">cc</span>
@@ -3313,6 +3337,7 @@
 
 <div class="viewcode-block" id="TCP._make_mode_ccnew">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_ccnew">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'cc'</span><span class="p">:</span> <span class="s1">'count'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_mode_ccnew</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_CCNew]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                          <span class="n">count</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                          <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_CCNew'</span><span class="p">:</span>
@@ -3330,6 +3355,12 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``count`` does not fit 32 bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``count`` is taken as ``cc`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">count</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">cc</span>
@@ -3343,6 +3374,7 @@
 
 <div class="viewcode-block" id="TCP._make_mode_ccecho">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_ccecho">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'cc'</span><span class="p">:</span> <span class="s1">'count'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_mode_ccecho</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_CCEcho]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                           <span class="n">count</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                           <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_CCEcho'</span><span class="p">:</span>
@@ -3360,6 +3392,12 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``count`` does not fit 32 bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``count`` is taken as ``cc`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">count</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">cc</span>
@@ -3373,6 +3411,7 @@
 
 <div class="viewcode-block" id="TCP._make_mode_chkreq">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_chkreq">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'chksum'</span><span class="p">:</span> <span class="s1">'algorithm'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_mode_chkreq</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_AlternateChecksumRequest]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                           <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'Enum_Checksum | int'</span> <span class="o">=</span> <span class="n">Enum_Checksum</span><span class="o">.</span><span class="n">TCP_checksum</span><span class="p">,</span>
                           <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_AlternateChecksumRequest'</span><span class="p">:</span>
@@ -3390,6 +3429,12 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``algorithm`` is a name, a :obj:`bool`, or a</span>
 <span class="sd">                member or code that does not fit 8 bits.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``algorithm`` is taken as ``chksum`` as well, the data model's name for it,</span>
+<span class="sd">           so a rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -3461,6 +3506,7 @@
 
 <div class="viewcode-block" id="TCP._make_mode_qs">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_qs">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'req_rate'</span><span class="p">:</span> <span class="s1">'rate'</span><span class="p">,</span> <span class="s1">'ttl_diff'</span><span class="p">:</span> <span class="s1">'diff'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_mode_qs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_QuickStartResponse]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                       <span class="n">rate</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                       <span class="n">diff</span><span class="p">:</span> <span class="s1">'timedelta | int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -3489,6 +3535,13 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If the rate code cannot carry ``rate``, or ``nonce``,</span>
 <span class="sd">                ``reserved`` or ``nonce_reserved`` does not fit its field.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``rate`` and ``diff`` are taken as ``req_rate`` and ``ttl_diff`` as well, the</span>
+<span class="sd">           data model's names for them, so a rebuild from its fields keeps them; a value</span>
+<span class="sd">           given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -3700,6 +3753,8 @@
 
 <div class="viewcode-block" id="TCP._make_mptcp_capable">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP._make_mptcp_capable">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'req'</span><span class="p">:</span> <span class="s1">'flag_req'</span><span class="p">,</span> <span class="s1">'ext'</span><span class="p">:</span> <span class="s1">'flag_ext'</span><span class="p">,</span> <span class="s1">'deny_join'</span><span class="p">:</span> <span class="s1">'flag_deny_join'</span><span class="p">,</span>
+                                <span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'flag_reserved'</span><span class="p">,</span> <span class="s1">'hsa'</span><span class="p">:</span> <span class="s1">'flag_hsa'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_mptcp_capable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subtype</span><span class="p">:</span> <span class="s1">'Enum_MPTCPOption'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_MPTCPCapable]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                             <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                             <span class="n">flag_req</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -3741,6 +3796,14 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If a field is given without the field before it, or</span>
 <span class="sd">                does not fit its width.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``flag_req``, ``flag_ext``, ``flag_deny_join``, ``flag_reserved`` and</span>
+<span class="sd">           ``flag_hsa`` are taken from a ``flags`` mapping as well, as the data model</span>
+<span class="sd">           nests them without the ``flag_`` prefix, so a rebuild from its fields keeps</span>
+<span class="sd">           them; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -4126,6 +4189,7 @@
 
 <div class="viewcode-block" id="TCP._make_mptcp_fastclose">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP._make_mptcp_fastclose">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'rkey'</span><span class="p">:</span> <span class="s1">'key'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_mptcp_fastclose</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subtype</span><span class="p">:</span> <span class="s1">'Enum_MPTCPOption'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_MPTCPFastclose]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                               <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                               <span class="n">key</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -4145,6 +4209,12 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``reserved`` does not fit 12 bits, or ``key`` 64</span>
 <span class="sd">                bits.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``key`` is taken as ``rkey`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>

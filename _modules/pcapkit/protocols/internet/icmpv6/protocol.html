@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -3177,7 +3178,7 @@
 
 <div class="viewcode-block" id="ICMPv6._make_data_type_none">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_none">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_none</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_Unknown]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_none</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_Unknown]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
                              <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_Unknown'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ICMPv6 message of unknown type.</span>
 
@@ -3190,6 +3191,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed message body schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span>
@@ -3199,7 +3205,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_destination_unreachable">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_destination_unreachable">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_destination_unreachable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                                <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_DestinationUnreachable]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                                <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_DestinationUnreachable]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                                 <span class="n">unused</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                                 <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_DestinationUnreachable'</span><span class="p">:</span>
@@ -3219,6 +3225,11 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``unused`` is not four octets.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">unused</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fill_short_read</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s1">'unused'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">),</span>
@@ -3231,7 +3242,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_packet_too_big">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_packet_too_big">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_packet_too_big</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                       <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_PacketTooBig]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                       <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_PacketTooBig]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                        <span class="n">mtu</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_PacketTooBig'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ICMPv6 Packet Too Big message.</span>
@@ -3247,6 +3258,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed message body schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">mtu</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">mtu</span>
@@ -3257,7 +3273,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_time_exceeded">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_time_exceeded">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_time_exceeded</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                      <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_TimeExceeded]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                      <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_TimeExceeded]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                       <span class="n">unused</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                       <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_TimeExceeded'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ICMPv6 Time Exceeded message.</span>
@@ -3276,6 +3292,11 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``unused`` is not four octets.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">unused</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fill_short_read</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s1">'unused'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">),</span>
@@ -3288,7 +3309,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_parameter_problem">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_parameter_problem">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_parameter_problem</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                          <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_ParameterProblem]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                          <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_ParameterProblem]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                           <span class="n">pointer</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                           <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ParameterProblem'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ICMPv6 Parameter Problem message.</span>
@@ -3305,6 +3326,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed message body schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">pointer</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">pointer</span>
@@ -3314,7 +3340,7 @@
 
 <div class="viewcode-block" id="ICMPv6._make_data_type_echo">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_echo">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_echo</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_Echo]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_echo</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_Echo]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
                              <span class="nb">id</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">seq</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin</span>
                              <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_Echo'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ICMPv6 Echo Request/Reply message.</span>
@@ -3331,6 +3357,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed message body schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="nb">id</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">id</span>
@@ -3342,7 +3373,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_mld_query">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mld_query">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_mld_query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                  <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_MLDv1 | Data_MLDv2Query]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                  <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_MLDv1 | Data_MLDv2Query]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                   <span class="n">version</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                   <span class="n">max_resp_code</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                   <span class="n">max_resp_delay</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -3405,6 +3436,11 @@
 
 <span class="sd">           A count past the sources and ``data`` built is refused, where it</span>
 <span class="sd">           was written as given but under ``'wireshark'`` (:issue:`3418`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -3485,7 +3521,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_mldv1">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mldv1">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_mldv1</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                              <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_MLDv1]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                              <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_MLDv1]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                               <span class="n">max_resp_delay</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                               <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                               <span class="n">multicast_address</span><span class="p">:</span> <span class="s1">'IPv6Address | str | bytes | int'</span> <span class="o">=</span> <span class="s1">'::'</span><span class="p">,</span>
@@ -3510,6 +3546,11 @@
 <span class="sd">            ProtocolError: If ``max_resp_delay`` does not fit 16 bits, or</span>
 <span class="sd">                ``reserved`` is not two octets.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">max_resp_delay</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">max_resp_delay</span>
@@ -3527,7 +3568,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_router_solicitation">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_router_solicitation">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_router_solicitation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                            <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_RouterSolicitation]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                            <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_RouterSolicitation]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                             <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                             <span class="n">options</span><span class="p">:</span> <span class="s1">'Optional[NDOptionsLike]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                             <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_RouterSolicitation'</span><span class="p">:</span>
@@ -3547,6 +3588,11 @@
 <span class="sd">            ProtocolError: If ``reserved`` is not four octets, or an option is</span>
 <span class="sd">                refused, see :meth:`_make_nd_options`.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">reserved</span>
@@ -3560,7 +3606,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_router_advertisement">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_router_advertisement">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_router_advertisement</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                             <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_RouterAdvertisement]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                             <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_RouterAdvertisement]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                              <span class="n">cur_hop_limit</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                              <span class="n">m_flag</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                                              <span class="n">o_flag</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -3600,6 +3646,11 @@
 <span class="sd">            ProtocolError: If a field does not fit its width, ``prf`` is a name,</span>
 <span class="sd">                or an option is refused, see :meth:`_make_nd_options`.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">cur_hop_limit</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">cur_hop_limit</span>
@@ -3635,7 +3686,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_neighbor_solicitation">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_neighbor_solicitation">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_neighbor_solicitation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                              <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_NeighborSolicitation]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                              <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_NeighborSolicitation]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                               <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                               <span class="n">target_address</span><span class="p">:</span> <span class="s1">'IPv6Address | str | bytes | int'</span> <span class="o">=</span> <span class="s1">'::'</span><span class="p">,</span>
                                               <span class="n">options</span><span class="p">:</span> <span class="s1">'Optional[NDOptionsLike]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -3657,6 +3708,11 @@
 <span class="sd">            ProtocolError: If ``reserved`` is not four octets, or an option is</span>
 <span class="sd">                refused, see :meth:`_make_nd_options`.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">reserved</span>
@@ -3672,7 +3728,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_neighbor_advertisement">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_neighbor_advertisement">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_neighbor_advertisement</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                               <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_NeighborAdvertisement]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                               <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_NeighborAdvertisement]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                                <span class="n">r_flag</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                                                <span class="n">s_flag</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                                                <span class="n">o_flag</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -3700,6 +3756,11 @@
 <span class="sd">            ProtocolError: If a flag or ``reserved`` does not fit its width, or</span>
 <span class="sd">                an option is refused, see :meth:`_make_nd_options`.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">r_flag</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">r_flag</span>
@@ -3723,7 +3784,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_redirect">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_redirect">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_redirect</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                 <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_Redirect]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                 <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_Redirect]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                  <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                  <span class="n">target_address</span><span class="p">:</span> <span class="s1">'IPv6Address | str | bytes | int'</span> <span class="o">=</span> <span class="s1">'::'</span><span class="p">,</span>
                                  <span class="n">destination_address</span><span class="p">:</span> <span class="s1">'IPv6Address | str | bytes | int'</span> <span class="o">=</span> <span class="s1">'::'</span><span class="p">,</span>
@@ -3747,6 +3808,11 @@
 <span class="sd">            ProtocolError: If ``reserved`` is not four octets, or an option is</span>
 <span class="sd">                refused, see :meth:`_make_nd_options`.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">reserved</span>
@@ -3764,7 +3830,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_inverse_neighbor_discovery">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_inverse_neighbor_discovery">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_inverse_neighbor_discovery</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                                   <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_InverseNeighborDiscovery]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                                   <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_InverseNeighborDiscovery]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                                    <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                                    <span class="n">options</span><span class="p">:</span> <span class="s1">'Optional[NDOptionsLike]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                                    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_InverseNeighborDiscovery'</span><span class="p">:</span>
@@ -3786,6 +3852,11 @@
 
 <span class="sd">        .. versionadded:: 1.10.0</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">reserved</span>
@@ -3799,7 +3870,7 @@
 <div class="viewcode-block" id="ICMPv6._make_data_type_mldv2_report">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mldv2_report">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_mldv2_report</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                     <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_MLDv2Report]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                     <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_MLDv2Report]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                      <span class="n">flags</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                      <span class="n">num_records</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                      <span class="n">records</span><span class="p">:</span> <span class="s1">'Optional[Iterable[dict[str, Any] | Data_MulticastAddressRecord]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
@@ -3853,6 +3924,11 @@
 <span class="sd">           A record's count past the octets built is refused, where it was</span>
 <span class="sd">           written as given (:issue:`3433`), and so is a count of records past</span>
 <span class="sd">           them (:issue:`3444`), and Additional Data (:issue:`3453`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -3911,7 +3987,7 @@
 
 <div class="viewcode-block" id="ICMPv6._make_opt_none">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_none">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_none</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_UnknownOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_none</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_UnknownOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
                        <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_UnknownOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ND option of a type not decoded.</span>
@@ -3933,6 +4009,11 @@
 <span class="sd">            ProtocolError: If ``data`` is not :obj:`bytes`, or the option it</span>
 <span class="sd">                makes is no whole number of 8-octet units up to 255.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">option</span><span class="o">.</span><span class="n">length</span><span class="p">:</span>
@@ -3950,7 +4031,7 @@
 <div class="viewcode-block" id="ICMPv6._make_opt_link_layer_address">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_link_layer_address">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_link_layer_address</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                     <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_LinkLayerAddressOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                     <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_LinkLayerAddressOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                      <span class="n">link_layer_address</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                      <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_LinkLayerAddressOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ND Source or Target Link-layer Address option.</span>
@@ -3982,6 +4063,11 @@
 <span class="sd">           Under ``'scapy'``, the address is six octets whatever the Length</span>
 <span class="sd">           (:issue:`3415`).</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">link_layer_address</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">link_layer_address</span>
@@ -4004,7 +4090,7 @@
 <div class="viewcode-block" id="ICMPv6._make_opt_prefix_information">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_prefix_information">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_prefix_information</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                     <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_PrefixInformationOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                     <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_PrefixInformationOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                      <span class="n">prefix_length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                      <span class="n">l_flag</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                                      <span class="n">a_flag</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -4040,6 +4126,11 @@
 <span class="sd">            ProtocolError: If a field does not fit its width, or ``reserved2`` is</span>
 <span class="sd">                not four octets.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">prefix_length</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">prefix_length</span>
@@ -4073,7 +4164,7 @@
 <div class="viewcode-block" id="ICMPv6._make_opt_redirected_header">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_redirected_header">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_redirected_header</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                    <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_RedirectedHeaderOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                    <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_RedirectedHeaderOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                     <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                     <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                     <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_RedirectedHeaderOption'</span><span class="p">:</span>
@@ -4094,6 +4185,11 @@
 <span class="sd">                :obj:`bytes`, or the option it makes is no whole number of</span>
 <span class="sd">                8-octet units up to 255.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">reserved</span>
@@ -4110,7 +4206,7 @@
 
 <div class="viewcode-block" id="ICMPv6._make_opt_mtu">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_mtu">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_mtu</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_MTUOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_mtu</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_MTUOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
                       <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                       <span class="n">mtu</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">1280</span><span class="p">,</span>
                       <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_MTUOption'</span><span class="p">:</span>
@@ -4131,6 +4227,11 @@
 <span class="sd">            ProtocolError: If ``reserved`` is not two octets, or ``mtu`` does not</span>
 <span class="sd">                fit 32 bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">reserved</span>
@@ -4146,7 +4247,7 @@
 <div class="viewcode-block" id="ICMPv6._make_opt_advertisement_interval">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_advertisement_interval">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_advertisement_interval</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                         <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_AdvertisementIntervalOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                         <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_AdvertisementIntervalOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                          <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                          <span class="n">interval</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                          <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_AdvertisementIntervalOption'</span><span class="p">:</span>
@@ -4167,6 +4268,11 @@
 <span class="sd">            ProtocolError: If ``reserved`` is not two octets, or ``interval``</span>
 <span class="sd">                does not fit 32 bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">reserved</span>
@@ -4182,7 +4288,7 @@
 <div class="viewcode-block" id="ICMPv6._make_opt_home_agent_information">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_home_agent_information">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_home_agent_information</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                         <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_HomeAgentInformationOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                         <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_HomeAgentInformationOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                          <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                          <span class="n">preference</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                          <span class="n">lifetime</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -4204,6 +4310,11 @@
 <span class="sd">            ProtocolError: If ``reserved`` is not two octets, or ``preference``</span>
 <span class="sd">                or ``lifetime`` does not fit 16 bits.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">reserved</span>
@@ -4221,7 +4332,7 @@
 <div class="viewcode-block" id="ICMPv6._make_opt_address_list">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_address_list">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_address_list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                               <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_AddressListOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                               <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_AddressListOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                <span class="n">addresses</span><span class="p">:</span> <span class="s1">'Iterable[IPv6Address | str | bytes | int]'</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'::'</span><span class="p">,),</span>
                                <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_AddressListOption'</span><span class="p">:</span>
@@ -4246,6 +4357,11 @@
 
 <span class="sd">        .. versionadded:: 1.10.0</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">reserved</span>
@@ -4261,7 +4377,7 @@
 
 <div class="viewcode-block" id="ICMPv6._make_opt_nonce">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_nonce">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_nonce</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_NonceOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_nonce</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_NonceOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
                         <span class="n">nonce</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                         <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_NonceOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ND Nonce option.</span>
@@ -4279,6 +4395,11 @@
 <span class="sd">            ProtocolError: If ``nonce`` is not :obj:`bytes`, or the option it</span>
 <span class="sd">                makes is no whole number of 8-octet units up to 255.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">nonce</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">nonce</span>
@@ -4294,7 +4415,7 @@
 <div class="viewcode-block" id="ICMPv6._make_opt_route_information">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_route_information">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_route_information</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                    <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_RouteInformationOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                    <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_RouteInformationOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                     <span class="n">length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                     <span class="n">prefix_length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                     <span class="n">reserved1</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -4326,6 +4447,11 @@
 <span class="sd">            ProtocolError: If a field does not fit its width, ``prf`` is a name,</span>
 <span class="sd">                ``length`` is not 8, 16 or 24, or ``prefix`` has bits set past</span>
 <span class="sd">                the octets ``length`` carries.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -4361,7 +4487,7 @@
 
 <div class="viewcode-block" id="ICMPv6._make_opt_rdnss">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_rdnss">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_rdnss</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_RDNSSOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_rdnss</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_RDNSSOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
                         <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                         <span class="n">lifetime</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                         <span class="n">addresses</span><span class="p">:</span> <span class="s1">'Iterable[IPv6Address | str | bytes | int]'</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'::'</span><span class="p">,),</span>
@@ -4388,6 +4514,11 @@
 <span class="sd">                is ``'wireshark'`` or ``'scapy'``, which build the Length 1</span>
 <span class="sd">                :meth:`_read_opt_rdnss` reads (:issue:`3417`).</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">reserved</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">reserved</span>
@@ -4410,7 +4541,7 @@
 <div class="viewcode-block" id="ICMPv6._make_opt_ra_flags_extension">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_ra_flags_extension">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_ra_flags_extension</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                     <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_RAFlagsExtensionOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                     <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_RAFlagsExtensionOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                      <span class="n">bits</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                      <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_RAFlagsExtensionOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ND RA Flags Extension option.</span>
@@ -4429,6 +4560,11 @@
 <span class="sd">            ProtocolError: If ``bits`` is not :obj:`bytes`, or the option it</span>
 <span class="sd">                makes is no whole number of 8-octet units up to 255.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">bits</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">bits</span>
@@ -4443,7 +4579,7 @@
 
 <div class="viewcode-block" id="ICMPv6._make_opt_dnssl">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_dnssl">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_dnssl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_DNSSLOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_dnssl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_DNSSLOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
                         <span class="n">reserved</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                         <span class="n">lifetime</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                         <span class="n">domain_names</span><span class="p">:</span> <span class="s1">'Iterable[str | Data_CompressedName | Data_RawName | dict[str, Any]]'</span> <span class="o">=</span> <span class="p">(),</span>
@@ -4510,6 +4646,11 @@
 <span class="sd">           another extended label's first octet (:issue:`3330`) or read as</span>
 <span class="sd">           Scapy reads it (:issue:`3331`, :issue:`3382`), a run of zeros</span>
 <span class="sd">           ahead of it included (:issue:`3383`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -4601,7 +4742,7 @@
 <div class="viewcode-block" id="ICMPv6._make_opt_captive_portal">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_captive_portal">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_captive_portal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                 <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_CaptivePortalOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                 <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_CaptivePortalOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                  <span class="n">uri</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                  <span class="n">padding</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                                  <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_CaptivePortalOption'</span><span class="p">:</span>
@@ -4623,6 +4764,11 @@
 <span class="sd">                ``padding`` starts with an octet other than NUL, or the option is</span>
 <span class="sd">                no whole number of 8-octet units up to 255.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">uri</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">uri</span>
@@ -4642,7 +4788,7 @@
 
 <div class="viewcode-block" id="ICMPv6._make_opt_pref64">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_pref64">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_pref64</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_PREF64Option]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_pref64</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_NDOption'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_PREF64Option]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
                          <span class="n">scaled_lifetime</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                          <span class="n">lifetime</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                          <span class="n">plc</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -4672,6 +4818,11 @@
 <span class="sd">                ``plc`` 3; if ``lifetime`` is no multiple of 8, or</span>
 <span class="sd">                ``prefix_length`` has no code; or if ``prefix`` has bits set past</span>
 <span class="sd">                its 96 carried.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>

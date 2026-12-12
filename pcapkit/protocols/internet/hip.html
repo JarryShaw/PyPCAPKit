@@ -382,6 +382,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -3421,6 +3422,11 @@ to what <code class="docutils literal notranslate"><span class="pre">version</sp
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">update_id</span></code> does not fit its field.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">update_id</span></code> is taken as <code class="docutils literal notranslate"><span class="pre">id</span></code> as well, the data model’s name for it, so a
+rebuild from its fields keeps it; a value given under both names raises
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -3503,6 +3509,11 @@ to what <code class="docutils literal notranslate"><span class="pre">version</sp
     <code class="docutils literal notranslate"><span class="pre">pub_len</span></code> octets.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">group</span></code> is taken as <code class="docutils literal notranslate"><span class="pre">group_id</span></code> as well, the data model’s name for it, so
+a rebuild from its fields keeps it; a value given under both names raises
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -3715,6 +3726,13 @@ for them</p></li>
     whose <code class="docutils literal notranslate"><span class="pre">curve</span></code> is none of those.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">hi_algorithm</span></code> is taken as <code class="docutils literal notranslate"><span class="pre">algorithm</span></code> as well, the data model’s name for
+it, and <code class="docutils literal notranslate"><span class="pre">hi</span></code> takes a mapping of <code class="docutils literal notranslate"><span class="pre">curve</span></code> and <code class="docutils literal notranslate"><span class="pre">pubkey</span></code>, as <code class="docutils literal notranslate"><span class="pre">to_dict()</span></code>
+gives the model’s host identity, so a rebuild from its fields keeps both; a
+value given under both names raises
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -3877,6 +3895,13 @@ to look the value up in the Diffie-Hellman group registry that
 <span class="target" id="index-80"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8003.html#section-4.1"><strong>RFC 8003 Section 4.1</strong></a> rather than octets written verbatim, and the
 new <code class="docutils literal notranslate"><span class="pre">min_lifetime_exponent</span></code> and <code class="docutils literal notranslate"><span class="pre">max_lifetime_exponent</span></code> take the
 octets directly (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2281">#2281</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">reg_info</span></code> is taken as <code class="docutils literal notranslate"><span class="pre">reg_type</span></code> as well, and <code class="docutils literal notranslate"><span class="pre">min_lifetime_exponent</span></code>
+and <code class="docutils literal notranslate"><span class="pre">max_lifetime_exponent</span></code> from a <code class="docutils literal notranslate"><span class="pre">lifetime</span></code> mapping, as the data model
+holds them, so a rebuild from its fields keeps them; a value given under both
+names raises <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
 </div>
 </dd></dl>
 
@@ -4281,6 +4306,13 @@ octets rebuilds at the width it was read with (<a class="extlink-issue reference
     Also if <code class="docutils literal notranslate"><span class="pre">reserved</span></code> is not two octets.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">symmetric</span></code>, <code class="docutils literal notranslate"><span class="pre">must_follow</span></code> and <code class="docutils literal notranslate"><span class="pre">flags_reserved</span></code> are taken from a
+<code class="docutils literal notranslate"><span class="pre">flags</span></code> mapping, the last as its <code class="docutils literal notranslate"><span class="pre">reserved</span></code>, as well, as the data model
+nests them, so a rebuild from its fields keeps them; a value given under both
+names raises <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -4584,6 +4616,13 @@ a <a class="reference external" href="https://docs.python.org/3/library/datetime
     Also if <code class="docutils literal notranslate"><span class="pre">reserved</span></code> is not two octets.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">symmetric</span></code>, <code class="docutils literal notranslate"><span class="pre">must_follow</span></code> and <code class="docutils literal notranslate"><span class="pre">flags_reserved</span></code> are taken from a
+<code class="docutils literal notranslate"><span class="pre">flags</span></code> mapping, the last as its <code class="docutils literal notranslate"><span class="pre">reserved</span></code>, as well, as the data model
+nests them, so a rebuild from its fields keeps them; a value given under both
+names raises <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">

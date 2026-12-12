@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -685,6 +686,7 @@
 
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">collections.abc</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">enum</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
@@ -881,6 +883,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span><span class="p">,</span> <span class="n">UnsupportedCall</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">keyword_aliases</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPHINX_TYPE_CHECKING</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
@@ -5558,6 +5561,7 @@
 
 <div class="viewcode-block" id="HIP._make_param_seq">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP._make_param_seq">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'id'</span><span class="p">:</span> <span class="s1">'update_id'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_param_seq</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Parameter'</span><span class="p">,</span> <span class="n">param</span><span class="p">:</span> <span class="s1">'Optional[Data_SEQParameter]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
                         <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
                         <span class="n">update_id</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -5576,6 +5580,12 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``update_id`` does not fit its field.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``update_id`` is taken as ``id`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">param</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -5669,6 +5679,7 @@
 
 <div class="viewcode-block" id="HIP._make_param_diffie_hellman">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP._make_param_diffie_hellman">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'group_id'</span><span class="p">:</span> <span class="s1">'group'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_param_diffie_hellman</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Parameter'</span><span class="p">,</span> <span class="n">param</span><span class="p">:</span> <span class="s1">'Optional[Data_DiffieHellmanParameter]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
                                    <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
                                    <span class="n">group</span><span class="p">:</span> <span class="s1">'Enum_Group | int'</span> <span class="o">=</span> <span class="n">Enum_Group</span><span class="o">.</span><span class="n">NIST_P_256</span><span class="p">,</span>
@@ -5691,6 +5702,12 @@
 <span class="sd">            ProtocolError: If ``group`` is a name or does not fit its field, or</span>
 <span class="sd">                ``pub_val`` is negative, a :obj:`bool`, or wider than its</span>
 <span class="sd">                ``pub_len`` octets.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``group`` is taken as ``group_id`` as well, the data model's name for it, so</span>
+<span class="sd">           a rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">param</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -5981,6 +5998,7 @@
 
 <div class="viewcode-block" id="HIP._make_param_host_id">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP._make_param_host_id">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'algorithm'</span><span class="p">:</span> <span class="s1">'hi_algorithm'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_param_host_id</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Parameter'</span><span class="p">,</span> <span class="n">param</span><span class="p">:</span> <span class="s1">'Optional[Data_HostIDParameter]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
                             <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
                             <span class="n">hi</span><span class="p">:</span> <span class="s1">'Optional[Data_HostIdentity | bytes | Schema_HostIdentity]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -6013,6 +6031,14 @@
 <span class="sd">                ``hi_curve`` is not an ECDSA, ECDSA_LOW or EdDSA curve, or if</span>
 <span class="sd">                ``hi`` is a :class:`~pcapkit.protocols.internet.hip.data.HostIdentity`</span>
 <span class="sd">                whose ``curve`` is none of those.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``hi_algorithm`` is taken as ``algorithm`` as well, the data model's name for</span>
+<span class="sd">           it, and ``hi`` takes a mapping of ``curve`` and ``pubkey``, as ``to_dict()``</span>
+<span class="sd">           gives the model's host identity, so a rebuild from its fields keeps both; a</span>
+<span class="sd">           value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">param</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -6053,6 +6079,10 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid curve: </span><span class="si">{</span><span class="n">hi_curve</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># NOTE: ``to_dict()`` gives the data model's host identity as a mapping (#3602).</span>
+            <span class="k">if</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">hi</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">)</span>
+                    <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hi</span><span class="p">,</span> <span class="p">(</span><span class="n">Data_HostIdentity</span><span class="p">,</span> <span class="n">Schema_HostIdentity</span><span class="p">))):</span>
+                <span class="n">hi</span> <span class="o">=</span> <span class="n">Data_HostIdentity</span><span class="p">(</span><span class="n">curve</span><span class="o">=</span><span class="n">hi</span><span class="p">[</span><span class="s1">'curve'</span><span class="p">],</span> <span class="n">pubkey</span><span class="o">=</span><span class="n">hi</span><span class="p">[</span><span class="s1">'pubkey'</span><span class="p">])</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hi</span><span class="p">,</span> <span class="n">Data_HostIdentity</span><span class="p">):</span>
                 <span class="n">hi_len</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">hi</span><span class="o">.</span><span class="n">pubkey</span><span class="p">)</span>
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hi</span><span class="o">.</span><span class="n">curve</span><span class="p">,</span> <span class="n">Enum_ECDSACurve</span><span class="p">):</span>
@@ -6277,6 +6307,9 @@
 
 <div class="viewcode-block" id="HIP._make_param_reg_info">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP._make_param_reg_info">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'reg_type'</span><span class="p">:</span> <span class="s1">'reg_info'</span><span class="p">,</span>
+                      <span class="s1">'lifetime'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'min_exponent'</span><span class="p">:</span> <span class="s1">'min_lifetime_exponent'</span><span class="p">,</span>
+                                   <span class="s1">'max_exponent'</span><span class="p">:</span> <span class="s1">'max_lifetime_exponent'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_param_reg_info</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Parameter'</span><span class="p">,</span> <span class="n">param</span><span class="p">:</span> <span class="s1">'Optional[Data_RegInfoParameter]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
                              <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
                              <span class="n">min_lifetime</span><span class="p">:</span> <span class="s1">'timedelta | int | float'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -6319,6 +6352,14 @@
 <span class="sd">           :rfc:`8003#section-4.1` rather than octets written verbatim, and the</span>
 <span class="sd">           new ``min_lifetime_exponent`` and ``max_lifetime_exponent`` take the</span>
 <span class="sd">           octets directly (:issue:`2281`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``reg_info`` is taken as ``reg_type`` as well, and ``min_lifetime_exponent``</span>
+<span class="sd">           and ``max_lifetime_exponent`` from a ``lifetime`` mapping, as the data model</span>
+<span class="sd">           holds them, so a rebuild from its fields keeps them; a value given under both</span>
+<span class="sd">           names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`</span>
+<span class="sd">           (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">param</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -6875,6 +6916,8 @@
 
 <div class="viewcode-block" id="HIP._make_param_route_dst">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP._make_param_route_dst">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'symmetric'</span><span class="p">:</span> <span class="s1">'symmetric'</span><span class="p">,</span> <span class="s1">'must_follow'</span><span class="p">:</span> <span class="s1">'must_follow'</span><span class="p">,</span>
+                                <span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'flags_reserved'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_param_route_dst</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Parameter'</span><span class="p">,</span> <span class="n">param</span><span class="p">:</span> <span class="s1">'Optional[Data_RouteDstParameter]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
                               <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
                               <span class="n">symmetric</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -6902,6 +6945,14 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``flags_reserved`` does not fit its field.</span>
 <span class="sd">                Also if ``reserved`` is not two octets.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``symmetric``, ``must_follow`` and ``flags_reserved`` are taken from a</span>
+<span class="sd">           ``flags`` mapping, the last as its ``reserved``, as well, as the data model</span>
+<span class="sd">           nests them, so a rebuild from its fields keeps them; a value given under both</span>
+<span class="sd">           names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`</span>
+<span class="sd">           (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">param</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -7311,6 +7362,8 @@
 
 <div class="viewcode-block" id="HIP._make_param_route_via">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP._make_param_route_via">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'symmetric'</span><span class="p">:</span> <span class="s1">'symmetric'</span><span class="p">,</span> <span class="s1">'must_follow'</span><span class="p">:</span> <span class="s1">'must_follow'</span><span class="p">,</span>
+                                <span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'flags_reserved'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_param_route_via</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Parameter'</span><span class="p">,</span> <span class="n">param</span><span class="p">:</span> <span class="s1">'Optional[Data_RouteViaParameter]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
                               <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
                               <span class="n">symmetric</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -7338,6 +7391,14 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``flags_reserved`` does not fit its field.</span>
 <span class="sd">                Also if ``reserved`` is not two octets.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``symmetric``, ``must_follow`` and ``flags_reserved`` are taken from a</span>
+<span class="sd">           ``flags`` mapping, the last as its ``reserved``, as well, as the data model</span>
+<span class="sd">           nests them, so a rebuild from its fields keeps them; a value given under both</span>
+<span class="sd">           names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`</span>
+<span class="sd">           (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">param</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>

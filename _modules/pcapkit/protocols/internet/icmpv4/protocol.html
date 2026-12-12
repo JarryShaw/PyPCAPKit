@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -1201,7 +1202,7 @@
 
 <div class="viewcode-block" id="ICMPv4._make_data_type_none">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv4.html#pcapkit.protocols.internet.icmpv4.protocol.ICMPv4._make_data_type_none">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_none</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_Unknown]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_none</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_Unknown]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
                              <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_Unknown'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ICMP message of unknown type.</span>
 
@@ -1214,6 +1215,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed message body schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span>
@@ -1222,7 +1228,7 @@
 
 <div class="viewcode-block" id="ICMPv4._make_data_type_echo">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv4.html#pcapkit.protocols.internet.icmpv4.protocol.ICMPv4._make_data_type_echo">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_echo</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_Echo]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_echo</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_Echo]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
                              <span class="nb">id</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">seq</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin</span>
                              <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_Echo'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ICMP Echo Request/Reply message.</span>
@@ -1239,6 +1245,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed message body schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="nb">id</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">id</span>
@@ -1250,7 +1261,7 @@
 <div class="viewcode-block" id="ICMPv4._make_data_type_destination_unreachable">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv4.html#pcapkit.protocols.internet.icmpv4.protocol.ICMPv4._make_data_type_destination_unreachable">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_destination_unreachable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                                <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_DestinationUnreachable]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                                <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_DestinationUnreachable]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                                 <span class="n">unused</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                                 <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                                                 <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_DestinationUnreachable'</span><span class="p">:</span>
@@ -1270,6 +1281,11 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``unused`` is not four octets.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">unused</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fill_short_read</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s1">'unused'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">),</span>
@@ -1282,7 +1298,7 @@
 <div class="viewcode-block" id="ICMPv4._make_data_type_time_exceeded">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv4.html#pcapkit.protocols.internet.icmpv4.protocol.ICMPv4._make_data_type_time_exceeded">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_time_exceeded</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                      <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_TimeExceeded]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                      <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_TimeExceeded]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                       <span class="n">unused</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                       <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_TimeExceeded'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ICMP Time Exceeded message.</span>
@@ -1301,6 +1317,11 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``unused`` is not four octets.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">unused</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fill_short_read</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s1">'unused'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00\x00</span><span class="s1">'</span><span class="p">),</span>
@@ -1313,7 +1334,7 @@
 <div class="viewcode-block" id="ICMPv4._make_data_type_parameter_problem">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/icmpv4.html#pcapkit.protocols.internet.icmpv4.protocol.ICMPv4._make_data_type_parameter_problem">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_data_type_parameter_problem</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Type'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin,unused-argument</span>
-                                          <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_ParameterProblem]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                                          <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[Data_ParameterProblem]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                                           <span class="n">pointer</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">unused</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00\x00\x00</span><span class="s1">'</span><span class="p">,</span>
                                           <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ParameterProblem'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make ICMP Parameter Problem message.</span>
@@ -1333,6 +1354,11 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``unused`` is not three octets.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
+<span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>

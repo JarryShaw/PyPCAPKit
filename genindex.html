@@ -374,6 +374,7 @@
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -1904,6 +1905,10 @@
 </li>
         <li><a href="pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol._empty_next_layer">_empty_next_layer() (pcapkit.protocols.protocol.Protocol method)</a>
 </li>
+        <li><a href="pcapkit/toolkit/3rdparty.html#pcapkit.toolkit.pyshark._encap_linktype">_encap_linktype() (in module pcapkit.toolkit.pyshark)</a>
+</li>
+        <li><a href="pcapkit/toolkit/3rdparty.html#pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED">_ENCAP_TYPE_MOVED (in module pcapkit.toolkit.pyshark)</a>
+</li>
         <li><a href="pcapkit/corekit/fields/strings.html#pcapkit.corekit.fields.strings.StringField._encode">_encode() (pcapkit.corekit.fields.strings.StringField method)</a>
 </li>
         <li><a href="pcapkit/foundation/traceflow/tcp.html#pcapkit.foundation.traceflow.tcp.traceflow.TCP._ended">_ended() (pcapkit.foundation.traceflow.tcp.traceflow.TCP static method)</a>
@@ -3424,10 +3429,10 @@
 </li>
         <li><a href="pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP._make_param_payload_mic">_make_param_payload_mic() (pcapkit.protocols.internet.hip.protocol.HIP method)</a>
 </li>
-        <li><a href="pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_param_preservative">_make_param_preservative() (pcapkit.protocols.transport.sctp.protocol.SCTP method)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_param_preservative">_make_param_preservative() (pcapkit.protocols.transport.sctp.protocol.SCTP method)</a>
+</li>
         <li><a href="pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP._make_param_puzzle">_make_param_puzzle() (pcapkit.protocols.internet.hip.protocol.HIP method)</a>
 </li>
         <li><a href="pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP._make_param_r1_counter">_make_param_r1_counter() (pcapkit.protocols.internet.hip.protocol.HIP method)</a>
@@ -5606,6 +5611,8 @@
           <li><a href="pcapkit/corekit/fields/misc.html#pcapkit.corekit.fields.misc._TS">(in module pcapkit.corekit.fields.misc)</a>
 </li>
         </ul></li>
+        <li><a href="pcapkit/toolkit/3rdparty.html#pcapkit.toolkit.pyshark._tshark_version">_tshark_version() (in module pcapkit.toolkit.pyshark)</a>
+</li>
         <li><a href="pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol._uint_size">_uint_size() (pcapkit.protocols.protocol.Protocol static method)</a>
 </li>
         <li><a href="pcapkit/foundation/traceflow/traceflow.html#pcapkit.foundation.traceflow.traceflow.TraceFlow._unique_label">_unique_label() (pcapkit.foundation.traceflow.traceflow.TraceFlow method)</a>
@@ -33740,6 +33747,8 @@
           <li><a href="pcapkit/const/reg.html#pcapkit.const.reg.apptype.udp.UDP.keysrvr">(pcapkit.const.reg.apptype.udp.UDP attribute)</a>
 </li>
         </ul></li>
+        <li><a href="pcapkit/utilities/functools.html#pcapkit.utilities.functools.keyword_aliases">keyword_aliases() (in module pcapkit.utilities.functools)</a>
+</li>
         <li><a href="pcapkit/const/reg.html#pcapkit.const.reg.apptype.tcp.TCP.kfserver">kfserver (pcapkit.const.reg.apptype.tcp.TCP attribute)</a>
 
         <ul>
@@ -40163,6 +40172,8 @@
           <li><a href="pcapkit/utilities/datetime.html#module-pcapkit.utilities.datetime">pcapkit.utilities.datetime</a>
 </li>
           <li><a href="pcapkit/utilities/exceptions.html#module-pcapkit.utilities.exceptions">pcapkit.utilities.exceptions</a>
+</li>
+          <li><a href="pcapkit/utilities/functools.html#module-pcapkit.utilities.functools">pcapkit.utilities.functools</a>
 </li>
           <li><a href="pcapkit/utilities/importlib.html#module-pcapkit.utilities.importlib">pcapkit.utilities.importlib</a>
 </li>
@@ -53876,6 +53887,13 @@
 
         <ul>
           <li><a href="pcapkit/utilities/exceptions.html#module-pcapkit.utilities.exceptions">module</a>
+</li>
+        </ul></li>
+        <li>
+    pcapkit.utilities.functools
+
+        <ul>
+          <li><a href="pcapkit/utilities/functools.html#module-pcapkit.utilities.functools">module</a>
 </li>
         </ul></li>
         <li>

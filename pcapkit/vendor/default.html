@@ -382,6 +382,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -906,6 +907,14 @@ the field name will be sanitised as <code class="docutils literal notranslate"><
 <dt class="sig sig-object py" id="pcapkit.vendor.default.Vendor.__init__">
 <span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/vendor/default.html#Vendor.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.vendor.default.Vendor.__init__" title="Link to this definition">¶</a></dt>
 <dd><p>Generate new constant files.</p>
+<p>Run as a script, a crawler is defined in <code class="docutils literal notranslate"><span class="pre">__main__</span></code>, so the instance takes
+the <code class="docutils literal notranslate"><span class="pre">__module__</span></code> the crawler imports as, and writes what
+<strong class="program">pcapkit-vendor</strong> writes (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3603">#3603</a>). Run as
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pcapkit.vendor.&lt;pkg&gt;.&lt;name&gt;</span></code>, that is the name <code class="docutils literal notranslate"><span class="pre">__main__</span></code>’s
+<code class="docutils literal notranslate"><span class="pre">__spec__</span></code> records; run as <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">pcapkit/vendor/&lt;pkg&gt;/&lt;name&gt;.py</span></code>, the
+dotted path of its file under the <a class="reference internal" href="index.html#module-pcapkit.vendor" title="pcapkit.vendor"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.vendor</span></code></a> package directory,
+symbolic links resolved. A <code class="docutils literal notranslate"><span class="pre">__main__</span></code> with neither, or with a file outside
+that directory, keeps its name.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -935,8 +944,8 @@ to actually sit <em>under</em> <code class="docutils literal notranslate"><span 
 siblings at equal depth, so for a module <code class="docutils literal notranslate"><span class="pre">m</span></code> that is <em>not</em> under
 <code class="docutils literal notranslate"><span class="pre">vendor_root</span></code>, <code class="docutils literal notranslate"><span class="pre">os.path.relpath(m,</span> <span class="pre">vendor_root)</span></code> starts with enough
 <code class="docutils literal notranslate"><span class="pre">..</span></code> segments that re-joining them under <code class="docutils literal notranslate"><span class="pre">const_root</span></code> cancels back
-out to <code class="docutils literal notranslate"><span class="pre">m</span></code> itself. That is reachable: every crawler ends
-<code class="docutils literal notranslate"><span class="pre">sys.exit(SomeCrawler())</span></code>, so running one from a second checkout, or
+out to <code class="docutils literal notranslate"><span class="pre">m</span></code> itself. That is reachable: every crawler instantiates
+itself when run as a script, so running one from a second checkout, or
 from a module that never sits under <code class="docutils literal notranslate"><span class="pre">vendor/</span></code> at all, resolves
 <a class="reference internal" href="index.html#module-pcapkit.vendor" title="pcapkit.vendor"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.vendor</span></code></a> from wherever it is installed while
 <code class="docutils literal notranslate"><span class="pre">inspect.getfile(cls)</span></code> names a file elsewhere entirely – and
@@ -1059,6 +1068,9 @@ rather than printing instructions nobody will read. See <a class="extlink-issue 
     click CTX &quot;default.html#pcapkit.vendor.default.Vendor.context&quot;
     click DEST &quot;default.html#pcapkit.vendor.default.Vendor._dest_path&quot;
     </pre><p>Each failed fetch warns with <a class="reference internal" href="../utilities/warnings.html#pcapkit.utilities.warnings.VendorRequestWarning" title="pcapkit.utilities.warnings.VendorRequestWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">VendorRequestWarning</span></code></a>.</p>
+<p>A crawler runs by name, as <code class="docutils literal notranslate"><span class="pre">pcapkit-vendor</span> <span class="pre">tls.ec_point_format</span></code>, or as a script,
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pcapkit.vendor.tls.ec_point_format</span></code>. Either exits <code class="docutils literal notranslate"><span class="pre">0</span></code> once it has
+written the module, and <code class="docutils literal notranslate"><span class="pre">1</span></code> if the crawler raises.</p>
 </section>
 <section id="environment-variables">
 <span id="vendor-variables"></span><h2>Environment Variables<a class="headerlink" href="#environment-variables" title="Link to this heading">¶</a></h2>

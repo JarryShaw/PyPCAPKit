@@ -382,6 +382,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -1945,6 +1946,12 @@ the pointer; the slots left over up to <code class="docutils literal notranslate
     one-octet length can count.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">counts</span></code> is taken from <code class="docutils literal notranslate"><span class="pre">length</span></code> as well, the option length the data model
+holds, so a rebuild from its fields keeps every address slot; a value given
+under both names raises
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2076,6 +2083,13 @@ the slots left over up to <code class="docutils literal notranslate"><span class
 </ul>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">timestamp</span></code> takes a <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tuple</span></code></a> as well, and an address repeated in a
+multidict once per timestamp, as the data model holds them, and <code class="docutils literal notranslate"><span class="pre">counts</span></code>
+is taken from <code class="docutils literal notranslate"><span class="pre">length</span></code>, the option length the model holds, so a rebuild
+from its fields keeps every slot; giving both <code class="docutils literal notranslate"><span class="pre">counts</span></code> and <code class="docutils literal notranslate"><span class="pre">length</span></code>
+raises <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2105,6 +2119,12 @@ the slots left over up to <code class="docutils literal notranslate"><span class
     octets.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">out</span></code>, <code class="docutils literal notranslate"><span class="pre">ret</span></code> and <code class="docutils literal notranslate"><span class="pre">origin</span></code> are taken as <code class="docutils literal notranslate"><span class="pre">outbound</span></code>, <code class="docutils literal notranslate"><span class="pre">return</span></code> and
+<code class="docutils literal notranslate"><span class="pre">originator</span></code> as well, the data model’s names for them, so a rebuild from
+its fields keeps them; a value given under both names raises
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2152,6 +2172,11 @@ parsed <code class="docutils literal notranslate"><span class="pre">option</span
 gets back the bits it carried, so that a non-conforming indicator
 rebuilds as read.</p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">authorities</span></code> is taken as <code class="docutils literal notranslate"><span class="pre">flags</span></code> as well, the data model’s name for it,
+so a rebuild from its fields keeps it; a value given under both names raises
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2182,6 +2207,12 @@ the pointer; the slots left over up to <code class="docutils literal notranslate
     one-octet length can count.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">counts</span></code> is taken from <code class="docutils literal notranslate"><span class="pre">length</span></code> as well, the option length the data model
+holds, so a rebuild from its fields keeps every address slot; a value given
+under both names raises
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2263,6 +2294,12 @@ the pointer; the slots left over up to <code class="docutils literal notranslate
     one-octet length can count.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">counts</span></code> is taken from <code class="docutils literal notranslate"><span class="pre">length</span></code> as well, the option length the data model
+holds, so a rebuild from its fields keeps every address slot; a value given
+under both names raises
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">

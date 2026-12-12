@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -650,7 +651,6 @@
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.vendor.default</span><span class="w"> </span><span class="kn">import</span> <span class="n">Vendor</span>
@@ -817,7 +817,12 @@
         <span class="n">enum</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[str]</span>
         <span class="k">for</span> <span class="n">keyword</span><span class="p">,</span> <span class="p">(</span><span class="n">synopsis</span><span class="p">,</span> <span class="n">cites</span><span class="p">)</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">refs</span> <span class="o">=</span> <span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'[</span><span class="si">{</span><span class="n">cite</span><span class="si">}</span><span class="s1">]'</span> <span class="k">for</span> <span class="n">cite</span> <span class="ow">in</span> <span class="n">cites</span><span class="p">)</span>
-            <span class="n">enum</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'#: </span><span class="si">{</span><span class="n">synopsis</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">refs</span><span class="si">}</span><span class="se">\n</span><span class="s1">    </span><span class="si">{</span><span class="n">keyword</span><span class="si">}</span><span class="s1"> = </span><span class="si">{</span><span class="n">keyword</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+            <span class="n">pref</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">keyword</span><span class="si">}</span><span class="s1"> = </span><span class="si">{</span><span class="n">keyword</span><span class="si">!r}</span><span class="s1">'</span>
+            <span class="c1"># NOTE: bandit's B105 takes the name ``PASS`` for a password; here it</span>
+            <span class="c1"># is the command keyword, not a credential (#3610).</span>
+            <span class="k">if</span> <span class="n">keyword</span> <span class="o">==</span> <span class="s1">'PASS'</span><span class="p">:</span>
+                <span class="n">pref</span> <span class="o">+=</span> <span class="s1">'  # nosec B105'</span>
+            <span class="n">enum</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'#: </span><span class="si">{</span><span class="n">synopsis</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">refs</span><span class="si">}</span><span class="se">\n</span><span class="s1">    </span><span class="si">{</span><span class="n">pref</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">enum</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">context</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'dict[str, tuple[str, tuple[str, ...]]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'str'</span><span class="p">:</span>  <span class="c1"># type: ignore[override]</span>
@@ -836,7 +841,7 @@
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
-    <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="n">Command</span><span class="p">())</span>  <span class="c1"># type: ignore[arg-type]</span>
+    <span class="n">Command</span><span class="p">()</span>
 </pre></div>
         </article>
       </div>

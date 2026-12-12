@@ -382,6 +382,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -2333,6 +2334,8 @@ other 69 refused the rewrite, so they are untested. Those 157 yielded 153 distin
 Each is below except <code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> 32 (<code class="docutils literal notranslate"><span class="pre">editcap</span> <span class="pre">-T</span> <span class="pre">hhdlc</span></code>, DLT 121), left out because
 <a class="reference internal" href="../const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a> has no member for 121. An encapsulation absent
 from this table raises rather than resolving to a near-miss DLT.</p>
+<p>A key whose DLT a later Wireshark release moved keeps its 4.6.9 member here; from that
+release on, <a class="reference internal" href="#pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED" title="pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED"><code class="xref py py-data docutils literal notranslate"><span class="pre">_ENCAP_TYPE_MOVED</span></code></a> names the member <a class="reference internal" href="#pcapkit.toolkit.pyshark._linktype" title="pcapkit.toolkit.pyshark._linktype"><code class="xref py py-func docutils literal notranslate"><span class="pre">_linktype()</span></code></a> resolves it to.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -2522,6 +2525,73 @@ extraction (<a class="extlink-issue reference external" href="https://github.com
 </div>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pyshark.</span></span><span class="sig-name descname"><span class="pre">_ENCAP_TYPE_MOVED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{212:</span> <span class="pre">((5,</span> <span class="pre">0),</span> <span class="pre">&lt;LinkType.ETW2:</span> <span class="pre">305&gt;)}</span></span><a class="headerlink" href="#pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> key -&gt; the first Wireshark release, as <code class="docutils literal notranslate"><span class="pre">(major,</span> <span class="pre">minor)</span></code>, whose
+<code class="docutils literal notranslate"><span class="pre">wiretap/pcap-common.c</span></code> reads it from a different DLT, and the
+<a class="reference internal" href="../const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a> member for that DLT. Below that release,
+<code class="docutils literal notranslate"><span class="pre">ENCAP_TYPE_TO_LINKTYPE</span></code> holds the member (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3592">#3592</a>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">WTAP_ENCAP_ETW</span></code> is 212 in 4.6.9 and 5.0.0 alike. 4.6.9 reads it from DLT 290
+(<code class="docutils literal notranslate"><span class="pre">ETW</span></code>); 5.0.0 reads it from DLT 305 (<code class="docutils literal notranslate"><span class="pre">ETW2</span></code>) and refuses a 290 capture. Release
+candidates 5.0.0rc0 and rc1 still read 290, though <a class="reference external" href="https://kiminewt.github.io/pyshark"><code class="docutils literal notranslate"><span class="pre">pyshark</span></code></a> reports them as 5.0.0.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.toolkit.pyshark._tshark_version">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pyshark.</span></span><span class="sig-name descname"><span class="pre">_tshark_version</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pyshark.html#_tshark_version"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pyshark._tshark_version" title="Link to this definition">¶</a></dt>
+<dd><p>Read the release of the <strong class="program">tshark</strong> that <a class="reference external" href="https://kiminewt.github.io/pyshark"><code class="docutils literal notranslate"><span class="pre">pyshark</span></code></a> runs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>]</span></p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The release numbers <code class="docutils literal notranslate"><span class="pre">pyshark.tshark.tshark.get_tshark_version()</span></code> reports, as
+<code class="docutils literal notranslate"><span class="pre">(5,</span> <span class="pre">0,</span> <span class="pre">0)</span></code>, for the <strong class="program">tshark</strong> that a capture opened with no
+<code class="docutils literal notranslate"><span class="pre">tshark_path</span></code> runs, as <a class="reference internal" href="../foundation/engines/3rdparty.html#pcapkit.foundation.engines.pyshark.PyShark" title="pcapkit.foundation.engines.pyshark.PyShark"><code class="xref py py-class docutils literal notranslate"><span class="pre">PyShark</span></code></a>
+opens its capture.</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Cached, since each call runs <code class="docutils literal notranslate"><span class="pre">tshark</span> <span class="pre">-v</span></code>, measured at 0.16 seconds with
+5.0.0, for every frame of an encapsulation in <a class="reference internal" href="#pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED" title="pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED"><code class="xref py py-data docutils literal notranslate"><span class="pre">_ENCAP_TYPE_MOVED</span></code></a>.</p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.1.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.toolkit.pyshark._encap_linktype">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pyshark.</span></span><span class="sig-name descname"><span class="pre">_encap_linktype</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">encap_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pyshark.html#_encap_linktype"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pyshark._encap_linktype" title="Link to this definition">¶</a></dt>
+<dd><p>Resolve a <code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> key to a link type, by the <strong class="program">tshark</strong> release that read it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>encap_type</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – The <code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> key.</p></li>
+<li><p><strong>version</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[[], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>]]</span>) – Returns that release, as <a class="reference internal" href="#pcapkit.toolkit.pyshark._tshark_version" title="pcapkit.toolkit.pyshark._tshark_version"><code class="xref py py-func docutils literal notranslate"><span class="pre">_tshark_version()</span></code></a> does. Called only for a
+key in <a class="reference internal" href="#pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED" title="pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED"><code class="xref py py-data docutils literal notranslate"><span class="pre">_ENCAP_TYPE_MOVED</span></code></a>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The member <a class="reference internal" href="#pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED" title="pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED"><code class="xref py py-data docutils literal notranslate"><span class="pre">_ENCAP_TYPE_MOVED</span></code></a> names, from the release it gives on;
+otherwise the one <a class="reference internal" href="#pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE" title="pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE"><code class="xref py py-data docutils literal notranslate"><span class="pre">ENCAP_TYPE_TO_LINKTYPE</span></code></a> maps
+the key to.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#KeyError" title="(in Python v3.15)"><strong>KeyError</strong></a> – If <a class="reference internal" href="#pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE" title="pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE"><code class="xref py py-data docutils literal notranslate"><span class="pre">ENCAP_TYPE_TO_LINKTYPE</span></code></a> has no such
+    key.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.10.1.</span></p>
+</div>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="pcapkit.toolkit.pyshark._linktype">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pyshark.</span></span><span class="sig-name descname"><span class="pre">_linktype</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/toolkit/pyshark.html#_linktype"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.toolkit.pyshark._linktype" title="Link to this definition">¶</a></dt>
@@ -2534,9 +2604,9 @@ extraction (<a class="extlink-issue reference external" href="https://github.com
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>The link type <code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> maps to in
-<a class="reference internal" href="#pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE" title="pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE"><code class="xref py py-data docutils literal notranslate"><span class="pre">ENCAP_TYPE_TO_LINKTYPE</span></code></a>, or, for a frame
-without that field, the one the root layer’s name maps to in
+<dd class="field-odd"><p>The link type <code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> resolves to by <a class="reference internal" href="#pcapkit.toolkit.pyshark._encap_linktype" title="pcapkit.toolkit.pyshark._encap_linktype"><code class="xref py py-func docutils literal notranslate"><span class="pre">_encap_linktype()</span></code></a>, for
+the release <a class="reference internal" href="#pcapkit.toolkit.pyshark._tshark_version" title="pcapkit.toolkit.pyshark._tshark_version"><code class="xref py py-func docutils literal notranslate"><span class="pre">_tshark_version()</span></code></a> reads, or, for a frame without that
+field, the one the root layer’s name maps to in
 <a class="reference internal" href="#pcapkit.toolkit.pyshark.FILTER_NAME_TO_LINKTYPE" title="pcapkit.toolkit.pyshark.FILTER_NAME_TO_LINKTYPE"><code class="xref py py-data docutils literal notranslate"><span class="pre">FILTER_NAME_TO_LINKTYPE</span></code></a>. The filter name
 is only the fallback since one name serves several DLTs (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/843">#843</a>).</p>
 </dd>
@@ -2550,6 +2620,10 @@ is only the fallback since one name serves several DLTs (<a class="extlink-issue
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.10.1: </span>A key in <a class="reference internal" href="#pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED" title="pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED"><code class="xref py py-data docutils literal notranslate"><span class="pre">_ENCAP_TYPE_MOVED</span></code></a> resolves by the <strong class="program">tshark</strong> release, so
+Wireshark 5.0’s ETW frames are <code class="docutils literal notranslate"><span class="pre">LinkType.ETW2</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3592">#3592</a>).</p>
 </div>
 </dd></dl>
 

@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -648,6 +649,7 @@
 
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">decimal</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">ipaddress</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
 
@@ -659,7 +661,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">MissingKeyError</span><span class="p">,</span> <span class="n">ProtocolError</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">pyshark.packet.packet</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span>
 
@@ -703,6 +705,9 @@
 <span class="c1">#: Each is below except ``frame.encap_type`` 32 (``editcap -T hhdlc``, DLT 121), left out because</span>
 <span class="c1">#: :class:`~pcapkit.const.reg.linktype.LinkType` has no member for 121. An encapsulation absent</span>
 <span class="c1">#: from this table raises rather than resolving to a near-miss DLT.</span>
+<span class="c1">#:</span>
+<span class="c1">#: A key whose DLT a later Wireshark release moved keeps its 4.6.9 member here; from that</span>
+<span class="c1">#: release on, :data:`_ENCAP_TYPE_MOVED` names the member :func:`_linktype` resolves it to.</span>
 <span class="n">ENCAP_TYPE_TO_LINKTYPE</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'dict[int, Enum_LinkType]'</span><span class="p">,</span> <span class="p">{</span>
     <span class="mi">1</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">ETHERNET</span><span class="p">,</span>                     <span class="c1"># ether</span>
     <span class="mi">2</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">IEEE802_5</span><span class="p">,</span>                    <span class="c1"># tr</span>
@@ -856,6 +861,18 @@
     <span class="mi">222</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">SILABS_DEBUG_CHANNEL</span><span class="p">,</span>       <span class="c1"># silabs-dch</span>
     <span class="mi">223</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">MDB</span><span class="p">,</span>                        <span class="c1"># mdb</span>
     <span class="mi">225</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">DECT_NR</span><span class="p">,</span>                    <span class="c1"># dect_nr</span>
+<span class="p">})</span>  <span class="c1"># a cast, as mypy reads aenum members as int (#2145)</span>
+
+<span class="c1">#: ``frame.encap_type`` key -&gt; the first Wireshark release, as ``(major, minor)``, whose</span>
+<span class="c1">#: ``wiretap/pcap-common.c`` reads it from a different DLT, and the</span>
+<span class="c1">#: :class:`~pcapkit.const.reg.linktype.LinkType` member for that DLT. Below that release,</span>
+<span class="c1">#: ``ENCAP_TYPE_TO_LINKTYPE`` holds the member (:issue:`3592`).</span>
+<span class="c1">#:</span>
+<span class="c1">#: ``WTAP_ENCAP_ETW`` is 212 in 4.6.9 and 5.0.0 alike. 4.6.9 reads it from DLT 290</span>
+<span class="c1">#: (``ETW``); 5.0.0 reads it from DLT 305 (``ETW2``) and refuses a 290 capture. Release</span>
+<span class="c1">#: candidates 5.0.0rc0 and rc1 still read 290, though |pyshark|_ reports them as 5.0.0.</span>
+<span class="n">_ENCAP_TYPE_MOVED</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'dict[int, tuple[tuple[int, int], Enum_LinkType]]'</span><span class="p">,</span> <span class="p">{</span>
+    <span class="mi">212</span><span class="p">:</span> <span class="p">((</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">ETW2</span><span class="p">),</span>
 <span class="p">})</span>  <span class="c1"># a cast, as mypy reads aenum members as int (#2145)</span>
 
 <span class="c1">#: Wireshark display-filter name -&gt; :class:`~pcapkit.const.reg.linktype.LinkType` member, used by</span>
@@ -1218,6 +1235,59 @@
 
 
 
+<div class="viewcode-block" id="_tshark_version">
+<a class="viewcode-back" href="../../../pcapkit/toolkit/3rdparty.html#pcapkit.toolkit.pyshark._tshark_version">[docs]</a>
+<span class="nd">@functools</span><span class="o">.</span><span class="n">lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_tshark_version</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="s1">'tuple[int, ...]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read the release of the :program:`tshark` that |pyshark|_ runs.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The release numbers ``pyshark.tshark.tshark.get_tshark_version()`` reports, as</span>
+<span class="sd">        ``(5, 0, 0)``, for the :program:`tshark` that a capture opened with no</span>
+<span class="sd">        ``tshark_path`` runs, as :class:`~pcapkit.foundation.engines.pyshark.PyShark`</span>
+<span class="sd">        opens its capture.</span>
+
+<span class="sd">    Note:</span>
+<span class="sd">        Cached, since each call runs ``tshark -v``, measured at 0.16 seconds with</span>
+<span class="sd">        5.0.0, for every frame of an encapsulation in :data:`_ENCAP_TYPE_MOVED`.</span>
+
+<span class="sd">    .. versionadded:: 1.10.1</span>
+
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pyshark.tshark.tshark</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_tshark_version</span>  <span class="c1"># pylint: disable=import-outside-toplevel # isort:skip</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">get_tshark_version</span><span class="p">()</span><span class="o">.</span><span class="n">release</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="_encap_linktype">
+<a class="viewcode-back" href="../../../pcapkit/toolkit/3rdparty.html#pcapkit.toolkit.pyshark._encap_linktype">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_encap_linktype</span><span class="p">(</span><span class="n">encap_type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'Callable[[], tuple[int, ...]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_LinkType'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Resolve a ``frame.encap_type`` key to a link type, by the :program:`tshark` release that read it.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        encap_type: The ``frame.encap_type`` key.</span>
+<span class="sd">        version: Returns that release, as :func:`_tshark_version` does. Called only for a</span>
+<span class="sd">            key in :data:`_ENCAP_TYPE_MOVED`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The member :data:`_ENCAP_TYPE_MOVED` names, from the release it gives on;</span>
+<span class="sd">        otherwise the one :data:`~pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE` maps</span>
+<span class="sd">        the key to.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        KeyError: If :data:`~pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE` has no such</span>
+<span class="sd">            key.</span>
+
+<span class="sd">    .. versionadded:: 1.10.1</span>
+
+<span class="sd">    """</span>
+    <span class="n">moved</span> <span class="o">=</span> <span class="n">_ENCAP_TYPE_MOVED</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">encap_type</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">moved</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">version</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="n">moved</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">moved</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">ENCAP_TYPE_TO_LINKTYPE</span><span class="p">[</span><span class="n">encap_type</span><span class="p">]</span></div>
+
+
+
 <div class="viewcode-block" id="_linktype">
 <a class="viewcode-back" href="../../../pcapkit/toolkit/3rdparty.html#pcapkit.toolkit.pyshark._linktype">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">_linktype</span><span class="p">(</span><span class="n">packet</span><span class="p">:</span> <span class="s1">'Packet'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_LinkType'</span><span class="p">:</span>
@@ -1227,9 +1297,9 @@
 <span class="sd">        packet: PyShark packet.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        The link type ``frame.encap_type`` maps to in</span>
-<span class="sd">        :data:`~pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE`, or, for a frame</span>
-<span class="sd">        without that field, the one the root layer's name maps to in</span>
+<span class="sd">        The link type ``frame.encap_type`` resolves to by :func:`_encap_linktype`, for</span>
+<span class="sd">        the release :func:`_tshark_version` reads, or, for a frame without that</span>
+<span class="sd">        field, the one the root layer's name maps to in</span>
 <span class="sd">        :data:`~pcapkit.toolkit.pyshark.FILTER_NAME_TO_LINKTYPE`. The filter name</span>
 <span class="sd">        is only the fallback since one name serves several DLTs (:issue:`843`).</span>
 
@@ -1239,6 +1309,11 @@
 <span class="sd">        ProtocolError: If the packet has no ``frame`` layer.</span>
 
 <span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    .. versionchanged:: 1.10.1</span>
+
+<span class="sd">       A key in :data:`_ENCAP_TYPE_MOVED` resolves by the :program:`tshark` release, so</span>
+<span class="sd">       Wireshark 5.0's ETW frames are ``LinkType.ETW2`` (:issue:`3592`).</span>
 
 <span class="sd">    """</span>
     <span class="c1"># found by name: ``frame_info`` is ``pkt_comment`` on a commented packet</span>
@@ -1253,7 +1328,7 @@
         <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">MissingKeyError</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">ENCAP_TYPE_TO_LINKTYPE</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">encap_type</span><span class="p">)]</span>
+        <span class="k">return</span> <span class="n">_encap_linktype</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">encap_type</span><span class="p">),</span> <span class="n">_tshark_version</span><span class="p">)</span>
     <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
         <span class="k">raise</span> <span class="n">MissingKeyError</span><span class="p">(</span><span class="s1">'frame.encap_type=</span><span class="si">%s</span><span class="s1">'</span> <span class="o">%</span> <span class="n">encap_type</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
 

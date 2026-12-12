@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -722,7 +723,9 @@
         <span class="k">return</span> <span class="kc">None</span>
     <span class="k">for</span> <span class="n">process</span> <span class="ow">in</span> <span class="n">running</span><span class="p">:</span>
         <span class="n">extra</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">process</span><span class="p">,</span> <span class="s1">'_transport'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'get_extra_info'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="n">popen</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">extra</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">extra</span><span class="p">(</span><span class="s1">'subprocess'</span><span class="p">)</span>
+        <span class="c1"># NOTE: bandit's B610 takes any call named ``extra`` for Django's</span>
+        <span class="c1"># ``QuerySet.extra``; this one is asyncio's ``get_extra_info`` (#3610).</span>
+        <span class="n">popen</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">extra</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">extra</span><span class="p">(</span><span class="s1">'subprocess'</span><span class="p">)</span>  <span class="c1"># nosec B610</span>
         <span class="k">if</span> <span class="n">process</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">255</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">popen</span><span class="p">,</span> <span class="s1">'returncode'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
     <span class="k">return</span> <span class="n">running</span>

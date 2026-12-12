@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -731,6 +732,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseError</span><span class="p">,</span> <span class="n">CaughtByCaller</span><span class="p">,</span> <span class="n">ProtocolError</span><span class="p">,</span> <span class="n">UnsupportedCall</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">keyword_aliases</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -2315,6 +2317,7 @@
 
 <div class="viewcode-block" id="HOPOPT._make_opt_ra">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hopopt.html#pcapkit.protocols.internet.hopopt.protocol.HOPOPT._make_opt_ra">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'value'</span><span class="p">:</span> <span class="s1">'alert'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_ra</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_RouterAlertOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                      <span class="n">alert</span><span class="p">:</span> <span class="s1">'Enum_RouterAlert | int'</span> <span class="o">=</span> <span class="n">Enum_RouterAlert</span><span class="o">.</span><span class="n">Datagram_contains_a_Multicast_Listener_Discovery_message</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
                      <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_RouterAlertOption'</span><span class="p">:</span>
@@ -2333,6 +2336,12 @@
 <span class="sd">            ProtocolError: If the router alert value is a name, a :obj:`bool`,</span>
 <span class="sd">                or a member or code that does not fit in two octets.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``alert`` is taken as ``value`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">opt</span><span class="o">.</span><span class="n">value</span> <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">alert</span><span class="p">,</span> <span class="n">Enum_RouterAlert</span><span class="p">,</span>
                                  <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'router alert value'</span><span class="p">)</span>
@@ -2345,6 +2354,7 @@
 
 <div class="viewcode-block" id="HOPOPT._make_opt_calipso">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hopopt.html#pcapkit.protocols.internet.hopopt.protocol.HOPOPT._make_opt_calipso">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'cmpt_bitmap'</span><span class="p">:</span> <span class="s1">'bitmap'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_calipso</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_CALIPSOOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                           <span class="n">domain</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                           <span class="n">level</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -2380,6 +2390,12 @@
 <span class="sd">        Note:</span>
 <span class="sd">            ``Cmpt Length`` on the wire counts 32-bit words [:rfc:`5570#section-5.1`],</span>
 <span class="sd">            whereas the bitmap here is sized in octets.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``bitmap`` is taken as ``cmpt_bitmap`` as well, the data model's name for it,</span>
+<span class="sd">           so a rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2433,6 +2449,7 @@
 
 <div class="viewcode-block" id="HOPOPT._make_opt_smf_dpd">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hopopt.html#pcapkit.protocols.internet.hopopt.protocol.HOPOPT._make_opt_smf_dpd">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'dpd_type'</span><span class="p">:</span> <span class="s1">'mode'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_smf_dpd</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_SMFIdentificationBasedDPDOption | Data_SMFHashBasedDPDOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                           <span class="n">mode</span><span class="p">:</span> <span class="s1">'Enum_SMFDPDMode | int'</span> <span class="o">=</span> <span class="n">Enum_SMFDPDMode</span><span class="o">.</span><span class="n">I_DPD</span><span class="p">,</span>
                           <span class="n">tid_type</span><span class="p">:</span> <span class="s1">'Optional[Enum_TaggerID | int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -2477,6 +2494,12 @@
 
 <span class="sd">           Such a Tagger ID is refused on a construction alone, and a ``NULL``</span>
 <span class="sd">           type's ``TidLen`` is kept (:issue:`3238`).</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``mode`` is taken as ``dpd_type`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2625,6 +2648,8 @@
 
 <div class="viewcode-block" id="HOPOPT._make_opt_rpl">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hopopt.html#pcapkit.protocols.internet.hopopt.protocol.HOPOPT._make_opt_rpl">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'down'</span><span class="p">:</span> <span class="s1">'down'</span><span class="p">,</span> <span class="s1">'rank_err'</span><span class="p">:</span> <span class="s1">'rank_err'</span><span class="p">,</span> <span class="s1">'fwd_err'</span><span class="p">:</span> <span class="s1">'fwd_err'</span><span class="p">,</span>
+                                <span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'reserved'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_rpl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_RPLOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                       <span class="n">down</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                       <span class="n">rank_err</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -2654,6 +2679,13 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``reserved``, ``id`` or ``rank`` does not fit its</span>
 <span class="sd">                field, or ``sub_tlvs`` does not fit in the option.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``down``, ``rank_err``, ``fwd_err`` and ``reserved`` are taken from a</span>
+<span class="sd">           ``flags`` mapping as well, as the data model nests them, so a rebuild from</span>
+<span class="sd">           its fields keeps them; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2775,6 +2807,7 @@
 
 <div class="viewcode-block" id="HOPOPT._make_opt_mpl">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hopopt.html#pcapkit.protocols.internet.hopopt.protocol.HOPOPT._make_opt_mpl">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'max'</span><span class="p">:</span> <span class="s1">'max'</span><span class="p">,</span> <span class="s1">'drop'</span><span class="p">:</span> <span class="s1">'drop'</span><span class="p">,</span> <span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'reserved'</span><span class="p">},</span> <span class="s1">'seed_id'</span><span class="p">:</span> <span class="s1">'seed'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_mpl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_MPLOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                       <span class="n">seed_type</span><span class="p">:</span> <span class="s1">'Optional[Enum_SeedID | int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                       <span class="nb">max</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -2807,6 +2840,13 @@
 <span class="sd">                member or code that does not fit in two bits; if the seed ID is</span>
 <span class="sd">                missing or does not fit the seed-id type, or ``reserved`` or</span>
 <span class="sd">                ``seq`` does not fit its field.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``max``, ``drop`` and ``reserved`` are taken from a ``flags`` mapping, and</span>
+<span class="sd">           ``seed`` as ``seed_id``, as well, as the data model holds them, so a rebuild</span>
+<span class="sd">           from its fields keeps them; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2907,6 +2947,7 @@
 
 <div class="viewcode-block" id="HOPOPT._make_opt_lio">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hopopt.html#pcapkit.protocols.internet.hopopt.protocol.HOPOPT._make_opt_lio">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'line_id'</span><span class="p">:</span> <span class="s1">'id'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_lio</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_LineIdentificationOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                       <span class="nb">id</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                       <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_LineIdentificationOption'</span><span class="p">:</span>
@@ -2925,6 +2966,12 @@
 <span class="sd">            ProtocolError: If ``id`` is too long for the one-octet</span>
 <span class="sd">                ``Opt Data Len``.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``id`` is taken as ``line_id`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="nb">id</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">line_id</span>
@@ -2939,6 +2986,7 @@
 
 <div class="viewcode-block" id="HOPOPT._make_opt_jumbo">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hopopt.html#pcapkit.protocols.internet.hopopt.protocol.HOPOPT._make_opt_jumbo">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'jumbo_len'</span><span class="p">:</span> <span class="s1">'len'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_jumbo</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_JumboPayloadOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                         <span class="nb">len</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                         <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_JumboPayloadOption'</span><span class="p">:</span>
@@ -2956,6 +3004,12 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``len`` does not fit in four octets.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``len`` is taken as ``jumbo_len`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="nb">len</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">jumbo_len</span>
@@ -2969,6 +3023,7 @@
 
 <div class="viewcode-block" id="HOPOPT._make_opt_home">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hopopt.html#pcapkit.protocols.internet.hopopt.protocol.HOPOPT._make_opt_home">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'address'</span><span class="p">:</span> <span class="s1">'addr'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_home</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_HomeAddressOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                        <span class="n">addr</span><span class="p">:</span> <span class="s1">'IPv6Address | str | bytes | int'</span> <span class="o">=</span> <span class="s1">'::'</span><span class="p">,</span>
                        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_HomeAddressOption'</span><span class="p">:</span>
@@ -2983,6 +3038,12 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``addr`` is taken as ``address`` as well, the data model's name for it, so a</span>
+<span class="sd">           rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">addr</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">address</span>
@@ -2996,6 +3057,7 @@
 
 <div class="viewcode-block" id="HOPOPT._make_opt_ip_dff">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hopopt.html#pcapkit.protocols.internet.hopopt.protocol.HOPOPT._make_opt_ip_dff">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'dup'</span><span class="p">:</span> <span class="s1">'dup'</span><span class="p">,</span> <span class="s1">'ret'</span><span class="p">:</span> <span class="s1">'ret'</span><span class="p">,</span> <span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'reserved'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_ip_dff</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">opt</span><span class="p">:</span> <span class="s1">'Optional[Data_IPDFFOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                          <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                          <span class="n">dup</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -3021,6 +3083,13 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``version``, ``reserved`` or ``seq`` does not fit</span>
 <span class="sd">                its field.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``dup``, ``ret`` and ``reserved`` are taken from a ``flags`` mapping as well,</span>
+<span class="sd">           as the data model nests them, so a rebuild from its fields keeps them; a</span>
+<span class="sd">           value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">opt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>

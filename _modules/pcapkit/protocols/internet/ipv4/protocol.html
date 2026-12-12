@@ -375,6 +375,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/importlib.html">Lazy Imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/inspect.html">Abstract Classes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/callbacks.html">Running Callbacks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/utilities/functools.html">Keyword Aliases</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/index.html">Core Utilities</a><input aria-label="Toggle navigation of Core Utilities" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -747,6 +748,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">anomalous</span><span class="p">,</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">keyword_aliases</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -777,6 +779,31 @@
     <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.misc.checksum.ip_pseudo.protocol'</span><span class="p">,</span> <span class="s1">'compute_upper'</span><span class="p">)</span>
 <span class="n">_VERIFY_UPPER</span><span class="p">:</span> <span class="s1">'ModuleDescriptor[Any]'</span> <span class="o">=</span> \
     <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.misc.checksum.ip_pseudo.protocol'</span><span class="p">,</span> <span class="s1">'verify_upper'</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_route_slots</span><span class="p">(</span><span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Count the address slots of a route option by its length.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        length: Option length of an ``RR``, ``LSR`` or ``SSR`` option, as its data</span>
+<span class="sd">            model holds it.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The ``counts`` its builder takes: the option is three octets and four per</span>
+<span class="sd">        slot [:rfc:`791#section-3.1`].</span>
+
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">length</span> <span class="o">-</span> <span class="mi">3</span><span class="p">)</span> <span class="o">//</span> <span class="mi">4</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_TimestampLength</span><span class="p">(</span><span class="nb">int</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Option length of a ``TS`` option, as its data model holds it, given for ``counts``.</span>
+
+<span class="sd">    Its builder takes it as an alias of ``counts``, which counts four octets a slot,</span>
+<span class="sd">    or eight for an address and its timestamp [:rfc:`791#section-3.1`], so the builder</span>
+<span class="sd">    turns it into the slot count once it knows which ``timestamp`` holds.</span>
+
+<span class="sd">    """</span>
 
 
 <div class="viewcode-block" id="IPv4">
@@ -2524,6 +2551,7 @@
 
 <div class="viewcode-block" id="IPv4._make_opt_rr">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4._make_opt_rr">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'length'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'counts'</span><span class="p">,</span> <span class="n">_route_slots</span><span class="p">)})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_rr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="s1">'Enum_OptionNumber'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_RROption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                      <span class="n">counts</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>  <span class="c1"># reasonable default</span>
                      <span class="n">route</span><span class="p">:</span> <span class="s1">'Optional[list[IPv4Address | str | bytes | int]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -2547,6 +2575,13 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``counts`` is not a number of slots the</span>
 <span class="sd">                one-octet length can count.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``counts`` is taken from ``length`` as well, the option length the data model</span>
+<span class="sd">           holds, so a rebuild from its fields keeps every address slot; a value given</span>
+<span class="sd">           under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2722,6 +2757,7 @@
 
 <div class="viewcode-block" id="IPv4._make_opt_ts">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4._make_opt_ts">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'length'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'counts'</span><span class="p">,</span> <span class="n">_TimestampLength</span><span class="p">)})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_ts</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="s1">'Enum_OptionNumber'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_TSOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                      <span class="n">counts</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                      <span class="n">overflow</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -2759,6 +2795,14 @@
 <span class="sd">            FieldValueError: If an address is a :obj:`bool` or is not a valid</span>
 <span class="sd">                IPv4 address.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``timestamp`` takes a :obj:`tuple` as well, and an address repeated in a</span>
+<span class="sd">           multidict once per timestamp, as the data model holds them, and ``counts``</span>
+<span class="sd">           is taken from ``length``, the option length the model holds, so a rebuild</span>
+<span class="sd">           from its fields keeps every slot; giving both ``counts`` and ``length``</span>
+<span class="sd">           raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">ts_list</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[int]</span>
@@ -2794,6 +2838,12 @@
             <span class="n">remainder</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span>
             <span class="k">if</span> <span class="n">timestamp</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">timestamp</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="c1"># NOTE: A data model holds a tuple of timestamps, or a multidict of the</span>
+            <span class="c1"># addresses and theirs, and the slot count by its ``length`` (#3602).</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'Any'</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">):</span>
+                <span class="n">timestamp</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'tuple[int | timedelta, ...]'</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">))</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">_TimestampLength</span><span class="p">):</span>
+                <span class="n">counts</span> <span class="o">=</span> <span class="p">(</span><span class="n">counts</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">//</span> <span class="p">(</span><span class="mi">8</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">timestamp</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="mi">4</span><span class="p">)</span>
             <span class="c1"># NOTE: The option is 40 octets at most (RFC 791): nine timestamps or</span>
             <span class="c1"># four address pairs. Not _make_uint, as that bound is no field width.</span>
             <span class="n">room</span> <span class="o">=</span> <span class="mi">4</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">timestamp</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="mi">9</span>
@@ -2820,7 +2870,8 @@
                 <span class="n">flag</span> <span class="o">=</span> <span class="n">Enum_TSFlag</span><span class="o">.</span><span class="n">IP_with_Timestamp</span>  <span class="c1"># type: ignore[assignment]</span>
                 <span class="n">length</span> <span class="o">=</span> <span class="mi">4</span> <span class="o">+</span> <span class="n">counts</span> <span class="o">*</span> <span class="mi">8</span>
 
-                <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="p">(</span><span class="n">addr</span><span class="p">,</span> <span class="n">ts</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">timestamp</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+                <span class="n">pairs</span> <span class="o">=</span> <span class="n">timestamp</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">timestamp</span><span class="p">,</span> <span class="n">OrderedMultiDict</span><span class="p">)</span> <span class="k">else</span> <span class="n">timestamp</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="p">(</span><span class="n">addr</span><span class="p">,</span> <span class="n">ts</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">pairs</span><span class="p">):</span>
                     <span class="k">if</span> <span class="n">index</span> <span class="o">&gt;=</span> <span class="n">counts</span><span class="p">:</span>
                         <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s1">] too many timestamps: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">timestamp</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">ProtocolWarning</span><span class="p">)</span>
                         <span class="k">break</span>
@@ -2862,6 +2913,7 @@
 
 <div class="viewcode-block" id="IPv4._make_opt_tr">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4._make_opt_tr">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'outbound'</span><span class="p">:</span> <span class="s1">'out'</span><span class="p">,</span> <span class="s1">'return'</span><span class="p">:</span> <span class="s1">'ret'</span><span class="p">,</span> <span class="s1">'originator'</span><span class="p">:</span> <span class="s1">'origin'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_tr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="s1">'Enum_OptionNumber'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_TROption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                      <span class="nb">id</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                      <span class="n">out</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -2886,6 +2938,13 @@
 <span class="sd">            ProtocolError: If ``id``, ``out`` or ``ret`` does not fit in two</span>
 <span class="sd">                octets.</span>
 
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``out``, ``ret`` and ``origin`` are taken as ``outbound``, ``return`` and</span>
+<span class="sd">           ``originator`` as well, the data model's names for them, so a rebuild from</span>
+<span class="sd">           its fields keeps them; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="nb">id</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">id</span>
@@ -2905,6 +2964,7 @@
 
 <div class="viewcode-block" id="IPv4._make_opt_sec">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4._make_opt_sec">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="s1">'authorities'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_sec</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="s1">'Enum_OptionNumber'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_SECOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                       <span class="n">level</span><span class="p">:</span> <span class="s1">'Enum_ClassificationLevel | int'</span> <span class="o">=</span> <span class="n">Enum_ClassificationLevel</span><span class="o">.</span><span class="n">Unclassified</span><span class="p">,</span>
                       <span class="n">authorities</span><span class="p">:</span> <span class="s1">'Optional[list[Enum_ProtectionAuthority]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -2944,6 +3004,12 @@
 <span class="sd">            parsed ``option`` whose ``termination`` covers every octet written</span>
 <span class="sd">            gets back the bits it carried, so that a non-conforming indicator</span>
 <span class="sd">            rebuilds as read.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``authorities`` is taken as ``flags`` as well, the data model's name for it,</span>
+<span class="sd">           so a rebuild from its fields keeps it; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="n">termination</span> <span class="o">=</span> <span class="p">()</span>  <span class="c1"># type: tuple[bool, ...]</span>
@@ -3017,6 +3083,7 @@
 
 <div class="viewcode-block" id="IPv4._make_opt_lsr">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4._make_opt_lsr">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'length'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'counts'</span><span class="p">,</span> <span class="n">_route_slots</span><span class="p">)})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_lsr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="s1">'Enum_OptionNumber'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_LSROption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                       <span class="n">counts</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>  <span class="c1"># reasonable default</span>
                       <span class="n">route</span><span class="p">:</span> <span class="s1">'Optional[list[IPv4Address | str | bytes | int]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -3040,6 +3107,13 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``counts`` is not a number of slots the</span>
 <span class="sd">                one-octet length can count.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``counts`` is taken from ``length`` as well, the option length the data model</span>
+<span class="sd">           holds, so a rebuild from its fields keeps every address slot; a value given</span>
+<span class="sd">           under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -3136,6 +3210,7 @@
 
 <div class="viewcode-block" id="IPv4._make_opt_ssr">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4._make_opt_ssr">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'length'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'counts'</span><span class="p">,</span> <span class="n">_route_slots</span><span class="p">)})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_ssr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="s1">'Enum_OptionNumber'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_SSROption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                       <span class="n">counts</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>  <span class="c1"># reasonable default</span>
                       <span class="n">route</span><span class="p">:</span> <span class="s1">'Optional[list[IPv4Address | str | bytes | int]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -3159,6 +3234,13 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``counts`` is not a number of slots the</span>
 <span class="sd">                one-octet length can count.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.1</span>
+
+<span class="sd">           ``counts`` is taken from ``length`` as well, the option length the data model</span>
+<span class="sd">           holds, so a rebuild from its fields keeps every address slot; a value given</span>
+<span class="sd">           under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
