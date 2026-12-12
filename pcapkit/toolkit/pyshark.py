@@ -43,8 +43,9 @@ _ENGINE = PyShark.__engine_name__
 
 #: ``frame.encap_type`` -- Wireshark's internal ``WTAP_ENCAP_*`` number, which |pyshark|_
 #: exposes as ``packet.frame_info.encap_type`` -- to the matching
-#: :class:`~pcapkit.const.reg.linktype.LinkType` member. This is :func:`tcp_traceflow`'s primary
-#: link-type source; ``FILTER_NAME_TO_LINKTYPE`` below is only its fallback.
+#: :class:`~pcapkit.const.reg.linktype.LinkType` member. This is the primary link-type source of
+#: :func:`_linktype`, which every flow tracing adapter here calls; ``FILTER_NAME_TO_LINKTYPE``
+#: below is only its fallback.
 #:
 #: A ``WTAP_ENCAP_*`` number is **not** a DLT: it is 25 where the DLT is 113, 15 where it is 0, and
 #: 2 where it is 6, so it needs this table rather than a cast. What it does do is distinguish
@@ -251,7 +252,7 @@ _ENCAP_TYPE_MOVED = cast('dict[int, tuple[tuple[int, int], Enum_LinkType]]', {
 })  # a cast, as mypy reads aenum members as int (#2145)
 
 #: Wireshark display-filter name -> :class:`~pcapkit.const.reg.linktype.LinkType` member, used by
-#: :func:`tcp_traceflow` **only** when the frame layer carries no ``frame.encap_type`` field for
+#: :func:`_linktype` **only** when the frame layer carries no ``frame.encap_type`` field for
 #: ``ENCAP_TYPE_TO_LINKTYPE`` above to key on -- every capture measured for that table did carry
 #: one, so this is a defensive path rather than the usual one. PyShark takes the name verbatim from
 #: the PDML

@@ -2586,7 +2586,8 @@ Sync Develop (:issue:`2942`)
 fix merged to the released line reaches the next minor, as the owner asked in review of
 :pr:`3056` (:issue:`2942`). On each push to ``main``, and
 on dispatch, its ``check`` job compares the two with a read-only token. Where
-``develop`` lacks commits of ``main``, ``merge`` merges ``main`` into a checkout of
+``develop`` lacks commits of ``main`` on a run from ``main``, the only branch its
+``merge`` and ``pr`` run on, ``merge`` merges ``main`` into a checkout of
 ``develop`` with a merge commit, ``chore: merge main into develop``, and pushes
 ``develop``: **no pull request opens**, as the owner ruled in session, recorded on
 :issue:`3102`. It pushes through the maintenance deploy key, a bypass actor of
@@ -2602,7 +2603,9 @@ updates the open one, never a second, for a person to resolve. ``pr`` runs in
 ``release-app`` and does both with the release App's token, as the Python Versions and
 Issue and PR Kinds ``pr`` jobs do, so the pull request's checks run. Its token holds
 contents and pull requests write, and workflows write, without which the mirror could
-not move past a change ``main`` made to a workflow.
+not move past a change ``main`` made to a workflow. While
+``vars.RELEASE_APP_CLIENT_ID`` is unset, ``pr`` skips, and ``merge`` warns that the
+conflict waits for a person.
 
 **A resolution pushed to** ``sync/main`` **survives until** ``main`` **moves**
 (:issue:`3470`). Where the compare API puts ``sync/main`` ``ahead`` of ``main``'s head
@@ -2616,7 +2619,8 @@ issue holds: "Update branch" merges a pull request's base into its head, so on t
 pull request it writes ``develop`` into ``sync/main``, and never into ``main``. A pull
 request a run finds open from ``main`` itself is closed with a comment naming its
 replacement, since a head cannot be changed. ``pr`` merges nothing and writes no ref
-but ``sync/main``, its body asks for a merge commit rather than a squash, and a
+but ``sync/main``, its body asks for a merge commit rather than a squash
+(:issue:`3390`), and a
 ``develop`` that does not exist yet is a notice.
 :file:`util/sync_develop.py` holds the rule, and
 :file:`tests/project/test_sync_develop_2942.py` pins it.
