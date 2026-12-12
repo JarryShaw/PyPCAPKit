@@ -13,3 +13,4 @@ protocols compute and verify, so that a new family sits beside the others
    :maxdepth: 2
 
    internet
+   crc
