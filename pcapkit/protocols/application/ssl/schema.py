@@ -331,11 +331,16 @@ def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dt
 
     Returns:
         The structures, an extension schema's ``__structure__`` and the selector
-        of its ``data``.
+        of its ``data``, a ``ClientCertificateRequest`` holding a
+        ``CertificateRequest``'s where ``others`` names none for it
+        (:rfc:`9261#section-4`).
 
     """
     table = {int(message): schema for message in messages}
     table.update({int(getattr(Enum_HandshakeType, name)): value for name, value in others.items()})
+    if int(Enum_HandshakeType.certificate_request) in table:
+        table.setdefault(int(Enum_HandshakeType.client_certificate_request),
+                         table[int(Enum_HandshakeType.certificate_request)])
     row = None if tls13 is None else frozenset(int(_TLS13_MESSAGES[name]) for name in tls13.split(', '))
     skip = frozenset(int(getattr(Enum_HandshakeType, name)) for name in omittable)
     return _Structures(table, dtls_only=dtls_only, tls_only=tls_only, omittable=skip, wireshark=wireshark,
@@ -442,10 +447,11 @@ class ServerNameExtension(Extension, code=Enum_ExtensionType.server_name):
 
     #: Structures by handshake message.
     __structure__ = _structure(
-        Enum_HandshakeType.client_hello, schema=ServerNameList, server_hello=Empty, encrypted_extensions=Empty,
-        wireshark=_wireshark(Empty, client_hello=ServerNameList),
+        Enum_HandshakeType.client_hello, Enum_HandshakeType.client_certificate_request, schema=ServerNameList,
+        server_hello=Empty, encrypted_extensions=Empty, wireshark=_wireshark(Empty, client_hello=ServerNameList),
         scapy=_scapy(ServerNameList), scapy_empty=True, tls13='CH, EE, CR')
-    #: A ``ServerNameList`` in a ``ClientHello``, empty in a ``ServerHello`` or ``EncryptedExtensions``; with
+    #: A ``ServerNameList`` in a ``ClientHello`` or ``ClientCertificateRequest`` (:rfc:`9261#section-4`), empty
+    #: in a ``ServerHello`` or ``EncryptedExtensions``; with
     #: :envvar:`PCAPKIT_MIMIC` at ``wireshark``, the list in a ``ClientHello`` and empty in each other message
     #: Wireshark reads extensions in, as its ``SSL_HND_HELLO_EXT_SERVER_NAME`` case does; at ``scapy``, the
     #: list in each message Scapy reads extensions in, empty for no octets, as ``TLS_Ext_ServerName`` does.

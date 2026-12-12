@@ -284,6 +284,7 @@ from pcapkit.protocols.application.ssl.schema import \
     WiresharkOCSPStatusRequest as Schema_WiresharkOCSPStatusRequest
 
 # Data Models
+from pcapkit.protocols.application.ssl.data import ACK as Data_ACK
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
 from pcapkit.protocols.application.ssl.data import AuthzDataFormats as Data_AuthzDataFormats
 from pcapkit.protocols.application.ssl.data import \
@@ -293,10 +294,15 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import \
     CachedInformationServer as Data_CachedInformationServer
 from pcapkit.protocols.application.ssl.data import CachedObject as Data_CachedObject
+from pcapkit.protocols.application.ssl.data import Certificate as Data_Certificate
+from pcapkit.protocols.application.ssl.data import Certificate13 as Data_Certificate13
 from pcapkit.protocols.application.ssl.data import \
     CertificateAuthorities as Data_CertificateAuthorities
 from pcapkit.protocols.application.ssl.data import \
     CertificateCompressionAlgorithms as Data_CertificateCompressionAlgorithms
+from pcapkit.protocols.application.ssl.data import CertificateEntry as Data_CertificateEntry
+from pcapkit.protocols.application.ssl.data import CertificateRequest as Data_CertificateRequest
+from pcapkit.protocols.application.ssl.data import CertificateRequest13 as Data_CertificateRequest13
 from pcapkit.protocols.application.ssl.data import CertificateStatus as Data_CertificateStatus
 from pcapkit.protocols.application.ssl.data import \
     CertificateStatusRequest as Data_CertificateStatusRequest
@@ -307,7 +313,11 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import CertificateTypeList as Data_CertificateTypeList
 from pcapkit.protocols.application.ssl.data import \
     CertificateTypeSelection as Data_CertificateTypeSelection
+from pcapkit.protocols.application.ssl.data import CertificateURL as Data_CertificateURL
+from pcapkit.protocols.application.ssl.data import CertificateVerify as Data_CertificateVerify
 from pcapkit.protocols.application.ssl.data import ChangeCipherSpec as Data_ChangeCipherSpec
+from pcapkit.protocols.application.ssl.data import \
+    ClientCertificateRequest as Data_ClientCertificateRequest
 from pcapkit.protocols.application.ssl.data import \
     ClientCertificateTypeList as Data_ClientCertificateTypeList
 from pcapkit.protocols.application.ssl.data import \
@@ -315,6 +325,8 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import ClientHello as Data_ClientHello
 from pcapkit.protocols.application.ssl.data import ClientName as Data_ClientName
 from pcapkit.protocols.application.ssl.data import ClientTicketRequest as Data_ClientTicketRequest
+from pcapkit.protocols.application.ssl.data import \
+    CompressedCertificate as Data_CompressedCertificate
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId
 from pcapkit.protocols.application.ssl.data import Cookie as Data_Cookie
 from pcapkit.protocols.application.ssl.data import Credential as Data_Credential
@@ -332,15 +344,22 @@ from pcapkit.protocols.application.ssl.data import \
     ECHEncryptedExtensions as Data_ECHEncryptedExtensions
 from pcapkit.protocols.application.ssl.data import ECHHelloRetryRequest as Data_ECHHelloRetryRequest
 from pcapkit.protocols.application.ssl.data import ECPointFormatList as Data_ECPointFormatList
+from pcapkit.protocols.application.ssl.data import EKTKey as Data_EKTKey
 from pcapkit.protocols.application.ssl.data import Empty as Data_Empty
 from pcapkit.protocols.application.ssl.data import EncryptedExtensions as Data_EncryptedExtensions
+from pcapkit.protocols.application.ssl.data import EndOfEarlyData as Data_EndOfEarlyData
 from pcapkit.protocols.application.ssl.data import Extension as Data_Extension
 from pcapkit.protocols.application.ssl.data import ExtensionData as Data_ExtensionData
 from pcapkit.protocols.application.ssl.data import ExternalIdentityHash as Data_ExternalIdentityHash
 from pcapkit.protocols.application.ssl.data import ExternalSessionId as Data_ExternalSessionId
+from pcapkit.protocols.application.ssl.data import Finished as Data_Finished
 from pcapkit.protocols.application.ssl.data import FlagExtensions as Data_FlagExtensions
 from pcapkit.protocols.application.ssl.data import Handshake as Data_Handshake
+from pcapkit.protocols.application.ssl.data import HandshakeBody as Data_HandshakeBody
+from pcapkit.protocols.application.ssl.data import HeartbeatMessage as Data_HeartbeatMessage
 from pcapkit.protocols.application.ssl.data import HeartbeatMode as Data_HeartbeatMode
+from pcapkit.protocols.application.ssl.data import HelloRequest as Data_HelloRequest
+from pcapkit.protocols.application.ssl.data import HelloVerifyRequest as Data_HelloVerifyRequest
 from pcapkit.protocols.application.ssl.data import HpkeKeyConfig as Data_HpkeKeyConfig
 from pcapkit.protocols.application.ssl.data import \
     HpkeSymmetricCipherSuite as Data_HpkeSymmetricCipherSuite
@@ -349,8 +368,12 @@ from pcapkit.protocols.application.ssl.data import KeyShareEntry as Data_KeyShar
 from pcapkit.protocols.application.ssl.data import \
     KeyShareHelloRetryRequest as Data_KeyShareHelloRetryRequest
 from pcapkit.protocols.application.ssl.data import KeyShareServerHello as Data_KeyShareServerHello
+from pcapkit.protocols.application.ssl.data import KeyUpdate as Data_KeyUpdate
 from pcapkit.protocols.application.ssl.data import MaxFragmentLength as Data_MaxFragmentLength
 from pcapkit.protocols.application.ssl.data import NamedGroupList as Data_NamedGroupList
+from pcapkit.protocols.application.ssl.data import NewConnectionId as Data_NewConnectionId
+from pcapkit.protocols.application.ssl.data import NewSessionTicket as Data_NewSessionTicket
+from pcapkit.protocols.application.ssl.data import NewSessionTicket13 as Data_NewSessionTicket13
 from pcapkit.protocols.application.ssl.data import OCSPResponseList as Data_OCSPResponseList
 from pcapkit.protocols.application.ssl.data import OCSPStatusRequest as Data_OCSPStatusRequest
 from pcapkit.protocols.application.ssl.data import OfferedPsks as Data_OfferedPsks
@@ -367,8 +390,10 @@ from pcapkit.protocols.application.ssl.data import ProtocolNameList as Data_Prot
 from pcapkit.protocols.application.ssl.data import PskIdentity as Data_PskIdentity
 from pcapkit.protocols.application.ssl.data import PskKeyExchangeModes as Data_PskKeyExchangeModes
 from pcapkit.protocols.application.ssl.data import PwdName as Data_PwdName
+from pcapkit.protocols.application.ssl.data import RecordNumber as Data_RecordNumber
 from pcapkit.protocols.application.ssl.data import RecordSizeLimit as Data_RecordSizeLimit
 from pcapkit.protocols.application.ssl.data import RenegotiationInfo as Data_RenegotiationInfo
+from pcapkit.protocols.application.ssl.data import RequestConnectionId as Data_RequestConnectionId
 from pcapkit.protocols.application.ssl.data import \
     RequestedTrustAnchorList as Data_RequestedTrustAnchorList
 from pcapkit.protocols.application.ssl.data import \
@@ -380,6 +405,7 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import \
     ServerCertificateTypeSelection as Data_ServerCertificateTypeSelection
 from pcapkit.protocols.application.ssl.data import ServerHello as Data_ServerHello
+from pcapkit.protocols.application.ssl.data import ServerHelloDone as Data_ServerHelloDone
 from pcapkit.protocols.application.ssl.data import ServerName as Data_ServerName
 from pcapkit.protocols.application.ssl.data import ServerNameList as Data_ServerNameList
 from pcapkit.protocols.application.ssl.data import ServerShareTail as Data_ServerShareTail
@@ -390,6 +416,9 @@ from pcapkit.protocols.application.ssl.data import SignatureSchemeList as Data_S
 from pcapkit.protocols.application.ssl.data import \
     SignedCertificateTimestampList as Data_SignedCertificateTimestampList
 from pcapkit.protocols.application.ssl.data import SRPIdentity as Data_SRPIdentity
+from pcapkit.protocols.application.ssl.data import SupplementalData as Data_SupplementalData
+from pcapkit.protocols.application.ssl.data import \
+    SupplementalDataEntry as Data_SupplementalDataEntry
 from pcapkit.protocols.application.ssl.data import SupportedEKTCiphers as Data_SupportedEKTCiphers
 from pcapkit.protocols.application.ssl.data import \
     SupportedSeqNumEncAlgs as Data_SupportedSeqNumEncAlgs
@@ -413,6 +442,7 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import TransItemList as Data_TransItemList
 from pcapkit.protocols.application.ssl.data import TrustedAuthorities as Data_TrustedAuthorities
 from pcapkit.protocols.application.ssl.data import TrustedAuthority as Data_TrustedAuthority
+from pcapkit.protocols.application.ssl.data import URLAndHash as Data_URLAndHash
 from pcapkit.protocols.application.ssl.data import UserMappingTypeList as Data_UserMappingTypeList
 from pcapkit.protocols.application.ssl.data import UseSRTPData as Data_UseSRTPData
 

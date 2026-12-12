@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
     from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
     from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
-    from pcapkit.protocols.application.ssl.data import ClientHello, EncryptedExtensions, ServerHello
+    from pcapkit.protocols.application.ssl.data import HandshakeBody
 
 __all__ = [
     'DTLS',
@@ -33,10 +33,8 @@ class DTLSHandshake(Handshake):
     (:rfc:`6347#section-4.2.2`), so that a handshake message that does not fit
     in one datagram can be split across several.
 
-    :attr:`body` decodes to a :class:`~pcapkit.protocols.application.ssl.data.ClientHello`,
-    :class:`~pcapkit.protocols.application.ssl.data.ServerHello` or
-    :class:`~pcapkit.protocols.application.ssl.data.EncryptedExtensions` when
-    :attr:`is_fragmented` is :data:`False`. A fragmented message's :attr:`body`
+    :attr:`body` decodes as :class:`~pcapkit.protocols.application.ssl.data.Handshake`'s
+    does when :attr:`is_fragmented` is :data:`False`. A fragmented message's :attr:`body`
     is the fragment's raw octets;
     :func:`~pcapkit.foundation.analysis.dtls.dtls_handshake` decodes the
     message once :class:`~pcapkit.foundation.reassembly.dtls.reassembly.DTLS` has
@@ -49,7 +47,7 @@ class DTLSHandshake(Handshake):
     #: Total message length (24-bit), fragment headers and bodies excluded.
     length: 'int'
     #: Message body -- see the class docstring for when this decodes.
-    body: 'Union[ClientHello, ServerHello, EncryptedExtensions, bytes]'
+    body: 'Union[HandshakeBody, bytes]'
     #: Message sequence number.
     message_seq: 'int'
     #: Fragment offset (24-bit) into the reassembled message.
@@ -61,7 +59,7 @@ class DTLSHandshake(Handshake):
     is_fragmented: 'bool'
 
     if TYPE_CHECKING:
-        def __init__(self, msg_type: 'Enum_HandshakeType', length: 'int', body: 'Union[ClientHello, ServerHello, EncryptedExtensions, bytes]', message_seq: 'int', fragment_offset: 'int', fragment_length: 'int', is_fragmented: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, msg_type: 'Enum_HandshakeType', length: 'int', body: 'Union[HandshakeBody, bytes]', message_seq: 'int', fragment_offset: 'int', fragment_length: 'int', is_fragmented: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -78,14 +76,20 @@ class DTLS(Protocol):
     sequence_number: 'int'
     #: Length of the record fragment.
     length: 'int'
-    #: Decoded record content. For ``handshake``, ``alert``, and
-    #: ``change_cipher_spec``, this is a tuple of :class:`DTLSHandshake`, an
-    #: :class:`~pcapkit.protocols.application.ssl.data.Alert`, or a
-    #: :class:`~pcapkit.protocols.application.ssl.data.ChangeCipherSpec`
-    #: respectively *only when the record is cleartext*, i.e. ``epoch == 0``
-    #: (as decided by :meth:`SSL._tls_content_is_cleartext
+    #: Decoded record content. For ``handshake``, ``alert``,
+    #: ``change_cipher_spec``, ``heartbeat`` and ``ack``, this is a tuple of
+    #: :class:`DTLSHandshake`, an :class:`~pcapkit.protocols.application.ssl.data.Alert`,
+    #: a :class:`~pcapkit.protocols.application.ssl.data.ChangeCipherSpec`, a
+    #: :class:`~pcapkit.protocols.application.ssl.data.HeartbeatMessage` or an
+    #: :class:`~pcapkit.protocols.application.ssl.data.ACK` respectively *only when
+    #: the record is cleartext*, i.e. ``epoch == 0`` (as decided by
+    #: :meth:`SSL._tls_content_is_cleartext
     #: <pcapkit.protocols.application.ssl.protocol.SSL._tls_content_is_cleartext>`);
     #: any other record is raw :obj:`bytes`.
+    #:
+    #: .. versionchanged:: 1.11.0
+    #:
+    #:    A ``heartbeat`` and an ``ack`` record decode (:issue:`2969`).
     content: 'Any'
 
     if TYPE_CHECKING:

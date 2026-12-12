@@ -217,6 +217,8 @@ Application Layer Registries
 
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_tls_extension
 
+.. autofunction:: pcapkit.foundation.registry.protocols.application.register_tls_handshake
+
 Miscellaneous Protocol Registries
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

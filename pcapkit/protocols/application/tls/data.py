@@ -26,16 +26,21 @@ class TLS(Protocol):
     version: 'int'
     #: Length of the record fragment.
     length: 'int'
-    #: Decoded record content. For ``handshake``, ``alert``, and
-    #: ``change_cipher_spec``, this is a tuple of :class:`~pcapkit.protocols.application.ssl.data.Handshake`, an
-    #: :class:`~pcapkit.protocols.application.ssl.data.Alert`, or a
-    #: :class:`~pcapkit.protocols.application.ssl.data.ChangeCipherSpec` respectively *only when the record is
-    #: cleartext* (as decided by
+    #: Decoded record content. For ``handshake``, ``alert``, ``change_cipher_spec`` and
+    #: ``heartbeat``, this is a tuple of :class:`~pcapkit.protocols.application.ssl.data.Handshake`, an
+    #: :class:`~pcapkit.protocols.application.ssl.data.Alert`, a
+    #: :class:`~pcapkit.protocols.application.ssl.data.ChangeCipherSpec` or a
+    #: :class:`~pcapkit.protocols.application.ssl.data.HeartbeatMessage` respectively *only when the
+    #: record is cleartext* (as decided by
     #: :meth:`SSL._tls_content_is_cleartext
     #: <pcapkit.protocols.application.ssl.protocol.SSL._tls_content_is_cleartext>`);
     #: any other record is raw :obj:`bytes`. With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, the
     #: octets after a ``ServerHello``'s ``KeyShareEntry`` follow it in the tuple as a
     #: :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail` (:issue:`3443`).
+    #:
+    #: .. versionchanged:: 1.11.0
+    #:
+    #:    A ``heartbeat`` record decodes (:issue:`2969`).
     content: 'Any'
 
     if TYPE_CHECKING:

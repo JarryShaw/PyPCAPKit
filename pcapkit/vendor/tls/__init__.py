@@ -30,6 +30,8 @@ constants. Available crawlers include:
      - HPKE KDF Identifiers [*]_
    * - :class:`TLS_HpkeAeadId <pcapkit.vendor.tls.hpke_aead_id.HpkeAeadId>`
      - HPKE AEAD Identifiers [*]_
+   * - :class:`TLS_SupplementalDataType <pcapkit.vendor.tls.supplemental_data_type.SupplementalDataType>`
+     - TLS Supplemental Data Formats [*]_
 
 .. [*] https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-parameters-5
 .. [*] https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-parameters-7
@@ -41,6 +43,7 @@ constants. Available crawlers include:
 .. [*] https://www.iana.org/assignments/hpke/hpke.xhtml#hpke-kem-ids
 .. [*] https://www.iana.org/assignments/hpke/hpke.xhtml#hpke-kdf-ids
 .. [*] https://www.iana.org/assignments/hpke/hpke.xhtml#hpke-aead-ids
+.. [*] https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-parameters-12
 
 """
 
@@ -56,9 +59,11 @@ from pcapkit.vendor.tls.hpke_aead_id import HpkeAeadId as TLS_HpkeAeadId
 from pcapkit.vendor.tls.hpke_kdf_id import HpkeKdfId as TLS_HpkeKdfId
 from pcapkit.vendor.tls.hpke_kem_id import HpkeKemId as TLS_HpkeKemId
 from pcapkit.vendor.tls.psk_key_exchange_mode import PskKeyExchangeMode as TLS_PskKeyExchangeMode
+from pcapkit.vendor.tls.supplemental_data_type import \
+    SupplementalDataType as TLS_SupplementalDataType
 
 __all__ = [
     'TLS_ContentType', 'TLS_HandshakeType', 'TLS_ExtensionType', 'TLS_ECPointFormat',
     'TLS_CertificateStatusType', 'TLS_PskKeyExchangeMode', 'TLS_CertificateCompressionAlgorithm',
-    'TLS_HpkeKemId', 'TLS_HpkeKdfId', 'TLS_HpkeAeadId',
+    'TLS_HpkeKemId', 'TLS_HpkeKdfId', 'TLS_HpkeAeadId', 'TLS_SupplementalDataType',
 ]

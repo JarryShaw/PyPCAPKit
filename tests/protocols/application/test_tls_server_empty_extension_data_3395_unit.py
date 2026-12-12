@@ -9,8 +9,8 @@ RFC 6066, section 3, has a server's ``server_name`` empty, which TLS 1.3 sends i
 section 4.3.10, gives ``EncryptedExtensions``' ``early_data`` the ``Empty`` struct, and
 section 4.5.1.1 has a ``CertificateRequest``'s ``status_request`` empty, as the extension
 schemas have its ``signed_certificate_timestamp`` too. The pairs are read from those
-schemas' structures. A ``CertificateRequest``'s body stays undecoded in a record, so its
-list is read directly.
+schemas' structures. A ``CertificateRequest``'s list is read directly, outside the
+message.
 
 Wireshark 4.6.10's ``ssl_dissect_hnd_extension`` (``epan/dissectors/packet-tls-utils.c``)
 reads nothing for any of them in that message, so ``ssl_end_vector`` flags the octets with
@@ -232,13 +232,14 @@ class PairTests(unittest.TestCase):
 
     def test_each_is_empty_under_wireshark_too(self) -> None:
         """Each type's ``case`` reads nothing in that message, so ``ssl_end_vector`` flags any octet,
-        but :data:`WIRESHARK_READS`'s; the ``default`` case reads the octets of a type with none."""
-        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+        but :data:`WIRESHARK_READS`'s; the ``default`` case reads the octets of a type with none. A
+        ``ClientCertificateRequest``, which Wireshark does not dissect, keeps its octets (#2969)."""
+        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT, _WIRESHARK_MESSAGES
         from pcapkit.protocols.application.ssl.schema import Extension
 
         for (code, msg_type) in sorted(empty_pairs()):
             for dtls in (False, True):
-                if not dtls and dtls_only(code):
+                if not dtls and dtls_only(code) or msg_type not in _WIRESHARK_MESSAGES:
                     continue
                 with self.subTest(code=code, message=msg_type, dtls=dtls), mimic('wireshark'):
                     layout = Extension.registry[code].__structure__.layout(msg_type, dtls=dtls)

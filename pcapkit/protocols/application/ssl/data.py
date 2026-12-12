@@ -27,9 +27,16 @@ if TYPE_CHECKING:
     from pcapkit.const.tls.hpke_kem_id import HpkeKemId as Enum_HpkeKemId
     from pcapkit.const.tls.psk_key_exchange_mode import \
         PskKeyExchangeMode as Enum_PskKeyExchangeMode
+    from pcapkit.const.tls.supplemental_data_type import \
+        SupplementalDataType as Enum_SupplementalDataType
 
 __all__ = [
-    'Handshake', 'ClientHello', 'ServerHello', 'EncryptedExtensions', 'Extension', 'ExtensionData',
+    'Handshake', 'HandshakeBody', 'ClientHello', 'ServerHello', 'EncryptedExtensions',
+    'HelloRequest', 'HelloVerifyRequest', 'NewSessionTicket', 'NewSessionTicket13', 'EndOfEarlyData',
+    'RequestConnectionId', 'NewConnectionId', 'Certificate', 'CertificateEntry', 'Certificate13',
+    'CertificateRequest', 'CertificateRequest13', 'ServerHelloDone', 'CertificateVerify', 'Finished',
+    'KeyUpdate', 'ClientCertificateRequest', 'URLAndHash', 'CertificateURL', 'SupplementalDataEntry',
+    'SupplementalData', 'CompressedCertificate', 'EKTKey', 'Extension', 'ExtensionData',
     'ServerName', 'ServerNameList', 'NamedGroupList', 'SignatureSchemeList', 'ProtocolNameList',
     'SupportedVersionsClientHello', 'SupportedVersionsServerHello', 'KeyShareEntry',
     'KeyShareClientHello', 'KeyShareHelloRetryRequest', 'KeyShareServerHello', 'ConnectionId',
@@ -54,7 +61,7 @@ __all__ = [
     'ClientTicketRequest', 'ServerTicketRequestHint', 'DnssecChainClient', 'DnssecChainServer',
     'SupportedSeqNumEncAlgs', 'SelectedSeqNumEncAlg', 'FlagExtensions', 'ClientName', 'RequestedTrustAnchorList',
     'AvailableTrustAnchorList', 'OuterExtensions',
-    'ServerShareTail', 'Alert', 'ChangeCipherSpec',
+    'ServerShareTail', 'Alert', 'ChangeCipherSpec', 'HeartbeatMessage', 'RecordNumber', 'ACK',
 ]
 
 
@@ -65,6 +72,19 @@ class ExtensionData(Data):
     :class:`~pcapkit.const.tls.extension_type.ExtensionType` carries, named
     as its specification names it; :class:`Empty` serves every type whose
     ``extension_data`` is empty.
+
+    """
+
+
+class HandshakeBody(Data):
+    """Data model for a decoded TLS/DTLS handshake message body.
+
+    Each subclass is a structure a
+    :class:`~pcapkit.const.tls.handshake_type.HandshakeType` carries, named as its
+    specification names it. A message whose structure TLS 1.3 and DTLS 1.3 change
+    has a subclass for each, the later one's name ending in ``13``.
+
+    .. versionadded:: 1.11.0
 
     """
 
@@ -345,9 +365,10 @@ class CertificateStatusRequest(ExtensionData):
 
 
 @info_final
-class CertificateStatus(ExtensionData):
-    """Data model for a ``Certificate``'s ``status_request`` extension, a ``CertificateStatus``
-    (:rfc:`6066#section-8`, :rfc:`9846#section-4.5.1.1`).
+class CertificateStatus(ExtensionData, HandshakeBody):
+    """Data model for a ``CertificateStatus`` (:rfc:`6066#section-8`): a ``Certificate``'s
+    ``status_request`` extension (:rfc:`9846#section-4.5.1.1`), and a
+    ``certificate_status`` handshake message body.
 
     Only ``ocsp`` has a ``response`` structure, so a body naming another
     :attr:`status_type` stays raw octets on read, and building this model with
@@ -356,6 +377,10 @@ class CertificateStatus(ExtensionData):
     is an :class:`OCSPResponseList` (:rfc:`6961#section-2.2`), as Wireshark reads it.
 
     .. versionadded:: 1.10.0
+
+    .. versionchanged:: 1.11.0
+
+       A :class:`HandshakeBody` too (:issue:`2969`).
 
     """
 
@@ -1746,7 +1771,7 @@ class OuterExtensions(ExtensionData):
 
 
 @info_final
-class ClientHello(Data):
+class ClientHello(HandshakeBody):
     """Data model for a TLS/DTLS ``ClientHello`` handshake message body."""
 
     #: Client (legacy) version.
@@ -1779,7 +1804,7 @@ class ClientHello(Data):
 
 
 @info_final
-class ServerHello(Data):
+class ServerHello(HandshakeBody):
     """Data model for a TLS/DTLS ``ServerHello`` handshake message body.
 
     A ``HelloRetryRequest`` shares the structure and is told apart by its
@@ -1808,7 +1833,7 @@ class ServerHello(Data):
 
 
 @info_final
-class EncryptedExtensions(Data):
+class EncryptedExtensions(HandshakeBody):
     """Data model for a TLS/DTLS ``EncryptedExtensions`` handshake message body
     (:rfc:`9846#section-4.4.1`)."""
 
@@ -1819,14 +1844,432 @@ class EncryptedExtensions(Data):
         def __init__(self, extensions: 'tuple[Extension, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
+@info_final
+class HelloRequest(HandshakeBody):
+    """Data model for a ``HelloRequest`` handshake message body, which is empty
+    (:rfc:`5246#section-7.4.1.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    if TYPE_CHECKING:
+        def __init__(self) -> 'None': ...  # pylint: disable=super-init-not-called,multiple-statements
+
+
+@info_final
+class HelloVerifyRequest(HandshakeBody):
+    """Data model for a DTLS ``HelloVerifyRequest`` handshake message body
+    (:rfc:`6347#section-4.2.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Server version.
+    server_version: 'int'
+    #: Cookie the client echoes in its next ``ClientHello``.
+    cookie: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, server_version: 'int', cookie: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class NewSessionTicket(HandshakeBody):
+    """Data model for a ``NewSessionTicket`` handshake message body before TLS 1.3 and
+    DTLS 1.3 (:rfc:`5077#section-3.3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Lifetime hint of the ticket, in seconds; 0 for none.
+    ticket_lifetime_hint: 'int'
+    #: Ticket.
+    ticket: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, ticket_lifetime_hint: 'int', ticket: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class NewSessionTicket13(HandshakeBody):
+    """Data model for a TLS 1.3 or DTLS 1.3 ``NewSessionTicket`` handshake message body
+    (:rfc:`9846#section-4.7.1`, :rfc:`9147#section-5.2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Lifetime of the ticket, in seconds.
+    ticket_lifetime: 'int'
+    #: Value obscuring the age of the ticket.
+    ticket_age_add: 'int'
+    #: Nonce of the ticket, unique on its connection.
+    ticket_nonce: 'bytes'
+    #: Ticket, the PSK identity.
+    ticket: 'bytes'
+    #: Extensions.
+    extensions: 'tuple[Extension, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, ticket_lifetime: 'int', ticket_age_add: 'int', ticket_nonce: 'bytes', ticket: 'bytes', extensions: 'tuple[Extension, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class EndOfEarlyData(HandshakeBody):
+    """Data model for a TLS 1.3 ``EndOfEarlyData`` handshake message body, which is empty
+    (:rfc:`9846#section-4.6`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    if TYPE_CHECKING:
+        def __init__(self) -> 'None': ...  # pylint: disable=super-init-not-called,multiple-statements
+
+
+@info_final
+class RequestConnectionId(HandshakeBody):
+    """Data model for a DTLS 1.3 ``RequestConnectionId`` handshake message body
+    (:rfc:`9147#section-9`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Number of connection IDs desired.
+    num_cids: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, num_cids: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class NewConnectionId(HandshakeBody):
+    """Data model for a DTLS 1.3 ``NewConnectionId`` handshake message body
+    (:rfc:`9147#section-9`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Connection IDs the sender wishes its peer to use.
+    cids: 'tuple[bytes, ...]'
+    #: How the connection IDs are used, a ``ConnectionIdUsage`` value, ``cid_immediate`` (0) or
+    #: ``cid_spare`` (1).
+    usage: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, cids: 'tuple[bytes, ...]', usage: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class Certificate(HandshakeBody):
+    """Data model for a ``Certificate`` handshake message body before TLS 1.3 and
+    DTLS 1.3 (:rfc:`5246#section-7.4.2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Certificates, each the DER octets of an X.509 certificate, the sender's
+    #: first.
+    certificate_list: 'tuple[bytes, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, certificate_list: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CertificateEntry(Data):
+    """Data model for one ``CertificateEntry`` of a TLS 1.3 or DTLS 1.3 ``Certificate``
+    (:rfc:`9846#section-4.5.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: The DER octets of an X.509 certificate, or of a raw public key's
+    #: ``subjectPublicKeyInfo`` (:rfc:`7250#section-3`).
+    cert_data: 'bytes'
+    #: Extensions.
+    extensions: 'tuple[Extension, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, cert_data: 'bytes', extensions: 'tuple[Extension, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class Certificate13(HandshakeBody):
+    """Data model for a TLS 1.3 or DTLS 1.3 ``Certificate`` handshake message body
+    (:rfc:`9846#section-4.5.1`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Context of the ``CertificateRequest`` answered; empty for a server's.
+    certificate_request_context: 'bytes'
+    #: Certificate entries, the sender's first.
+    certificate_list: 'tuple[CertificateEntry, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, certificate_request_context: 'bytes', certificate_list: 'tuple[CertificateEntry, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CertificateRequest(HandshakeBody):
+    """Data model for a ``CertificateRequest`` handshake message body before TLS 1.3 and
+    DTLS 1.3 (:rfc:`5246#section-7.4.4`, :rfc:`4346#section-7.4.4`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``ClientCertificateType`` values.
+    certificate_types: 'tuple[int, ...]'
+    #: ``SignatureAndHashAlgorithm`` values, or :data:`None` before TLS 1.2 and
+    #: DTLS 1.2, whose message has no such field.
+    supported_signature_algorithms: 'Optional[tuple[int, ...]]'
+    #: Distinguished names of the acceptable certificate authorities, each its
+    #: DER octets.
+    certificate_authorities: 'tuple[bytes, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, certificate_types: 'tuple[int, ...]', supported_signature_algorithms: 'Optional[tuple[int, ...]]', certificate_authorities: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CertificateRequest13(HandshakeBody):
+    """Data model for a TLS 1.3 or DTLS 1.3 ``CertificateRequest`` handshake message body
+    (:rfc:`9846#section-4.4.2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Context the client echoes in its ``Certificate``.
+    certificate_request_context: 'bytes'
+    #: Extensions.
+    extensions: 'tuple[Extension, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, certificate_request_context: 'bytes', extensions: 'tuple[Extension, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ServerHelloDone(HandshakeBody):
+    """Data model for a ``ServerHelloDone`` handshake message body, which is empty
+    (:rfc:`5246#section-7.4.5`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    if TYPE_CHECKING:
+        def __init__(self) -> 'None': ...  # pylint: disable=super-init-not-called,multiple-statements
+
+
+@info_final
+class CertificateVerify(HandshakeBody):
+    """Data model for a ``CertificateVerify`` handshake message body
+    (:rfc:`5246#section-7.4.8`, :rfc:`9846#section-4.5.2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``SignatureAndHashAlgorithm`` or ``SignatureScheme``, or :data:`None` before
+    #: TLS 1.2 and DTLS 1.2, whose ``digitally-signed`` element names none
+    #: (:rfc:`4346#section-4.7`).
+    algorithm: 'Optional[int]'
+    #: Signature.
+    signature: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, algorithm: 'Optional[int]', signature: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class Finished(HandshakeBody):
+    """Data model for a ``Finished`` handshake message body
+    (:rfc:`5246#section-7.4.9`, :rfc:`9846#section-4.5.3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: ``verify_data``, as long as the message.
+    verify_data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, verify_data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class KeyUpdate(HandshakeBody):
+    """Data model for a TLS 1.3 or DTLS 1.3 ``KeyUpdate`` handshake message body
+    (:rfc:`9846#section-4.7.3`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Whether the peer is to update its keys too, a ``KeyUpdateRequest`` value,
+    #: ``update_not_requested`` (0) or ``update_requested`` (1).
+    request_update: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, request_update: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ClientCertificateRequest(HandshakeBody):
+    """Data model for a ``ClientCertificateRequest`` handshake message body, an exported
+    authenticator request a client generates (:rfc:`9261#section-4`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Context the authenticator echoes.
+    certificate_request_context: 'bytes'
+    #: Extensions, as a TLS 1.3 ``CertificateRequest`` carries, and ``server_name``.
+    extensions: 'tuple[Extension, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, certificate_request_context: 'bytes', extensions: 'tuple[Extension, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class URLAndHash(Data):
+    """Data model for one ``URLAndHash`` of a ``CertificateURL`` (:rfc:`6066#section-5`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Absolute URI reference of a certificate or certificate chain.
+    url: 'bytes'
+    #: ``padding``, which is 1.
+    padding: 'int'
+    #: SHA-1 hash of the certificate or chain the URL refers to.
+    sha1_hash: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, url: 'bytes', padding: 'int', sha1_hash: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CertificateURL(HandshakeBody):
+    """Data model for a ``CertificateURL`` handshake message body, which a client sends in
+    place of its ``Certificate`` (:rfc:`6066#section-5`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Kind of the URLs, a ``CertChainType`` value, ``individual_certs`` (0) or
+    #: ``pkipath`` (1).
+    type: 'int'
+    #: URLs and hashes.
+    url_and_hash_list: 'tuple[URLAndHash, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', url_and_hash_list: 'tuple[URLAndHash, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class SupplementalDataEntry(Data):
+    """Data model for one ``SupplementalDataEntry`` of a ``SupplementalData``
+    (:rfc:`4680#section-2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Kind of the data.
+    supp_data_type: 'Enum_SupplementalDataType'
+    #: Data, of the structure :attr:`supp_data_type` names, as its octets.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, supp_data_type: 'Enum_SupplementalDataType', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class SupplementalData(HandshakeBody):
+    """Data model for a ``SupplementalData`` handshake message body (:rfc:`4680#section-2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Entries.
+    supp_data: 'tuple[SupplementalDataEntry, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, supp_data: 'tuple[SupplementalDataEntry, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class CompressedCertificate(HandshakeBody):
+    """Data model for a TLS 1.3 or DTLS 1.3 ``CompressedCertificate`` handshake message body,
+    which replaces a ``Certificate`` (:rfc:`8879#section-4`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Compression algorithm.
+    algorithm: 'Enum_CertificateCompressionAlgorithm'
+    #: Length of the ``Certificate`` once decompressed.
+    uncompressed_length: 'int'
+    #: The ``Certificate`` compressed, as its octets.
+    compressed_certificate_message: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, algorithm: 'Enum_CertificateCompressionAlgorithm', uncompressed_length: 'int', compressed_certificate_message: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class EKTKey(HandshakeBody):
+    """Data model for a DTLS ``EKTKey`` handshake message body (:rfc:`8870#section-5.2.2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Key the recipient generates ``EKTCiphertext`` values with.
+    ekt_key_value: 'bytes'
+    #: SRTP master salt of any master key the key encrypts.
+    srtp_master_salt: 'bytes'
+    #: SPI the EKT tags reference the key and salt by.
+    ekt_spi: 'int'
+    #: Longest time, in seconds, the key may be used for.
+    ekt_ttl: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, ekt_key_value: 'bytes', srtp_master_salt: 'bytes', ekt_spi: 'int', ekt_ttl: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
 class Handshake(Data):
     """Data model for a TLS/DTLS handshake message.
 
-    :attr:`body` holds a :class:`ClientHello`, :class:`ServerHello` or
-    :class:`EncryptedExtensions` for those message types, and the raw,
-    undecoded message body for every other
-    :class:`~pcapkit.const.tls.handshake_type.HandshakeType` --
-    message-TYPE-level framing only (:issue:`2437`).
+    :attr:`body` holds the :class:`HandshakeBody` the parser
+    :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
+    registers for :attr:`msg_type` decodes, and the raw message body for any other
+    :class:`~pcapkit.const.tls.handshake_type.HandshakeType`, for a type the
+    record's version defines no structure of, and for a body its parser rejects.
+
+    .. versionchanged:: 1.11.0
+
+       Every handshake message an RFC defines decodes, but for
+       ``ServerKeyExchange`` and ``ClientKeyExchange``, whose structure the cipher
+       suite selects, and ``message_hash``, which is never sent; only the hellos
+       and ``EncryptedExtensions`` did (:issue:`2969`).
 
     """
 
@@ -1835,10 +2278,10 @@ class Handshake(Data):
     #: Message length (24-bit), the 4-octet handshake header excluded.
     length: 'int'
     #: Message body.
-    body: 'Union[ClientHello, ServerHello, EncryptedExtensions, bytes]'
+    body: 'Union[HandshakeBody, bytes]'
 
     if TYPE_CHECKING:
-        def __init__(self, msg_type: 'Enum_HandshakeType', length: 'int', body: 'Union[ClientHello, ServerHello, EncryptedExtensions, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, msg_type: 'Enum_HandshakeType', length: 'int', body: 'Union[HandshakeBody, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1885,3 +2328,55 @@ class ChangeCipherSpec(Data):
 
     if TYPE_CHECKING:
         def __init__(self, msg: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class HeartbeatMessage(Data):
+    """Data model for a TLS/DTLS ``heartbeat`` record (:rfc:`6520#section-4`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Message type, a ``HeartbeatMessageType`` value, ``heartbeat_request`` (1) or
+    #: ``heartbeat_response`` (2).
+    type: 'int'
+    #: Payload, which a response echoes.
+    payload: 'bytes'
+    #: Padding after the payload.
+    padding: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', payload: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+
+
+@info_final
+class RecordNumber(Data):
+    """Data model for one ``RecordNumber`` of a DTLS ``ACK`` (:rfc:`9147#section-4`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Epoch.
+    epoch: 'int'
+    #: Sequence number within :attr:`epoch`.
+    sequence_number: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, epoch: 'int', sequence_number: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ACK(Data):
+    """Data model for a DTLS ``ack`` record (:rfc:`9147#section-7`, :rfc:`8870#section-5.2.2`).
+
+    .. versionadded:: 1.11.0
+
+    """
+
+    #: Records holding the handshake messages received.
+    record_numbers: 'tuple[RecordNumber, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, record_numbers: 'tuple[RecordNumber, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

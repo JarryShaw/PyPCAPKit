@@ -117,6 +117,12 @@ ones on the wire.
    header's ciphertext under 16 octets, was refused, and the others were read
    silently (:issue:`3272`).
 
+.. versionchanged:: 1.11.0
+
+   The handshake messages after the hellos and ``EncryptedExtensions``, a
+   ``heartbeat`` record and an ``ack`` record decode; they were kept as
+   octets (:issue:`2969`).
+
 """
 from typing import TYPE_CHECKING, cast
 
@@ -615,7 +621,8 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
 
         content_type_ = self._make_index(content_type, Enum_ContentType, bits=8, name='content type')
 
-        fragment = data if data is not None else self._make_tls_content(content_type_, content, dtls=True)
+        fragment = data if data is not None else self._make_tls_content(content_type_, content,
+                                                                        dtls=True, version=version)
         # NOTE: the schema masks a field to its width, so each is packed here first, to
         # refuse a wider value with the StructError the content makers raise.
         for value, size in ((version, 2), (epoch, 2), (len(fragment), 2)):
@@ -699,7 +706,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         return self.read(length, **kwargs)
 
     @classmethod
-    def read_handshake(cls, message: 'bytes') -> 'Data_DTLSHandshake':
+    def read_handshake(cls, message: 'bytes', *, version: 'int' = _DTLSV1_2_VERSION) -> 'Data_DTLSHandshake':
         """Read one handshake message from its own octets, outside any record.
 
         A message's ``length`` is 24-bit (:rfc:`6347#section-4.2.2`) but a
@@ -708,26 +715,37 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
 
         Args:
             message: The handshake header, fragment header and body.
+            version: The version the message is read under, which picks the
+                structure of a message whose structure differs by version
+                (:meth:`SSL._read_tls_handshake_messages
+                <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_handshake_messages>`);
+                DTLS 1.2's, as DTLS 1.3 encrypts every message after its hellos.
 
         Returns:
             The message, decoded as :meth:`read` decodes one in a record.
 
         Raises:
             ProtocolError: If ``message`` is not exactly one handshake message,
-                or its body is malformed for its ``msg_type``.
+                or a hello's or an ``EncryptedExtensions``' body is malformed.
+
+        .. versionchanged:: 1.11.0
+
+           Takes ``version``, and decodes every message type
+           :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
+           registers (:issue:`2969`).
 
         """
         # NOTE: a bare instance, for the ``alias`` the shared decoders name in an error.
         self = cls.__new__(cls)
-        messages = self._read_tls_handshake_messages(message, dtls=True)
+        messages = self._read_tls_handshake_messages(message, dtls=True, version=version)
         if len(messages) != 1:
             raise ProtocolError(f'{self.alias}: invalid format: {len(messages)} handshake '
                                 'messages where exactly one is expected')
         return cast('Data_DTLSHandshake', messages[0])
 
     @classmethod
-    def analyze_handshake(cls, header: 'tuple[Enum_HandshakeType, int, int]',
-                          body: 'bytes') -> 'Data_DTLSHandshake':
+    def analyze_handshake(cls, header: 'tuple[Enum_HandshakeType, int, int]', body: 'bytes', *,
+                          version: 'int' = _DTLSV1_2_VERSION) -> 'Data_DTLSHandshake':
         """Analyse a reassembled handshake message from its header and body.
 
         :func:`~pcapkit.foundation.analysis.dtls.dtls_handshake` runs this, and
@@ -745,9 +763,15 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         Args:
             header: The message's ``(msg_type, length, message_seq)``.
             body: The reassembled body.
+            version: The version the message is read under, as for
+                :meth:`read_handshake`.
 
         Returns:
             The message, unfragmented, its body raw if it does not decode.
+
+        .. versionchanged:: 1.11.0
+
+           Takes ``version`` (:issue:`2969`).
 
         """
         msg_type, length, message_seq = header
@@ -756,7 +780,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
                    + length.to_bytes(3, 'big') + body)
         try:
             with CaughtByCaller(ProtocolError):
-                return cls.read_handshake(message)
+                return cls.read_handshake(message, version=version)
         except ProtocolError:
             return Data_DTLSHandshake(
                 msg_type=msg_type,
@@ -922,7 +946,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         self._check_tls_record(schema, tls13=tls13,
                                trailing=available > self.length + schema.length)
         content = self._read_tls_content(schema.content_type, schema.fragment,
-                                         dtls=True, epoch=schema.epoch)
+                                         dtls=True, version=schema.version, epoch=schema.epoch)
         self._learn_connection_ids(content)
         dtls = Data_DTLS(
             content_type=schema.content_type,
