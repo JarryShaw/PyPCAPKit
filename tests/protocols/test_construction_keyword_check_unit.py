@@ -72,12 +72,14 @@ it runs on a fresh checkout with nothing generated.
 from __future__ import annotations
 
 import collections
+import gc
 import importlib.util
 import inspect
 import io
 import unittest
 import warnings
 from typing import TYPE_CHECKING
+from unittest import mock
 
 if TYPE_CHECKING:
     from typing import Any
@@ -196,6 +198,26 @@ def _unregister(*classes: 'Any') -> 'None':
         name = klass.__name__.upper()
         if ProtocolBase.__registry__.get(name) is klass:
             del ProtocolBase.__registry__[name]
+
+
+def _forget_classes(test: 'unittest.TestCase') -> 'None':
+    """Leave no class ``test`` builds reachable once it ends (#3591).
+
+    ``pcapkit.protocols.protocol._DECLARED_KEYWORDS`` keys each class it checks, so
+    without this each one stays a ``ProtocolBase`` subclass for the rest of the
+    process, and the #2511 walk in ``test_registry_wrapper_coverage_2511_unit`` finds
+    its ``__proto__``. A class is a reference cycle, so it goes only once collected.
+
+    Args:
+        test: The test about to run.
+
+    """
+    from pcapkit.protocols.protocol import _DECLARED_KEYWORDS
+
+    test.addCleanup(gc.collect)
+    patcher = mock.patch.dict(_DECLARED_KEYWORDS)
+    patcher.start()
+    test.addCleanup(patcher.stop)  # runs first, so the collection finds them unreachable
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
@@ -334,6 +356,9 @@ class RejectionTests(unittest.TestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ForwardedKeywordTests(unittest.TestCase):
     """A keyword declared downstream of ``make`` is still accepted."""
+
+    def setUp(self) -> None:
+        _forget_classes(self)
 
     def test_hip_declares_extension_on_read_and_not_on_make(self) -> None:
         """The real asymmetry the check has to tolerate.
@@ -677,6 +702,9 @@ class ScopeTests(unittest.TestCase):
 class ReconstructionTests(unittest.TestCase):
     """``from_data`` warns where a caller would be raised at, and why."""
 
+    def setUp(self) -> None:
+        _forget_classes(self)
+
     def test_from_data_warns_instead_of_raising(self) -> None:
         """A ``_make_data`` key the signature does not take is audible, not fatal.
 
@@ -795,6 +823,9 @@ class SentinelTests(unittest.TestCase):
     ``object()`` from a typed singleton.
 
     """
+
+    def setUp(self) -> None:
+        _forget_classes(self)
 
     def test_the_absent_marker_is_an_instance_of_its_own_type(self) -> None:
         """It has a type of its own, and the falsiness the convention carries."""
