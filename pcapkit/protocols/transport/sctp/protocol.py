@@ -897,7 +897,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Args:
             ppid: Payload protocol identifier of the DATA or I-DATA chunk
                 carrying ``payload``, as :attr:`ppid` reads it off a parsed
-                packet.
+                packet. An :obj:`int` is resolved to that member, as a frame
+                resolves the field; one that is no PPID, a :obj:`bool` or a
+                code outside 32 bits, is looked up as given.
             payload: Packet payload, that chunk's user data.
             layer: As :meth:`Protocol.analyze
                 <pcapkit.protocols.protocol.Protocol.analyze>`.
@@ -911,8 +913,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             instance, looked up by ``ppid`` as :meth:`_decode_next_layer` looks a
             frame's next layer up. A payload that fails to parse is kept as
             :meth:`Protocol.analyze <pcapkit.protocols.protocol.Protocol.analyze>`
-            keeps one, its ``protocol`` ``ppid``, as a frame's fallback records the
-            PPID it arrived with. An empty payload is
+            keeps one, its ``protocol`` the PPID looked up, as a frame's fallback
+            records the PPID it arrived with. An empty payload is
             :class:`~pcapkit.protocols.misc.no_payload.protocol.NoPayload`, and one
             past a stop this class meets is ``Raw``, as in a frame.
 
@@ -935,7 +937,21 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            ``context``, as for :meth:`Protocol.analyze
            <pcapkit.protocols.protocol.Protocol.analyze>` (:issue:`2840`).
 
+        .. versionchanged:: 1.11.0
+
+           An :obj:`int` ``ppid`` is resolved to its
+           :class:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier`
+           member, as a frame's is, so a payload that fails to parse records the
+           member and DTLS reads the user message as an SCTP frame's; the
+           :obj:`int` was handed on as given (:issue:`3581`).
+
         """
+        # NOTE: A frame hands on its PPID as a member, which is how DTLS knows its carrier (#3581).
+        if isinstance(ppid, int) and not isinstance(ppid, (bool, Enum_PayloadProtocolIdentifier)):
+            try:
+                ppid = Enum_PayloadProtocolIdentifier.get(ppid)
+            except ValueError:  # outside 32 bits, so no PPID a frame carries: looked up as given
+                pass
         klass = (cls._analyze_stop(layer, protocol)
                  or cls._dispatch_family(cls._lookup_next_layer(cls.__proto__, ppid),  # type: ignore[arg-type]
                                          payload, len(payload)))
