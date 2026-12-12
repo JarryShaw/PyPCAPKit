@@ -51,6 +51,10 @@ The built-in families, those bases included, derive from
    and the item built from defaults (:issue:`3572`). A field of the item's data
    model, as a parsed one's ``to_dict()`` holds it, is still taken, and a
    constructor registered as a callable still gets every keyword unchecked.
+   A field given a message, frame or block body, a DNS question or record, an
+   IGMPv3 or MLDv2 record, a HIP locator or a radiotap field, an option
+   container, as DHCP's and DNS's are, or an entry nested in a checked option,
+   as a DHCP Relay Agent Information sub-option, raises it too (:issue:`3600`).
 
 .. autoclass:: pcapkit.protocols.protocol.Protocol
    :no-members:

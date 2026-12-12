@@ -403,9 +403,11 @@ def _ships_builder(protocol: 'ProtocolBase', func: 'Callable[..., Any]') -> 'boo
     """Tell whether ``func`` is a builder pcapkit ships, resolved by name.
 
     Only such a builder, a ``_make_*`` method of pcapkit's own bound to
-    ``protocol``, has its keywords checked (:issue:`3572`). A constructor
-    registered as a callable, or a builder a subclass outside pcapkit adds, may
-    read anything its ``**kwargs`` takes, so its keywords reach it unchecked.
+    ``protocol``, or a ``_make_*`` function pcapkit defines inside one, as
+    HIP's locator builder, has its keywords checked (:issue:`3572`,
+    :issue:`3600`). A constructor registered as a callable, or a builder a
+    subclass outside pcapkit adds, may read anything its ``**kwargs`` takes, so
+    its keywords reach it unchecked.
 
     Args:
         protocol: Protocol building the item.
@@ -415,9 +417,14 @@ def _ships_builder(protocol: 'ProtocolBase', func: 'Callable[..., Any]') -> 'boo
         Whether to check the keywords given ``func``.
 
     """
-    return (getattr(func, '__self__', None) is protocol
-            and getattr(func, '__name__', '').startswith('_make_')
-            and (getattr(func, '__module__', None) or '').partition('.')[0] == 'pcapkit')
+    if not (getattr(func, '__name__', '').startswith('_make_')
+            and (getattr(func, '__module__', None) or '').partition('.')[0] == 'pcapkit'):
+        return False
+    owner = getattr(func, '__self__', None)
+    if owner is None:
+        # NOTE: A nested builder is bound to nothing, and no registry reaches it.
+        return '<locals>' in getattr(func, '__qualname__', '')
+    return owner is protocol
 
 
 def _named_models(annotation: 'Any', namespace: 'Mapping[str, Any]') -> 'list[Type[Info]]':
@@ -604,6 +611,35 @@ def _signature_keywords(function: 'Callable[..., Any]', positional: 'int', bound
         parameters = parameters[1:]
     return frozenset(param.name for param in parameters[positional:]
                      if param.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY))
+
+
+def _next_layer_key(keywords: 'Mapping[str, Any]') -> 'Optional[str]':
+    """Name the key a parsed protocol's ``to_dict()`` holds its next layer under.
+
+    Such a ``to_dict()`` names the key as ``__next_name__``, holds that layer's
+    protocol as ``__next_type__``, whose
+    :attr:`~pcapkit.protocols.protocol.Protocol.info_name` the key is, and the
+    layer's fields under the key. A mapping holding less, as one whose
+    ``__next_name__`` names a field of the caller's own, names no key, so the
+    keyword set stays closed (:issue:`3600`).
+
+    Args:
+        keywords: Keywords given a builder.
+
+    Returns:
+        The key, or :obj:`None` where ``keywords`` is no such ``to_dict()``.
+
+    """
+    name, proto = keywords.get('__next_name__'), keywords.get('__next_type__')
+    if not (isinstance(name, str) and isinstance(keywords.get(name), collections.abc.Mapping)
+            and isinstance(proto, type) and issubclass(proto, ProtocolBase)):
+        return None
+    try:
+        # NOTE: ``info_name`` reads the class alone, so an instance never initialised gives it.
+        layer = proto.__new__(proto).info_name
+    except TypeError:  # an abstract protocol, which no parse leaves
+        return None
+    return name if layer == name else None
 
 
 class _FieldReader(collections.abc.Mapping):
@@ -3593,6 +3629,12 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                         alias: 'Optional[str]' = None) -> 'None':
         """Refuse a keyword that the builder of an item does not declare.
 
+        A parsed protocol's ``to_dict()``, as an HTTP/2 frame's, keeps its next
+        layer under the key its ``__next_name__`` names, so that key is taken
+        too, but only where ``__next_type__`` is the protocol so named and the
+        key holds that layer's fields, as such a ``to_dict()`` writes them; a
+        ``__next_name__`` naming any other key takes nothing (:issue:`3600`).
+
         Args:
             keywords: Keywords, or fields, given the builder of an option,
                 sub-option or parameter.
@@ -3611,6 +3653,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         """
         declared = frozenset(declared)
+        layer = _next_layer_key(keywords) if isinstance(keywords, collections.abc.Mapping) else None
+        if layer is not None:
+            declared |= {layer}
         unexpected = sorted((key for key in keywords if key not in declared), key=str)
         if unexpected:
             raise UnexpectedKeyword(f'{self.alias if alias is None else alias}: {name} unexpected keyword(s): '
@@ -3663,14 +3708,16 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     @contextlib.contextmanager
     def _read_fields(self, fields: 'Any', builder: 'Callable[..., Any]', /, *, name: 'str',
-                     alias: 'Optional[str]' = None) -> 'Iterator[Any]':
+                     model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None) -> 'Iterator[Any]':
         """Hand a builder the fields it reads out of a mapping, refusing one it never reads.
 
         A builder taking an item's fields as a mapping reads each it needs with
         ``get``, so a field it never asks for would be dropped, and the item built
         from defaults (:issue:`3572`). A field of the data model it rebuilds from,
         as a parsed one's ``to_dict()`` gives them, is taken unread (see
-        :func:`_model_fields`).
+        :func:`_model_fields`). An entry nested in the item, as a DHCP Relay
+        Agent Information sub-option, is checked so against the fields of its
+        own data model, given as ``model`` (:issue:`3600`).
 
         A data model, as a rebuild of parsed data gives, anything but a mapping,
         and the fields of a builder pcapkit does not ship (see
@@ -3681,6 +3728,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             fields: Fields given the builder.
             builder: Builder the fields are for.
             name: The item, for the error message, as ``[Option 1]``.
+            model: Data model of the entry, where ``fields`` are those of an
+                entry nested in the item rather than of the item; its fields
+                are taken in place of those of the item's data model.
             alias: prefix of the error message, for a caller whose
                 :attr:`alias` raises before ``read()`` sets it; :attr:`alias`
                 by default
@@ -3701,7 +3751,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return
         reader = _FieldReader(fields)
         yield reader
-        known = _model_fields(builder)
+        known = _model_fields(builder) if model is None else _fields_of(model)
         if known is not None:
             self._check_keywords(fields, reader.asked.union(known), name=name, alias=alias)
 

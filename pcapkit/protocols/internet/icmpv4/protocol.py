@@ -262,6 +262,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                 :obj:`bytes` that do not parse as the message body of
                 ``type``, or is of none of the accepted types; or if
                 ``checksum`` is not two octets.
+            UnexpectedKeyword: If ``body`` is a :obj:`dict` holding a key that
+                the type's builder does not take (:issue:`3600`).
 
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
@@ -283,6 +285,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                 meth = name[1]
 
             if isinstance(body, dict):
+                self._check_builder(meth, body, name=f'[TypeNo {type_val}]')
                 data_val = meth(type_val, **body)
             else:
                 data_val = meth(type_val, body)

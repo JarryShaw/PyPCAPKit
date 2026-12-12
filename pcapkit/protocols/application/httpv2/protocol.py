@@ -526,6 +526,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
                 :obj:`dict` of frame arguments, an
                 :class:`~pcapkit.protocols.application.httpv2.data.HTTPv2` data
                 model or a :class:`~pcapkit.protocols.schema.Schema`.
+            UnexpectedKeyword: If ``frame`` is a :obj:`dict` holding a key that
+                the frame type's builder does not take (:issue:`3600`).
 
         .. versionchanged:: 1.5.0
 
@@ -558,6 +560,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
                 meth = name[1]
 
             if isinstance(frame, dict):
+                self._check_builder(meth, frame, name=f'[Type {type_val}]', positional=0)
                 frame_val, frame_flags = meth(**frame)
             else:
                 frame_val, frame_flags = meth(frame)

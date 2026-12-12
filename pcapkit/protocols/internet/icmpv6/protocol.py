@@ -645,6 +645,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``checksum`` is not two octets. A Neighbor Discovery, Inverse
                 Neighbor Discovery or MLD message it makes short of its fixed
                 part is refused as it is read, see :meth:`unpack`.
+            UnexpectedKeyword: If ``body`` is a :obj:`dict` holding a key that
+                the type's builder does not take (:issue:`3600`).
 
         .. versionchanged:: 1.10.0
 
@@ -675,6 +677,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 meth = name[1]
 
             if isinstance(body, dict):
+                self._check_builder(meth, body, name=f'[TypeNo {type_val}]')
                 data_val = meth(type_val, **body)
             else:
                 data_val = meth(type_val, body)
@@ -3121,6 +3124,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 of (:rfc:`9777#section-5.2.12`), unless it is ``'scapy'``, or
                 ``'wireshark'`` and they are a whole number of records, which
                 ``dissect_mldrv2`` reads as further records (:issue:`3453`).
+            UnexpectedKeyword: If a record given as a :obj:`dict` holds a key
+                that :meth:`_make_address_record` does not take (:issue:`3600`).
 
         .. versionchanged:: 1.10.0
 
@@ -3139,10 +3144,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             num_records = message.num_records
             records = message.records
             data = message.data
-        record_list = [] if records is None else [
-            self._make_address_record(record) if not isinstance(record, dict) else
-            self._make_address_record(**record) for record in records
-        ]
+        record_list = []  # type: list[Schema_MulticastAddressRecord]
+        for index, entry in enumerate(() if records is None else records):
+            if isinstance(entry, dict):
+                self._check_builder(self._make_address_record, entry, name=f'[Record {index}]', positional=0)
+                record_list.append(self._make_address_record(**entry))
+            else:
+                record_list.append(self._make_address_record(entry))
         if num_records is None:
             num_records = len(record_list)
         elif self._make_uint(num_records, bits=16, name='num_records') < len(record_list):
@@ -3797,6 +3805,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 nonzero octet, so would read as a name or be refused, or the
                 option is no whole number of 8-octet units from 2
                 (:rfc:`8106#section-5.2`) up to 255.
+            UnexpectedKeyword: If a name given as a :obj:`dict` holds a key that
+                is no field of its data model (:issue:`3600`).
 
         .. versionchanged:: 1.10.0
 
@@ -3827,7 +3837,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         m2i_names = []  # type: list[tuple[int, bytes]]
         for index, name in enumerate(given):
             if isinstance(name, collections.abc.Mapping) and 'data' in name:
-                data = name['data']
+                with self._read_fields(name, self._make_opt_dnssl, name=f'[OptNo {type}] name',
+                                       model=Data_RawName) as fields:
+                    data = fields['data']
                 # NOTE: Under scapy, m2i reads on past a run of zeros to the name after it.
                 if not isinstance(data, (bytes, bytearray)) \
                         or not (data if config.MIMIC == 'scapy' else data[:1]).strip(b'\x00'):
@@ -3867,7 +3879,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 names += bytes(data)
                 continue
             if isinstance(name, collections.abc.Mapping):
-                labels, pointer = tuple(name.get('labels', ())), name.get('pointer')
+                with self._read_fields(name, self._make_opt_dnssl, name=f'[OptNo {type}] name',
+                                       model=Data_CompressedName) as fields:
+                    labels, pointer = tuple(fields.get('labels', ())), fields.get('pointer')
             else:
                 labels, pointer = text_to_labels(name, alias=self.alias), None
             if not labels and pointer is None:

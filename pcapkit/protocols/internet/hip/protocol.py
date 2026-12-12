@@ -4369,11 +4369,18 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             code: parameter code
             param: parameter data
             version: HIP protocol version
-            locator_set: locators data
+            locator_set: locators, each a
+                :class:`~pcapkit.protocols.internet.hip.data.Locator` or a
+                mapping of ``traffic``, ``type``, ``preferred``, ``reserved``,
+                ``lifetime``, ``ip`` and ``spi``
             **kwargs: arbitrary keyword arguments
 
         Returns:
             HIP parameter schema.
+
+        Raises:
+            UnexpectedKeyword: If a locator given as a mapping holds a key that
+                its builder does not take (:issue:`3600`).
 
         """
         def _make_locator(locator: 'Optional[Data_Locator]' = None, *,
@@ -4483,9 +4490,15 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         if param is not None:
             locators = [_make_locator(locator) for locator in param.locator_set]
         else:
-            if locator_set is None:
-                locator_set = []
-            locators = [_make_locator(**locator) for locator in locator_set]
+            locators = []
+            for index, locator in enumerate(locator_set or ()):
+                # NOTE: A parameter's ``to_dict()`` keeps its locators as data models.
+                if isinstance(locator, Data_Locator):
+                    locators.append(_make_locator(locator))
+                    continue
+                self._check_builder(_make_locator, locator, name=f'[ParamNo {code}] [Locator {index}]',
+                                    positional=0, alias=f'HIPv{version}')
+                locators.append(_make_locator(**locator))
 
         return Schema_LocatorSetParameter(
             type=code,

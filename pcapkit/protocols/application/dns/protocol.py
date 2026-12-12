@@ -537,16 +537,21 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                 field is a name or a :obj:`bool` for a field wider than a bit,
                 a name is malformed, or ``rdata`` is a mapping for a type with
                 no constructor.
+            UnexpectedKeyword: If a question entry, a record or an EDNS(0)
+                option holds a key that is no field of its data model
+                (:issue:`3600`).
 
         """
         table = {} if compress else None  # type: Optional[dict[tuple[bytes, ...], int]]
         sections = (tuple(question), tuple(answer), tuple(authority), tuple(additional))
         body = bytearray()
-        for entry in sections[0]:
-            body += self._make_dns_question(entry, offset=HEADER_LENGTH + len(body), table=table)
-        for section in sections[1:]:
-            for record in section:
-                body += self._make_dns_record(record, offset=HEADER_LENGTH + len(body), table=table)
+        for index, entry in enumerate(sections[0]):
+            with self._read_fields(entry, self._make_dns_question, name=f'[Question {index}]') as fields:
+                body += self._make_dns_question(fields, offset=HEADER_LENGTH + len(body), table=table)
+        for label, section in zip(('Answer', 'Authority', 'Additional'), sections[1:]):
+            for index, record in enumerate(section):
+                with self._read_fields(record, self._make_dns_record, name=f'[{label} {index}]') as fields:
+                    body += self._make_dns_record(fields, offset=HEADER_LENGTH + len(body), table=table)
         if not isinstance(trailer, (bytes, bytearray)):
             raise ProtocolError(f'{self.alias}: invalid trailer: {trailer!r}')
         body += trailer
@@ -1655,11 +1660,14 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
 
         Raises:
             ProtocolError: If ``name`` is none of those, or is malformed.
+            UnexpectedKeyword: If ``name`` is a :obj:`dict` holding a key that
+                is no field of its data model (:issue:`3600`).
 
         """
         if isinstance(name, collections.abc.Mapping):
-            labels = tuple(name.get('labels', ()))
-            literal, pointer = name.get('literal'), name.get('pointer')
+            with self._read_fields(name, self._make_dns_name, name='[Name]', model=Data_Name) as fields:
+                labels = tuple(fields.get('labels', ()))
+                literal, pointer = fields.get('literal'), fields.get('pointer')
             if table is not None:
                 record_name(labels, len(labels) if literal is None else literal, table, offset)
         else:
@@ -1854,7 +1862,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         Raises:
             ProtocolError: If an option is malformed.
             UnexpectedKeyword: If the fields of an option's data hold one
-                its builder never reads (:issue:`3572`).
+                its builder never reads (:issue:`3572`), or an option holds a
+                key besides ``code``, ``length`` and ``data`` (:issue:`3600`).
 
         """
         out = bytearray()
@@ -1863,18 +1872,19 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                 raise ProtocolError(f'{self.alias}: invalid EDNS(0) option: {option!r}')
             code = self._make_index(option.get('code', Enum_Option.Padding), Enum_Option, bits=16,
                                     name='option code')
-            value = option.get('data')
-            if isinstance(value, (bytes, bytearray)):
-                body = bytes(value)
-            else:
-                meth = self._lookup_registry(self.__option__, code)
-                if isinstance(meth, str):
-                    maker = cast('OptionConstructor', getattr(self, f'_make_opt_{meth}', self._make_opt_unknown))
+            with self._read_fields(option, self._make_dns_options, name=f'[Option {code}]') as entry:
+                value = entry.get('data')
+                if isinstance(value, (bytes, bytearray)):
+                    body = bytes(value)
                 else:
-                    maker = meth[1]
-                with self._read_fields({} if value is None else value, maker, name=f'[Option {code}]') as fields:
-                    body = maker(code, fields)
-            length = option.get('length')
+                    meth = self._lookup_registry(self.__option__, code)
+                    if isinstance(meth, str):
+                        maker = cast('OptionConstructor', getattr(self, f'_make_opt_{meth}', self._make_opt_unknown))
+                    else:
+                        maker = meth[1]
+                    with self._read_fields({} if value is None else value, maker, name=f'[Option {code}]') as fields:
+                        body = maker(code, fields)
+                length = entry.get('length')
             size = len(body) if length is None else self._make_uint(length, bits=16, name='option length')
             out += self._make_pack(int(code), size=2) + self._make_pack(size, size=2) + body
         return bytes(out)

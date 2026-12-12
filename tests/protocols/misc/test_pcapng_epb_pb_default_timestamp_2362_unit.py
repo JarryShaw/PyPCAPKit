@@ -33,8 +33,13 @@ if TYPE_CHECKING:
     from typing import Any, Optional
 
 #: Blocks whose maker defaults a timestamp, named rather than imported so that
-#: this module loads without :mod:`pcapkit`.
-TIMESTAMPED = ('Enhanced_Packet_Block', 'Packet_Block', 'Interface_Statistics_Block')
+#: this module loads without :mod:`pcapkit`, each with the packet data its maker
+#: takes: the Interface Statistics Block carries none.
+TIMESTAMPED = {
+    'Enhanced_Packet_Block': {'packet_data': b'A' * 4},
+    'Packet_Block': {'packet_data': b'A' * 4},
+    'Interface_Statistics_Block': {},
+}  # type: dict[str, dict[str, bytes]]
 
 #: ``if_tsresol``'s own default, in units per second: a block whose interface
 #: declares none counts microseconds.
@@ -143,7 +148,7 @@ class TestPCAPNGDefaultTimestamp(PCAPNGTestCase):
         for name in TIMESTAMPED:
             with self.subTest(block=name):
                 before = time.time()
-                made = self._make(name, context, packet_data=b'A' * 4)
+                made = self._make(name, context, **TIMESTAMPED[name])
                 after = time.time()
                 self.assertIsNow(made.info.timestamp_epoch, before, after)
 
@@ -154,7 +159,7 @@ class TestPCAPNGDefaultTimestamp(PCAPNGTestCase):
         context = self._timed_context()
         for name in TIMESTAMPED:
             with self.subTest(block=name):
-                made = self._make(name, context, packet_data=b'A' * 4)
+                made = self._make(name, context, **TIMESTAMPED[name])
                 with warnings.catch_warnings():
                     warnings.simplefilter('ignore')  # the Packet Block is obsolete
                     parsed = PCAPNG(made.data, len(made.data), num=2, sct=1, ctx=context)
@@ -167,7 +172,7 @@ class TestPCAPNGDefaultTimestamp(PCAPNGTestCase):
         for name in TIMESTAMPED:
             with self.subTest(block=name):
                 before = time.time_ns()
-                made = self._make(name, context, packet_data=b'A' * 4)
+                made = self._make(name, context, **TIMESTAMPED[name])
                 after = time.time_ns()
                 # The raw field counts nanoseconds, so it is of the order of
                 # ``time.time_ns()``; read at microseconds it would be a
@@ -207,7 +212,7 @@ class TestPCAPNGDefaultTimestamp(PCAPNGTestCase):
             for name in TIMESTAMPED:
                 with self.subTest(block=name, resolution=resolution):
                     made = self._make_on_pinned_clocks(name, context, interface_id=1,
-                                                       packet_data=b'A' * 4)
+                                                       **TIMESTAMPED[name])
                     self.assertEqual(made.info.interface_id, 1)
                     self.assertEqual(self._raw_timestamp(made), PINNED_RAW[resolution])
 
@@ -223,7 +228,7 @@ class TestPCAPNGDefaultTimestamp(PCAPNGTestCase):
             context = self._timed_context(resolution=declared)
             for name in TIMESTAMPED:
                 with self.subTest(block=name, resolution=resolution):
-                    made = self._make_on_pinned_clocks(name, context, packet_data=b'A' * 4)
+                    made = self._make_on_pinned_clocks(name, context, **TIMESTAMPED[name])
                     self.assertEqual(self._raw_timestamp(made), PINNED_RAW[resolution])
 
     def test_default_is_shifted_by_the_interface_offset(self) -> None:
@@ -232,7 +237,7 @@ class TestPCAPNGDefaultTimestamp(PCAPNGTestCase):
         for name in TIMESTAMPED:
             with self.subTest(block=name):
                 before = time.time()
-                made = self._make(name, context, packet_data=b'A' * 4)
+                made = self._make(name, context, **TIMESTAMPED[name])
                 after = time.time()
                 self.assertIsNow(made.info.timestamp_epoch, before, after)
                 raw = self._raw_timestamp(made)
@@ -257,7 +262,7 @@ class TestPCAPNGDefaultTimestamp(PCAPNGTestCase):
         context = self._timed_context()
         for name in TIMESTAMPED:
             with self.subTest(block=name):
-                made = self._make(name, context, packet_data=b'A' * 4, timestamp=0)
+                made = self._make(name, context, **TIMESTAMPED[name], timestamp=0)
                 self.assertEqual(made.info.timestamp_epoch, 0)
 
 

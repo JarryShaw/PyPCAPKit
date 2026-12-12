@@ -1656,6 +1656,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 not fit in one octet; if ``checksum`` is not two octets; or if
                 ``next`` or ``type`` is a name, a :obj:`bool` or a code its
                 field cannot carry.
+            UnexpectedKeyword: If ``data`` is a :obj:`dict` holding a key that
+                the message type's builder does not take (:issue:`3600`).
 
         .. versionchanged:: 1.5.0
 
@@ -1685,6 +1687,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 meth = name[1]
 
             if isinstance(data, dict):
+                self._check_builder(meth, data, name=f'[Type {type_val}]', positional=0)
                 data_val = meth(**data)
             else:
                 data_val = meth(data)
