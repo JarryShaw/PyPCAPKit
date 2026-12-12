@@ -13,8 +13,6 @@ registry as :class:`~pcapkit.vendor.ntp.reference_id.ReferenceID` reads that one
 
 """
 
-import sys
-
 from pcapkit.vendor.ntp.reference_id import ReferenceID
 
 __all__ = ['KissCode']
@@ -28,4 +26,4 @@ class KissCode(ReferenceID):
 
 
 if __name__ == '__main__':
-    sys.exit(KissCode())  # type: ignore[arg-type]
+    KissCode()
