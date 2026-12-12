@@ -1,0 +1,37 @@
+1.10.1 -- unreleased
+====================
+
+A bug-fix release: an option, parameter, chunk or block rebuilt from its parsed data
+model, or from that model's ``to_dict()``, keeps the fields its builder names
+differently; the PyShark engine labels Wireshark 5.0's ETW frames with the link type
+5.0 reads them from; and a crawler run as a script writes and exits as
+``pcapkit-vendor`` does. None is a breaking change.
+
+* **Fixed** -- An option, parameter, chunk or block built from the fields of its
+  parsed data model, or of that model's ``to_dict()``, gives back the octets parsed
+  (:issue:`3602`, :pr:`3607`). Its builder took some fields under other names than
+  the model's, as TCP Timestamps takes ``tsval`` and ``tsecr`` for ``timestamp`` and
+  ``echo``, or flags the model nests in a ``flags`` mapping, so such a rebuild
+  dropped them and wrote the defaults. Such builders, of TCP, MPTCP, IPv4, HOPOPT,
+  IPv6-Opts and MH options, HIP parameters, SCTP chunks, and PCAP-NG blocks, options
+  and Name Resolution records, take the model's names as well, through the new
+  :func:`pcapkit.utilities.functools.keyword_aliases`, and a value given under both
+  names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`. A builder
+  whose first parameter shares its name with a field of the model, as an ICMPv6
+  Neighbor Discovery, MH or PCAP-NG option's ``type`` or an SCTP error cause's
+  ``code`` does, refused such a rebuild with :exc:`TypeError`, the field given
+  twice; that parameter is positional-only, so it no longer does.
+
+* **Fixed** -- Under the PyShark engine, a flow-tracing record of an ETW frame that
+  Wireshark 5.0 or later reads has the link type ``LinkType.ETW2`` (305), the DLT
+  5.0 reads ETW from, where it had ``LinkType.ETW`` (290) whatever the release
+  (:issue:`3592`, :pr:`3595`). The link type of ``frame.encap_type`` 212 follows the
+  release of the ``tshark`` that ``pyshark`` runs, read once and only for such a
+  frame, and stays 290 before 5.0.
+
+* **Fixed** -- A crawler run as a script, ``python -m pcapkit.vendor.<pkg>.<name>``,
+  writes the constant module ``pcapkit-vendor`` writes, where it wrote ``__main__``
+  in place of the module paths in its ``.. module::`` directive and its reference to
+  the crawler (:issue:`3603`, :pr:`3604`). It also exits ``0`` once it has written
+  the module, where each crawler passed itself to :func:`sys.exit`, which printed it
+  and exited ``1`` (:issue:`3605`, :pr:`3606`).
