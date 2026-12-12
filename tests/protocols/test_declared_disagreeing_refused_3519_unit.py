@@ -154,7 +154,7 @@ def mh_items() -> 'Iterator[Item]':
                lambda info: first(info.options))
     # A BID Reference sub-option of BID 5 (RFC 6089 Section 4.2.1).
     yield item('MH FID sub-option', (Enum_Option.Flow_Identification_Mobility_Option, {
-        'fid': 1, 'fid_priority': 2, 'status': 0, 'suboptions': [(Enum_FlowIDSuboption.BID_Reference, {'bid': [5]})],
+        'fid': 1, 'fid_pri': 2, 'status': 0, 'suboptions': [(Enum_FlowIDSuboption.BID_Reference, {'bid': [5]})],
     }), '02020005', '02020006', lambda info: first(first(info.options).suboptions))
     # A MAG Group Identifier sub-option of 5 (RFC 8191 Section 3).
     yield item('MH ANI sub-option', (Enum_Option.Access_Network_Identifier, {

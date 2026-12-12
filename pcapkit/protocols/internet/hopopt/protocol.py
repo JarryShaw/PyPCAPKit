@@ -53,6 +53,7 @@ from pcapkit.protocols.internet.hopopt.data import MPLFlags as Data_MPLFlags
 from pcapkit.protocols.internet.hopopt.data import MPLOption as Data_MPLOption
 from pcapkit.protocols.internet.hopopt.data import PadOption as Data_PadOption
 from pcapkit.protocols.internet.hopopt.data import PDMOption as Data_PDMOption
+from pcapkit.protocols.internet.hopopt.data import QuickStartOption as Data_QuickStartOption
 from pcapkit.protocols.internet.hopopt.data import \
     QuickStartReportOption as Data_QuickStartReportOption
 from pcapkit.protocols.internet.hopopt.data import \
@@ -60,6 +61,7 @@ from pcapkit.protocols.internet.hopopt.data import \
 from pcapkit.protocols.internet.hopopt.data import RouterAlertOption as Data_RouterAlertOption
 from pcapkit.protocols.internet.hopopt.data import RPLFlags as Data_RPLFlags
 from pcapkit.protocols.internet.hopopt.data import RPLOption as Data_RPLOption
+from pcapkit.protocols.internet.hopopt.data import SMFDPDOption as Data_SMFDPDOption
 from pcapkit.protocols.internet.hopopt.data import \
     SMFHashBasedDPDOption as Data_SMFHashBasedDPDOption
 from pcapkit.protocols.internet.hopopt.data import \
@@ -110,8 +112,6 @@ if TYPE_CHECKING:
 
     from pcapkit.corekit.protochain import ProtoChain
     from pcapkit.protocols.internet.hopopt.data import Option as Data_Option
-    from pcapkit.protocols.internet.hopopt.data import QuickStartOption as Data_QuickStartOption
-    from pcapkit.protocols.internet.hopopt.data import SMFDPDOption as Data_SMFDPDOption
     from pcapkit.protocols.internet.hopopt.schema import Option as Schema_Option
     from pcapkit.protocols.internet.hopopt.schema import QuickStartOption as Schema_QuickStartOption
     from pcapkit.protocols.internet.hopopt.schema import SMFDPDOption as Schema_SMFDPDOption
@@ -658,6 +658,8 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                 construction, if an option's ``__declared__`` octets read as
                 other fields than its own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            UnexpectedKeyword: If a keyword given for an option is none its
+                builder declares (:issue:`3572`).
 
         Note:
             Options given as a :obj:`list` are fresh input: padding options in
@@ -698,8 +700,6 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                 else:
                     kind, args = cast('tuple[Enum_Option | int, dict[str, Any]]', schema)
                     code = self._make_index(kind, Enum_Option, bits=8, name='option type')
-                    if code in (Enum_Option.Pad1, Enum_Option.PadN):  # ignore padding options by default
-                        continue
 
                     name = self._lookup_registry(self.__option__, code)
                     if isinstance(name, str):
@@ -708,6 +708,11 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                                     getattr(self, meth_name, self._make_opt_none))
                     else:
                         meth = name[1]
+
+                    self._check_builder(meth, args, name=f'[OptNo {code}]')
+                    # NOTE: Checked before it is skipped, so that it refuses a misspelt keyword too (#3572).
+                    if code in (Enum_Option.Pad1, Enum_Option.PadN):  # ignore padding options by default
+                        continue
 
                     opt = meth(code, **args)
                     opt_len = len(opt.pack())
