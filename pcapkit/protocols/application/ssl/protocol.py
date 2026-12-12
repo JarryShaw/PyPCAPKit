@@ -55,6 +55,8 @@ from pcapkit.const.tls.hpke_aead_id import HpkeAeadId as Enum_HpkeAeadId
 from pcapkit.const.tls.hpke_kdf_id import HpkeKdfId as Enum_HpkeKdfId
 from pcapkit.const.tls.hpke_kem_id import HpkeKemId as Enum_HpkeKemId
 from pcapkit.const.tls.psk_key_exchange_mode import PskKeyExchangeMode as Enum_PskKeyExchangeMode
+from pcapkit.const.tls.supplemental_data_type import \
+    SupplementalDataType as Enum_SupplementalDataType
 from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.fields.misc import ConditionalField, SchemaField
 from pcapkit.corekit.fields.numbers import NumberField
@@ -67,18 +69,22 @@ from pcapkit.protocols.application.ssl.const import (_AUTHORITIES_MIN, _BINDING_
                                                      _CACHED_INFO_SHA256_TYPES,
                                                      _CLIENT_NAME_LABEL_MAX, _CLIENT_NAME_MAX,
                                                      _CLIENT_NAME_OCTETS, _DELEGATE_TOKEN_LENGTH,
-                                                     _DTLS10_COOKIE_MAX_LENGTH, _DTLS_VERSION_MAJOR,
-                                                     _DTLSV1_0_VERSION, _ECH_CONFIG_VERSION,
-                                                     _ECH_CONFIRMATION_LENGTH, _ECH_INNER,
-                                                     _ECH_OUTER, _EXTERNAL_SESSION_ID_MIN,
-                                                     _GREASE_VERSIONS, _HEARTBEAT_MODES, _HOST_NAME,
-                                                     _HRR_RANDOM, _IDENTIFIER_TYPES,
-                                                     _MAX_FRAGMENT_LENGTHS, _OCSP_REQUEST_TYPES,
-                                                     _RECORD_MAX_LENGTH, _RECORD_SIZE_LIMIT_MIN,
+                                                     _DTLS10_COOKIE_MAX_LENGTH, _DTLS_TLS_VERSIONS,
+                                                     _DTLS_VERSION_MAJOR, _DTLSV1_0_VERSION,
+                                                     _ECH_CONFIG_VERSION, _ECH_CONFIRMATION_LENGTH,
+                                                     _ECH_INNER, _ECH_OUTER, _EKT_KEY_MAX,
+                                                     _EXTERNAL_SESSION_ID_MIN, _GREASE_VERSIONS,
+                                                     _HEARTBEAT_HEADER_LENGTH, _HEARTBEAT_MODES,
+                                                     _HEARTBEAT_PADDING_MIN, _HEARTBEAT_TYPES,
+                                                     _HOST_NAME, _HRR_RANDOM, _IDENTIFIER_TYPES,
+                                                     _KEY_UPDATE_REQUESTS, _MAX_FRAGMENT_LENGTHS,
+                                                     _OCSP_REQUEST_TYPES, _RECORD_MAX_LENGTH,
+                                                     _RECORD_NUMBER_LENGTH, _RECORD_SIZE_LIMIT_MIN,
                                                      _RSAE_SCHEMES, _SCAPY_BY_MESSAGE,
                                                      _SCAPY_CURVE_NAMES, _SCAPY_CURVES,
                                                      _SESSION_ID_MAX_LENGTH, _SHA1_HASH_LENGTH,
-                                                     _SHA1_HASH_TYPES, _TLMSP_ADDRESS_LENGTHS,
+                                                     _SHA1_HASH_TYPES, _STRICT_MESSAGES,
+                                                     _TICKET_LIFETIME_MAX, _TLMSP_ADDRESS_LENGTHS,
                                                      _TLMSP_ADDRESS_TYPES, _TLMSP_CLIENT,
                                                      _TLMSP_DELETE, _TLMSP_ENUMS, _TLMSP_FALSE,
                                                      _TLMSP_FQDN, _TLMSP_FQDN_LENGTHS,
@@ -86,11 +92,15 @@ from pcapkit.protocols.application.ssl.const import (_AUTHORITIES_MIN, _BINDING_
                                                      _TLMSP_PORT_TYPES, _TLMSP_RESERVED_ENTITY_IDS,
                                                      _TLMSP_TRUE, _TLMSP_URI, _TLMSP_URI_MIN,
                                                      _TLMSP_VERSION, _TLS13_MESSAGES,
-                                                     _TLS13_RECORD_MAX_LENGTH, _TLS_VERSION_MAJOR,
-                                                     _TRUST_ANCHOR_ID_MAX, _WIRE_CONTENT_TYPES,
+                                                     _TLS13_ONLY_MESSAGES, _TLS13_RECORD_MAX_LENGTH,
+                                                     _TLS_VERSION_MAJOR, _TLSV1_0_VERSION,
+                                                     _TLSV1_2_VERSION, _TRUST_ANCHOR_ID_MAX,
+                                                     _URL_AND_HASH_PADDING, _WIRE_CONTENT_TYPES,
                                                      _WIRESHARK, _WIRESHARK_DEFAULT,
                                                      _WIRESHARK_EMPTY_READ, _WIRESHARK_UNBOUNDED,
                                                      _X509_NAME)
+from pcapkit.protocols.application.ssl.const import TLS13_VERSION as _TLS13_VERSION
+from pcapkit.protocols.application.ssl.data import ACK as Data_ACK
 from pcapkit.protocols.application.ssl.data import Alert as Data_Alert
 from pcapkit.protocols.application.ssl.data import AuthzDataFormats as Data_AuthzDataFormats
 from pcapkit.protocols.application.ssl.data import \
@@ -100,10 +110,15 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import \
     CachedInformationServer as Data_CachedInformationServer
 from pcapkit.protocols.application.ssl.data import CachedObject as Data_CachedObject
+from pcapkit.protocols.application.ssl.data import Certificate as Data_Certificate
+from pcapkit.protocols.application.ssl.data import Certificate13 as Data_Certificate13
 from pcapkit.protocols.application.ssl.data import \
     CertificateAuthorities as Data_CertificateAuthorities
 from pcapkit.protocols.application.ssl.data import \
     CertificateCompressionAlgorithms as Data_CertificateCompressionAlgorithms
+from pcapkit.protocols.application.ssl.data import CertificateEntry as Data_CertificateEntry
+from pcapkit.protocols.application.ssl.data import CertificateRequest as Data_CertificateRequest
+from pcapkit.protocols.application.ssl.data import CertificateRequest13 as Data_CertificateRequest13
 from pcapkit.protocols.application.ssl.data import CertificateStatus as Data_CertificateStatus
 from pcapkit.protocols.application.ssl.data import \
     CertificateStatusRequest as Data_CertificateStatusRequest
@@ -114,7 +129,11 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import CertificateTypeList as Data_CertificateTypeList
 from pcapkit.protocols.application.ssl.data import \
     CertificateTypeSelection as Data_CertificateTypeSelection
+from pcapkit.protocols.application.ssl.data import CertificateURL as Data_CertificateURL
+from pcapkit.protocols.application.ssl.data import CertificateVerify as Data_CertificateVerify
 from pcapkit.protocols.application.ssl.data import ChangeCipherSpec as Data_ChangeCipherSpec
+from pcapkit.protocols.application.ssl.data import \
+    ClientCertificateRequest as Data_ClientCertificateRequest
 from pcapkit.protocols.application.ssl.data import \
     ClientCertificateTypeList as Data_ClientCertificateTypeList
 from pcapkit.protocols.application.ssl.data import \
@@ -122,6 +141,8 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import ClientHello as Data_ClientHello
 from pcapkit.protocols.application.ssl.data import ClientName as Data_ClientName
 from pcapkit.protocols.application.ssl.data import ClientTicketRequest as Data_ClientTicketRequest
+from pcapkit.protocols.application.ssl.data import \
+    CompressedCertificate as Data_CompressedCertificate
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId
 from pcapkit.protocols.application.ssl.data import Cookie as Data_Cookie
 from pcapkit.protocols.application.ssl.data import Credential as Data_Credential
@@ -139,14 +160,20 @@ from pcapkit.protocols.application.ssl.data import \
     ECHEncryptedExtensions as Data_ECHEncryptedExtensions
 from pcapkit.protocols.application.ssl.data import ECHHelloRetryRequest as Data_ECHHelloRetryRequest
 from pcapkit.protocols.application.ssl.data import ECPointFormatList as Data_ECPointFormatList
+from pcapkit.protocols.application.ssl.data import EKTKey as Data_EKTKey
 from pcapkit.protocols.application.ssl.data import Empty as Data_Empty
 from pcapkit.protocols.application.ssl.data import EncryptedExtensions as Data_EncryptedExtensions
+from pcapkit.protocols.application.ssl.data import EndOfEarlyData as Data_EndOfEarlyData
 from pcapkit.protocols.application.ssl.data import Extension as Data_Extension
 from pcapkit.protocols.application.ssl.data import ExternalIdentityHash as Data_ExternalIdentityHash
 from pcapkit.protocols.application.ssl.data import ExternalSessionId as Data_ExternalSessionId
+from pcapkit.protocols.application.ssl.data import Finished as Data_Finished
 from pcapkit.protocols.application.ssl.data import FlagExtensions as Data_FlagExtensions
 from pcapkit.protocols.application.ssl.data import Handshake as Data_Handshake
+from pcapkit.protocols.application.ssl.data import HeartbeatMessage as Data_HeartbeatMessage
 from pcapkit.protocols.application.ssl.data import HeartbeatMode as Data_HeartbeatMode
+from pcapkit.protocols.application.ssl.data import HelloRequest as Data_HelloRequest
+from pcapkit.protocols.application.ssl.data import HelloVerifyRequest as Data_HelloVerifyRequest
 from pcapkit.protocols.application.ssl.data import HpkeKeyConfig as Data_HpkeKeyConfig
 from pcapkit.protocols.application.ssl.data import \
     HpkeSymmetricCipherSuite as Data_HpkeSymmetricCipherSuite
@@ -155,8 +182,12 @@ from pcapkit.protocols.application.ssl.data import KeyShareEntry as Data_KeyShar
 from pcapkit.protocols.application.ssl.data import \
     KeyShareHelloRetryRequest as Data_KeyShareHelloRetryRequest
 from pcapkit.protocols.application.ssl.data import KeyShareServerHello as Data_KeyShareServerHello
+from pcapkit.protocols.application.ssl.data import KeyUpdate as Data_KeyUpdate
 from pcapkit.protocols.application.ssl.data import MaxFragmentLength as Data_MaxFragmentLength
 from pcapkit.protocols.application.ssl.data import NamedGroupList as Data_NamedGroupList
+from pcapkit.protocols.application.ssl.data import NewConnectionId as Data_NewConnectionId
+from pcapkit.protocols.application.ssl.data import NewSessionTicket as Data_NewSessionTicket
+from pcapkit.protocols.application.ssl.data import NewSessionTicket13 as Data_NewSessionTicket13
 from pcapkit.protocols.application.ssl.data import OCSPResponseList as Data_OCSPResponseList
 from pcapkit.protocols.application.ssl.data import OCSPStatusRequest as Data_OCSPStatusRequest
 from pcapkit.protocols.application.ssl.data import OfferedPsks as Data_OfferedPsks
@@ -173,8 +204,10 @@ from pcapkit.protocols.application.ssl.data import ProtocolNameList as Data_Prot
 from pcapkit.protocols.application.ssl.data import PskIdentity as Data_PskIdentity
 from pcapkit.protocols.application.ssl.data import PskKeyExchangeModes as Data_PskKeyExchangeModes
 from pcapkit.protocols.application.ssl.data import PwdName as Data_PwdName
+from pcapkit.protocols.application.ssl.data import RecordNumber as Data_RecordNumber
 from pcapkit.protocols.application.ssl.data import RecordSizeLimit as Data_RecordSizeLimit
 from pcapkit.protocols.application.ssl.data import RenegotiationInfo as Data_RenegotiationInfo
+from pcapkit.protocols.application.ssl.data import RequestConnectionId as Data_RequestConnectionId
 from pcapkit.protocols.application.ssl.data import \
     RequestedTrustAnchorList as Data_RequestedTrustAnchorList
 from pcapkit.protocols.application.ssl.data import \
@@ -186,6 +219,7 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import \
     ServerCertificateTypeSelection as Data_ServerCertificateTypeSelection
 from pcapkit.protocols.application.ssl.data import ServerHello as Data_ServerHello
+from pcapkit.protocols.application.ssl.data import ServerHelloDone as Data_ServerHelloDone
 from pcapkit.protocols.application.ssl.data import ServerName as Data_ServerName
 from pcapkit.protocols.application.ssl.data import ServerNameList as Data_ServerNameList
 from pcapkit.protocols.application.ssl.data import ServerShareTail as Data_ServerShareTail
@@ -196,6 +230,9 @@ from pcapkit.protocols.application.ssl.data import SignatureSchemeList as Data_S
 from pcapkit.protocols.application.ssl.data import \
     SignedCertificateTimestampList as Data_SignedCertificateTimestampList
 from pcapkit.protocols.application.ssl.data import SRPIdentity as Data_SRPIdentity
+from pcapkit.protocols.application.ssl.data import SupplementalData as Data_SupplementalData
+from pcapkit.protocols.application.ssl.data import \
+    SupplementalDataEntry as Data_SupplementalDataEntry
 from pcapkit.protocols.application.ssl.data import SupportedEKTCiphers as Data_SupportedEKTCiphers
 from pcapkit.protocols.application.ssl.data import \
     SupportedSeqNumEncAlgs as Data_SupportedSeqNumEncAlgs
@@ -219,6 +256,7 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import TransItemList as Data_TransItemList
 from pcapkit.protocols.application.ssl.data import TrustedAuthorities as Data_TrustedAuthorities
 from pcapkit.protocols.application.ssl.data import TrustedAuthority as Data_TrustedAuthority
+from pcapkit.protocols.application.ssl.data import URLAndHash as Data_URLAndHash
 from pcapkit.protocols.application.ssl.data import UserMappingTypeList as Data_UserMappingTypeList
 from pcapkit.protocols.application.ssl.data import UseSRTPData as Data_UseSRTPData
 from pcapkit.protocols.application.ssl.schema import ALPNExtension as Schema_ALPNExtension
@@ -502,6 +540,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.protocols.application.ssl.data import ExtensionData as Data_ExtensionData
+    from pcapkit.protocols.application.ssl.data import HandshakeBody as Data_HandshakeBody
     from pcapkit.protocols.protocol import _ET
 
     #: Parser of an ``extension_data`` field registered as a callable.
@@ -510,6 +549,12 @@ if TYPE_CHECKING:
     #: Constructor of an ``extension_data`` field registered as a callable.
     ExtensionConstructor = Callable[[Enum_ExtensionType, DefaultArg(Optional[Data_ExtensionData]),
                                      NamedArg(Enum_HandshakeType, 'msg_type'), KwArg(Any)], Schema_Extension]
+    #: Parser of a handshake message body registered as a callable.
+    HandshakeParser = Callable[[Enum_HandshakeType, bytes, NamedArg(bool, 'dtls'), NamedArg(int, 'version')],
+                               Union[Data_HandshakeBody, bytes]]
+    #: Constructor of a handshake message body registered as a callable.
+    HandshakeConstructor = Callable[[Enum_HandshakeType, Data_HandshakeBody, NamedArg(bool, 'dtls'),
+                                     NamedArg(int, 'version')], bytes]
 
 __all__ = ['SSL']
 
@@ -1346,6 +1391,49 @@ def _hello_type(random: 'bytes') -> 'Enum_HandshakeType':
     if random == _HRR_RANDOM:
         return cast('Enum_HandshakeType', Enum_HandshakeType.hello_retry_request)
     return cast('Enum_HandshakeType', Enum_HandshakeType.server_hello)
+
+
+def _tls_version(version: 'int', *, dtls: 'bool') -> 'int':
+    """The TLS version whose structures a handshake message read under ``version`` keeps.
+
+    Args:
+        version: A record's legacy version, or the version a ``ServerHello``
+            selects (:func:`_selected_version`).
+        dtls: Whether ``version`` is a DTLS one, which is mapped to the TLS
+            version it is defined from
+            (:data:`~pcapkit.protocols.application.ssl.const._DTLS_TLS_VERSIONS`),
+            or to TLS 1.2 where that table does not name it.
+
+    Returns:
+        The TLS version.
+
+    """
+    if dtls:
+        return _DTLS_TLS_VERSIONS.get(int(version), _TLSV1_2_VERSION)
+    return int(version)
+
+
+def _selected_version(hello: 'Data_ServerHello') -> 'int':
+    """The version a ``ServerHello`` selects: the one its ``supported_versions``
+    selects (:rfc:`9846#section-4.3.1`), else its ``legacy_version``.
+
+    Args:
+        hello: A decoded ``ServerHello``, or one to make, whose extensions may be
+            ``(type, kwargs)`` pairs (:meth:`SSL._make_tls_extensions`).
+
+    Returns:
+        The version.
+
+    """
+    for extension in cast('tuple[Any, ...]', hello.extensions or ()):
+        if not isinstance(extension, tuple):
+            selected = _listed_versions((extension,)) if extension.type == Enum_ExtensionType.supported_versions else ()
+        elif extension[0] == Enum_ExtensionType.supported_versions:
+            selected = tuple(item for item in (extension[1].get('selected_version'),) if item is not None)
+        else:
+            continue
+        return int(selected[0]) if selected else int(hello.version)
+    return int(hello.version)
 
 
 def _tls_handshake_tiles(fragment: 'bytes') -> 'bool':
@@ -2718,13 +2806,51 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             Enum_ExtensionType.renegotiation_info: 'renegotiation_info',           # [RFC 5746]
         },
     )  # type: DefaultDict[Enum_ExtensionType | int, str | tuple[ExtensionParser, ExtensionConstructor]]
+    #: Handshake message type to method mapping, see :meth:`_read_tls_handshake_body`
+    #: and :meth:`_make_tls_handshake_messages`. A :obj:`str` value names the methods
+    #: ``_read_hnd_${name}`` and ``_make_hnd_${name}``, falling back to
+    #: :meth:`_read_hnd_unknown` and :meth:`_make_hnd_unknown` when the class has no
+    #: such method, as an unregistered type does; any other value is a
+    #: ``(parser, constructor)`` pair of callables. A parser is handed the message
+    #: body's octets and the version it is read under, and returns its data model, or
+    #: the octets where that version defines no structure for the type; a
+    #: constructor returns the body's octets.
+    #:
+    #: .. versionadded:: 1.11.0
+    __handshake__ = collections.defaultdict(
+        lambda: 'unknown',
+        {
+            Enum_HandshakeType.hello_request: 'hello_request',                     # [RFC 5246]
+            Enum_HandshakeType.client_hello: 'client_hello',                       # [RFC 9846]
+            Enum_HandshakeType.server_hello: 'server_hello',                       # [RFC 9846]
+            Enum_HandshakeType.hello_verify_request: 'hello_verify_request',       # [RFC 6347]
+            Enum_HandshakeType.new_session_ticket: 'new_session_ticket',           # [RFC 5077][RFC 9846]
+            Enum_HandshakeType.end_of_early_data: 'end_of_early_data',             # [RFC 9846]
+            Enum_HandshakeType.encrypted_extensions: 'encrypted_extensions',       # [RFC 9846]
+            Enum_HandshakeType.request_connection_id: 'request_connection_id',     # [RFC 9147]
+            Enum_HandshakeType.new_connection_id: 'new_connection_id',             # [RFC 9147]
+            Enum_HandshakeType.certificate: 'certificate',                         # [RFC 5246][RFC 9846]
+            Enum_HandshakeType.certificate_request: 'certificate_request',         # [RFC 5246][RFC 9846]
+            Enum_HandshakeType.server_hello_done: 'server_hello_done',             # [RFC 5246]
+            Enum_HandshakeType.certificate_verify: 'certificate_verify',           # [RFC 5246][RFC 9846]
+            # [RFC 9261]
+            Enum_HandshakeType.client_certificate_request: 'client_certificate_request',
+            Enum_HandshakeType.finished: 'finished',                               # [RFC 5246][RFC 9846]
+            Enum_HandshakeType.certificate_url: 'certificate_url',                 # [RFC 6066]
+            Enum_HandshakeType.certificate_status: 'certificate_status',           # [RFC 6066]
+            Enum_HandshakeType.supplemental_data: 'supplemental_data',             # [RFC 4680]
+            Enum_HandshakeType.key_update: 'key_update',                           # [RFC 9846]
+            Enum_HandshakeType.compressed_certificate: 'compressed_certificate',   # [RFC 8879]
+            Enum_HandshakeType.ekt_key: 'ekt_key',                                 # [RFC 8870]
+        },
+    )  # type: DefaultDict[Enum_HandshakeType | int, str | tuple[HandshakeParser, HandshakeConstructor]]
 
     #: Whether the records are DTLS's, which alone carry a DTLS-only extension
     #: (:rfc:`9146#section-10.2`); :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`
     #: sets it.
     _dtls = False  # type: bool
     #: The ``supported_versions`` value of version 1.3 of the record layer, which
-    #: bounds a ``ClientHello``'s extensions (:meth:`_read_tls_client_hello`);
+    #: bounds a ``ClientHello``'s extensions (:meth:`_read_hnd_client_hello`);
     #: :class:`~pcapkit.protocols.application.tls.protocol.TLS` and
     #: :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` set it.
     _version13 = None  # type: Optional[int]
@@ -2783,6 +2909,34 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             warn(f'TLS: [Extension {code}] extension already registered, overwriting', RegistryWarning)
         cls.__extension__[code] = meth
 
+    @classmethod
+    def register_handshake(cls, code: 'Enum_HandshakeType',
+                           meth: 'str | tuple[HandshakeParser, HandshakeConstructor]') -> 'None':
+        """Register a handshake message parser.
+
+        Args:
+            code: TLS/DTLS handshake message type.
+            meth: Name of the ``_read_hnd_${name}`` and ``_make_hnd_${name}``
+                methods, or a ``(parser, constructor)`` pair of callables; see
+                :attr:`__handshake__`.
+
+        Warns:
+            RegistryWarning: If a different entry is already registered for
+                ``code``; it is overwritten. Handing back the entry already
+                stored, or one equal to it, is a silent no-op. The entry
+                ``code`` shipped with is accepted like any other, so an
+                override can be undone (:issue:`1362`, :issue:`1363`).
+
+        .. versionadded:: 1.11.0
+
+        """
+        incumbent = cls.__handshake__.get(code)
+        if incumbent is not None and incumbent == meth:
+            return
+        if incumbent is not None:
+            warn(f'TLS: [Handshake {code}] handshake message already registered, overwriting', RegistryWarning)
+        cls.__handshake__[code] = meth
+
     ##########################################################################
     # Utilities.
     ##########################################################################
@@ -2827,7 +2981,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                ServerName server_name_list<1..2^16-1>
            } ServerNameList;
 
-        A ``ServerHello`` or ``EncryptedExtensions`` carries the extension empty.
+        A ``ServerHello`` or ``EncryptedExtensions`` carries the extension empty,
+        and a ``ClientCertificateRequest`` the list (:rfc:`9261#section-4`).
 
         Args:
             ext_type: Extension type.
@@ -2835,13 +2990,17 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             msg_type: Handshake message carrying the extension.
 
         Returns:
-            The decoded list for a ``ClientHello``, an empty structure for a
-            ``ServerHello`` or ``EncryptedExtensions``, or the octets for a
-            message the structure does not cover.
+            The decoded list for a ``ClientHello`` or ``ClientCertificateRequest``,
+            an empty structure for a ``ServerHello`` or ``EncryptedExtensions``, or
+            the octets for a message the structure does not cover.
 
         Raises:
             ProtocolError: If a name is of a type other than ``host_name``,
                 whose ``name`` has no defined structure.
+
+        .. versionchanged:: 1.11.0
+
+           A ``ClientCertificateRequest``'s decodes (:issue:`2969`).
 
         """
         body = schema.data
@@ -5059,6 +5218,1217 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if isinstance(body, bytes):
             return body
         return Data_RenegotiationInfo(renegotiated_connection=body.renegotiated_connection)
+
+    def _read_hnd_unknown(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                          dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Read the body of a handshake message type with no registered parser.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            ``body``, undecoded.
+
+        .. versionadded:: 1.11.0
+
+        """
+        return body
+
+    def _read_hnd_hello_request(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                dtls: 'bool', version: 'int') -> 'Data_HelloRequest | bytes':
+        """Read a ``HelloRequest`` handshake message body.
+
+        Structure of ``HelloRequest`` [:rfc:`5246#section-7.4.1.1`]:
+
+        .. code-block:: text
+
+           struct { } HelloRequest;
+
+        TLS 1.3 and DTLS 1.3 reserve the type (:rfc:`9846#appendix-B.3`), so a
+        message read under either stays its octets.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``HelloRequest``, or ``body`` under TLS 1.3 or DTLS 1.3.
+
+        Raises:
+            ProtocolError: If ``body`` is not empty.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if _tls_version(version, dtls=dtls) >= _TLS13_VERSION:
+            return body
+        if body:
+            raise ProtocolError(f'{self.alias}: invalid format: hello_request carries octets')
+        return Data_HelloRequest()
+
+    def _read_hnd_client_hello(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                               dtls: 'bool', version: 'int') -> 'Data_ClientHello':  # pylint: disable=unused-argument
+        """Decode a ``ClientHello`` handshake message body.
+
+        Structure of TLS's ``ClientHello`` [:rfc:`9846#section-4.2.2`]:
+
+        .. code-block:: text
+
+           uint16 ProtocolVersion;
+           opaque Random[32];
+
+           uint8 CipherSuite[2];    /* Cryptographic suite selector */
+
+           struct {
+               ProtocolVersion legacy_version = 0x0303;    /* TLS v1.2 */
+               Random random;
+               opaque legacy_session_id<0..32>;
+               CipherSuite cipher_suites<2..2^16-2>;
+               opaque legacy_compression_methods<1..2^8-1>;
+               Extension extensions<7..2^16-1>;
+           } ClientHello;
+
+        DTLS inserts a ``cookie`` after ``legacy_session_id``
+        [:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`], which DTLS 1.0
+        bounds as ``opaque cookie<0..32>`` [:rfc:`4347#section-4.2.1`]:
+
+        .. code-block:: text
+
+           struct {
+               ProtocolVersion legacy_version = { 254,253 }; // DTLSv1.2
+               Random random;
+               opaque legacy_session_id<0..32>;
+               opaque legacy_cookie<0..2^8-1>;                  // DTLS
+               CipherSuite cipher_suites<2..2^16-2>;
+               opaque legacy_compression_methods<1..2^8-1>;
+               Extension extensions<8..2^16-1>;
+           } ClientHello;
+
+        A ``legacy_session_id`` past 32 octets, a ``cookie`` past 32 octets in a
+        hello whose ``client_version`` is DTLS 1.0's, a ``cookie`` that is not
+        empty in a hello whose ``supported_versions`` offers DTLS 1.3 alone, an
+        empty or odd ``cipher_suites``, empty ``legacy_compression_methods``,
+        and, in a hello offering TLS 1.3 or DTLS 1.3, ``extensions`` under 7 or 8
+        octets, are reported by :meth:`_conform`; an odd ``cipher_suites`` is
+        kept as its octets. With :data:`~pcapkit.utilities.config.MIMIC` at
+        ``'wireshark'``, a ``cookie`` past 32 octets is reported whatever the
+        version, as ``ssl_dissect_hnd_cli_hello`` bounds it so, but a later
+        version's, which its RFC allows, is not refused on a construction
+        (:issue:`3354`), and a DTLS 1.3-only hello's of up to 32 octets is read
+        and built silently (:issue:`3365`).
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS ``ClientHello``, i.e. whether
+                ``cookie`` is present.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``ClientHello``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionchanged:: 1.11.0
+
+           Renamed from ``_read_tls_client_hello`` (:issue:`2969`).
+
+        """
+        alias = self.alias
+        client_version = self._read_uint(body, size=2, what='client_hello.version')
+        random = self._read_octets(body, 2, size=32, what='client_hello.random')
+        session_id, pos = self._read_vector(body, 34, size=1, what='client_hello.session_id')
+        self._check_session_id('client_hello', session_id)
+
+        cookie = None  # type: Optional[bytes]
+        if dtls:
+            cookie, pos = self._read_vector(body, pos, size=1, what='client_hello.cookie')
+
+        what = 'client_hello.cipher_suites'
+        cipher_suites_raw, pos = self._read_vector(body, pos, size=2, what=what)
+        if not cipher_suites_raw:
+            self._conform(f'invalid {what}: empty', flagged_by=_WIRESHARK)
+        # NOTE: A ``CipherSuite`` is 2 octets (RFC 9846, section 4.2.2), so an odd vector is
+        # kept as its octets, which rebuild it exactly.
+        if len(cipher_suites_raw) % 2:
+            self._conform(f'invalid {what}: an odd number of octets', refused_by=('dpkt', 'scapy'),
+                          flagged_by=_WIRESHARK)
+            cipher_suites = cipher_suites_raw  # type: tuple[int, ...] | bytes
+        else:
+            cipher_suites = self._read_uints(cipher_suites_raw, size=2, what=what)
+
+        compression_methods_raw, pos = self._read_vector(body, pos, size=1, what='client_hello.compression_methods')
+        if not compression_methods_raw:
+            self._conform('invalid client_hello.compression_methods: empty', flagged_by=_WIRESHARK)
+        compression_methods = tuple(compression_methods_raw)
+
+        extensions = None  # type: Optional[tuple[Data_Extension, ...]]
+        extensions_raw = b''
+        if pos < len(body):
+            extensions_raw, pos = self._read_vector(body, pos, size=2, what='client_hello.extensions')
+            extensions = self._read_tls_extensions(
+                extensions_raw, msg_type=cast('Enum_HandshakeType', Enum_HandshakeType.client_hello))
+
+        if pos != len(body):
+            raise ProtocolError(f'{alias}: invalid format: client_hello carries excess octets')
+
+        hello = Data_ClientHello(
+            version=client_version, random=random, session_id=session_id, cookie=cookie,
+            cipher_suites=cipher_suites, compression_methods=compression_methods,
+            extensions=extensions,
+        )
+        if cookie and _offers_only(hello, self._version13):
+            # NOTE: Wireshark reads a cookie of up to 32 octets silently, and flags a longer one, in a
+            # hello of any version (#3365).
+            self._conform('invalid client_hello.cookie: not empty in a hello offering DTLS 1.3 alone',
+                          flagged_by=_WIRESHARK if len(cookie) > _DTLS10_COOKIE_MAX_LENGTH else ())
+        elif cookie and len(cookie) > _DTLS10_COOKIE_MAX_LENGTH and (client_version == _DTLSV1_0_VERSION
+                                                                   or config.MIMIC == 'wireshark'):
+            # NOTE: client_version picks the bound, as a later version's first ClientHello may carry
+            # DTLS 1.0's record version (RFC 9147, section 4); Wireshark bounds every version (#3354).
+            self._conform(f'invalid client_hello.cookie: longer than {_DTLS10_COOKIE_MAX_LENGTH} octets',
+                          flagged_by=_WIRESHARK, permitted=client_version != _DTLSV1_0_VERSION)
+        # NOTE: Only TLS 1.3 and DTLS 1.3 bound the list (RFC 9846, section 4.2.2; RFC 9147, section 5.3).
+        minimum = 8 if dtls else 7
+        if self._version13 in _negotiated_versions(hello) and len(extensions_raw) < minimum:
+            self._conform(f'invalid client_hello.extensions: shorter than {minimum} octets')
+        return hello
+
+    def _read_hnd_server_hello(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                               dtls: 'bool', version: 'int') -> 'Data_ServerHello':  # pylint: disable=unused-argument
+        """Decode a ``ServerHello`` handshake message body, or a
+        ``HelloRetryRequest``'s, whose ``random`` is
+        :data:`~pcapkit.protocols.application.ssl.const._HRR_RANDOM`.
+
+        Structure of ``ServerHello`` [:rfc:`9846#section-4.2.3`]:
+
+        .. code-block:: text
+
+           struct {
+               ProtocolVersion legacy_version = 0x0303;    /* TLS v1.2 */
+               Random random;
+               opaque legacy_session_id_echo<0..32>;
+               CipherSuite cipher_suite;
+               uint8 legacy_compression_method = 0;
+               Extension extensions<6..2^16-1>;
+           } ServerHello;
+
+        A ``legacy_session_id_echo`` past 32 octets is reported by :meth:`_conform`.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``ServerHello``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionchanged:: 1.11.0
+
+           Renamed from ``_read_tls_server_hello`` (:issue:`2969`).
+
+        """
+        server_version = self._read_uint(body, size=2, what='server_hello.version')
+        random = self._read_octets(body, 2, size=32, what='server_hello.random')
+        session_id, pos = self._read_vector(body, 34, size=1, what='server_hello.session_id')
+        self._check_session_id('server_hello', session_id)
+
+        cipher_suite = self._read_uint(body, pos, size=2, what='server_hello.cipher_suite')
+        compression_method = self._read_uint(body, pos + 2, size=1, what='server_hello.compression_method')
+        pos += 3
+
+        extensions = None  # type: Optional[tuple[Data_Extension, ...]]
+        if pos < len(body):
+            extensions_raw, pos = self._read_vector(body, pos, size=2, what='server_hello.extensions')
+            extensions = self._read_tls_extensions(extensions_raw, msg_type=_hello_type(random))
+
+        if pos != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: server_hello carries excess octets')
+
+        return Data_ServerHello(
+            version=server_version, random=random, session_id=session_id, cipher_suite=cipher_suite,
+            compression_method=compression_method, extensions=extensions,
+        )
+
+    def _read_hnd_hello_verify_request(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                       dtls: 'bool', version: 'int') -> 'Data_HelloVerifyRequest | bytes':
+        """Read a DTLS ``HelloVerifyRequest`` handshake message body.
+
+        Structure of ``HelloVerifyRequest`` [:rfc:`6347#section-4.2.1`]:
+
+        .. code-block:: text
+
+           struct {
+               ProtocolVersion server_version;
+               opaque cookie<0..2^8-1>;
+           } HelloVerifyRequest;
+
+        Only DTLS defines the message, and DTLS 1.3 deprecates it
+        (:rfc:`9147#section-5.2`), so a TLS message, or one read under DTLS 1.3,
+        stays its octets. DTLS 1.0 bounds the ``cookie`` to 32 octets
+        (:rfc:`4347#section-4.2.1`), but a DTLS 1.2 server sends DTLS 1.0's
+        ``server_version`` too (:rfc:`6347#section-4.2.1`), so the message does not
+        say which bound holds. A longer ``cookie`` is reported by :meth:`_conform`
+        only with :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, as
+        ``dissect_dtls_hnd_hello_verify_request`` bounds it so, and is built on a
+        construction, as :rfc:`6347` allows it (:issue:`3354`).
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``HelloVerifyRequest``, or ``body`` for TLS or DTLS 1.3.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if not dtls or _tls_version(version, dtls=dtls) >= _TLS13_VERSION:
+            return body
+        server_version = self._read_uint(body, size=2, what='hello_verify_request.server_version')
+        cookie, pos = self._read_vector(body, 2, size=1, what='hello_verify_request.cookie')
+        if pos != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: hello_verify_request carries excess octets')
+        if len(cookie) > _DTLS10_COOKIE_MAX_LENGTH and config.MIMIC == 'wireshark':
+            self._conform(f'invalid hello_verify_request.cookie: longer than {_DTLS10_COOKIE_MAX_LENGTH} octets',
+                          flagged_by=_WIRESHARK, permitted=True)
+        return Data_HelloVerifyRequest(server_version=server_version, cookie=cookie)
+
+    def _read_hnd_new_session_ticket(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
+                                     dtls: 'bool', version: 'int') -> 'Data_NewSessionTicket | Data_NewSessionTicket13':
+        """Read a ``NewSessionTicket`` handshake message body.
+
+        Structure of ``NewSessionTicket`` before TLS 1.3 and DTLS 1.3
+        [:rfc:`5077#section-3.3`]:
+
+        .. code-block:: text
+
+           struct {
+               uint32 ticket_lifetime_hint;
+               opaque ticket<0..2^16-1>;
+           } NewSessionTicket;
+
+        Structure of ``NewSessionTicket`` of TLS 1.3 and DTLS 1.3
+        [:rfc:`9846#section-4.7.1`, :rfc:`9147#section-5.2`]:
+
+        .. code-block:: text
+
+           struct {
+               uint32 ticket_lifetime;
+               uint32 ticket_age_add;
+               opaque ticket_nonce<0..255>;
+               opaque ticket<1..2^16-1>;
+               Extension extensions<0..2^16-1>;
+           } NewSessionTicket;
+
+        An empty ``ticket`` and a ``ticket_lifetime`` past 604800 seconds in the
+        later one are reported by :meth:`_conform`.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`), which picks the structure.
+
+        Returns:
+            Decoded ``NewSessionTicket``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if _tls_version(version, dtls=dtls) < _TLS13_VERSION:
+            hint = self._read_uint(body, size=4, what='new_session_ticket.ticket_lifetime_hint')
+            ticket, pos = self._read_vector(body, 4, size=2, what='new_session_ticket.ticket')
+            if pos != len(body):
+                raise ProtocolError(f'{self.alias}: invalid format: new_session_ticket carries excess octets')
+            return Data_NewSessionTicket(ticket_lifetime_hint=hint, ticket=ticket)
+
+        lifetime = self._read_uint(body, size=4, what='new_session_ticket.ticket_lifetime')
+        age_add = self._read_uint(body, 4, size=4, what='new_session_ticket.ticket_age_add')
+        nonce, pos = self._read_vector(body, 8, size=1, what='new_session_ticket.ticket_nonce')
+        ticket, pos = self._read_vector(body, pos, size=2, what='new_session_ticket.ticket')
+        extensions_raw, pos = self._read_vector(body, pos, size=2, what='new_session_ticket.extensions')
+        if pos != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: new_session_ticket carries excess octets')
+        extensions = self._read_tls_extensions(extensions_raw, msg_type=msg_type)
+        if not ticket:
+            self._conform('invalid new_session_ticket.ticket: empty', flagged_by=_WIRESHARK)
+        if lifetime > _TICKET_LIFETIME_MAX:
+            self._conform(f'invalid new_session_ticket.ticket_lifetime: {lifetime}, past {_TICKET_LIFETIME_MAX}')
+        return Data_NewSessionTicket13(ticket_lifetime=lifetime, ticket_age_add=age_add, ticket_nonce=nonce,
+                                       ticket=ticket, extensions=extensions)
+
+    def _read_hnd_end_of_early_data(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                    dtls: 'bool', version: 'int') -> 'Data_EndOfEarlyData | bytes':
+        """Read a TLS 1.3 ``EndOfEarlyData`` handshake message body.
+
+        Structure of ``EndOfEarlyData`` [:rfc:`9846#section-4.6`]:
+
+        .. code-block:: text
+
+           struct {} EndOfEarlyData;
+
+        Only TLS 1.3 defines the message, whose records carry TLS 1.2's legacy
+        version (:rfc:`9846#section-5.1`), and DTLS 1.3 omits it from the wire
+        (:rfc:`9147#section-5.6`), so a DTLS message, or one read under a version
+        before TLS 1.2, stays its octets.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``EndOfEarlyData``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is not empty.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if dtls or _tls_version(version, dtls=dtls) < _TLSV1_2_VERSION or self._scapy_reads_raw(version):
+            return body
+        if body:
+            raise ProtocolError(f'{self.alias}: invalid format: end_of_early_data carries octets')
+        return Data_EndOfEarlyData()
+
+    def _read_hnd_encrypted_extensions(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                       dtls: 'bool', version: 'int') -> 'Data_EncryptedExtensions':  # pylint: disable=unused-argument
+        """Decode an ``EncryptedExtensions`` handshake message body.
+
+        Structure of ``EncryptedExtensions`` [:rfc:`9846#section-4.4.1`]:
+
+        .. code-block:: text
+
+           struct {
+               Extension extensions<0..2^16-1>;
+           } EncryptedExtensions;
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``EncryptedExtensions``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionchanged:: 1.11.0
+
+           Renamed from ``_read_tls_encrypted_extensions`` (:issue:`2969`).
+
+        """
+        extensions_raw = self._read_whole_vector(body, size=2, what='encrypted_extensions.extensions')
+        return Data_EncryptedExtensions(extensions=self._read_tls_extensions(extensions_raw, msg_type=msg_type))
+
+    def _read_hnd_request_connection_id(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                        dtls: 'bool', version: 'int') -> 'Data_RequestConnectionId | bytes':
+        """Read a DTLS 1.3 ``RequestConnectionId`` handshake message body.
+
+        Structure of ``RequestConnectionId`` [:rfc:`9147#section-9`]:
+
+        .. code-block:: text
+
+           struct {
+             uint8 num_cids;
+           } RequestConnectionId;
+
+        Only DTLS 1.3 defines the message, whose records carry DTLS 1.2's legacy
+        version (:rfc:`9147#section-4`), so a TLS message, or one read under DTLS
+        1.0, stays its octets, and so does any with
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, as
+        ``dissect_dtls_handshake`` has no ``case`` for it.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``RequestConnectionId``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is not exactly one octet.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if not self._dtls13_reads(version, dtls=dtls):
+            return body
+        num_cids = self._read_uint(body, size=1, what='request_connection_id.num_cids')
+        if len(body) != 1:
+            raise ProtocolError(f'{self.alias}: invalid format: request_connection_id carries excess octets')
+        return Data_RequestConnectionId(num_cids=num_cids)
+
+    def _read_hnd_new_connection_id(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                    dtls: 'bool', version: 'int') -> 'Data_NewConnectionId | bytes':
+        """Read a DTLS 1.3 ``NewConnectionId`` handshake message body.
+
+        Structure of ``NewConnectionId`` [:rfc:`9147#section-9`]:
+
+        .. code-block:: text
+
+           enum {
+               cid_immediate(0), cid_spare(1), (255)
+           } ConnectionIdUsage;
+
+           opaque ConnectionId<0..2^8-1>;
+
+           struct {
+               ConnectionId cids<0..2^16-1>;
+               ConnectionIdUsage usage;
+           } NewConnectionId;
+
+        It decodes where :meth:`_read_hnd_request_connection_id` decodes its
+        message. A connection ID it issues is not learned (:issue:`2625`).
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``NewConnectionId``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if not self._dtls13_reads(version, dtls=dtls):
+            return body
+        cids_raw, pos = self._read_vector(body, size=2, what='new_connection_id.cids')
+        cids = self._read_tls_vectors(cids_raw, size=1, what='new_connection_id.cids')
+        usage = self._read_uint(body, pos, size=1, what='new_connection_id.usage')
+        if pos + 1 != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: new_connection_id carries excess octets')
+        return Data_NewConnectionId(cids=cids, usage=usage)
+
+    def _read_hnd_certificate(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
+                              dtls: 'bool', version: 'int') -> 'Data_Certificate | Data_Certificate13':
+        """Read a ``Certificate`` handshake message body.
+
+        Structure of ``Certificate`` before TLS 1.3 and DTLS 1.3
+        [:rfc:`5246#section-7.4.2`]:
+
+        .. code-block:: text
+
+           opaque ASN.1Cert<1..2^24-1>;
+
+           struct {
+               ASN.1Cert certificate_list<0..2^24-1>;
+           } Certificate;
+
+        Structure of ``Certificate`` of TLS 1.3 and DTLS 1.3
+        [:rfc:`9846#section-4.5.1`]:
+
+        .. code-block:: text
+
+           struct {
+               select (certificate_type) {
+                   case RawPublicKey:
+                     /* From RFC 7250 ASN.1_subjectPublicKeyInfo */
+                     opaque ASN1_subjectPublicKeyInfo<1..2^24-1>;
+
+                   case X509:
+                     opaque cert_data<1..2^24-1>;
+               };
+               Extension extensions<0..2^16-1>;
+           } CertificateEntry;
+
+           struct {
+               opaque certificate_request_context<0..2^8-1>;
+               CertificateEntry certificate_list<0..2^24-1>;
+           } Certificate;
+
+        Each certificate is kept as its DER octets. An empty certificate is
+        reported by :meth:`_conform`, and so is an empty ``certificate_list`` of
+        SSL 3.0, which bounds it ``<1..2^24-1>`` (:rfc:`6101#section-5.6.2`). A
+        ``RawPublicKey`` ``Certificate`` before TLS 1.3, one key with no list
+        (:rfc:`7250#section-3`), reads as no list and stays its octets, as the
+        message does not say which type it holds.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`), which picks the structure.
+
+        Returns:
+            Decoded ``Certificate``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.11.0
+
+        """
+        tls_version = _tls_version(version, dtls=dtls)
+        if tls_version < _TLS13_VERSION:
+            certs_raw = self._read_whole_vector(body, size=3, what='certificate.certificate_list')
+            certs = self._read_tls_vectors(certs_raw, size=3, what='certificate.certificate_list')
+            # NOTE: TLS 1.0 relaxed SSL 3.0's bound to <0..2^24-1> (RFC 2246, section 7.4.2).
+            if not certs and tls_version < _TLSV1_0_VERSION:
+                self._conform('invalid certificate.certificate_list: empty')
+            if not all(certs):
+                self._conform('invalid certificate.certificate_list: an empty certificate', flagged_by=_WIRESHARK)
+            return Data_Certificate(certificate_list=certs)
+
+        context, pos = self._read_vector(body, size=1, what='certificate.certificate_request_context')
+        entries_raw, pos = self._read_vector(body, pos, size=3, what='certificate.certificate_list')
+        if pos != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: certificate carries excess octets')
+        entries = []  # type: list[Data_CertificateEntry]
+        pos = 0
+        while pos < len(entries_raw):
+            cert_data, pos = self._read_vector(entries_raw, pos, size=3, what='certificate.cert_data')
+            extensions_raw, pos = self._read_vector(entries_raw, pos, size=2, what='certificate.extensions')
+            extensions = self._read_tls_extensions(extensions_raw, msg_type=msg_type)
+            entries.append(Data_CertificateEntry(cert_data=cert_data, extensions=extensions))
+        if not all(entry.cert_data for entry in entries):
+            self._conform('invalid certificate.cert_data: empty', flagged_by=_WIRESHARK)
+        return Data_Certificate13(certificate_request_context=context, certificate_list=tuple(entries))
+
+    def _read_hnd_certificate_request(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *, dtls: 'bool',
+                                      version: 'int') -> 'Data_CertificateRequest | Data_CertificateRequest13':
+        """Read a ``CertificateRequest`` handshake message body.
+
+        Structure of ``CertificateRequest`` of TLS 1.2 and DTLS 1.2
+        [:rfc:`5246#section-7.4.4`], which TLS 1.1 and DTLS 1.0 send without
+        ``supported_signature_algorithms`` (:rfc:`4346#section-7.4.4`), and SSL 3.0
+        and TLS 1.0 with ``certificate_authorities<3..2^16-1>``
+        (:rfc:`6101#section-5.6.4`, :rfc:`2246#section-7.4.4`):
+
+        .. code-block:: text
+
+           opaque DistinguishedName<1..2^16-1>;
+
+           struct {
+               ClientCertificateType certificate_types<1..2^8-1>;
+               SignatureAndHashAlgorithm
+                 supported_signature_algorithms<2^16-1>;
+               DistinguishedName certificate_authorities<0..2^16-1>;
+           } CertificateRequest;
+
+        Structure of ``CertificateRequest`` of TLS 1.3 and DTLS 1.3
+        [:rfc:`9846#section-4.4.2`]:
+
+        .. code-block:: text
+
+           struct {
+               opaque certificate_request_context<0..2^8-1>;
+               Extension extensions<0..2^16-1>;
+           } CertificateRequest;
+
+        An empty ``certificate_types``, an empty
+        ``supported_signature_algorithms``, which ``signature_algorithms``
+        bounds ``<2..2^16-2>`` (:rfc:`5246#section-7.4.1.4.1`), an empty
+        distinguished name, and SSL 3.0's or TLS 1.0's ``certificate_authorities``
+        under 3 octets are reported by :meth:`_conform`; an odd
+        ``supported_signature_algorithms``, which no 2-octet algorithm tiles,
+        leaves the message its octets.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`), which picks the structure.
+
+        Returns:
+            Decoded ``CertificateRequest``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.11.0
+
+        """
+        tls_version = _tls_version(version, dtls=dtls)
+        if tls_version >= _TLS13_VERSION:
+            context, pos = self._read_vector(body, size=1, what='certificate_request.certificate_request_context')
+            extensions_raw, pos = self._read_vector(body, pos, size=2, what='certificate_request.extensions')
+            if pos != len(body):
+                raise ProtocolError(f'{self.alias}: invalid format: certificate_request carries excess octets')
+            extensions = self._read_tls_extensions(extensions_raw, msg_type=msg_type)
+            return Data_CertificateRequest13(certificate_request_context=context, extensions=extensions)
+
+        types_raw, pos = self._read_vector(body, size=1, what='certificate_request.certificate_types')
+        algorithms = None  # type: Optional[tuple[int, ...]]
+        if tls_version >= _TLSV1_2_VERSION:
+            what = 'certificate_request.supported_signature_algorithms'
+            algorithms_raw, pos = self._read_vector(body, pos, size=2, what=what)
+            algorithms = self._read_uints(algorithms_raw, size=2, what=what)
+        authorities_raw, pos = self._read_vector(body, pos, size=2, what='certificate_request.certificate_authorities')
+        if pos != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: certificate_request carries excess octets')
+        authorities = self._read_tls_vectors(authorities_raw, size=2,
+                                             what='certificate_request.certificate_authorities')
+
+        if not types_raw:
+            self._conform('invalid certificate_request.certificate_types: empty', flagged_by=_WIRESHARK)
+        if algorithms == ():
+            self._conform('invalid certificate_request.supported_signature_algorithms: empty',
+                          flagged_by=_WIRESHARK)
+        # NOTE: TLS 1.1 relaxed the bound to <0..2^16-1> (RFC 4346, section 7.4.4).
+        if len(authorities_raw) < _AUTHORITIES_MIN and tls_version <= _TLSV1_0_VERSION:
+            self._conform(f'invalid certificate_request.certificate_authorities: shorter than '
+                          f'{_AUTHORITIES_MIN} octets')
+        if not all(authorities):
+            self._conform('invalid certificate_request.certificate_authorities: an empty name',
+                          flagged_by=_WIRESHARK)
+        return Data_CertificateRequest(certificate_types=tuple(types_raw), supported_signature_algorithms=algorithms,
+                                       certificate_authorities=authorities)
+
+    def _read_hnd_server_hello_done(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                    dtls: 'bool', version: 'int') -> 'Data_ServerHelloDone | bytes':
+        """Read a ``ServerHelloDone`` handshake message body.
+
+        Structure of ``ServerHelloDone`` [:rfc:`5246#section-7.4.5`]:
+
+        .. code-block:: text
+
+           struct { } ServerHelloDone;
+
+        TLS 1.3 and DTLS 1.3 reserve the type (:rfc:`9846#appendix-B.3`), so a
+        message read under either stays its octets.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``ServerHelloDone``, or ``body`` under TLS 1.3 or DTLS 1.3.
+
+        Raises:
+            ProtocolError: If ``body`` is not empty.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if _tls_version(version, dtls=dtls) >= _TLS13_VERSION:
+            return body
+        if body:
+            raise ProtocolError(f'{self.alias}: invalid format: server_hello_done carries octets')
+        return Data_ServerHelloDone()
+
+    def _read_hnd_certificate_verify(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                     dtls: 'bool', version: 'int') -> 'Data_CertificateVerify':
+        """Read a ``CertificateVerify`` handshake message body.
+
+        Structure of ``CertificateVerify`` of TLS 1.3 and DTLS 1.3
+        [:rfc:`9846#section-4.5.2`], whose ``algorithm`` is a
+        ``SignatureAndHashAlgorithm`` in TLS 1.2 and DTLS 1.2's ``digitally-signed``
+        element [:rfc:`5246#section-4.7`] and absent before them
+        [:rfc:`4346#section-4.7`]:
+
+        .. code-block:: text
+
+           struct {
+               SignatureScheme algorithm;
+               opaque signature<0..2^16-1>;
+           } CertificateVerify;
+
+        SSL 3.0's ``signature`` is the whole body (:meth:`_bare_signature`).
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`), which picks the structure.
+
+        Returns:
+            Decoded ``CertificateVerify``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if self._bare_signature(version, dtls=dtls):
+            return Data_CertificateVerify(algorithm=None, signature=body)
+        pos = 0
+        algorithm = None  # type: Optional[int]
+        if _tls_version(version, dtls=dtls) >= _TLSV1_2_VERSION:
+            algorithm = self._read_uint(body, size=2, what='certificate_verify.algorithm')
+            pos = 2
+        signature, pos = self._read_vector(body, pos, size=2, what='certificate_verify.signature')
+        if pos != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: certificate_verify carries excess octets')
+        return Data_CertificateVerify(algorithm=algorithm, signature=signature)
+
+    def _read_hnd_client_certificate_request(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
+                                             dtls: 'bool', version: 'int') -> 'Data_ClientCertificateRequest | bytes':
+        """Read a ``ClientCertificateRequest`` handshake message body.
+
+        Structure of ``ClientCertificateRequest`` [:rfc:`9261#section-4`]:
+
+        .. code-block:: text
+
+           struct {
+              opaque certificate_request_context<0..2^8-1>;
+              Extension extensions<2..2^16-1>;
+           } ClientCertificateRequest;
+
+        A client's exported authenticator request has a TLS 1.3
+        ``CertificateRequest``'s structure and extensions, and ``server_name``, in
+        TLS 1.2 and DTLS 1.2 too (:rfc:`9261#section-1`), so one read under an
+        earlier version stays its octets, and so does any with
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or ``'scapy'``,
+        as neither has a dissector for it. An empty ``extensions`` is reported
+        by :meth:`_conform`.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``ClientCertificateRequest``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if (_tls_version(version, dtls=dtls) < _TLSV1_2_VERSION
+                or self._mimic(_WIRESHARK + ('scapy',)) == 'refuse'):
+            return body
+        what = 'client_certificate_request'
+        context, pos = self._read_vector(body, size=1, what=f'{what}.certificate_request_context')
+        extensions_raw, pos = self._read_vector(body, pos, size=2, what=f'{what}.extensions')
+        if pos != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: {what} carries excess octets')
+        extensions = self._read_tls_extensions(extensions_raw, msg_type=msg_type)
+        if not extensions_raw:
+            self._conform(f'invalid {what}.extensions: empty')
+        return Data_ClientCertificateRequest(certificate_request_context=context, extensions=extensions)
+
+    def _read_hnd_finished(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                           dtls: 'bool', version: 'int') -> 'Data_Finished':  # pylint: disable=unused-argument
+        """Read a ``Finished`` handshake message body.
+
+        Structure of ``Finished`` [:rfc:`5246#section-7.4.9`, :rfc:`9846#section-4.5.3`]:
+
+        .. code-block:: text
+
+           struct {
+               opaque verify_data[verify_data_length];
+           } Finished;
+
+        The cipher suite sets ``verify_data_length``, or the hash of the
+        handshake in TLS 1.3, so the whole body is ``verify_data``.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``Finished``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        return Data_Finished(verify_data=body)
+
+    def _read_hnd_certificate_url(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                  dtls: 'bool', version: 'int') -> 'Data_CertificateURL | bytes':
+        """Read a ``CertificateURL`` handshake message body.
+
+        Structure of ``CertificateURL`` [:rfc:`6066#section-5`]:
+
+        .. code-block:: text
+
+           enum {
+               individual_certs(0), pkipath(1), (255)
+           } CertChainType;
+
+           struct {
+               CertChainType type;
+               URLAndHash url_and_hash_list<1..2^16-1>;
+           } CertificateURL;
+
+           struct {
+               opaque url<1..2^16-1>;
+               unint8 padding;
+               opaque SHA1Hash[20];
+           } URLAndHash;
+
+        It decodes where :meth:`_extension_negotiated` says, but not in DTLS with
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, as
+        ``dissect_dtls_handshake`` reads it as a ``KeyUpdate``. An empty
+        ``url_and_hash_list``, an empty ``url`` and a ``padding`` other than 1
+        are reported by :meth:`_conform`; with
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, such a ``padding``
+        leaves the message its octets, as ``URLAndOptionalHash`` reads it as
+        :rfc:`4366#section-3.3`'s ``hash_present``, a count of hashes.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``CertificateURL``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if not self._extension_negotiated(version, dtls=dtls) or (dtls and self._mimic(_WIRESHARK) == 'refuse'):
+            return body
+        chain_type = self._read_uint(body, size=1, what='certificate_url.type')
+        items_raw, pos = self._read_vector(body, 1, size=2, what='certificate_url.url_and_hash_list')
+        if pos != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: certificate_url carries excess octets')
+        items = []  # type: list[Data_URLAndHash]
+        pos = 0
+        while pos < len(items_raw):
+            url, pos = self._read_vector(items_raw, pos, size=2, what='certificate_url.url')
+            padding = self._read_uint(items_raw, pos, size=1, what='certificate_url.padding')
+            sha1_hash = self._read_octets(items_raw, pos + 1, size=_SHA1_HASH_LENGTH, what='certificate_url.SHA1Hash')
+            pos += 1 + _SHA1_HASH_LENGTH
+            items.append(Data_URLAndHash(url=url, padding=padding, sha1_hash=sha1_hash))
+        paddings = [item.padding for item in items if item.padding != _URL_AND_HASH_PADDING]
+        if paddings and self._mimic(('scapy',)) == 'refuse':
+            raise ProtocolError(f'{self.alias}: invalid format: certificate_url.padding {paddings[0]}, '
+                                'which Scapy reads as a count of hashes')
+        if not items:
+            self._conform('invalid certificate_url.url_and_hash_list: empty')
+        if not all(item.url for item in items):
+            self._conform('invalid certificate_url.url: empty')
+        if paddings:
+            self._conform(f'invalid certificate_url.padding: {paddings[0]}, not {_URL_AND_HASH_PADDING}')
+        return Data_CertificateURL(type=chain_type, url_and_hash_list=tuple(items))
+
+    def _read_hnd_certificate_status(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                     dtls: 'bool', version: 'int') -> 'Data_CertificateStatus | bytes':
+        """Read a ``CertificateStatus`` handshake message body.
+
+        Structure of ``CertificateStatus`` [:rfc:`6066#section-8`]:
+
+        .. code-block:: text
+
+           struct {
+               CertificateStatusType status_type;
+               select (status_type) {
+                   case ocsp: OCSPResponse;
+               } response;
+           } CertificateStatus;
+
+           opaque OCSPResponse<1..2^24-1>;
+
+        It decodes where :meth:`_extension_negotiated` says, TLS 1.3 and DTLS 1.3
+        carrying the status in the ``Certificate`` (:rfc:`9846#section-4.5.1.1`).
+        Only ``ocsp`` has a ``response`` structure, as :rfc:`9846` obsoletes
+        :rfc:`6961`, which gives ``ocsp_multi`` one, and reserves that value
+        (:rfc:`9846#section-11`). So a body of another ``status_type`` stays its
+        octets, but with :data:`~pcapkit.utilities.config.MIMIC` at
+        ``'wireshark'``, an ``ocsp_multi`` one reads as an ``OCSPResponseList``
+        (:rfc:`6961#section-2.2`), as ``tls_dissect_hnd_certificate_status``
+        reads it. An empty ``OCSPResponse`` or ``ocsp_response_list`` is reported
+        by :meth:`_conform`.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``CertificateStatus``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed, or of a ``status_type`` with
+                no ``response`` structure.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if not self._extension_negotiated(version, dtls=dtls):
+            return body
+        status_type = Enum_CertificateStatusType.get(self._read_uint(body, size=1,
+                                                                     what='certificate_status.status_type'))
+        if status_type == Enum_CertificateStatusType.ocsp:
+            response, pos = self._read_vector(body, 1, size=3, what='certificate_status.response')
+            if pos != len(body):
+                raise ProtocolError(f'{self.alias}: invalid format: certificate_status carries excess octets')
+            if not response:
+                self._conform('invalid certificate_status.response: empty', flagged_by=_WIRESHARK)
+            return Data_CertificateStatus(status_type=status_type, response=response)
+        if status_type != Enum_CertificateStatusType.ocsp_multi_RESERVED or self._mimic(_WIRESHARK) != 'refuse':
+            raise ProtocolError(f'{self.alias}: invalid format: certificate_status.status_type '
+                                f'{int(status_type)} has no response structure')
+        what = 'certificate_status.ocsp_response_list'
+        responses = self._read_tls_vectors(self._read_whole_vector(body[1:], size=3, what=what), size=3, what=what)
+        if not responses:
+            self._conform(f'invalid {what}: empty', flagged_by=_WIRESHARK)
+        return Data_CertificateStatus(status_type=status_type,
+                                      response=Data_OCSPResponseList(ocsp_response_list=responses))
+
+    def _read_hnd_supplemental_data(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                    dtls: 'bool', version: 'int') -> 'Data_SupplementalData | bytes':
+        """Read a ``SupplementalData`` handshake message body.
+
+        Structure of ``SupplementalData`` [:rfc:`4680#section-2`]:
+
+        .. code-block:: text
+
+           struct {
+                 SupplementalDataEntry supp_data<1..2^24-1>;
+              } SupplementalData;
+
+           struct {
+                 SupplementalDataType supp_data_type;
+                 uint16 supp_data_length;
+                 select(SupplementalDataType) { }
+              } SupplementalDataEntry;
+
+        It decodes where :meth:`_extension_negotiated` says, but not with
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, as
+        ``dissect_tls_handshake_full`` reads none and ``dissect_dtls_handshake``
+        reads it as a ``KeyUpdate``. Each entry's data is kept as its octets. An
+        empty ``supp_data`` is reported by :meth:`_conform`.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``SupplementalData``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if not self._extension_negotiated(version, dtls=dtls) or self._mimic(_WIRESHARK) == 'refuse':
+            return body
+        entries_raw = self._read_whole_vector(body, size=3, what='supplemental_data.supp_data')
+        entries = []  # type: list[Data_SupplementalDataEntry]
+        pos = 0
+        while pos < len(entries_raw):
+            supp_data_type = self._read_uint(entries_raw, pos, size=2, what='supplemental_data.supp_data_type')
+            data, pos = self._read_vector(entries_raw, pos + 2, size=2, what='supplemental_data.supp_data_length')
+            entries.append(Data_SupplementalDataEntry(supp_data_type=Enum_SupplementalDataType.get(supp_data_type),
+                                                      data=data))
+        if not entries:
+            self._conform('invalid supplemental_data.supp_data: empty')
+        return Data_SupplementalData(supp_data=tuple(entries))
+
+    def _read_hnd_key_update(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                             dtls: 'bool', version: 'int') -> 'Data_KeyUpdate | bytes':
+        """Read a TLS 1.3 or DTLS 1.3 ``KeyUpdate`` handshake message body.
+
+        Structure of ``KeyUpdate`` [:rfc:`9846#section-4.7.3`]:
+
+        .. code-block:: text
+
+           enum {
+               update_not_requested(0), update_requested(1), (255)
+           } KeyUpdateRequest;
+
+           struct {
+               KeyUpdateRequest request_update;
+           } KeyUpdate;
+
+        Only TLS 1.3 and DTLS 1.3 define the message, whose records carry TLS
+        1.2's or DTLS 1.2's legacy version, so one read under an earlier version
+        stays its octets. A ``request_update`` other than 0 or 1, which its
+        receiver answers with ``illegal_parameter``, is reported by
+        :meth:`_conform`.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``KeyUpdate``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is not exactly one octet.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if _tls_version(version, dtls=dtls) < _TLSV1_2_VERSION or self._scapy_reads_raw(version):
+            return body
+        request_update = self._read_uint(body, size=1, what='key_update.request_update')
+        if len(body) != 1:
+            raise ProtocolError(f'{self.alias}: invalid format: key_update carries excess octets')
+        if request_update not in _KEY_UPDATE_REQUESTS:
+            self._conform(f'invalid key_update.request_update: {request_update}, neither 0 nor 1')
+        return Data_KeyUpdate(request_update=request_update)
+
+    def _read_hnd_compressed_certificate(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                         dtls: 'bool', version: 'int') -> 'Data_CompressedCertificate | bytes':
+        """Read a TLS 1.3 or DTLS 1.3 ``CompressedCertificate`` handshake message body.
+
+        Structure of ``CompressedCertificate`` [:rfc:`8879#section-4`]:
+
+        .. code-block:: text
+
+           struct {
+                CertificateCompressionAlgorithm algorithm;
+                uint24 uncompressed_length;
+                opaque compressed_certificate_message<1..2^24-1>;
+           } CompressedCertificate;
+
+        Only TLS 1.3 and DTLS 1.3 define the message (:rfc:`8879#section-3`), whose
+        records carry TLS 1.2's or DTLS 1.2's legacy version, so one read under an
+        earlier version stays its octets. So does a DTLS one with
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, as
+        ``dissect_dtls_handshake`` reads none, and a TLS one at ``'scapy'``, as
+        Scapy has no class for it. The certificate is kept compressed. An empty
+        ``compressed_certificate_message`` is reported by :meth:`_conform`, and
+        at ``'wireshark'`` an ``uncompressed_length`` of 0, as
+        ``ssl_dissect_hnd_compress_certificate`` flags it.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``CompressedCertificate``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if (_tls_version(version, dtls=dtls) < _TLSV1_2_VERSION or (dtls and self._mimic(_WIRESHARK) == 'refuse')
+                or self._mimic(('scapy',)) == 'refuse'):
+            return body
+        what = 'compressed_certificate'
+        algorithm = self._read_uint(body, size=2, what=f'{what}.algorithm')
+        uncompressed_length = self._read_uint(body, 2, size=3, what=f'{what}.uncompressed_length')
+        message, pos = self._read_vector(body, 5, size=3, what=f'{what}.compressed_certificate_message')
+        if pos != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: {what} carries excess octets')
+        if not message:
+            self._conform(f'invalid {what}.compressed_certificate_message: empty', flagged_by=_WIRESHARK)
+        if not uncompressed_length and config.MIMIC == 'wireshark':
+            self._conform(f'invalid {what}.uncompressed_length: 0', flagged_by=_WIRESHARK, permitted=True)
+        return Data_CompressedCertificate(algorithm=Enum_CertificateCompressionAlgorithm.get(algorithm),
+                                          uncompressed_length=uncompressed_length,
+                                          compressed_certificate_message=message)
+
+    def _read_hnd_ekt_key(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                          dtls: 'bool', version: 'int') -> 'Data_EKTKey | bytes':  # pylint: disable=unused-argument
+        """Read a DTLS ``EKTKey`` handshake message body.
+
+        Structure of ``EKTKey`` [:rfc:`8870#section-5.2.2`]:
+
+        .. code-block:: text
+
+           struct {
+             opaque ekt_key_value<1..256>;
+             opaque srtp_master_salt<1..256>;
+             uint16 ekt_spi;
+             uint24 ekt_ttl;
+           } EKTKey;
+
+        Only DTLS-SRTP carries EKT, in each DTLS version (:rfc:`8870#section-5.2.2`),
+        so a TLS message stays its octets, and so does any with
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, as
+        ``dissect_dtls_handshake`` has no ``case`` for it. An empty
+        ``ekt_key_value`` or ``srtp_master_salt``, and one over 256 octets, are
+        reported by :meth:`_conform`.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
+
+        Returns:
+            Decoded ``EKTKey``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if not dtls or self._mimic(_WIRESHARK) == 'refuse':
+            return body
+        key, pos = self._read_vector(body, size=2, what='ekt_key.ekt_key_value')
+        salt, pos = self._read_vector(body, pos, size=2, what='ekt_key.srtp_master_salt')
+        spi = self._read_uint(body, pos, size=2, what='ekt_key.ekt_spi')
+        ttl = self._read_uint(body, pos + 2, size=3, what='ekt_key.ekt_ttl')
+        if pos + 5 != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: ekt_key carries excess octets')
+        for name, value in (('ekt_key_value', key), ('srtp_master_salt', salt)):
+            if not value:
+                self._conform(f'invalid ekt_key.{name}: empty')
+            elif len(value) > _EKT_KEY_MAX:
+                self._conform(f'invalid ekt_key.{name}: longer than {_EKT_KEY_MAX} octets')
+        return Data_EKTKey(ekt_key_value=key, srtp_master_salt=salt, ekt_spi=spi, ekt_ttl=ttl)
 
     def _make_ext_unknown(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_ExtensionData]' = None, *,  # pylint: disable=unused-argument
                           msg_type: 'Enum_HandshakeType', **kwargs: 'Any') -> 'Schema_UnknownExtension':  # pylint: disable=unused-argument
@@ -7575,6 +8945,768 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_RenegotiationInfoExtension(data=Schema_RenegotiationInfo(length=len(value),
                                                                                renegotiated_connection=value))
 
+    def _make_hnd_unknown(self, msg_type: 'Enum_HandshakeType', data: 'Data_HandshakeBody', *,  # pylint: disable=unused-argument
+                          dtls: 'bool', version: 'int') -> 'bytes':
+        """Make the body of a handshake message type with no registered constructor.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded message body, which this type has no structure to write.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Raises:
+            ProtocolError: Always; pass the body's octets instead.
+
+        .. versionadded:: 1.11.0
+
+        """
+        raise ProtocolError(f'{self.alias}: [Handshake {msg_type}] no constructor for '
+                            f'{type(data).__name__}; pass the raw octets instead')
+
+    def _make_hnd_hello_request(self, msg_type: 'Enum_HandshakeType', data: 'Data_HelloRequest', *,  # pylint: disable=unused-argument
+                                dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``HelloRequest`` handshake message body -- the inverse of
+        :meth:`_read_hnd_hello_request`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``HelloRequest``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body, no octets.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``HelloRequest``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_HelloRequest)
+        return b''
+
+    def _make_hnd_client_hello(self, msg_type: 'Enum_HandshakeType', data: 'Data_ClientHello', *,  # pylint: disable=unused-argument
+                               dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Encode a ``ClientHello`` handshake message body -- the inverse of
+        :meth:`_read_hnd_client_hello`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``ClientHello``, whose ``cipher_suites`` given as
+                :obj:`bytes` are written as they are.
+            dtls: Whether this is a DTLS ``ClientHello``, i.e. whether to
+                write the ``cookie`` field.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``ClientHello``.
+
+        .. versionchanged:: 1.11.0
+
+           Renamed from ``_make_tls_client_hello`` (:issue:`2969`).
+
+        """
+        self._check_hnd_body(msg_type, data, Data_ClientHello)
+        out = bytearray()
+        out += self._make_pack(int(data.version), size=2)
+        out += data.random
+        out += self._make_vector(data.session_id, size=1)
+
+        if dtls:
+            out += self._make_vector(data.cookie if data.cookie is not None else b'', size=1)
+
+        cipher_suites = data.cipher_suites
+        if not isinstance(cipher_suites, bytes):
+            cipher_suites = self._make_uints(cipher_suites, size=2)
+        out += self._make_vector(cipher_suites, size=2)
+        out += self._make_vector(self._make_uints(data.compression_methods, size=1), size=1)
+
+        if data.extensions is not None:
+            extensions_raw = self._make_tls_extensions(
+                data.extensions, msg_type=cast('Enum_HandshakeType', Enum_HandshakeType.client_hello))
+            out += self._make_vector(extensions_raw, size=2)
+        return bytes(out)
+
+    def _make_hnd_server_hello(self, msg_type: 'Enum_HandshakeType', data: 'Data_ServerHello', *,  # pylint: disable=unused-argument
+                               dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Encode a ``ServerHello`` handshake message body -- the inverse of
+        :meth:`_read_hnd_server_hello`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``ServerHello``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``ServerHello``.
+
+        .. versionchanged:: 1.11.0
+
+           Renamed from ``_make_tls_server_hello`` (:issue:`2969`).
+
+        """
+        self._check_hnd_body(msg_type, data, Data_ServerHello)
+        out = bytearray()
+        out += self._make_pack(int(data.version), size=2)
+        out += data.random
+        out += self._make_vector(data.session_id, size=1)
+        out += self._make_pack(int(data.cipher_suite), size=2)
+        out += self._make_pack(int(data.compression_method), size=1)
+
+        if data.extensions is not None:
+            extensions_raw = self._make_tls_extensions(data.extensions, msg_type=_hello_type(data.random))
+            out += self._make_vector(extensions_raw, size=2)
+        return bytes(out)
+
+    def _make_hnd_hello_verify_request(self, msg_type: 'Enum_HandshakeType', data: 'Data_HelloVerifyRequest', *,  # pylint: disable=unused-argument
+                                       dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a DTLS ``HelloVerifyRequest`` handshake message body -- the inverse
+        of :meth:`_read_hnd_hello_verify_request`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``HelloVerifyRequest``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``HelloVerifyRequest``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_HelloVerifyRequest)
+        return self._make_pack(int(data.server_version), size=2) + self._make_vector(data.cookie, size=1)
+
+    def _make_hnd_new_session_ticket(self, msg_type: 'Enum_HandshakeType',  # pylint: disable=unused-argument
+                                     data: 'Data_NewSessionTicket | Data_NewSessionTicket13', *,
+                                     dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``NewSessionTicket`` handshake message body -- the inverse of
+        :meth:`_read_hnd_new_session_ticket`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``NewSessionTicket``, whose type picks the structure.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``NewSessionTicket``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_NewSessionTicket, Data_NewSessionTicket13)
+        if isinstance(data, Data_NewSessionTicket):
+            return self._make_pack(data.ticket_lifetime_hint, size=4) + self._make_vector(data.ticket, size=2)
+        return (self._make_uints((data.ticket_lifetime, data.ticket_age_add), size=4)
+                + self._make_vector(data.ticket_nonce, size=1) + self._make_vector(data.ticket, size=2)
+                + self._make_vector(self._make_tls_extensions(data.extensions, msg_type=msg_type), size=2))
+
+    def _make_hnd_end_of_early_data(self, msg_type: 'Enum_HandshakeType', data: 'Data_EndOfEarlyData', *,  # pylint: disable=unused-argument
+                                    dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a TLS 1.3 ``EndOfEarlyData`` handshake message body -- the inverse of
+        :meth:`_read_hnd_end_of_early_data`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``EndOfEarlyData``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body, no octets.
+
+        Raises:
+            ProtocolError: If ``data`` is not an ``EndOfEarlyData``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_EndOfEarlyData)
+        return b''
+
+    def _make_hnd_encrypted_extensions(self, msg_type: 'Enum_HandshakeType', data: 'Data_EncryptedExtensions', *,  # pylint: disable=unused-argument
+                                       dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Encode an ``EncryptedExtensions`` handshake message body -- the
+        inverse of :meth:`_read_hnd_encrypted_extensions`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``EncryptedExtensions``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not an ``EncryptedExtensions``.
+
+        .. versionchanged:: 1.11.0
+
+           Renamed from ``_make_tls_encrypted_extensions`` (:issue:`2969`).
+
+        """
+        self._check_hnd_body(msg_type, data, Data_EncryptedExtensions)
+        return self._make_vector(self._make_tls_extensions(data.extensions, msg_type=msg_type), size=2)
+
+    def _make_hnd_request_connection_id(self, msg_type: 'Enum_HandshakeType', data: 'Data_RequestConnectionId', *,  # pylint: disable=unused-argument
+                                        dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a DTLS 1.3 ``RequestConnectionId`` handshake message body -- the
+        inverse of :meth:`_read_hnd_request_connection_id`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``RequestConnectionId``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``RequestConnectionId``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_RequestConnectionId)
+        return self._make_pack(data.num_cids, size=1)
+
+    def _make_hnd_new_connection_id(self, msg_type: 'Enum_HandshakeType', data: 'Data_NewConnectionId', *,  # pylint: disable=unused-argument
+                                    dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a DTLS 1.3 ``NewConnectionId`` handshake message body -- the inverse
+        of :meth:`_read_hnd_new_connection_id`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``NewConnectionId``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``NewConnectionId``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_NewConnectionId)
+        return self._make_tls_vectors(data.cids, size=1, outer=2) + self._make_pack(int(data.usage), size=1)
+
+    def _make_hnd_certificate(self, msg_type: 'Enum_HandshakeType', data: 'Data_Certificate | Data_Certificate13', *,  # pylint: disable=unused-argument
+                              dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``Certificate`` handshake message body -- the inverse of
+        :meth:`_read_hnd_certificate`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``Certificate``, whose type picks the structure.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``Certificate``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_Certificate, Data_Certificate13)
+        if isinstance(data, Data_Certificate):
+            return self._make_tls_vectors(data.certificate_list, size=3, outer=3)
+        entries = bytearray()
+        for entry in data.certificate_list:
+            entries += self._make_vector(entry.cert_data, size=3)
+            entries += self._make_vector(self._make_tls_extensions(entry.extensions, msg_type=msg_type), size=2)
+        return self._make_vector(data.certificate_request_context, size=1) + self._make_vector(bytes(entries), size=3)
+
+    def _make_hnd_certificate_request(self, msg_type: 'Enum_HandshakeType',  # pylint: disable=unused-argument
+                                      data: 'Data_CertificateRequest | Data_CertificateRequest13', *,
+                                      dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``CertificateRequest`` handshake message body -- the inverse of
+        :meth:`_read_hnd_certificate_request`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``CertificateRequest``, whose type picks the structure,
+                and whose ``supported_signature_algorithms`` of :data:`None` is
+                not written.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``CertificateRequest``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_CertificateRequest, Data_CertificateRequest13)
+        if isinstance(data, Data_CertificateRequest13):
+            return (self._make_vector(data.certificate_request_context, size=1)
+                    + self._make_vector(self._make_tls_extensions(data.extensions, msg_type=msg_type), size=2))
+        out = self._make_vector(self._make_uints(data.certificate_types, size=1), size=1)
+        if data.supported_signature_algorithms is not None:
+            out += self._make_vector(self._make_uints(data.supported_signature_algorithms, size=2), size=2)
+        return out + self._make_tls_vectors(data.certificate_authorities, size=2, outer=2)
+
+    def _make_hnd_server_hello_done(self, msg_type: 'Enum_HandshakeType', data: 'Data_ServerHelloDone', *,  # pylint: disable=unused-argument
+                                    dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``ServerHelloDone`` handshake message body -- the inverse of
+        :meth:`_read_hnd_server_hello_done`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``ServerHelloDone``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body, no octets.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``ServerHelloDone``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_ServerHelloDone)
+        return b''
+
+    def _make_hnd_certificate_verify(self, msg_type: 'Enum_HandshakeType', data: 'Data_CertificateVerify', *,  # pylint: disable=unused-argument
+                                     dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``CertificateVerify`` handshake message body -- the inverse of
+        :meth:`_read_hnd_certificate_verify`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``CertificateVerify``, whose ``algorithm`` of
+                :data:`None` is not written, nor its ``signature``'s length where
+                :meth:`_bare_signature` says.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``CertificateVerify``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_CertificateVerify)
+        algorithm = b'' if data.algorithm is None else self._make_pack(int(data.algorithm), size=2)
+        if self._bare_signature(version, dtls=dtls):
+            return algorithm + bytes(data.signature)
+        return algorithm + self._make_vector(data.signature, size=2)
+
+    def _make_hnd_client_certificate_request(self, msg_type: 'Enum_HandshakeType',  # pylint: disable=unused-argument
+                                             data: 'Data_ClientCertificateRequest', *,
+                                             dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``ClientCertificateRequest`` handshake message body -- the inverse of
+        :meth:`_read_hnd_client_certificate_request`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``ClientCertificateRequest``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``ClientCertificateRequest``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_ClientCertificateRequest)
+        return (self._make_vector(data.certificate_request_context, size=1)
+                + self._make_vector(self._make_tls_extensions(data.extensions, msg_type=msg_type), size=2))
+
+    def _make_hnd_finished(self, msg_type: 'Enum_HandshakeType', data: 'Data_Finished', *,  # pylint: disable=unused-argument
+                           dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``Finished`` handshake message body -- the inverse of
+        :meth:`_read_hnd_finished`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``Finished``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body, its ``verify_data``.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``Finished``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_Finished)
+        return bytes(data.verify_data)
+
+    def _make_hnd_certificate_url(self, msg_type: 'Enum_HandshakeType', data: 'Data_CertificateURL', *,  # pylint: disable=unused-argument
+                                  dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``CertificateURL`` handshake message body -- the inverse of
+        :meth:`_read_hnd_certificate_url`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``CertificateURL``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``CertificateURL``, or a
+                ``sha1_hash`` is not 20 octets.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_CertificateURL)
+        items = bytearray()
+        for item in data.url_and_hash_list:
+            if len(item.sha1_hash) != _SHA1_HASH_LENGTH:
+                raise ProtocolError(f'{self.alias}: [Handshake {msg_type}] certificate_url.SHA1Hash of '
+                                    f'{len(item.sha1_hash)} octets, not {_SHA1_HASH_LENGTH}')
+            items += self._make_vector(item.url, size=2) + self._make_pack(int(item.padding), size=1)
+            items += bytes(item.sha1_hash)
+        return self._make_pack(int(data.type), size=1) + self._make_vector(bytes(items), size=2)
+
+    def _make_hnd_certificate_status(self, msg_type: 'Enum_HandshakeType', data: 'Data_CertificateStatus', *,  # pylint: disable=unused-argument
+                                     dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``CertificateStatus`` handshake message body -- the inverse of
+        :meth:`_read_hnd_certificate_status`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``CertificateStatus``, whose ``status_type`` is a
+                :class:`~pcapkit.const.tls.certificate_status_type.CertificateStatusType`
+                or its code.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``CertificateStatus``, or holds no
+                ``response`` its ``status_type`` writes: octets for ``ocsp``, an
+                ``OCSPResponseList`` for ``ocsp_multi``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_CertificateStatus)
+        code = self._make_index(data.status_type, Enum_CertificateStatusType, bits=8,
+                                name='certificate_status.status_type')
+        if code == Enum_CertificateStatusType.ocsp and isinstance(data.response, bytes):
+            return self._make_pack(int(code), size=1) + self._make_vector(data.response, size=3)
+        if code == Enum_CertificateStatusType.ocsp_multi_RESERVED and isinstance(data.response, Data_OCSPResponseList):
+            return (self._make_pack(int(code), size=1)
+                    + self._make_tls_vectors(data.response.ocsp_response_list, size=3, outer=3))
+        raise ProtocolError(f'{self.alias}: [Handshake {msg_type}] no response structure for '
+                            f'status type {int(code)}')
+
+    def _make_hnd_supplemental_data(self, msg_type: 'Enum_HandshakeType', data: 'Data_SupplementalData', *,  # pylint: disable=unused-argument
+                                    dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``SupplementalData`` handshake message body -- the inverse of
+        :meth:`_read_hnd_supplemental_data`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``SupplementalData``, whose entries' ``supp_data_type`` is a
+                :class:`~pcapkit.const.tls.supplemental_data_type.SupplementalDataType`
+                or its code.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``SupplementalData``, or a
+                ``supp_data_type`` is not a member or :class:`int` code of 16 bits.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_SupplementalData)
+        entries = b''.join(
+            self._make_pack(int(self._make_index(entry.supp_data_type, Enum_SupplementalDataType, bits=16,
+                                                 name='supplemental_data.supp_data_type')), size=2)
+            + self._make_vector(entry.data, size=2) for entry in data.supp_data)
+        return self._make_vector(entries, size=3)
+
+    def _make_hnd_key_update(self, msg_type: 'Enum_HandshakeType', data: 'Data_KeyUpdate', *,  # pylint: disable=unused-argument
+                             dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a TLS 1.3 or DTLS 1.3 ``KeyUpdate`` handshake message body -- the
+        inverse of :meth:`_read_hnd_key_update`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``KeyUpdate``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``KeyUpdate``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_KeyUpdate)
+        return self._make_pack(int(data.request_update), size=1)
+
+    def _make_hnd_compressed_certificate(self, msg_type: 'Enum_HandshakeType',  # pylint: disable=unused-argument
+                                         data: 'Data_CompressedCertificate', *,
+                                         dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a TLS 1.3 or DTLS 1.3 ``CompressedCertificate`` handshake message body --
+        the inverse of :meth:`_read_hnd_compressed_certificate`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``CompressedCertificate``, whose ``algorithm`` is a
+                :class:`~pcapkit.const.tls.certificate_compression_algorithm.CertificateCompressionAlgorithm`
+                or its code.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``CompressedCertificate``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_CompressedCertificate)
+        algorithm = self._make_index(data.algorithm, Enum_CertificateCompressionAlgorithm, bits=16,
+                                     name='compressed_certificate.algorithm')
+        return (self._make_pack(int(algorithm), size=2) + self._make_pack(data.uncompressed_length, size=3)
+                + self._make_vector(data.compressed_certificate_message, size=3))
+
+    def _make_hnd_ekt_key(self, msg_type: 'Enum_HandshakeType', data: 'Data_EKTKey', *,  # pylint: disable=unused-argument
+                          dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a DTLS ``EKTKey`` handshake message body -- the inverse of
+        :meth:`_read_hnd_ekt_key`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``EKTKey``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not an ``EKTKey``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_EKTKey)
+        return (self._make_vector(data.ekt_key_value, size=2) + self._make_vector(data.srtp_master_salt, size=2)
+                + self._make_pack(data.ekt_spi, size=2) + self._make_pack(data.ekt_ttl, size=3))
+
+    def _check_hnd_body(self, msg_type: 'Enum_HandshakeType', data: 'Any', *kinds: 'type') -> 'None':
+        """Refuse a handshake message body its type's constructor cannot write.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded message body.
+            *kinds: The data models the constructor writes.
+
+        Raises:
+            ProtocolError: If ``data`` is none of ``kinds``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if not isinstance(data, kinds):
+            raise ProtocolError(f'{self.alias}: [Handshake {msg_type}] no constructor for {type(data).__name__}')
+
+    def _read_tls_vectors(self, data: 'bytes', *, size: 'int', what: 'str') -> 'tuple[bytes, ...]':
+        """Decode a vector of opaque vectors, each with a ``size``-octet length.
+
+        Args:
+            data: The outer vector's octets, its own length already read.
+            size: Octets of each item's length.
+            what: Field name for an error.
+
+        Returns:
+            Each item's octets, in order.
+
+        Raises:
+            ProtocolError: If an item runs past the end of ``data``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        items = []  # type: list[bytes]
+        pos = 0
+        while pos < len(data):
+            item, pos = self._read_vector(data, pos, size=size, what=what)
+            items.append(item)
+        return tuple(items)
+
+    def _make_tls_vectors(self, items: 'Iterable[bytes]', *, size: 'int', outer: 'int') -> 'bytes':
+        """Encode a vector of opaque vectors -- the inverse of :meth:`_read_tls_vectors`.
+
+        Args:
+            items: Each item's octets.
+            size: Octets of each item's length.
+            outer: Octets of the outer vector's length.
+
+        Returns:
+            The outer vector, its length included.
+
+        .. versionadded:: 1.11.0
+
+        """
+        return self._make_vector(b''.join(self._make_vector(item, size=size) for item in items), size=outer)
+
+    def _scapy_reads_raw(self, version: 'int') -> 'bool':
+        """Whether Scapy 2.8.0 reads a TLS 1.3-only handshake message as octets.
+
+        ``_tls_handshake_cls`` reads a message under its session's TLS version
+        before TLS 1.3, and has no class for an ``EndOfEarlyData`` or a
+        ``KeyUpdate``, which ``_tls13_handshake_cls`` alone reads.
+
+        Args:
+            version: The version the message is read under.
+
+        Returns:
+            Whether :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'`` and
+            ``version`` is before TLS 1.3.
+
+        .. versionadded:: 1.11.0
+
+        """
+        return self._mimic(('scapy',)) == 'refuse' and version < _TLS13_VERSION
+
+    def _dtls13_reads(self, version: 'int', *, dtls: 'bool') -> 'bool':
+        """Whether a message DTLS 1.3 alone defines decodes.
+
+        Its records carry DTLS 1.2's legacy version (:rfc:`9147#section-4`), so it
+        decodes in a DTLS message read under DTLS 1.2 or later, but not with
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, as
+        ``dissect_dtls_handshake`` has no ``case`` for it.
+
+        Args:
+            version: The version the message is read under.
+            dtls: Whether this is a DTLS message.
+
+        Returns:
+            Whether to decode the message.
+
+        .. versionadded:: 1.11.0
+
+        """
+        return (dtls and _tls_version(version, dtls=dtls) >= _TLSV1_2_VERSION
+                and self._mimic(_WIRESHARK) != 'refuse')
+
+    def _extension_negotiated(self, version: 'int', *, dtls: 'bool') -> 'bool':
+        """Whether a message a hello extension negotiates before TLS 1.3 decodes.
+
+        A ``CertificateURL``, ``CertificateStatus`` or ``SupplementalData`` follows
+        hellos that negotiate it (:rfc:`6066#section-5`, :rfc:`6066#section-8`,
+        :rfc:`4680#section-2`). SSL 3.0 has no extensions (:rfc:`6101#section-5.6.1.2`),
+        and TLS 1.3 and DTLS 1.3 reserve each type (:rfc:`9846#appendix-B.3`).
+
+        Args:
+            version: The version the message is read under.
+            dtls: Whether this is a DTLS message.
+
+        Returns:
+            Whether ``version`` is from TLS 1.0 to TLS 1.2, or DTLS 1.0 or 1.2.
+
+        .. versionadded:: 1.11.0
+
+        """
+        return _TLSV1_0_VERSION <= _tls_version(version, dtls=dtls) < _TLS13_VERSION
+
+    def _bare_signature(self, version: 'int', *, dtls: 'bool') -> 'bool':
+        """Whether a ``CertificateVerify``'s ``signature`` has no length.
+
+        SSL 3.0's ``Signature`` is a ``digitally-signed`` structure
+        (:rfc:`6101#section-5.6.8`), encoded with no length
+        (:rfc:`6101#section-4.7`), which TLS 1.0 first encodes as an ``opaque``
+        vector (:rfc:`2246#section-4.7`). With
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or ``'scapy'``,
+        it has a 2-octet length, as ``ssl_dissect_digitally_signed`` and
+        ``SigLenField`` read one from SSL 3.0 on.
+
+        Args:
+            version: The version the message is read or made under.
+            dtls: Whether this is a DTLS message.
+
+        Returns:
+            Whether ``version`` is SSL 3.0's and the engine reads no length.
+
+        .. versionadded:: 1.11.0
+
+        """
+        return (_tls_version(version, dtls=dtls) < _TLSV1_0_VERSION
+                and self._mimic(_WIRESHARK + ('scapy',)) != 'refuse')
+
     def _adopt_dispatched(self, obj: 'Any') -> 'Any':
         """Adopt the parse of a sibling tier this dispatcher delegated to.
 
@@ -7672,8 +9804,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         self._peeking = True  # pylint: disable=attribute-defined-outside-init
         try:
-            content = self._read_tls_content(schema.content_type, schema.fragment,
-                                             dtls=dtls, epoch=getattr(schema, 'epoch', 0))
+            content = self._read_tls_content(schema.content_type, schema.fragment, dtls=dtls,
+                                             version=schema.version, epoch=getattr(schema, 'epoch', 0))
         except ProtocolError:
             return False
         finally:
@@ -7687,8 +9819,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                   dtls: 'bool', epoch: 'int') -> 'bool':
         """Whether a record's fragment is cleartext to decode structurally.
 
-        ``handshake``, ``alert`` and ``change_cipher_spec`` carry ciphertext
-        once keys are derived, and the record header does not say so.
+        ``handshake``, ``alert``, ``change_cipher_spec`` and ``heartbeat`` carry
+        ciphertext once keys are derived, and the record header does not say so.
         Decoding ciphertext would fabricate content, or fail and lose the
         cleartext header to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 
@@ -7696,7 +9828,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
           (:rfc:`9147#section-4.2`).
         * **TLS**: ``handshake`` must tile (:func:`_tls_handshake_tiles`);
           ``alert`` must be exactly 2 octets and ``change_cipher_spec``
-          exactly 1, which encryption overhead never yields.
+          exactly 1, which encryption overhead never yields; and ``heartbeat``
+          must open with a ``heartbeat_request`` or ``heartbeat_response`` whose
+          ``payload`` leaves the 16 octets of ``padding`` its sender must write
+          (:rfc:`6520#section-4`), as ``dissect_ssl3_heartbeat`` tests it.
 
         Any other content type is reported as not cleartext.
 
@@ -7709,6 +9844,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         Returns:
             Whether to decode ``fragment`` structurally for its content type.
 
+        .. versionchanged:: 1.11.0
+
+           Tests a TLS ``heartbeat`` (:issue:`2969`).
+
         """
         if dtls:
             return not epoch  # i.e. epoch 0, the cleartext initial handshake
@@ -7718,10 +9857,14 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return len(fragment) == 2
         if content_type == Enum_ContentType.change_cipher_spec:
             return len(fragment) == 1
+        if content_type == Enum_ContentType.heartbeat:
+            return (len(fragment) >= _HEARTBEAT_HEADER_LENGTH and fragment[0] in _HEARTBEAT_TYPES
+                    and _HEARTBEAT_HEADER_LENGTH + int.from_bytes(fragment[1:3], 'big')
+                    + _HEARTBEAT_PADDING_MIN <= len(fragment))
         return False
 
     def _read_tls_content(self, content_type: 'Enum_ContentType', fragment: 'bytes', *,
-                          dtls: 'bool', epoch: 'int' = 0) -> 'Any':
+                          dtls: 'bool', version: 'int', epoch: 'int' = 0) -> 'Any':
         """Decode a record fragment by its content type.
 
         Args:
@@ -7729,6 +9872,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             fragment: Record fragment, undecoded.
             dtls: Whether this is a DTLS record, i.e. whether a handshake
                 message carries DTLS's fragment header.
+            version: The record's legacy version, which the handshake messages
+                are read under (:meth:`_read_tls_handshake_messages`).
             epoch: The DTLS record's epoch, which says whether its fragment is
                 encrypted; ignored when ``dtls`` is false, since a TLS record
                 header carries no equivalent.
@@ -7740,9 +9885,14 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             :attr:`~pcapkit.const.tls.content_type.ContentType.alert`, a
             :class:`~pcapkit.protocols.application.ssl.data.ChangeCipherSpec`
             for :attr:`~pcapkit.const.tls.content_type.ContentType.change_cipher_spec`,
-            or ``fragment`` unchanged for every other content type --
-            application data, heartbeat, ACK, and any content type this
-            version does not name.
+            a :class:`~pcapkit.protocols.application.ssl.data.HeartbeatMessage`
+            for :attr:`~pcapkit.const.tls.content_type.ContentType.heartbeat`
+            (:meth:`_read_tls_heartbeat`), an
+            :class:`~pcapkit.protocols.application.ssl.data.ACK` for a DTLS
+            :attr:`~pcapkit.const.tls.content_type.ContentType.ack`
+            (:meth:`_read_tls_ack`), or ``fragment`` unchanged for every other
+            content type -- application data, a TLS ``ack``, and any content type
+            this version does not name.
 
         Raises:
             ProtocolError: If ``fragment`` is malformed for ``content_type``.
@@ -7752,16 +9902,24 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 through :meth:`_conform`.
 
         Notes:
-            ``handshake``, ``alert`` and ``change_cipher_spec`` are kept as
-            :obj:`bytes` when :meth:`_tls_content_is_cleartext` says they are
-            encrypted, and so are an ``alert`` and a ``change_cipher_spec`` of
-            no octets, which :meth:`_check_tls_record` reports.
+            ``handshake``, ``alert``, ``change_cipher_spec``, ``heartbeat`` and
+            ``ack`` are kept as :obj:`bytes` when :meth:`_tls_content_is_cleartext`
+            says they are encrypted, and so are an ``alert`` and a
+            ``change_cipher_spec`` of no octets, which :meth:`_check_tls_record`
+            reports. With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, a
+            TLS ``heartbeat`` is kept as :obj:`bytes` too, as Scapy 2.8.0 has no
+            class for the content type and reads it as ``Raw``.
+
+        .. versionchanged:: 1.11.0
+
+           Takes ``version``, and decodes a ``heartbeat`` and a DTLS ``ack``
+           (:issue:`2969`).
 
         """
         if content_type == Enum_ContentType.handshake:
             if not self._tls_content_is_cleartext(content_type, fragment, dtls=dtls, epoch=epoch):
                 return fragment
-            return self._read_tls_handshake_messages(fragment, dtls=dtls)
+            return self._read_tls_handshake_messages(fragment, dtls=dtls, version=version)
         if content_type == Enum_ContentType.alert:
             if not fragment or not self._tls_content_is_cleartext(content_type, fragment, dtls=dtls, epoch=epoch):
                 return fragment
@@ -7779,10 +9937,21 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             if fragment[0] != 1:
                 self._conform(f'invalid change_cipher_spec: {fragment[0]}, not 1')
             return Data_ChangeCipherSpec(msg=fragment[0])
+        if content_type == Enum_ContentType.heartbeat:
+            if (not self._tls_content_is_cleartext(content_type, fragment, dtls=dtls, epoch=epoch)
+                    or self._mimic(('scapy',)) == 'refuse'):
+                return fragment
+            return self._read_tls_heartbeat(fragment)
+        if content_type == Enum_ContentType.ack:
+            # NOTE: DTLS 1.3 defines it (RFC 9147, section 7), and EKT sends it under each earlier
+            # DTLS version too (RFC 8870, section 5.2.2).
+            if not dtls or not self._tls_content_is_cleartext(content_type, fragment, dtls=dtls, epoch=epoch):
+                return fragment
+            return self._read_tls_ack(fragment)
         return fragment
 
     def _read_tls_handshake_messages(self, fragment: 'bytes', *,
-                                     dtls: 'bool') -> 'tuple[Any, ...]':
+                                     dtls: 'bool', version: 'int') -> 'tuple[Any, ...]':
         """Decode a ``handshake`` record fragment into its handshake messages.
 
         A record may coalesce several handshake messages.
@@ -7794,6 +9963,14 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 (``message_seq``, ``fragment_offset``, ``fragment_length``;
                 :rfc:`6347#section-4.2.2`) after the 4-octet
                 ``msg_type``/``length`` header shared with TLS.
+            version: The version the first message is read under, the record's
+                legacy version. A ``ServerHello`` that is no
+                ``HelloRetryRequest`` sets it for the messages after it, to the
+                version its ``supported_versions`` selects
+                (:rfc:`9846#section-4.3.1`), else to its own ``legacy_version``.
+                One that selects a version before TLS 1.3 or DTLS 1.3 leaves each
+                message after it of a type only they define its octets, whatever
+                parser :attr:`__handshake__` registers for it.
 
         Returns:
             The decoded handshake messages, in order. With
@@ -7804,20 +9981,28 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         Raises:
             ProtocolError: If a message's header or body runs past the end of
-                ``fragment``.
+                ``fragment``, or a hello's or an ``EncryptedExtensions``' body is
+                malformed (:meth:`_read_tls_handshake_body`).
 
         Notes:
-            Only an unfragmented ``ClientHello``, ``ServerHello`` or
-            ``EncryptedExtensions`` body is decoded; other bodies stay
-            undecoded (:issue:`2437`). A fragmented DTLS message is decoded
-            once reassembled, by
+            An unfragmented message's body is decoded by its ``msg_type``
+            (:meth:`_read_tls_handshake_body`). A fragmented DTLS message is
+            decoded once reassembled, by
             :func:`~pcapkit.foundation.analysis.dtls.dtls_handshake` (:issue:`2440`).
+            No state is kept between records, so a message is read under the
+            version of its own record and of any ``ServerHello`` before it in the
+            record, rather than the one its session negotiated.
+
+        .. versionchanged:: 1.11.0
+
+           Takes ``version`` (:issue:`2969`).
 
         """
         from pcapkit.protocols.application.dtls.data import \
             DTLSHandshake as Data_DTLSHandshake  # pylint: disable=import-outside-toplevel
 
         messages = []  # type: list[Any]
+        negotiated = False
         pos = 0
         total = len(fragment)
         while pos < total:
@@ -7844,7 +10029,16 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             body_bytes = self._read_octets(fragment, pos, size=body_length, what='handshake body')
             pos += body_length
 
-            body = body_bytes if is_fragmented else self._read_tls_handshake_body(msg_type, body_bytes, dtls=dtls)
+            # NOTE: The legacy version of a TLS 1.3 record does not rule out a type only TLS 1.3
+            # defines, but the version a ServerHello selects does (#2969).
+            if is_fragmented or (negotiated and msg_type in _TLS13_ONLY_MESSAGES
+                                 and _tls_version(version, dtls=dtls) < _TLS13_VERSION):
+                body = body_bytes  # type: Any
+            else:
+                body = self._read_tls_handshake_body(msg_type, body_bytes, dtls=dtls, version=version)
+            if isinstance(body, Data_ServerHello) and _hello_type(body.random) == Enum_HandshakeType.server_hello:
+                version = _selected_version(body)
+                negotiated = True
 
             if dtls:
                 messages.append(Data_DTLSHandshake(
@@ -7862,15 +10056,15 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return tuple(messages)
 
     def _make_tls_handshake_messages(self, messages: 'tuple[Any, ...]', *,
-                                     dtls: 'bool') -> 'bytes':
+                                     dtls: 'bool', version: 'int') -> 'bytes':
         """Encode handshake messages back into a record fragment -- the
         inverse of :meth:`_read_tls_handshake_messages`.
 
-        A DTLS fragment's body is read as its octets, so a construction reads the
-        decoded ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions`` one is
-        made from with :meth:`_read_tls_handshake_body`, holding it to the rules a
-        whole message of its ``msg_type`` is held to (:issue:`3362`,
-        :issue:`3403`).
+        A decoded body is written by the constructor :attr:`__handshake__`
+        registers for its ``msg_type``. A DTLS fragment's body is read as its
+        octets, so a construction reads the decoded message one is made from
+        with :meth:`_read_tls_handshake_body`, holding it to the rules a whole
+        message of its ``msg_type`` is held to (:issue:`3362`, :issue:`3403`).
 
         Args:
             messages: Handshake messages, as returned by
@@ -7885,14 +10079,18 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 fragment's range is written.
             dtls: Whether to write DTLS's fragment header after each
                 message's ``msg_type``/``length`` header.
+            version: The version the first message is made under, the record's
+                legacy version, which a ``ServerHello`` sets for the messages
+                after it, as for :meth:`_read_tls_handshake_messages`.
 
         Returns:
             Encoded record fragment.
 
         Raises:
-            ProtocolError: If a fragmented DTLS message's body does not yield
-                exactly ``fragment_length`` octets, which a fragment carries
-                (:rfc:`6347#section-4.2.3`), or, on a construction, the
+            ProtocolError: If a decoded body is not one its ``msg_type``'s
+                constructor writes, if a fragmented DTLS message's body does not
+                yield exactly ``fragment_length`` octets, which a fragment
+                carries (:rfc:`6347#section-4.2.3`), or, on a construction, the
                 message a fragment is made from breaks a rule
                 :meth:`_read_tls_handshake_body` refuses.
 
@@ -7900,6 +10098,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             ProtocolWarning: On a construction, of a value in that message its
                 RFC allows but the engine :data:`~pcapkit.utilities.config.MIMIC`
                 names flags, as :meth:`_read_tls_handshake_body` reports it.
+
+        .. versionchanged:: 1.11.0
+
+           Takes ``version``, and writes every decoded body through
+           :attr:`__handshake__` (:issue:`2969`).
 
         """
         out = bytearray()
@@ -7912,12 +10115,13 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
             body = message.body
             whole = None  # type: Optional[bytes]
-            if isinstance(body, Data_ClientHello):
-                whole = self._make_tls_client_hello(body, dtls=dtls)
-            elif isinstance(body, Data_ServerHello):
-                whole = self._make_tls_server_hello(body)
-            elif isinstance(body, Data_EncryptedExtensions):
-                whole = self._make_tls_encrypted_extensions(body)
+            if not isinstance(body, bytes):
+                name = self._lookup_registry(self.__handshake__, message.msg_type)
+                if isinstance(name, str):
+                    meth = cast('HandshakeConstructor', getattr(self, f'_make_hnd_{name}', self._make_hnd_unknown))
+                else:
+                    meth = name[1]
+                whole = meth(message.msg_type, body, dtls=dtls, version=version)
             body_bytes = bytes(body) if whole is None else whole
 
             # NOTE: the message's ``length`` is trusted only for a fragmented DTLS message;
@@ -7944,7 +10148,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             # message it is made from here, as a whole one of its msg_type is read (#3362, #3403).
             if (dtls and whole is not None and constructing.get() == 'fields'
                     and (message.fragment_offset or fragment_length != length)):
-                self._read_tls_handshake_body(message.msg_type, whole, dtls=True)
+                self._read_tls_handshake_body(message.msg_type, whole, dtls=True, version=version)
+            if isinstance(body, Data_ServerHello) and _hello_type(body.random) == Enum_HandshakeType.server_hello:
+                version = _selected_version(body)
 
             out += self._make_pack(int(message.msg_type), size=1) + self._make_pack(length, size=3)
             if dtls:
@@ -7955,238 +10161,164 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return bytes(out)
 
     def _read_tls_handshake_body(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
-                                 dtls: 'bool') -> 'Any':
-        """Decode a whole handshake message's body by its ``msg_type``.
+                                 dtls: 'bool', version: 'int') -> 'Any':
+        """Decode a whole handshake message's body by its ``msg_type``, with the
+        parser :attr:`__handshake__` registers for it.
 
         :meth:`_read_tls_handshake_messages` reads an unfragmented message with
         it, and :meth:`_make_tls_handshake_messages` the decoded message a DTLS
         fragment is made from, so each is held to the same rules
         (:issue:`3403`).
 
+        A ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions`` that does
+        not decode fails the record, as before any other message decoded. Any
+        other body its parser rejects with a
+        :exc:`~pcapkit.utilities.exceptions.ProtocolError` stays its octets, as an
+        ``extension_data`` does (:meth:`_read_tls_extensions`): it is read first
+        as :meth:`_tls_negotiates` peeks, quietly in a
+        :class:`~pcapkit.utilities.exceptions.CaughtByCaller` block, and only a
+        body that decodes is read again, to report the rules it breaks.
+
         Args:
             msg_type: Handshake message type.
             body: The whole message's body.
-            dtls: Whether this is a DTLS message, as for
-                :meth:`_read_tls_client_hello`.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`).
 
         Returns:
-            The decoded ``ClientHello``, ``ServerHello`` or
-            ``EncryptedExtensions``, or ``body`` for any other type.
+            The decoded body, or ``body`` where the version it is read under
+            defines no structure for ``msg_type``, or its parser rejects it.
 
         Raises:
-            ProtocolError: If ``body`` is malformed, or breaks a rule its
-                reader refuses.
+            ProtocolError: If a hello's or an ``EncryptedExtensions``' body is
+                malformed, or a body breaks a rule its parser refuses.
 
         Warns:
-            ProtocolWarning: Of a rule its reader reports.
+            ProtocolWarning: Of a rule its parser reports.
+
+        .. versionchanged:: 1.11.0
+
+           Reads every message type through :attr:`__handshake__`, and takes
+           ``version`` (:issue:`2969`).
 
         """
-        if msg_type == Enum_HandshakeType.client_hello:
-            return self._read_tls_client_hello(body, dtls=dtls)
-        if msg_type == Enum_HandshakeType.server_hello:
-            return self._read_tls_server_hello(body)
-        if msg_type == Enum_HandshakeType.encrypted_extensions:
-            return self._read_tls_encrypted_extensions(body)
-        return body
-
-    def _read_tls_client_hello(self, body: 'bytes', *, dtls: 'bool') -> 'Data_ClientHello':
-        """Decode a ``ClientHello`` handshake message body.
-
-        Structure of TLS's ``ClientHello`` [:rfc:`9846#section-4.2.2`]:
-
-        .. code-block:: text
-
-           uint16 ProtocolVersion;
-           opaque Random[32];
-
-           uint8 CipherSuite[2];    /* Cryptographic suite selector */
-
-           struct {
-               ProtocolVersion legacy_version = 0x0303;    /* TLS v1.2 */
-               Random random;
-               opaque legacy_session_id<0..32>;
-               CipherSuite cipher_suites<2..2^16-2>;
-               opaque legacy_compression_methods<1..2^8-1>;
-               Extension extensions<7..2^16-1>;
-           } ClientHello;
-
-        DTLS inserts a ``cookie`` after ``legacy_session_id``
-        [:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.3`], which DTLS 1.0
-        bounds as ``opaque cookie<0..32>`` [:rfc:`4347#section-4.2.1`]:
-
-        .. code-block:: text
-
-           struct {
-               ProtocolVersion legacy_version = { 254,253 }; // DTLSv1.2
-               Random random;
-               opaque legacy_session_id<0..32>;
-               opaque legacy_cookie<0..2^8-1>;                  // DTLS
-               CipherSuite cipher_suites<2..2^16-2>;
-               opaque legacy_compression_methods<1..2^8-1>;
-               Extension extensions<8..2^16-1>;
-           } ClientHello;
-
-        A ``legacy_session_id`` past 32 octets, a ``cookie`` past 32 octets in a
-        hello whose ``client_version`` is DTLS 1.0's, a ``cookie`` that is not
-        empty in a hello whose ``supported_versions`` offers DTLS 1.3 alone, an
-        empty or odd ``cipher_suites``, empty ``legacy_compression_methods``,
-        and, in a hello offering TLS 1.3 or DTLS 1.3, ``extensions`` under 7 or 8
-        octets, are reported by :meth:`_conform`; an odd ``cipher_suites`` is
-        kept as its octets. With :data:`~pcapkit.utilities.config.MIMIC` at
-        ``'wireshark'``, a ``cookie`` past 32 octets is reported whatever the
-        version, as ``ssl_dissect_hnd_cli_hello`` bounds it so, but a later
-        version's, which its RFC allows, is not refused on a construction
-        (:issue:`3354`), and a DTLS 1.3-only hello's of up to 32 octets is read
-        and built silently (:issue:`3365`).
-
-        Args:
-            body: Message body.
-            dtls: Whether this is a DTLS ``ClientHello``, i.e. whether
-                ``cookie`` is present.
-
-        Returns:
-            Decoded ``ClientHello``.
-
-        Raises:
-            ProtocolError: If ``body`` is malformed.
-
-        """
-        alias = self.alias
-        version = self._read_uint(body, size=2, what='client_hello.version')
-        random = self._read_octets(body, 2, size=32, what='client_hello.random')
-        session_id, pos = self._read_vector(body, 34, size=1, what='client_hello.session_id')
-        self._check_session_id('client_hello', session_id)
-
-        cookie = None  # type: Optional[bytes]
-        if dtls:
-            cookie, pos = self._read_vector(body, pos, size=1, what='client_hello.cookie')
-
-        what = 'client_hello.cipher_suites'
-        cipher_suites_raw, pos = self._read_vector(body, pos, size=2, what=what)
-        if not cipher_suites_raw:
-            self._conform(f'invalid {what}: empty', flagged_by=_WIRESHARK)
-        # NOTE: A ``CipherSuite`` is 2 octets (RFC 9846, section 4.2.2), so an odd vector is
-        # kept as its octets, which rebuild it exactly.
-        if len(cipher_suites_raw) % 2:
-            self._conform(f'invalid {what}: an odd number of octets', refused_by=('dpkt', 'scapy'),
-                          flagged_by=_WIRESHARK)
-            cipher_suites = cipher_suites_raw  # type: tuple[int, ...] | bytes
+        name = self._lookup_registry(self.__handshake__, msg_type)
+        if isinstance(name, str):
+            meth = cast('HandshakeParser', getattr(self, f'_read_hnd_{name}', self._read_hnd_unknown))
         else:
-            cipher_suites = self._read_uints(cipher_suites_raw, size=2, what=what)
+            meth = name[0]
+        if msg_type in _STRICT_MESSAGES:
+            return meth(msg_type, body, dtls=dtls, version=version)
 
-        compression_methods_raw, pos = self._read_vector(body, pos, size=1, what='client_hello.compression_methods')
-        if not compression_methods_raw:
-            self._conform('invalid client_hello.compression_methods: empty', flagged_by=_WIRESHARK)
-        compression_methods = tuple(compression_methods_raw)
+        peeking = self._peeking
+        self._peeking = True  # pylint: disable=attribute-defined-outside-init
+        try:
+            # NOTE: a rejected body is kept raw below, so its ProtocolError is quiet, as an
+            # extension's is (#1845); _peeking holds its rules for the read after it.
+            with CaughtByCaller(ProtocolError):
+                meth(msg_type, body, dtls=dtls, version=version)
+        except ProtocolError:
+            return body
+        finally:
+            self._peeking = peeking  # pylint: disable=attribute-defined-outside-init
+        return meth(msg_type, body, dtls=dtls, version=version)
 
-        extensions = None  # type: Optional[tuple[Data_Extension, ...]]
-        extensions_raw = b''
-        if pos < len(body):
-            extensions_raw, pos = self._read_vector(body, pos, size=2, what='client_hello.extensions')
-            extensions = self._read_tls_extensions(
-                extensions_raw, msg_type=cast('Enum_HandshakeType', Enum_HandshakeType.client_hello))
+    def _read_tls_heartbeat(self, fragment: 'bytes') -> 'Data_HeartbeatMessage | bytes':
+        """Decode a cleartext ``heartbeat`` record fragment.
 
-        if pos != len(body):
-            raise ProtocolError(f'{alias}: invalid format: client_hello carries excess octets')
+        Structure of ``HeartbeatMessage`` [:rfc:`6520#section-4`]:
 
-        hello = Data_ClientHello(
-            version=version, random=random, session_id=session_id, cookie=cookie,
-            cipher_suites=cipher_suites, compression_methods=compression_methods,
-            extensions=extensions,
-        )
-        if cookie and _offers_only(hello, self._version13):
-            # NOTE: Wireshark reads a cookie of up to 32 octets silently, and flags a longer one, in a
-            # hello of any version (#3365).
-            self._conform('invalid client_hello.cookie: not empty in a hello offering DTLS 1.3 alone',
-                          flagged_by=_WIRESHARK if len(cookie) > _DTLS10_COOKIE_MAX_LENGTH else ())
-        elif cookie and len(cookie) > _DTLS10_COOKIE_MAX_LENGTH and (version == _DTLSV1_0_VERSION
-                                                                   or config.MIMIC == 'wireshark'):
-            # NOTE: client_version picks the bound, as a later version's first ClientHello may carry
-            # DTLS 1.0's record version (RFC 9147, section 4); Wireshark bounds every version (#3354).
-            self._conform(f'invalid client_hello.cookie: longer than {_DTLS10_COOKIE_MAX_LENGTH} octets',
-                          flagged_by=_WIRESHARK, permitted=version != _DTLSV1_0_VERSION)
-        # NOTE: Only TLS 1.3 and DTLS 1.3 bound the list (RFC 9846, section 4.2.2; RFC 9147, section 5.3).
-        minimum = 8 if dtls else 7
-        if self._version13 in _negotiated_versions(hello) and len(extensions_raw) < minimum:
-            self._conform(f'invalid client_hello.extensions: shorter than {minimum} octets')
-        return hello
+        .. code-block:: text
 
-    def _read_tls_server_hello(self, body: 'bytes') -> 'Data_ServerHello':
-        """Decode a ``ServerHello`` handshake message body, or a
-        ``HelloRetryRequest``'s, whose ``random`` is
-        :data:`~pcapkit.protocols.application.ssl.const._HRR_RANDOM`.
+           enum {
+              heartbeat_request(1),
+              heartbeat_response(2),
+              (255)
+           } HeartbeatMessageType;
 
-        Structure of ``ServerHello`` [:rfc:`9846#section-4.2.3`]:
+           struct {
+              HeartbeatMessageType type;
+              uint16 payload_length;
+              opaque payload[HeartbeatMessage.payload_length];
+              opaque padding[padding_length];
+           } HeartbeatMessage;
+
+        A ``type`` other than the two :rfc:`6520#section-3` defines, and a
+        ``payload_length`` past the end of the record, which its receiver
+        discards, leave the fragment its octets. A DTLS ``padding`` under 16
+        octets is reported by :meth:`_conform`, but with
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves the
+        fragment its octets, as ``dissect_dtls_heartbeat`` reads such a message
+        as an encrypted one; a TLS one is taken for ciphertext
+        (:meth:`_tls_content_is_cleartext`).
+
+        Args:
+            fragment: Record fragment, cleartext.
+
+        Returns:
+            Decoded ``HeartbeatMessage``, or ``fragment``.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if len(fragment) < _HEARTBEAT_HEADER_LENGTH or fragment[0] not in _HEARTBEAT_TYPES:
+            return fragment
+        end = _HEARTBEAT_HEADER_LENGTH + int.from_bytes(fragment[1:3], 'big')
+        if end > len(fragment):
+            return fragment
+        padding = fragment[end:]
+        if len(padding) < _HEARTBEAT_PADDING_MIN:
+            if self._mimic(_WIRESHARK) == 'refuse':
+                return fragment
+            self._conform(f'invalid heartbeat.padding: shorter than {_HEARTBEAT_PADDING_MIN} octets')
+        return Data_HeartbeatMessage(type=fragment[0], payload=fragment[_HEARTBEAT_HEADER_LENGTH:end],
+                                     padding=padding)
+
+    def _read_tls_ack(self, fragment: 'bytes') -> 'Data_ACK | bytes':
+        """Decode a cleartext DTLS ``ack`` record fragment.
+
+        Structure of ``ACK`` [:rfc:`9147#section-7`], which EKT sends under DTLS
+        1.0 and 1.2 too (:rfc:`8870#section-5.2.2`):
 
         .. code-block:: text
 
            struct {
-               ProtocolVersion legacy_version = 0x0303;    /* TLS v1.2 */
-               Random random;
-               opaque legacy_session_id_echo<0..32>;
-               CipherSuite cipher_suite;
-               uint8 legacy_compression_method = 0;
-               Extension extensions<6..2^16-1>;
-           } ServerHello;
-
-        A ``legacy_session_id_echo`` past 32 octets is reported by :meth:`_conform`.
-
-        Args:
-            body: Message body.
-
-        Returns:
-            Decoded ``ServerHello``.
-
-        Raises:
-            ProtocolError: If ``body`` is malformed.
-
-        """
-        version = self._read_uint(body, size=2, what='server_hello.version')
-        random = self._read_octets(body, 2, size=32, what='server_hello.random')
-        session_id, pos = self._read_vector(body, 34, size=1, what='server_hello.session_id')
-        self._check_session_id('server_hello', session_id)
-
-        cipher_suite = self._read_uint(body, pos, size=2, what='server_hello.cipher_suite')
-        compression_method = self._read_uint(body, pos + 2, size=1, what='server_hello.compression_method')
-        pos += 3
-
-        extensions = None  # type: Optional[tuple[Data_Extension, ...]]
-        if pos < len(body):
-            extensions_raw, pos = self._read_vector(body, pos, size=2, what='server_hello.extensions')
-            extensions = self._read_tls_extensions(extensions_raw, msg_type=_hello_type(random))
-
-        if pos != len(body):
-            raise ProtocolError(f'{self.alias}: invalid format: server_hello carries excess octets')
-
-        return Data_ServerHello(
-            version=version, random=random, session_id=session_id, cipher_suite=cipher_suite,
-            compression_method=compression_method, extensions=extensions,
-        )
-
-    def _read_tls_encrypted_extensions(self, body: 'bytes') -> 'Data_EncryptedExtensions':
-        """Decode an ``EncryptedExtensions`` handshake message body.
-
-        Structure of ``EncryptedExtensions`` [:rfc:`9846#section-4.4.1`]:
-
-        .. code-block:: text
+               uint64 epoch;
+               uint64 sequence_number;
+           } RecordNumber;
 
            struct {
-               Extension extensions<0..2^16-1>;
-           } EncryptedExtensions;
+               RecordNumber record_numbers<0..2^16-1>;
+           } ACK;
+
+        A ``record_numbers`` that runs past the end of the record, leaves octets
+        after it, or is not tiled by 16-octet ``RecordNumber`` items leaves the
+        fragment its octets. With :data:`~pcapkit.utilities.config.MIMIC` at
+        ``'wireshark'``, an empty ``record_numbers`` is reported by
+        :meth:`_conform`, as ``dissect_dtls_ack`` bounds it ``<2..2^16-2>``, and is
+        built on a construction, as :rfc:`9147` allows it (:pr:`3359`).
 
         Args:
-            body: Message body.
+            fragment: Record fragment, cleartext.
 
         Returns:
-            Decoded ``EncryptedExtensions``.
+            Decoded ``ACK``, or ``fragment``.
 
-        Raises:
-            ProtocolError: If ``body`` is malformed.
+        .. versionadded:: 1.11.0
 
         """
-        extensions_raw = self._read_whole_vector(body, size=2, what='encrypted_extensions.extensions')
-        msg_type = cast('Enum_HandshakeType', Enum_HandshakeType.encrypted_extensions)
-        return Data_EncryptedExtensions(extensions=self._read_tls_extensions(extensions_raw, msg_type=msg_type))
+        if (len(fragment) < 2 or int.from_bytes(fragment[:2], 'big') != len(fragment) - 2
+                or (len(fragment) - 2) % _RECORD_NUMBER_LENGTH):
+            return fragment
+        numbers = tuple(
+            Data_RecordNumber(epoch=int.from_bytes(fragment[pos:pos + 8], 'big'),
+                              sequence_number=int.from_bytes(fragment[pos + 8:pos + _RECORD_NUMBER_LENGTH], 'big'))
+            for pos in range(2, len(fragment), _RECORD_NUMBER_LENGTH)
+        )
+        if not numbers and self._mimic(_WIRESHARK) == 'refuse':
+            self._conform('invalid ack.record_numbers: empty', flagged_by=_WIRESHARK, permitted=True)
+        return Data_ACK(record_numbers=numbers)
 
     def _read_tls_extensions(self, data: 'bytes', *, msg_type: 'Enum_HandshakeType') -> 'tuple[Data_Extension, ...]':
         """Decode an extension list.
@@ -8284,7 +10416,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return schema
 
     def _make_tls_content(self, content_type: 'Enum_ContentType', content: 'Any', *,
-                          dtls: 'bool') -> 'bytes':
+                          dtls: 'bool', version: 'int') -> 'bytes':
         """Encode a record fragment by its content type -- the inverse of
         :meth:`_read_tls_content`.
 
@@ -8292,91 +10424,72 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             content_type: Record content type.
             content: Decoded record content, or already-encoded :obj:`bytes`.
             dtls: Whether this is a DTLS record.
+            version: The record's legacy version, which the handshake messages
+                are made under (:meth:`_make_tls_handshake_messages`).
 
         Returns:
             Encoded record fragment.
+
+        .. versionchanged:: 1.11.0
+
+           Takes ``version``, and encodes a ``heartbeat`` and an ``ack``
+           (:issue:`2969`).
 
         """
         if isinstance(content, bytes):
             return content
         if content_type == Enum_ContentType.handshake:
-            return self._make_tls_handshake_messages(content, dtls=dtls)
+            return self._make_tls_handshake_messages(content, dtls=dtls, version=version)
         if content_type == Enum_ContentType.alert:
             return self._make_uints((content.level, content.description), size=1)
         if content_type == Enum_ContentType.change_cipher_spec:
             return self._make_pack(int(content.msg), size=1)
+        if content_type == Enum_ContentType.heartbeat and isinstance(content, Data_HeartbeatMessage):
+            return self._make_tls_heartbeat(content)
+        if content_type == Enum_ContentType.ack and isinstance(content, Data_ACK):
+            return self._make_tls_ack(content)
         return bytes(content)
 
-    def _make_tls_client_hello(self, data: 'Data_ClientHello', *, dtls: 'bool') -> 'bytes':
-        """Encode a ``ClientHello`` handshake message body -- the inverse of
-        :meth:`_read_tls_client_hello`.
+    def _make_tls_heartbeat(self, data: 'Data_HeartbeatMessage') -> 'bytes':
+        """Encode a ``heartbeat`` record fragment -- the inverse of
+        :meth:`_read_tls_heartbeat`.
 
         Args:
-            data: Decoded ``ClientHello``, whose ``cipher_suites`` given as
-                :obj:`bytes` are written as they are.
-            dtls: Whether this is a DTLS ``ClientHello``, i.e. whether to
-                write the ``cookie`` field.
+            data: Decoded ``HeartbeatMessage``.
 
         Returns:
-            Encoded message body.
+            Encoded record fragment.
+
+        Raises:
+            ProtocolError: On a construction, of a ``padding`` under the 16 octets
+                its sender must write (:rfc:`6520#section-4`), through
+                :meth:`_conform`.
+
+        .. versionadded:: 1.11.0
 
         """
-        out = bytearray()
-        out += self._make_pack(int(data.version), size=2)
-        out += data.random
-        out += self._make_vector(data.session_id, size=1)
+        # NOTE: A parse takes a TLS heartbeat short of its padding for ciphertext, so a
+        # construction checks it here rather than on reading the record back.
+        if constructing.get() == 'fields' and len(data.padding) < _HEARTBEAT_PADDING_MIN:
+            self._conform(f'invalid heartbeat.padding: shorter than {_HEARTBEAT_PADDING_MIN} octets')
+        return self._make_pack(int(data.type), size=1) + self._make_vector(data.payload, size=2) + bytes(data.padding)
 
-        if dtls:
-            out += self._make_vector(data.cookie if data.cookie is not None else b'', size=1)
-
-        cipher_suites = data.cipher_suites
-        if not isinstance(cipher_suites, bytes):
-            cipher_suites = self._make_uints(cipher_suites, size=2)
-        out += self._make_vector(cipher_suites, size=2)
-        out += self._make_vector(self._make_uints(data.compression_methods, size=1), size=1)
-
-        if data.extensions is not None:
-            extensions_raw = self._make_tls_extensions(
-                data.extensions, msg_type=cast('Enum_HandshakeType', Enum_HandshakeType.client_hello))
-            out += self._make_vector(extensions_raw, size=2)
-        return bytes(out)
-
-    def _make_tls_server_hello(self, data: 'Data_ServerHello') -> 'bytes':
-        """Encode a ``ServerHello`` handshake message body -- the inverse of
-        :meth:`_read_tls_server_hello`.
+    def _make_tls_ack(self, data: 'Data_ACK') -> 'bytes':
+        """Encode a DTLS ``ack`` record fragment -- the inverse of
+        :meth:`_read_tls_ack`.
 
         Args:
-            data: Decoded ``ServerHello``.
+            data: Decoded ``ACK``.
 
         Returns:
-            Encoded message body.
+            Encoded record fragment.
+
+        .. versionadded:: 1.11.0
 
         """
-        out = bytearray()
-        out += self._make_pack(int(data.version), size=2)
-        out += data.random
-        out += self._make_vector(data.session_id, size=1)
-        out += self._make_pack(int(data.cipher_suite), size=2)
-        out += self._make_pack(int(data.compression_method), size=1)
-
-        if data.extensions is not None:
-            extensions_raw = self._make_tls_extensions(data.extensions, msg_type=_hello_type(data.random))
-            out += self._make_vector(extensions_raw, size=2)
-        return bytes(out)
-
-    def _make_tls_encrypted_extensions(self, data: 'Data_EncryptedExtensions') -> 'bytes':
-        """Encode an ``EncryptedExtensions`` handshake message body -- the
-        inverse of :meth:`_read_tls_encrypted_extensions`.
-
-        Args:
-            data: Decoded ``EncryptedExtensions``.
-
-        Returns:
-            Encoded message body.
-
-        """
-        msg_type = cast('Enum_HandshakeType', Enum_HandshakeType.encrypted_extensions)
-        return self._make_vector(self._make_tls_extensions(data.extensions, msg_type=msg_type), size=2)
+        numbers = b''.join(self._make_pack(number.epoch, size=8) + self._make_pack(number.sequence_number, size=8)
+                           for number in data.record_numbers)
+        return self._make_vector(numbers, size=2)
 
     def _make_tls_extensions(self, extensions: 'Iterable[Data_Extension | tuple[Enum_ExtensionType | int, dict[str, Any]]]',  # pylint: disable=line-too-long
                              *, msg_type: 'Enum_HandshakeType') -> 'bytes':
@@ -8667,7 +10780,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         ``__structure__``; one TLS 1.3 does not define, which TLS 1.2 alone
         carries (:rfc:`5246#section-7.4.1.4`), and a DTLS-only type in a TLS
         record are left as they are, and so is a message the table does not
-        name, as none carries extensions. A ``HelloRetryRequest``,
+        name, as none carries extensions, but for a ``ClientCertificateRequest``,
+        which carries a ``CertificateRequest``'s (:rfc:`9261#section-4`). A ``HelloRetryRequest``,
         ``EncryptedExtensions``, ``Certificate``, ``CertificateRequest`` and
         ``NewSessionTicket`` carry extensions in TLS 1.3 alone, and a
         ``ClientHello`` or ``ServerHello`` is TLS 1.3's where its
@@ -8693,15 +10807,18 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             msg_type: Handshake message carrying the list.
 
         """
-        if msg_type not in _TLS13_MESSAGES.values():
+        where = f'{Enum_HandshakeType.get(int(msg_type)).name} in {"DTLS" if self._dtls else "TLS"} 1.3'
+        row = int(msg_type)
+        if msg_type == Enum_HandshakeType.client_certificate_request:
+            row, where = int(Enum_HandshakeType.certificate_request), 'client_certificate_request'
+        if row not in _TLS13_MESSAGES.values():
             return
         if msg_type in (Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello):
             if self._version13 not in _listed_versions(extensions):
                 return
-        where = f'{Enum_HandshakeType.get(int(msg_type)).name} in {"DTLS" if self._dtls else "TLS"} 1.3'
         for extension, after in zip(extensions, afters):
             structures = getattr(Schema_Extension.registry.get(extension.type), '__structure__', None)
-            if (structures is None or structures.tls13 is None or int(msg_type) in structures.tls13
+            if (structures is None or structures.tls13 is None or row in structures.tls13
                     or structures.dtls_only and not self._dtls):
                 continue
             # NOTE: The structure is the one MIMIC reads the type by, as for _short_rules.

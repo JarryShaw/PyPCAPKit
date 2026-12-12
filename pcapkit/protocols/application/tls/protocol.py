@@ -20,7 +20,8 @@ Decoded Fields
 --------------
 
 * The record header, always: it is never encrypted.
-* A **cleartext** ``handshake``, ``alert`` or ``change_cipher_spec`` record
+* A **cleartext** ``handshake``, ``alert``, ``change_cipher_spec`` or ``heartbeat``
+  record
   (:meth:`SSL._tls_content_is_cleartext <pcapkit.protocols.application.ssl.protocol.SSL._tls_content_is_cleartext>`
   decides which are):
 
@@ -29,8 +30,13 @@ Decoded Fields
     extensions; an extension's body decodes where
     :attr:`SSL.__extension__ <pcapkit.protocols.application.ssl.protocol.SSL.__extension__>`
     registers a decoder for its type.
-  * Every other handshake message at type and length only.
-  * ``Alert`` and ``ChangeCipherSpec`` in full.
+  * Every other handshake message an RFC defines for the version it is read
+    under, as
+    :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
+    registers it; ``ServerKeyExchange`` and ``ClientKeyExchange``, whose
+    structure the cipher suite selects, and the types no parser is registered
+    for, at type and length only.
+  * ``Alert``, ``ChangeCipherSpec`` and ``HeartbeatMessage`` in full.
 
 * Everything else -- the same types once encrypted, ``application_data``
   and every other content type -- as opaque :obj:`bytes`.
@@ -41,7 +47,7 @@ a ``length`` past ``2 ** 14 + 2048`` (:rfc:`5246#section-6.2.3`), or past
 ``2 ** 14 + 256`` in a TLS 1.3 record (:rfc:`9846#section-5.2`), a
 ``handshake``, ``alert`` or ``change_cipher_spec`` record of no octets
 (:rfc:`5246#section-6.2.1`), a ``change_cipher_spec`` other than 1, and a vector
-of a hello or of its extensions past its bound
+of a handshake message or of its extensions past its bound
 (:meth:`SSL._conform <pcapkit.protocols.application.ssl.protocol.SSL._conform>`).
 Where octets are sniffed for a record, as by :meth:`TLS.record_header` and for a
 further record below, a header past ``2 ** 14 + 2048`` opens none.
@@ -84,6 +90,12 @@ it with :meth:`TLS.record_header`, and
    A record read as TLS that breaks a format or value rule warns and is read on,
    and a construction refuses it; one past ``2 ** 14 + 2048`` was refused, and
    the others were read silently (:issue:`3272`).
+
+.. versionchanged:: 1.11.0
+
+   The handshake messages after the hellos and ``EncryptedExtensions``, and a
+   ``heartbeat`` record, decode; they were kept at type and length, and as
+   octets (:issue:`2969`).
 
 """
 from typing import TYPE_CHECKING
@@ -282,7 +294,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         """
         content_type_ = self._make_index(content_type, Enum_ContentType, bits=8, name='content type')
 
-        fragment = data if data is not None else self._make_tls_content(content_type_, content, dtls=False)
+        fragment = data if data is not None else self._make_tls_content(content_type_, content,
+                                                                        dtls=False, version=version)
         # NOTE: the schema masks a field to its width, so each is packed here first, to
         # refuse a wider value with the StructError the content makers raise.
         for value, size in ((version, 2), (len(fragment), 2)):
@@ -530,7 +543,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
                 reports through :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._conform`,
                 once per rule: a ``length`` past its bound, a record of no
                 octets, a ``change_cipher_spec`` other than 1, or a vector of a
-                hello or its extensions past its bound.
+                handshake message or its extensions past its bound.
 
         """
         schema = self.__header__
@@ -552,7 +565,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
 
         self._check_tls_record(schema, tls13=tls13,
                                trailing=available > self.length + schema.length)
-        content = self._read_tls_content(schema.content_type, schema.fragment, dtls=False)
+        content = self._read_tls_content(schema.content_type, schema.fragment,
+                                         dtls=False, version=schema.version)
         tls = Data_TLS(
             content_type=schema.content_type,
             version=schema.version,
