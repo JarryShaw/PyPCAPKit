@@ -624,6 +624,8 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                 kwargs)`` pair or as the key of a container, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an option
                 given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If a keyword given for an option is none its
+                builder declares (:issue:`3572`).
 
         Note:
             The options are emitted in the given order, Padding included, so
@@ -642,7 +644,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                 else:
                     kind, args = cast('tuple[Enum_Option | int, dict[str, Any]]', item)
                     code = self._make_index(kind, Enum_Option, bits=8, name='option type')
-                    options_list.append(self._option_maker(code)(code, **args))
+                    maker = self._option_maker(code)
+                    self._check_builder(maker, args, name=f'[Opt {code}]')
+                    options_list.append(maker(code, **args))
         else:
             for key, option in options.items(multi=True):
                 code = self._make_index(key, Enum_Option, bits=8, name='option type')

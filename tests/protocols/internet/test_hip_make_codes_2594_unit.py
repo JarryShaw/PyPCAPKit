@@ -76,7 +76,7 @@ ROWS = (
     (HEADER, 'packet', 'pcapkit.const.hip.packet.Packet', 'I2', 7,
      'packet type', None, {}, False),
     (HEADER, 'parameters', 'pcapkit.const.hip.parameter.Parameter', 'SEQ', 16,
-     'parameter type', None, {'update_id': 1}, False),
+     'parameter type', None, {}, False),
     ('_make_param_dh_group_list', 'groups', 'pcapkit.const.hip.group.Group',
      'Group_3072_bit_MODP_group', 8, 'DH group ID', 'DH_GROUP_LIST', {}, True),
     ('_make_param_diffie_hellman', 'group', 'pcapkit.const.hip.group.Group',

@@ -8,7 +8,7 @@ from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any, Optional, Union
+    from typing import Optional, Union
 
     from pcapkit.const.dns.opcode import Opcode as Enum_Opcode
     from pcapkit.const.dns.option import Option as Enum_Option
@@ -113,13 +113,10 @@ class Question(Data):
     #: Type of the query.
     type: 'Enum_RRType'
 
-    def __new__(cls, *args: 'Any', **kwargs: 'Any') -> 'Question':
-        self = super().__new__(cls, *args, **kwargs)
 
-        # NOTE: ``class`` is a keyword, so it is annotated here, as IPv6's data model does.
-        cls.__annotations__['class'] = 'Enum_RRClass'
-
-        return self
+# NOTE: ``class`` is a keyword, so info_final's __init__ cannot take it; it is
+# annotated at import instead (#3572).
+Question.__annotations__['class'] = 'Enum_RRClass'
 
 
 class RData(Data):
@@ -154,13 +151,10 @@ class ResourceRecord(Data):
     #: RDATA, decoded or as raw octets.
     rdata: 'Union[RData, bytes]'
 
-    def __new__(cls, *args: 'Any', **kwargs: 'Any') -> 'ResourceRecord':
-        self = super().__new__(cls, *args, **kwargs)
 
-        # NOTE: ``class`` is a keyword, so it is annotated here, as IPv6's data model does.
-        cls.__annotations__['class'] = 'Enum_RRClass'
-
-        return self
+# NOTE: ``class`` is a keyword, so info_final's __init__ cannot take it; it is
+# annotated at import instead (#3572).
+ResourceRecord.__annotations__['class'] = 'Enum_RRClass'
 
 
 class OptionData(Data):

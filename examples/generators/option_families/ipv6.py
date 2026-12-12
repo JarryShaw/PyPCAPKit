@@ -44,6 +44,10 @@ def _ipv6_option_overrides() -> 'dict[Any, dict[str, Any]]':
         # to 16 octets builds and round-trips.
         Enum_Option.ILNP_Nonce: {'nonce': 0xFFFFFF},
         Enum_Option.Line_Identification_Option: {'id': b'line-1'},
+        # A non-empty compartment bitmap, which only a parsed CALIPSO option
+        # carries, as a field its data model annotates for the type checkers
+        # alone (#3572).
+        Enum_Option.CALIPSO: {'domain': 1, 'level': 1, 'bitmap': b'\xaa\xbb\xcc\xdd'},
     }
 
 

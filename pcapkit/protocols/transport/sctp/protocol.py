@@ -42,6 +42,7 @@ from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.sctp.const import CRC32C_TABLE
 from pcapkit.protocols.transport.sctp.data import SCTP as Data_SCTP
 from pcapkit.protocols.transport.sctp.data import AbortChunk as Data_AbortChunk
+from pcapkit.protocols.transport.sctp.data import Chunk as Data_Chunk
 from pcapkit.protocols.transport.sctp.data import CookieACKChunk as Data_CookieACKChunk
 from pcapkit.protocols.transport.sctp.data import CookieEchoChunk as Data_CookieEchoChunk
 from pcapkit.protocols.transport.sctp.data import \
@@ -50,6 +51,7 @@ from pcapkit.protocols.transport.sctp.data import \
     CookieReceivedWhileShuttingDownCause as Data_CookieReceivedWhileShuttingDownCause
 from pcapkit.protocols.transport.sctp.data import DATAChunk as Data_DATAChunk
 from pcapkit.protocols.transport.sctp.data import DATAChunkFlags as Data_DATAChunkFlags
+from pcapkit.protocols.transport.sctp.data import ErrorCause as Data_ErrorCause
 from pcapkit.protocols.transport.sctp.data import ErrorChunk as Data_ErrorChunk
 from pcapkit.protocols.transport.sctp.data import ForwardTSNChunk as Data_ForwardTSNChunk
 from pcapkit.protocols.transport.sctp.data import ForwardTSNStream as Data_ForwardTSNStream
@@ -79,6 +81,7 @@ from pcapkit.protocols.transport.sctp.data import NoUserDataCause as Data_NoUser
 from pcapkit.protocols.transport.sctp.data import OutOfResourceCause as Data_OutOfResourceCause
 from pcapkit.protocols.transport.sctp.data import PaddingChunk as Data_PaddingChunk
 from pcapkit.protocols.transport.sctp.data import PaddingParameter as Data_PaddingParameter
+from pcapkit.protocols.transport.sctp.data import Parameter as Data_Parameter
 from pcapkit.protocols.transport.sctp.data import \
     ProtocolViolationCause as Data_ProtocolViolationCause
 from pcapkit.protocols.transport.sctp.data import \
@@ -196,9 +199,6 @@ if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.data import Data
     from pcapkit.protocols.protocol import ProtocolBase
-    from pcapkit.protocols.transport.sctp.data import Chunk as Data_Chunk
-    from pcapkit.protocols.transport.sctp.data import ErrorCause as Data_ErrorCause
-    from pcapkit.protocols.transport.sctp.data import Parameter as Data_Parameter
     from pcapkit.protocols.transport.sctp.schema import Chunk as Schema_Chunk
     from pcapkit.protocols.transport.sctp.schema import ErrorCause as Schema_ErrorCause
     from pcapkit.protocols.transport.sctp.schema import Parameter as Schema_Parameter
@@ -4469,6 +4469,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed chunk schema.
 
+        Raises:
+            UnexpectedKeyword: If a keyword is none the ``_make_chunk_*``
+                method for ``code`` declares (:issue:`3572`).
+
         """
         name = self._lookup_registry(self.__chunk__, code)
         if isinstance(name, str):
@@ -4477,6 +4481,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                         getattr(self, meth_name, self._make_chunk_donone))
         else:
             meth = name[1]
+        self._check_builder(meth, kwargs, name=f'[Chunk {code}]', positional=2)
         return _restore_padding(chunk, meth(code, chunk, **kwargs))
 
     def _read_sctp_parameters(self, schemas: 'list[Schema_Parameter]') -> 'Parameters':
@@ -4571,6 +4576,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed parameter schema.
 
+        Raises:
+            UnexpectedKeyword: If a keyword is none the ``_make_param_*``
+                method for ``code`` declares (:issue:`3572`).
+
         """
         name = self._lookup_registry(self.__parameter__, code)
         if isinstance(name, str):
@@ -4579,6 +4588,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                         getattr(self, meth_name, self._make_param_donone))
         else:
             meth = name[1]
+        self._check_builder(meth, kwargs, name=f'[Param {code}]', positional=2)
         return _restore_padding(parameter, meth(code, parameter, **kwargs))
 
     def _read_sctp_causes(self, schemas: 'list[Schema_ErrorCause]') -> 'Causes':
@@ -4673,6 +4683,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        Raises:
+            UnexpectedKeyword: If a keyword is none the ``_make_cause_*``
+                method for ``code`` declares (:issue:`3572`).
+
         """
         name = self._lookup_registry(self.__cause__, code)
         if isinstance(name, str):
@@ -4681,6 +4695,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                         getattr(self, meth_name, self._make_cause_donone))
         else:
             meth = name[1]
+        self._check_builder(meth, kwargs, name=f'[Cause {code}]', positional=2)
         return _restore_padding(cause, meth(code, cause, **kwargs))
 
     def _make_nested_length(self, base: 'int', items: 'Sequence[Schema_Parameter | Schema_ErrorCause | bytes]',  # pylint: disable=line-too-long

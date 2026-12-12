@@ -42,6 +42,16 @@ The built-in families, those bases included, derive from
    ``Proto(**fields)`` took beyond the fields: a construction takes ``context``
    alone (:issue:`2840`).
 
+.. versionchanged:: 1.11.0
+
+   A field given an option, sub-option, parameter, extension, chunk, cause or
+   record, or routing data, decryption secrets or a PPP control packet, that
+   its builder does not take raises
+   :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`, where it was dropped
+   and the item built from defaults (:issue:`3572`). A field of the item's data
+   model, as a parsed one's ``to_dict()`` holds it, is still taken, and a
+   constructor registered as a callable still gets every keyword unchecked.
+
 .. autoclass:: pcapkit.protocols.protocol.Protocol
    :no-members:
    :show-inheritance:
@@ -132,6 +142,9 @@ The built-in families, those bases included, derive from
    .. automethod:: _make_float_code
 
    .. automethod:: _lookup_registry
+   .. automethod:: _check_keywords
+   .. automethod:: _check_builder
+   .. automethod:: _read_fields
    .. automethod:: _lookup_next_layer
    .. automethod:: _decode_next_layer
    .. automethod:: _import_next_layer
@@ -424,6 +437,9 @@ Internal Definitions
                   _read_float_code
                   _make_float_code
                   _lookup_registry
+                  _check_keywords
+                  _check_builder
+                  _read_fields
                   _lookup_next_layer
                   _decode_next_layer
                   _import_next_layer
@@ -468,7 +484,9 @@ Internal Definitions
       :meth:`~Protocol._make_uints`, :meth:`~Protocol._read_mac_addr`,
       :meth:`~Protocol._make_mac_addr`, :meth:`~Protocol._read_float_code`,
       :meth:`~Protocol._make_float_code`,
-      :meth:`~Protocol._lookup_registry`, :meth:`~Protocol._lookup_next_layer`,
+      :meth:`~Protocol._lookup_registry`, :meth:`~Protocol._check_keywords`,
+      :meth:`~Protocol._check_builder`, :meth:`~Protocol._read_fields`,
+      :meth:`~Protocol._lookup_next_layer`,
       :meth:`~Protocol._decode_next_layer`,
       :meth:`~Protocol._import_next_layer`,
       :meth:`~Protocol._parse_next_layer`, :meth:`~Protocol._analyze_from_parent`,
@@ -535,6 +553,16 @@ Internal Definitions
    :no-value:
 
 .. autofunction:: pcapkit.protocols.protocol._declared_keywords
+
+.. autofunction:: pcapkit.protocols.protocol._forwards_keywords
+
+.. autofunction:: pcapkit.protocols.protocol._ships_builder
+
+.. autofunction:: pcapkit.protocols.protocol._model_fields
+
+.. autofunction:: pcapkit.protocols.protocol._fields_of
+
+.. autofunction:: pcapkit.protocols.protocol._typing_only_fields
 
 .. autofunction:: pcapkit.protocols.protocol._nothing_to_parse
 

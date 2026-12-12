@@ -926,6 +926,11 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         Returns:
             The record's octets.
 
+        Raises:
+            ProtocolError: If the record is malformed.
+            UnexpectedKeyword: If the fields of the record's data hold one
+                its builder never reads (:issue:`3572`).
+
         """
         if not isinstance(record, collections.abc.Mapping):
             raise ProtocolError(f'{self.alias}: invalid resource record: {record!r}')
@@ -948,7 +953,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                     maker = cast('RDataConstructor', getattr(self, f'_make_rdata_{meth}', self._make_rdata_unknown))
                 else:
                     maker = meth[1]
-                rdata = maker(rr_type, {} if value is None else value, offset=start, table=table)
+                with self._read_fields({} if value is None else value, maker, name=f'[RR {rr_type}]') as fields:
+                    rdata = maker(rr_type, fields, offset=start, table=table)
 
         rdlength = record.get('rdlength')
         size = len(rdata) if rdlength is None else self._make_uint(rdlength, bits=16, name='record data length')
@@ -1846,6 +1852,11 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         Returns:
             The options' octets.
 
+        Raises:
+            ProtocolError: If an option is malformed.
+            UnexpectedKeyword: If the fields of an option's data hold one
+                its builder never reads (:issue:`3572`).
+
         """
         out = bytearray()
         for option in options:
@@ -1862,7 +1873,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                     maker = cast('OptionConstructor', getattr(self, f'_make_opt_{meth}', self._make_opt_unknown))
                 else:
                     maker = meth[1]
-                body = maker(code, {} if value is None else value)
+                with self._read_fields({} if value is None else value, maker, name=f'[Option {code}]') as fields:
+                    body = maker(code, fields)
             length = option.get('length')
             size = len(body) if length is None else self._make_uint(length, bits=16, name='option length')
             out += self._make_pack(int(code), size=2) + self._make_pack(size, size=2) + body

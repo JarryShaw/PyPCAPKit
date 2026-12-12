@@ -50,6 +50,7 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.protocols.application.http.const import (_HTTP2_PREFACE_HEADER, _RE_METHOD, _RE_STATUS,
                                                       _RE_TOKEN, _RE_VERSION, _RE_WIRESHARK_TOKEN)
 from pcapkit.protocols.application.http.protocol import HTTP as HTTPBase
+from pcapkit.protocols.application.httpv1.data import Header as Data_Header
 from pcapkit.protocols.application.httpv1.data import HTTPv1 as Data_HTTP
 from pcapkit.protocols.application.httpv1.data import RequestHeader as Data_RequestHeader
 from pcapkit.protocols.application.httpv1.data import ResponseHeader as Data_ResponseHeader
@@ -63,7 +64,6 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
-    from pcapkit.protocols.application.httpv1.data import Header as Data_Header
 
 __all__ = ['HTTPv1']
 

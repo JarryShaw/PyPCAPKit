@@ -127,9 +127,11 @@ class MiscMakeCodeTests(MakeCodeChecks, unittest.TestCase):
             'PCAPNG.make': lambda value: PCAPNG.from_fields(num=0, sct=1, ctx=None, type=value, block={}).data,
             'PCAPNG._make_block_idb': lambda value: self._block(
                 'Interface_Description_Block', {'linktype': value, 'snaplen': 0x40000}),
+            # NOTE: Another secrets type refuses a ZigBee NWK key's fields (#3572).
             'PCAPNG._make_block_dsb': lambda value: self._block(
                 'Decryption_Secrets_Block',
-                {'secrets_type': value, 'secrets_data': {'nwk_key': bytes(16), 'pan_id': 0x1234}}),
+                {'secrets_type': value, 'secrets_data': {'nwk_key': bytes(16), 'pan_id': 0x1234}
+                 if value == 0x5A4E574B else {}}),
             'PCAPNG._make_option_if_filter': lambda value: self._option(
                 'Interface_Description_Block', 'if_filter', {'filter': value, 'expression': b'udp'}),
             'PCAPNG._make_option_epb_flags': lambda value: self._option(
@@ -147,9 +149,10 @@ class MiscMakeCodeTests(MakeCodeChecks, unittest.TestCase):
                                                                   upper_length=0).data,
             'PCAPNG._make_pcapng_options': lambda value: self._block(
                 'Interface_Description_Block',
-                {'linktype': 1, 'snaplen': 0x40000, 'options': [(value, {'comment': 'eth0'})]}),
+                {'linktype': 1, 'snaplen': 0x40000, 'options': [(value, {})]}),
+            # NOTE: Another record type refuses an IPv4 record's fields (#3572).
             'PCAPNG._make_nrb_records': lambda value: self._block(
-                'Name_Resolution_Block', {'records': [(value, IPV4_RECORD)]}),
+                'Name_Resolution_Block', {'records': [(value, IPV4_RECORD if value == 1 else {})]}),
         }  # type: dict[str, Callable[[Any], bytes]]
         return builders[maker]
 

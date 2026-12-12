@@ -101,6 +101,7 @@ class EnumerationFieldTests(MakeCodeChecks, unittest.TestCase):
         """The octets of a packet carrying ``value`` in ``field``."""
         from pcapkit.const.dccp.option import Option as DCCP_Option
         from pcapkit.const.dccp.packet_type import PacketType
+        from pcapkit.const.tcp.mp_tcp_option import MPTCPOption
         from pcapkit.const.tcp.option import Option as TCP_Option
         from pcapkit.protocols.transport.dccp.protocol import DCCP
         from pcapkit.protocols.transport.tcp.protocol import TCP
@@ -111,9 +112,10 @@ class EnumerationFieldTests(MakeCodeChecks, unittest.TestCase):
         builders = {
             'TCP._make_mode_chkreq': lambda: TCP.from_fields(
                 options=[(TCP_Option.TCP_Alternate_Checksum_Request, {'algorithm': value})]).data,
-            # MP_PRIO takes an Address ID, and RFC 8684 section 3.3.8 an ACK.
-            'TCP._make_mode_mp': lambda: TCP.from_fields(
-                ack=True, options=[(TCP_Option.Multipath_TCP, {'subtype': value, 'addr_id': 1})]).data,
+            # MP_PRIO takes an Address ID, which another subtype refuses (#3572),
+            # and RFC 8684 section 3.3.8 an ACK.
+            'TCP._make_mode_mp': lambda: TCP.from_fields(ack=True, options=[(TCP_Option.Multipath_TCP, {
+                'subtype': value, **({'addr_id': 1} if value == MPTCPOption.MP_PRIO else {})})]).data,
             'DCCP.make': lambda: DCCP.from_fields(**{'type': PacketType.DCCP_Reset, 'ack': 1, 'checksum': b'\x00\x00',
                                                      field.keyword: value}).data,
             'DCCP._make_opt_change': lambda: dccp_option(DCCP_Option.Change_L, {'feature': value, 'value': b'\x01'}),

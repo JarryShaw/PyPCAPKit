@@ -55,8 +55,10 @@ from pcapkit.corekit.schema.declared_length import check_declared, declared_octe
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_on_its_own, ends_inside_option, fill_short_options
+from pcapkit.protocols.protocol import _forwards_keywords
 from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.tcp.data import CC as Data_CC
+from pcapkit.protocols.transport.tcp.data import MPTCP as Data_MPTCP
 from pcapkit.protocols.transport.tcp.data import MPTCPDSS as Data_MPTCPDSS
 from pcapkit.protocols.transport.tcp.data import SACK as Data_SACK
 from pcapkit.protocols.transport.tcp.data import TCP as Data_TCP
@@ -78,6 +80,7 @@ from pcapkit.protocols.transport.tcp.data import MPTCPCapable as Data_MPTCPCapab
 from pcapkit.protocols.transport.tcp.data import MPTCPCapableFlag as Data_MPTCPCapableFlag
 from pcapkit.protocols.transport.tcp.data import MPTCPFallback as Data_MPTCPFallback
 from pcapkit.protocols.transport.tcp.data import MPTCPFastclose as Data_MPTCPFastclose
+from pcapkit.protocols.transport.tcp.data import MPTCPJoin as Data_MPTCPJoin
 from pcapkit.protocols.transport.tcp.data import MPTCPJoinACK as Data_MPTCPJoinACK
 from pcapkit.protocols.transport.tcp.data import MPTCPJoinSYN as Data_MPTCPJoinSYN
 from pcapkit.protocols.transport.tcp.data import MPTCPJoinSYNACK as Data_MPTCPJoinSYNACK
@@ -152,8 +155,6 @@ if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
     from pcapkit.protocols.protocol import ProtocolBase
-    from pcapkit.protocols.transport.tcp.data import MPTCP as Data_MPTCP
-    from pcapkit.protocols.transport.tcp.data import MPTCPJoin as Data_MPTCPJoin
     from pcapkit.protocols.transport.tcp.data import Option as Data_Option
     from pcapkit.protocols.transport.tcp.schema import MPTCP as Schema_MPTCP
     from pcapkit.protocols.transport.tcp.schema import Flags as Schema_Flags
@@ -1000,6 +1001,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
             FieldValueError: If an ADD_ADDR ``addr`` is a :obj:`bool` or not a
                 valid IP address.
+            UnexpectedKeyword: If a keyword given for an option is none its
+                builder declares (:issue:`3572`).
 
         Note:
             The options are emitted in the given order, ``NOP`` and ``EOOL``
@@ -1039,6 +1042,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                     else:
                         meth = name[1]
 
+                    self._check_builder(meth, args, name=f'[OptNo {code}]')
                     data = meth(code, **args)
                     data_len = len(data.pack())
 
@@ -2811,6 +2815,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             mac=mac,
         )
 
+    @_forwards_keywords
     def _make_mode_mp(self, code: 'Enum_Option', opt: 'Optional[Data_MPTCP]' = None, *,
                       subtype: 'Enum_MPTCPOption | int' = Enum_MPTCPOption.MP_CAPABLE,
                       **kwargs: 'Any') -> 'Schema_MPTCP':
@@ -2820,7 +2825,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             code: option code
             opt: option data
             subtype: MPTCP subtype
-            **kwargs: arbitrary keyword arguments
+            **kwargs: keyword arguments of the subtype's builder
 
         Returns:
             Constructed option schema.
@@ -2828,6 +2833,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If ``subtype`` is a name, a :obj:`bool`, or a member
                 or code that does not fit 4 bits.
+            UnexpectedKeyword: If a keyword is none the subtype's builder
+                declares (:issue:`3572`).
 
         """
         if opt is not None:
@@ -2842,6 +2849,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         else:
             meth = name[1]
 
+        self._check_builder(meth, kwargs, name=f'[OptNo {code}] {subtype_val}:', positional=2)
         schema = meth(subtype_val, opt, **kwargs)
         # NOTE: ``Schema_MPTCP.subtype`` is no field (see the NOTE on ``MPTCP``), so it is
         # set here, as ``_MPTCP.post_process`` sets it on unpacking.
@@ -2971,13 +2979,14 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             checksum=None if checksum is None else self._make_octets(checksum, size=2, name=f'{where} checksum'),
         )
 
+    @_forwards_keywords
     def _make_mptcp_join(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPJoin]' = None, **kwargs: 'Any') -> 'Schema_MPTCPJoin':
         """Make multipath TCP join option.
 
         Args:
             subtype: MPTCP subtype
             opt: option data
-            **kwargs: arbitrary keyword arguments
+            **kwargs: keyword arguments of the builder for the segment's flags
 
         Returns:
             Constructed option schema.
@@ -2985,15 +2994,21 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If the segment's flags are none of SYN, SYN/ACK and
                 ACK.
+            UnexpectedKeyword: If a keyword is none the builder for the
+                segment's flags declares (:issue:`3572`).
 
         """
         if Enum_Flags.SYN in self._flags and Enum_Flags.ACK not in self._flags:  # MP_JOIN-SYN
-            return self._make_join_syn(subtype, opt, **kwargs)  # type: ignore[arg-type]
-        if Enum_Flags.SYN in self._flags and Enum_Flags.ACK in self._flags:      # MP_JOIN-SYN/ACK
-            return self._make_join_synack(subtype, opt, **kwargs)  # type: ignore[arg-type]
-        if Enum_Flags.SYN not in self._flags and Enum_Flags.ACK in self._flags:  # MP_JOIN-ACK
-            return self._make_join_ack(subtype, opt, **kwargs)  # type: ignore[arg-type]
-        raise ProtocolError(f'{self.alias}: [OptNo {Enum_Option.Multipath_TCP}] {subtype}: invalid flags combination')
+            maker = self._make_join_syn  # type: Callable[..., Schema_MPTCPJoin]
+        elif Enum_Flags.SYN in self._flags and Enum_Flags.ACK in self._flags:    # MP_JOIN-SYN/ACK
+            maker = self._make_join_synack
+        elif Enum_Flags.SYN not in self._flags and Enum_Flags.ACK in self._flags:  # MP_JOIN-ACK
+            maker = self._make_join_ack
+        else:
+            raise ProtocolError(f'{self.alias}: [OptNo {Enum_Option.Multipath_TCP}] {subtype}: '
+                                'invalid flags combination')
+        self._check_builder(maker, kwargs, name=f'[OptNo {Enum_Option.Multipath_TCP}] {subtype}:', positional=2)
+        return maker(subtype, opt, **kwargs)
 
     def _make_mptcp_dss(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPDSS]' = None, *,
                         reserved: 'int' = 0,

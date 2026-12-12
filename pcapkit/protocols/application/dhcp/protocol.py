@@ -109,6 +109,7 @@ from pcapkit.protocols.application.dhcp.data import MessageType as Data_MessageT
 from pcapkit.protocols.application.dhcp.data import NodeType as Data_NodeType
 from pcapkit.protocols.application.dhcp.data import Number as Data_Number
 from pcapkit.protocols.application.dhcp.data import Option as Data_Option
+from pcapkit.protocols.application.dhcp.data import OptionData as Data_OptionData
 from pcapkit.protocols.application.dhcp.data import Overload as Data_Overload
 from pcapkit.protocols.application.dhcp.data import ParameterList as Data_ParameterList
 from pcapkit.protocols.application.dhcp.data import PolicyFilter as Data_PolicyFilter
@@ -141,7 +142,6 @@ if TYPE_CHECKING:
     from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.protocols.application.dhcp.data import OptionData as Data_OptionData
 
     #: Parser of an option's data, given its code and octets.
     OptionParser = Callable[[Enum_Option, bytes], Union[Data_OptionData, bytes]]
@@ -2037,6 +2037,8 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
                 option yet is no option the area ends inside, which for
                 ``size`` has to run to its end; or if the area does not fit
                 ``size``.
+            UnexpectedKeyword: If the fields of an option's data hold one
+                its builder never reads (:issue:`3572`).
 
         """
         options = tuple(options)
@@ -2070,7 +2072,8 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
                     maker = cast('OptionConstructor', getattr(self, f'_make_opt_{meth}', self._make_opt_unknown))
                 else:
                     maker = meth[1]
-                body = maker(code, {} if value is None else value)
+                with self._read_fields({} if value is None else value, maker, name=f'[Option {code}]') as fields:
+                    body = maker(code, fields)
             length = option.get('length')
             length = len(body) if length is None else length
             if len(body) > 255:
