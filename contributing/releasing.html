@@ -531,6 +531,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../changelog/1.10.1.html">1.10.1 – unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
@@ -673,7 +674,8 @@ begins (<a class="reference internal" href="conventions/process.html#process-iss
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). A patch fix merges to <code class="docutils literal notranslate"><span class="pre">main</span></code>, and Sync Develop then merges
 <code class="docutils literal notranslate"><span class="pre">main</span></code> into <code class="docutils literal notranslate"><span class="pre">develop</span></code> with a merge commit and pushes it, with no pull request
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3102">#3102</a>, <a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>). Only a merge that conflicts opens one, which a
-person resolves and merges with a merge commit rather than a squash.</p>
+person resolves and merges with a merge commit rather than a squash, so <code class="docutils literal notranslate"><span class="pre">develop</span></code>
+keeps <code class="docutils literal notranslate"><span class="pre">main</span></code>’s history (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3390">#3390</a>).</p>
 <p><strong>A major release,</strong> <code class="docutils literal notranslate"><span class="pre">X.0.0</span></code>, <strong>isolates one change to the core model</strong> and carries
 nothing else. The roadmap work that can or should be done ships first, a batch per
 minor, so the major lands on a mostly closed-out roadmap. Ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2805">#2805</a>; which

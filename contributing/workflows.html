@@ -531,6 +531,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../changelog/1.10.1.html">1.10.1 – unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
@@ -2846,8 +2847,8 @@ in both workflows’ <code class="docutils literal notranslate"><span class="pre
 <span class="pre">JarryShaw/PyPCAPKit</span></code>, for a report off the weekly schedule.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/pyshark_encap_map.py</span></code></p></td>
-<td><p>No workflow: it refuses a Wireshark that does not sweep as 4.6.9 does, as
-a runner’s packaged one does not.</p></td>
+<td><p>No workflow: it refuses a Wireshark that does not sweep as a release it
+records does, as a runner’s packaged one does not.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">util/pyshark_encap_map.py</span></code> regenerates the tables in
 <code class="file docutils literal notranslate"><span class="pre">pcapkit/toolkit/pyshark.py</span></code>; <code class="docutils literal notranslate"><span class="pre">--check</span></code> exits non-zero if they have
 drifted.</p></td>
@@ -3213,7 +3214,8 @@ the old pull request and opens a new one.</p>
 fix merged to the released line reaches the next minor, as the owner asked in review of
 <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3056">#3056</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). On each push to <code class="docutils literal notranslate"><span class="pre">main</span></code>, and
 on dispatch, its <code class="docutils literal notranslate"><span class="pre">check</span></code> job compares the two with a read-only token. Where
-<code class="docutils literal notranslate"><span class="pre">develop</span></code> lacks commits of <code class="docutils literal notranslate"><span class="pre">main</span></code>, <code class="docutils literal notranslate"><span class="pre">merge</span></code> merges <code class="docutils literal notranslate"><span class="pre">main</span></code> into a checkout of
+<code class="docutils literal notranslate"><span class="pre">develop</span></code> lacks commits of <code class="docutils literal notranslate"><span class="pre">main</span></code> on a run from <code class="docutils literal notranslate"><span class="pre">main</span></code>, the only branch its
+<code class="docutils literal notranslate"><span class="pre">merge</span></code> and <code class="docutils literal notranslate"><span class="pre">pr</span></code> run on, <code class="docutils literal notranslate"><span class="pre">merge</span></code> merges <code class="docutils literal notranslate"><span class="pre">main</span></code> into a checkout of
 <code class="docutils literal notranslate"><span class="pre">develop</span></code> with a merge commit, <code class="docutils literal notranslate"><span class="pre">chore:</span> <span class="pre">merge</span> <span class="pre">main</span> <span class="pre">into</span> <span class="pre">develop</span></code>, and pushes
 <code class="docutils literal notranslate"><span class="pre">develop</span></code>: <strong>no pull request opens</strong>, as the owner ruled in session, recorded on
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3102">#3102</a>. It pushes through the maintenance deploy key, a bypass actor of
@@ -3228,7 +3230,9 @@ updates the open one, never a second, for a person to resolve. <code class="docu
 <code class="docutils literal notranslate"><span class="pre">release-app</span></code> and does both with the release App’s token, as the Python Versions and
 Issue and PR Kinds <code class="docutils literal notranslate"><span class="pre">pr</span></code> jobs do, so the pull request’s checks run. Its token holds
 contents and pull requests write, and workflows write, without which the mirror could
-not move past a change <code class="docutils literal notranslate"><span class="pre">main</span></code> made to a workflow.</p>
+not move past a change <code class="docutils literal notranslate"><span class="pre">main</span></code> made to a workflow. While
+<code class="docutils literal notranslate"><span class="pre">vars.RELEASE_APP_CLIENT_ID</span></code> is unset, <code class="docutils literal notranslate"><span class="pre">pr</span></code> skips, and <code class="docutils literal notranslate"><span class="pre">merge</span></code> warns that the
+conflict waits for a person.</p>
 <p><strong>A resolution pushed to</strong> <code class="docutils literal notranslate"><span class="pre">sync/main</span></code> <strong>survives until</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>moves</strong>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3470">#3470</a>). Where the compare API puts <code class="docutils literal notranslate"><span class="pre">sync/main</span></code> <code class="docutils literal notranslate"><span class="pre">ahead</span></code> of <code class="docutils literal notranslate"><span class="pre">main</span></code>’s head
 or <code class="docutils literal notranslate"><span class="pre">identical</span></code> to it, <code class="docutils literal notranslate"><span class="pre">pr</span></code> leaves the mirror alone and still refreshes the pull
@@ -3240,7 +3244,8 @@ issue holds: “Update branch” merges a pull request’s base into its head, s
 pull request it writes <code class="docutils literal notranslate"><span class="pre">develop</span></code> into <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, and never into <code class="docutils literal notranslate"><span class="pre">main</span></code>. A pull
 request a run finds open from <code class="docutils literal notranslate"><span class="pre">main</span></code> itself is closed with a comment naming its
 replacement, since a head cannot be changed. <code class="docutils literal notranslate"><span class="pre">pr</span></code> merges nothing and writes no ref
-but <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, its body asks for a merge commit rather than a squash, and a
+but <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, its body asks for a merge commit rather than a squash
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3390">#3390</a>), and a
 <code class="docutils literal notranslate"><span class="pre">develop</span></code> that does not exist yet is a notice.
 <code class="file docutils literal notranslate"><span class="pre">util/sync_develop.py</span></code> holds the rule, and
 <code class="file docutils literal notranslate"><span class="pre">tests/project/test_sync_develop_2942.py</span></code> pins it.</p>

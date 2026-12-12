@@ -524,6 +524,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.1.html">1.10.1 – unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
@@ -677,8 +678,9 @@
 
 <span class="c1">#: ``frame.encap_type`` -- Wireshark's internal ``WTAP_ENCAP_*`` number, which |pyshark|_</span>
 <span class="c1">#: exposes as ``packet.frame_info.encap_type`` -- to the matching</span>
-<span class="c1">#: :class:`~pcapkit.const.reg.linktype.LinkType` member. This is :func:`tcp_traceflow`'s primary</span>
-<span class="c1">#: link-type source; ``FILTER_NAME_TO_LINKTYPE`` below is only its fallback.</span>
+<span class="c1">#: :class:`~pcapkit.const.reg.linktype.LinkType` member. This is the primary link-type source of</span>
+<span class="c1">#: :func:`_linktype`, which every flow tracing adapter here calls; ``FILTER_NAME_TO_LINKTYPE``</span>
+<span class="c1">#: below is only its fallback.</span>
 <span class="c1">#:</span>
 <span class="c1">#: A ``WTAP_ENCAP_*`` number is **not** a DLT: it is 25 where the DLT is 113, 15 where it is 0, and</span>
 <span class="c1">#: 2 where it is 6, so it needs this table rather than a cast. What it does do is distinguish</span>
@@ -688,7 +690,7 @@
 <span class="c1">#: ``ppp`` is ``PPP`` (9) and ``PPP_WITH_DIR`` (204), ``lapd`` is ``LAPD`` (203) and</span>
 <span class="c1">#: ``LINUX_LAPD`` (177). ``frame.encap_type`` separates every one of those pairs.</span>
 <span class="c1">#:</span>
-<span class="c1">#: Every entry was measured, not transcribed, with ``editcap``/``tshark`` 4.6.9::</span>
+<span class="c1">#: Every entry was measured, not transcribed, with ``editcap``/``tshark`` 4.6.9 or 5.0.0::</span>
 <span class="c1">#:</span>
 <span class="c1">#:     editcap -F pcap -T &lt;encap&gt; examples/captures/in.pcap out.pcap</span>
 <span class="c1">#:     # value := the network field at offset 20 of out.pcap's pcap file header</span>
@@ -699,15 +701,21 @@
 <span class="c1">#: names the ``editcap -T`` encapsulation that produced it.</span>
 <span class="c1">#:</span>
 <span class="c1">#: What the sweep does **not** cover, since that bounds this table: of the 226 encapsulations</span>
-<span class="c1">#: ``editcap -T`` accepts, 157 could be written as pcap from the Ethernet source above and the</span>
-<span class="c1">#: other 69 refused the rewrite, so they are untested. Those 157 yielded 153 distinct</span>
-<span class="c1">#: ``frame.encap_type`` keys, with no key mapping to two DLTs and no DLT reading back as two keys.</span>
-<span class="c1">#: Each is below except ``frame.encap_type`` 32 (``editcap -T hhdlc``, DLT 121), left out because</span>
-<span class="c1">#: :class:`~pcapkit.const.reg.linktype.LinkType` has no member for 121. An encapsulation absent</span>
-<span class="c1">#: from this table raises rather than resolving to a near-miss DLT.</span>
+<span class="c1">#: ``editcap -T`` accepts in 4.6.9 and the 231 in 5.0.0, 157 and 160 could be written as pcap</span>
+<span class="c1">#: from the Ethernet source above, and the other 69 and 71 refused the rewrite, so they are</span>
+<span class="c1">#: untested. In neither release does a key map to two DLTs or a DLT read back as two keys, and</span>
+<span class="c1">#: a key both releases measured reads from the same DLT in each, except those in</span>
+<span class="c1">#: :data:`_ENCAP_TYPE_MOVED`. Each key is below except ``frame.encap_type`` 32 (``editcap -T</span>
+<span class="c1">#: hhdlc``, DLT 121), left out because :class:`~pcapkit.const.reg.linktype.LinkType` has no</span>
+<span class="c1">#: member for 121. An encapsulation absent from this table raises rather than resolving to a</span>
+<span class="c1">#: near-miss DLT.</span>
 <span class="c1">#:</span>
 <span class="c1">#: A key whose DLT a later Wireshark release moved keeps its 4.6.9 member here; from that</span>
 <span class="c1">#: release on, :data:`_ENCAP_TYPE_MOVED` names the member :func:`_linktype` resolves it to.</span>
+<span class="c1">#: Keys 228 (``zwave-tap``), 229 (``dect_nr_tap``) and 230 (``gsmtap_um``) need no such entry,</span>
+<span class="c1">#: as no release means anything else by them: ``wiretap/wtap.h`` first defines them in the 4.7.3</span>
+<span class="c1">#: development release, whose ``wiretap/pcap-common.c`` reads them from DLTs 297, 304 and 217,</span>
+<span class="c1">#: as every release since does (:issue:`3596`).</span>
 <span class="n">ENCAP_TYPE_TO_LINKTYPE</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'dict[int, Enum_LinkType]'</span><span class="p">,</span> <span class="p">{</span>
     <span class="mi">1</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">ETHERNET</span><span class="p">,</span>                     <span class="c1"># ether</span>
     <span class="mi">2</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">IEEE802_5</span><span class="p">,</span>                    <span class="c1"># tr</span>
@@ -861,6 +869,9 @@
     <span class="mi">222</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">SILABS_DEBUG_CHANNEL</span><span class="p">,</span>       <span class="c1"># silabs-dch</span>
     <span class="mi">223</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">MDB</span><span class="p">,</span>                        <span class="c1"># mdb</span>
     <span class="mi">225</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">DECT_NR</span><span class="p">,</span>                    <span class="c1"># dect_nr</span>
+    <span class="mi">228</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">ZWAVE_TAP</span><span class="p">,</span>                  <span class="c1"># zwave-tap</span>
+    <span class="mi">229</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">DECT_NR_TAP</span><span class="p">,</span>                <span class="c1"># dect_nr_tap</span>
+    <span class="mi">230</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">GSMTAP_UM</span><span class="p">,</span>                  <span class="c1"># gsmtap_um</span>
 <span class="p">})</span>  <span class="c1"># a cast, as mypy reads aenum members as int (#2145)</span>
 
 <span class="c1">#: ``frame.encap_type`` key -&gt; the first Wireshark release, as ``(major, minor)``, whose</span>
@@ -876,7 +887,7 @@
 <span class="p">})</span>  <span class="c1"># a cast, as mypy reads aenum members as int (#2145)</span>
 
 <span class="c1">#: Wireshark display-filter name -&gt; :class:`~pcapkit.const.reg.linktype.LinkType` member, used by</span>
-<span class="c1">#: :func:`tcp_traceflow` **only** when the frame layer carries no ``frame.encap_type`` field for</span>
+<span class="c1">#: :func:`_linktype` **only** when the frame layer carries no ``frame.encap_type`` field for</span>
 <span class="c1">#: ``ENCAP_TYPE_TO_LINKTYPE`` above to key on -- every capture measured for that table did carry</span>
 <span class="c1">#: one, so this is a defensive path rather than the usual one. PyShark takes the name verbatim from</span>
 <span class="c1">#: the PDML</span>
@@ -903,13 +914,13 @@
 <span class="c1">#:   ``usbll`` (4), ``raw`` (3), and ``arcnet``, ``gfp``, ``i2c``, ``lapd``, ``mtp2``,</span>
 <span class="c1">#:   ``netanalyzer``, ``null``, ``ppp``, ``sll``, ``wlan``, ``wpan`` (2 each).</span>
 <span class="c1">#: * **Pseudo-protocols** -- ``fake-field-wrapper``, which |pyshark|_ reports as ``data`` and</span>
-<span class="c1">#:   which was the root for 29 of the swept encapsulations (no dissector), and ``_ws.malformed``,</span>
+<span class="c1">#:   which is the root of every swept encapsulation with no dissector, and ``_ws.malformed``,</span>
 <span class="c1">#:   the root for the one capture ``tshark`` could not parse. Neither names a link type.</span>
-<span class="c1">#: * **Unswept** -- the 69 encapsulations ``editcap -T`` would not write as pcap from an Ethernet</span>
+<span class="c1">#: * **Unswept** -- the encapsulations ``editcap -T`` would not write as pcap from an Ethernet</span>
 <span class="c1">#:   source. No evidence either way was gathered for them.</span>
 <span class="c1">#:</span>
-<span class="c1">#: Caveats on what "unambiguous" means here. It means unambiguous *within* the 157 swept</span>
-<span class="c1">#: encapsulations: one of the 69 unswept could still root at the same name (``ether-nettl`` and</span>
+<span class="c1">#: Caveats on what "unambiguous" means here. It means unambiguous *within* each release's swept</span>
+<span class="c1">#: encapsulations: an unswept one could still root at the same name (``ether-nettl`` and</span>
 <span class="c1">#: ``tr-nettl`` are the obvious candidates, for ``eth`` and ``tr``). And some entries -- ``llc``,</span>
 <span class="c1">#: ``sctp``, ``pppoes``, ``fpp`` and ``irlap`` -- name a *payload* dissector that happened to be the</span>
 <span class="c1">#: outermost PDML node for exactly one encapsulation, rather than a link-layer dissector</span>
@@ -928,6 +939,7 @@
     <span class="s1">'clip'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">ATM_CLIP</span><span class="p">,</span>                            <span class="c1"># linux-atm-clip</span>
     <span class="s1">'dbus'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">DBUS</span><span class="p">,</span>                                <span class="c1"># dbus</span>
     <span class="s1">'dect_nr'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">DECT_NR</span><span class="p">,</span>                          <span class="c1"># dect_nr</span>
+    <span class="s1">'dect_nr_tap'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">DECT_NR_TAP</span><span class="p">,</span>                  <span class="c1"># dect_nr_tap</span>
     <span class="s1">'docsis'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">DOCSIS</span><span class="p">,</span>                            <span class="c1"># docsis</span>
     <span class="s1">'dpauxmon'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">DISPLAYPORT_AUX</span><span class="p">,</span>                 <span class="c1"># dpauxmon</span>
     <span class="s1">'ebhscr'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">EBHSCR</span><span class="p">,</span>                            <span class="c1"># ebhscr</span>
@@ -942,6 +954,7 @@
     <span class="s1">'flexray'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">FLEXRAY</span><span class="p">,</span>                          <span class="c1"># flexray</span>
     <span class="s1">'fpp'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">ETHERNET_MPACKET</span><span class="p">,</span>                     <span class="c1"># ether-mpacket</span>
     <span class="s1">'fr'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">FRELAY</span><span class="p">,</span>                                <span class="c1"># frelay,frelay-with-direction</span>
+    <span class="s1">'gsmtap'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">GSMTAP_UM</span><span class="p">,</span>                         <span class="c1"># gsmtap_um</span>
     <span class="s1">'ipfc'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">IP_OVER_FC</span><span class="p">,</span>                          <span class="c1"># ip-over-fc</span>
     <span class="s1">'ipmi.trace'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">IPMI_HPM_2</span><span class="p">,</span>                    <span class="c1"># ipmi-trace</span>
     <span class="s1">'ipnet'</span><span class="p">:</span> <span class="n">Enum_LinkType</span><span class="o">.</span><span class="n">IPNET</span><span class="p">,</span>                              <span class="c1"># ipnet</span>
@@ -1313,7 +1326,9 @@
 <span class="sd">    .. versionchanged:: 1.10.1</span>
 
 <span class="sd">       A key in :data:`_ENCAP_TYPE_MOVED` resolves by the :program:`tshark` release, so</span>
-<span class="sd">       Wireshark 5.0's ETW frames are ``LinkType.ETW2`` (:issue:`3592`).</span>
+<span class="sd">       Wireshark 5.0's ETW frames are ``LinkType.ETW2`` (:issue:`3592`). Its Z-Wave TAP,</span>
+<span class="sd">       DECT NR TAP and GSMTAP Um frames are ``LinkType.ZWAVE_TAP``,</span>
+<span class="sd">       ``LinkType.DECT_NR_TAP`` and ``LinkType.GSMTAP_UM`` (:issue:`3596`).</span>
 
 <span class="sd">    """</span>
     <span class="c1"># found by name: ``frame_info`` is ``pkt_comment`` on a commented packet</span>

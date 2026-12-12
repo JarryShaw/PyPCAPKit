@@ -531,6 +531,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../changelog/1.10.1.html">1.10.1 – unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
@@ -1005,9 +1006,13 @@ base, re-running its tests from inside its tree, and taking the fix out of
 <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> to watch the new tests fail, as <a class="reference internal" href="conventions/test-coverage.html#test-coverage"><span class="std std-ref">Testing a Change</span></a> asks. The
 coordinator commits from a tree of its own, never inside a live agent’s worktree.</p></li>
 <li><p><strong>The pull request</strong> follows <code class="file docutils literal notranslate"><span class="pre">.github/PULL_REQUEST_TEMPLATE.md</span></code>, ticking only
-what holds: the changelog box is left unticked with a note that the changelog is
-central, unless the pull request carries its own entry. The coordinator gives it
-its type label (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>) once it opens. Comments of 8 lines or fewer and
+what holds. The changelog box holds when the pull request describes its
+user-visible change and keeps <code class="file docutils literal notranslate"><span class="pre">docs/source/changelog/</span></code> and
+<code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> out of its diff, as <code class="docutils literal notranslate"><span class="pre">CONTRIBUTING.md</span></code>’s <em>Changelog entries</em>
+asks. Where nothing is user-visible, or the pull request carries the entry itself,
+as the central changelog pull request does (<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>), the box is left
+unticked and marked N/A with the reason. The coordinator gives it its type label
+(<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>) once it opens. Comments of 8 lines or fewer and
 bodies of 15 or fewer are recommendations, not hard limits.</p></li>
 <li><p><strong>A push to an existing branch</strong> uses
 <code class="docutils literal notranslate"><span class="pre">--force-with-lease=&lt;branch&gt;:&lt;last-pushed-sha&gt;</span></code>.</p></li>
@@ -1122,11 +1127,13 @@ merge wave supersedes that branch’s runs before they finish.</p></li>
 the sweep. One that is only behind is left alone: the <code class="docutils literal notranslate"><span class="pre">main</span></code> and <code class="docutils literal notranslate"><span class="pre">develop</span></code>
 rulesets both require branches to be up to date, so every push to either branch
 puts the open pull requests that target it behind, and the owner merges through
-the bypass. Sync Develop pushes <code class="docutils literal notranslate"><span class="pre">main</span></code> into <code class="docutils literal notranslate"><span class="pre">develop</span></code> itself and opens a pull
-request only when that merge conflicts (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3102">#3102</a>). That pull request is
-neither rebased nor updated: its head, <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, is a mirror of <code class="docutils literal notranslate"><span class="pre">main</span></code>. Its
-conflict is resolved by a merge pushed to <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, which survives until
-<code class="docutils literal notranslate"><span class="pre">main</span></code> moves (<a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3075">#3075</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3470">#3470</a>, <a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p></li>
+the bypass. Sync Develop merges <code class="docutils literal notranslate"><span class="pre">main</span></code> into <code class="docutils literal notranslate"><span class="pre">develop</span></code> and pushes the merge
+itself, opening a pull request only when that merge conflicts (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3102">#3102</a>). That
+pull request is neither rebased nor updated: its head, <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, is a mirror of
+<code class="docutils literal notranslate"><span class="pre">main</span></code>. Its conflict is resolved by a merge pushed to <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, which
+survives until <code class="docutils literal notranslate"><span class="pre">main</span></code> moves, and the owner merges it with a merge commit, never a
+squash, which would leave <code class="docutils literal notranslate"><span class="pre">main</span></code> out of <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s history and every later
+sync conflicting (<a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3075">#3075</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3390">#3390</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3470">#3470</a>, <a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p></li>
 <li><p><strong>The changelog fold</strong>: the merged pull request’s entry is written into the
 release’s central changelog pull request (<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>).</p></li>
 <li><p><strong>Worktrees and branch</strong>: the merged pull request’s worktrees become prunable, and

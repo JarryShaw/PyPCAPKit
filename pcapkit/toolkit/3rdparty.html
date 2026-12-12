@@ -531,6 +531,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.10.1.html">1.10.1 – unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.9.0.html">1.9.0 – 2026-11-28</a></li>
@@ -2173,7 +2174,7 @@ class: the pure-Python <a class="reference external" href="https://docs.python.o
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><a class="reference external" href="https://kiminewt.github.io/pyshark">PyShark</a> reports dissected fields, not the octets a reassembler buffers, so
-this module has a flow tracing adapter only.</p>
+this module has flow tracing adapters only.</p>
 </div>
 <dl class="py function">
 <dt class="sig sig-object py" id="pcapkit.toolkit.pyshark.tcp_traceflow">
@@ -2309,8 +2310,9 @@ traced; otherwise <a class="reference external" href="https://docs.python.org/3/
 <span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pyshark.</span></span><span class="sig-name descname"><span class="pre">ENCAP_TYPE_TO_LINKTYPE</span></span><a class="headerlink" href="#pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE" title="Link to this definition">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> – Wireshark’s internal <code class="docutils literal notranslate"><span class="pre">WTAP_ENCAP_*</span></code> number, which <a class="reference external" href="https://kiminewt.github.io/pyshark"><code class="docutils literal notranslate"><span class="pre">pyshark</span></code></a>
 exposes as <code class="docutils literal notranslate"><span class="pre">packet.frame_info.encap_type</span></code> – to the matching
-<a class="reference internal" href="../const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a> member. This is <a class="reference internal" href="#pcapkit.toolkit.pyshark.tcp_traceflow" title="pcapkit.toolkit.pyshark.tcp_traceflow"><code class="xref py py-func docutils literal notranslate"><span class="pre">tcp_traceflow()</span></code></a>’s primary
-link-type source; <code class="docutils literal notranslate"><span class="pre">FILTER_NAME_TO_LINKTYPE</span></code> below is only its fallback.</p>
+<a class="reference internal" href="../const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a> member. This is the primary link-type source of
+<a class="reference internal" href="#pcapkit.toolkit.pyshark._linktype" title="pcapkit.toolkit.pyshark._linktype"><code class="xref py py-func docutils literal notranslate"><span class="pre">_linktype()</span></code></a>, which every flow tracing adapter here calls; <code class="docutils literal notranslate"><span class="pre">FILTER_NAME_TO_LINKTYPE</span></code>
+below is only its fallback.</p>
 <p>A <code class="docutils literal notranslate"><span class="pre">WTAP_ENCAP_*</span></code> number is <strong>not</strong> a DLT: it is 25 where the DLT is 113, 15 where it is 0, and
 2 where it is 6, so it needs this table rather than a cast. What it does do is distinguish
 encapsulations that the PDML root layer’s <em>filter</em> name cannot, which is the whole reason this
@@ -2318,7 +2320,7 @@ table exists: <code class="docutils literal notranslate"><span class="pre">sll</
 <code class="docutils literal notranslate"><span class="pre">NULL</span></code> (0) and <code class="docutils literal notranslate"><span class="pre">LOOP</span></code> (108), <code class="docutils literal notranslate"><span class="pre">raw</span></code> is <code class="docutils literal notranslate"><span class="pre">RAW</span></code> (101), <code class="docutils literal notranslate"><span class="pre">IPV4</span></code> (228) and <code class="docutils literal notranslate"><span class="pre">IPV6</span></code> (229),
 <code class="docutils literal notranslate"><span class="pre">ppp</span></code> is <code class="docutils literal notranslate"><span class="pre">PPP</span></code> (9) and <code class="docutils literal notranslate"><span class="pre">PPP_WITH_DIR</span></code> (204), <code class="docutils literal notranslate"><span class="pre">lapd</span></code> is <code class="docutils literal notranslate"><span class="pre">LAPD</span></code> (203) and
 <code class="docutils literal notranslate"><span class="pre">LINUX_LAPD</span></code> (177). <code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> separates every one of those pairs.</p>
-<p>Every entry was measured, not transcribed, with <code class="docutils literal notranslate"><span class="pre">editcap</span></code>/<code class="docutils literal notranslate"><span class="pre">tshark</span></code> 4.6.9:</p>
+<p>Every entry was measured, not transcribed, with <code class="docutils literal notranslate"><span class="pre">editcap</span></code>/<code class="docutils literal notranslate"><span class="pre">tshark</span></code> 4.6.9 or 5.0.0:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">editcap</span> <span class="o">-</span><span class="n">F</span> <span class="n">pcap</span> <span class="o">-</span><span class="n">T</span> <span class="o">&lt;</span><span class="n">encap</span><span class="o">&gt;</span> <span class="n">examples</span><span class="o">/</span><span class="n">captures</span><span class="o">/</span><span class="ow">in</span><span class="o">.</span><span class="n">pcap</span> <span class="n">out</span><span class="o">.</span><span class="n">pcap</span>
 <span class="c1"># value := the network field at offset 20 of out.pcap's pcap file header</span>
 <span class="c1"># key   := the frame.encap_type that `tshark -r out.pcap -c 1 -T pdml` then reports</span>
@@ -2328,21 +2330,27 @@ table exists: <code class="docutils literal notranslate"><span class="pre">sll</
 direction <a class="reference external" href="https://kiminewt.github.io/pyshark"><code class="docutils literal notranslate"><span class="pre">pyshark</span></code></a> actually exercises. In the source, the trailing comment on each line
 names the <code class="docutils literal notranslate"><span class="pre">editcap</span> <span class="pre">-T</span></code> encapsulation that produced it.</p>
 <p>What the sweep does <strong>not</strong> cover, since that bounds this table: of the 226 encapsulations
-<code class="docutils literal notranslate"><span class="pre">editcap</span> <span class="pre">-T</span></code> accepts, 157 could be written as pcap from the Ethernet source above and the
-other 69 refused the rewrite, so they are untested. Those 157 yielded 153 distinct
-<code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> keys, with no key mapping to two DLTs and no DLT reading back as two keys.
-Each is below except <code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> 32 (<code class="docutils literal notranslate"><span class="pre">editcap</span> <span class="pre">-T</span> <span class="pre">hhdlc</span></code>, DLT 121), left out because
-<a class="reference internal" href="../const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a> has no member for 121. An encapsulation absent
-from this table raises rather than resolving to a near-miss DLT.</p>
+<code class="docutils literal notranslate"><span class="pre">editcap</span> <span class="pre">-T</span></code> accepts in 4.6.9 and the 231 in 5.0.0, 157 and 160 could be written as pcap
+from the Ethernet source above, and the other 69 and 71 refused the rewrite, so they are
+untested. In neither release does a key map to two DLTs or a DLT read back as two keys, and
+a key both releases measured reads from the same DLT in each, except those in
+<a class="reference internal" href="#pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED" title="pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED"><code class="xref py py-data docutils literal notranslate"><span class="pre">_ENCAP_TYPE_MOVED</span></code></a>. Each key is below except <code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> 32 (<code class="docutils literal notranslate"><span class="pre">editcap</span> <span class="pre">-T</span>
+<span class="pre">hhdlc</span></code>, DLT 121), left out because <a class="reference internal" href="../const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a> has no
+member for 121. An encapsulation absent from this table raises rather than resolving to a
+near-miss DLT.</p>
 <p>A key whose DLT a later Wireshark release moved keeps its 4.6.9 member here; from that
-release on, <a class="reference internal" href="#pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED" title="pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED"><code class="xref py py-data docutils literal notranslate"><span class="pre">_ENCAP_TYPE_MOVED</span></code></a> names the member <a class="reference internal" href="#pcapkit.toolkit.pyshark._linktype" title="pcapkit.toolkit.pyshark._linktype"><code class="xref py py-func docutils literal notranslate"><span class="pre">_linktype()</span></code></a> resolves it to.</p>
+release on, <a class="reference internal" href="#pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED" title="pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED"><code class="xref py py-data docutils literal notranslate"><span class="pre">_ENCAP_TYPE_MOVED</span></code></a> names the member <a class="reference internal" href="#pcapkit.toolkit.pyshark._linktype" title="pcapkit.toolkit.pyshark._linktype"><code class="xref py py-func docutils literal notranslate"><span class="pre">_linktype()</span></code></a> resolves it to.
+Keys 228 (<code class="docutils literal notranslate"><span class="pre">zwave-tap</span></code>), 229 (<code class="docutils literal notranslate"><span class="pre">dect_nr_tap</span></code>) and 230 (<code class="docutils literal notranslate"><span class="pre">gsmtap_um</span></code>) need no such entry,
+as no release means anything else by them: <code class="docutils literal notranslate"><span class="pre">wiretap/wtap.h</span></code> first defines them in the 4.7.3
+development release, whose <code class="docutils literal notranslate"><span class="pre">wiretap/pcap-common.c</span></code> reads them from DLTs 297, 304 and 217,
+as every release since does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3596">#3596</a>).</p>
 </dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="pcapkit.toolkit.pyshark.FILTER_NAME_TO_LINKTYPE">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.toolkit.pyshark.</span></span><span class="sig-name descname"><span class="pre">FILTER_NAME_TO_LINKTYPE</span></span><a class="headerlink" href="#pcapkit.toolkit.pyshark.FILTER_NAME_TO_LINKTYPE" title="Link to this definition">¶</a></dt>
 <dd><p>Wireshark display-filter name -&gt; <a class="reference internal" href="../const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a> member, used by
-<a class="reference internal" href="#pcapkit.toolkit.pyshark.tcp_traceflow" title="pcapkit.toolkit.pyshark.tcp_traceflow"><code class="xref py py-func docutils literal notranslate"><span class="pre">tcp_traceflow()</span></code></a> <strong>only</strong> when the frame layer carries no <code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> field for
+<a class="reference internal" href="#pcapkit.toolkit.pyshark._linktype" title="pcapkit.toolkit.pyshark._linktype"><code class="xref py py-func docutils literal notranslate"><span class="pre">_linktype()</span></code></a> <strong>only</strong> when the frame layer carries no <code class="docutils literal notranslate"><span class="pre">frame.encap_type</span></code> field for
 <code class="docutils literal notranslate"><span class="pre">ENCAP_TYPE_TO_LINKTYPE</span></code> above to key on – every capture measured for that table did carry
 one, so this is a defensive path rather than the usual one. PyShark takes the name verbatim from
 the PDML
@@ -2367,13 +2375,13 @@ cannot be mapped at any size: <code class="docutils literal notranslate"><span c
 <code class="docutils literal notranslate"><span class="pre">usbll</span></code> (4), <code class="docutils literal notranslate"><span class="pre">raw</span></code> (3), and <code class="docutils literal notranslate"><span class="pre">arcnet</span></code>, <code class="docutils literal notranslate"><span class="pre">gfp</span></code>, <code class="docutils literal notranslate"><span class="pre">i2c</span></code>, <code class="docutils literal notranslate"><span class="pre">lapd</span></code>, <code class="docutils literal notranslate"><span class="pre">mtp2</span></code>,
 <code class="docutils literal notranslate"><span class="pre">netanalyzer</span></code>, <code class="docutils literal notranslate"><span class="pre">null</span></code>, <code class="docutils literal notranslate"><span class="pre">ppp</span></code>, <code class="docutils literal notranslate"><span class="pre">sll</span></code>, <code class="docutils literal notranslate"><span class="pre">wlan</span></code>, <code class="docutils literal notranslate"><span class="pre">wpan</span></code> (2 each).</p></li>
 <li><p><strong>Pseudo-protocols</strong> – <code class="docutils literal notranslate"><span class="pre">fake-field-wrapper</span></code>, which <a class="reference external" href="https://kiminewt.github.io/pyshark"><code class="docutils literal notranslate"><span class="pre">pyshark</span></code></a> reports as <code class="docutils literal notranslate"><span class="pre">data</span></code> and
-which was the root for 29 of the swept encapsulations (no dissector), and <code class="docutils literal notranslate"><span class="pre">_ws.malformed</span></code>,
+which is the root of every swept encapsulation with no dissector, and <code class="docutils literal notranslate"><span class="pre">_ws.malformed</span></code>,
 the root for the one capture <code class="docutils literal notranslate"><span class="pre">tshark</span></code> could not parse. Neither names a link type.</p></li>
-<li><p><strong>Unswept</strong> – the 69 encapsulations <code class="docutils literal notranslate"><span class="pre">editcap</span> <span class="pre">-T</span></code> would not write as pcap from an Ethernet
+<li><p><strong>Unswept</strong> – the encapsulations <code class="docutils literal notranslate"><span class="pre">editcap</span> <span class="pre">-T</span></code> would not write as pcap from an Ethernet
 source. No evidence either way was gathered for them.</p></li>
 </ul>
-<p>Caveats on what “unambiguous” means here. It means unambiguous <em>within</em> the 157 swept
-encapsulations: one of the 69 unswept could still root at the same name (<code class="docutils literal notranslate"><span class="pre">ether-nettl</span></code> and
+<p>Caveats on what “unambiguous” means here. It means unambiguous <em>within</em> each release’s swept
+encapsulations: an unswept one could still root at the same name (<code class="docutils literal notranslate"><span class="pre">ether-nettl</span></code> and
 <code class="docutils literal notranslate"><span class="pre">tr-nettl</span></code> are the obvious candidates, for <code class="docutils literal notranslate"><span class="pre">eth</span></code> and <code class="docutils literal notranslate"><span class="pre">tr</span></code>). And some entries – <code class="docutils literal notranslate"><span class="pre">llc</span></code>,
 <code class="docutils literal notranslate"><span class="pre">sctp</span></code>, <code class="docutils literal notranslate"><span class="pre">pppoes</span></code>, <code class="docutils literal notranslate"><span class="pre">fpp</span></code> and <code class="docutils literal notranslate"><span class="pre">irlap</span></code> – name a <em>payload</em> dissector that happened to be the
 outermost PDML node for exactly one encapsulation, rather than a link-layer dissector
@@ -2623,7 +2631,9 @@ is only the fallback since one name serves several DLTs (<a class="extlink-issue
 </div>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.10.1: </span>A key in <a class="reference internal" href="#pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED" title="pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED"><code class="xref py py-data docutils literal notranslate"><span class="pre">_ENCAP_TYPE_MOVED</span></code></a> resolves by the <strong class="program">tshark</strong> release, so
-Wireshark 5.0’s ETW frames are <code class="docutils literal notranslate"><span class="pre">LinkType.ETW2</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3592">#3592</a>).</p>
+Wireshark 5.0’s ETW frames are <code class="docutils literal notranslate"><span class="pre">LinkType.ETW2</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3592">#3592</a>). Its Z-Wave TAP,
+DECT NR TAP and GSMTAP Um frames are <code class="docutils literal notranslate"><span class="pre">LinkType.ZWAVE_TAP</span></code>,
+<code class="docutils literal notranslate"><span class="pre">LinkType.DECT_NR_TAP</span></code> and <code class="docutils literal notranslate"><span class="pre">LinkType.GSMTAP_UM</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3596">#3596</a>).</p>
 </div>
 </dd></dl>
 
