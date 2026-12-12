@@ -14,7 +14,6 @@ them.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -87,4 +86,4 @@ class Mode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Mode())  # type: ignore[arg-type]
+    Mode()

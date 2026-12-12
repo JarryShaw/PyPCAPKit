@@ -15,8 +15,6 @@ The registry is IANA's ``TLS PskKeyExchangeMode`` table, a five-column CSV --
 
 """
 
-import sys
-
 from pcapkit.vendor.tls.ec_point_format import ECPointFormat
 
 __all__ = ['PskKeyExchangeMode']
@@ -37,4 +35,4 @@ class PskKeyExchangeMode(ECPointFormat):
 
 
 if __name__ == '__main__':
-    sys.exit(PskKeyExchangeMode())  # type: ignore[arg-type]
+    PskKeyExchangeMode()

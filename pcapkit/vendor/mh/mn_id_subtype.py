@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.mn_id_subtype.MNIDSub
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class MNIDSubtype(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(MNIDSubtype())  # type: ignore[arg-type]
+    MNIDSubtype()

@@ -13,7 +13,6 @@ of :rfc:`9327#section-2`, which requests no IANA registry for them.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -103,4 +102,4 @@ class ControlOpcode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ControlOpcode())  # type: ignore[arg-type]
+    ControlOpcode()

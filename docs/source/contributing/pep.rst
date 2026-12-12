@@ -679,8 +679,8 @@ tool-internal link types, stay out, as work with no specification is ``wontfix``
   * DECT -- no registered identifier
   * eCPRI -- EtherType IEEE 0xAEFE
   * GPRS LLC -- LinkType 169
-  * GSM Um -- no registered identifier, inside GSMTAP
-  * GSMTAP -- UDP port 4729
+  * GSM Um -- LinkType 217, inside GSMTAP
+  * GSMTAP -- UDP port 4729, and LinkTypes 217 and 218
   * GTP' -- TCP and UDP port 3386
   * GTP-U -- UDP port 2152
   * GTPv1-C -- UDP port 2123
@@ -735,7 +735,7 @@ tool-internal link types, stay out, as work with no specification is ``wontfix``
   * Bluetooth's LE link layer -- LinkTypes 251, 256 and 272
   * Bluetooth's Linux monitor -- LinkType 254
   * Bluetooth's SMP -- no registered identifier, above L2CAP
-  * DECT NR+ -- LinkType 301
+  * DECT NR+ -- LinkTypes 301 and 304
   * IEEE 802.15.4 -- LinkTypes 195, 215, 230 and 283
   * IrDA -- LinkType 144
   * LoRaTap -- LinkType 270
@@ -849,7 +849,7 @@ tool-internal link types, stay out, as work with no specification is ``wontfix``
   * D-Bus -- LinkType 231
   * DisplayPort AUX -- LinkType 275
   * DVB-CI -- LinkType 235
-  * ETW -- LinkType 290
+  * ETW -- LinkTypes 290 and 305
   * I2C -- LinkType 209
   * IPMI's HPM.2 -- LinkType 260
   * ISO 14443 -- LinkType 264

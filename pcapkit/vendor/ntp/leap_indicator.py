@@ -13,7 +13,6 @@ by Figure 9 of :rfc:`5905#section-7.3`, and IANA publishes no registry for them.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -81,4 +80,4 @@ class LeapIndicator(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(LeapIndicator())  # type: ignore[arg-type]
+    LeapIndicator()

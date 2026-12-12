@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.ftp.command.Command`.
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.vendor.default import Vendor
@@ -574,4 +573,4 @@ class Command(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Command())  # type: ignore[arg-type]
+    Command()

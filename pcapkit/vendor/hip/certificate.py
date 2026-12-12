@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.hip.certificate.Certific
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Certificate']
@@ -26,4 +24,4 @@ class Certificate(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Certificate())  # type: ignore[arg-type]
+    Certificate()

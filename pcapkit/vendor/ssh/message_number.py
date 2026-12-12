@@ -18,8 +18,6 @@ unlisted number after the range holding it.
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['MessageNumber']
@@ -35,4 +33,4 @@ class MessageNumber(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(MessageNumber())  # type: ignore[arg-type]
+    MessageNumber()

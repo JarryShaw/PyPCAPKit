@@ -10,8 +10,6 @@ which is automatically generating
 
 """
 
-import sys
-
 from pcapkit.vendor.dhcpv6.message_type import MessageType
 
 __all__ = ['QueryType']
@@ -25,4 +23,4 @@ class QueryType(MessageType):
 
 
 if __name__ == '__main__':
-    sys.exit(QueryType())  # type: ignore[arg-type]
+    QueryType()

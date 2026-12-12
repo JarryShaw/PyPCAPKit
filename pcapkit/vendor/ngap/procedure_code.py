@@ -36,7 +36,6 @@ the defect GitHub issue :issue:`880` exists to fix.
 
 """
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -230,4 +229,4 @@ class ProcedureCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ProcedureCode())  # type: ignore[arg-type]
+    ProcedureCode()

@@ -12,7 +12,6 @@ which is automatically generating :class:`pcapkit.const.ppp.protocol.Protocol`.
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.module import ModuleDescriptor
@@ -125,4 +124,4 @@ class Protocol(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Protocol())  # type: ignore[arg-type]
+    Protocol()

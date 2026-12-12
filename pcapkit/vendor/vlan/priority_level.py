@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.vlan.priority_level.Prio
 
 import collections
 import re
-import sys
 from typing import TYPE_CHECKING
 
 import bs4
@@ -94,4 +93,4 @@ class PriorityLevel(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(PriorityLevel())  # type: ignore[arg-type]
+    PriorityLevel()

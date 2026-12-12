@@ -17,7 +17,6 @@ field of an unknown type (:rfc:`7822#section-3`).
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class ExtensionField(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ExtensionField())  # type: ignore[arg-type]
+    ExtensionField()

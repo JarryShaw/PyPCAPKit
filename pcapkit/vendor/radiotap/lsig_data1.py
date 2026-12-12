@@ -13,8 +13,6 @@ its name comes from.
 
 """
 
-import sys
-
 from pcapkit.vendor.radiotap.flags import Flags
 
 __all__ = ['LSIGData1']
@@ -37,4 +35,4 @@ class LSIGData1(Flags):
 
 
 if __name__ == '__main__':
-    sys.exit(LSIGData1())  # type: ignore[arg-type]
+    LSIGData1()

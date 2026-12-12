@@ -1044,7 +1044,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         )
         return ipv6_route
 
-    def _make_data_type_none(self, type: 'Enum_Routing', route: 'Optional[Data_UnknownType]' = None, *,
+    def _make_data_type_none(self, type: 'Enum_Routing', route: 'Optional[Data_UnknownType]' = None, /, *,
                              dst: 'Optional[IPv6Address]' = None,
                              data: 'bytes' = b'\x00\x00\x00\x00',
                              **kwargs: 'Any') -> 'Schema_UnknownType':
@@ -1060,6 +1060,11 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         Returns:
             Constructed route data schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if route is not None:
             data = route.data
@@ -1072,7 +1077,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             data=data,
         )
 
-    def _make_data_type_src(self, type: 'Enum_Routing', route: 'Optional[Data_SourceRoute]' = None, *,
+    def _make_data_type_src(self, type: 'Enum_Routing', route: 'Optional[Data_SourceRoute]' = None, /, *,
                             dst: 'Optional[IPv6Address]' = None,
                             ip: 'Optional[list[IPv6Address | str | bytes | int]]' = None,
                             reserved: 'bytes' = b'\x00\x00\x00\x00',
@@ -1114,6 +1119,11 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
            Takes ``padding``, empty or eight octets (:issue:`3380`), marked as
            a short read (:issue:`3439`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if route is not None:
             ip = cast('list[IPv6Address | str | bytes | int]', route.ip)
@@ -1143,7 +1153,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             schema.__dict__['__short_read__'] = ('padding', len(padding))
         return schema
 
-    def _make_data_type_2(self, type: 'Enum_Routing', route: 'Optional[Data_Type2]' = None, *,
+    def _make_data_type_2(self, type: 'Enum_Routing', route: 'Optional[Data_Type2]' = None, /, *,
                           dst: 'Optional[IPv6Address]' = None,
                           ip: 'IPv6Address | str | bytes | int' = '::',
                           reserved: 'bytes' = b'\x00\x00\x00\x00',
@@ -1181,6 +1191,11 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
            :func:`~pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail`
            leaves the next layer cut (:issue:`3405`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if route is not None:
             ip = cast('IPv6Address | str | bytes | int', route.ip)
@@ -1203,7 +1218,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             schema.__dict__['__short_read__'] = ('ip', max(span - 8, 0))
         return schema
 
-    def _make_data_type_rpl(self, type: 'Enum_Routing', route: 'Optional[Data_RPL]' = None, *,
+    def _make_data_type_rpl(self, type: 'Enum_Routing', route: 'Optional[Data_RPL]' = None, /, *,
                             dst: 'Optional[IPv6Address]' = None,
                             ip: 'Optional[list[IPv6Address | str | bytes | int]]' = None,
                             reserved: 'int' = 0,
@@ -1236,6 +1251,11 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
            Under :envvar:`PCAPKIT_MIMIC` set to ``'scapy'``, a rebuild of an
            odd ``Hdr Ext Len`` writes the ``Pad`` octets held (:issue:`3405`).
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if route is not None:

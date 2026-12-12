@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.reg.apptype.tcp.TCP`.
 
 """
 
-import sys
-
 from pcapkit.vendor.reg.apptype.apptype import AppType
 
 __all__ = ['TCP']
@@ -24,4 +22,4 @@ class TCP(AppType):
 
 
 if __name__ == '__main__':
-    sys.exit(TCP())  # type: ignore[arg-type]
+    TCP()

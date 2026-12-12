@@ -13,8 +13,6 @@ its name comes from.
 
 """
 
-import sys
-
 from pcapkit.vendor.radiotap.flags import Flags
 
 __all__ = ['TXFlags']
@@ -41,4 +39,4 @@ class TXFlags(Flags):
 
 
 if __name__ == '__main__':
-    sys.exit(TXFlags())  # type: ignore[arg-type]
+    TXFlags()

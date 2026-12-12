@@ -15,8 +15,6 @@ not list resolves as ``Unassigned``.
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['MessageType']
@@ -47,4 +45,4 @@ class MessageType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(MessageType())  # type: ignore[arg-type]
+    MessageType()

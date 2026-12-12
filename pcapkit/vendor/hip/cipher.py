@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.hip.cipher.Cipher`.
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Cipher']
@@ -26,4 +24,4 @@ class Cipher(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Cipher())  # type: ignore[arg-type]
+    Cipher()

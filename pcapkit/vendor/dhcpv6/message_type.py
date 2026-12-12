@@ -18,7 +18,6 @@ built from those registries inherit it.
 
 import csv
 import io
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -59,4 +58,4 @@ class MessageType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(MessageType())  # type: ignore[arg-type]
+    MessageType()

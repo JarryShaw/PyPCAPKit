@@ -16,6 +16,7 @@ cannot be used for it.
 
 """
 import decimal
+import functools
 import ipaddress
 from typing import TYPE_CHECKING, cast
 
@@ -30,7 +31,7 @@ from pcapkit.toolkit.pcap import _sctp_stops
 from pcapkit.utilities.exceptions import MissingKeyError, ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
+    from typing import Any, Callable, Optional
 
     from pyshark.packet.packet import Packet
 
@@ -46,8 +47,9 @@ _ENGINE = PyShark.__engine_name__
 
 #: ``frame.encap_type`` -- Wireshark's internal ``WTAP_ENCAP_*`` number, which |pyshark|_
 #: exposes as ``packet.frame_info.encap_type`` -- to the matching
-#: :class:`~pcapkit.const.reg.linktype.LinkType` member. This is :func:`tcp_traceflow`'s primary
-#: link-type source; ``FILTER_NAME_TO_LINKTYPE`` below is only its fallback.
+#: :class:`~pcapkit.const.reg.linktype.LinkType` member. This is the primary link-type source of
+#: :func:`_linktype`, which every flow tracing adapter here calls; ``FILTER_NAME_TO_LINKTYPE``
+#: below is only its fallback.
 #:
 #: A ``WTAP_ENCAP_*`` number is **not** a DLT: it is 25 where the DLT is 113, 15 where it is 0, and
 #: 2 where it is 6, so it needs this table rather than a cast. What it does do is distinguish
@@ -57,7 +59,7 @@ _ENGINE = PyShark.__engine_name__
 #: ``ppp`` is ``PPP`` (9) and ``PPP_WITH_DIR`` (204), ``lapd`` is ``LAPD`` (203) and
 #: ``LINUX_LAPD`` (177). ``frame.encap_type`` separates every one of those pairs.
 #:
-#: Every entry was measured, not transcribed, with ``editcap``/``tshark`` 4.6.9::
+#: Every entry was measured, not transcribed, with ``editcap``/``tshark`` 4.6.9 or 5.0.0::
 #:
 #:     editcap -F pcap -T <encap> examples/captures/in.pcap out.pcap
 #:     # value := the network field at offset 20 of out.pcap's pcap file header
@@ -68,12 +70,21 @@ _ENGINE = PyShark.__engine_name__
 #: names the ``editcap -T`` encapsulation that produced it.
 #:
 #: What the sweep does **not** cover, since that bounds this table: of the 226 encapsulations
-#: ``editcap -T`` accepts, 157 could be written as pcap from the Ethernet source above and the
-#: other 69 refused the rewrite, so they are untested. Those 157 yielded 153 distinct
-#: ``frame.encap_type`` keys, with no key mapping to two DLTs and no DLT reading back as two keys.
-#: Each is below except ``frame.encap_type`` 32 (``editcap -T hhdlc``, DLT 121), left out because
-#: :class:`~pcapkit.const.reg.linktype.LinkType` has no member for 121. An encapsulation absent
-#: from this table raises rather than resolving to a near-miss DLT.
+#: ``editcap -T`` accepts in 4.6.9 and the 231 in 5.0.0, 157 and 160 could be written as pcap
+#: from the Ethernet source above, and the other 69 and 71 refused the rewrite, so they are
+#: untested. In neither release does a key map to two DLTs or a DLT read back as two keys, and
+#: a key both releases measured reads from the same DLT in each, except those in
+#: :data:`_ENCAP_TYPE_MOVED`. Each key is below except ``frame.encap_type`` 32 (``editcap -T
+#: hhdlc``, DLT 121), left out because :class:`~pcapkit.const.reg.linktype.LinkType` has no
+#: member for 121. An encapsulation absent from this table raises rather than resolving to a
+#: near-miss DLT.
+#:
+#: A key whose DLT a later Wireshark release moved keeps its 4.6.9 member here; from that
+#: release on, :data:`_ENCAP_TYPE_MOVED` names the member :func:`_linktype` resolves it to.
+#: Keys 228 (``zwave-tap``), 229 (``dect_nr_tap``) and 230 (``gsmtap_um``) need no such entry,
+#: as no release means anything else by them: ``wiretap/wtap.h`` first defines them in the 4.7.3
+#: development release, whose ``wiretap/pcap-common.c`` reads them from DLTs 297, 304 and 217,
+#: as every release since does (:issue:`3596`).
 ENCAP_TYPE_TO_LINKTYPE = cast('dict[int, Enum_LinkType]', {
     1: Enum_LinkType.ETHERNET,                     # ether
     2: Enum_LinkType.IEEE802_5,                    # tr
@@ -227,10 +238,25 @@ ENCAP_TYPE_TO_LINKTYPE = cast('dict[int, Enum_LinkType]', {
     222: Enum_LinkType.SILABS_DEBUG_CHANNEL,       # silabs-dch
     223: Enum_LinkType.MDB,                        # mdb
     225: Enum_LinkType.DECT_NR,                    # dect_nr
+    228: Enum_LinkType.ZWAVE_TAP,                  # zwave-tap
+    229: Enum_LinkType.DECT_NR_TAP,                # dect_nr_tap
+    230: Enum_LinkType.GSMTAP_UM,                  # gsmtap_um
+})  # a cast, as mypy reads aenum members as int (#2145)
+
+#: ``frame.encap_type`` key -> the first Wireshark release, as ``(major, minor)``, whose
+#: ``wiretap/pcap-common.c`` reads it from a different DLT, and the
+#: :class:`~pcapkit.const.reg.linktype.LinkType` member for that DLT. Below that release,
+#: ``ENCAP_TYPE_TO_LINKTYPE`` holds the member (:issue:`3592`).
+#:
+#: ``WTAP_ENCAP_ETW`` is 212 in 4.6.9 and 5.0.0 alike. 4.6.9 reads it from DLT 290
+#: (``ETW``); 5.0.0 reads it from DLT 305 (``ETW2``) and refuses a 290 capture. Release
+#: candidates 5.0.0rc0 and rc1 still read 290, though |pyshark|_ reports them as 5.0.0.
+_ENCAP_TYPE_MOVED = cast('dict[int, tuple[tuple[int, int], Enum_LinkType]]', {
+    212: ((5, 0), Enum_LinkType.ETW2),
 })  # a cast, as mypy reads aenum members as int (#2145)
 
 #: Wireshark display-filter name -> :class:`~pcapkit.const.reg.linktype.LinkType` member, used by
-#: :func:`tcp_traceflow` **only** when the frame layer carries no ``frame.encap_type`` field for
+#: :func:`_linktype` **only** when the frame layer carries no ``frame.encap_type`` field for
 #: ``ENCAP_TYPE_TO_LINKTYPE`` above to key on -- every capture measured for that table did carry
 #: one, so this is a defensive path rather than the usual one. PyShark takes the name verbatim from
 #: the PDML
@@ -257,13 +283,13 @@ ENCAP_TYPE_TO_LINKTYPE = cast('dict[int, Enum_LinkType]', {
 #:   ``usbll`` (4), ``raw`` (3), and ``arcnet``, ``gfp``, ``i2c``, ``lapd``, ``mtp2``,
 #:   ``netanalyzer``, ``null``, ``ppp``, ``sll``, ``wlan``, ``wpan`` (2 each).
 #: * **Pseudo-protocols** -- ``fake-field-wrapper``, which |pyshark|_ reports as ``data`` and
-#:   which was the root for 29 of the swept encapsulations (no dissector), and ``_ws.malformed``,
+#:   which is the root of every swept encapsulation with no dissector, and ``_ws.malformed``,
 #:   the root for the one capture ``tshark`` could not parse. Neither names a link type.
-#: * **Unswept** -- the 69 encapsulations ``editcap -T`` would not write as pcap from an Ethernet
+#: * **Unswept** -- the encapsulations ``editcap -T`` would not write as pcap from an Ethernet
 #:   source. No evidence either way was gathered for them.
 #:
-#: Caveats on what "unambiguous" means here. It means unambiguous *within* the 157 swept
-#: encapsulations: one of the 69 unswept could still root at the same name (``ether-nettl`` and
+#: Caveats on what "unambiguous" means here. It means unambiguous *within* each release's swept
+#: encapsulations: an unswept one could still root at the same name (``ether-nettl`` and
 #: ``tr-nettl`` are the obvious candidates, for ``eth`` and ``tr``). And some entries -- ``llc``,
 #: ``sctp``, ``pppoes``, ``fpp`` and ``irlap`` -- name a *payload* dissector that happened to be the
 #: outermost PDML node for exactly one encapsulation, rather than a link-layer dissector
@@ -282,6 +308,7 @@ FILTER_NAME_TO_LINKTYPE = cast('dict[str, Enum_LinkType]', {
     'clip': Enum_LinkType.ATM_CLIP,                            # linux-atm-clip
     'dbus': Enum_LinkType.DBUS,                                # dbus
     'dect_nr': Enum_LinkType.DECT_NR,                          # dect_nr
+    'dect_nr_tap': Enum_LinkType.DECT_NR_TAP,                  # dect_nr_tap
     'docsis': Enum_LinkType.DOCSIS,                            # docsis
     'dpauxmon': Enum_LinkType.DISPLAYPORT_AUX,                 # dpauxmon
     'ebhscr': Enum_LinkType.EBHSCR,                            # ebhscr
@@ -296,6 +323,7 @@ FILTER_NAME_TO_LINKTYPE = cast('dict[str, Enum_LinkType]', {
     'flexray': Enum_LinkType.FLEXRAY,                          # flexray
     'fpp': Enum_LinkType.ETHERNET_MPACKET,                     # ether-mpacket
     'fr': Enum_LinkType.FRELAY,                                # frelay,frelay-with-direction
+    'gsmtap': Enum_LinkType.GSMTAP_UM,                         # gsmtap_um
     'ipfc': Enum_LinkType.IP_OVER_FC,                          # ip-over-fc
     'ipmi.trace': Enum_LinkType.IPMI_HPM_2,                    # ipmi-trace
     'ipnet': Enum_LinkType.IPNET,                              # ipnet
@@ -579,6 +607,53 @@ def _has_addresses(ip: 'Any') -> 'bool':
     return 'src' in names and 'dst' in names
 
 
+@functools.lru_cache(maxsize=None)
+def _tshark_version() -> 'tuple[int, ...]':
+    """Read the release of the :program:`tshark` that |pyshark|_ runs.
+
+    Returns:
+        The release numbers ``pyshark.tshark.tshark.get_tshark_version()`` reports, as
+        ``(5, 0, 0)``, for the :program:`tshark` that a capture opened with no
+        ``tshark_path`` runs, as :class:`~pcapkit.foundation.engines.pyshark.PyShark`
+        opens its capture.
+
+    Note:
+        Cached, since each call runs ``tshark -v``, measured at 0.16 seconds with
+        5.0.0, for every frame of an encapsulation in :data:`_ENCAP_TYPE_MOVED`.
+
+    .. versionadded:: 1.10.1
+
+    """
+    from pyshark.tshark.tshark import get_tshark_version  # pylint: disable=import-outside-toplevel # isort:skip
+    return tuple(get_tshark_version().release)
+
+
+def _encap_linktype(encap_type: 'int', version: 'Callable[[], tuple[int, ...]]') -> 'Enum_LinkType':
+    """Resolve a ``frame.encap_type`` key to a link type, by the :program:`tshark` release that read it.
+
+    Args:
+        encap_type: The ``frame.encap_type`` key.
+        version: Returns that release, as :func:`_tshark_version` does. Called only for a
+            key in :data:`_ENCAP_TYPE_MOVED`.
+
+    Returns:
+        The member :data:`_ENCAP_TYPE_MOVED` names, from the release it gives on;
+        otherwise the one :data:`~pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE` maps
+        the key to.
+
+    Raises:
+        KeyError: If :data:`~pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE` has no such
+            key.
+
+    .. versionadded:: 1.10.1
+
+    """
+    moved = _ENCAP_TYPE_MOVED.get(encap_type)
+    if moved is not None and version() >= moved[0]:
+        return moved[1]
+    return ENCAP_TYPE_TO_LINKTYPE[encap_type]
+
+
 def _linktype(packet: 'Packet') -> 'Enum_LinkType':
     """Resolve the data link type of a PyShark packet, for a flow tracing record.
 
@@ -586,9 +661,9 @@ def _linktype(packet: 'Packet') -> 'Enum_LinkType':
         packet: PyShark packet.
 
     Returns:
-        The link type ``frame.encap_type`` maps to in
-        :data:`~pcapkit.toolkit.pyshark.ENCAP_TYPE_TO_LINKTYPE`, or, for a frame
-        without that field, the one the root layer's name maps to in
+        The link type ``frame.encap_type`` resolves to by :func:`_encap_linktype`, for
+        the release :func:`_tshark_version` reads, or, for a frame without that
+        field, the one the root layer's name maps to in
         :data:`~pcapkit.toolkit.pyshark.FILTER_NAME_TO_LINKTYPE`. The filter name
         is only the fallback since one name serves several DLTs (:issue:`843`).
 
@@ -598,6 +673,13 @@ def _linktype(packet: 'Packet') -> 'Enum_LinkType':
         ProtocolError: If the packet has no ``frame`` layer.
 
     .. versionadded:: 1.10.0
+
+    .. versionchanged:: 1.10.1
+
+       A key in :data:`_ENCAP_TYPE_MOVED` resolves by the :program:`tshark` release, so
+       Wireshark 5.0's ETW frames are ``LinkType.ETW2`` (:issue:`3592`). Its Z-Wave TAP,
+       DECT NR TAP and GSMTAP Um frames are ``LinkType.ZWAVE_TAP``,
+       ``LinkType.DECT_NR_TAP`` and ``LinkType.GSMTAP_UM`` (:issue:`3596`).
 
     """
     # found by name: ``frame_info`` is ``pkt_comment`` on a commented packet
@@ -612,7 +694,7 @@ def _linktype(packet: 'Packet') -> 'Enum_LinkType':
         except KeyError:
             raise MissingKeyError(name) from None
     try:
-        return ENCAP_TYPE_TO_LINKTYPE[int(encap_type)]
+        return _encap_linktype(int(encap_type), _tshark_version)
     except (KeyError, ValueError):
         raise MissingKeyError('frame.encap_type=%s' % encap_type) from None
 

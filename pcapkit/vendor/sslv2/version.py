@@ -14,7 +14,6 @@ SSLv3-capable client sends an SSLv2-framed ``CLIENT-HELLO`` reading ``0x0300``
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -92,4 +91,4 @@ class Version(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Version())  # type: ignore[arg-type]
+    Version()

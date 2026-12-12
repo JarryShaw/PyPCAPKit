@@ -89,7 +89,9 @@ def _lost_tsharks(capture: 'PySharkFileCapture', error: 'Exception') -> 'Optiona
         return None
     for process in running:
         extra = getattr(getattr(process, '_transport', None), 'get_extra_info', None)
-        popen = None if extra is None else extra('subprocess')
+        # NOTE: bandit's B610 takes any call named ``extra`` for Django's
+        # ``QuerySet.extra``; this one is asyncio's ``get_extra_info`` (#3610).
+        popen = None if extra is None else extra('subprocess')  # nosec B610
         if process.returncode != 255 or getattr(popen, 'returncode', None) != 0:
             return None
     return running

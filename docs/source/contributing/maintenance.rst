@@ -347,9 +347,13 @@ The steps that the graph compresses:
    :file:`pcapkit/` to watch the new tests fail, as :ref:`test-coverage` asks. The
    coordinator commits from a tree of its own, never inside a live agent's worktree.
 *  **The pull request** follows :file:`.github/PULL_REQUEST_TEMPLATE.md`, ticking only
-   what holds: the changelog box is left unticked with a note that the changelog is
-   central, unless the pull request carries its own entry. The coordinator gives it
-   its type label (:ref:`process`) once it opens. Comments of 8 lines or fewer and
+   what holds. The changelog box holds when the pull request describes its
+   user-visible change and keeps :file:`docs/source/changelog/` and
+   :file:`CHANGELOG.md` out of its diff, as ``CONTRIBUTING.md``'s *Changelog entries*
+   asks. Where nothing is user-visible, or the pull request carries the entry itself,
+   as the central changelog pull request does (:ref:`release-lines`), the box is left
+   unticked and marked N/A with the reason. The coordinator gives it its type label
+   (:ref:`process`) once it opens. Comments of 8 lines or fewer and
    bodies of 15 or fewer are recommendations, not hard limits.
 *  **A push to an existing branch** uses
    ``--force-with-lease=<branch>:<last-pushed-sha>``.
@@ -466,11 +470,13 @@ After every merge the sweep runs, in order:
    the sweep. One that is only behind is left alone: the ``main`` and ``develop``
    rulesets both require branches to be up to date, so every push to either branch
    puts the open pull requests that target it behind, and the owner merges through
-   the bypass. Sync Develop pushes ``main`` into ``develop`` itself and opens a pull
-   request only when that merge conflicts (:issue:`3102`). That pull request is
-   neither rebased nor updated: its head, ``sync/main``, is a mirror of ``main``. Its
-   conflict is resolved by a merge pushed to ``sync/main``, which survives until
-   ``main`` moves (:pr:`3075`, :issue:`3470`, :doc:`workflows`).
+   the bypass. Sync Develop merges ``main`` into ``develop`` and pushes the merge
+   itself, opening a pull request only when that merge conflicts (:issue:`3102`). That
+   pull request is neither rebased nor updated: its head, ``sync/main``, is a mirror of
+   ``main``. Its conflict is resolved by a merge pushed to ``sync/main``, which
+   survives until ``main`` moves, and the owner merges it with a merge commit, never a
+   squash, which would leave ``main`` out of ``develop``'s history and every later
+   sync conflicting (:pr:`3075`, :issue:`3390`, :issue:`3470`, :doc:`workflows`).
 #. **The changelog fold**: the merged pull request's entry is written into the
    release's central changelog pull request (:ref:`release-lines`).
 #. **Worktrees and branch**: the merged pull request's worktrees become prunable, and

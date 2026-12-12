@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.sctp.parameter.Parameter
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Parameter']
@@ -26,4 +24,4 @@ class Parameter(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Parameter())  # type: ignore[arg-type]
+    Parameter()

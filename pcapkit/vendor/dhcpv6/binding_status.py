@@ -13,7 +13,6 @@ The crawler reads :data:`DATA` rather than a URL: the values are fixed by
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -91,4 +90,4 @@ class BindingStatus(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(BindingStatus())  # type: ignore[arg-type]
+    BindingStatus()

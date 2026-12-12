@@ -12,7 +12,6 @@ which is automatically generating :class:`pcapkit.const.ipv6.extension_header.Ex
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -217,4 +216,4 @@ class ExtensionHeader(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ExtensionHeader())  # type: ignore[arg-type]
+    ExtensionHeader()

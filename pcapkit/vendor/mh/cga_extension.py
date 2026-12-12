@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.cga_extension.CGAExte
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -88,4 +87,4 @@ class CGAExtension(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(CGAExtension())  # type: ignore[arg-type]
+    CGAExtension()

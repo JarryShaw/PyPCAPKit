@@ -12,7 +12,6 @@ which is automatically generating :class:`pcapkit.const.mh.ack_status_code.ACKSt
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -85,4 +84,4 @@ class ACKStatusCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ACKStatusCode())  # type: ignore[arg-type]
+    ACKStatusCode()

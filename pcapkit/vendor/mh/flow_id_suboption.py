@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.flow_id_suboption.Flo
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class FlowIDSuboption(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(FlowIDSuboption())  # type: ignore[arg-type]
+    FlowIDSuboption()

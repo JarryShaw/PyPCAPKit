@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.mn_group_id.MNGroupID
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class MNGroupID(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(MNGroupID())  # type: ignore[arg-type]
+    MNGroupID()

@@ -19,7 +19,6 @@ import collections
 import csv
 import keyword
 import re
-import sys
 import textwrap
 from typing import TYPE_CHECKING
 
@@ -1351,4 +1350,4 @@ class AppType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(AppType())  # type: ignore[arg-type]
+    AppType()

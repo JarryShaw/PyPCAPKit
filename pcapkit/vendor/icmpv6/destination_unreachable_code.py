@@ -12,7 +12,6 @@ Unreachable Codes**, which is automatically generating
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -77,4 +76,4 @@ class DestinationUnreachableCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(DestinationUnreachableCode())  # type: ignore[arg-type]
+    DestinationUnreachableCode()
