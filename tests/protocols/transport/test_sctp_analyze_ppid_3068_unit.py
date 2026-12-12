@@ -88,6 +88,27 @@ class SCTPAnalyzeTests(unittest.TestCase):
                 frame = self._frame(self._data(ppid, NGSETUP_REQUEST), src, dst)
                 self.assertSameLayer(SCTP.analyze(frame.ppid, NGSETUP_REQUEST), frame.payload)
 
+    def test_an_int_ppid_is_the_member_the_frame_hands_on(self) -> None:
+        """An :obj:`int` resolves to its member, and one that is no PPID is looked up as given (#3581)."""
+        from pcapkit.const.sctp.payload_protocol_identifier import PayloadProtocolIdentifier
+        from pcapkit.protocols.misc.raw.protocol import Raw
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+
+        for case, src, dst, ppid in CASES:
+            with self.subTest(case=case):
+                frame = self._frame(self._data(ppid, NGSETUP_REQUEST), src, dst)
+                packet = SCTP.analyze(ppid, NGSETUP_REQUEST)
+                self.assertSameLayer(packet, frame.payload)
+                if isinstance(packet, Raw):
+                    self.assertIs(packet.info.protocol, frame.ppid)
+
+        packet = SCTP.analyze(12345, b'payload')
+        self.assertIsInstance(packet.info.protocol, PayloadProtocolIdentifier)
+        self.assertEqual((packet.info.protocol, str(packet.protochain)), (12345, 'Unassigned'))
+        for code in (2 ** 32, -1, True):
+            with self.subTest(code=code):
+                self.assertIs(SCTP.analyze(code, b'payload').info.protocol, code)
+
     @unittest.skipUnless(HAS_PYCRATE, 'pycrate not installed')
     def test_only_an_ngap_ppid_decodes_ngap(self) -> None:
         from pcapkit.const.sctp.payload_protocol_identifier import PayloadProtocolIdentifier
