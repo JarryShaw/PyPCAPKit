@@ -25,7 +25,8 @@ fails without it.
   release: Wireshark 4.2.2 accepts 224 (PR #853's first CI run).
 * :class:`VersionIndependentInvariantTests` runs the real sweep on whatever Wireshark
   is on ``PATH``: no ``frame.encap_type`` key resolves to two DLTs, no DLT to two keys,
-  and every key or filter name it measured agrees with the committed table.
+  and every key or filter name it measured agrees with the committed table, a key
+  whose DLT moved between releases as resolved for that Wireshark (#3592).
 * :class:`StrictPdmlTests` checks the hardened lxml parser the PDML is read with
   (#1894), against stand-ins for editcap and tshark.
 
@@ -112,6 +113,11 @@ def detect_tshark_version(tshark: 'str | None') -> 'str | None':
 #: flag: it drives an equality check inside a :func:`unittest.skipUnless`, and
 #: :data:`HAS_WIRESHARK` is the gate the dependency-gate scan sees.
 _TSHARK_VERSION = detect_tshark_version(_TSHARK)
+
+#: The same version as release numbers, which a ``frame.encap_type`` key whose DLT
+#: moved between releases resolves by (#3592).
+_TSHARK_RELEASE = (None if _TSHARK_VERSION is None
+                   else tuple(int(part) for part in _TSHARK_VERSION.split('.')))
 
 
 class ParseParenthesisedNumberTests(unittest.TestCase):
@@ -614,7 +620,9 @@ class VersionIndependentInvariantTests(unittest.TestCase):
     and checks structure
     instead of counts: no ``frame.encap_type`` key or DLT is ambiguous within
     this sweep, and every key or filter name this sweep *did* measure agrees
-    with what is committed. It does not require the committed table to be
+    with what is committed, a key whose DLT moved between releases as
+    :func:`~pcapkit.toolkit.pyshark._encap_linktype` resolves it for this
+    Wireshark (#3592). It does not require the committed table to be
     complete for this Wireshark -- only that it is not wrong about what this
     Wireshark actually reports, which is a property completeness on 4.6.9
     does not by itself establish.
@@ -661,14 +669,20 @@ class VersionIndependentInvariantTests(unittest.TestCase):
         self.assertEqual(ambiguous, {}, f'this Wireshark disagrees with itself: {ambiguous}')
 
     def test_measured_encap_type_keys_agree_with_the_committed_table(self) -> None:
-        from pcapkit.toolkit.pyshark import ENCAP_TYPE_TO_LINKTYPE
+        from pcapkit.toolkit.pyshark import ENCAP_TYPE_TO_LINKTYPE, _encap_linktype
+
+        def release() -> 'tuple[int, ...]':
+            # read only for a key whose DLT moved, which resolves by this tshark's release (#3592)
+            if _TSHARK_RELEASE is None:
+                self.skipTest('tshark reports no X.Y.Z version to resolve a moved key by')
+            return _TSHARK_RELEASE
 
         mismatches = []
         for item in self.measurements:
             if item.encap_type not in ENCAP_TYPE_TO_LINKTYPE or item.dlt not in self.known_dlts:
                 continue  # committed table may simply not cover this key -- not this test's job
             measured = Enum_LinkType(item.dlt)
-            committed = ENCAP_TYPE_TO_LINKTYPE[item.encap_type]
+            committed = _encap_linktype(item.encap_type, release)
             if measured != committed:
                 mismatches.append((item.name, item.encap_type, item.dlt, committed))
 

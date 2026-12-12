@@ -173,6 +173,12 @@ Auxiliary Functions
 
 .. autofunction:: pcapkit.toolkit.pyshark._has_addresses
 
+.. autodata:: pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED
+
+.. autofunction:: pcapkit.toolkit.pyshark._tshark_version
+
+.. autofunction:: pcapkit.toolkit.pyshark._encap_linktype
+
 .. autofunction:: pcapkit.toolkit.pyshark._linktype
 
 PyPCAP Tools
