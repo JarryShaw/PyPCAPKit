@@ -18,8 +18,9 @@ built with, and imports nothing from :mod:`pcapkit` outside itself (see
 * the :mod:`context variables <pcapkit.utilities.contextvars>` its modules
   share, :mod:`lazy imports <pcapkit.utilities.importlib>` for a package's
   exports, an :mod:`abstract-class check <pcapkit.utilities.inspect>` that
-  reads no interpreter flag, and a :mod:`callback runner
-  <pcapkit.utilities.callbacks>` that a raising callback does not stop;
+  reads no interpreter flag, a :mod:`callback runner
+  <pcapkit.utilities.callbacks>` that a raising callback does not stop, and
+  :mod:`keyword aliases <pcapkit.utilities.functools>`;
 * wrappers around third-party libraries.
 
 .. toctree::
@@ -39,6 +40,7 @@ built with, and imports nothing from :mod:`pcapkit` outside itself (see
    importlib
    inspect
    callbacks
+   functools
 
 Version Compatibility
 =====================

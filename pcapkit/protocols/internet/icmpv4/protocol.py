@@ -528,7 +528,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _make_data_type_none(self, type: 'Enum_Type', message: 'Optional[Data_Unknown]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
+    def _make_data_type_none(self, type: 'Enum_Type', message: 'Optional[Data_Unknown]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
                              data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_Unknown':
         """Make ICMP message of unknown type.
 
@@ -541,12 +541,17 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         Returns:
             Constructed message body schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             data = message.data
         return Schema_Unknown(data=data)
 
-    def _make_data_type_echo(self, type: 'Enum_Type', message: 'Optional[Data_Echo]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
+    def _make_data_type_echo(self, type: 'Enum_Type', message: 'Optional[Data_Echo]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
                              id: 'int' = 0, seq: 'int' = 0, data: 'bytes' = b'',  # pylint: disable=redefined-builtin
                              **kwargs: 'Any') -> 'Schema_Echo':
         """Make ICMP Echo Request/Reply message.
@@ -563,6 +568,11 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         Returns:
             Constructed message body schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             id = message.id
@@ -571,7 +581,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return Schema_Echo(id=id, seq=seq, data=data)
 
     def _make_data_type_destination_unreachable(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                message: 'Optional[Data_DestinationUnreachable]' = None, *,
+                                                message: 'Optional[Data_DestinationUnreachable]' = None, /, *,
                                                 unused: 'bytes' = b'\x00\x00\x00\x00',
                                                 data: 'bytes' = b'',
                                                 **kwargs: 'Any') -> 'Schema_DestinationUnreachable':
@@ -591,6 +601,11 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         Raises:
             ProtocolError: If ``unused`` is not four octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             unused = self._fill_short_read(getattr(message, 'unused', b'\x00\x00\x00\x00'),
@@ -600,7 +615,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                                              data=data)
 
     def _make_data_type_time_exceeded(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                      message: 'Optional[Data_TimeExceeded]' = None, *,
+                                      message: 'Optional[Data_TimeExceeded]' = None, /, *,
                                       unused: 'bytes' = b'\x00\x00\x00\x00',
                                       data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_TimeExceeded':
         """Make ICMP Time Exceeded message.
@@ -619,6 +634,11 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         Raises:
             ProtocolError: If ``unused`` is not four octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             unused = self._fill_short_read(getattr(message, 'unused', b'\x00\x00\x00\x00'),
@@ -628,7 +648,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                                    data=data)
 
     def _make_data_type_parameter_problem(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                          message: 'Optional[Data_ParameterProblem]' = None, *,
+                                          message: 'Optional[Data_ParameterProblem]' = None, /, *,
                                           pointer: 'int' = 0, unused: 'bytes' = b'\x00\x00\x00',
                                           data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_ParameterProblem':
         """Make ICMP Parameter Problem message.
@@ -648,6 +668,11 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
         Raises:
             ProtocolError: If ``unused`` is not three octets.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if message is not None:

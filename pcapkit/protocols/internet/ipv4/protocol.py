@@ -114,6 +114,7 @@ from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -144,6 +145,31 @@ _COMPUTE_UPPER: 'ModuleDescriptor[Any]' = \
     ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'compute_upper')
 _VERIFY_UPPER: 'ModuleDescriptor[Any]' = \
     ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'verify_upper')
+
+
+def _route_slots(length: 'int') -> 'int':
+    """Count the address slots of a route option by its length.
+
+    Args:
+        length: Option length of an ``RR``, ``LSR`` or ``SSR`` option, as its data
+            model holds it.
+
+    Returns:
+        The ``counts`` its builder takes: the option is three octets and four per
+        slot [:rfc:`791#section-3.1`].
+
+    """
+    return (length - 3) // 4
+
+
+class _TimestampLength(int):
+    """Option length of a ``TS`` option, as its data model holds it, given for ``counts``.
+
+    Its builder takes it as an alias of ``counts``, which counts four octets a slot,
+    or eight for an address and its timestamp [:rfc:`791#section-3.1`], so the builder
+    turns it into the slot count once it knows which ``timestamp`` holds.
+
+    """
 
 
 class IPv4(IP[Data_IPv4, Schema_IPv4],
@@ -1803,6 +1829,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             length=1,
         )
 
+    @keyword_aliases({'length': ('counts', _route_slots)})
     def _make_opt_rr(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_RROption]' = None, *,
                      counts: 'int' = 10,  # reasonable default
                      route: 'Optional[list[IPv4Address | str | bytes | int]]' = None,
@@ -1826,6 +1853,13 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Raises:
             ProtocolError: If ``counts`` is not a number of slots the
                 one-octet length can count.
+
+        .. versionchanged:: 1.10.1
+
+           ``counts`` is taken from ``length`` as well, the option length the data model
+           holds, so a rebuild from its fields keeps every address slot; a value given
+           under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if option is not None:
@@ -1989,6 +2023,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         data = bytes([(func_val << 4) | rate_val, ttl_value]) + ((nonce << 2) | reserved).to_bytes(4, 'big')
         return cast('Schema_UnassignedOption', self._make_opt_unassigned(kind, data=data))
 
+    @keyword_aliases({'length': ('counts', _TimestampLength)})
     def _make_opt_ts(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_TSOption]' = None, *,
                      counts: 'Optional[int]' = None,
                      overflow: 'int' = 0,
@@ -2026,6 +2061,14 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             FieldValueError: If an address is a :obj:`bool` or is not a valid
                 IPv4 address.
 
+        .. versionchanged:: 1.10.1
+
+           ``timestamp`` takes a :obj:`tuple` as well, and an address repeated in a
+           multidict once per timestamp, as the data model holds them, and ``counts``
+           is taken from ``length``, the option length the model holds, so a rebuild
+           from its fields keeps every slot; giving both ``counts`` and ``length``
+           raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
         """
         if option is not None:
             ts_list = []  # type: list[int]
@@ -2061,6 +2104,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             remainder = b''
             if timestamp is None:
                 timestamp = []
+            # NOTE: A data model holds a tuple of timestamps, or a multidict of the
+            # addresses and theirs, and the slot count by its ``length`` (#3602).
+            if isinstance(cast('Any', timestamp), tuple):
+                timestamp = list(cast('tuple[int | timedelta, ...]', timestamp))
+            if isinstance(counts, _TimestampLength):
+                counts = (counts - 4) // (8 if isinstance(timestamp, dict) else 4)
             # NOTE: The option is 40 octets at most (RFC 791): nine timestamps or
             # four address pairs. Not _make_uint, as that bound is no field width.
             room = 4 if isinstance(timestamp, dict) else 9
@@ -2087,7 +2136,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 flag = Enum_TSFlag.IP_with_Timestamp  # type: ignore[assignment]
                 length = 4 + counts * 8
 
-                for index, (addr, ts) in enumerate(timestamp.items()):
+                pairs = timestamp.items(True) if isinstance(timestamp, OrderedMultiDict) else timestamp.items()
+                for index, (addr, ts) in enumerate(pairs):
                     if index >= counts:
                         warn(f'{self.alias}: [OptNo {kind}] too many timestamps: {len(timestamp)}', ProtocolWarning)
                         break
@@ -2126,6 +2176,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             remainder=remainder,
         )
 
+    @keyword_aliases({'outbound': 'out', 'return': 'ret', 'originator': 'origin'})
     def _make_opt_tr(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_TROption]' = None, *,
                      id: 'int' = 0,
                      out: 'int' = 0,
@@ -2150,6 +2201,13 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             ProtocolError: If ``id``, ``out`` or ``ret`` does not fit in two
                 octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``out``, ``ret`` and ``origin`` are taken as ``outbound``, ``return`` and
+           ``originator`` as well, the data model's names for them, so a rebuild from
+           its fields keeps them; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
         """
         if option is not None:
             id = option.id
@@ -2166,6 +2224,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             origin=origin,
         )
 
+    @keyword_aliases({'flags': 'authorities'})
     def _make_opt_sec(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_SECOption]' = None, *,
                       level: 'Enum_ClassificationLevel | int' = Enum_ClassificationLevel.Unclassified,
                       authorities: 'Optional[list[Enum_ProtectionAuthority]]' = None,
@@ -2205,6 +2264,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             parsed ``option`` whose ``termination`` covers every octet written
             gets back the bits it carried, so that a non-conforming indicator
             rebuilds as read.
+
+        .. versionchanged:: 1.10.1
+
+           ``authorities`` is taken as ``flags`` as well, the data model's name for it,
+           so a rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         termination = ()  # type: tuple[bool, ...]
@@ -2275,6 +2340,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             data=data,
         )
 
+    @keyword_aliases({'length': ('counts', _route_slots)})
     def _make_opt_lsr(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_LSROption]' = None, *,
                       counts: 'int' = 10,  # reasonable default
                       route: 'Optional[list[IPv4Address | str | bytes | int]]' = None,
@@ -2298,6 +2364,13 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Raises:
             ProtocolError: If ``counts`` is not a number of slots the
                 one-octet length can count.
+
+        .. versionchanged:: 1.10.1
+
+           ``counts`` is taken from ``length`` as well, the option length the data model
+           holds, so a rebuild from its fields keeps every address slot; a value given
+           under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if option is not None:
@@ -2385,6 +2458,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             sid=self._make_uint(sid, bits=16, name='stream ID'),
         )
 
+    @keyword_aliases({'length': ('counts', _route_slots)})
     def _make_opt_ssr(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_SSROption]' = None, *,
                       counts: 'int' = 10,  # reasonable default
                       route: 'Optional[list[IPv4Address | str | bytes | int]]' = None,
@@ -2408,6 +2482,13 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Raises:
             ProtocolError: If ``counts`` is not a number of slots the
                 one-octet length can count.
+
+        .. versionchanged:: 1.10.1
+
+           ``counts`` is taken from ``length`` as well, the option length the data model
+           holds, so a rebuild from its fields keeps every address slot; a value given
+           under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if option is not None:
