@@ -165,11 +165,13 @@ from pcapkit.protocols.application.ssl.data import Empty as Data_Empty
 from pcapkit.protocols.application.ssl.data import EncryptedExtensions as Data_EncryptedExtensions
 from pcapkit.protocols.application.ssl.data import EndOfEarlyData as Data_EndOfEarlyData
 from pcapkit.protocols.application.ssl.data import Extension as Data_Extension
+from pcapkit.protocols.application.ssl.data import ExtensionData as Data_ExtensionData
 from pcapkit.protocols.application.ssl.data import ExternalIdentityHash as Data_ExternalIdentityHash
 from pcapkit.protocols.application.ssl.data import ExternalSessionId as Data_ExternalSessionId
 from pcapkit.protocols.application.ssl.data import Finished as Data_Finished
 from pcapkit.protocols.application.ssl.data import FlagExtensions as Data_FlagExtensions
 from pcapkit.protocols.application.ssl.data import Handshake as Data_Handshake
+from pcapkit.protocols.application.ssl.data import HandshakeBody as Data_HandshakeBody
 from pcapkit.protocols.application.ssl.data import HeartbeatMessage as Data_HeartbeatMessage
 from pcapkit.protocols.application.ssl.data import HeartbeatMode as Data_HeartbeatMode
 from pcapkit.protocols.application.ssl.data import HelloRequest as Data_HelloRequest
@@ -539,8 +541,6 @@ if TYPE_CHECKING:
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal
 
-    from pcapkit.protocols.application.ssl.data import ExtensionData as Data_ExtensionData
-    from pcapkit.protocols.application.ssl.data import HandshakeBody as Data_HandshakeBody
     from pcapkit.protocols.protocol import _ET
 
     #: Parser of an ``extension_data`` field registered as a callable.

@@ -432,6 +432,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 construction, if the ``__declared__`` routing data of ``data``
                 reads, in the header they make, as other fields than its own,
                 through :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            UnexpectedKeyword: If ``data`` is a :obj:`dict` holding a key
+                the builder of its routing type declares none of, the keys a
+                parsed header's ``to_dict()`` holds aside (:issue:`3572`).
 
         .. versionchanged:: 1.5.0
 
@@ -448,6 +451,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         else:
             meth = name[1]
 
+        # NOTE: The keys of a parsed header's ``to_dict()`` that its routing data does not hold: the
+        # header's own fields and the octets it was read from (#3572).
+        header_keys = ('next', 'length', 'type', 'seg_left', 'packet')
         routed = None  # type: Optional[dict[str, Any] | Data_IPv6_Route]
         if isinstance(data, bytes):
             # ``data`` here *is* the type-specific data (no per-type
@@ -479,6 +485,11 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             dst_val = cast('IPv6Address', parse_ip_address(
                 dst, f'{self.alias}: invalid destination address', version=6)) if dst is not None else None
             if isinstance(data, dict):
+                # NOTE: A parsed header's ``to_dict()`` given as ``data`` holds the header's keys and its
+                # payload's, under ``__next_name__``, beside the routing data, and rebuilds as it did (#3572).
+                payload_key = data.get('__next_name__')
+                self._check_builder(meth, data, name=f'[TypeNo {type_val}]', extra=header_keys + (
+                    (payload_key,) if isinstance(payload_key, str) else ()))
                 data_val = meth(type_val, dst=dst_val, **data)
             else:
                 data_val = meth(type_val, data, dst=dst_val)
@@ -501,7 +512,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             check_declared(routed, f'{self.alias}: [TypeNo {type_val}]', functools.partial(
                 self._reread_route, header=(next_val, length, type_val, seg_left)),
                 lambda read: meth(type_val, read, dst=None).pack(),
-                outside=('next', 'length', 'type', 'seg_left', 'packet'))
+                outside=header_keys)
 
         return Schema_IPv6_Route(
             next=next_val,

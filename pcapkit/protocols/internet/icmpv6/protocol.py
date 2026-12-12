@@ -4063,6 +4063,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 on a construction, if an option's ``__declared__`` octets read
                 as other fields than its own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            UnexpectedKeyword: If a keyword given for an option is none its
+                builder declares (:issue:`3572`).
 
         """
         if options is None:
@@ -4076,7 +4078,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                     continue
                 kind, args = cast('tuple[Enum_NDOption | int, dict[str, Any]]', item)
                 code = self._make_index(kind, Enum_NDOption, bits=8, name='option type')
-                options_list.append(self._nd_option_maker(code)(code, **args))
+                maker = self._nd_option_maker(code)
+                self._check_builder(maker, args, name=f'[OptNo {code}]')
+                options_list.append(maker(code, **args))
             return options_list
 
         options_list = []

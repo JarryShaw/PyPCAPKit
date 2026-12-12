@@ -163,6 +163,7 @@ from pcapkit.protocols.link.radiotap.data import HEMUOtherUser as Data_HEMUOther
 from pcapkit.protocols.link.radiotap.data import LockQuality as Data_LockQuality
 from pcapkit.protocols.link.radiotap.data import MCSFlags as Data_MCSFlags
 from pcapkit.protocols.link.radiotap.data import Radiotap as Data_Radiotap
+from pcapkit.protocols.link.radiotap.data import RadiotapField as Data_Field
 from pcapkit.protocols.link.radiotap.data import RadiotapNamespace as Data_RadiotapNamespace
 from pcapkit.protocols.link.radiotap.data import Rate as Data_Rate
 from pcapkit.protocols.link.radiotap.data import RTSRetries as Data_RTSRetries
@@ -225,7 +226,6 @@ if TYPE_CHECKING:
 
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.corekit.fields.numbers import BitmapField
-    from pcapkit.protocols.link.radiotap.data import RadiotapField as Data_Field
 
     #: A field given to :meth:`Radiotap.make` -- a data model, or a ``(type, mapping)`` pair.
     FieldEntry = Union[Data_Field, Tuple[Union[Enum_FieldType, int], Mapping[str, Any]]]
