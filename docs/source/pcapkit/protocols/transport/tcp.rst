@@ -65,10 +65,7 @@ Octets      Bits        Name                    Description
    .. automethod:: make
    .. automethod:: register_option
    .. automethod:: register_mp_option
-
-   .. rubric:: Data Models
-
-   .. automethod:: __index__
+   .. automethod:: index_member
 
    .. rubric:: Utilities
 

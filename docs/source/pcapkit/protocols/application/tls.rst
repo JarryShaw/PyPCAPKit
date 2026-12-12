@@ -162,11 +162,11 @@ first record is decoded.
    .. automethod:: unpack
    .. automethod:: record_header
    .. automethod:: analyze_record
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __length_hint__
-   .. automethod:: __index__
 
    .. rubric:: Utilities
 

@@ -103,7 +103,7 @@ def _protocol(outer):  # type: ignore[no-untyped-def]
             return outer(n=n, inner=inner, tail=tail)
 
         @classmethod
-        def __index__(cls):  # type: ignore[no-untyped-def,override]
+        def index_member(cls):  # type: ignore[no-untyped-def,override]
             return 250
 
     return OuterProtocol

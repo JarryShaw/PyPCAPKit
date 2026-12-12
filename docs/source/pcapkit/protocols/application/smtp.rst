@@ -25,10 +25,7 @@ port 25, and for Message Submission [:rfc:`6409`], the same protocol at TCP port
 
    .. automethod:: read
    .. automethod:: make
-
-   .. rubric:: Data Models
-
-   .. automethod:: __index__
+   .. automethod:: index_member
 
    .. rubric:: Utilities
 

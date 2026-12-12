@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 
 __all__ = ['SSH']
 
-#: The TCP port registry :meth:`SSH.__index__` reads its port from, resolved
+#: The TCP port registry :meth:`SSH.index_member` reads its member from, resolved
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -231,26 +231,21 @@ class SSH(Application[Data_SSH, Schema_SSH],
                                 'with its own keywords alone')
         return Schema_SSH(data=data, payload=payload)
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'AppType_TCP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: TCP port 22, the port of
-            :attr:`TCP.ssh_22 <pcapkit.const.reg.apptype.tcp.TCP.ssh_22>` as an
-            :class:`int`, which
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`TCP.ssh_22 <pcapkit.const.reg.apptype.tcp.TCP.ssh_22>`,
+            TCP port 22, which
             :attr:`TCP.__proto__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto__>`
             dispatches here (:ref:`registry-protocol-index`).
 
         .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
 
         """
-        return int(_TCP.klass.ssh_22)  # type: ignore[call-overload]
+        return _TCP.klass.ssh_22  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

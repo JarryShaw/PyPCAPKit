@@ -526,6 +526,18 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         """
         return ('IPv6',)
 
+    @classmethod
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return Enum_TransType.IPv6  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -533,18 +545,6 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
     def __length_hint__(self) -> 'Literal[40]':
         """Return an estimated length for the object."""
         return IPV6_HEADER_LEN  # type: ignore[return-value]
-
-    @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return Enum_TransType.IPv6  # type: ignore[return-value]
 
     def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
                       length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':

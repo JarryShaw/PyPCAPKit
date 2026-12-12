@@ -855,6 +855,18 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             warn(f'option {code} already registered, overwriting', RegistryWarning)
         cls.__mp_option__[code] = meth
 
+    @classmethod
+    def index_member(cls) -> 'TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return TransType.TCP  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -862,18 +874,6 @@ class TCP(Transport[Data_TCP, Schema_TCP],
     def __length_hint__(self) -> 'Literal[20]':
         """Return an estimated length for the object."""
         return TCP_MIN_HEADER_LEN  # type: ignore[return-value]
-
-    @classmethod
-    def __index__(cls) -> 'TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return TransType.TCP  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

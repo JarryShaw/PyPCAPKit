@@ -267,13 +267,9 @@ class LinuxSLL(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             return cast('Self', _LINUX_SLL2.klass.from_data(data, **kwargs))
         raise ProtocolError('LinuxSLL: invalid data: must be a LinuxSLL1 or LinuxSLL2 data model')
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'NoReturn':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
 
         Raises:
             UnsupportedCall: The family base has no registry entry; nothing
@@ -281,6 +277,10 @@ class LinuxSLL(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         """
         raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
 
     if not TYPE_CHECKING:
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract

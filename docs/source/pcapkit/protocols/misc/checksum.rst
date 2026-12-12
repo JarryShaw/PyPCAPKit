@@ -78,11 +78,11 @@ The sum itself is in :mod:`pcapkit.corekit.checksum.internet`.
 
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __post_init__
-   .. automethod:: __index__
 
    .. rubric:: Utilities
 

@@ -233,7 +233,7 @@ class TestPPPoE(unittest.TestCase):
         for cls in (Frame, PCAPNG):
             with self.subTest(table=cls.__name__):
                 self.assertIs(cls._lookup_next_layer(cls.__proto__, LinkType.PPP_ETHER), PPPoE)
-        self.assertIs(PPPoE.__index__(), LinkType.PPP_ETHER)
+        self.assertIs(PPPoE.index_member(), LinkType.PPP_ETHER)
         self.assertEqual(int(PPPoE.__index__()), 51)
 
     def test_ethernet_capture(self) -> None:

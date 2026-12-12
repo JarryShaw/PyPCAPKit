@@ -38,7 +38,7 @@ class InternetBaseUnitTests(unittest.TestCase):
                 raise NotImplementedError
 
             @classmethod
-            def __index__(cls) -> int:
+            def index_member(cls) -> int:
                 return 250
 
         return DummyInternet

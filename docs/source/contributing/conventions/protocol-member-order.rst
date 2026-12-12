@@ -29,10 +29,10 @@ The Order
 ~~~~~~~~~
 
 #. **Properties.** Every ``@property`` member.
-#. **Methods.** Public methods: mostly ``id()``, ``read()``, ``make()`` and
-   ``register_xxx()``.
-#. **Data models.** Every dunder name: ``__index__``, ``__length_hint__``,
-   ``__init__``, ``__new__``, ``__post_init__`` and any other.
+#. **Methods.** Public methods: mostly ``id()``, ``read()``, ``make()``,
+   ``register_xxx()`` and ``index_member()``.
+#. **Data models.** Every dunder name: ``__length_hint__``, ``__init__``,
+   ``__new__``, ``__post_init__`` and any other.
 #. **Utilities.** Everything else, mostly private methods, in the subgroups below.
    Every private helper, including ``_check_*``, sits here, after ``_make_data()``.
 

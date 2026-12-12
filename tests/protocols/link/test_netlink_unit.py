@@ -190,13 +190,13 @@ class TestNetlink(unittest.TestCase):
         self.assertEqual(made.info.nlmsg_len, 999)
 
     def test_id_and_index(self) -> None:
-        """``__index__`` is the ``arphrd_type`` LinuxSLL dispatches here (#2510)."""
+        """``index_member()`` is the ``arphrd_type`` LinuxSLL dispatches here (#2510)."""
         from pcapkit.const.linux.arphrd import ARPHRD
         from pcapkit.protocols.link.linux_sll.protocol import LinuxSLL
         from pcapkit.protocols.link.netlink.protocol import Netlink
 
         self.assertEqual(Netlink.id(), ('Netlink',))
-        self.assertIs(Netlink.__index__(), ARPHRD.NETLINK)
+        self.assertIs(Netlink.index_member(), ARPHRD.NETLINK)
         self.assertEqual(Netlink.__index__(), 824)
         self.assertIs(LinuxSLL._lookup_next_layer(LinuxSLL.__proto__, Netlink.__index__()),
                       Netlink)

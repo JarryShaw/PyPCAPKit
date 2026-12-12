@@ -166,7 +166,7 @@ def _protocol_class(**namespace: 'Any') -> 'Any':
             return DummySchema(payload=spam)
 
         @classmethod
-        def __index__(cls) -> 'int':  # type: ignore[override]
+        def index_member(cls) -> 'int':  # type: ignore[override]
             return 250
 
     # Overriding a method that is already concrete, so this does not reopen

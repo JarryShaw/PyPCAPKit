@@ -64,10 +64,7 @@ Protocol (ARP) [*]_, whose structure is:
    .. automethod:: id
    .. automethod:: read
    .. automethod:: make
-
-   .. rubric:: Data Models
-
-   .. automethod:: __index__
+   .. automethod:: index_member
 
    .. rubric:: Utilities
 

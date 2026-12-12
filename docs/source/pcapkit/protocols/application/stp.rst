@@ -63,10 +63,10 @@ per-VLAN variants, which no public specification defines, are not dissected.
 
    .. automethod:: id
    .. automethod:: from_data
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
-   .. automethod:: __index__
    .. automethod:: __length_hint__
    .. automethod:: __init__
    .. automethod:: __new__

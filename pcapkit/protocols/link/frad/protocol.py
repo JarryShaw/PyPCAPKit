@@ -363,6 +363,23 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
                  f'{incumbent!r} with {entry!r}', RegistryWarning)
         cls.__proto__[code] = entry
 
+    @classmethod
+    def index_member(cls) -> 'Enum_LinkType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `tcpdump`_ link-layer
+            header types, ``LINKTYPE_FRELAY``: a Q.922 LAPF frame from the
+            address field on, with no FCS.
+            :attr:`LinuxSLL.__proto__ <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__>`
+            names its own key for this class, ``ARPHRD_FRAD``
+            (:ref:`registry-protocol-index`).
+
+        .. _tcpdump: https://www.tcpdump.org/linktypes.html
+
+        """
+        return Enum_LinkType.FRELAY  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -377,23 +394,6 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
 
         """
         return 10
-
-    @classmethod
-    def __index__(cls) -> 'Enum_LinkType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `tcpdump`_ link-layer
-            header types, ``LINKTYPE_FRELAY``: a Q.922 LAPF frame from the
-            address field on, with no FCS.
-            :attr:`LinuxSLL.__proto__ <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__>`
-            names its own key for this class, ``ARPHRD_FRAD``
-            (:ref:`registry-protocol-index`).
-
-        .. _tcpdump: https://www.tcpdump.org/linktypes.html
-
-        """
-        return Enum_LinkType.FRELAY  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

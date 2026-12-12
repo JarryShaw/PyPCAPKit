@@ -14,8 +14,9 @@ House Conventions
    * :ref:`sentinel-convention` -- :mod:`pcapkit.corekit`;
    * :ref:`registry-protocol` -- :mod:`pcapkit.const` again, the registration
      wrappers of :mod:`pcapkit.foundation.registry`, how a ``make()`` field holding
-     an enumeration resolves, and the value a protocol's
-     :meth:`~pcapkit.protocols.protocol.Protocol.__index__` returns;
+     an enumeration resolves, and the member a protocol's
+     :meth:`~pcapkit.protocols.protocol.Protocol.index_member` returns, which its
+     :meth:`~pcapkit.protocols.protocol.Protocol.__index__` gives as an :class:`int`;
    * :ref:`extension-header-subclassing` -- a protocol class hierarchy;
    * :ref:`protocol-family-grouping` -- how a protocol family's base and members
      spell :meth:`~pcapkit.protocols.protocol.Protocol.id`, how a protocol's

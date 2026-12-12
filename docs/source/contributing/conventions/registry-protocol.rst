@@ -968,7 +968,7 @@ call without the field's width, and on the resolver reaching a frame.
 The Registry Index
 ~~~~~~~~~~~~~~~~~~
 
-**A protocol's** :meth:`~pcapkit.protocols.protocol.Protocol.__index__` **returns its**
+**A protocol's** :meth:`~pcapkit.protocols.protocol.Protocol.index_member` **returns its**
 :class:`~pcapkit.const.reg.linktype.LinkType`, :class:`~pcapkit.const.reg.ethertype.EtherType`,
 :class:`~pcapkit.const.reg.transtype.TransType` **or**
 :class:`~pcapkit.const.reg.apptype.apptype.AppType` **member wherever one names it**, ahead of
@@ -976,16 +976,22 @@ any other registry's code, such as an :class:`~pcapkit.const.linux.arphrd.ARPHRD
 NLPID. Ruled on :issue:`2627`. So :class:`~pcapkit.protocols.link.radiotap.protocol.Radiotap` returns
 ``LinkType.IEEE802_11_RADIOTAP`` rather than ``ARPHRD.IEEE80211_RADIOTAP``.
 
-* **An AppType value is returned as its port.** An
-  :class:`~pcapkit.const.reg.apptype.apptype.AppType` member is a :class:`str`, and
-  :func:`int` and :func:`operator.index` raise :exc:`TypeError` when ``__index__`` returns
-  anything but an :class:`int`, so a class an AppType member names returns that member's
-  port: :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` returns 1701, ``int(UDP.l2tp)``.
+**Its** :meth:`~pcapkit.protocols.protocol.Protocol.__index__` **is that member as a plain**
+:class:`int`, ruled on :issue:`3588`: Python deprecates an ``__index__`` returning a subclass
+of :class:`int`, which an enumeration member is. :class:`~pcapkit.protocols.protocol.ProtocolBase`
+defines ``__index__`` once, as ``int(cls.index_member())``. A subclass implements the
+abstract ``index_member()`` rather than overriding ``__index__``, as one overriding only
+``__index__`` raises :exc:`TypeError` when instantiated.
+
+* **An AppType member's index is its port.** An
+  :class:`~pcapkit.const.reg.apptype.apptype.AppType` member is a :class:`str`, whose
+  :func:`int` is its port: :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` returns
+  ``UDP.l2tp``, so its index is 1701.
   :class:`~pcapkit.protocols.application.tls.protocol.TLS`, which
   :class:`~pcapkit.protocols.application.sslv3.protocol.SSLv3` inherits, and
-  :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` return the ports TCP and UDP dispatch
-  them at, 443 and 5684, although IANA registers those ports as ``https`` and ``coaps``,
-  the protocols carried over them. Ruled on :issue:`2627`.
+  :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` return the members of the ports TCP
+  and UDP dispatch them at, 443 and 5684, although IANA registers those ports as ``https`` and
+  ``coaps``, the protocols carried over them. Ruled on :issue:`2627`.
 * **Netlink keeps** ``ARPHRD.NETLINK``: ``LINKTYPE_NETLINK`` (253) names the SLL-framed
   form, not the ``nlmsghdr`` :class:`~pcapkit.protocols.link.netlink.protocol.Netlink` reads. Ruled
   on :issue:`2627`.
@@ -1001,18 +1007,19 @@ NLPID. Ruled on :issue:`2627`. So :class:`~pcapkit.protocols.link.radiotap.proto
   keep the TransType value they returned in 1.5.x, so no shipped value changes.
   :class:`~pcapkit.protocols.link.loopback.protocol.Loopback`, at LinkType 0 and 108, returns
   ``LinkType.NULL``, 0, and :class:`~pcapkit.protocols.application.http.protocol.HTTP`, at TCP and
-  UDP ports 80 and 8080, returns 80.
-* **An index is a reachability claim** wherever its enum declares ``__proto_dest__``.
+  UDP ports 80 and 8080, returns ``TCP.http``, 80.
+* **A member is a reachability claim** wherever its enum declares ``__proto_dest__``.
   :file:`tests/protocols/test_dispatch_reachability_unit.py` requires the class in the
   registry that enum keys, or an entry in its ``UNBOUND`` table giving the reason nothing
-  dispatches it there, which the binding deletes. A port, being an :class:`int`, makes no
-  such claim.
+  dispatches it there, which the binding deletes. An AppType member makes no such claim,
+  since AppType declares no ``__proto_dest__``.
 * **No value, no index.** :class:`~pcapkit.protocols.link.link.Link`,
   :class:`~pcapkit.protocols.internet.internet.Internet` and
   :class:`~pcapkit.protocols.transport.transport.Transport`, and the
   :class:`~pcapkit.protocols.internet.ip.protocol.IP`, :class:`~pcapkit.protocols.internet.ipsec.protocol.IPsec`
   and :class:`~pcapkit.protocols.internet.icmp.protocol.ICMP` family bases, leave the abstract method
-  unimplemented and return :obj:`None`. These raise:
+  unimplemented, so ``index_member()`` returns :obj:`None` and ``__index__`` raises
+  :exc:`TypeError`. The ``index_member()`` of these raises, and so does their ``__index__``:
 
   - :class:`~pcapkit.protocols.link.vlan.protocol.VLAN`,
     :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL` and
@@ -1022,12 +1029,12 @@ NLPID. Ruled on :issue:`2627`. So :class:`~pcapkit.protocols.link.radiotap.proto
     :attr:`Internet.__proto__ <pcapkit.protocols.internet.internet.Internet.__proto__>`
     dispatches it at TransType 140, Shim6: one class parses Shim6 and any other
     :rfc:`6564`-format header registered to it, so its value differs per instance, and
-    ``__index__`` is a class method;
+    ``index_member()`` is a class method;
   - :class:`~pcapkit.protocols.application.application.Application`, and the
     :class:`~pcapkit.protocols.application.ssl.protocol.SSL` family base and
-    :class:`~pcapkit.protocols.application.sslv2.protocol.SSLv2`, which define no ``__index__`` and
-    inherit its raise. Nothing dispatches to SSLv2: an SSLv2 record on TCP port 443 parses
-    as a TLS layer adopting SSLv2's data;
+    :class:`~pcapkit.protocols.application.sslv2.protocol.SSLv2`, which define no
+    ``index_member()`` and inherit its raise. Nothing dispatches to SSLv2: an SSLv2 record on
+    TCP port 443 parses as a TLS layer adopting SSLv2's data;
   - :class:`~pcapkit.protocols.misc.raw.protocol.Raw` and
     :class:`~pcapkit.protocols.misc.no_payload.protocol.NoPayload`, the undissected octets and the
     empty payload, and :class:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo`, the
@@ -1036,13 +1043,16 @@ NLPID. Ruled on :issue:`2627`. So :class:`~pcapkit.protocols.link.radiotap.proto
     dispatches Raw, is IPv6-NoNxt, no next header;
   - the PCAP :class:`~pcapkit.protocols.misc.pcap.header.protocol.Header` and
     :class:`~pcapkit.protocols.misc.pcap.frame.protocol.Frame`, and
-    :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG`, the capture file's own records. A PCAP
-    frame or PCAP-NG packet block instance returns its index number, an ordinal outside
-    the rule.
+    :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG`, the capture file's own records.
+    Frame and PCAPNG are the classes that override ``__index__``: a PCAP frame or PCAP-NG
+    packet block instance returns its frame or block number, an ordinal outside the rule,
+    which the class-level ``index_member()`` cannot see.
 
-  A member sharing its family base's value inherits the base's ``__index__`` rather than
+  A member sharing its family base's value inherits the base's ``index_member()`` rather than
   overriding it.
 
 :file:`tests/protocols/test_protocol_index_registry_2627_unit.py` holds every protocol
-class to the rule, with each value derived from the registry and the number it assigns.
+class to the rule, with each member derived from the registry and the number it assigns,
+and each ``__index__`` to an exact :class:`int` that :func:`operator.index` reads without a
+:exc:`DeprecationWarning`.
 

@@ -202,13 +202,9 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
         member = cls._member_of_version(data.get('version'))
         return cast('Self', member.from_data(data, **kwargs))
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'NoReturn':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
 
         Raises:
             UnsupportedCall: This protocol has no registry entry.
@@ -219,6 +215,10 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
 
         """
         raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
 
     if not TYPE_CHECKING:
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract

@@ -190,7 +190,7 @@ class SchemaUnitTests(unittest.TestCase):
                 return PayloadOnlySchema(payload=packet)
 
             @classmethod
-            def __index__(cls) -> int:
+            def index_member(cls) -> int:
                 return 0
 
         self.assertEqual(bytes(PayloadOnlySchema(payload=b'bytes')), b'bytes')

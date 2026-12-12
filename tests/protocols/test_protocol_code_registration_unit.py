@@ -90,7 +90,7 @@ class ProtocolCodeOptInTests(unittest.TestCase):
                     return 'WithCode'
 
                 @classmethod
-                def __index__(cls):
+                def index_member(cls):
                     return 0
 
         register.assert_called_once_with(WithCode, EtherType.XEROX_NS_IDP)

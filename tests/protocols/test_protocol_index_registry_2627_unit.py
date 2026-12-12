@@ -1,16 +1,17 @@
 # -*- coding: utf-8 -*-
-"""A protocol's ``__index__`` is its LinkType, EtherType, TransType or AppType value (#2627).
+"""A protocol's ``index_member()`` is its LinkType, EtherType, TransType or AppType member (#2627).
 
-The owner ruled on #2627 that ``__index__`` returns the protocol's member of one of
-those registries wherever one names it, ahead of any other registry's code such as
-an ARPHRD type, bar the classes in :data:`EXCEPTIONS`. An AppType member is a
-:class:`str`, which ``__index__`` may not return, so an AppType-valued index is
-the member's port as an :class:`int`. :data:`EXPECTED` derives each class's value
-from the registry and the number it assigns, never from ``__index__``, and the
-tests hold every protocol class to the rule in both directions: a class in the
-table returns that value, and a class returning a member of one of those
-registries is in the table. A class in neither table returns :data:`None` or
-raises.
+The owner ruled on #2627 that a protocol's index is its member of one of those
+registries wherever one names it, ahead of any other registry's code such as an
+ARPHRD type, bar the classes in :data:`EXCEPTIONS`. ``index_member()`` returns
+that member, AppType's included, and ``__index__`` returns it as a plain
+:class:`int`, an AppType member's port, since Python deprecates an ``__index__``
+returning a subclass of :class:`int` (#3588). :data:`EXPECTED` derives each
+class's member from the registry and the number it assigns, never from either
+method, and the tests hold every protocol class to the rule in both directions: a
+class in the table returns that member, and a class returning a member of one of
+those registries is in the table. A class in neither table has no member: its
+``index_member()`` returns :data:`None` or raises, and its ``__index__`` raises.
 
 This module is unit-tier and reads no capture.
 
@@ -19,9 +20,11 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import inspect
 import operator
 import pkgutil
 import unittest
+import warnings
 from typing import TYPE_CHECKING
 
 from tests._support import reimport_once_per_class
@@ -169,6 +172,14 @@ def _index(cls: 'Any') -> 'Any':
         return exc
 
 
+def _member(cls: 'Any') -> 'Any':
+    """``cls.index_member()``, or the exception it raises."""
+    try:
+        return cls.index_member()
+    except Exception as exc:  # pylint: disable=broad-except
+        return exc
+
+
 def _instances() -> 'dict[str, Any]':
     """An instance of each AppType-valued class in :data:`EXPECTED`, by its path."""
     from pcapkit.const.http.frame import Frame
@@ -245,22 +256,39 @@ class ProtocolIndexRegistryTests(unittest.TestCase):
         return (LinkType, EtherType, TransType, AppType)
 
     def test_each_class_returns_the_value_its_registry_assigns(self) -> None:
-        for path, (registry, number) in EXPECTED.items():
+        for path, (_, number) in EXPECTED.items():
             with self.subTest(protocol=path):
                 member = _expected(path)
                 self.assertEqual(int(member), number)
-                if registry in APPTYPES:
-                    self.assertIs(type(_index(_load(path))), int)
-                    self.assertEqual(_index(_load(path)), number)
-                else:
-                    self.assertIs(_index(_load(path)), member)
+                self.assertIs(_member(_load(path)), member)
+                self.assertIs(type(_index(_load(path))), int)
+                self.assertEqual(_index(_load(path)), number)
 
     def test_each_exception_returns_its_own_registrys_member(self) -> None:
         for path, (registry, number) in EXCEPTIONS.items():
             with self.subTest(protocol=path):
                 member = _load(registry).get(number)
                 self.assertEqual(int(member), number)
-                self.assertIs(_index(_load(path)), member)
+                self.assertIs(_member(_load(path)), member)
+                self.assertIs(type(_index(_load(path))), int)
+                self.assertEqual(_index(_load(path)), number)
+
+    def test_operator_index_of_an_instance_warns_nothing(self) -> None:
+        """``int()`` and ``operator.index()`` read an exact :class:`int` off an
+        instance of each class, so Python warns no :exc:`DeprecationWarning`, as it
+        does for an ``__index__`` returning a subclass of :class:`int` (#3588).
+        """
+        for path, (_, number) in {**EXPECTED, **EXCEPTIONS}.items():
+            cls = _load(path)
+            if inspect.isabstract(cls):
+                continue  # a family base, whose members inherit its index
+            with self.subTest(protocol=path):
+                # unparsed, since ``__index__`` is a class method and reads no field
+                instance = object.__new__(cls)
+                with warnings.catch_warnings():
+                    warnings.simplefilter('error', DeprecationWarning)
+                    self.assertEqual(operator.index(instance), number)
+                    self.assertEqual(int(instance), number)
 
     def test_int_and_operator_index_give_an_apptype_valued_instances_port(self) -> None:
         instances = _instances()
@@ -276,31 +304,53 @@ class ProtocolIndexRegistryTests(unittest.TestCase):
     def test_every_class_returning_a_standard_value_is_in_the_table(self) -> None:
         standard = self._standard()
         stray = [f'{cls.__module__}.{cls.__qualname__}' for cls in _protocols()
-                 if isinstance(_index(cls), standard)
+                 if isinstance(_member(cls), standard)
                  and f'{cls.__module__}.{cls.__qualname__}' not in EXPECTED]
         self.assertEqual(stray, [])
 
     def test_no_class_returns_another_registrys_code(self) -> None:
-        """Outside both tables an index is :data:`None` or raises, never an
-        ARPHRD type, NLPID or other secondary code.
+        """Outside both tables a member is :data:`None` or raises, never an
+        ARPHRD type, NLPID or other secondary code, and the index raises.
         """
         standard = self._standard()
-        other = {f'{cls.__module__}.{cls.__qualname__}': repr(value) for cls in _protocols()
-                 if f'{cls.__module__}.{cls.__qualname__}' not in {**EXPECTED, **EXCEPTIONS}
-                 for value in (_index(cls),)
+        outside = [cls for cls in _protocols()
+                   if f'{cls.__module__}.{cls.__qualname__}' not in {**EXPECTED, **EXCEPTIONS}]
+        other = {f'{cls.__module__}.{cls.__qualname__}': repr(value) for cls in outside
+                 for value in (_member(cls),)
                  if not (value is None or isinstance(value, (Exception,) + standard))}
         self.assertEqual(other, {})
+        valued = {f'{cls.__module__}.{cls.__qualname__}': repr(value) for cls in outside
+                  for value in (_index(cls),) if not isinstance(value, Exception)}
+        self.assertEqual(valued, {})
 
     def test_a_member_sharing_its_bases_value_inherits_it(self) -> None:
-        """A family member whose value is its base's defines no ``__index__``."""
+        """A family member whose value is its base's defines no ``index_member()``."""
         for path, value in EXPECTED.items():
             cls = _load(path)
             for base in cls.__mro__[1:]:
                 name = f'{base.__module__}.{base.__qualname__}'
                 if EXPECTED.get(name) == value:
                     with self.subTest(protocol=path, base=name):
-                        self.assertNotIn('__index__', vars(cls))
+                        self.assertNotIn('index_member', vars(cls))
                     break
+
+    def test_index_is_defined_once(self) -> None:
+        """Every class inherits the base's ``__index__``, bar the PCAP frame and the
+        PCAP-NG block, whose instance gives its own number (#3588).
+        """
+        from pcapkit.protocols.misc.pcap.frame.protocol import Frame
+        from pcapkit.protocols.misc.pcapng.protocol import PCAPNG
+        from pcapkit.protocols.protocol import ProtocolBase
+
+        protocols = _protocols()
+        own = [f'{cls.__module__}.{cls.__qualname__}' for cls in protocols
+               if '__index__' in vars(cls) and cls not in (Frame, PCAPNG)]
+        self.assertEqual(own, [])
+        self.assertIn('__index__', vars(ProtocolBase))
+        # the walk reaches every class of both tables, the NTP family among them
+        walked = {f'{cls.__module__}.{cls.__qualname__}' for cls in protocols}
+        self.assertEqual(sorted(set(EXPECTED) - walked), [])
+        self.assertEqual(sorted(set(EXCEPTIONS) - walked), [])
 
 
 if __name__ == '__main__':

@@ -101,7 +101,7 @@ def _concrete(name: 'str', base: 'Any' = None, module: 'str' = __name__, **keywo
         return None
 
     body = {'__module__': module, 'name': name, 'length': 0, 'read': read, 'make': make,
-            '__index__': classmethod(index)}
+            'index_member': classmethod(index)}
     return type(name, (base,), body, **keywords)
 
 

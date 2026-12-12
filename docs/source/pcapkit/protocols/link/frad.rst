@@ -50,11 +50,11 @@ An NLPID of ``0x80``, with or without the pad, is followed by a SNAP header, a
    .. automethod:: read
    .. automethod:: make
    .. automethod:: register
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __length_hint__
-   .. automethod:: __index__
 
    .. rubric:: Utilities
 

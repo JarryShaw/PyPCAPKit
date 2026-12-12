@@ -231,7 +231,7 @@ if TYPE_CHECKING:
     from decimal import Decimal
     from ipaddress import IPv4Address, IPv4Interface, IPv6Address, IPv6Interface
     from typing import (IO, Any, Callable, ClassVar, Counter, DefaultDict, Iterable, Mapping,
-                        Optional, Tuple, Type, TypeVar, Union)
+                        NoReturn, Optional, Tuple, Type, TypeVar, Union)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal
@@ -1603,6 +1603,17 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             type=type_val,
             block=block_val,
         )
+
+    @classmethod
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
+
+        Raises:
+            UnsupportedCall: This protocol has no registry entry; a packet
+                block's :meth:`__index__` is its block number instead.
+
+        """
+        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
 
     ##########################################################################
     # Data models.

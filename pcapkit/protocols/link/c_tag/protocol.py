@@ -82,16 +82,12 @@ class C_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
         """
         return ('C_Tag', 'VLAN')
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'Enum_EtherType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'Enum_EtherType':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_.
+            Registry member of the protocol in `IANA`_.
 
         .. _IANA: https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml
 
