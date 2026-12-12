@@ -3,9 +3,10 @@
 
 ``ENCAP_TYPE_TO_LINKTYPE`` and ``FILTER_NAME_TO_LINKTYPE`` in :mod:`pcapkit.toolkit.pyshark`
 were measured by sweeping every encapsulation :program:`editcap` accepts through
-:program:`editcap`/:program:`tshark` 4.6.9; this generator is that sweep. These tests
+:program:`editcap`/:program:`tshark` 4.6.9 and 5.0.0; this generator is that sweep. These tests
 pin its two traps (a PDML ``showname`` holding a ``/``, and the bogus token in
-``editcap -T``'s help banner), the byte-stable formatting a re-run relies on, and the
+``editcap -T``'s help banner), the byte-stable formatting a re-run relies on, how one
+release's sweep is laid over the rows another measured (#3596), and the
 two exclusion rules (an unmapped DLT, an ambiguous filter name) against the real
 :class:`~pcapkit.const.reg.linktype.LinkType` registry, whose ``_missing_`` answers any
 unknown value with an unregistered placeholder rather than raising (#575).
@@ -19,10 +20,10 @@ is declared in :data:`~tests._dependency_gates.NON_DISTRIBUTION_FLAGS` beside
 :meth:`tests.project.test_dependency_gates_745.DependencyGateCoverageTests.test_every_gated_flag_is_classified`
 fails without it.
 
-* :class:`RealSweepTests` asserts the 4.6.9 sweep arithmetic (226 accepted, 157
-  writable, 69 refused) and byte-identical reproduction of the committed tables. It
-  requires :data:`MEASURED_WIRESHARK_VERSION`, since those counts belong to that
-  release: Wireshark 4.2.2 accepts 224 (PR #853's first CI run).
+* :class:`RealSweepTests` asserts the sweep arithmetic ``EXPECTED_SWEEPS`` records for
+  the local Wireshark and byte-identical reproduction of the committed tables. It
+  requires a release that table records, since those counts belong to it: Wireshark
+  4.2.2 accepts 224 (PR #853's first CI run).
 * :class:`VersionIndependentInvariantTests` runs the real sweep on whatever Wireshark
   is on ``PATH``: no ``frame.encap_type`` key resolves to two DLTs, no DLT to two keys,
   and every key or filter name it measured agrees with the committed table, a key
@@ -78,41 +79,10 @@ HAS_WIRESHARK = _EDITCAP is not None and _TSHARK is not None
 HAS_LXML = importlib.util.find_spec('lxml') is not None
 NO_LXML = 'lxml, from the test extra, is not installed'
 
-#: The Wireshark release ``ENCAP_TYPE_TO_LINKTYPE`` and ``FILTER_NAME_TO_LINKTYPE``
-#: were measured against, the only one :class:`RealSweepTests` trusts to reproduce
-#: their exact counts.
-MEASURED_WIRESHARK_VERSION = '4.6.9'
-
-#: Any ``X.Y.Z`` in ``tshark --version``, whose first line reads
-#: ``"TShark (Wireshark) 4.6.9 (Git commit ...)."`` in upstream and distribution
-#: builds alike.
-_VERSION_PATTERN = re.compile(r'(\d+\.\d+\.\d+)')
-
-
-def detect_tshark_version(tshark: 'str | None') -> 'str | None':
-    """The ``X.Y.Z`` :program:`tshark` reports itself as, or :obj:`None`.
-
-    Args:
-        tshark: Path or bare name of the :program:`tshark` binary, or
-            :obj:`None` if it was not found at all.
-
-    Returns:
-        The version string, or :obj:`None` if *tshark* is :obj:`None` or its
-        ``--version`` output does not contain a recognisable ``X.Y.Z``.
-
-    """
-    if tshark is None:
-        return None
-    completed = subprocess.run([tshark, '--version'], capture_output=True,
-                                text=True, check=False)
-    match = _VERSION_PATTERN.search(completed.stdout or completed.stderr)
-    return match.group(1) if match else None
-
-
 #: The local :program:`tshark`'s version, resolved once. A string, not a ``HAS_*``
-#: flag: it drives an equality check inside a :func:`unittest.skipUnless`, and
+#: flag: it drives a membership check inside a :func:`unittest.skipUnless`, and
 #: :data:`HAS_WIRESHARK` is the gate the dependency-gate scan sees.
-_TSHARK_VERSION = detect_tshark_version(_TSHARK)
+_TSHARK_VERSION = encap_map.detect_tshark_version(_TSHARK)
 
 #: The same version as release numbers, which a ``frame.encap_type`` key whose DLT
 #: moved between releases resolves by (#3592).
@@ -428,6 +398,123 @@ class ReplaceBlockTests(unittest.TestCase):
         self.assertEqual(once, twice)
 
 
+class ExpectedSweepTests(unittest.TestCase):
+    """#3596: the sweep arithmetic is recorded per Wireshark release, and checked by the local one."""
+
+    def test_each_recorded_release_balances(self) -> None:
+        for version, (accepted, writable, refused) in encap_map.EXPECTED_SWEEPS.items():
+            with self.subTest(version=version):
+                self.assertEqual(accepted, writable + refused)
+                self.assertEqual(encap_map.expected_sweep(version), (accepted, writable, refused))
+
+    def test_both_measured_releases_are_recorded(self) -> None:
+        self.assertIn('4.6.9', encap_map.EXPECTED_SWEEPS)
+        self.assertIn('5.0.0', encap_map.EXPECTED_SWEEPS)
+
+    def test_an_unrecorded_release_is_refused(self) -> None:
+        with self.assertRaisesRegex(encap_map.EncapSweepError, "reports 4.2.2;"):
+            encap_map.expected_sweep('4.2.2')
+
+    def test_no_release_at_all_is_refused(self) -> None:
+        with self.assertRaisesRegex(encap_map.EncapSweepError, 'reports no X.Y.Z release;'):
+            encap_map.expected_sweep('')
+
+
+class ParseBlockTests(unittest.TestCase):
+    """:func:`~pyshark_encap_map.parse_block` reads back what :func:`~pyshark_encap_map.render_dict` wrote."""
+
+    def test_render_then_parse_is_identity(self) -> None:
+        for name, value_type, entries in (
+            ('ENCAP_TYPE_TO_LINKTYPE', 'int', {1: (Enum_LinkType.ETHERNET, ['ether']),
+                                               6: (Enum_LinkType.FDDI, ['fddi', 'fddi-nettl'])}),
+            ('FILTER_NAME_TO_LINKTYPE', 'str', {'ipmi.trace': (Enum_LinkType.IPMI_HPM_2, ['ipmi-trace']),
+                                                'silabs-dch': (Enum_LinkType.SILABS_DEBUG_CHANNEL, ['silabs-dch'])}),
+        ):
+            with self.subTest(name=name):
+                text = 'BEFORE = 1\n' + encap_map.render_dict(name, entries, value_type) + 'AFTER = 2\n'
+                self.assertEqual(encap_map.parse_block(text, name, Enum_LinkType), entries)
+
+    def test_the_committed_blocks_read_back_as_the_module_tables(self) -> None:
+        from pcapkit.toolkit import pyshark as toolkit
+
+        text = encap_map.TARGET.read_text(encoding='utf-8')
+        for name in ('ENCAP_TYPE_TO_LINKTYPE', 'FILTER_NAME_TO_LINKTYPE'):
+            with self.subTest(name=name):
+                parsed = encap_map.parse_block(text, name, Enum_LinkType)
+                self.assertEqual({key: member for key, (member, _) in parsed.items()}, getattr(toolkit, name))
+                self.assertEqual(encap_map.rewrite(text, *(
+                    encap_map.parse_block(text, table, Enum_LinkType)
+                    for table in ('ENCAP_TYPE_TO_LINKTYPE', 'FILTER_NAME_TO_LINKTYPE'))), text)
+
+    def test_a_row_the_generator_does_not_write_is_an_error(self) -> None:
+        text = ("ENCAP_TYPE_TO_LINKTYPE = cast('dict[int, Enum_LinkType]', {\n"
+                '    1: Enum_LinkType.ETHERNET,\n'  # no source comment
+                '})  # a cast, as mypy reads aenum members as int (#2145)\n')
+        with self.assertRaisesRegex(encap_map.EncapSweepError, 'does not write'):
+            encap_map.parse_block(text, 'ENCAP_TYPE_TO_LINKTYPE', Enum_LinkType)
+
+
+class MergeTablesTests(unittest.TestCase):
+    """#3596: one release's sweep laid over the rows the recorded releases measured.
+
+    The rows are 4.6.9's and 5.0.0's: 5.0.0 adds keys 228 to 230, and reads key 212 from
+    DLT 305 where 4.6.9 reads 290, which :data:`~pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED`
+    gates (#3592).
+
+    """
+
+    COMMITTED = {
+        1: (Enum_LinkType.ETHERNET, ['ether']),
+        212: (Enum_LinkType.ETW, ['etw']),
+        228: (Enum_LinkType.ZWAVE_TAP, ['zwave-tap']),
+    }
+
+    def test_a_4_6_9_sweep_keeps_the_keys_5_0_0_adds(self) -> None:
+        entries = {1: (Enum_LinkType.ETHERNET, ['ether']), 212: (Enum_LinkType.ETW, ['etw'])}
+        self.assertEqual(encap_map.merge_tables(self.COMMITTED, entries, {1, 212}, {1, 212}), self.COMMITTED)
+
+    def test_a_key_the_sweep_measured_takes_its_row(self) -> None:
+        entries = {1: (Enum_LinkType.IEEE802_5, ['tr', 'ether'])}
+        merged = encap_map.merge_tables(self.COMMITTED, entries, {1})
+        self.assertEqual(merged[1], (Enum_LinkType.IEEE802_5, ['tr', 'ether']))
+        self.assertEqual(merged[228], self.COMMITTED[228])
+
+    def test_a_key_the_sweep_measured_and_left_out_loses_its_row(self) -> None:
+        # as build_tables leaves out a key whose DLT has no LinkType member
+        self.assertNotIn(228, encap_map.merge_tables(self.COMMITTED, {}, {228}))
+
+    def test_a_kept_key_keeps_its_committed_member_with_the_measured_sources(self) -> None:
+        entries = {212: (Enum_LinkType.ETW2, ['etw', 'etw2'])}
+        self.assertEqual(encap_map.merge_tables(self.COMMITTED, entries, {212}, {212})[212],
+                         (Enum_LinkType.ETW, ['etw', 'etw2']))
+        self.assertEqual(encap_map.merge_tables(self.COMMITTED, entries, {212})[212],
+                         (Enum_LinkType.ETW2, ['etw', 'etw2']))
+
+    def test_rows_come_out_in_key_order(self) -> None:
+        entries = {230: (Enum_LinkType.GSMTAP_UM, ['gsmtap_um']), 2: (Enum_LinkType.IEEE802_5, ['tr'])}
+        self.assertEqual(list(encap_map.merge_tables(self.COMMITTED, entries, {2, 230})), [1, 2, 212, 228, 230])
+        names = {'tr': (Enum_LinkType.IEEE802_5, ['tr'])}
+        merged = encap_map.merge_tables({'eth': (Enum_LinkType.ETHERNET, ['ether'])}, names, {'tr'})
+        self.assertEqual(list(merged), ['eth', 'tr'])
+
+    def test_a_moved_key_is_settled_from_its_move_on(self) -> None:
+        from pcapkit.toolkit.pyshark import _encap_linktype
+
+        entries = {1: (Enum_LinkType.ETHERNET, ['ether']), 212: (Enum_LinkType.ETW2, ['etw']),
+                   229: (Enum_LinkType.DECT_NR_TAP, ['dect_nr_tap'])}
+        for release, settled in (((5, 0, 0), {1, 212}), ((4, 6, 9), {1})):
+            with self.subTest(release=release):
+                def resolve(key: int, release: 'tuple[int, ...]' = release) -> Enum_LinkType:
+                    return _encap_linktype(key, lambda: release)
+
+                self.assertEqual(encap_map.settled_keys(self.COMMITTED, entries, resolve), settled)
+
+    def test_a_changed_member_is_not_settled(self) -> None:
+        entries = {1: (Enum_LinkType.IEEE802_5, ['ether'])}
+        self.assertEqual(encap_map.settled_keys(self.COMMITTED, entries, lambda key: self.COMMITTED[key][0]),
+                         set())
+
+
 class BuildTablesExclusionTests(unittest.TestCase):
     """The two exclusion rules, against the real, mutable ``LinkType`` registry.
 
@@ -502,7 +589,8 @@ class BuildTablesExclusionTests(unittest.TestCase):
 
 
 class DetectTsharkVersionTests(unittest.TestCase):
-    """The version parsing that decides whether :class:`RealSweepTests` runs.
+    """:func:`~pyshark_encap_map.detect_tshark_version`, which picks the sweep arithmetic
+    the generator checks, and whether :class:`RealSweepTests` runs.
 
     Unit-tier and binary-free: each case fabricates the *text* a real
     ``tshark --version`` would print, rather than requiring a second Wireshark
@@ -524,7 +612,22 @@ class DetectTsharkVersionTests(unittest.TestCase):
         )
         fake.chmod(0o755)
 
-        self.assertEqual(detect_tshark_version(str(fake)), '4.6.9')
+        self.assertEqual(encap_map.detect_tshark_version(str(fake)), '4.6.9')
+
+    def test_the_local_5_0_0_banner_parses(self) -> None:
+        # the banner of the Homebrew build #3596 was measured with
+        fake = make_tmp_dir(self) / 'fake-tshark'
+        fake.write_text(
+            '#!/bin/sh\n'
+            'printf %s '
+            + shell_quote('TShark (Wireshark) 5.0.0 (Git commit ee5c496dbbd8).\n')
+            + '\n',
+            encoding='utf-8',
+        )
+        fake.chmod(0o755)
+
+        self.assertEqual(encap_map.detect_tshark_version(str(fake)), '5.0.0')
+        self.assertIn('5.0.0', encap_map.EXPECTED_SWEEPS)
 
     def test_ubuntu_noble_4_2_2_style_banner_parses_and_mismatches(self) -> None:
         # The exact banner shape apt's packaged tshark prints, per the CI log
@@ -539,40 +642,41 @@ class DetectTsharkVersionTests(unittest.TestCase):
         )
         fake.chmod(0o755)
 
-        version = detect_tshark_version(str(fake))
+        version = encap_map.detect_tshark_version(str(fake))
 
         self.assertEqual(version, '4.2.2')
-        self.assertNotEqual(version, MEASURED_WIRESHARK_VERSION)
+        self.assertNotIn(version, encap_map.EXPECTED_SWEEPS)
 
     def test_no_binary_is_none(self) -> None:
-        self.assertIsNone(detect_tshark_version(None))
+        self.assertIsNone(encap_map.detect_tshark_version(None))
 
     def test_unparseable_output_is_none(self) -> None:
         fake = make_tmp_dir(self) / 'fake-tshark'
         fake.write_text('#!/bin/sh\nprintf %s "no version number here"\n', encoding='utf-8')
         fake.chmod(0o755)
 
-        self.assertIsNone(detect_tshark_version(str(fake)))
+        self.assertIsNone(encap_map.detect_tshark_version(str(fake)))
 
 
 @unittest.skipUnless(HAS_WIRESHARK, 'editcap/tshark not found on PATH')
 @unittest.skipUnless(HAS_LXML, NO_LXML)
 @unittest.skipUnless(
-    _TSHARK_VERSION == MEASURED_WIRESHARK_VERSION,
-    f'tshark reports {_TSHARK_VERSION!r}, this class only trusts its exact '
-    f'sweep arithmetic against {MEASURED_WIRESHARK_VERSION!r} -- the version '
-    f'ENCAP_TYPE_TO_LINKTYPE and FILTER_NAME_TO_LINKTYPE were measured against '
-    f'-- see VersionIndependentInvariantTests for what still runs here',
+    _TSHARK_VERSION in encap_map.EXPECTED_SWEEPS,
+    f'tshark reports {_TSHARK_VERSION!r}, and this class only trusts the exact '
+    f'sweep arithmetic EXPECTED_SWEEPS records, for '
+    f'{", ".join(encap_map.EXPECTED_SWEEPS)} -- the releases ENCAP_TYPE_TO_LINKTYPE '
+    f'and FILTER_NAME_TO_LINKTYPE were measured against -- see '
+    f'VersionIndependentInvariantTests for what still runs here',
 )
 class RealSweepTests(unittest.TestCase):
     """The full sweep, for real, against the committed source capture.
 
     Skipped -- via :data:`HAS_WIRESHARK` and a version check stacked on top of
-    it -- on any host without Wireshark installed, or whose Wireshark is not
-    :data:`MEASURED_WIRESHARK_VERSION`. Where it does run, it is the
+    it -- on any host without Wireshark installed, or whose Wireshark is not a
+    release ``EXPECTED_SWEEPS`` records. Where it does run, it is the
     executable form of #851's acceptance criteria: the sweep arithmetic
     and byte-identical reproduction of the committed tables. It skips in CI
-    and runs only locally, on a pinned Homebrew/self-built 4.6.9 -- see the
+    and runs only locally, on a pinned Homebrew/self-built Wireshark -- see the
     module docstring and
     :file:`util/pyshark_encap_map.py`'s own docstring for why that is the
     right trade rather than a gap.
@@ -581,7 +685,7 @@ class RealSweepTests(unittest.TestCase):
 
     def test_sweep_arithmetic_matches_the_committed_comment(self) -> None:
         accepted = encap_map.list_encap_types(_EDITCAP)
-        self.assertEqual(len(accepted), encap_map.EXPECTED_ACCEPTED)
+        self.assertEqual(len(accepted), encap_map.EXPECTED_SWEEPS[_TSHARK_VERSION][0])
 
     def test_check_mode_reports_the_committed_file_as_current(self) -> None:
         # examples/captures/in.pcap is git-tracked (not gitignored), so this is
@@ -601,11 +705,9 @@ class RealSweepTests(unittest.TestCase):
             f'pcapkit/toolkit/pyshark.py has drifted from the sweep:\n'
             f'{completed.stdout}\n{completed.stderr}',
         )
-        self.assertIn(
-            f'sweep: {encap_map.EXPECTED_ACCEPTED} accepted, '
-            f'{encap_map.EXPECTED_WRITABLE} writable, {encap_map.EXPECTED_REFUSED} refused',
-            completed.stdout,
-        )
+        accepted, writable, refused = encap_map.EXPECTED_SWEEPS[_TSHARK_VERSION]
+        self.assertIn(f'sweep: {accepted} accepted, {writable} writable, {refused} refused',
+                      completed.stdout)
 
 
 @unittest.skipUnless(HAS_WIRESHARK, 'editcap/tshark not found on PATH')
@@ -616,7 +718,7 @@ class VersionIndependentInvariantTests(unittest.TestCase):
     Where :class:`RealSweepTests` skips -- any Wireshark that is not
     :data:`MEASURED_WIRESHARK_VERSION` -- this still runs the real sweep
     against whatever :program:`editcap`/:program:`tshark` *is* on ``PATH``
-    (224 accepted on 4.2.2, not the 226 :class:`RealSweepTests` requires)
+    (224 accepted on 4.2.2, which ``EXPECTED_SWEEPS`` does not record)
     and checks structure
     instead of counts: no ``frame.encap_type`` key or DLT is ambiguous within
     this sweep, and every key or filter name this sweep *did* measure agrees
@@ -624,8 +726,8 @@ class VersionIndependentInvariantTests(unittest.TestCase):
     :func:`~pcapkit.toolkit.pyshark._encap_linktype` resolves it for this
     Wireshark (#3592). It does not require the committed table to be
     complete for this Wireshark -- only that it is not wrong about what this
-    Wireshark actually reports, which is a property completeness on 4.6.9
-    does not by itself establish.
+    Wireshark actually reports, which is a property completeness on the
+    recorded releases does not by itself establish.
 
     """
 
