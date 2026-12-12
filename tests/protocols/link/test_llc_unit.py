@@ -256,7 +256,7 @@ class TestLLC(_Base):
         from pcapkit.protocols.link.llc.protocol import LLC
         from pcapkit.protocols.link.snap.protocol import SNAP
 
-        self.assertIs(LLC.__index__(), LinkType.ATM_RFC1483)
+        self.assertIs(LLC.index_member(), LinkType.ATM_RFC1483)
         self.assertEqual(LLC.__proto__[LSAP.SNAP],
                          ModuleDescriptor('pcapkit.protocols.link.snap.protocol', 'SNAP'))
         self.assertIs(LLC._lookup_next_layer(LLC.__proto__, LSAP.SNAP), SNAP)
@@ -368,7 +368,7 @@ class TestLLC(_Base):
         snap = self._snap(SNAP_IPV4)
         self.assertEqual((snap.name, snap.alias, snap.length), ('Subnetwork Access Protocol', 'SNAP', 5))
         self.assertEqual(SNAP.id(), ('SNAP',))
-        self.assertIs(SNAP.__index__(), LSAP.SNAP)
+        self.assertIs(SNAP.index_member(), LSAP.SNAP)
 
     def test_snap_make(self) -> None:
         from pcapkit.const.reg.ethertype import EtherType

@@ -269,22 +269,22 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         member = cls._member_of_version(data.get('version'))
         return cast('Self', member.from_data(data, **kwargs))
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_, which every
+            Registry member of the protocol in `IANA`_, which every
             member inherits.
 
         .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
 
         """
         return Enum_TransType.OSPFIGP  # type: ignore[return-value]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
 
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object.

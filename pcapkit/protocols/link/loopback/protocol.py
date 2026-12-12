@@ -268,6 +268,19 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
                  f'{incumbent!r} with {entry!r}', RegistryWarning)
         cls.__proto__[code] = entry
 
+    @classmethod
+    def index_member(cls) -> 'Enum_LinkType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `tcpdump`_ link-layer
+            header types. ``LINKTYPE_LOOP`` (108) is dispatched here as well.
+
+        .. _tcpdump: https://www.tcpdump.org/linktypes.html
+
+        """
+        return Enum_LinkType.NULL  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -275,19 +288,6 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
-
-    @classmethod
-    def __index__(cls) -> 'Enum_LinkType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `tcpdump`_ link-layer
-            header types. ``LINKTYPE_LOOP`` (108) is dispatched here as well.
-
-        .. _tcpdump: https://www.tcpdump.org/linktypes.html
-
-        """
-        return Enum_LinkType.NULL  # type: ignore[return-value]
 
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,

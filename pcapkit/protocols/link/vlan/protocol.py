@@ -225,6 +225,16 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
             payload=payload,
         )
 
+    @classmethod
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
+
+        Raises:
+            UnsupportedCall: This protocol has no registry entry.
+
+        """
+        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -232,16 +242,6 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
-
-    @classmethod
-    def __index__(cls) -> 'NoReturn':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Raises:
-            UnsupportedCall: This protocol has no registry entry.
-
-        """
-        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
 
     ##########################################################################
     # Utilities.

@@ -102,6 +102,16 @@ class Raw(ProtocolBase[Data_Raw, Schema_Raw],
             packet=packet
         )
 
+    @classmethod
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
+
+        Raises:
+            UnsupportedCall: This protocol has no registry entry.
+
+        """
+        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -158,16 +168,6 @@ class Raw(ProtocolBase[Data_Raw, Schema_Raw],
         self._next = NoPayload.from_fields()
         #: pcapkit.corekit.protochain.ProtoChain: Protocol chain from current layer.
         self._protos = ProtoChain(self.__class__, alias)
-
-    @classmethod
-    def __index__(cls) -> 'NoReturn':
-        """Numeral registry index of the protocol.
-
-        Raises:
-            UnsupportedCall: This protocol has no registry entry.
-
-        """
-        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
 
     ##########################################################################
     # Utilities.

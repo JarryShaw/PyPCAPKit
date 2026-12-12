@@ -83,10 +83,10 @@ How a parse reads a message:
    .. automethod:: make
    .. automethod:: register_option
    .. automethod:: register_rdata
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
-   .. automethod:: __index__
    .. automethod:: __init__
    .. automethod:: __post_init__
 

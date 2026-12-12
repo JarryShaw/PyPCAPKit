@@ -615,6 +615,22 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             warn(f'field type {code} already registered, overwriting', RegistryWarning)
         cls.__field__[code] = meth
 
+    @classmethod
+    def index_member(cls) -> 'Enum_LinkType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `tcpdump`_ link-layer
+            header types.
+            :attr:`LinuxSLL.__proto__ <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__>`
+            names its own key for this class, ``ARPHRD_IEEE80211_RADIOTAP``
+            (:ref:`registry-protocol-index`).
+
+        .. _tcpdump: https://www.tcpdump.org/linktypes.html
+
+        """
+        return Enum_LinkType.IEEE802_11_RADIOTAP  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -631,22 +647,6 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
 
         """
         return 8
-
-    @classmethod
-    def __index__(cls) -> 'Enum_LinkType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `tcpdump`_ link-layer
-            header types.
-            :attr:`LinuxSLL.__proto__ <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__>`
-            names its own key for this class, ``ARPHRD_IEEE80211_RADIOTAP``
-            (:ref:`registry-protocol-index`).
-
-        .. _tcpdump: https://www.tcpdump.org/linktypes.html
-
-        """
-        return Enum_LinkType.IEEE802_11_RADIOTAP  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

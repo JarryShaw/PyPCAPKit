@@ -71,7 +71,7 @@ class ProtocolBaseUnitTests(unittest.TestCase):
                 return DummySchema(payload=packet)
 
             @classmethod
-            def __index__(cls) -> int:
+            def index_member(cls) -> int:
                 return 250
 
         return DummyProtocol, DummyData, DummySchema
@@ -316,7 +316,7 @@ class ProtocolBaseUnitTests(unittest.TestCase):
                 raise NotImplementedError
 
             @classmethod
-            def __index__(cls) -> int:
+            def index_member(cls) -> int:
                 return 0
 
         class EOFProtocol(ProtocolBase):
@@ -339,7 +339,7 @@ class ProtocolBaseUnitTests(unittest.TestCase):
                 raise NotImplementedError
 
             @classmethod
-            def __index__(cls) -> int:
+            def index_member(cls) -> int:
                 return 0
 
         DummyProtocol.__proto__ = collections.defaultdict(lambda: BrokenRaw, {2: BrokenRaw, 3: EOFProtocol})

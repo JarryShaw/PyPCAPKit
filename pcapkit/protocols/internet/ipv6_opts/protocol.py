@@ -485,6 +485,18 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         """
         return ('IPv6_Opts',)
 
+    @classmethod
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return Enum_TransType.IPv6_Opts  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -524,18 +536,6 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
 
         """
         return 8
-
-    @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return Enum_TransType.IPv6_Opts  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

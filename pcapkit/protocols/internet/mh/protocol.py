@@ -1833,6 +1833,18 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         """
         return ('MH',)
 
+    @classmethod
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return Enum_TransType.Mobility_Header  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -1872,18 +1884,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         """
         return 8
-
-    @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return Enum_TransType.Mobility_Header  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

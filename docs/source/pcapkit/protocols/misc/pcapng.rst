@@ -121,6 +121,7 @@ any but 0. The draft defines no other minor version, so its section reads as ver
    .. automethod:: unpack
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 

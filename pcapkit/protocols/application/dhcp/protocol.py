@@ -462,25 +462,24 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             warn(f'DHCP: [Option {code}] option already registered, overwriting', RegistryWarning)
         cls.__option__[code] = meth
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'AppType_UDP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: port 67, the port of
-            :attr:`UDP.bootps <pcapkit.const.reg.apptype.udp.UDP.bootps>` as an
-            :class:`int`, which every member inherits
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`UDP.bootps <pcapkit.const.reg.apptype.udp.UDP.bootps>`,
+            port 67, which every member inherits
             (:ref:`registry-protocol-index`).
 
         .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
 
         """
-        return int(_UDP.klass.bootps)
+        return _UDP.klass.bootps  # type: ignore[return-value]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
 
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object, the header and the magic cookie."""

@@ -95,10 +95,10 @@ Octets      Bits        Name                    Description
    .. automethod:: read
    .. automethod:: make
    .. automethod:: from_data
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
-   .. automethod:: __index__
    .. automethod:: __init__
    .. automethod:: __new__
 

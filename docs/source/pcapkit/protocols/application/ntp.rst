@@ -50,10 +50,10 @@ reads too.
 
    .. automethod:: id
    .. automethod:: from_data
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
-   .. automethod:: __index__
    .. automethod:: __new__
 
    .. rubric:: Utilities

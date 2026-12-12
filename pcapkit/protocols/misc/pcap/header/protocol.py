@@ -252,6 +252,16 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
         """
         return replay_short_read(super().from_data(data, **kwargs), data)
 
+    @classmethod
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
+
+        Raises:
+            UnsupportedCall: This protocol has no registry entry.
+
+        """
+        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -302,16 +312,6 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
     def __length_hint__(self) -> 'Literal[24]':
         """Return an estimated length for the object."""
         return GLOBAL_HEADER_LEN  # type: ignore[return-value]
-
-    @classmethod
-    def __index__(cls) -> 'NoReturn':
-        """Numeral registry index of the protocol.
-
-        Raises:
-            UnsupportedCall: This protocol has no registry entry.
-
-        """
-        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
 
     ##########################################################################
     # Utilities.

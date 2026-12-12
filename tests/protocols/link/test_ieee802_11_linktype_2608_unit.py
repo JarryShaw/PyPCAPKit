@@ -110,7 +110,7 @@ class TestIEEE802_11LinkTypes(unittest.TestCase):
                     self.assertIs(cls._lookup_next_layer(cls.__proto__, code), target)
             with self.subTest(table=cls.__name__, index='IEEE802_11'):
                 self.assertIs(cls._lookup_next_layer(cls.__proto__, IEEE802_11.__index__()), IEEE802_11)
-        self.assertIs(IEEE802_11.__index__(), LinkType.IEEE802_11)
+        self.assertIs(IEEE802_11.index_member(), LinkType.IEEE802_11)
         self.assertEqual(IEEE802_11.__index__(), 105)
         self.assertEqual(int(LinkType.IEEE802_11_RADIOTAP), 127)
 

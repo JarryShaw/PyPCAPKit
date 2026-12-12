@@ -76,6 +76,7 @@ if TYPE_CHECKING:
     from aenum import IntEnum as AenumEnum
     from typing_extensions import Literal, Self
 
+    from pcapkit.const.reg.apptype import AppType
     from pcapkit.corekit.context import ProtocolContext
     from pcapkit.corekit.enum import EnumLookup
 
@@ -974,6 +975,21 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         """
         return (cls.__name__,)
+
+    @classmethod
+    @abc.abstractmethod
+    def index_member(cls) -> 'StdlibEnum | AenumEnum | AppType':
+        """Registry member of the protocol.
+
+        Returns:
+            The protocol's LinkType, EtherType, TransType or AppType member,
+            or its LSAP or ARPHRD member where none of those names it, as
+            :ref:`registry-protocol-index` rules. :meth:`__index__` gives it
+            as an :class:`int`.
+
+        .. versionadded:: 1.11.0
+
+        """
 
     @abc.abstractmethod
     def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> '_PT':
@@ -2122,9 +2138,25 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return False
 
     @classmethod
-    @abc.abstractmethod
-    def __index__(cls) -> 'StdlibEnum | AenumEnum':
-        """Numeral registry index of the protocol."""
+    def __index__(cls) -> 'int':
+        """Numeral registry index of the protocol.
+
+        Returns:
+            :meth:`index_member` as an :class:`int`: the member's value, or an
+            AppType member's port.
+
+        .. versionchanged:: 1.11.0
+
+           Returns an :class:`int` for every protocol, where it returned the
+           registry member for all but an AppType one, since Python deprecates
+           an ``__index__`` returning a subclass of :class:`int`
+           (:issue:`3588`). :meth:`index_member` returns the member. A subclass
+           implements :meth:`index_member` rather than overriding ``__index__``,
+           as one overriding only ``__index__`` raises :exc:`TypeError` when
+           instantiated.
+
+        """
+        return int(cls.index_member())
 
     @classmethod
     def __eq__(cls, other: 'object') -> 'bool':

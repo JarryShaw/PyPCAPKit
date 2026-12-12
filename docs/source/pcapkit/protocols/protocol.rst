@@ -60,6 +60,7 @@ The built-in families, those bases included, derive from
    .. autoproperty:: context
 
    .. automethod:: id
+   .. automethod:: index_member
    .. automethod:: register
    .. automethod:: analyze
 
@@ -380,6 +381,7 @@ Internal Definitions
       :attr:`~Protocol.schema`, :attr:`~Protocol.context`
 
    .. py:method:: id
+                  index_member
                   register
                   analyze
                   from_schema
@@ -446,7 +448,7 @@ Internal Definitions
       :no-index-entry:
       :no-contents-entry:
 
-      :meth:`~Protocol.id`, :meth:`~Protocol.register`,
+      :meth:`~Protocol.id`, :meth:`~Protocol.index_member`, :meth:`~Protocol.register`,
       :meth:`~Protocol.analyze`, :meth:`~Protocol.from_schema`, :meth:`~Protocol.from_file`,
       :meth:`~Protocol.from_fields`, :meth:`~Protocol.from_data`, :meth:`~Protocol.read`,
       :meth:`~Protocol.make`, :meth:`~Protocol.unpack`, :meth:`~Protocol.pack`,

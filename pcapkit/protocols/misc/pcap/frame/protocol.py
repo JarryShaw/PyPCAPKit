@@ -56,7 +56,7 @@ from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 if TYPE_CHECKING:
     from datetime import datetime as dt_type
     from decimal import Decimal
-    from typing import IO, Any, ClassVar, DefaultDict, Iterable, Mapping, Optional, Type
+    from typing import IO, Any, ClassVar, DefaultDict, Iterable, Mapping, NoReturn, Optional, Type
 
     from typing_extensions import Literal
 
@@ -435,6 +435,17 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
             orig_len=orig_len,
             packet=packet,
         )
+
+    @classmethod
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
+
+        Raises:
+            UnsupportedCall: This protocol has no registry entry; a frame's
+                :meth:`__index__` is its frame number instead.
+
+        """
+        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
 
     ##########################################################################
     # Data models.

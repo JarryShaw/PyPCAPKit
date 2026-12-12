@@ -224,6 +224,19 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
             trailer=trailer,
         )
 
+    @classmethod
+    def index_member(cls) -> 'Enum_LinkType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `tcpdump`_ link-layer
+            header types.
+
+        .. _tcpdump: https://www.tcpdump.org/linktypes.html
+
+        """
+        return Enum_LinkType.ETHERNET  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -231,19 +244,6 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
     def __length_hint__(self) -> 'Literal[14]':
         """Return an estimated length for the object."""
         return 14
-
-    @classmethod
-    def __index__(cls) -> 'Enum_LinkType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `tcpdump`_ link-layer
-            header types.
-
-        .. _tcpdump: https://www.tcpdump.org/linktypes.html
-
-        """
-        return Enum_LinkType.ETHERNET  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

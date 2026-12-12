@@ -229,7 +229,7 @@ class TestGRE(unittest.TestCase):
                 GRE.from_fields(**kwargs)
 
     def test_id_and_index(self) -> None:
-        """``__index__`` is IANA protocol number 47 (#2627); LinuxSLL dispatches
+        """``index_member()`` is IANA protocol number 47 (#2627); LinuxSLL dispatches
         here under ``IPGRE`` and ``IP6GRE``, keys it names itself (#2510).
         """
         from pcapkit.const.linux.arphrd import ARPHRD
@@ -238,7 +238,7 @@ class TestGRE(unittest.TestCase):
         from pcapkit.protocols.link.linux_sll.protocol import LinuxSLL
 
         self.assertEqual(GRE.id(), ('GRE',))
-        self.assertIs(GRE.__index__(), TransType.GRE)
+        self.assertIs(GRE.index_member(), TransType.GRE)
         self.assertEqual(GRE.__index__(), 47)
         for arphrd in (ARPHRD.IPGRE, ARPHRD.IP6GRE):
             with self.subTest(arphrd=arphrd):

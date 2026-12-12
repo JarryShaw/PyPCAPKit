@@ -186,11 +186,11 @@ ones on the wire.
    .. automethod:: unpack
    .. automethod:: read_handshake
    .. automethod:: analyze_handshake
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __length_hint__
-   .. automethod:: __index__
 
    .. rubric:: Utilities
 

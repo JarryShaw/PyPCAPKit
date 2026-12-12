@@ -145,6 +145,17 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
             payload=payload,
         )
 
+    @classmethod
+    def index_member(cls) -> 'Enum_LSAP':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in the LLC address values,
+            since no link type, EtherType, protocol number or port names it.
+
+        """
+        return Enum_LSAP.SNAP  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -152,17 +163,6 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
     def __length_hint__(self) -> 'Literal[5]':
         """Return an estimated length for the object."""
         return 5
-
-    @classmethod
-    def __index__(cls) -> 'Enum_LSAP':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in the LLC address values,
-            since no link type, EtherType, protocol number or port names it.
-
-        """
-        return Enum_LSAP.SNAP  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

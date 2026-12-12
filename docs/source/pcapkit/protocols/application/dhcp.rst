@@ -89,10 +89,10 @@ picks the member, by :meth:`_classify`.
    .. automethod:: id
    .. automethod:: from_data
    .. automethod:: register_option
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
-   .. automethod:: __index__
    .. automethod:: __length_hint__
    .. automethod:: __new__
 

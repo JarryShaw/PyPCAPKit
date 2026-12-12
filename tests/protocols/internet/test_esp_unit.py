@@ -1043,7 +1043,7 @@ class ESPProtocolTests(unittest.TestCase):
         self.assertEqual(esp.plaintext, INNER_TCP[20:])
         # ESP terminates the IPv6 header chain, so it is recorded as an
         # extension header and carries the inner layer itself
-        self.assertIn(str(ESP.__index__()), [str(key) for key in ipv6.extension_headers])
+        self.assertIn(str(ESP.index_member()), [str(key) for key in ipv6.extension_headers])
         self.assertIn('ESP', str(ipv6.protochain))
 
     def test_docstring_cites_the_extension_header_registry(self) -> None:

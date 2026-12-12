@@ -52,7 +52,7 @@ class SSLv3ModuleTests(unittest.TestCase):
         self.assertEqual(SSLv3.id(), ('SSLv3',))
         self.assertEqual(TLS.id(), ('TLS',))
         self.assertEqual([name for name in vars(SSLv3) if not name.startswith('_')], ['id'])
-        self.assertNotIn('__index__', vars(SSLv3))
+        self.assertNotIn('index_member', vars(SSLv3))
 
     def test_top_level_names_are_the_new_homes_object(self) -> None:
         import pcapkit

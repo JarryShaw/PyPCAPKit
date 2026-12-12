@@ -9,17 +9,18 @@ not just one.
 entry names can parse a packet, which cannot see a class nobody registered, such as
 #436's :class:`~pcapkit.protocols.application.ospf.protocol.OSPF`. This module starts from
 the class side: every :class:`~pcapkit.protocols.protocol.ProtocolBase` descendant whose
-:meth:`~pcapkit.protocols.protocol.Protocol.__index__` returns an enum member *claims*
+:meth:`~pcapkit.protocols.protocol.Protocol.index_member` returns an enum member *claims*
 to be reachable under that code, and the claim is checked.
 
 The registry a code belongs in is read off the enum type's own ``__proto_dest__``, the
 declaration that backs ``code=`` (#570, #2392), so the audit and the registration
 mechanism cannot drift apart: an enum type that declares one is audited here too.
 
-An index is the class's own LinkType, EtherType or TransType value, or AppType
-port, bar Netlink's ARPHRD type (#2627), whether or not anything dispatches it
-there, so a claim nothing reaches is an entry in :data:`UNBOUND` giving the
-reason, checked in both directions.
+A member is the class's own LinkType, EtherType, TransType or AppType member,
+bar Netlink's ARPHRD type (#2627), whether or not anything dispatches it there,
+so a claim nothing reaches is an entry in :data:`UNBOUND` giving the reason,
+checked in both directions. AppType declares no ``__proto_dest__``, so a port
+makes no claim.
 
 Unit tier: nothing is parsed and no capture is read.
 
@@ -54,7 +55,7 @@ class Gap(NamedTuple):
     protocol: 'str'
     #: ``__name__`` of the class owning the registry it should appear in.
     destination: 'str'
-    #: The code its ``__index__`` returned.
+    #: The member its ``index_member()`` returned.
     code: 'Any'
     #: What the registry actually holds under that code, or :data:`None`.
     found: 'Any'
@@ -75,13 +76,13 @@ def _resolve(entry: 'Any') -> 'tuple[Any, Any]':
 
 
 def _inherits_index(cls: 'type', module: 'Any', name: 'Any') -> 'bool':
-    """Whether ``cls`` inherits its ``__index__`` from the class ``module.name``."""
+    """Whether ``cls`` inherits its ``index_member()`` from the class ``module.name``."""
     if module is None or name is None:
         return False
     target = getattr(importlib.import_module(module), name, None)
     if not isinstance(target, type) or not issubclass(cls, target):
         return False
-    return getattr(cls.__index__, '__func__', None) is getattr(target.__index__, '__func__', None)
+    return getattr(cls.index_member, '__func__', None) is getattr(target.index_member, '__func__', None)
 
 
 def _descendants(cls: 'type') -> 'Any':
@@ -114,7 +115,7 @@ def audit() -> 'tuple[list[Gap], int]':
     for cls in sorted(set(_descendants(ProtocolBase)),
                       key=lambda item: (item.__module__, item.__name__)):
         try:
-            code = cls.__index__()  # type: ignore[call-arg]
+            code = cls.index_member()  # type: ignore[call-arg]
         except Exception:  # pylint: disable=broad-except
             continue  # declares no code, so claims no reachability
         if code is None:
@@ -135,7 +136,7 @@ def audit() -> 'tuple[list[Gap], int]':
             #   re-export rather than the defining module -- ``Frame.__proto__``
             #   holds ``pcapkit.protocols.link:Ethernet``, not
             #   ``pcapkit.protocols.link.ethernet.protocol:Ethernet``;
-            # * a class this one inherits its ``__index__`` from, because a
+            # * a class this one inherits its ``index_member()`` from, because a
             #   member sharing its family base's index is parsed by the base and
             #   reported through its alias -- ``InARP`` by ``ARP``, ``DRARP`` by
             #   ``RARP`` (#2529).
@@ -202,7 +203,7 @@ class DispatchReachabilityTests(unittest.TestCase):
             """Declares 115 and is registered nowhere."""
 
             @classmethod
-            def __index__(cls) -> 'Any':
+            def index_member(cls) -> 'Any':
                 return TransType.L2TP
 
         try:

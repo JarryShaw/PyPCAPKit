@@ -181,7 +181,7 @@ class LinuxSLLRegistryTests(unittest.TestCase):
                                      f'{alias}:IPv4:UDP')
 
     def test_each_arphrd_type_dispatches_to_its_class(self) -> None:
-        """Each key is spelled out, not read off ``__index__``, which returns
+        """Each key is spelled out, not read off ``index_member()``, which returns
         the class's LinkType or TransType value (#2627), bar Netlink's, which
         is ``ARPHRD_NETLINK``.
         """
@@ -195,9 +195,9 @@ class LinuxSLLRegistryTests(unittest.TestCase):
         for klass, member in ((FRAD, ARPHRD.FRAD), (GRE, ARPHRD.IPGRE), (GRE, ARPHRD.IP6GRE),
                               (Radiotap, ARPHRD.IEEE80211_RADIOTAP)):
             with self.subTest(protocol=klass.__name__, arphrd=int(member)):
-                self.assertIsNot(klass.__index__(), member)
+                self.assertIsNot(klass.index_member(), member)
                 self.assertIs(LinuxSLL._lookup_next_layer(LinuxSLL.__proto__, member), klass)
-        self.assertIs(Netlink.__index__(), ARPHRD.NETLINK)
+        self.assertIs(Netlink.index_member(), ARPHRD.NETLINK)
         self.assertIs(LinuxSLL._lookup_next_layer(LinuxSLL.__proto__, ARPHRD.NETLINK), Netlink)
 
     ##########################################################################

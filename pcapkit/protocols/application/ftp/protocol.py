@@ -52,7 +52,7 @@ if TYPE_CHECKING:
 
 __all__ = ['FTP']
 
-#: The TCP port registry :meth:`FTP.__index__` reads its port from, resolved
+#: The TCP port registry :meth:`FTP.index_member` reads its member from, resolved
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -258,19 +258,14 @@ class FTP(Application[Data_FTP, Schema_FTP],
             data=b'%s%s%s%s\r\n' % (prefix, mf, sep, suffix) + b''.join(b'%s\r\n' % line for line in lines),
         )
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'AppType_TCP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: TCP port 21, the port of
-            :attr:`TCP.ftp <pcapkit.const.reg.apptype.tcp.TCP.ftp>` as an
-            :class:`int`, which
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`TCP.ftp <pcapkit.const.reg.apptype.tcp.TCP.ftp>`,
+            TCP port 21, which
             :attr:`TCP.__proto__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto__>`
             dispatches here (:ref:`registry-protocol-index`).
 
@@ -278,11 +273,12 @@ class FTP(Application[Data_FTP, Schema_FTP],
 
         .. versionchanged:: 1.6.0
 
-           Returns TCP port 21, where it raised
+           :meth:`~pcapkit.protocols.protocol.Protocol.__index__` returns TCP
+           port 21, where it raised
            :exc:`~pcapkit.utilities.exceptions.IntError` (:issue:`2627`).
 
         """
-        return int(_TCP.klass.ftp)  # type: ignore[call-overload]
+        return _TCP.klass.ftp  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

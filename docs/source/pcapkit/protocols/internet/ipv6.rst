@@ -55,10 +55,10 @@ Octets      Bits        Name                    Description
    .. automethod:: make
    .. automethod:: unpack
    .. automethod:: id
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
-   .. automethod:: __index__
    .. automethod:: __post_init__
 
    .. rubric:: Utilities

@@ -345,6 +345,19 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
                  f'{incumbent!r} with {entry!r}', RegistryWarning)
         cls.__proto__[code] = entry
 
+    @classmethod
+    def index_member(cls) -> 'Enum_ARPHRD':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in Linux ARP hardware
+            types, the ``arphrd_type`` that
+            :attr:`LinuxSLL.__proto__ <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__>`
+            dispatches here.
+
+        """
+        return Enum_ARPHRD.NETLINK  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -352,19 +365,6 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
     def __length_hint__(self) -> 'Literal[16]':
         """Return an estimated length for the object."""
         return 16
-
-    @classmethod
-    def __index__(cls) -> 'Enum_ARPHRD':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in Linux ARP hardware
-            types, the ``arphrd_type`` that
-            :attr:`LinuxSLL.__proto__ <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__>`
-            dispatches here.
-
-        """
-        return Enum_ARPHRD.NETLINK  # type: ignore[return-value]
 
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,

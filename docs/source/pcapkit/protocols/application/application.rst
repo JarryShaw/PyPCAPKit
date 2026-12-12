@@ -31,10 +31,13 @@ which is a base class for application layer protocols, e.g.
 
    .. autoproperty:: layer
 
+   .. rubric:: Methods
+
+   .. automethod:: index_member
+
    .. rubric:: Data Models
 
    .. automethod:: __post_init__
-   .. automethod:: __index__
 
    .. rubric:: Utilities
 
