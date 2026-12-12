@@ -36,6 +36,7 @@ _PORT_PAYLOAD = {
     53: _DNS_MESSAGE,
     80: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
     110: b'USER probe\r\n',
+    143: b'a001 CAPABILITY\r\n',
     443: _TLS_RECORD,
     587: b'EHLO probe.invalid\r\n',
     8080: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
@@ -72,6 +73,7 @@ PINNED_TARGETS = {
     # it dispatches to HTTPv1 or HTTPv2 (#2524).
     'tcp/80': ('pcapkit.protocols.application.http.protocol', 'HTTP'),
     'tcp/110': ('pcapkit.protocols.application.pop3.protocol', 'POP3'),
+    'tcp/143': ('pcapkit.protocols.application.imap.protocol', 'IMAP'),
     'tcp/443': ('pcapkit.protocols.application.tls.protocol', 'TLS'),
     'tcp/587': ('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
     'tcp/8080': ('pcapkit.protocols.application.http.protocol', 'HTTP'),

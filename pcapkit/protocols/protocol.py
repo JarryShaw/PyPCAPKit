@@ -728,6 +728,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'HTTP': ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
         'HTTPV1': ModuleDescriptor('pcapkit.protocols.application.httpv1.protocol', 'HTTPv1'),
         'HTTPV2': ModuleDescriptor('pcapkit.protocols.application.httpv2.protocol', 'HTTPv2'),
+        'IMAP': ModuleDescriptor('pcapkit.protocols.application.imap.protocol', 'IMAP'),
         'MSTP': ModuleDescriptor('pcapkit.protocols.application.mstp.protocol', 'MSTP'),
         'NGAP': ModuleDescriptor('pcapkit.protocols.application.ngap.protocol', 'NGAP'),
         'NTP': ModuleDescriptor('pcapkit.protocols.application.ntp.protocol', 'NTP'),
