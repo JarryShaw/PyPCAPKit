@@ -15,7 +15,7 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
-    from ipaddress import IPv6Address
+    from ipaddress import IPv4Address, IPv6Address
     from typing import Optional, Union
     from uuid import UUID
 
@@ -45,6 +45,8 @@ __all__ = [
     'LeasequeryQuery', 'ClientData', 'LeasequeryRelayData', 'NTPServer', 'NTPServerSuboption',
     'EncapsulatedDHCPv4', 'BindingStatus', 'ConnectFlags', 'DNSRemovalInfo', 'DNSFlags', 'ProtocolVersion',
     'ReconfigureData', 'ServerFlags', 'ServerState',
+    'S46Rule', 'S46Prefix', 'S46V4V6Binding', 'S46PortParameters', 'S46Container', 'FourRD',
+    'FourRDMapRule', 'FourRDNonMapRule',
     'HomeNetworkInformation', 'MoSAddresses', 'MoSAddressSuboption', 'MoSDomains', 'MoSDomainSuboption',
     'HomeNetworkPrefix', 'AccessTechnologyType', 'AccessPointBSSID', 'IALL', 'LinkLayerAddresses',
     'DistributionManager', 'IASRv6Locator', 'IALocator',
@@ -354,7 +356,8 @@ class IAPrefix(OptionData):
 @info_final
 class OptionCodes(OptionData):
     """Data model for an option carrying option codes, the Option Request option
-    (:rfc:`9915#section-21.7`) and the Echo Request option (:rfc:`4994#section-4`)."""
+    (:rfc:`9915#section-21.7`), the Echo Request option (:rfc:`4994#section-4`) and
+    the S46 Priority option (:rfc:`8026#section-1.3`)."""
 
     #: Option codes.
     codes: 'tuple[Enum_Option, ...]'
@@ -811,6 +814,151 @@ class EncapsulatedDHCPv4(OptionData):
 
     if TYPE_CHECKING:
         def __init__(self, message: 'Union[Data_BOOTP, Data_DHCPv4]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class S46Rule(OptionData):
+    """Data model for the S46 Rule option (:rfc:`7598#section-4.1`)."""
+
+    #: ``F`` flag. The rule is a Forwarding Mapping Rule, used for forwarding,
+    #: rather than a Basic Mapping Rule alone.
+    f: 'bool'
+    #: The seven reserved bits before it.
+    reserved: 'int'
+    #: Embedded Address bit length.
+    ea_len: 'int'
+    #: Length of the rule IPv4 prefix, in bits.
+    prefix4_len: 'int'
+    #: Rule IPv4 prefix, whose bits past its length must be zero.
+    ipv4_prefix: 'IPv4Address'
+    #: Length of the rule IPv6 prefix, in bits.
+    prefix6_len: 'int'
+    #: Rule IPv6 prefix, zero-filled past the octets of its length.
+    ipv6_prefix: 'IPv6Address'
+    #: Options encapsulated, such as its port parameters.
+    options: 'tuple[Option, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, f: 'bool', reserved: 'int', ea_len: 'int', prefix4_len: 'int', ipv4_prefix: 'IPv4Address',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     prefix6_len: 'int', ipv6_prefix: 'IPv6Address', options: 'tuple[Option, ...]') -> 'None': ...
+
+
+@info_final
+class S46Prefix(OptionData):
+    """Data model for an option carrying an IPv6 prefix of a softwire, the S46 DMR
+    option (:rfc:`7598#section-4.3`) and the Softwire Source Binding Prefix Hint
+    option (:rfc:`8539#section-6.1`)."""
+
+    #: Prefix length, in bits.
+    prefix6_len: 'int'
+    #: IPv6 prefix, zero-filled past the octets of its length.
+    ipv6_prefix: 'IPv6Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, prefix6_len: 'int', ipv6_prefix: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class S46V4V6Binding(OptionData):
+    """Data model for the S46 IPv4/IPv6 Address Binding option (:rfc:`7598#section-4.4`)."""
+
+    #: The CE's IPv4 address, full or shared.
+    ipv4_address: 'IPv4Address'
+    #: Length of the CE's IPv6 prefix, in bits.
+    prefix6_len: 'int'
+    #: The CE's IPv6 prefix, for its tunnel source, zero-filled past the
+    #: octets of its length.
+    ipv6_prefix: 'IPv6Address'
+    #: Options encapsulated, such as its port parameters.
+    options: 'tuple[Option, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, ipv4_address: 'IPv4Address', prefix6_len: 'int', ipv6_prefix: 'IPv6Address',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     options: 'tuple[Option, ...]') -> 'None': ...
+
+
+@info_final
+class S46PortParameters(OptionData):
+    """Data model for the S46 Port Parameters option (:rfc:`7598#section-4.5`)."""
+
+    #: PSID offset, the bits of the excluded port range.
+    offset: 'int'
+    #: PSID length, the significant bits of the PSID.
+    psid_len: 'int'
+    #: Port Set Identifier as its 16 bits carry it, its value in the first
+    #: ``psid_len`` bits and zero padding after.
+    psid: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, offset: 'int', psid_len: 'int', psid: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class S46Container(OptionData):
+    """Data model for an option grouping the options of a softwire domain, the S46
+    MAP-E, MAP-T and Lightweight 4over6 Container options (:rfc:`7598#section-5`)."""
+
+    #: Options encapsulated, the domain's rules and Border Relays.
+    options: 'tuple[Option, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, options: 'tuple[Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class FourRD(OptionData):
+    """Data model for the OPTION_4RD option (:rfc:`7600#section-4.9`)."""
+
+    #: Options encapsulated, the domain's mapping and non-mapping rules.
+    options: 'tuple[Option, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, options: 'tuple[Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class FourRDMapRule(OptionData):
+    """Data model for the OPTION_4RD_MAP_RULE option (:rfc:`7600#section-4.9`)."""
+
+    #: Length of the rule IPv4 prefix, in bits.
+    prefix4_len: 'int'
+    #: Length of the rule IPv6 prefix, in bits.
+    prefix6_len: 'int'
+    #: EA-bits length.
+    ea_len: 'int'
+    #: ``W`` flag. Well-known ports are authorized.
+    w: 'bool'
+    #: The seven reserved bits after it.
+    reserved: 'int'
+    #: Rule IPv4 prefix, left-aligned.
+    rule_ipv4_prefix: 'IPv4Address'
+    #: Rule IPv6 prefix, left-aligned in the 12 octets carrying it, zero-filled
+    #: past them.
+    rule_ipv6_prefix: 'IPv6Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, prefix4_len: 'int', prefix6_len: 'int', ea_len: 'int', w: 'bool', reserved: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     rule_ipv4_prefix: 'IPv4Address', rule_ipv6_prefix: 'IPv6Address') -> 'None': ...
+
+
+@info_final
+class FourRDNonMapRule(OptionData):
+    """Data model for the OPTION_4RD_NON_MAP_RULE option (:rfc:`7600#section-4.9`)."""
+
+    #: ``H`` flag. The domain's topology is hub-and-spoke.
+    h: 'bool'
+    #: The six bits after it, which must be zero.
+    reserved: 'int'
+    #: ``T`` flag. A tunnel traffic class is provided.
+    t: 'bool'
+    #: Tunnel traffic class.
+    traffic_class: 'int'
+    #: Domain PMTU, in octets.
+    domain_pmtu: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, h: 'bool', reserved: 'int', t: 'bool', traffic_class: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     domain_pmtu: 'int') -> 'None': ...
 
 
 @info_final

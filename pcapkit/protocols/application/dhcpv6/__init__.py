@@ -51,6 +51,9 @@ from pcapkit.protocols.application.dhcpv6.data import DUID_UUID as Data_DUID_UUI
 from pcapkit.protocols.application.dhcpv6.data import Empty as Data_Empty
 from pcapkit.protocols.application.dhcpv6.data import EncapsulatedDHCPv4 as Data_EncapsulatedDHCPv4
 from pcapkit.protocols.application.dhcpv6.data import FailoverMessage as Data_FailoverMessage
+from pcapkit.protocols.application.dhcpv6.data import FourRD as Data_FourRD
+from pcapkit.protocols.application.dhcpv6.data import FourRDMapRule as Data_FourRDMapRule
+from pcapkit.protocols.application.dhcpv6.data import FourRDNonMapRule as Data_FourRDNonMapRule
 from pcapkit.protocols.application.dhcpv6.data import FQDNFlags as Data_FQDNFlags
 from pcapkit.protocols.application.dhcpv6.data import \
     HomeNetworkInformation as Data_HomeNetworkInformation
@@ -90,6 +93,11 @@ from pcapkit.protocols.application.dhcpv6.data import ReconfigureMessage as Data
 from pcapkit.protocols.application.dhcpv6.data import RelayAgentMessage as Data_RelayAgentMessage
 from pcapkit.protocols.application.dhcpv6.data import RelayedMessage as Data_RelayedMessage
 from pcapkit.protocols.application.dhcpv6.data import RemoteID as Data_RemoteID
+from pcapkit.protocols.application.dhcpv6.data import S46Container as Data_S46Container
+from pcapkit.protocols.application.dhcpv6.data import S46PortParameters as Data_S46PortParameters
+from pcapkit.protocols.application.dhcpv6.data import S46Prefix as Data_S46Prefix
+from pcapkit.protocols.application.dhcpv6.data import S46Rule as Data_S46Rule
+from pcapkit.protocols.application.dhcpv6.data import S46V4V6Binding as Data_S46V4V6Binding
 from pcapkit.protocols.application.dhcpv6.data import ServerFlags as Data_ServerFlags
 from pcapkit.protocols.application.dhcpv6.data import ServerState as Data_ServerState
 from pcapkit.protocols.application.dhcpv6.data import StatusCode as Data_StatusCode

@@ -447,6 +447,57 @@ class OptionTests(DHCPv6TestCase):
         ia = self.assertOption(149, struct.pack('!III', 5, 3600, 5400) + opt(150, locator), iaid=5)
         self.assertEqual(ia.options[0].data.lb_len, 32)
 
+    def test_softwire_options(self) -> None:
+        # RFC 7598, section 4, and RFC 8539, section 6.1
+        from pcapkit.protocols.application.dhcpv6.data import S46PortParameters
+
+        one = ipaddress.IPv6Address('2001:db8::1')
+        portparams = opt(93, bytes([6, 8, 0x34, 0x00]))
+        rule = self.assertOption(89, bytes([1, 16, 24, 192, 0, 2, 0, 40]) + bytes.fromhex('20010db800') + portparams,
+                                 f=True, reserved=0, ea_len=16, prefix4_len=24,
+                                 ipv4_prefix=ipaddress.IPv4Address('192.0.2.0'), prefix6_len=40,
+                                 ipv6_prefix=ipaddress.IPv6Address('2001:db8::'))
+        self.assertEqual(rule.options[0].data, S46PortParameters(offset=6, psid_len=8, psid=0x3400))
+        # a prefix of no bits takes no octets, and the reserved flags are kept
+        self.assertOption(89, bytes([0xfe]) + bytes(7), f=False, reserved=0x7f, prefix6_len=0,
+                          ipv6_prefix=ipaddress.IPv6Address('::'), options=())
+        # the padding past a prefix's length breaks no rule (RFC 7598, section 4.1)
+        self.assertOption(89, bytes(7) + bytes([36]) + bytes.fromhex('20010db8ff'), prefix6_len=36,
+                          ipv6_prefix=ipaddress.IPv6Address('2001:db8:ff00::'))
+        self.assertOption(90, one.packed, address=one)
+        for code in (91, 137):
+            self.assertOption(code, bytes([64]) + bytes.fromhex('20010db800000001'), prefix6_len=64,
+                              ipv6_prefix=ipaddress.IPv6Address('2001:db8:0:1::'))
+            self.assertOption(code, bytes([128]) + one.packed, prefix6_len=128, ipv6_prefix=one)
+            self.assertOption(code, b'\x00', prefix6_len=0, ipv6_prefix=ipaddress.IPv6Address('::'))
+        self.assertOption(92, bytes([192, 0, 2, 1, 56]) + bytes.fromhex('20010db8000100') + portparams,
+                          ipv4_address=ipaddress.IPv4Address('192.0.2.1'), prefix6_len=56,
+                          ipv6_prefix=ipaddress.IPv6Address('2001:db8:1::'))
+        # a PSID length past the 16 bits of its PSID breaks no rule (RFC 7598, section 4.5)
+        self.assertOption(93, bytes([15, 17, 0xff, 0xff]), offset=15, psid_len=17, psid=0xffff)
+
+    def test_softwire_containers_and_priority(self) -> None:
+        # RFC 7598, sections 5 and 6, RFC 7600, section 4.9, and RFC 8026, section 1.3
+        from pcapkit.const.dhcpv6.option import Option
+
+        rule, br = opt(89, bytes([0, 16, 24, 192, 0, 2, 0, 0])), opt(90, bytes(16))
+        dmr, bind = opt(91, b'\x00'), opt(92, bytes(5))
+        for code, body, codes in ((94, rule + br + br + opt(13, b'\x00\x00'), (89, 90, 90, 13)),
+                                  (95, rule + rule + dmr, (89, 89, 91)),
+                                  (96, bind + br, (92, 90)), (96, br, (90,))):
+            container = self.assertOption(code, body)
+            self.assertEqual(tuple(option.code for option in container.options), codes)
+        map_rule = bytes([24, 40, 16, 0xff, 192, 0, 2, 0]) + bytes.fromhex('20010db8') + bytes(8)
+        self.assertOption(98, map_rule, prefix4_len=24, prefix6_len=40, ea_len=16, w=True, reserved=0x7f,
+                          rule_ipv4_prefix=ipaddress.IPv4Address('192.0.2.0'),
+                          rule_ipv6_prefix=ipaddress.IPv6Address('2001:db8::'))
+        self.assertOption(99, b'\x81\x20\x05\xdc', h=True, reserved=0, t=True, traffic_class=0x20, domain_pmtu=1500)
+        fourrd = self.assertOption(97, opt(98, map_rule) + opt(99, b'\x00\x00\x05\x00'))
+        self.assertEqual(fourrd.options[1].data.domain_pmtu, 1280)
+        self.assertOption(111, struct.pack('!HHH', 96, 94, 95), codes=(Option.OPTION_S46_CONT_LW,
+                                                                     Option.OPTION_S46_CONT_MAPE,
+                                                                     Option.OPTION_S46_CONT_MAPT))
+
     def test_a_vendor_class_of_an_enterprise_number_alone(self) -> None:
         # RFC 9915, section 21.16 sets no minimum of vendor-class-data instances
         from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
@@ -636,6 +687,16 @@ class OptionTests(DHCPv6TestCase):
             (150, bytes(12) + bytes([0, 0, 16, 0])),          # a locator of no bits
             (150, bytes(12) + bytes([64, 64, 1, 0]) + bytes(16)),  # a SID over 128 bits
             (150, bytes(12) + bytes([32, 16, 0, 0]) + bytes(5)),   # short of its locator
+            (89, bytes(7)),                                  # short of its IPv6 prefix length
+            (89, bytes(7) + b'\x81' + bytes(17)),             # an IPv6 prefix length over 128
+            (89, bytes(7) + b'\x40' + bytes(7)),              # short of its IPv6 prefix
+            (89, bytes(8) + b'\x00\x5d\x00\x04'),             # an option running past it
+            (91, b''), (91, b'\x40' + bytes(9)), (137, b'\x81' + bytes(17)),  # and octets past a prefix
+            (92, bytes(4)),
+            (93, bytes(3)), (93, bytes(5)),
+            (94, b'\x00\x59\x00\x08'),
+            (98, bytes(19)), (98, bytes(24)), (99, bytes(3)),
+            (111, b'\x00'),
         )
         for code, body in cases:
             self.assertKept(code, body)
@@ -773,7 +834,19 @@ class RefusalTests(DHCPv6TestCase):
                 (150, {}, r'^DHCPv6: \[Option 150\] invalid SID lengths: 0, 0, 0 and 0 bits$'),
                 (150, {'lb_len': 32, 'locator': '2001:db8:1::'},
                  r'^DHCPv6: \[Option 150\] invalid locator: 2001:db8:1::, octets set past its 32 bits$'),
-                (150, {'lb_len': 32, 'reserved': 1 << 24}, r'reserved bits')):
+                (150, {'lb_len': 32, 'reserved': 1 << 24}, r'reserved bits'),
+                (89, {'prefix6_len': 129}, r'^DHCPv6: \[Option 89\] invalid IPv6 prefix length: 129, over 128$'),
+                (89, {'reserved': 1 << 7}, r'reserved bits'),
+                (91, {'prefix6_len': 32, 'ipv6_prefix': '2001:db8:1::'},
+                 r'^DHCPv6: \[Option 91\] invalid IPv6 prefix: 2001:db8:1::, octets set past its 32 bits$'),
+                (137, {'prefix6_len': 256}, r'IPv6 prefix length'),
+                (92, {'prefix6_len': 129}, r'^DHCPv6: \[Option 92\] invalid IPv6 prefix length: 129, over 128$'),
+                (93, {'psid': 1 << 16}, r'\[Option 93\] PSID'),
+                (98, {'rule_ipv6_prefix': '2001:db8::1'},
+                 r'^DHCPv6: \[Option 98\] invalid rule IPv6 prefix: 2001:db8::1, octets set past its 96 bits$'),
+                (99, {'reserved': 1 << 6}, r'reserved bits'),
+                (95, {'options': ()}, r'^DHCPv6: \[Option 95\] invalid options: 0 OPTION_S46_RULE, under its '
+                                      r'minimum of 1$')):
             self.assertRefuses(message, options=[{'code': code, 'data': data}])
         with self.assertRaisesRegex(Exception, 'invalid message type'):
             DHCPv6.from_fields(options=[{'code': 9, 'data': {'message': {'msg_type': 0, 'transaction_id': 0,
@@ -858,6 +931,24 @@ class RuleTests(DHCPv6TestCase):
         ('ialocator_locator', bytes.fromhex('07' '00a1b2')
          + opt(150, bytes(12) + bytes([32, 4, 0, 0]) + bytes.fromhex('20010db8ff')),
          r'^DHCPv6: \[Option 150\] invalid locator: 2001:db8:ff00::, bits set past its 36 bits$', set()),
+        ('s46_ea_len', bytes.fromhex('07' '00a1b2') + opt(89, bytes([0, 49]) + bytes(6)),
+         r'^DHCPv6: \[Option 89\] invalid EA-bits length: 49, over 48$', {'wireshark'}),
+        ('s46_prefix4_len', bytes.fromhex('07' '00a1b2') + opt(89, bytes([0, 0, 33]) + bytes(5)),
+         r'^DHCPv6: \[Option 89\] invalid IPv4 prefix length: 33, over 32$', set()),
+        ('s46_ipv4_prefix', bytes.fromhex('07' '00a1b2') + opt(89, bytes([0, 0, 24, 192, 0, 2, 1, 0])),
+         r'^DHCPv6: \[Option 89\] invalid IPv4 prefix: 192\.0\.2\.1, bits set past its 24 bits$', {'wireshark'}),
+        ('s46_psid_offset', bytes.fromhex('07' '00a1b2') + opt(93, bytes([16, 0, 0, 0])),
+         r'^DHCPv6: \[Option 93\] invalid PSID offset: 16, over 15$', set()),
+        ('s46_container', bytes.fromhex('07' '00a1b2') + opt(94, opt(89, bytes(8))),
+         r'^DHCPv6: \[Option 94\] invalid options: 0 OPTION_S46_BR, under its minimum of 1$', {'wireshark'}),
+        ('4rd_container', bytes.fromhex('07' '00a1b2') + opt(97, b''),
+         r'^DHCPv6: \[Option 97\] invalid options: 0 OPTION_4RD_MAP_RULE, under its minimum of 1$', set()),
+        ('4rd_reserved', bytes.fromhex('07' '00a1b2') + opt(99, b'\x02\x00\x05\x00'),
+         r'^DHCPv6: \[Option 99\] invalid reserved bits: 0x01, which must be zero$', set()),
+        ('4rd_pmtu', bytes.fromhex('07' '00a1b2') + opt(99, b'\x00\x00\x04\xff'),
+         r'^DHCPv6: \[Option 99\] invalid domain PMTU: 1279, under its minimum of 1280$', set()),
+        ('s46_priority', bytes.fromhex('07' '00a1b2') + opt(111, b''),
+         r'^DHCPv6: \[Option 111\] invalid option codes: none$', {'wireshark'}),
     )
 
     def test_each_rule_warns_rebuilds_and_refuses(self) -> None:
@@ -938,28 +1029,52 @@ class RuleTests(DHCPv6TestCase):
                         self.assertEqual(DHCPv6.from_fields(**fields).data.hex(), raw.hex())
 
     def test_an_engine_flagged_value_warns_and_builds(self) -> None:
-        # RFC 9915, section 21.18 allows an Interface-Id of any length, but Wireshark
-        # flags an empty one, so under it the option warns and is built (#3359)
+        # RFC 9915, section 21.18 allows an Interface-Id of any length, and RFC 7598,
+        # section 4.5 bounds a PSID length by no range, but Wireshark flags an empty
+        # Interface-Id and a PSID length past its PSID, so under it each warns and is
+        # built (#3359)
         from pcapkit.protocols.application.dhcpv6.const import DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG
         from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
         from pcapkit.utilities import config
 
-        self.assertEqual(DHCPV6_MIMIC_FLAG, {'interface_id': frozenset({'wireshark'})})
+        self.assertEqual(DHCPV6_MIMIC_FLAG, {'interface_id': frozenset({'wireshark'}),
+                                             's46_psid_len': frozenset({'wireshark'})})
         self.assertFalse(set(DHCPV6_MIMIC_FLAG) & set(DHCPV6_MIMIC_ACCEPT))
-        raw = bytes.fromhex('0c' '00') + bytes(32) + opt(18, b'') + opt(9, SOLICIT)
-        expected = ['DHCPv6: [Option 18] empty interface-id']
+        for raw, expected in (
+                (bytes.fromhex('0c' '00') + bytes(32) + opt(18, b'') + opt(9, SOLICIT),
+                 ['DHCPv6: [Option 18] empty interface-id']),
+                (bytes.fromhex('07' '00a1b2') + opt(93, b'\x00\x11\x00\x00'),
+                 ['DHCPv6: [Option 93] PSID length: 17, past the 16 bits of its PSID'])):
+            self.assertFlagged(raw, expected)
+
+    def assertFlagged(self, raw: 'bytes', expected: 'list[str]') -> None:  # pylint: disable=invalid-name
+        """Check ``raw`` warns of ``expected`` under Wireshark alone, and builds under each engine."""
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities import config
+
         for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
-            with self.subTest(mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
+            with self.subTest(raw=raw.hex(), mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
                 flagged = expected if mimic == 'wireshark' else []
                 with reported() as messages:
                     dhcpv6 = DHCPv6(raw, len(raw))
-                self.assertEqual((dhcpv6.info.options[0].data.identifier, messages), (b'', flagged))
+                self.assertNotIsInstance(dhcpv6.info.options[0].data, bytes)
+                self.assertEqual(messages, flagged)
                 with reported() as messages:
                     self.assertEqual(DHCPv6.from_data(dhcpv6.info).data.hex(), raw.hex())
                 self.assertEqual(messages, flagged)
                 with reported() as messages:
                     made = DHCPv6.from_fields(**DHCPv6._make_data(dhcpv6.info))  # pylint: disable=protected-access
                 self.assertEqual((made.data.hex(), messages), (raw.hex(), flagged))
+
+    def test_a_container_reports_each_option_out_of_its_bounds(self) -> None:
+        # a MAP-T container with a BR and two DMRs breaks its rules twice (RFC 7598, section 6)
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        raw = bytes.fromhex('07' '00a1b2') + opt(95, opt(89, bytes(8)) + opt(90, bytes(16)) + opt(91, b'\x00') * 2)
+        with reported() as messages:
+            DHCPv6(raw, len(raw))
+        self.assertEqual(messages, ['DHCPv6: [Option 95] invalid options: 1 OPTION_S46_BR, over its maximum of 0',
+                                    'DHCPv6: [Option 95] invalid options: 2 OPTION_S46_DMR, over its maximum of 1'])
 
     def test_a_kept_option_reports_no_rule(self) -> None:
         # an IA_PD whose IA Prefix breaks a rule, but whose options run past it, keeps
