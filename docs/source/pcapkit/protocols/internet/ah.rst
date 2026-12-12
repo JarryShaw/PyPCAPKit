@@ -112,10 +112,10 @@ Known Limitations
 * The ICV is *verified*, never computed: :meth:`AH.make
   <pcapkit.protocols.internet.ah.protocol.AH.make>` writes ``icv`` as given.
 * The integrity algorithms are :data:`~pcapkit.corekit.ipsec.INTEGRITY_SUITES`,
-  which ESP shares. ``AUTH_AES_CMAC_96`` needs the optional |cryptography|_
-  dependency, the ``crypto`` :ref:`extra <extras>`, and is
-  :attr:`~pcapkit.protocols.internet.ah.protocol.AHStatus.UNSUPPORTED` without
-  it. ``AUTH_AES_*_GMAC`` (:rfc:`4543` §4) is not implemented, as its ICV field
+  which ESP shares. ``AUTH_AES_CMAC_96`` and ``AUTH_AES_XCBC_96`` need the
+  optional |cryptography|_ dependency, the ``crypto`` :ref:`extra <extras>`, and
+  are :attr:`~pcapkit.protocols.internet.ah.protocol.AHStatus.UNSUPPORTED`
+  without it. ``AUTH_AES_*_GMAC`` (:rfc:`4543` §4) is not implemented, as its ICV field
   carries an IV as well as the tag.
 * As for ESP, an ESN is inferred, never re-synchronised, anti-replay is not
   performed, and an ICV failure is reported rather than raised.

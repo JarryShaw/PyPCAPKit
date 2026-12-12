@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 __all__ = ['IntegritySuite', 'INTEGRITY_SUITES', 'resolve_transform', 'extend_sequence',
            'split_sequence']
 
-#: Cached |cryptography|_ CMAC primitives, see :func:`_load_cmac`. It is
+#: Cached |cryptography|_ primitives of the AES MACs, see :func:`_load_cmac`. It is
 #: :data:`NotImplemented` before the import is attempted and :data:`None` once it
 #: has failed, so a missing dependency is not retried on every packet.
 _CMAC = NotImplemented  # type: Any
@@ -164,7 +164,8 @@ class IntegritySuite(Info):
 
        Moved here from ``pcapkit.protocols.internet.esp.protocol``; :meth:`get`
        takes ``alias``, and :meth:`check_key`, :meth:`unavailable` and
-       :meth:`compute` are new (:issue:`2965`).
+       :meth:`compute` are new (:issue:`2965`). :attr:`mac` may be ``'xcbc'``
+       (:issue:`3550`).
 
     """
 
@@ -177,10 +178,10 @@ class IntegritySuite(Info):
     icv_length: 'int'
     #: Key length required by the specification, in octets.
     key_size: 'int'
-    #: MAC the ICV truncates, ``'hmac'`` [:rfc:`2104`] or ``'cmac'``
-    #: [:rfc:`4493`], or :data:`None` when the algorithm computes no ICV of
-    #: its own.
-    mac: 'Optional[Literal["hmac", "cmac"]]'
+    #: MAC the ICV truncates, ``'hmac'`` [:rfc:`2104`], ``'cmac'``
+    #: [:rfc:`4493`] or ``'xcbc'`` [:rfc:`3566` §4], or :data:`None` when the
+    #: algorithm computes no ICV of its own.
+    mac: 'Optional[Literal["hmac", "cmac", "xcbc"]]'
     #: Whether the algorithm needs the optional |cryptography|_ dependency.
     requires_cryptography: 'bool'
 
@@ -227,14 +228,15 @@ class IntegritySuite(Info):
             alias: Protocol to name in the message.
 
         Raises:
-            ProtocolError: If the MAC is a CMAC and ``key`` is of the wrong
-                length, since AES rejects any length but its own. An HMAC
-                takes a key of any length, so it only warns.
+            ProtocolError: If the MAC is a CMAC or an XCBC-MAC and ``key`` is
+                of the wrong length, since AES rejects any length but its own,
+                and :rfc:`3566` §4.1 any but 128 bits. An HMAC takes a key of
+                any length, so it only warns.
 
         """
         if self.mac is None or len(key) == self.key_size:
             return
-        if self.mac == 'cmac':
+        if self.mac in ('cmac', 'xcbc'):
             raise ProtocolError(f'{alias}: invalid integrity key: {self.integrity.name} needs a '
                                 f'{self.key_size}-octet key, got {len(key)!r} octets')
         # NOTE: #2411 -- ``warn`` reports the caller's frame, so the prefix is all that
@@ -264,8 +266,9 @@ class IntegritySuite(Info):
         """Compute the ICV of ``message``.
 
         The MAC of ``message`` under ``key``, its leftmost ``length`` octets
-        kept, as :rfc:`2404`, :rfc:`4494` and :rfc:`4868` truncate it. None of
-        them asks for the implicit padding of :rfc:`4302#section-3.3.3.2.2`.
+        kept, as :rfc:`2404`, :rfc:`3566`, :rfc:`4494` and :rfc:`4868`
+        truncate it. None of them asks for the implicit padding of
+        :rfc:`4302#section-3.3.3.2.2`.
 
         Args:
             message: Octets the ICV covers.
@@ -282,11 +285,13 @@ class IntegritySuite(Info):
                 :meth:`unavailable`.
 
         """
-        if self.mac == 'cmac':
+        if self.mac in ('cmac', 'xcbc'):
             primitives = _load_cmac()
             if primitives is None:
                 raise ProtocolError(cast('str', self.unavailable(alias=alias)))
-            cmac, aes = primitives
+            cmac, aes, cipher, modes = primitives
+            if self.mac == 'xcbc':
+                return _xcbc(cipher, aes, modes, key, message)[:length]
             mac = cmac.CMAC(aes(key))
             mac.update(message)
             return mac.finalize()[:length]
@@ -297,13 +302,15 @@ class IntegritySuite(Info):
         return hmac.new(key, message, getattr(hashlib, digest)).digest()[:length]
 
 
-def _load_cmac() -> 'Optional[tuple[Any, Any]]':
-    """Load the |cryptography|_ primitives AES-CMAC needs.
+def _load_cmac() -> 'Optional[tuple[Any, Any, Any, Any]]':
+    """Load the |cryptography|_ primitives AES-CMAC and AES-XCBC-MAC need.
 
     Returns:
-        The :mod:`cryptography.hazmat.primitives.cmac` module and the AES block
-        cipher, or :data:`None` when |cryptography|_ is not installed. The
-        outcome is cached, so the import is attempted at most once.
+        The :mod:`cryptography.hazmat.primitives.cmac` module, the AES block
+        cipher, and the ``Cipher`` class and ``modes`` module of
+        :mod:`cryptography.hazmat.primitives.ciphers`, or :data:`None` when
+        |cryptography|_ is not installed. The outcome is cached, so the import
+        is attempted at most once.
 
     """
     global _CMAC  # pylint: disable=global-statement
@@ -312,13 +319,46 @@ def _load_cmac() -> 'Optional[tuple[Any, Any]]':
         try:
             from cryptography.hazmat.primitives import \
                 cmac as _crypto_cmac  # pylint: disable=import-outside-toplevel
+            from cryptography.hazmat.primitives.ciphers import \
+                Cipher as _Cipher  # pylint: disable=import-outside-toplevel
+            from cryptography.hazmat.primitives.ciphers import \
+                modes as _modes  # pylint: disable=import-outside-toplevel
             from cryptography.hazmat.primitives.ciphers.algorithms import \
                 AES as _AES  # pylint: disable=import-outside-toplevel
         except ImportError:
             _CMAC = None
         else:
-            _CMAC = (_crypto_cmac, _AES)
+            _CMAC = (_crypto_cmac, _AES, _Cipher, _modes)
     return _CMAC
+
+
+def _xcbc(cipher: 'Any', aes: 'Any', modes: 'Any', key: 'bytes', message: 'bytes') -> 'bytes':
+    """Compute the AES-XCBC-MAC of ``message``, untruncated [:rfc:`3566` §4].
+
+    Args:
+        cipher: The ``Cipher`` class of |cryptography|_.
+        aes: Its AES block cipher.
+        modes: Its ``modes`` module.
+        key: The 128-bit key ``K``.
+        message: Octets to authenticate.
+
+    Returns:
+        The 128-bit ``E[n]``.
+
+    """
+    keys = cipher(aes(key), modes.ECB()).encryptor().update(
+        bytes([1]) * 16 + bytes([2]) * 16 + bytes([3]) * 16)
+    split = (len(message) - 1) // 16 * 16 if message else 0
+    head, last = message[:split], message[split:]
+    # Step (4): a whole last block takes K2, a short or empty one 10* padding and K3.
+    if len(last) == 16:
+        mask = keys[16:32]
+    else:
+        mask, last = keys[32:], last + bytes([0x80]) + bytes(15 - len(last))
+    last = (int.from_bytes(last, 'big') ^ int.from_bytes(mask, 'big')).to_bytes(16, 'big')
+    # Steps (2) to (4) are CBC under K1 from a zero IV, whose last block is ``E[n]``.
+    encryptor = cipher(aes(keys[:16]), modes.CBC(bytes(16))).encryptor()
+    return (encryptor.update(head + last) + encryptor.finalize())[-16:]
 
 
 #: Integrity algorithms :mod:`pcapkit` implements, keyed by IKEv2 transform.
@@ -333,6 +373,10 @@ INTEGRITY_SUITES = {
     Integrity.AUTH_HMAC_SHA1_96: IntegritySuite(
         integrity=Integrity.AUTH_HMAC_SHA1_96, digest='sha1', icv_length=12, key_size=20,
         mac='hmac', requires_cryptography=False,
+    ),
+    Integrity.AUTH_AES_XCBC_96: IntegritySuite(
+        integrity=Integrity.AUTH_AES_XCBC_96, digest=None, icv_length=12, key_size=16,
+        mac='xcbc', requires_cryptography=True,
     ),
     Integrity.AUTH_AES_CMAC_96: IntegritySuite(
         integrity=Integrity.AUTH_AES_CMAC_96, digest=None, icv_length=12, key_size=16,
