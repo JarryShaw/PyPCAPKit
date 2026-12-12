@@ -31,7 +31,7 @@ class Command(EnumRegistry, StrEnum):
     USER = 'USER'
 
     #: PASS string [:rfc:`1939#section-7`]
-    PASS = 'PASS'
+    PASS = 'PASS'  # nosec B105
 
     #: QUIT [:rfc:`1939#section-4`][:rfc:`1939#section-6`]
     QUIT = 'QUIT'
