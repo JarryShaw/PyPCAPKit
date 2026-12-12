@@ -11,7 +11,7 @@ from pcapkit.const.dhcpv6.ntp_suboption import NTPSuboption as Enum_NTPSuboption
 __all__ = ['CLIENT_SERVER_LENGTH', 'RELAY_LENGTH', 'FAILOVER_LENGTH', 'OPTION_HEADER_LENGTH', 'RELAY_TYPES',
            'DHCPV4_TYPES', 'FAILOVER_TYPES', 'UNICAST_FLAG', 'RKAP_ALGORITHM', 'RKAP_RDM', 'RKAP_INFO_LENGTH',
            'RKAP_KEY', 'RKAP_HMAC_MD5', 'RECONFIGURE_TYPES', 'LQ_QUERY_LENGTH', 'TIME_SOURCES',
-           'DHCPV6_MIMIC_ACCEPT', 'DHCPV6_MIMIC_FLAG']
+           'DOMTLS_TRANSPORT', 'DHCPV6_MIMIC_ACCEPT', 'DHCPV6_MIMIC_FLAG']
 
 #: Length of a client/server message's header, its msg-type and
 #: transaction-id (:rfc:`9915#section-8`).
@@ -64,6 +64,9 @@ LQ_QUERY_LENGTH = 17
 #: (:rfc:`5908#section-4`).
 TIME_SOURCES = frozenset({Enum_NTPSuboption.NTP_SUBOPTION_SRV_ADDR, Enum_NTPSuboption.NTP_SUBOPTION_MC_ADDR,
                           Enum_NTPSuboption.NTP_SUBOPTION_SRV_FQDN})
+#: The DomTLS bit of a distribution manager option's Supported Transport, which
+#: it must set (:rfc:`9527#section-4.4`).
+DOMTLS_TRANSPORT = 0x0001
 
 #: The engines :data:`~pcapkit.utilities.config.MIMIC` names that read and build a
 #: value silently, by the site of DHCPv6 breaking a rule; any other engine is as
@@ -92,6 +95,11 @@ DHCPV6_MIMIC_ACCEPT = {
     'relationship_name': frozenset({'wireshark'}),
     'relationship_nul': frozenset({'wireshark'}),
     'server_flags': frozenset({'wireshark'}),
+    'ani_att': frozenset(),
+    'ani_name': frozenset(),
+    'dist_manager': frozenset({'wireshark'}),
+    'ialocator_reserved': frozenset(),
+    'ialocator_locator': frozenset(),
 }  # type: dict[str, frozenset[str]]
 
 #: The engines :data:`~pcapkit.utilities.config.MIMIC` names that flag a value

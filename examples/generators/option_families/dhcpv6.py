@@ -81,6 +81,19 @@ _ARGUMENTS = {
     'relationship_name': {'text': 'failover-1'},
     'server_flags': {'c': True},
     'server_state': {'state': 2},
+    'mip6_info': {'options': ({'code': 72, 'data': {'address': '2001:db8::1'}},)},
+    'mos_addresses': {'suboptions': ({'code': 1, 'addresses': ('2001:db8::1',)},)},
+    'mos_domains': {'suboptions': ({'code': 2, 'names': ('cs.example.com.',)},)},
+    'mip6_hnp': {'prefix_length': 64, 'prefix': '2001:db8::'},
+    'ani_att': {'att': 4},
+    'ani_name': {'text': 'example-ssid'},
+    'ani_bssid': {'bssid': '00:11:22:33:44:55'},
+    'ia_ll': {'iaid': 4, 't1': 3600, 't2': 5400, 'options': ()},
+    'lladdr': {'type': 1, 'address': '00:11:22:33:44:55', 'extra_addresses': 3, 'valid_lifetime': 3600},
+    'dist_manager': {'transport': 1, 'name': 'dm.example.com.'},
+    'ia_srv6_locator': {'iaid': 5, 't1': 3600, 't2': 5400, 'options': ()},
+    'ialocator': {'preferred_lifetime': 7200, 'valid_lifetime': 10800, 'lb_len': 32, 'ln_len': 16,
+                  'fun_len': 16, 'locator': '2001:db8:1::'},
 }  # type: dict[str, dict[str, Any]]
 
 #: A DHCPDISCOVER, which the DHCPv4 Message option carries: the BOOTP header, the

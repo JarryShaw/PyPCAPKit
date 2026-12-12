@@ -128,12 +128,19 @@ them, since a capture of an older peer still carries them.
    .. automethod:: _read_opt_lq_query
    .. automethod:: _read_opt_client_data
    .. automethod:: _read_opt_lq_relay_data
+   .. automethod:: _read_opt_mip6_info
+   .. automethod:: _read_opt_mos_addresses
+   .. automethod:: _read_opt_mos_domains
    .. automethod:: _read_opt_ntp_server
    .. automethod:: _read_opt_url
    .. automethod:: _read_opt_arch_types
    .. automethod:: _read_opt_nii
+   .. automethod:: _read_opt_mip6_hnp
    .. automethod:: _read_opt_linklayer_addr
    .. automethod:: _read_opt_dhcpv4_msg
+   .. automethod:: _read_opt_ani_att
+   .. automethod:: _read_opt_ani_name
+   .. automethod:: _read_opt_ani_bssid
    .. automethod:: _read_opt_mud_url
    .. automethod:: _read_opt_binding_status
    .. automethod:: _read_opt_connect_flags
@@ -144,6 +151,11 @@ them, since a capture of an older peer still carries them.
    .. automethod:: _read_opt_relationship_name
    .. automethod:: _read_opt_server_flags
    .. automethod:: _read_opt_server_state
+   .. automethod:: _read_opt_ia_ll
+   .. automethod:: _read_opt_lladdr
+   .. automethod:: _read_opt_dist_manager
+   .. automethod:: _read_opt_ia_srv6_locator
+   .. automethod:: _read_opt_ialocator
    .. automethod:: _make_opt_unknown
    .. automethod:: _make_opt_duid
    .. automethod:: _make_opt_ia_na
@@ -174,12 +186,19 @@ them, since a capture of an older peer still carries them.
    .. automethod:: _make_opt_lq_query
    .. automethod:: _make_opt_client_data
    .. automethod:: _make_opt_lq_relay_data
+   .. automethod:: _make_opt_mip6_info
+   .. automethod:: _make_opt_mos_addresses
+   .. automethod:: _make_opt_mos_domains
    .. automethod:: _make_opt_ntp_server
    .. automethod:: _make_opt_url
    .. automethod:: _make_opt_arch_types
    .. automethod:: _make_opt_nii
+   .. automethod:: _make_opt_mip6_hnp
    .. automethod:: _make_opt_linklayer_addr
    .. automethod:: _make_opt_dhcpv4_msg
+   .. automethod:: _make_opt_ani_att
+   .. automethod:: _make_opt_ani_name
+   .. automethod:: _make_opt_ani_bssid
    .. automethod:: _make_opt_mud_url
    .. automethod:: _make_opt_binding_status
    .. automethod:: _make_opt_connect_flags
@@ -190,6 +209,11 @@ them, since a capture of an older peer still carries them.
    .. automethod:: _make_opt_relationship_name
    .. automethod:: _make_opt_server_flags
    .. automethod:: _make_opt_server_state
+   .. automethod:: _make_opt_ia_ll
+   .. automethod:: _make_opt_lladdr
+   .. automethod:: _make_opt_dist_manager
+   .. automethod:: _make_opt_ia_srv6_locator
+   .. automethod:: _make_opt_ialocator
    .. automethod:: _read_dhcpv6_data
    .. automethod:: _record_dhcpv6_auth
    .. automethod:: _read_dhcpv6_size
@@ -207,6 +231,11 @@ them, since a capture of an older peer still carries them.
    .. automethod:: _read_dhcpv6_message
    .. automethod:: _make_dhcpv6_message
    .. automethod:: _read_dhcpv6_ntp_suboption
+   .. automethod:: _read_dhcpv6_suboptions
+   .. automethod:: _make_dhcpv6_suboptions
+   .. automethod:: _read_dhcpv6_prefix
+   .. automethod:: _make_dhcpv6_prefix
+   .. automethod:: _read_dhcpv6_sid
 
 Reconfigure Key Authentication
 ------------------------------
@@ -669,6 +698,89 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - as unset, since ``dhcp6opts_by_code`` has no class for it, which
        ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an Access-Technology-Type option whose reserved octet is not
+       zero
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`7839#section-5.1`)
+   * -
+     - ``wireshark``
+     - as unset, since ``dhcpv6_option`` has no case for it and shows its
+       octets (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, a Network-Name or Access-Point-Name option that is not UTF-8
+     - unset
+     - it is read on as its octets and warned of, and refused on construction
+       (:rfc:`7839#section-4.3.1`, :rfc:`7839#section-4.3.2`)
+   * -
+     - ``wireshark``
+     - as unset, since ``dhcpv6_option`` has no case for it and shows its
+       octets (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, a Forward or Reverse Distribution Manager option whose
+       Supported Transport has no DomTLS bit
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`9527#section-4.2`, :rfc:`9527#section-4.3`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dhcpv6_option`` shows the bits with no expert
+       info (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an IA Locator option whose reserved bits are not zero
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`10038#section-4.2`)
+   * -
+     - ``wireshark``
+     - as unset, since ``dhcpv6_option`` has no case for it and shows its
+       octets (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an IA Locator option with a bit of its locator set past its
+       locator block and node
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`10038#section-4.2`)
+   * -
+     - ``wireshark``
+     - as unset, since ``dhcpv6_option`` has no case for it and shows its
+       octets (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
    * - DHCPv6, the header of BNDUPD to CONTACT
      - unset
      - it is read as the failover format, its sent-time after the transaction ID
@@ -877,6 +989,10 @@ Option Data
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.HomeNetworkPrefix
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.dhcpv6.data.LinkLayerAddress
    :members:
    :show-inheritance:
@@ -893,6 +1009,26 @@ Option Data
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.HomeNetworkInformation
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.MoSAddressSuboption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.MoSAddresses
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.MoSDomainSuboption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.MoSDomains
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.dhcpv6.data.NTPServer
    :members:
    :show-inheritance:
@@ -902,6 +1038,14 @@ Option Data
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.dhcpv6.data.EncapsulatedDHCPv4
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.AccessTechnologyType
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.AccessPointBSSID
    :members:
    :show-inheritance:
 
@@ -934,6 +1078,26 @@ Option Data
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.dhcpv6.data.ServerState
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.IALL
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.LinkLayerAddresses
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.DistributionManager
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.IASRv6Locator
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.IALocator
    :members:
    :show-inheritance:
 
@@ -973,6 +1137,8 @@ Constants
 .. autodata:: pcapkit.protocols.application.dhcpv6.const.LQ_QUERY_LENGTH
 
 .. autodata:: pcapkit.protocols.application.dhcpv6.const.TIME_SOURCES
+
+.. autodata:: pcapkit.protocols.application.dhcpv6.const.DOMTLS_TRANSPORT
 
 .. autodata:: pcapkit.protocols.application.dhcpv6.const.DHCPV6_MIMIC_ACCEPT
 

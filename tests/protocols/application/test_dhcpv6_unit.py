@@ -373,6 +373,80 @@ class OptionTests(DHCPv6TestCase):
         self.assertOption(11, bytes([3, 1, 0]) + bytes(8) + b'\x01' + bytes(15), info=b'\x01' + bytes(15))
         self.assertOption(11, bytes([3, 2, 0]) + bytes(8) + b'\x01' + KEY, info=b'\x01' + KEY)
 
+    def test_mobile_ipv6_and_mobility_services(self) -> None:
+        # RFC 6610, section 3, and RFC 5678, sections 4 and 5
+        from pcapkit.protocols.application.dhcpv6.data import (Address, HomeNetworkPrefix, MoSAddressSuboption,
+                                                               MoSDomainSuboption)
+
+        one, two = ipaddress.IPv6Address('2001:db8::1'), ipaddress.IPv6Address('2001:db8::2')
+        name = b'\x02ha\x07example\x00'
+        for code in (49, 73):
+            self.assertOption(code, name, name='ha.example.')
+        self.assertOption(72, one.packed, address=one)
+        self.assertOption(71, b'\x40' + ipaddress.IPv6Address('2001:db8::').packed, prefix_length=64,
+                          prefix=ipaddress.IPv6Address('2001:db8::'))
+        hnp = opt(71, b'\x40' + ipaddress.IPv6Address('2001:db8::').packed)
+        for code in (50, 69, 70):
+            info = self.assertOption(code, opt(72, one.packed) + hnp)
+            self.assertEqual([option.data for option in info.options],
+                             [Address(address=one),
+                              HomeNetworkPrefix(prefix_length=64, prefix=ipaddress.IPv6Address('2001:db8::'))])
+        self.assertOption(50, b'', options=())
+        # a sub-option of no server has no addresses (RFC 5678, section 4)
+        self.assertOption(54, struct.pack('!HH', 1, 32) + one.packed + two.packed + struct.pack('!HH', 3, 0),
+                          suboptions=(MoSAddressSuboption(code=1, addresses=(one, two)),
+                                      MoSAddressSuboption(code=3, addresses=())))
+        self.assertOption(55, struct.pack('!HH', 2, 2 * len(name)) + name + name,
+                          suboptions=(MoSDomainSuboption(code=2, names=('ha.example.', 'ha.example.')),))
+        self.assertOption(54, b'', suboptions=())
+
+    def test_access_network_identifiers(self) -> None:
+        # RFC 7839, section 5
+        self.assertOption(105, b'\x00\x04', reserved=0, att=4)
+        for code in (106, 107):
+            self.assertOption(code, 'café'.encode(), text='café')
+        self.assertOption(108, bytes.fromhex('001122334455'), bssid='00:11:22:33:44:55')
+        self.assertOption(109, b'\x00\x00\x11\x8b', value=4491)
+        self.assertOption(110, b'EXAMPLE.COM', text='EXAMPLE.COM')
+
+    def test_link_layer_addresses(self) -> None:
+        # RFC 8947, section 11
+        from pcapkit.const.arp.hardware import Hardware
+
+        lladdr = struct.pack('!HH', 1, 6) + bytes.fromhex('020406080a00') + struct.pack('!II', 3, 3600)
+        self.assertOption(139, lladdr, type=Hardware.Ethernet, address='02:04:06:08:0a:00', extra_addresses=3,
+                          valid_lifetime=3600, options=())
+        self.assertOption(139, struct.pack('!HH', 32, 2) + b'\x01\x02' + struct.pack('!II', 0, 0)
+                          + opt(13, b'\x00\x00'), type=Hardware.get(32), address=b'\x01\x02')
+        ia_ll = self.assertOption(138, struct.pack('!III', 1, 3600, 5400) + opt(139, lladdr), iaid=1, t1=3600,
+                                  t2=5400)
+        self.assertEqual(ia_ll.options[0].data.extra_addresses, 3)
+
+    def test_dots_and_homenet_options(self) -> None:
+        # RFC 8973, section 5.1, and RFC 9527, section 4
+        one = ipaddress.IPv6Address('2001:db8::1')
+        name = b'\x04dots\x07example\x03com\x00'
+        # the client takes the first of several names (RFC 8973, section 5.1.3)
+        self.assertOption(141, name, names=('dots.example.com.',))
+        self.assertOption(141, name + name, names=('dots.example.com.', 'dots.example.com.'))
+        self.assertOption(142, one.packed, addresses=(one,))
+        self.assertOption(145, name, name='dots.example.com.')
+        for code in (146, 147):
+            self.assertOption(code, b'\x00\x03' + name, transport=3, name='dots.example.com.')
+
+    def test_srv6_locators(self) -> None:
+        # RFC 10038, section 4
+        locator = struct.pack('!II', 7200, 10800) + bytes([0, 0, 0, 0, 32, 16, 16, 0]) + bytes.fromhex('20010db80001')
+        self.assertOption(150, locator, preferred_lifetime=7200, valid_lifetime=10800, algorithm=0, reserved=0,
+                          lb_len=32, ln_len=16, fun_len=16, arg_len=0,
+                          locator=ipaddress.IPv6Address('2001:db8:1::'), options=())
+        # a locator of 44 bits takes six octets, and its options follow
+        self.assertOption(150, struct.pack('!II', 0, 0) + bytes([128, 0, 0, 0, 40, 4, 0, 0])
+                          + bytes.fromhex('20010db800f0') + opt(13, b'\x00\x00'), algorithm=128, ln_len=4,
+                          locator=ipaddress.IPv6Address('2001:db8:f0::'))
+        ia = self.assertOption(149, struct.pack('!III', 5, 3600, 5400) + opt(150, locator), iaid=5)
+        self.assertEqual(ia.options[0].data.lb_len, 32)
+
     def test_a_vendor_class_of_an_enterprise_number_alone(self) -> None:
         # RFC 9915, section 21.16 sets no minimum of vendor-class-data instances
         from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
@@ -548,6 +622,20 @@ class OptionTests(DHCPv6TestCase):
             (120, bytes(3)), (134, bytes(5)),
             (127, bytes(3)), (127, bytes(5)),
             (129, bytes(3)),
+            (71, bytes(16)), (71, bytes(18)),                # short of a prefix, and past it
+            (54, b'\x00\x01\x00\x10' + bytes(15)),           # a sub-option running past the option
+            (54, b'\x00\x01\x00\x02ab'),                    # addresses not a multiple of 16 octets
+            (55, b'\x00\x01\x00\x04\x03com'),               # a name with no root
+            (69, b'\x00\x48\x00\x10'),                       # an option running past it
+            (105, b'\x00'), (108, bytes(5)), (108, bytes(7)),
+            (138, bytes(11)), (149, bytes(11)),
+            (139, b'\x00\x01\x00\x06' + bytes(13)),          # short of the lifetime after the address
+            (146, b'\x00'), (147, b'\x00\x01'),               # no transport, and no name
+            (147, b'\x00\x01\x03com'),
+            (150, bytes(15)),
+            (150, bytes(12) + bytes([0, 0, 16, 0])),          # a locator of no bits
+            (150, bytes(12) + bytes([64, 64, 1, 0]) + bytes(16)),  # a SID over 128 bits
+            (150, bytes(12) + bytes([32, 16, 0, 0]) + bytes(5)),   # short of its locator
         )
         for code, body in cases:
             self.assertKept(code, body)
@@ -671,11 +759,36 @@ class RefusalTests(DHCPv6TestCase):
                 (87, {'message': {'op': 1}}, r'invalid message: '),
                 (79, {'type': 1, 'address': 1}, r'invalid \[Option 79\] link-layer address: '),
                 (64, {'name': b'aftr.'}, r'invalid name: '),
-                (9, {'message': b'\x01'}, r'invalid message: ')):
+                (9, {'message': b'\x01'}, r'invalid message: '),
+                (54, {'suboptions': (b'',)}, r'invalid sub-option: '),
+                (55, {'suboptions': (b'',)}, r'invalid sub-option: '),
+                (54, {'suboptions': ({'code': 1 << 16},)}, r'sub-option code'),
+                (71, {'prefix_length': 256}, r'prefix length'),
+                (105, {'att': 256}, r'att'),
+                (106, {'text': b'\xff'}, r'not UTF-8$'),
+                (108, {'bssid': '00:11'}, r"^DHCPv6: invalid \[Option 108\] BSSID: '00:11'$"),
+                (139, {'address': 1}, r'invalid \[Option 139\] link-layer address: '),
+                (146, {'transport': 0}, r'^DHCPv6: \[Option 146\] invalid supported transport: 0x0000, DomTLS not '
+                                        r'set$'),
+                (150, {}, r'^DHCPv6: \[Option 150\] invalid SID lengths: 0, 0, 0 and 0 bits$'),
+                (150, {'lb_len': 32, 'locator': '2001:db8:1::'},
+                 r'^DHCPv6: \[Option 150\] invalid locator: 2001:db8:1::, octets set past its 32 bits$'),
+                (150, {'lb_len': 32, 'reserved': 1 << 24}, r'reserved bits')):
             self.assertRefuses(message, options=[{'code': code, 'data': data}])
         with self.assertRaisesRegex(Exception, 'invalid message type'):
             DHCPv6.from_fields(options=[{'code': 9, 'data': {'message': {'msg_type': 0, 'transaction_id': 0,
                                                                          'options': (), 'remainder': b''}}}])
+
+    def test_a_sub_option_refuses_a_field_its_model_lacks(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities.exceptions import UnexpectedKeyword
+
+        for code, suboption, key, field in ((54, {'cod': 1}, 'cod', 'code'),
+                                            (55, {'code': 1, 'nmes': ('a.example.',)}, 'nmes', 'names')):
+            message = (rf"^DHCPv6: \[Option {code}\] sub-option unexpected keyword\(s\): '{key}' "
+                       rf"\(did you mean '{field}'\?\)$")
+            with self.subTest(code=code), self.assertRaisesRegex(UnexpectedKeyword, message):
+                DHCPv6.from_fields(options=[{'code': code, 'data': {'suboptions': (suboption,)}}])
 
 
 class RuleTests(DHCPv6TestCase):
@@ -733,6 +846,18 @@ class RuleTests(DHCPv6TestCase):
          r"^DHCPv6: \[Option 130\] invalid name: b'name\\x00', null-terminated$", {'wireshark'}),
         ('server_flags', bytes.fromhex('07' '00a1b2') + opt(131, b'\x81'),
          r'^DHCPv6: \[Option 131\] invalid flags: 0x81, MBZ bits set$', {'wireshark'}),
+        ('ani_att', bytes.fromhex('0c' '00') + bytes(32) + opt(105, b'\x01\x04') + opt(9, SOLICIT),
+         r'^DHCPv6: \[Option 105\] invalid reserved octet: 0x01, which must be zero$', set()),
+        ('ani_name', bytes.fromhex('0c' '00') + bytes(32) + opt(106, b'caf\xe9') + opt(9, SOLICIT),
+         r"^DHCPv6: \[Option 106\] invalid name: b'caf\\xe9', not UTF-8$", set()),
+        ('dist_manager', bytes.fromhex('07' '00a1b2') + opt(146, b'\x00\x02\x02dm\x00'),
+         r'^DHCPv6: \[Option 146\] invalid supported transport: 0x0002, DomTLS not set$', {'wireshark'}),
+        ('ialocator_reserved', bytes.fromhex('07' '00a1b2')
+         + opt(150, bytes(8) + bytes([0, 0, 1, 0, 32, 0, 0, 0]) + bytes(4)),
+         r'^DHCPv6: \[Option 150\] invalid reserved bits: 0x000100, which must be zero$', set()),
+        ('ialocator_locator', bytes.fromhex('07' '00a1b2')
+         + opt(150, bytes(12) + bytes([32, 4, 0, 0]) + bytes.fromhex('20010db8ff')),
+         r'^DHCPv6: \[Option 150\] invalid locator: 2001:db8:ff00::, bits set past its 36 bits$', set()),
     )
 
     def test_each_rule_warns_rebuilds_and_refuses(self) -> None:

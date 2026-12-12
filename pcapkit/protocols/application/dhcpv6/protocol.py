@@ -65,25 +65,31 @@ from pcapkit.const.dhcpv6.server_state import ServerState as Enum_ServerState
 from pcapkit.const.dhcpv6.status_code import StatusCode as Enum_StatusCode
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.enum import EnumLookup
+from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_name, text_to_labels
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.dhcpv6.const import (CLIENT_SERVER_LENGTH, DHCPV4_TYPES,
                                                         DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG,
-                                                        FAILOVER_LENGTH, LQ_QUERY_LENGTH,
-                                                        OPTION_HEADER_LENGTH, RECONFIGURE_TYPES,
-                                                        RELAY_LENGTH, RELAY_TYPES, RKAP_ALGORITHM,
-                                                        RKAP_HMAC_MD5, RKAP_INFO_LENGTH, RKAP_KEY,
-                                                        RKAP_RDM, TIME_SOURCES, UNICAST_FLAG)
+                                                        DOMTLS_TRANSPORT, FAILOVER_LENGTH,
+                                                        LQ_QUERY_LENGTH, OPTION_HEADER_LENGTH,
+                                                        RECONFIGURE_TYPES, RELAY_LENGTH,
+                                                        RELAY_TYPES, RKAP_ALGORITHM, RKAP_HMAC_MD5,
+                                                        RKAP_INFO_LENGTH, RKAP_KEY, RKAP_RDM,
+                                                        TIME_SOURCES, UNICAST_FLAG)
 from pcapkit.protocols.application.dhcpv6.data import DUID as Data_DUID
 from pcapkit.protocols.application.dhcpv6.data import DUID_EN as Data_DUID_EN
 from pcapkit.protocols.application.dhcpv6.data import DUID_LL as Data_DUID_LL
 from pcapkit.protocols.application.dhcpv6.data import DUID_LLT as Data_DUID_LLT
 from pcapkit.protocols.application.dhcpv6.data import DUID_UUID as Data_DUID_UUID
+from pcapkit.protocols.application.dhcpv6.data import IALL as Data_IALL
 from pcapkit.protocols.application.dhcpv6.data import IANA as Data_IANA
 from pcapkit.protocols.application.dhcpv6.data import IAPD as Data_IAPD
 from pcapkit.protocols.application.dhcpv6.data import IATA as Data_IATA
+from pcapkit.protocols.application.dhcpv6.data import AccessPointBSSID as Data_AccessPointBSSID
+from pcapkit.protocols.application.dhcpv6.data import \
+    AccessTechnologyType as Data_AccessTechnologyType
 from pcapkit.protocols.application.dhcpv6.data import Address as Data_Address
 from pcapkit.protocols.application.dhcpv6.data import Addresses as Data_Addresses
 from pcapkit.protocols.application.dhcpv6.data import ArchitectureTypes as Data_ArchitectureTypes
@@ -96,6 +102,8 @@ from pcapkit.protocols.application.dhcpv6.data import \
 from pcapkit.protocols.application.dhcpv6.data import ConnectFlags as Data_ConnectFlags
 from pcapkit.protocols.application.dhcpv6.data import DHCPv4Message as Data_DHCPv4Message
 from pcapkit.protocols.application.dhcpv6.data import DHCPv6 as Data_DHCPv6
+from pcapkit.protocols.application.dhcpv6.data import \
+    DistributionManager as Data_DistributionManager
 from pcapkit.protocols.application.dhcpv6.data import DNSFlags as Data_DNSFlags
 from pcapkit.protocols.application.dhcpv6.data import DNSRemovalInfo as Data_DNSRemovalInfo
 from pcapkit.protocols.application.dhcpv6.data import DomainList as Data_DomainList
@@ -104,13 +112,24 @@ from pcapkit.protocols.application.dhcpv6.data import Empty as Data_Empty
 from pcapkit.protocols.application.dhcpv6.data import EncapsulatedDHCPv4 as Data_EncapsulatedDHCPv4
 from pcapkit.protocols.application.dhcpv6.data import FailoverMessage as Data_FailoverMessage
 from pcapkit.protocols.application.dhcpv6.data import FQDNFlags as Data_FQDNFlags
+from pcapkit.protocols.application.dhcpv6.data import \
+    HomeNetworkInformation as Data_HomeNetworkInformation
+from pcapkit.protocols.application.dhcpv6.data import HomeNetworkPrefix as Data_HomeNetworkPrefix
 from pcapkit.protocols.application.dhcpv6.data import IAAddress as Data_IAAddress
+from pcapkit.protocols.application.dhcpv6.data import IALocator as Data_IALocator
 from pcapkit.protocols.application.dhcpv6.data import IAPrefix as Data_IAPrefix
+from pcapkit.protocols.application.dhcpv6.data import IASRv6Locator as Data_IASRv6Locator
 from pcapkit.protocols.application.dhcpv6.data import Identifier as Data_Identifier
 from pcapkit.protocols.application.dhcpv6.data import LeasequeryQuery as Data_LeasequeryQuery
 from pcapkit.protocols.application.dhcpv6.data import \
     LeasequeryRelayData as Data_LeasequeryRelayData
 from pcapkit.protocols.application.dhcpv6.data import LinkLayerAddress as Data_LinkLayerAddress
+from pcapkit.protocols.application.dhcpv6.data import LinkLayerAddresses as Data_LinkLayerAddresses
+from pcapkit.protocols.application.dhcpv6.data import MoSAddresses as Data_MoSAddresses
+from pcapkit.protocols.application.dhcpv6.data import \
+    MoSAddressSuboption as Data_MoSAddressSuboption
+from pcapkit.protocols.application.dhcpv6.data import MoSDomains as Data_MoSDomains
+from pcapkit.protocols.application.dhcpv6.data import MoSDomainSuboption as Data_MoSDomainSuboption
 from pcapkit.protocols.application.dhcpv6.data import \
     NetworkInterfaceIdentifier as Data_NetworkInterfaceIdentifier
 from pcapkit.protocols.application.dhcpv6.data import NTPServer as Data_NTPServer
@@ -137,6 +156,7 @@ from pcapkit.protocols.application.dhcpv6.data import VendorOptions as Data_Vend
 from pcapkit.protocols.application.dhcpv6.schema import DHCPv6 as Schema_DHCPv6
 from pcapkit.protocols.application.dhcpv6.schema import dhcpv6_failover
 from pcapkit.protocols.data import Data
+from pcapkit.protocols.protocol import _fields_of
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import beholding, frame_depth
@@ -145,7 +165,7 @@ from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, hold_wa
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import Any, Callable, DefaultDict, Iterable, Mapping, Optional, Tuple, Union
+    from typing import Any, Callable, DefaultDict, Iterable, Mapping, Optional, Tuple, Type, Union
 
     from typing_extensions import Literal
 
@@ -386,13 +406,22 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             Enum_Option.OPTION_CLT_TIME: 'uint32',                      # [RFC 5007]
             Enum_Option.OPTION_LQ_RELAY_DATA: 'lq_relay_data',          # [RFC 5007]
             Enum_Option.OPTION_LQ_CLIENT_LINK: 'addresses',             # [RFC 5007]
+            Enum_Option.OPTION_MIP6_HNIDF: 'domain',                    # [RFC 6610]
+            Enum_Option.OPTION_MIP6_VDINF: 'mip6_info',                 # [RFC 6610]
             Enum_Option.OPTION_CAPWAP_AC_V6: 'addresses',               # [RFC 5417]
             Enum_Option.OPTION_RELAY_ID: 'duid',                        # [RFC 5460]
+            Enum_Option.OPTION_IPv6_Address_MoS: 'mos_addresses',       # [RFC 5678]
+            Enum_Option.OPTION_IPv6_FQDN_MoS: 'mos_domains',            # [RFC 5678]
             Enum_Option.OPTION_NTP_SERVER: 'ntp_server',                # [RFC 5908]
             Enum_Option.OPT_BOOTFILE_URL: 'url',                        # [RFC 5970]
             Enum_Option.OPTION_CLIENT_ARCH_TYPE: 'arch_types',          # [RFC 5970]
             Enum_Option.OPTION_NII: 'nii',                              # [RFC 5970]
             Enum_Option.OPTION_AFTR_NAME: 'domain',                     # [RFC 6334]
+            Enum_Option.OPTION_MIP6_IDINF: 'mip6_info',                 # [RFC 6610]
+            Enum_Option.OPTION_MIP6_UDINF: 'mip6_info',                 # [RFC 6610]
+            Enum_Option.OPTION_MIP6_HNP: 'mip6_hnp',                    # [RFC 6610]
+            Enum_Option.OPTION_MIP6_HAA: 'address',                     # [RFC 6610]
+            Enum_Option.OPTION_MIP6_HAF: 'domain',                      # [RFC 6610]
             Enum_Option.OPTION_CLIENT_LINKLAYER_ADDR: 'linklayer_addr',  # [RFC 6939]
             Enum_Option.OPTION_LINK_ADDRESS: 'address',                 # [RFC 6977]
             Enum_Option.OPTION_SOL_MAX_RT: 'uint32',                    # [RFC 9915]
@@ -403,6 +432,12 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             Enum_Option.OPTION_LQ_START_TIME: 'uint32',                 # [RFC 7653]
             Enum_Option.OPTION_LQ_END_TIME: 'uint32',                   # [RFC 7653]
             Enum_Option.DHCP_Captive_Portal: 'url',                     # [RFC 8910]
+            Enum_Option.OPTION_ANI_ATT: 'ani_att',                      # [RFC 7839]
+            Enum_Option.OPTION_ANI_NETWORK_NAME: 'ani_name',            # [RFC 7839]
+            Enum_Option.OPTION_ANI_AP_NAME: 'ani_name',                 # [RFC 7839]
+            Enum_Option.OPTION_ANI_AP_BSSID: 'ani_bssid',               # [RFC 7839]
+            Enum_Option.OPTION_ANI_OPERATOR_ID: 'uint32',               # [RFC 7839]
+            Enum_Option.OPTION_ANI_OPERATOR_REALM: 'text',              # [RFC 7839]
             Enum_Option.OPTION_MUD_URL_V6: 'mud_url',                   # [RFC 8520]
             Enum_Option.OPTION_F_BINDING_STATUS: 'binding_status',      # [RFC 8156]
             Enum_Option.OPTION_F_CONNECT_FLAGS: 'connect_flags',        # [RFC 8156]
@@ -426,7 +461,16 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             Enum_Option.OPTION_F_START_TIME_OF_STATE: 'uint32',         # [RFC 8156]
             Enum_Option.OPTION_F_STATE_EXPIRATION_TIME: 'uint32',       # [RFC 8156]
             Enum_Option.OPTION_RELAY_PORT: 'uint16',                    # [RFC 8357]
+            Enum_Option.OPTION_IA_LL: 'ia_ll',                          # [RFC 8947]
+            Enum_Option.OPTION_LLADDR: 'lladdr',                        # [RFC 8947]
+            Enum_Option.OPTION_V6_DOTS_RI: 'domains',                   # [RFC 8973]
+            Enum_Option.OPTION_V6_DOTS_ADDRESS: 'addresses',            # [RFC 8973]
+            Enum_Option.OPTION_REGISTERED_DOMAIN: 'domain',             # [RFC 9527]
+            Enum_Option.OPTION_FORWARD_DIST_MANAGER: 'dist_manager',    # [RFC 9527]
+            Enum_Option.OPTION_REVERSE_DIST_MANAGER: 'dist_manager',    # [RFC 9527]
             Enum_Option.OPTION_ADDR_REG_ENABLE: 'empty',                # [RFC 9686]
+            Enum_Option.OPTION_IA_SRV6_LOCATOR: 'ia_srv6_locator',      # [RFC 10038]
+            Enum_Option.OPTION_IALOCATOR: 'ialocator',                  # [RFC 10038]
         },
     )  # type: DefaultDict[Enum_Option | int, str | tuple[OptionParser, OptionConstructor]]
 
@@ -1637,6 +1681,65 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         return Data_LeasequeryRelayData(peer_address=ipaddress.IPv6Address(data[:16]),
                                         message=self._read_dhcpv6_message(code, data[16:]))
 
+    def _read_opt_mip6_info(self, code: 'Enum_Option', data: 'bytes') -> 'Data_HomeNetworkInformation':
+        """Read an option carrying the options of a home network, the Visited,
+        Identified and Unrestricted Home Network Information options
+        (:rfc:`6610#section-3.2`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If its options are malformed.
+
+        """
+        return Data_HomeNetworkInformation(options=self._read_dhcpv6_nested(code, data))
+
+    def _read_opt_mos_addresses(self, code: 'Enum_Option', data: 'bytes') -> 'Data_MoSAddresses':
+        """Read the MoS IPv6 Address option (:rfc:`5678#section-4`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If a sub-option runs past ``data``, or its addresses
+                are not a multiple of 16 octets.
+
+        """
+        suboptions = []  # type: list[Data_MoSAddressSuboption]
+        for number, body in self._read_dhcpv6_suboptions(code, data):
+            suboptions.append(Data_MoSAddressSuboption(code=number,
+                                                       addresses=self._read_opt_addresses(code, body).addresses))
+        return Data_MoSAddresses(suboptions=tuple(suboptions))
+
+    def _read_opt_mos_domains(self, code: 'Enum_Option', data: 'bytes') -> 'Data_MoSDomains':
+        """Read the MoS Domain Name List option (:rfc:`5678#section-5`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If a sub-option runs past ``data``, or a name is
+                malformed or compressed.
+
+        """
+        suboptions = []  # type: list[Data_MoSDomainSuboption]
+        for number, body in self._read_dhcpv6_suboptions(code, data):
+            suboptions.append(Data_MoSDomainSuboption(code=number, names=self._read_opt_domains(code, body).names))
+        return Data_MoSDomains(suboptions=tuple(suboptions))
+
     def _read_opt_ntp_server(self, code: 'Enum_Option', data: 'bytes') -> 'Data_NTPServer':
         """Read the NTP Server option (:rfc:`5908#section-4`).
 
@@ -1727,6 +1830,24 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         self._read_dhcpv6_size(code, data, 3, exact=True)
         return Data_NetworkInterfaceIdentifier(type=data[0], major=data[1], minor=data[2])
 
+    def _read_opt_mip6_hnp(self, code: 'Enum_Option', data: 'bytes') -> 'Data_HomeNetworkPrefix':
+        """Read the MIPv6 Home Network Prefix option (:rfc:`6610#section-3.3`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If ``data`` is not a prefix length and an IPv6
+                prefix of 16 octets.
+
+        """
+        self._read_dhcpv6_size(code, data, 17, exact=True)
+        return Data_HomeNetworkPrefix(prefix_length=data[0], prefix=ipaddress.IPv6Address(data[1:]))
+
     def _read_opt_linklayer_addr(self, code: 'Enum_Option', data: 'bytes') -> 'Data_LinkLayerAddress':
         """Read the Client Link-Layer Address option (:rfc:`6939#section-4`).
 
@@ -1778,6 +1899,65 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             beholding.reset(trial)
             frame_depth.reset(token)
         return Data_EncapsulatedDHCPv4(message=message.info)
+
+    def _read_opt_ani_att(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AccessTechnologyType':
+        """Read the Access-Technology-Type option (:rfc:`7839#section-5.1`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        A reserved octet that is not zero breaks a rule.
+
+        Raises:
+            ProtocolError: If ``data`` is not two octets.
+
+        """
+        self._read_dhcpv6_size(code, data, 2, exact=True)
+        if data[0]:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid reserved octet: {data[0]:#04x}, '
+                                   'which must be zero', 'ani_att')
+        return Data_AccessTechnologyType(reserved=data[0], att=data[1])
+
+    def _read_opt_ani_name(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':
+        """Read an option carrying a name of the access network, the
+        Network-Name and Access-Point-Name options (:rfc:`7839#section-5.2`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data, the name kept as its octets where they are not
+            UTF-8, which breaks a rule.
+
+        """
+        try:
+            return Data_Text(text=data.decode('utf-8'))
+        except UnicodeDecodeError:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid name: {data!r}, not UTF-8', 'ani_name')
+        return Data_Text(text=data)
+
+    def _read_opt_ani_bssid(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AccessPointBSSID':
+        """Read the Access-Point-BSSID option (:rfc:`7839#section-5.2.3`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If ``data`` is not a MAC address.
+
+        """
+        if len(data) != len(self._make_mac_addr('00:00:00:00:00:00')):
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        return Data_AccessPointBSSID(bssid=self._read_mac_addr(data))
 
     def _read_opt_mud_url(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':
         """Read the MUD URL option (:rfc:`8520#section-10`).
@@ -1985,6 +2165,133 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         """
         self._read_dhcpv6_size(code, data, 1, exact=True)
         return Data_ServerState(state=Enum_ServerState.get(data[0]))
+
+    def _read_opt_ia_ll(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IALL':
+        """Read the Identity Association for Link-Layer Addresses option
+        (:rfc:`8947#section-11.1`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If ``data`` is shorter than 12 octets, or its options
+                are malformed.
+
+        """
+        self._read_dhcpv6_size(code, data, 12)
+        iaid, t1, t2 = self._read_uints(data[:12], size=4, what=f'[Option {code}] field')
+        return Data_IALL(iaid=iaid, t1=t1, t2=t2, options=self._read_dhcpv6_nested(code, data[12:]))
+
+    def _read_opt_lladdr(self, code: 'Enum_Option', data: 'bytes') -> 'Data_LinkLayerAddresses':
+        """Read the Link-Layer Addresses option (:rfc:`8947#section-11.2`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If ``data`` is shorter than its link-layer address
+                and the 12 octets around it, or its options are malformed.
+
+        """
+        self._read_dhcpv6_size(code, data, 4)
+        hardware = Enum_Hardware.get(int.from_bytes(data[:2], 'big'))
+        end = 4 + int.from_bytes(data[2:4], 'big')
+        self._read_dhcpv6_size(code, data, end + 8)
+        extra, valid = self._read_uints(data[end:end + 8], size=4, what=f'[Option {code}] field')
+        return Data_LinkLayerAddresses(type=hardware, address=self._read_dhcpv6_hwaddr(hardware, data[4:end]),
+                                       extra_addresses=extra, valid_lifetime=valid,
+                                       options=self._read_dhcpv6_nested(code, data[end + 8:]))
+
+    def _read_opt_dist_manager(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DistributionManager':
+        """Read an option naming a distribution manager, the Forward and Reverse
+        Distribution Manager options (:rfc:`9527#section-4.2`,
+        :rfc:`9527#section-4.3`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        A Supported Transport without the DomTLS bit breaks a rule.
+
+        Raises:
+            ProtocolError: If ``data`` is shorter than two octets, or the name is
+                malformed or compressed, or does not fill the rest.
+
+        """
+        self._read_dhcpv6_size(code, data, 2)
+        transport = int.from_bytes(data[:2], 'big')
+        if not transport & DOMTLS_TRANSPORT:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid supported transport: {transport:#06x}, '
+                                   'DomTLS not set', 'dist_manager')
+        return Data_DistributionManager(transport=transport, name=self._read_opt_domain(code, data[2:]).name)
+
+    def _read_opt_ia_srv6_locator(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IASRv6Locator':
+        """Read the Identity Association for SRv6 Locator option
+        (:rfc:`10038#section-4.1`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If ``data`` is shorter than 12 octets, or its options
+                are malformed.
+
+        """
+        self._read_dhcpv6_size(code, data, 12)
+        iaid, t1, t2 = self._read_uints(data[:12], size=4, what=f'[Option {code}] field')
+        return Data_IASRv6Locator(iaid=iaid, t1=t1, t2=t2, options=self._read_dhcpv6_nested(code, data[12:]))
+
+    def _read_opt_ialocator(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IALocator':
+        """Read the IA Locator option (:rfc:`10038#section-4.2`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Reserved bits set break a rule, as do bits set in the locator's last
+        octet past its locator block and node.
+
+        Raises:
+            ProtocolError: If ``data`` is shorter than its locator and the 16
+                octets before it, its SID lengths are invalid, or its options
+                are malformed.
+
+        """
+        self._read_dhcpv6_size(code, data, 16)
+        preferred, valid = self._read_uints(data[:8], size=4, what=f'[Option {code}] lifetime')
+        reserved = int.from_bytes(data[9:12], 'big')
+        lb_len, ln_len, fun_len, arg_len = data[12:16]
+        bits = self._read_dhcpv6_sid(code, lb_len, ln_len, fun_len, arg_len)
+        end = 16 + (bits + 7) // 8
+        self._read_dhcpv6_size(code, data, end)
+        locator, trailing = self._read_dhcpv6_prefix(data[16:end], bits)
+        if reserved:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid reserved bits: {reserved:#08x}, '
+                                   'which must be zero', 'ialocator_reserved')
+        if trailing:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid locator: {locator}, bits set past its '
+                                   f'{bits} bits', 'ialocator_locator')
+        return Data_IALocator(preferred_lifetime=preferred, valid_lifetime=valid, algorithm=data[8],
+                              reserved=reserved, lb_len=lb_len, ln_len=ln_len, fun_len=fun_len, arg_len=arg_len,
+                              locator=locator, options=self._read_dhcpv6_nested(code, data[end:]))
 
     def _make_opt_unknown(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make an option with no constructor registered.
@@ -2519,6 +2826,61 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
                                  version=6).packed
                 + self._make_dhcpv6_message(code, data.get('message')))
 
+    def _make_opt_mip6_info(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+        """Make an option carrying the options of a home network.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``options``.
+
+        Returns:
+            Option data.
+
+        """
+        return self._make_dhcpv6_options(data.get('options', ()))
+
+    def _make_opt_mos_addresses(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the MoS IPv6 Address option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``suboptions``, each a mapping of ``code``
+                and ``addresses``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If a sub-option is no mapping.
+            UnexpectedKeyword: If a sub-option holds a key that is no field of
+                its data model (:issue:`3572`).
+
+        """
+        return self._make_dhcpv6_suboptions(code, data.get('suboptions', ()), Data_MoSAddressSuboption,
+                                            lambda suboption: self._make_opt_addresses(
+                                                code, {'addresses': suboption.get('addresses', ())}))
+
+    def _make_opt_mos_domains(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the MoS Domain Name List option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``suboptions``, each a mapping of ``code``
+                and ``names``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If a sub-option is no mapping.
+            UnexpectedKeyword: If a sub-option holds a key that is no field of
+                its data model (:issue:`3572`).
+
+        """
+        return self._make_dhcpv6_suboptions(code, data.get('suboptions', ()), Data_MoSDomainSuboption,
+                                            lambda suboption: self._make_opt_domains(
+                                                code, {'names': suboption.get('names', ())}))
+
     def _make_opt_ntp_server(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the NTP Server option.
 
@@ -2601,6 +2963,22 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         return bytes(self._make_uint(data.get(key, 0), bits=8, name=f'[Option {code}] {key}')
                      for key in ('type', 'major', 'minor'))
 
+    def _make_opt_mip6_hnp(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the MIPv6 Home Network Prefix option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``prefix_length`` and ``prefix``.
+
+        Returns:
+            Option data.
+
+        """
+        return (self._make_pack(self._make_uint(data.get('prefix_length', 0), bits=8,
+                                                name=f'[Option {code}] prefix length'), size=1)
+                + parse_ip_address(data.get('prefix', '::'), f'{self.alias}: [Option {code}] prefix',
+                                   version=6).packed)
+
     def _make_opt_linklayer_addr(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the Client Link-Layer Address option.
 
@@ -2639,6 +3017,47 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         if isinstance(message, Data):
             return _DHCP.klass.from_data(message).data
         raise ProtocolError(f'{self.alias}: [Option {code}] invalid message: {message!r}')
+
+    def _make_opt_ani_att(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Access-Technology-Type option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``reserved`` and ``att``.
+
+        Returns:
+            Option data.
+
+        """
+        return bytes(self._make_uint(data.get(key, 0), bits=8, name=f'[Option {code}] {key}')
+                     for key in ('reserved', 'att'))
+
+    def _make_opt_ani_name(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make an option carrying a name of the access network, as
+        :meth:`_make_opt_relationship_name` does.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``text``.
+
+        Returns:
+            Option data.
+
+        """
+        return self._make_opt_relationship_name(code, data)
+
+    def _make_opt_ani_bssid(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Access-Point-BSSID option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``bssid``.
+
+        Returns:
+            Option data.
+
+        """
+        return self._make_mac_addr(data.get('bssid', '00:00:00:00:00:00'), name=f'[Option {code}] BSSID')
 
     def _make_opt_mud_url(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the MUD URL option, as :meth:`_make_opt_text` does.
@@ -2789,6 +3208,100 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         """
         return self._make_pack(int(self._make_index(data.get('state', Enum_ServerState.NORMAL), Enum_ServerState,
                                                     bits=8, name='server state')), size=1)
+
+    def _make_opt_ia_ll(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Identity Association for Link-Layer Addresses option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``iaid``, ``t1``, ``t2`` and ``options``.
+
+        Returns:
+            Option data.
+
+        """
+        return self._make_dhcpv6_ia(code, data) + self._make_dhcpv6_options(data.get('options', ()))
+
+    def _make_opt_lladdr(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Link-Layer Addresses option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``type``, ``address``, ``extra_addresses``,
+                ``valid_lifetime`` and ``options``.
+
+        Returns:
+            Option data.
+
+        """
+        hardware = self._make_index(data.get('type', Enum_Hardware.Ethernet), Enum_Hardware, bits=16,
+                                    name='link-layer type')
+        address = self._make_dhcpv6_hwaddr(hardware, data.get('address', b''),
+                                           name=f'[Option {code}] link-layer address')
+        return (self._make_pack(int(hardware), size=2)
+                + self._make_pack(self._make_uint(len(address), bits=16, name='link-layer length'), size=2)
+                + address
+                + b''.join(self._make_pack(self._make_uint(data.get(key, 0), bits=32, name=f'[Option {code}] {key}'),
+                                           size=4) for key in ('extra_addresses', 'valid_lifetime'))
+                + self._make_dhcpv6_options(data.get('options', ())))
+
+    def _make_opt_dist_manager(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make an option naming a distribution manager.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``transport`` and ``name``.
+
+        Returns:
+            Option data.
+
+        """
+        return (self._make_pack(self._make_uint(data.get('transport', DOMTLS_TRANSPORT), bits=16,
+                                                name=f'[Option {code}] supported transport'), size=2)
+                + self._make_dhcpv6_name(code, data.get('name', '.')))
+
+    def _make_opt_ia_srv6_locator(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Identity Association for SRv6 Locator option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``iaid``, ``t1``, ``t2`` and ``options``.
+
+        Returns:
+            Option data.
+
+        """
+        return self._make_dhcpv6_ia(code, data) + self._make_dhcpv6_options(data.get('options', ()))
+
+    def _make_opt_ialocator(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the IA Locator option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``preferred_lifetime``, ``valid_lifetime``,
+                ``algorithm``, ``reserved``, ``lb_len``, ``ln_len``, ``fun_len``,
+                ``arg_len``, ``locator`` and ``options``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If the SID lengths are invalid, or the locator has an
+                octet set past those of its locator block and node.
+
+        """
+        lengths = [self._make_uint(data.get(key, 0), bits=8, name=f'[Option {code}] {key}')
+                   for key in ('lb_len', 'ln_len', 'fun_len', 'arg_len')]
+        bits = self._read_dhcpv6_sid(code, *lengths)
+        return (b''.join(self._make_pack(self._make_uint(data.get(key, 0), bits=32, name=f'[Option {code}] {key}'),
+                                         size=4) for key in ('preferred_lifetime', 'valid_lifetime'))
+                + self._make_pack(self._make_uint(data.get('algorithm', 0), bits=8,
+                                                  name=f'[Option {code}] algorithm'), size=1)
+                + self._make_pack(self._make_uint(data.get('reserved', 0), bits=24,
+                                                  name=f'[Option {code}] reserved bits'), size=3)
+                + bytes(lengths)
+                + self._make_dhcpv6_prefix(code, data.get('locator', '::'), bits, name='locator')
+                + self._make_dhcpv6_options(data.get('options', ())))
 
     def _read_dhcpv6_data(self, code: 'Enum_Option', data: 'bytes') -> 'Union[Data_OptionData, bytes]':
         """Decode an option's data, by the parser :attr:`__option__` registers
@@ -3139,3 +3652,127 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         if kind in TIME_SOURCES and len(data) == 16:
             return ipaddress.IPv6Address(data)
         return data
+
+    def _read_dhcpv6_suboptions(self, code: 'Enum_Option', data: 'bytes') -> 'tuple[tuple[int, bytes], ...]':
+        """Read the sub-options of an option, each two octets of code, two of
+        length and that many octets, as the MoS options carry them
+        (:rfc:`5678#section-4`).
+
+        Args:
+            code: Option code.
+            data: The sub-options' octets.
+
+        Returns:
+            Each sub-option's code and data, in order.
+
+        Raises:
+            ProtocolError: If a sub-option runs past ``data``.
+
+        """
+        entries, remainder = self._split_dhcpv6_options(data)
+        if remainder:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid sub-options: {remainder!r} ends them')
+        return tuple((number, body) for number, body, _ in entries)
+
+    def _make_dhcpv6_suboptions(self, code: 'Enum_Option', suboptions: 'Iterable[Any]', model: 'Type[Info]',
+                                maker: 'Callable[[Mapping[str, Any]], bytes]') -> 'bytes':
+        """Make the sub-options of an option, each two octets of code, two of
+        length and that many octets.
+
+        Args:
+            code: Option code.
+            suboptions: Sub-options, each a mapping of ``code`` and the fields of
+                ``model``.
+            model: Data model of a sub-option.
+            maker: Maker of a sub-option's data, given the sub-option.
+
+        Returns:
+            The sub-options' octets.
+
+        Raises:
+            ProtocolError: If a sub-option is no mapping.
+            UnexpectedKeyword: If a sub-option holds a key that is no field of
+                ``model``, which the maker would drop (:issue:`3572`).
+
+        """
+        out = bytearray()
+        for suboption in suboptions:
+            if not isinstance(suboption, collections.abc.Mapping):
+                raise ProtocolError(f'{self.alias}: [Option {code}] invalid sub-option: {suboption!r}')
+            # NOTE: A parsed sub-option holds its own fields; one whose model's source cannot be read is not checked.
+            fields = None if isinstance(suboption, Info) else _fields_of(model)
+            if fields is not None:
+                self._check_keywords(suboption, fields, name=f'[Option {code}] sub-option')
+            body = maker(suboption)
+            out += self._make_pack(self._make_uint(suboption.get('code', 0), bits=16,
+                                                   name=f'[Option {code}] sub-option code'), size=2)
+            out += self._make_pack(self._make_uint(len(body), bits=16, name=f'[Option {code}] sub-option length'),
+                                   size=2)
+            out += body
+        return bytes(out)
+
+    @staticmethod
+    def _read_dhcpv6_prefix(data: 'bytes', length: 'int') -> 'tuple[IPv6Address, bool]':
+        """Read an IPv6 prefix carried in the fewest octets its length takes.
+
+        Args:
+            data: The prefix's octets.
+            length: Prefix length, in bits.
+
+        Returns:
+            The prefix, zero-filled to an IPv6 address, and whether a bit of its
+            last octet past ``length`` is set.
+
+        """
+        spare = len(data) * 8 - length
+        return (ipaddress.IPv6Address(data.ljust(16, b'\x00')),
+                bool(int.from_bytes(data, 'big') & ((1 << spare) - 1)))
+
+    def _make_dhcpv6_prefix(self, code: 'Enum_Option', value: 'Any', length: 'int', *, name: 'str') -> 'bytes':
+        """Make an IPv6 prefix carried in the fewest octets its length takes.
+
+        Args:
+            code: Option code.
+            value: The prefix, an IPv6 address.
+            length: Prefix length, in bits.
+            name: Name of the prefix, for the error message.
+
+        Returns:
+            The prefix's octets.
+
+        Raises:
+            ProtocolError: If ``value`` has an octet set past those ``length``
+                takes, which would not read back.
+
+        """
+        address = parse_ip_address(value, f'{self.alias}: [Option {code}] {name}', version=6)
+        size = (length + 7) // 8
+        if any(address.packed[size:]):
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name}: {address}, octets set past its '
+                                f'{length} bits')
+        return address.packed[:size]
+
+    def _read_dhcpv6_sid(self, code: 'Enum_Option', lb_len: 'int', ln_len: 'int', fun_len: 'int',
+                         arg_len: 'int') -> 'int':
+        """Check the SID lengths of an IA Locator option (:rfc:`10038#section-4.2`).
+
+        Args:
+            code: Option code.
+            lb_len: Locator block length, in bits.
+            ln_len: Locator node length, in bits.
+            fun_len: Function length, in bits.
+            arg_len: Arguments length, in bits.
+
+        Returns:
+            The locator's length, its block and node, in bits.
+
+        Raises:
+            ProtocolError: If the locator has no bits, or the SID over 128,
+                which mark the option invalid.
+
+        """
+        bits = lb_len + ln_len
+        if not bits or bits + fun_len + arg_len > 128:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid SID lengths: {lb_len}, {ln_len}, {fun_len} '
+                                f'and {arg_len} bits')
+        return bits

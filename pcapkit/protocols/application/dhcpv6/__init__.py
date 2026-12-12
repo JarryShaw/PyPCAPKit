@@ -22,6 +22,9 @@ from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
 from pcapkit.protocols.application.dhcpv6.schema import DHCPv6 as Schema_DHCPv6
 
 # Data Models
+from pcapkit.protocols.application.dhcpv6.data import AccessPointBSSID as Data_AccessPointBSSID
+from pcapkit.protocols.application.dhcpv6.data import \
+    AccessTechnologyType as Data_AccessTechnologyType
 from pcapkit.protocols.application.dhcpv6.data import Address as Data_Address
 from pcapkit.protocols.application.dhcpv6.data import Addresses as Data_Addresses
 from pcapkit.protocols.application.dhcpv6.data import ArchitectureTypes as Data_ArchitectureTypes
@@ -34,6 +37,8 @@ from pcapkit.protocols.application.dhcpv6.data import \
 from pcapkit.protocols.application.dhcpv6.data import ConnectFlags as Data_ConnectFlags
 from pcapkit.protocols.application.dhcpv6.data import DHCPv4Message as Data_DHCPv4Message
 from pcapkit.protocols.application.dhcpv6.data import DHCPv6 as Data_DHCPv6
+from pcapkit.protocols.application.dhcpv6.data import \
+    DistributionManager as Data_DistributionManager
 from pcapkit.protocols.application.dhcpv6.data import DNSFlags as Data_DNSFlags
 from pcapkit.protocols.application.dhcpv6.data import DNSRemovalInfo as Data_DNSRemovalInfo
 from pcapkit.protocols.application.dhcpv6.data import DomainList as Data_DomainList
@@ -47,16 +52,28 @@ from pcapkit.protocols.application.dhcpv6.data import Empty as Data_Empty
 from pcapkit.protocols.application.dhcpv6.data import EncapsulatedDHCPv4 as Data_EncapsulatedDHCPv4
 from pcapkit.protocols.application.dhcpv6.data import FailoverMessage as Data_FailoverMessage
 from pcapkit.protocols.application.dhcpv6.data import FQDNFlags as Data_FQDNFlags
+from pcapkit.protocols.application.dhcpv6.data import \
+    HomeNetworkInformation as Data_HomeNetworkInformation
+from pcapkit.protocols.application.dhcpv6.data import HomeNetworkPrefix as Data_HomeNetworkPrefix
 from pcapkit.protocols.application.dhcpv6.data import IAAddress as Data_IAAddress
+from pcapkit.protocols.application.dhcpv6.data import IALL as Data_IALL
+from pcapkit.protocols.application.dhcpv6.data import IALocator as Data_IALocator
 from pcapkit.protocols.application.dhcpv6.data import IANA as Data_IANA
 from pcapkit.protocols.application.dhcpv6.data import IAPD as Data_IAPD
 from pcapkit.protocols.application.dhcpv6.data import IAPrefix as Data_IAPrefix
+from pcapkit.protocols.application.dhcpv6.data import IASRv6Locator as Data_IASRv6Locator
 from pcapkit.protocols.application.dhcpv6.data import IATA as Data_IATA
 from pcapkit.protocols.application.dhcpv6.data import Identifier as Data_Identifier
 from pcapkit.protocols.application.dhcpv6.data import LeasequeryQuery as Data_LeasequeryQuery
 from pcapkit.protocols.application.dhcpv6.data import \
     LeasequeryRelayData as Data_LeasequeryRelayData
 from pcapkit.protocols.application.dhcpv6.data import LinkLayerAddress as Data_LinkLayerAddress
+from pcapkit.protocols.application.dhcpv6.data import LinkLayerAddresses as Data_LinkLayerAddresses
+from pcapkit.protocols.application.dhcpv6.data import MoSAddresses as Data_MoSAddresses
+from pcapkit.protocols.application.dhcpv6.data import \
+    MoSAddressSuboption as Data_MoSAddressSuboption
+from pcapkit.protocols.application.dhcpv6.data import MoSDomains as Data_MoSDomains
+from pcapkit.protocols.application.dhcpv6.data import MoSDomainSuboption as Data_MoSDomainSuboption
 from pcapkit.protocols.application.dhcpv6.data import \
     NetworkInterfaceIdentifier as Data_NetworkInterfaceIdentifier
 from pcapkit.protocols.application.dhcpv6.data import NTPServer as Data_NTPServer
