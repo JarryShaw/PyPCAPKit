@@ -65,6 +65,7 @@ ITEMS = {
     'ipv6-opts-option': lambda info, code: _first(info.options, code),
     'dccp-option': lambda info, code: _first(info.options, code),
     'hip-parameter': lambda info, code: _first(info.parameters, code),
+    'httpv2-frame': lambda info, code: info,
     'icmpv4-type': lambda info, code: info,
     'icmpv6-type': lambda info, code: info,
     'ipv6-route-type': lambda info, code: info,

@@ -126,6 +126,7 @@ class BodyKeywordTests(unittest.TestCase):
         from pcapkit.const.icmp.type import Type as ICMPv4_Type
         from pcapkit.protocols.application.httpv2.protocol import HTTPv2
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+        from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
         with self.subTest('ICMPv4'):
             self.assertRefused(r"\[TypeNo 8\] .*'sqe' \(did you mean 'seq'\?\)$", ICMPv4.from_fields,
@@ -133,6 +134,11 @@ class BodyKeywordTests(unittest.TestCase):
         with self.subTest('HTTPv2'):
             self.assertRefused(r"\[Type 6\] .*'opaque' \(did you mean 'opaque_data'\?\)$", HTTPv2.from_fields,
                                type=Frame.PING, sid=0, frame={'opaque': bytes(8), '__next_name__': 'opaque'})
+        for kind, data in ((0, {'ip': ['2001:db8::1']}), (2, {'ip': '2001:db8::1'}), (4, {'data': bytes(4)})):
+            with self.subTest('IPv6_Route', type=kind):
+                self.assertRefused(rf"^IPv6-Route: \[TypeNo {kind}\] unexpected keyword\(s\): 'typo'",
+                                   IPv6_Route.from_fields, next=6, type=kind, seg_left=1,
+                                   data={**data, 'typo': 1, '__next_name__': 'typo'})
 
     def test_hip_locator(self) -> 'None':
         from pcapkit.const.hip.parameter import Parameter
@@ -367,29 +373,23 @@ class RebuildTests(unittest.TestCase):
         self.assertIn(frame['__next_name__'], frame)
         self.assertEqual(HTTPv2.from_fields(type=Frame.GOAWAY, sid=0, frame=frame).data, original)
 
+    def test_a_routing_header_from_its_to_dict_keeps_its_next_layer_key(self) -> 'None':
+        """A parsed header's ``to_dict()`` holds its payload's layer under ``__next_name__``, which is taken."""
+        from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
+
+        payload = b'\x00\x35\x00\x35\x00\x08\x00\x00'
+        original = IPv6_Route.from_fields(next=17, type=2, seg_left=1, data={'ip': '2001:db8::1'},
+                                          payload=payload).data
+        info = IPv6_Route(original, len(original)).info
+        fields = info.to_dict()
+        self.assertEqual(fields['__next_name__'], 'udp')
+        self.assertEqual(IPv6_Route.from_fields(next=17, type=2, seg_left=1, data=fields, payload=payload).data,
+                         original)
+
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class HelperTests(unittest.TestCase):
     """The helper extensions the nested sites need, on what no real builder gives them."""
-
-    def test_a_nested_builder_pcapkit_defines_is_shipped(self) -> 'None':
-        import types
-
-        from pcapkit.protocols.internet.hip.protocol import HIP
-        from pcapkit.protocols.protocol import _ships_builder
-
-        def _make_entry(**kwargs: 'Any') -> 'None':
-            """A nested builder defined outside pcapkit."""
-
-        proto = object.__new__(HIP)
-        shipped = types.FunctionType(_make_entry.__code__, {}, '_make_entry')
-        shipped.__module__ = 'pcapkit.protocols.internet.hip.protocol'
-        shipped.__qualname__ = 'HIP._make.<locals>._make_entry'
-        self.assertTrue(_ships_builder(proto, shipped))
-        self.assertFalse(_ships_builder(proto, _make_entry))
-        renamed = types.FunctionType(_make_entry.__code__, {}, 'entry')
-        renamed.__module__, renamed.__qualname__ = shipped.__module__, 'HIP._make.<locals>.entry'
-        self.assertFalse(_ships_builder(proto, renamed))
 
     def test_an_entry_model_replaces_the_builders(self) -> 'None':
         from pcapkit.corekit.infoclass import Info

@@ -105,9 +105,8 @@ def _from_radiotap(options: 'Any', family: 'Any', parsed: 'Any') -> 'Any':
 def _from_httpv2(options: 'Any', family: 'Any', frame: 'Any') -> 'Any':
     from pcapkit.protocols.application.httpv2.protocol import HTTPv2
 
-    # NOTE: The flags octet and ``reserved`` are passed on as the model form's rebuild passes them.
-    return HTTPv2.from_fields(type=frame.type, sid=frame.sid, reserved=frame.reserved,
-                              flags=frame.flags.__value__ if frame.flags is not None else 0, frame=frame.to_dict())
+    # NOTE: ``reserved`` is passed on as the model form's rebuild passes it; the flags are the to_dict()'s.
+    return HTTPv2.from_fields(type=frame.type, sid=frame.sid, reserved=frame.reserved, frame=frame.to_dict())
 
 
 # pylint: enable=unused-argument

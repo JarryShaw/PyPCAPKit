@@ -55,6 +55,9 @@ The built-in families, those bases included, derive from
    IGMPv3 or MLDv2 record, a HIP locator or a radiotap field, an option
    container, as DHCP's and DNS's are, or an entry nested in a checked option,
    as a DHCP Relay Agent Information sub-option, raises it too (:issue:`3600`).
+   So does a key of a mapping given for a field a builder spreads over its
+   keywords, as a nested ``flags``, that neither the builder nor the field's
+   own data model names (:issue:`3626`).
 
 .. autoclass:: pcapkit.protocols.protocol.Protocol
    :no-members:
