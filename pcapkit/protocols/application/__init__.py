@@ -15,7 +15,7 @@
    this package (:issue:`2730`).
 
 """
-# TODO: Implements BGP, DHCPv6, LDAP, MQTT,
+# TODO: Implements BGP, LDAP, MQTT,
 #       NNTP, ONC:RPC, RIP, RTP, SIP, SNMP,
 #       TELNET, XMPP.
 #
@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     # Application Layer Protocols
     from pcapkit.protocols.application.bootp import BOOTP
     from pcapkit.protocols.application.dhcpv4 import DHCPv4
+    from pcapkit.protocols.application.dhcpv6 import DHCPv6
     from pcapkit.protocols.application.dns import DNS
     from pcapkit.protocols.application.ftp import FTP
     from pcapkit.protocols.application.ftp_data import FTP_DATA
@@ -71,6 +72,7 @@ if TYPE_CHECKING:
 __all__ = [
     'APPTYPE',
     'DHCP', 'BOOTP', 'DHCPv4',
+    'DHCPv6',
     'DNS',
     'FTP', 'FTP_DATA',
     'HTTP', 'HTTPv1', 'HTTPv2',
@@ -91,6 +93,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'DHCP': ('dhcp', 'DHCP'),
     'BOOTP': ('bootp', 'BOOTP'),
     'DHCPv4': ('dhcpv4', 'DHCPv4'),
+    'DHCPv6': ('dhcpv6', 'DHCPv6'),
     'DNS': ('dns', 'DNS'),
     'FTP': ('ftp', 'FTP'),
     'FTP_DATA': ('ftp_data', 'FTP_DATA'),

@@ -1,0 +1,1040 @@
+# -*- coding: utf-8 -*-
+"""DHCPv6 over UDP ports 546 and 547 (#2973).
+
+``DHCPv6`` reads a client/server message (RFC 9915, section 8), a relay agent/server
+message (section 9), a DHCPv4-query or DHCPv4-response (RFC 7341, section 6) and a
+failover message (RFC 8156, section 5.2), each into its own data model, and the
+options ``DHCPv6.__option__`` registers. Each rebuilds byte for byte and builds itself
+from its fields. The Reserved and unassigned message types are refused, and on the
+DHCPv6 ports kept as ``Raw``. An option whose data its decoder cannot read keeps its
+octets, quietly, as does one nested past ``FRAME_LAYER_LIMIT``. A value breaking a
+rule its specification sets is read on and warned of, rebuilt as it was, refused on
+construction, and follows ``PCAPKIT_MIMIC``; one it allows but an engine flags warns
+under that engine and is built. Under a ``DHCPv6Context``, a Reply's reconfigure key is
+recorded and a Reconfigure's HMAC-MD5 digest verified (section 20.4); the outcome is
+reported, and a digest that does not verify warns and is never raised.
+
+"""
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import hmac
+import ipaddress
+import struct
+import unittest
+import uuid
+import warnings
+from typing import TYPE_CHECKING
+from unittest import mock
+
+if TYPE_CHECKING:
+    from typing import Any, Iterator
+
+#: Test tier (#1958): hand-picked round-trip cases, not a sweep.
+__tier__ = 'ALL'
+
+
+def opt(code: 'int', body: 'bytes') -> 'bytes':
+    """An option of ``code`` carrying ``body`` (RFC 9915, section 21.1)."""
+    return struct.pack('!HH', code, len(body)) + body
+
+
+#: A Client Identifier option, a DUID-LL of an Ethernet address (RFC 9915,
+#: sections 11.4 and 21.2).
+CLIENT_ID = opt(1, bytes.fromhex('0003' '0001' '001122334455'))
+#: A Server Identifier option, a DUID-LLT of an Ethernet address (sections 11.2 and 21.3).
+SERVER_ID = opt(2, bytes.fromhex('0001' '0001' '2a7b3c4d' '66778899aabb'))
+#: A Solicit with an Elapsed Time of zero and an Option Request for the DNS options
+#: (sections 16.2, 21.7 and 21.9).
+SOLICIT = bytes.fromhex('01' '00a1b2') + CLIENT_ID + opt(8, b'\x00\x00') + opt(6, bytes.fromhex('00170018'))
+#: A Relay-forward of :data:`SOLICIT`, with an Interface-ID (sections 9 and 21.18).
+RELAY = (bytes.fromhex('0c' '00') + ipaddress.IPv6Address('2001:db8::1').packed
+         + ipaddress.IPv6Address('fe80::2').packed + opt(18, b'eth0') + opt(9, SOLICIT))
+#: A DHCPv4-query with the Unicast flag, carrying a DHCPv4 Message option (RFC 7341,
+#: sections 6.2 and 7.1).
+QUERY = bytes.fromhex('14' '800000') + opt(87, b'\x01\x01\x06\x00')
+
+#: A DHCPDISCOVER: the BOOTP header, the magic cookie and a DHCP Message Type option
+#: (RFC 2131, section 3; RFC 2132, section 9.6).
+DISCOVER = bytes([1, 1, 6, 0]) + bytes(232) + bytes.fromhex('63825363') + bytes([53, 1, 1, 255])
+
+#: A reconfigure key, 16 octets (RFC 9915, section 20.4.1).
+KEY = bytes(range(16))
+
+
+@contextlib.contextmanager
+def reported() -> 'Iterator[list[str]]':
+    """Collect the ``ProtocolWarning`` messages the block issues."""
+    from pcapkit.utilities.warnings import ProtocolWarning
+
+    messages = []  # type: list[str]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        yield messages
+    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
+
+
+def rkap(rkap_type: 'int', value: 'bytes', replay: 'int' = 1) -> 'bytes':
+    """An Authentication option of the Reconfiguration Key Authentication Protocol (section 20.4.1)."""
+    return opt(11, bytes([3, 1, 0]) + replay.to_bytes(8, 'big') + bytes([rkap_type]) + value)
+
+
+def reconfigure(key: 'bytes' = KEY) -> 'bytes':
+    """A Reconfigure to Renew, its HMAC-MD5 digest computed with ``key`` (section 20.4.2)."""
+    body = bytes.fromhex('0a' '000000') + SERVER_ID + CLIENT_ID + opt(19, b'\x05')
+    digest = hmac.new(key, body + rkap(2, bytes(16), 2), hashlib.md5).digest()
+    return body + rkap(2, digest, 2)
+
+
+#: A Reply carrying :data:`KEY` (section 20.4.2).
+REPLY = bytes.fromhex('07' '00a1b2') + SERVER_ID + CLIENT_ID + rkap(1, KEY)
+
+
+class DHCPv6TestCase(unittest.TestCase):
+    """Shared assertions."""
+
+    def assertRoundTrip(self, raw: 'bytes', **kwargs: 'Any') -> 'Any':  # pylint: disable=invalid-name
+        """Parse ``raw`` quietly, check it rebuilds from its data model and its dict, and return the layer."""
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        with reported() as messages:
+            dhcpv6 = DHCPv6(raw, len(raw), **kwargs)
+            for data in (dhcpv6.info, dhcpv6.info.to_dict()):
+                rebuilt = DHCPv6.from_data(data)
+                self.assertEqual(rebuilt.data.hex(), raw.hex())
+        self.assertEqual(messages, [])
+        self.assertEqual((dhcpv6.data, dhcpv6.length), (raw, len(raw)))
+        return dhcpv6
+
+    def assertOption(self, code: 'int', body: 'bytes', **expected: 'Any') -> 'Any':  # pylint: disable=invalid-name
+        """Check option ``code`` carrying ``body`` reads into ``expected``, rebuilds, and makes from it."""
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        raw = bytes.fromhex('01' '00a1b2') + opt(code, body)
+        data = None  # type: Any
+        with self.subTest(code=code, body=body.hex()):
+            data = self.assertRoundTrip(raw).info.options[0].data
+            self.assertNotIsInstance(data, bytes)
+            for key, value in expected.items():
+                self.assertEqual(data[key], value, key)
+            made = DHCPv6.from_fields(msg_type=1, transaction_id=0xA1B2, options=[{'code': code, 'data': data}])
+            self.assertEqual(made.data.hex(), raw.hex())
+        return data
+
+    def assertKept(self, code: 'int', body: 'bytes') -> 'None':  # pylint: disable=invalid-name
+        """Check option ``code`` carrying ``body`` keeps its octets, quietly."""
+        raw = bytes.fromhex('01' '00a1b2') + opt(code, body)
+        with self.subTest(code=code, body=body.hex()):
+            self.assertEqual(self.assertRoundTrip(raw).info.options[0].data, body)
+
+    def assertRefuses(self, message: 'str', **fields: 'Any') -> 'None':  # pylint: disable=invalid-name
+        """Check ``fields`` make nothing, with ``message``."""
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        with self.subTest(fields=fields), self.assertRaisesRegex(ProtocolError, message):
+            DHCPv6.from_fields(**fields)
+
+
+class MessageTests(DHCPv6TestCase):
+    """The four message formats."""
+
+    def test_client_server(self) -> None:
+        from pcapkit.const.dhcpv6.message_type import MessageType
+        from pcapkit.const.dhcpv6.option import Option
+        from pcapkit.protocols.application.dhcpv6.data import ClientServerMessage
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        info = self.assertRoundTrip(SOLICIT).info
+        self.assertIsInstance(info, ClientServerMessage)
+        self.assertIs(info.msg_type, MessageType.SOLICIT)
+        self.assertEqual((info.transaction_id, info.remainder), (0xA1B2, b''))
+        self.assertEqual([item.code for item in info.options],
+                         [Option.OPTION_CLIENTID, Option.OPTION_ELAPSED_TIME, Option.OPTION_ORO])
+        self.assertEqual([item.length for item in info.options], [10, 2, 4])
+        made = DHCPv6.from_fields(msg_type=MessageType.SOLICIT, transaction_id=0xA1B2, options=[
+            {'code': Option.OPTION_CLIENTID, 'data': {'type': 3, 'hardware': 1, 'address': '00:11:22:33:44:55'}},
+            {'code': 8, 'data': {'value': 0}},
+            {'code': 6, 'length': 4, 'data': {'codes': (Option.OPTION_DNS_SERVERS, 24)}},
+        ])
+        self.assertEqual(made.data.hex(), SOLICIT.hex())
+
+    def test_relay_agent_server(self) -> None:
+        from pcapkit.const.dhcpv6.message_type import MessageType
+        from pcapkit.protocols.application.dhcpv6.data import Identifier, RelayAgentMessage, RelayedMessage
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        info = self.assertRoundTrip(RELAY).info
+        self.assertIsInstance(info, RelayAgentMessage)
+        self.assertIs(info.msg_type, MessageType.RELAY_FORW)
+        self.assertEqual((info.hop_count, info.link_address, info.peer_address),
+                         (0, ipaddress.IPv6Address('2001:db8::1'), ipaddress.IPv6Address('fe80::2')))
+        # Interface-ID is opaque (RFC 9915, section 21.18), so its data model holds its octets
+        self.assertEqual(info.options[0].data, Identifier(identifier=b'eth0'))
+        self.assertIsInstance(info.options[1].data, RelayedMessage)
+        self.assertEqual(info.options[1].data.message, DHCPv6(SOLICIT).info)
+        # a Relay-reply nesting the Relay-forward, nesting the Solicit
+        outer = bytes.fromhex('0d' '01') + bytes(32) + opt(9, RELAY)
+        nested = self.assertRoundTrip(outer).info.options[0].data.message
+        self.assertEqual(nested.options[1].data.message.transaction_id, 0xA1B2)
+        for message in (DHCPv6(SOLICIT).info, DHCPv6(SOLICIT).info.to_dict(), DHCPv6(SOLICIT)):
+            with self.subTest(message=type(message)):
+                made = DHCPv6.from_fields(msg_type=12, link_address='2001:db8::1', peer_address='fe80::2',
+                                          options=[{'code': 18, 'data': b'eth0'},
+                                                   {'code': 9, 'data': {'message': message}}])
+                self.assertEqual(made.data.hex(), RELAY.hex())
+
+    def test_dhcpv4_over_dhcpv6(self) -> None:
+        from pcapkit.const.dhcpv6.message_type import MessageType
+        from pcapkit.protocols.application.dhcpv6.data import DHCPv4Message, QueryFlags
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        info = self.assertRoundTrip(QUERY).info
+        self.assertIsInstance(info, DHCPv4Message)
+        self.assertEqual(info.flags, QueryFlags(unicast=True, mbz=0))
+        self.assertEqual(info.options[0].data, b'\x01\x01\x06\x00')
+        self.assertEqual(self.assertRoundTrip(bytes.fromhex('15' '000000') + QUERY[4:]).info.flags, 0)
+        for flags in ({'unicast': True}, QueryFlags(unicast=True, mbz=0), 0x800000):
+            with self.subTest(flags=flags):
+                made = DHCPv6.from_fields(msg_type=MessageType.DHCPV4_QUERY, flags=flags,
+                                          options=[{'code': 87, 'data': b'\x01\x01\x06\x00'}])
+                self.assertEqual(made.data.hex(), QUERY.hex())
+
+    def test_failover(self) -> None:
+        # BNDUPD to CONTACT carry a sent-time after the transaction ID (RFC 8156, section 5.2)
+        from pcapkit.const.dhcpv6.message_type import MessageType
+        from pcapkit.protocols.application.dhcpv6.data import ClientServerMessage, FailoverMessage
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        for msg_type in range(24, 36):
+            raw = bytes([msg_type]) + bytes.fromhex('00a1b2' '2a7b3c4d') + opt(8, b'\x00\x00')
+            with self.subTest(msg_type=msg_type):
+                dhcpv6 = self.assertRoundTrip(raw)
+                self.assertIsInstance(dhcpv6.info, FailoverMessage)
+                self.assertEqual((dhcpv6.info.transaction_id, dhcpv6.info.sent_time, dhcpv6.length),
+                                 (0xA1B2, 0x2A7B3C4D, len(raw)))
+                self.assertEqual(dhcpv6.info.options[0].data.value, 0)
+                made = DHCPv6.from_fields(msg_type=MessageType.get(msg_type), transaction_id=0xA1B2,
+                                          sent_time=0x2A7B3C4D, options=[{'code': 8, 'data': {'value': 0}}])
+                self.assertEqual(made.data.hex(), raw.hex())
+        # the leasequery, reconfigure-request and address registration types are of the
+        # client/server format (RFC 5007, 5460, 6977, 7653 and 9686)
+        for msg_type in (14, 15, 16, 17, 18, 19, 22, 23, 36, 37):
+            raw = bytes([msg_type]) + bytes.fromhex('00a1b2') + opt(8, b'\x00\x00')
+            with self.subTest(msg_type=msg_type):
+                self.assertIsInstance(self.assertRoundTrip(raw).info, ClientServerMessage)
+        self.assertRefuses(r'sent time', msg_type=24, sent_time=1 << 32)
+
+    def test_an_option_cut_short_is_the_remainder(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        for tail in (b'\x00', b'\x00\x08\x00', b'\x00\x08\x00\x02\x00'):
+            with self.subTest(tail=tail):
+                info = self.assertRoundTrip(SOLICIT + tail).info
+                self.assertEqual((len(info.options), info.remainder), (3, tail))
+                made = DHCPv6.from_fields(msg_type=1, transaction_id=0xA1B2, options=info.options, remainder=tail)
+                self.assertEqual(made.data, SOLICIT + tail)
+
+    def test_index_and_identity(self) -> None:
+        from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        self.assertIs(DHCPv6.index_member(), AppType_UDP.dhcpv6_client)
+        self.assertEqual(DHCPv6.__index__(), 546)
+        self.assertEqual(DHCPv6.__index__(), int(AppType_UDP.dhcpv6_client))
+        self.assertEqual(DHCPv6.id(), ('DHCPv6',))
+        dhcpv6 = DHCPv6(SOLICIT)
+        self.assertEqual((dhcpv6.name, dhcpv6.alias, len(dhcpv6)),
+                         ('Dynamic Host Configuration Protocol for IPv6', 'DHCPv6', len(SOLICIT)))
+        self.assertEqual(DHCPv6.from_fields().data, b'\x01\x00\x00\x00')
+
+
+class OptionTests(DHCPv6TestCase):
+    """The options ``DHCPv6.__option__`` registers, read as their RFCs lay them out."""
+
+    def test_duid(self) -> None:
+        from pcapkit.const.arp.hardware import Hardware
+        from pcapkit.const.dhcpv6.duid_type import DUIDType
+
+        llt = self.assertOption(2, SERVER_ID[4:], type=DUIDType.DUID_LLT, hardware=Hardware.Ethernet,
+                                time=0x2A7B3C4D, address='66:77:88:99:aa:bb')
+        self.assertEqual(type(llt).__name__, 'DUID_LLT')
+        self.assertOption(1, CLIENT_ID[4:], type=DUIDType.DUID_LL, address='00:11:22:33:44:55')
+        self.assertOption(1, bytes.fromhex('0002' '00000009') + b'id', type=DUIDType.DUID_EN, enterprise=9,
+                          identifier=b'id')
+        self.assertOption(53, b'\x00\x04' + bytes(range(16)), type=DUIDType.DUID_UUID,
+                          uuid=uuid.UUID(bytes=bytes(range(16))))
+        # a hardware type other than Ethernet keeps the address's octets (RFC 9915, section 11.4)
+        self.assertOption(1, bytes.fromhex('0003' '0006' '0102'), hardware=Hardware.IEEE_802_Networks,
+                          address=b'\x01\x02')
+        self.assertOption(1, bytes.fromhex('0003' '0001' '0102'), address=b'\x01\x02')
+        # a DUID type no registry assigns keeps its identifier
+        self.assertOption(2, b'\x00\x09abc', type=DUIDType.get(9), identifier=b'abc')
+
+    def test_identity_associations(self) -> None:
+        from pcapkit.const.dhcpv6.status_code import StatusCode
+
+        status = opt(13, b'\x00\x00ok')
+        iaaddr = opt(5, ipaddress.IPv6Address('2001:db8::1').packed + struct.pack('!II', 7200, 10800) + status)
+        ia_na = self.assertOption(3, struct.pack('!III', 1, 3600, 5400) + iaaddr, iaid=1, t1=3600, t2=5400)
+        address = ia_na.options[0].data
+        self.assertEqual((address.address, address.preferred_lifetime, address.valid_lifetime),
+                         (ipaddress.IPv6Address('2001:db8::1'), 7200, 10800))
+        self.assertEqual((address.options[0].data.status, address.options[0].data.message),
+                         (StatusCode.Success, 'ok'))
+        self.assertOption(4, struct.pack('!I', 2) + iaaddr, iaid=2)
+        iaprefix = opt(26, struct.pack('!IIB', 7200, 10800, 56) + ipaddress.IPv6Address('2001:db8:100::').packed)
+        ia_pd = self.assertOption(25, struct.pack('!III', 3, 0, 0) + iaprefix, iaid=3)
+        self.assertEqual((ia_pd.options[0].data.prefix_length, ia_pd.options[0].data.prefix),
+                         (56, ipaddress.IPv6Address('2001:db8:100::')))
+        self.assertOption(3, struct.pack('!III', 1, 0, 0), options=())
+
+    def test_numbers_and_codes(self) -> None:
+        from pcapkit.const.dhcpv6.message_type import MessageType
+        from pcapkit.const.dhcpv6.option import Option
+
+        self.assertOption(7, b'\xff', value=255)
+        self.assertOption(8, b'\x01\x00', value=256)
+        self.assertOption(135, b'\x02\x22', value=546)
+        for code in (32, 46, 82, 83, 100, 101, 102):
+            self.assertOption(code, b'\x00\x01\x51\x80', value=86400)
+        for code in (6, 43):
+            self.assertOption(code, b'\x00\x17\x00\xc8', codes=(Option.OPTION_DNS_SERVERS, Option.get(200)))
+        self.assertOption(6, b'', codes=())
+        self.assertOption(19, b'\x05', msg_type=MessageType.RENEW)
+        self.assertOption(61, b'\x00\x07\x00\x09', types=(7, 9))
+        self.assertOption(62, b'\x01\x03\x0a', type=1, major=3, minor=10)
+
+    def test_addresses(self) -> None:
+        one, two = ipaddress.IPv6Address('2001:db8::1'), ipaddress.IPv6Address('2001:db8::2')
+        self.assertOption(12, one.packed, address=one)
+        for code in (22, 23, 27, 28, 31, 34, 40, 48, 52, 88):
+            self.assertOption(code, one.packed + two.packed, addresses=(one, two))
+        self.assertOption(23, b'', addresses=())
+
+    def test_names_and_text(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.data import FQDNFlags
+
+        names = b'\x07example\x03com\x00' + b'\x03sub\x07example\x03com\x00'
+        for code in (21, 24, 33):
+            self.assertOption(code, names, names=('example.com.', 'sub.example.com.'))
+        for code in (29, 30, 64):
+            self.assertOption(code, b'\x04aftr\x07example\x00', name='aftr.example.')
+        self.assertOption(64, b'\x00', name='.')
+        # a fully qualified name, a partial name and none (RFC 4704, section 4.2)
+        self.assertOption(39, b'\x01\x04host\x07example\x00', flags=FQDNFlags(n=False, o=False, s=True, mbz=0),
+                          name='host.example.')
+        self.assertOption(39, b'\x04\x04host', flags=FQDNFlags(n=True, o=False, s=False, mbz=0), name='host')
+        self.assertOption(39, b'\x02', flags=FQDNFlags(n=False, o=True, s=False, mbz=0), name='')
+        for code in (41, 42, 59, 103):
+            self.assertOption(code, b'http://example.com/', text='http://example.com/')
+        self.assertOption(112, b'https://example.com/', text='https://example.com/')
+        self.assertOption(13, b'\x00\x05caf\xc3\xa9', message='café')
+
+    def test_text_of_no_encoding_reads_quietly(self) -> None:
+        # RFC 4833 names no encoding for the timezones, and RFC 8520 allows any reserved
+        # octets after a MUD URL and a space, so none of these breaks a rule
+        from pcapkit.utilities import config
+
+        for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
+            with mock.patch.object(config, 'MIMIC', mimic):
+                for code, body in ((41, b'caf\xc3\xa9'), (42, b'Europe/Z\xfcrich'),
+                                   (112, b'https://example.com/mud.json \xff')):
+                    with self.subTest(mimic=mimic):
+                        self.assertOption(code, body, text=body)
+                self.assertOption(112, b'https://example.com/mud.json v2', text='https://example.com/mud.json v2')
+
+    def test_other_layouts(self) -> None:
+        from pcapkit.const.arp.hardware import Hardware
+        from pcapkit.const.dhcpv6.auth_protocol import AuthProtocol
+        from pcapkit.protocols.application.dhcpv6.data import Empty, ReconfigureKey, VendorOption
+
+        for code in (14, 20):
+            self.assertEqual(self.assertOption(code, b''), Empty())
+        self.assertOption(15, b'\x00\x06office\x00\x00', classes=(b'office', b''))
+        self.assertOption(16, b'\x00\x00\x11\x8b\x00\x09docsis3.0', enterprise=4491, classes=(b'docsis3.0',))
+        self.assertOption(18, b'eth0', identifier=b'eth0')
+        self.assertOption(38, b'\x00\xffsubscriber', identifier=b'\x00\xffsubscriber')
+        self.assertOption(80, ipaddress.IPv6Address('2001:db8::').packed, address=ipaddress.IPv6Address('2001:db8::'))
+        self.assertEqual(self.assertOption(148, b''), Empty())
+        self.assertOption(17, b'\x00\x00\x11\x8b' + opt(1, b'\x01') + opt(2, b''), enterprise=4491,
+                          options=(VendorOption(code=1, data=b'\x01'), VendorOption(code=2, data=b'')))
+        self.assertOption(17, b'\x00\x00\x11\x8b', options=())
+        self.assertOption(37, b'\x00\x00\x11\x8bremote', enterprise=4491, identifier=b'remote')
+        self.assertOption(79, b'\x00\x01' + bytes.fromhex('001122334455'), type=Hardware.Ethernet,
+                          address='00:11:22:33:44:55')
+        self.assertOption(79, b'\x00\x20\x01\x02', type=Hardware.get(32), address=b'\x01\x02')
+        self.assertOption(11, rkap(1, KEY)[4:], protocol=AuthProtocol.Reconfigure_Key, algorithm=1, rdm=0,
+                          replay=1, info=ReconfigureKey(type=1, value=KEY))
+        # other protocols, and an RKAP option of another length, keep their information
+        self.assertOption(11, bytes([2, 1, 0]) + bytes(8) + b'abc', protocol=AuthProtocol.Delayed_Authentication,
+                          info=b'abc')
+        self.assertOption(11, bytes([3, 1, 0]) + bytes(8) + b'\x01' + bytes(15), info=b'\x01' + bytes(15))
+        self.assertOption(11, bytes([3, 2, 0]) + bytes(8) + b'\x01' + KEY, info=b'\x01' + KEY)
+
+    def test_a_vendor_class_of_an_enterprise_number_alone(self) -> None:
+        # RFC 9915, section 21.16 sets no minimum of vendor-class-data instances
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities import config
+
+        raw = bytes.fromhex('01' '00a1b2') + opt(16, b'\x00\x00\x01\x37')
+        for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
+            with self.subTest(mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
+                self.assertOption(16, b'\x00\x00\x01\x37', enterprise=311, classes=())
+                with reported() as messages:
+                    made = DHCPv6.from_fields(msg_type=1, transaction_id=0xA1B2,
+                                              options=[{'code': 16, 'data': {'enterprise': 311}}])
+                self.assertEqual((made.data.hex(), messages), (raw.hex(), []))
+
+    def test_failover_options(self) -> None:
+        # RFC 8156, section 5.5
+        from pcapkit.const.dhcpv6.binding_status import BindingStatus
+        from pcapkit.const.dhcpv6.server_state import ServerState
+        from pcapkit.protocols.application.dhcpv6.data import DNSFlags, DomainName
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        for value in (0, 1, 8, 9, 255):
+            self.assertOption(114, bytes([value]), status=BindingStatus.get(value))
+        for value in (0, 2, 10, 11, 255):
+            self.assertOption(132, bytes([value]), state=ServerState.get(value))
+        self.assertOption(115, b'\x00\x01', f=True, mbz=0)
+        self.assertOption(115, b'\x00\x00', f=False, mbz=0)
+        removal = self.assertOption(116, opt(117, b'\x04host\x07example\x00') + opt(118, b'\x07example\x00')
+                                    + opt(119, b'\x00\x09'))
+        self.assertEqual([option.data for option in removal.options],
+                         [DomainName(name='host.example.'), DomainName(name='example.'),
+                          DNSFlags(u=True, s=False, r=False, f=True, mbz=0)])
+        self.assertOption(116, b'', options=())
+        # a nested option malformed keeps its own octets, as in the other nesting options
+        self.assertEqual(self.assertOption(116, opt(117, b'\x03com')).options[0].data, b'\x03com')
+        for value, flags in ((0x0f, (True, True, True, True)), (0x04, (False, True, False, False)),
+                             (0x02, (False, False, True, False))):
+            self.assertOption(119, bytes([0, value]), u=flags[0], s=flags[1], r=flags[2], f=flags[3], mbz=0)
+        for code in range(120, 127):
+            self.assertOption(code, b'\x00\x01\x51\x80', value=86400)
+        for code in (128, 133, 134):
+            self.assertOption(code, b'\xff\xff\xff\xff', value=0xFFFFFFFF)
+        self.assertOption(127, b'\x00\x01\x00\x02', major=1, minor=2)
+        self.assertOption(129, b'\x00\x00\x00\x05' + KEY, time=5, key=KEY)
+        self.assertOption(129, b'\x00\x00\x00\x05', time=5, key=b'')
+        self.assertOption(130, 'réseau'.encode(), text='réseau')
+        for value, flags in ((0x07, (True, True, True)), (0x04, (True, False, False)), (0x02, (False, True, False)),
+                             (0x01, (False, False, True))):
+            self.assertOption(131, bytes([value]), a=flags[0], s=flags[1], c=flags[2], mbz=0)
+        # each enumeration takes its member or its integer
+        for status in (BindingStatus.FREE_BACKUP, 6):
+            with self.subTest(status=status):
+                made = DHCPv6.from_fields(msg_type=24, options=[{'code': 114, 'data': {'status': status}},
+                                                                {'code': 132, 'data': {'state': status}}])
+                self.assertEqual(made.data, bytes.fromhex('18' '000000' '00000000') + opt(114, b'\x06')
+                                 + opt(132, b'\x06'))
+                self.assertEqual(made.info.options[1].data.state, ServerState.RECOVER)
+
+    def test_leasequery(self) -> None:
+        # RFC 5007, section 4.1.2
+        from pcapkit.const.dhcpv6.query_type import QueryType
+        from pcapkit.protocols.application.dhcpv6.data import (ClientData, LeasequeryQuery, LeasequeryRelayData,
+                                                               RelayAgentMessage)
+
+        link = ipaddress.IPv6Address('2001:db8::')
+        iaaddr = opt(5, ipaddress.IPv6Address('2001:db8::1').packed + bytes(8))
+        query = self.assertOption(44, b'\x01' + link.packed + iaaddr, query_type=QueryType.QUERY_BY_ADDRESS,
+                                  link_address=link)
+        self.assertIsInstance(query, LeasequeryQuery)
+        self.assertEqual(query.options[0].data.address, ipaddress.IPv6Address('2001:db8::1'))
+        self.assertOption(44, b'\x02' + bytes(16), query_type=QueryType.QUERY_BY_CLIENTID, options=())
+        data = self.assertOption(45, CLIENT_ID + opt(46, b'\x00\x00\x02\x58'))
+        self.assertIsInstance(data, ClientData)
+        self.assertEqual(data.options[1].data.value, 600)
+        relayed = self.assertOption(47, ipaddress.IPv6Address('fe80::2').packed + RELAY,
+                                    peer_address=ipaddress.IPv6Address('fe80::2'))
+        self.assertIsInstance(relayed, LeasequeryRelayData)
+        self.assertIsInstance(relayed.message, RelayAgentMessage)
+        self.assertEqual(relayed.message.options[1].data.message.transaction_id, 0xA1B2)
+
+    def test_ntp_server(self) -> None:
+        # RFC 5908, section 4
+        from pcapkit.const.dhcpv6.ntp_suboption import NTPSuboption
+        from pcapkit.protocols.application.dhcpv6.data import NTPServerSuboption
+
+        server = ipaddress.IPv6Address('2001:db8::123')
+        group = ipaddress.IPv6Address('ff05::101')
+        for code, body, value in ((1, server.packed, server), (2, group.packed, group),
+                                  (3, b'\x03ntp\x07example\x00', 'ntp.example.')):
+            self.assertOption(56, opt(code, body), suboptions=(
+                NTPServerSuboption(code=NTPSuboption.get(code), length=len(body), data=value),))
+        # a suboption with no decoder, and one its decoder cannot read, keeps its octets
+        for code, body in ((9, b'\x01'), (1, bytes(15)), (3, b'\x03ntp'), (3, b'\x03ntp\x00\x00')):
+            with self.subTest(code=code, body=body):
+                data = self.assertOption(56, (opt(3, b'\x00') if code == 9 else b'') + opt(code, body))
+                self.assertEqual(data.suboptions[-1].data, body)
+        made = self.assertOption(56, opt(3, b'\x03ntp\x00'))
+        self.assertEqual(made.suboptions[0].data, 'ntp.')
+
+    def test_dhcpv4_message(self) -> None:
+        # RFC 7341, section 7.1: the message is a member of the DHCP family
+        from pcapkit.protocols.application.dhcp.protocol import DHCP
+        from pcapkit.protocols.application.dhcpv4.data import DHCPv4
+        from pcapkit.protocols.application.dhcpv6.data import EncapsulatedDHCPv4
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.protocols.transport.udp.protocol import UDP
+
+        raw = bytes.fromhex('14' '800000') + opt(87, DISCOVER)
+        info = self.assertRoundTrip(raw).info
+        data = info.options[0].data
+        self.assertIsInstance(data, EncapsulatedDHCPv4)
+        self.assertIsInstance(data.message, DHCPv4)
+        for message in (data.message, DHCP(DISCOVER, len(DISCOVER))):
+            with self.subTest(message=type(message).__name__):
+                made = DHCPv6.from_fields(msg_type=20, flags={'unicast': True},
+                                          options=[{'code': 87, 'data': {'message': message}}])
+                self.assertEqual(made.data.hex(), raw.hex())
+        # a message cut short keeps the option its octets, warning of nothing on a parse
+        # or a rebuild, on its own or in a datagram
+        for body in (b'', DISCOVER[:4], DISCOVER[:235]):
+            short = bytes.fromhex('14' '800000') + opt(87, body)
+            datagram = struct.pack('!HHHH', 546, 547, 8 + len(short), 0) + short
+            with self.subTest(length=len(body)), warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                dhcpv6, udp = DHCPv6(short, len(short)), UDP(datagram)
+                self.assertEqual((DHCPv6.from_data(dhcpv6.info).data, UDP.from_data(udp.info).data),
+                                 (short, datagram))
+                self.assertEqual((dhcpv6.info.options[0].data, udp.payload.info.options[0].data), (body, body))
+                self.assertEqual([str(item.message) for item in caught], [])
+
+    def test_a_malformed_option_keeps_its_octets(self) -> None:
+        cases = (
+            (1, b'\x00'),                                    # no DUID type
+            (1, b'\x00\x01\x00\x01\x00'),                    # a DUID-LLT short of its time
+            (1, b'\x00\x02\x00'),                            # a DUID-EN short of its enterprise number
+            (1, b'\x00\x03\x00'),                            # a DUID-LL short of its hardware type
+            (1, b'\x00\x04' + bytes(15)),                    # a DUID-UUID short of 16 octets
+            (3, bytes(11)),                                  # IA_NA short of IAID, T1 and T2
+            (3, bytes(12) + b'\x00\x0d\x00\x05ab'),          # an option runs past IA_NA
+            (4, bytes(3)),
+            (5, bytes(23)),
+            (25, bytes(11)),
+            (26, bytes(24)),
+            (6, b'\x00'),                                    # an odd Option Request
+            (7, b''), (7, b'\x00\x00'), (8, b'\x00'), (32, b'\x00\x00\x00'),
+            (11, bytes(10)),
+            (12, bytes(15)),
+            (13, b'\x00'),                                  # no status code
+            (15, b'\x00\x05ab'),                             # a user class running past the option
+            (16, b'\x00\x00\x11'),
+            (17, b'\x00\x00\x11'), (17, b'\x00\x00\x11\x8b\x00\x01\x00\x05ab'),
+            (19, b''), (19, b'\x05\x05'),
+            (21, b'\x03com'), (24, b'\xc0\x00'),             # a name with no root, and a compressed one
+            (29, b'\x03com\x00\x00'), (64, b''),             # octets after the root, and no name
+            (23, bytes(17)),
+            (37, bytes(3)),
+            (39, b''), (39, b'\x00\x03com\x00\x00'), (39, b'\x00\x05com'),
+            (61, b'\x00'),
+            (62, b'\x01\x02'), (62, b'\x01\x02\x03\x04'),
+            (79, b'\x00'),
+            (9, b''), (9, b'\x00\x00\x00\x00'),              # no message, and the Reserved type
+            (44, bytes(16)), (44, bytes(17) + b'\x00'),       # short of a link address, and an option past it
+            (45, b'\x00'),
+            (47, bytes(15)), (47, bytes(16)),                # short of a peer address, and no message
+            (56, b'\x00\x01\x00\x10'),                        # a suboption runs past the option
+            (87, b''), (87, b'\x01\x01\x06\x00'),             # no DHCPv4 message, and one cut short
+            (100, b'\x00\x00\x01'),
+            (80, bytes(15)),
+            (114, b''), (114, b'\x01\x02'), (132, b''), (132, b'\x01\x02'), (131, b''), (131, b'\x01\x02'),
+            (115, b'\x00'), (119, b'\x00\x00\x00'),
+            (116, b'\x00\x75\x00\x05ab'),
+            (117, b'\x03com'), (118, b'\xc0\x00'),
+            (120, bytes(3)), (134, bytes(5)),
+            (127, bytes(3)), (127, bytes(5)),
+            (129, bytes(3)),
+        )
+        for code, body in cases:
+            self.assertKept(code, body)
+
+    def test_an_option_no_decoder_reads(self) -> None:
+        # an option is kept as octets, and makes from them or from no fields
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        self.assertKept(36, b'civic')
+        self.assertKept(200, b'\x01\x02')
+        self.assertEqual(DHCPv6.from_fields(options=[{'code': 200, 'data': {}}]).data, b'\x01\x00\x00\x00' + opt(200, b''))
+        self.assertEqual(DHCPv6.from_fields(options=[{'code': 200}]).data, b'\x01\x00\x00\x00' + opt(200, b''))
+
+
+class NestingTests(DHCPv6TestCase):
+    """A relayed message and an encapsulated option list are each a layer of the frame."""
+
+    def test_past_the_limit_the_octets_are_kept(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities import config
+
+        message = SOLICIT
+        for _ in range(4):
+            message = bytes.fromhex('0c00') + bytes(32) + opt(9, message)
+        status = opt(13, b'\x00\x00')
+        options = status
+        for _ in range(4):
+            options = opt(5, bytes(24) + options)
+        ia_na = bytes.fromhex('01' '00a1b2') + opt(3, bytes(12) + options)
+        with mock.patch.object(config, 'FRAME_LAYER_LIMIT', 3):
+            info = self.assertRoundTrip(message).info
+            depth = 0
+            while not isinstance(info.options[0].data, bytes):
+                info, depth = info.options[0].data.message, depth + 1
+            self.assertEqual(depth, 3)
+            item = self.assertRoundTrip(ia_na).info.options[0].data
+            depth = 0
+            while not isinstance(item, bytes):
+                item, depth = item.options[0].data, depth + 1
+            self.assertEqual(depth, 3)
+        with mock.patch.object(config, 'FRAME_LAYER_LIMIT', -1):
+            self.assertEqual(DHCPv6(message).info.options[0].data.message.options[0].data.message
+                             .options[0].data.message.options[0].data.message.transaction_id, 0xA1B2)
+
+
+class RefusalTests(DHCPv6TestCase):
+    """What DHCPv6 refuses to read and to make."""
+
+    def test_message_types_that_name_no_format(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for msg_type in (0, 38, 255):
+            with self.subTest(msg_type=msg_type):
+                with self.assertRaisesRegex(ProtocolError, rf'^DHCPv6: invalid message type: {msg_type}, '):
+                    DHCPv6(bytes([msg_type]) + SOLICIT[1:])
+                self.assertRefuses(rf'^DHCPv6: invalid message type: {msg_type}, ', msg_type=msg_type)
+
+    def test_make_refuses_what_would_not_read_back(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities.exceptions import FieldValueError
+
+        self.assertRefuses(r'^DHCPv6: invalid remainder: it holds a whole option$', remainder=opt(8, b'\x00\x00'))
+        self.assertRefuses(r'^DHCPv6: invalid remainder: ', remainder='ab')
+        self.assertRefuses(r'^DHCPv6: \[Option 8\] invalid length: 3, where the data is 2 octets$',
+                           options=[{'code': 8, 'length': 3, 'data': b'\x00\x00'}])
+        self.assertRefuses(r'^DHCPv6: invalid option: ', options=[b'\x00\x08'])
+        self.assertRefuses(r'^DHCPv6: invalid option: ', options=[{'data': b''}])
+        self.assertRefuses(r'^DHCPv6: \[Option 8\] invalid data: ', options=[{'code': 8, 'data': 0}])
+        self.assertRefuses(r'^DHCPv6: no constructor for option ', options=[{'code': 200, 'data': {'a': 1}}])
+        self.assertRefuses(r'^DHCPv6: invalid flags: a DHCPV4_RESPONSE defines none$', msg_type=21,
+                           flags={'unicast': True})
+        self.assertRefuses(r'flags', msg_type=20, flags=1 << 24)
+        self.assertRefuses(r'transaction ID', transaction_id=1 << 24)
+        self.assertRefuses(r'hop count', msg_type=12, hop_count=256)
+        with self.assertRaisesRegex(FieldValueError, r'^DHCPv6: link address: '):
+            DHCPv6.from_fields(msg_type=12, link_address='192.0.2.1')
+        for code, data, message in (
+                (15, {'classes': ()}, r'^DHCPv6: \[Option 15\] invalid classes: none$'),
+                (15, {'classes': ('a',)}, r'invalid item: '),
+                (61, {'types': ()}, r'^DHCPv6: \[Option 61\] invalid types: none$'),
+                (26, {'prefix_length': 129}, r'invalid prefix length: 129, over 128$'),
+                (1, {'type': 4, 'uuid': 'x'}, r'invalid UUID: '),
+                (1, {'type': 2, 'identifier': 'x'}, r'invalid identifier: '),
+                (1, {'type': 3, 'hardware': 32, 'address': '00:11:22:33:44:55'}, r'invalid link-layer address'),
+                (11, {'protocol': 2, 'info': {'type': 1, 'value': KEY}}, r'invalid authentication information'),
+                (11, {'info': {'type': 1, 'value': KEY[:15]}}, r'invalid authentication information'),
+                (13, {'message': 1}, r'invalid status message: '),
+                (13, {'message': b'\xff'}, r'invalid status message: .*, not UTF-8$'),
+                (17, {'options': (b'',)}, r'invalid vendor option: '),
+                (39, {'flags': 1}, r'invalid flags: '),
+                (39, {'name': b'host'}, r'invalid name: '),
+                (24, {'names': ('a..b',)}, r'empty label'),
+                (41, {'text': 'café'}, r'invalid text: '),
+                (41, {'text': 1}, r'invalid text: '),
+                (59, {'text': b'\xff'}, r'invalid URL: .*, not ASCII$'),
+                (112, {'text': b'https://example.com/\xff x'}, r"invalid URL: b'https://example.com/\\xff', "),
+                (112, {'text': 'http://example.com/ https://'},
+                 r"^DHCPv6: \[Option 112\] invalid URL: b'http://example.com/', not of the https scheme$"),
+                (112, {}, r"^DHCPv6: \[Option 112\] invalid URL: b'', not of the https scheme$"),
+                (18, {'identifier': 'eth0'}, r'invalid identifier: '),
+                (38, {}, r'^DHCPv6: \[Option 38\] invalid length: 0, under its minimum of 1$'),
+                (148, {'excess': b'x'}, r'^DHCPv6: \[Option 148\] invalid length: 1, where it carries no data$'),
+                (114, {'status': 256}, r'binding status'),
+                (132, {'state': -1}, r'server state'),
+                (115, {'mbz': 1 << 15}, r'MBZ bits'), (115, {'mbz': 1}, r'invalid flags: 0x0002, MBZ bits set$'),
+                (116, {'options': (b'',)}, r'invalid option: '),
+                (119, {'mbz': 1 << 12}, r'MBZ bits'), (119, {'mbz': 1}, r'invalid flags: 0x0010, MBZ bits set$'),
+                (127, {'major': 1 << 16}, r'major'),
+                (129, {'time': 1 << 32}, r'time'), (129, {'key': 'x'}, r'invalid reconfigure key: '),
+                (130, {'text': '\ud800'}, r'invalid text: '), (130, {'text': 1}, r'invalid text: '),
+                (130, {'text': b'\xff'}, r'not UTF-8$'), (130, {'text': 'name\x00'}, r'null-terminated$'),
+                (131, {'mbz': 1 << 5}, r'MBZ bits'), (131, {'mbz': 1}, r'invalid flags: 0x08, MBZ bits set$'),
+                (44, {'query_type': 256}, r'query type'),
+                (47, {'message': b'\x01'}, r'invalid message: '),
+                (56, {'suboptions': (b'',)}, r'invalid suboption: '),
+                (56, {'suboptions': ({'code': 9, 'data': 'x'},)}, r'invalid suboption data: '),
+                (56, {'suboptions': ({'code': 3, 'length': 1, 'data': b''},)}, r'invalid suboption length: 1, '),
+                (56, {'suboptions': ()}, r'0 time sources, not one$'),
+                (87, {'message': b'\x01'}, r'invalid message: '),
+                (87, {'message': {'op': 1}}, r'invalid message: '),
+                (79, {'type': 1, 'address': 1}, r'invalid \[Option 79\] link-layer address: '),
+                (64, {'name': b'aftr.'}, r'invalid name: '),
+                (9, {'message': b'\x01'}, r'invalid message: ')):
+            self.assertRefuses(message, options=[{'code': code, 'data': data}])
+        with self.assertRaisesRegex(Exception, 'invalid message type'):
+            DHCPv6.from_fields(options=[{'code': 9, 'data': {'message': {'msg_type': 0, 'transaction_id': 0,
+                                                                         'options': (), 'remainder': b''}}}])
+
+
+class RuleTests(DHCPv6TestCase):
+    """A value breaking a rule its specification sets: read on and warned of, rebuilt as
+    it was, refused on construction, and as ``PCAPKIT_MIMIC`` says (#3234)."""
+
+    #: Each site: the message, the warning it gives, and the engines that accept it.
+    CASES = (
+        ('prefix_length', bytes.fromhex('07' '00a1b2') + opt(25, bytes(12) + opt(26, bytes(8) + b'\xc8' + bytes(16))),
+         r'^DHCPv6: \[Option 26\] invalid prefix length: 200, over 128$', {'wireshark', 'scapy'}),
+        ('status_message', bytes.fromhex('07' '00a1b2') + opt(13, b'\x00\x00\xff\xfe'),
+         r"^DHCPv6: \[Option 13\] invalid status message: b'\\xff\\xfe', not UTF-8$", {'wireshark', 'scapy'}),
+        ('rapid_commit', bytes.fromhex('01' '00a1b2') + opt(14, b'x'),
+         r'^DHCPv6: \[Option 14\] invalid length: 1, where it carries no data$', {'wireshark', 'scapy'}),
+        ('reconf_accept', bytes.fromhex('01' '00a1b2') + opt(20, b'xy'),
+         r'^DHCPv6: \[Option 20\] invalid length: 2, where it carries no data$', {'scapy'}),
+        ('user_class', bytes.fromhex('01' '00a1b2') + opt(15, b''),
+         r'^DHCPv6: \[Option 15\] invalid classes: none$', {'wireshark', 'scapy'}),
+        ('subscriber_id', bytes.fromhex('0c' '00') + bytes(32) + opt(38, b'') + opt(9, SOLICIT),
+         r'^DHCPv6: \[Option 38\] invalid length: 0, under its minimum of 1$', {'scapy'}),
+        ('url', bytes.fromhex('07' '00a1b2') + opt(59, b'tftp://[2001:db8::1]/caf\xc3\xa9'),
+         r"^DHCPv6: \[Option 59\] invalid URL: b'tftp://\[2001:db8::1\]/caf\\xc3\\xa9', not ASCII$",
+         {'wireshark', 'scapy'}),
+        ('arch_types', bytes.fromhex('01' '00a1b2') + opt(61, b''),
+         r'^DHCPv6: \[Option 61\] invalid types: none$', {'scapy'}),
+        ('reconf_msg', bytes.fromhex('0a' '000000') + opt(19, b'\x07'),
+         r'^DHCPv6: \[Option 19\] invalid message type: 7, not Renew, Rebind or Information-request$',
+         {'wireshark', 'scapy'}),
+        ('fqdn_mbz', bytes.fromhex('01' '00a1b2') + opt(39, b'\x09\x04host'),
+         r'^DHCPv6: \[Option 39\] invalid flags: 0x09, MBZ bits set$', {'wireshark', 'scapy'}),
+        ('fqdn_no_update', bytes.fromhex('01' '00a1b2') + opt(39, b'\x05\x04host'),
+         r'^DHCPv6: \[Option 39\] invalid flags: 0x05, N set with S$', {'scapy'}),
+        ('query_flags', bytes.fromhex('14' '000003') + QUERY[4:],
+         r'^DHCPv6: invalid flags: 0x000003, MBZ bits set$', {'wireshark'}),
+        ('response_flags', bytes.fromhex('15' '800001') + QUERY[4:],
+         r'^DHCPv6: invalid flags: 0x800001, which must be zero$', {'wireshark'}),
+        ('dhcpv4_msg', bytes.fromhex('15' '000000') + CLIENT_ID,
+         r'^DHCPv6: invalid DHCPV4_RESPONSE: no DHCPv4 Message option, which it must carry$', {'wireshark'}),
+        ('mud_scheme', bytes.fromhex('07' '00a1b2') + opt(112, b'http://example.com/mud.json'),
+         r"^DHCPv6: \[Option 112\] invalid URL: b'http://example\.com/mud\.json', not of the https scheme$",
+         {'wireshark', 'scapy'}),
+        ('ntp_server_none', bytes.fromhex('07' '00a1b2') + opt(56, b''),
+         r'^DHCPv6: \[Option 56\] invalid suboptions: 0 time sources, not one$', {'scapy'}),
+        ('ntp_server_many', bytes.fromhex('07' '00a1b2') + opt(56, opt(1, bytes(16)) + opt(2, bytes(16))),
+         r'^DHCPv6: \[Option 56\] invalid suboptions: 2 time sources, not one$', {'wireshark', 'scapy'}),
+        ('addr_reg_enable', bytes.fromhex('07' '00a1b2') + opt(148, b'x'),
+         r'^DHCPv6: \[Option 148\] invalid length: 1, where it carries no data$', {'wireshark', 'scapy'}),
+        ('connect_flags', bytes.fromhex('07' '00a1b2') + opt(115, b'\x80\x01'),
+         r'^DHCPv6: \[Option 115\] invalid flags: 0x8001, MBZ bits set$', {'wireshark'}),
+        ('dns_flags', bytes.fromhex('07' '00a1b2') + opt(116, opt(119, b'\x00\x10')),
+         r'^DHCPv6: \[Option 119\] invalid flags: 0x0010, MBZ bits set$', {'wireshark'}),
+        ('relationship_name', bytes.fromhex('07' '00a1b2') + opt(130, b'\xff\xfe'),
+         r"^DHCPv6: \[Option 130\] invalid name: b'\\xff\\xfe', not UTF-8$", {'wireshark'}),
+        ('relationship_nul', bytes.fromhex('07' '00a1b2') + opt(130, b'name\x00'),
+         r"^DHCPv6: \[Option 130\] invalid name: b'name\\x00', null-terminated$", {'wireshark'}),
+        ('server_flags', bytes.fromhex('07' '00a1b2') + opt(131, b'\x81'),
+         r'^DHCPv6: \[Option 131\] invalid flags: 0x81, MBZ bits set$', {'wireshark'}),
+    )
+
+    def test_each_rule_warns_rebuilds_and_refuses(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.const import DHCPV6_MIMIC_ACCEPT
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities import config
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        self.assertEqual({site for site, *_ in self.CASES}, set(DHCPV6_MIMIC_ACCEPT))
+        for site, raw, message, accept in self.CASES:
+            self.assertEqual(DHCPV6_MIMIC_ACCEPT[site], accept, site)
+            for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
+                with self.subTest(site=site, mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
+                    quiet = mimic in accept
+                    with reported() as messages:
+                        dhcpv6 = DHCPv6(raw, len(raw))
+                    self.assertEqual(len(messages), 0 if quiet else 1)
+                    for text in messages:
+                        self.assertRegex(text, message)
+                    with reported() as messages:
+                        self.assertEqual(DHCPv6.from_data(dhcpv6.info).data.hex(), raw.hex())
+                    self.assertEqual(len(messages), 0 if quiet else 1)
+                    fields = DHCPv6._make_data(dhcpv6.info)  # pylint: disable=protected-access
+                    if quiet:
+                        self.assertEqual(DHCPv6.from_fields(**fields).data.hex(), raw.hex())
+                    else:
+                        with self.assertRaisesRegex(ProtocolError, message):
+                            DHCPv6.from_fields(**fields)
+
+    def test_a_mud_url_breaks_the_rule_by_its_url_alone(self) -> None:
+        # the reserved octets after a space may be any (RFC 8520, section 10)
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        raw = bytes.fromhex('07' '00a1b2') + opt(112, b'https://example.com/\xff \xfe')
+        with reported() as messages:
+            DHCPv6(raw, len(raw))
+        self.assertEqual(messages, ["DHCPv6: [Option 112] invalid URL: b'https://example.com/\\xff', not ASCII"])
+
+    def test_a_mud_url_is_of_the_https_scheme(self) -> None:
+        # RFC 8520, sections 1.5 and 10: the URL before a space uses https, a scheme
+        # compared case-insensitively (RFC 3986, section 3.1); the reserved octets
+        # after the space are never judged
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities import config
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
+            with mock.patch.object(config, 'MIMIC', mimic):
+                for body in (b'https://example.com/mud.json', b'HTTPS://example.com/mud.json',
+                             b'HtTpS://example.com/mud.json', b'https://example.com/mud.json http://x \xff\x00'):
+                    with self.subTest(mimic=mimic):
+                        self.assertOption(112, body, text=body if not body.isascii() else body.decode())
+                        text = body.decode() if body.isascii() else body
+                        made = DHCPv6.from_fields(msg_type=1, transaction_id=0xA1B2,
+                                                  options=[{'code': 112, 'data': {'text': text}}])
+                        self.assertEqual(made.data, bytes.fromhex('01' '00a1b2') + opt(112, body))
+        for url, reserved in ((b'http://example.com/mud.json', b''), (b'HTTP://example.com/mud.json', b''),
+                              (b'httpsx://example.com/mud.json', b''), (b'http://example.com/mud.json', b' https://x')):
+            raw = bytes.fromhex('01' '00a1b2') + opt(112, url + reserved)
+            message = f'DHCPv6: [Option 112] invalid URL: {url!r}, not of the https scheme'
+            for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
+                with self.subTest(url=url, reserved=reserved, mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
+                    flagged = [] if mimic in ('wireshark', 'scapy') else [message]
+                    with reported() as messages:
+                        dhcpv6 = DHCPv6(raw, len(raw))
+                    self.assertEqual((dhcpv6.info.options[0].data.text, messages),
+                                     ((url + reserved).decode(), flagged))
+                    for data in (dhcpv6.info, dhcpv6.info.to_dict()):
+                        with reported() as messages:
+                            self.assertEqual(DHCPv6.from_data(data).data.hex(), raw.hex())
+                        self.assertEqual(messages, flagged)
+                    fields = DHCPv6._make_data(dhcpv6.info)  # pylint: disable=protected-access
+                    if flagged:
+                        with self.assertRaises(ProtocolError) as caught:
+                            DHCPv6.from_fields(**fields)
+                        self.assertEqual(str(caught.exception), message)
+                    else:
+                        self.assertEqual(DHCPv6.from_fields(**fields).data.hex(), raw.hex())
+
+    def test_an_engine_flagged_value_warns_and_builds(self) -> None:
+        # RFC 9915, section 21.18 allows an Interface-Id of any length, but Wireshark
+        # flags an empty one, so under it the option warns and is built (#3359)
+        from pcapkit.protocols.application.dhcpv6.const import DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities import config
+
+        self.assertEqual(DHCPV6_MIMIC_FLAG, {'interface_id': frozenset({'wireshark'})})
+        self.assertFalse(set(DHCPV6_MIMIC_FLAG) & set(DHCPV6_MIMIC_ACCEPT))
+        raw = bytes.fromhex('0c' '00') + bytes(32) + opt(18, b'') + opt(9, SOLICIT)
+        expected = ['DHCPv6: [Option 18] empty interface-id']
+        for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
+            with self.subTest(mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
+                flagged = expected if mimic == 'wireshark' else []
+                with reported() as messages:
+                    dhcpv6 = DHCPv6(raw, len(raw))
+                self.assertEqual((dhcpv6.info.options[0].data.identifier, messages), (b'', flagged))
+                with reported() as messages:
+                    self.assertEqual(DHCPv6.from_data(dhcpv6.info).data.hex(), raw.hex())
+                self.assertEqual(messages, flagged)
+                with reported() as messages:
+                    made = DHCPv6.from_fields(**DHCPv6._make_data(dhcpv6.info))  # pylint: disable=protected-access
+                self.assertEqual((made.data.hex(), messages), (raw.hex(), flagged))
+
+    def test_a_kept_option_reports_no_rule(self) -> None:
+        # an IA_PD whose IA Prefix breaks a rule, but whose options run past it, keeps
+        # its octets and so warns of nothing
+        body = bytes(12) + opt(26, bytes(8) + b'\xc8' + bytes(16)) + b'\x00'
+        self.assertKept(25, body)
+        # nor does a DNS Removal Info option, its flags breaking one, cut short after them
+        self.assertKept(116, opt(119, b'\x00\x10') + b'\x00\x75\x00\x05ab')
+
+    def test_failover_under_wireshark_is_client_server(self) -> None:
+        # dissect_dhcpv6 reads every type but Relay-forward and Relay-reply as client/server
+        from pcapkit.protocols.application.dhcpv6.data import ClientServerMessage, FailoverMessage
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities import config
+
+        raw = bytes.fromhex('18' '00a1b2' '00080002') + b'\x00\x00'
+        for mimic, klass in ((None, FailoverMessage), ('wireshark', ClientServerMessage),
+                             ('dpkt', FailoverMessage), ('scapy', FailoverMessage)):
+            with self.subTest(mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
+                dhcpv6 = self.assertRoundTrip(raw)
+                self.assertIsInstance(dhcpv6.info, klass)
+                made = DHCPv6.from_fields(msg_type=24, transaction_id=0xA1B2, sent_time=0x00080002,
+                                          options=dhcpv6.info.options, remainder=dhcpv6.info.remainder)
+                self.assertEqual(made.data.hex(), raw.hex())
+
+
+class AuthenticationTests(DHCPv6TestCase):
+    """The Reconfiguration Key Authentication Protocol under a ``DHCPv6Context`` (RFC 9915, section 20.4)."""
+
+    def test_a_reply_records_the_key_and_a_reconfigure_verifies(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6AuthStatus, DHCPv6Context
+
+        context = DHCPv6Context()
+        info = self.assertRoundTrip(REPLY, context=context).info
+        self.assertEqual((info.auth_status, info.auth_error), (DHCPv6AuthStatus.KEY_RECORDED, None))
+        self.assertEqual(context.keys, 1)
+        self.assertEqual(context.key(SERVER_ID[4:], CLIENT_ID[4:]), KEY)
+        info = self.assertRoundTrip(reconfigure(), context=context).info
+        self.assertEqual((info.auth_status, info.auth_error), (DHCPv6AuthStatus.VERIFIED, None))
+        # a key registered by hand verifies too
+        context = DHCPv6Context()
+        context.register(SERVER_ID[4:], CLIENT_ID[4:], KEY)
+        self.assertIs(self.assertRoundTrip(reconfigure(), context=context).info.auth_status,
+                      DHCPv6AuthStatus.VERIFIED)
+
+    def test_a_digest_that_does_not_verify_warns(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6, DHCPv6AuthStatus, DHCPv6Context
+        from pcapkit.utilities.warnings import ProtocolWarning
+
+        context = DHCPv6Context()
+        context.register(SERVER_ID[4:], CLIENT_ID[4:], bytes(16))
+        raw = reconfigure()
+        with self.assertWarnsRegex(ProtocolWarning, r'^DHCPv6: the HMAC-MD5 digest of the Reconfigure does not'):
+            info = DHCPv6(raw, len(raw), context=context).info
+        self.assertIs(info.auth_status, DHCPv6AuthStatus.AUTH_FAILED)
+        self.assertEqual(DHCPv6.from_data(info).data, raw)
+
+    def test_what_is_not_verified_is_reported_quietly(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6, DHCPv6AuthStatus, DHCPv6Context
+
+        reconf = reconfigure()
+        for raw, status, error in (
+                (reconf, DHCPv6AuthStatus.NO_KEY, r'no reconfigure key for the server and client'),
+                (reconf.replace(SERVER_ID, b''), DHCPv6AuthStatus.NO_KEY, r'no reconfigure key'),
+                (REPLY.replace(SERVER_ID, b''), DHCPv6AuthStatus.UNSUPPORTED, r'no Server and Client Identifier'),
+                (REPLY[:-32] + rkap(2, KEY), DHCPv6AuthStatus.UNSUPPORTED, r'type 2 .* in a REPLY message'),
+                (reconf[:-32] + rkap(1, KEY), DHCPv6AuthStatus.UNSUPPORTED, r'type 1 .* in a RECONFIGURE message'),
+                (REPLY[:-32] + opt(11, bytes([2, 1, 0]) + bytes(8) + b'abc'), DHCPv6AuthStatus.UNSUPPORTED,
+                 r'not of the reconfiguration key authentication protocol'),
+                (REPLY[:-32] + opt(11, bytes(10)), DHCPv6AuthStatus.UNSUPPORTED,
+                 r'not of the reconfiguration key authentication protocol')):
+            with self.subTest(raw=raw.hex()):
+                info = self.assertRoundTrip(raw, context=DHCPv6Context()).info
+                self.assertIs(info.auth_status, status)
+                self.assertRegex(info.auth_error, error)
+        # no context, no outcome; nor without an Authentication option
+        for raw, context in ((reconf, None), (SOLICIT, DHCPv6Context())):
+            info = DHCPv6(raw, len(raw), context=context).info
+            self.assertNotIn('auth_status', info)
+
+    def test_without_hmac_md5_the_digest_is_unsupported(self) -> None:
+        from pcapkit.protocols.application.dhcpv6 import protocol
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6, DHCPv6AuthStatus, DHCPv6Context
+
+        context = DHCPv6Context()
+        context.register(SERVER_ID[4:], CLIENT_ID[4:], KEY)
+        raw = reconfigure()
+        with mock.patch.object(protocol.hmac, 'new', side_effect=ValueError('unsupported hash type md5')), \
+                reported() as messages:
+            info = DHCPv6(raw, len(raw), context=context).info
+        self.assertIs(info.auth_status, DHCPv6AuthStatus.UNSUPPORTED)
+        self.assertEqual(messages, ['DHCPv6: HMAC-MD5 is not available to verify the reconfigure key '
+                                    'authentication'])
+
+    def test_a_relayed_reconfigure_verifies_under_the_same_context(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6AuthStatus, DHCPv6Context
+
+        context = DHCPv6Context()
+        context.register(SERVER_ID[4:], CLIENT_ID[4:], KEY)
+        relayed = bytes.fromhex('0d00') + bytes(32) + opt(9, reconfigure())
+        info = self.assertRoundTrip(relayed, context=context).info
+        self.assertNotIn('auth_status', info)
+        self.assertIs(info.options[0].data.message.auth_status, DHCPv6AuthStatus.VERIFIED)
+
+    def test_context(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6Context
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        context = DHCPv6Context()
+        self.assertEqual(DHCPv6Context.protocol(), ('DHCPv6',))
+        self.assertIsNone(context.key(b'a', b'b'))
+        context.register(bytearray(b'a'), b'b', bytearray(KEY))
+        self.assertEqual(context.key(b'a', b'b'), KEY)
+        self.assertEqual(repr(context), '<DHCPv6Context keys=1>')
+        self.assertNotIn(KEY.hex(), repr(context))
+        for args in (('a', b'b', KEY), (b'a', None, KEY), (b'a', b'b', KEY[:15]), (b'a', b'b', 'k' * 16)):
+            with self.subTest(args=args), self.assertRaises(ProtocolError):
+                context.register(*args)
+
+
+class DispatchTests(DHCPv6TestCase):
+    """UDP ports 546 and 547 (RFC 9915, section 7.2) dispatch to DHCPv6."""
+
+    @staticmethod
+    def _datagram(payload: 'bytes', srcport: 'int' = 546, dstport: 'int' = 547) -> 'bytes':
+        return struct.pack('!HHHH', srcport, dstport, 8 + len(payload), 0) + payload
+
+    def test_ports(self) -> None:
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.protocols.transport.udp.protocol import UDP
+
+        for payload in (SOLICIT, RELAY, QUERY):
+            for ports in ((546, 547), (547, 546), (40000, 547), (547, 547)):
+                with self.subTest(payload=payload[:1], ports=ports):
+                    udp = UDP(self._datagram(payload, *ports))
+                    self.assertEqual(str(udp.protochain), 'UDP:DHCPv6')
+                    self.assertIs(type(udp.payload), DHCPv6)
+                    self.assertTrue('DHCPv6' in udp)
+                    # DHCPv6 is no member of the DHCP family (RFC 9915, section 1)
+                    self.assertFalse('DHCP' in udp)
+                    self.assertEqual(UDP.from_data(udp.info).data, self._datagram(payload, *ports))
+
+    def test_refused_datagram_keeps_the_error(self) -> None:
+        from pcapkit.protocols.transport.udp.protocol import UDP
+
+        for payload, error in ((b'\x00' + SOLICIT[1:], r'^DHCPv6: invalid message type: 0, '),
+                               (b'\x26' + SOLICIT[1:], r'^DHCPv6: invalid message type: 38, '),
+                               (SOLICIT[:2], r'^Field options resolved to a negative length; ')):
+            with self.subTest(payload=payload[:4]), reported() as messages:
+                udp = UDP(self._datagram(payload))
+                self.assertEqual(str(udp.protochain), 'UDP:Raw')
+                self.assertRegex(str(udp.payload.info.error), error)
+                self.assertEqual(UDP.from_data(udp.info).data, self._datagram(payload))
+            self.assertEqual(messages, [])
+
+
+class RegistryTests(DHCPv6TestCase):
+    """``DHCPv6.__option__`` and its registry function."""
+
+    def test_register_option_warns_on_a_different_entry(self) -> None:
+        from pcapkit.const.dhcpv6.option import Option
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities.warnings import RegistryWarning
+
+        saved = dict(DHCPv6.__option__)
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter('error')
+                DHCPv6.register_option(Option.OPTION_PREFERENCE, 'uint8')
+            with self.assertWarns(RegistryWarning):
+                DHCPv6.register_option(Option.OPTION_PREFERENCE, 'unknown')
+            # NOTE: A pair of callables is read and made through as a name is.
+            DHCPv6.register_option(Option.OPTION_GEOCONF_CIVIC, (lambda code, data: {'raw': data},
+                                                                 lambda code, data: bytes(data['raw'])))
+            built = DHCPv6.from_fields(options=[{'code': 36, 'data': {'raw': b'eth0'}}])
+            self.assertEqual(built.data, b'\x01\x00\x00\x00' + opt(36, b'eth0'))
+            self.assertEqual(DHCPv6(built.data).info.options[0].data, {'raw': b'eth0'})
+        finally:
+            DHCPv6.__option__.clear()
+            DHCPv6.__option__.update(saved)
+
+    def test_registry_wrapper(self) -> None:
+        from pcapkit.const.dhcp.option import Option as DHCP_Option
+        from pcapkit.const.dhcpv6.option import Option
+        from pcapkit.foundation.registry import register_dhcpv6_option
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+        from pcapkit.utilities.exceptions import RegistryError
+
+        for code, meth in ((Option.OPTION_GEOCONF_CIVIC, 'nosuch'), (DHCP_Option.Subnet_Mask, 'text'),
+                           (Option.OPTION_GEOCONF_CIVIC, 1)):
+            with self.subTest(code=code, meth=meth), self.assertRaises(RegistryError):
+                register_dhcpv6_option(code, meth)  # type: ignore[arg-type]
+        saved = dict(DHCPv6.__option__)
+        try:
+            register_dhcpv6_option(Option.OPTION_GEOCONF_CIVIC, 'text')
+            self.assertEqual(self.assertOption(36, b'eth0').text, 'eth0')
+        finally:
+            DHCPv6.__option__.clear()
+            DHCPv6.__option__.update(saved)
+
+
+if __name__ == '__main__':
+    unittest.main()
