@@ -632,11 +632,34 @@ class Vendor(metaclass=VendorMeta):
         return super().__new__(cls)
 
     def __init__(self) -> 'None':
-        """Generate new constant files."""
+        """Generate new constant files.
+
+        Run as a script, a crawler is defined in ``__main__``, so the instance takes
+        the ``__module__`` the crawler imports as, and writes what
+        :program:`pcapkit-vendor` writes (:issue:`3603`). Run as
+        ``python -m pcapkit.vendor.<pkg>.<name>``, that is the name ``__main__``'s
+        ``__spec__`` records; run as ``python pcapkit/vendor/<pkg>/<name>.py``, the
+        dotted path of its file under the :mod:`pcapkit.vendor` package directory,
+        symbolic links resolved. A ``__main__`` with neither, or with a file outside
+        that directory, keeps its name.
+
+        """
         #: Name of constant enumeration.
         self.NAME = type(self).__name__
         #: Docstring of constant enumeration.
         self.DOCS = type(self).__doc__  # type: ignore[assignment]
+        main = sys.modules.get(self.__module__) if self.__module__ == '__main__' else None
+        spec = getattr(main, '__spec__', None)
+        path = getattr(main, '__file__', None)
+        if spec is not None:
+            self.__module__ = spec.name
+        elif isinstance(path, str):
+            import pcapkit.vendor  # pylint: disable=import-outside-toplevel
+
+            root = os.path.join(os.path.dirname(os.path.realpath(pcapkit.vendor.__file__)), '')
+            path = os.path.realpath(path)
+            if os.path.normcase(path).startswith(os.path.normcase(root)) and path.endswith('.py'):
+                self.__module__ = '.'.join((pcapkit.vendor.__name__, *path[len(root):-3].split(os.sep)))
 
         data = self._request()
         self.record = self.count(data)
