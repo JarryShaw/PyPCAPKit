@@ -2307,7 +2307,7 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
             ('padn', [(Option.Tunnel_Encapsulation_Limit, {'limit': 3})], 8,
              [(Option.Tunnel_Encapsulation_Limit, 3), (Option.PadN, 3)]),
             # an option that already lands on the boundary draws no padding
-            ('no padding', [(Option.Jumbo_Payload, {'jumbo_len': 70000})], 8,
+            ('no padding', [(Option.Jumbo_Payload, {'len': 70000})], 8,
              [(Option.Jumbo_Payload, 6)]),
             # more than one option, each aligned in turn
             ('two options', [(Option.Tunnel_Encapsulation_Limit, {'limit': 3}),

@@ -70,7 +70,6 @@ def _hip_overrides() -> 'dict[Any, dict[str, Any]]':
     return {
         # ``lifetime=0`` reaches ``math.log2(0)``.
         Parameter.PUZZLE: {'lifetime': 1},
-        Parameter.SOLUTION: {'lifetime': 1},
         # ``hi_curve=None`` falls through to an explicit raise.
         Parameter.HOST_ID: {'hi_curve': ECDSACurve.NIST_P_256},
         # These two are not here because the default fails -- ``counter=0``
@@ -120,8 +119,12 @@ def _hip_rebuild(parameters: 'Any') -> 'Any':
     from pcapkit.protocols.internet.hip.protocol import HIP
 
     # ``parameters`` is the parsed collection, so the version has to come off
-    # one of its members rather than from the code being tested.
+    # one of its members rather than from the code being tested. A list of
+    # ``(code, fields)`` pairs, as a rebuild from each ``to_dict()`` gives it,
+    # leads each member with its code (#3572).
     first = next(iter(parameters), None)
+    if isinstance(first, tuple):
+        first = first[0]
     base = dict(HIP_BASE)
     if first is not None:
         base['version'] = HIP_VERSION.get(int(first), 2)

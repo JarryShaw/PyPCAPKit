@@ -2013,6 +2013,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 parameter's ``__declared__`` octets read as other fields than
                 its own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            UnexpectedKeyword: If a keyword given for a parameter is none its
+                builder declares (:issue:`3572`).
 
         """
         total_length = 0
@@ -2050,6 +2052,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                         data = self._make_hip_param_data(meth, code, args,
                                                          version=version)  # type: Schema_Parameter
                     else:
+                        self._check_builder(meth, args, name=f'[ParamNo {code}]', alias=f'HIPv{version}')
                         data = meth(code, version=version, **args)
                     data_packed = data.pack()
 

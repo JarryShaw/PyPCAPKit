@@ -290,6 +290,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 ``control_packet`` is missing for a protocol number with a
                 layout, or given for one without; if a field of it does not fit;
                 or if, with ``acfc``, the frame would open with ``0xFF 0x03``.
+            UnexpectedKeyword: If ``control_packet`` holds a field its
+                constructor never reads (:issue:`3572`).
 
         Note:
             A control packet's Length below its fixed fields is not checked
@@ -325,7 +327,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 raise ProtocolError(f'{self.alias}: invalid control packet: must be a mapping of its '
                                     f'fields, not {control_packet!r}')
             _, constructor = self._lookup_control(protocol_)
-            packet = constructor(protocol_, control_packet)
+            with self._read_fields(control_packet, constructor, name=f'[Control {protocol_}]') as fields:
+                packet = constructor(protocol_, fields)
             # NOTE: Every layout opens with Code, Identifier and Length, which the parse
             # matches forward to size the packet.
             head = bytes(packet)[:4].ljust(4, b'\x00')

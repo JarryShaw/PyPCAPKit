@@ -981,6 +981,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 construction, if an option's ``__declared__`` octets read as
                 other fields than its own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            UnexpectedKeyword: If a keyword given for an option is none its
+                builder declares (:issue:`3572`).
 
         """
         total_length = 0
@@ -1007,8 +1009,6 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 else:
                     kind, args = cast('tuple[Enum_OptionNumber | int, dict[str, Any]]', schema)
                     code = self._make_index(kind, Enum_OptionNumber, bits=8, name='option type')
-                    if code in (Enum_OptionNumber.NOP, Enum_OptionNumber.EOOL):  # ignore padding options by default
-                        continue
 
                     name = self._lookup_registry(self.__option__, code)
                     if isinstance(name, str):
@@ -1017,6 +1017,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                                     getattr(self, meth_name, self._make_opt_unassigned))
                     else:
                         meth = name[1]
+
+                    self._check_builder(meth, args, name=f'[OptNo {code}]')
+                    # NOTE: Checked before it is skipped, so that it refuses a misspelt keyword too (#3572).
+                    if code in (Enum_OptionNumber.NOP, Enum_OptionNumber.EOOL):  # ignore padding options by default
+                        continue
 
                     data = meth(code, **args)
                     data_len = len(data.pack())

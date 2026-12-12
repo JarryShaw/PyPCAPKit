@@ -11,7 +11,6 @@ from pcapkit.protocols.data import Data, Protocol
 if TYPE_CHECKING:
     from datetime import timedelta
     from ipaddress import IPv4Address
-    from typing import Any
 
     from typing_extensions import Literal
 
@@ -67,14 +66,10 @@ class ToSField(Data):
     #: Explicit congestion notification (ECN).
     ecn: 'ToSECN'
 
-    def __new__(cls, *args: 'Any', **kwargs: 'Any') -> 'ToSField':
-        self = super().__new__(cls, *args, **kwargs)
 
-        # NOTE: We cannot define ``del`` due to reserved keyword conflict.
-        # Thus, we directly inject the information into the annotations.
-        cls.__annotations__['del'] = ToSDelay
-
-        return self
+# NOTE: ``del`` is a keyword, so info_final's __init__ cannot take it; it is
+# annotated at import instead (#3572).
+ToSField.__annotations__['del'] = ToSDelay
 
 
 @info_final
@@ -160,14 +155,10 @@ class OptionType(Data):
     #: Number.
     number: 'int'
 
-    def __new__(cls, *args: 'Any', **kwargs: 'Any') -> 'OptionType':
-        self = super().__new__(cls, *args, **kwargs)
 
-        # NOTE: We cannot define ``class`` due to reserved keyword conflict.
-        # Thus, we directly inject the information into the annotations.
-        cls.__annotations__['class'] = OptionClass
-
-        return self
+# NOTE: ``class`` is a keyword, so info_final's __init__ cannot take it; it is
+# annotated at import instead (#3572).
+OptionType.__annotations__['class'] = OptionClass
 
 
 class Option(Data):
@@ -390,14 +381,10 @@ class TROption(Option):
     #: Originator IP address.
     originator: 'IPv4Address'
 
-    def __new__(cls, *args: 'Any', **kwargs: 'Any') -> 'TROption':
-        self = super().__new__(cls, *args, **kwargs)
 
-        # NOTE: We cannot define ``return`` due to reserved keyword conflict.
-        # Thus, we directly inject the information into the annotations.
-        cls.__annotations__['return'] = int
-
-        return self
+# NOTE: ``return`` is a keyword, so info_final's __init__ cannot take it; it is
+# annotated at import instead (#3572).
+TROption.__annotations__['return'] = int
 
 
 @info_final
