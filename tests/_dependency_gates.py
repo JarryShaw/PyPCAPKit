@@ -228,6 +228,7 @@ MODULE_PROVIDERS = {
     'html5lib': ('beautifulsoup4[html5lib]', 'html5lib'),
     'requests': ('requests',),
     'cryptography': ('cryptography',),
+    'gostcrypto': ('gostcrypto',),
     'dpkt': ('dpkt',),
     'emoji': ('emoji',),
     'scapy': ('scapy',),

@@ -187,8 +187,8 @@ class UncheckedTagTests(unittest.TestCase):
                                                              SecurityAssociation)
 
         for cipher, suite in CIPHER_SUITES.items():
-            integrity = Integrity.AUTH_HMAC_SHA2_256_128 if cipher is Cipher.ENCR_AES_CTR \
-                else Integrity.NONE
+            integrity = Integrity.AUTH_HMAC_SHA2_256_128 \
+                if cipher in (Cipher.ENCR_AES_CTR, Cipher.ENCR_CAMELLIA_CTR) else Integrity.NONE
             separate = integrity is not Integrity.NONE
             keymat = bytes(suite.key_sizes[0] + suite.salt_length)
             # an explicit IV, then two blocks of ciphertext and a zero tag
@@ -204,7 +204,9 @@ class UncheckedTagTests(unittest.TestCase):
                                   (suite.is_aead and not unchecked) or separate)
                     if suite.is_aead and not unchecked:
                         info = parse(packet, registry(sa)).info
-                        self.assertIs(info.status, ESPStatus.AUTH_FAILED)
+                        # NOTE: Without gostcrypto, an RFC 9227 suite leaves the payload opaque (#3009).
+                        self.assertIs(info.status, ESPStatus.AUTH_FAILED if sa.unavailable() is None
+                                      else ESPStatus.UNSUPPORTED)
 
     def test_an_unchecked_packet_authenticates_nothing(self) -> None:
         """No ``advance`` and no ``mark_valid``: ``dissect_esp`` sets no ``firstValidSN`` here."""

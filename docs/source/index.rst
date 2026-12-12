@@ -167,8 +167,8 @@ alone; an extra, such as ``pypcapkit[crypto]``, also installs the vendored
 
 .. code-block:: shell
 
-   # NGAP decoding, ESP decryption, AH's AES-CMAC-96, HIP signatures and the CLI display
-   pip install pycrate cryptography emoji
+   # NGAP decoding, ESP decryption, AH's AES MACs, HIP signatures and the CLI display
+   pip install pycrate cryptography gostcrypto==1.2.5 emoji
    # an engine, such as DPKT
    pip install dpkt
 
@@ -197,10 +197,11 @@ once if needed:
      - emoji in the ``--verbose`` messages of
        :mod:`pcapkit-cli <pcapkit.__main__>`, which are plain text without it
    * - ``crypto``
-     - ``cryptography>=3.4``, capped ``<46`` on PyPy older than 3.11
+     - ``cryptography>=3.4``, capped ``<46`` on PyPy older than 3.11, and
+       ``gostcrypto==1.2.5``
      - decrypting :ref:`ESP <esp-algorithm-support>` payloads, and verifying
-       :doc:`AH <pcapkit/protocols/internet/ah>` AES-CMAC-96 ICVs and
-       :doc:`HIP <pcapkit/protocols/internet/hip>` signatures
+       :doc:`AH <pcapkit/protocols/internet/ah>` AES-CMAC-96 and AES-XCBC-MAC-96
+       ICVs and :doc:`HIP <pcapkit/protocols/internet/hip>` signatures
    * - ``NGAP``
      - |pycrate|_
      - decoding and constructing :doc:`NGAP <pcapkit/protocols/application/ngap>`
