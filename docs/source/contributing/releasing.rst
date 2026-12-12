@@ -29,7 +29,8 @@ begins (:ref:`the issue status <process-issue-status>`).
 (:issue:`2942`). A patch fix merges to ``main``, and Sync Develop then merges
 ``main`` into ``develop`` with a merge commit and pushes it, with no pull request
 (:issue:`3102`, :doc:`workflows`). Only a merge that conflicts opens one, which a
-person resolves and merges with a merge commit rather than a squash.
+person resolves and merges with a merge commit rather than a squash, so ``develop``
+keeps ``main``'s history (:issue:`3390`).
 
 **A major release,** ``X.0.0``, **isolates one change to the core model** and carries
 nothing else. The roadmap work that can or should be done ships first, a batch per
