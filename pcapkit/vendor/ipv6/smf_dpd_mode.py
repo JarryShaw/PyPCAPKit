@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.ipv6.smf_dpd_mode.SMFDPD
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -75,4 +74,4 @@ class SMFDPDMode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(SMFDPDMode())  # type: ignore[arg-type]
+    SMFDPDMode()

@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.handover_initiate_fla
 
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -156,4 +155,4 @@ class HandoverInitiateFlag(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(HandoverInitiateFlag())  # type: ignore[arg-type]
+    HandoverInitiateFlag()

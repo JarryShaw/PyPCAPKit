@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.binding_update_flag.B
 
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -160,4 +159,4 @@ class BindingUpdateFlag(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(BindingUpdateFlag())  # type: ignore[arg-type]
+    BindingUpdateFlag()

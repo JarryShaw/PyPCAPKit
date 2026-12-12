@@ -15,7 +15,6 @@ two-bit Type subfield can take, so no value in range is left for
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -87,4 +86,4 @@ class Type(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Type())  # type: ignore[arg-type]
+    Type()

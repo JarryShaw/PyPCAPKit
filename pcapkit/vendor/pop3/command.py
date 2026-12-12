@@ -17,7 +17,6 @@ no RFC there defines resolves to an unregistered member.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -182,7 +181,12 @@ class Command(Vendor):
         enum = []  # type: list[str]
         for keyword, (synopsis, cites) in data.items():
             refs = ''.join(f'[{cite}]' for cite in cites)
-            enum.append(f'#: {synopsis} {refs}\n    {keyword} = {keyword!r}')
+            pref = f'{keyword} = {keyword!r}'
+            # NOTE: bandit's B105 takes the name ``PASS`` for a password; here it
+            # is the command keyword, not a credential (#3610).
+            if keyword == 'PASS':
+                pref += '  # nosec B105'
+            enum.append(f'#: {synopsis} {refs}\n    {pref}')
         return enum
 
     def context(self, data: 'dict[str, tuple[str, tuple[str, ...]]]') -> 'str':  # type: ignore[override]
@@ -200,4 +204,4 @@ class Command(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Command())  # type: ignore[arg-type]
+    Command()

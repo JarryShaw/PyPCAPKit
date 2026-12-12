@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.ipv6.routing.Routing`.
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class Routing(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Routing())  # type: ignore[arg-type]
+    Routing()

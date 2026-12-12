@@ -38,6 +38,7 @@ Octets      Bits        Name                    Description
 
 """
 import collections
+import collections.abc
 import datetime
 import functools
 import inspect
@@ -522,6 +523,7 @@ from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, EnumValueError, ProtocolError,
                                           RegistryError, UnsupportedCall, stacklevel)
+from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -7563,7 +7565,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_opt_none(self, type: 'Enum_Option', option: 'Optional[Data_UnassignedOption]' = None, *,
+    def _make_opt_none(self, type: 'Enum_Option', option: 'Optional[Data_UnassignedOption]' = None, /, *,
                              data: 'bytes' = b'',
                              **kwargs: 'Any') -> 'Schema_UnassignedOption':
         """Make MH unassigned option.
@@ -7581,6 +7583,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If the option is too long for its one-octet
                 ``Option Length``.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             data = option.data
@@ -7591,7 +7598,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_pad(self, type: 'Enum_Option', option: 'Optional[Data_PadOption]' = None, *,
+    def _make_opt_pad(self, type: 'Enum_Option', option: 'Optional[Data_PadOption]' = None, /, *,
                       length: 'int' = 0,
                       data: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_PadOption':
@@ -7630,6 +7637,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             A ``PadN`` with ``length`` ``0`` is a valid two-octet option
             [:rfc:`6275#section-6.2.3`] and is kept as one.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             length = 0 if option.type == Enum_Option.Pad1 else option.length - 2
@@ -7646,7 +7658,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_bra(self, type: 'Enum_Option', option: 'Optional[Data_BindingRefreshAdviceOption]' = None, *,
+    def _make_opt_bra(self, type: 'Enum_Option', option: 'Optional[Data_BindingRefreshAdviceOption]' = None, /, *,
                       interval: 'int | timedelta' = 0,
                       **kwargs: 'Any') -> 'Schema_BindingRefreshAdviceOption':
         """Make MH binding refresh advice option.
@@ -7665,6 +7677,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If the interval does not fit its field.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             interval_val = math.ceil(option.interval.total_seconds() / 4)
@@ -7677,7 +7694,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             interval=self._make_uint(interval_val, bits=16, name='refresh interval'),
         )
 
-    def _make_opt_aca(self, type: 'Enum_Option', option: 'Optional[Data_AlternateCareofAddressOption]' = None, *,
+    def _make_opt_aca(self, type: 'Enum_Option', option: 'Optional[Data_AlternateCareofAddressOption]' = None, /, *,
                       address: 'bytes | str | int | IPv6Address' = '::',
                       **kwargs: 'Any') -> 'Schema_AlternateCareofAddressOption':
         """Make MH alternate care-of address option.
@@ -7691,6 +7708,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             address = option.address
@@ -7701,7 +7723,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_ni(self, type: 'Enum_Option', option: 'Optional[Data_NonceIndicesOption]' = None, *,
+    def _make_opt_ni(self, type: 'Enum_Option', option: 'Optional[Data_NonceIndicesOption]' = None, /, *,
                      home: 'int' = 0,
                      careof: 'int' = 0,
                      **kwargs: 'Any') -> 'Schema_NonceIndicesOption':
@@ -7720,6 +7742,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If ``home`` or ``careof`` does not fit its field.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             home = option.home
@@ -7732,7 +7759,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             careof=self._make_uint(careof, bits=16, name='care-of nonce index'),
         )
 
-    def _make_opt_bad(self, type: 'Enum_Option', option: 'Optional[Data_AuthorizationDataOption]' = None, *,
+    def _make_opt_bad(self, type: 'Enum_Option', option: 'Optional[Data_AuthorizationDataOption]' = None, /, *,
                       data: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_AuthorizationDataOption':
         """Make MH binding authorization data option.
@@ -7755,6 +7782,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            An authenticator of any length is written, rather than only a multiple
            of eight octets (:issue:`3237`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             data = option.data
@@ -7765,7 +7797,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_mnp(self, type: 'Enum_Option', option: 'Optional[Data_MobileNetworkPrefixOption]' = None, *,
+    def _make_opt_mnp(self, type: 'Enum_Option', option: 'Optional[Data_MobileNetworkPrefixOption]' = None, /, *,
                       prefix: 'bytes | str | int | IPv6Address | IPv6Network' = '::/0',
                       prefix_length: 'Optional[int]' = None,
                       reserved: 'bytes' = b'\x00',
@@ -7803,6 +7835,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            its length, rather than raising :exc:`ValueError`, and a prefix
            length past 128 is written (:issue:`2702`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -7830,7 +7867,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix=prefix_addr,
         )
 
-    def _make_opt_lla(self, type: 'Enum_Option', option: 'Optional[Data_LinkLayerAddressOption]' = None, *,
+    @keyword_aliases({'lla': 'address'})
+    def _make_opt_lla(self, type: 'Enum_Option', option: 'Optional[Data_LinkLayerAddressOption]' = None, /, *,
                       code: 'Enum_LLACode | int' = Enum_LLACode.MN,
                       address: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_LinkLayerAddressOption':
@@ -7858,6 +7896,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
             ``'scapy'``, while a rebuild of a parse that read one round-trips.
 
+        .. versionchanged:: 1.10.1
+
+           ``address`` is taken as ``lla`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             code_val = option.code
@@ -7873,7 +7920,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             lla=address,
         )
 
-    def _make_opt_mn_id(self, type: 'Enum_Option', option: 'Optional[Data_MNIDOption]' = None, *,
+    def _make_opt_mn_id(self, type: 'Enum_Option', option: 'Optional[Data_MNIDOption]' = None, /, *,
                        subtype: 'Enum_MNIDSubtype | int' = Enum_MNIDSubtype.IPv6_Address,
                        identifier: 'bytes | str | IPv6Address | int' = '::',
                        **kwargs: 'Any') -> 'Schema_MNIDOption':
@@ -7927,6 +7974,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
            An ``NAI`` identifier's length counts the octets it packs as, rather
            than its characters (:issue:`2684`).
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:
@@ -8009,7 +8061,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             identifier=identifier,
         )
 
-    def _make_opt_auth(self, type: 'Enum_Option', option: 'Optional[Data_AuthOption]' = None, *,
+    def _make_opt_auth(self, type: 'Enum_Option', option: 'Optional[Data_AuthOption]' = None, /, *,
                        subtype: 'Enum_AuthSubtype | int' = Enum_AuthSubtype.MN_HA,
                        spi: 'int' = 0,
                        data: 'bytes' = b'',
@@ -8038,6 +8090,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            Authentication data of any length is written, rather than only two
            octets more than a multiple of four (:issue:`3237`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             subtype_val = option.subtype
@@ -8054,7 +8111,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_mesg_id(self, type: 'Enum_Option', option: 'Optional[Data_MesgIDOption]' = None, *,
+    @keyword_aliases({'ntp_timestamp': 'timestamp'}, overrides=('ntp_timestamp',))
+    def _make_opt_mesg_id(self, type: 'Enum_Option', option: 'Optional[Data_MesgIDOption]' = None, /, *,
                           timestamp: 'Optional[Data_NTPTimestamp]' = None,
                           interval: 'Optional[dt_type]' = None,
                           **kwargs: 'Any') -> 'Schema_MesgIDOption':
@@ -8072,9 +8130,24 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``timestamp`` is taken as ``ntp_timestamp`` as well, which wins over the
+           :class:`~datetime.datetime` the data model derives from it as ``timestamp``,
+           and takes a mapping of ``seconds`` and ``fraction``, as ``to_dict()`` gives
+           it, so a rebuild from the model's fields keeps the timestamp (:issue:`3602`).
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             timestamp = option.ntp_timestamp
+        else:
+            # NOTE: ``to_dict()`` gives the data model's NTP timestamp as a mapping (#3602).
+            given = cast('Any', timestamp)
+            if isinstance(given, collections.abc.Mapping) and not isinstance(given, Data_NTPTimestamp):
+                timestamp = Data_NTPTimestamp(seconds=given['seconds'], fraction=given['fraction'])
 
         if timestamp is None:
             interval = interval or datetime.datetime.now(datetime.timezone.utc)
@@ -8093,7 +8166,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             fraction=timestamp.fraction,
         )
 
-    def _make_opt_cga_pr(self, type: 'Enum_Option', option: 'Optional[Data_CGAParametersRequestOption]' = None,
+    def _make_opt_cga_pr(self, type: 'Enum_Option', option: 'Optional[Data_CGAParametersRequestOption]' = None, /,
                          **kwargs: 'Any') -> 'Schema_CGAParametersRequestOption':
         """Make MH CGA parameters request option.
 
@@ -8105,13 +8178,18 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         return Schema_CGAParametersRequestOption(
             type=type,
             length=0,
         )
 
-    def _make_opt_cga_param(self, type: 'Enum_Option', option: 'Optional[Data_CGAParametersOption]' = None, *,
+    def _make_opt_cga_param(self, type: 'Enum_Option', option: 'Optional[Data_CGAParametersOption]' = None, /, *,
                             parameters: 'Optional[list[Schema_CGAParameter | Data_CGAParameter | bytes]]' = None,
                             **kwargs: 'Any') -> 'Schema_CGAParametersOption':
         """Make MH CGA parameters option.
@@ -8134,6 +8212,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If the option is too long for its one-octet
                 ``Option Length``, or an item of ``parameters`` is not octets,
                 a schema or a data model, such as a :obj:`dict`.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:
@@ -8182,7 +8265,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             parameters=param,
         )
 
-    def _make_opt_signature(self, type: 'Enum_Option', option: 'Optional[Data_SignatureOption]' = None, *,
+    def _make_opt_signature(self, type: 'Enum_Option', option: 'Optional[Data_SignatureOption]' = None, /, *,
                             signature: 'bytes' = b'',
                             **kwargs: 'Any') -> 'Schema_SignatureOption':
         """Make MH signature option.
@@ -8200,6 +8283,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If the option is too long for its one-octet
                 ``Option Length``.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             signature = option.signature
@@ -8210,7 +8298,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             signature=signature,
         )
 
-    def _make_opt_phkt(self, type: 'Enum_Option', option: 'Optional[Data_PermanentHomeKeygenTokenOption]' = None, *,
+    def _make_opt_phkt(self, type: 'Enum_Option', option: 'Optional[Data_PermanentHomeKeygenTokenOption]' = None, /, *,
                        token: 'bytes' = b'',
                        **kwargs: 'Any') -> 'Schema_PermanentHomeKeygenTokenOption':
         """Make MH permanent home keygen token option.
@@ -8228,6 +8316,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If the option is too long for its one-octet
                 ``Option Length``.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             token = option.token
@@ -8238,7 +8331,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             token=token,
         )
 
-    def _make_opt_ct_init(self, type: 'Enum_Option', option: 'Optional[Data_CareofTestInitOption]' = None,
+    def _make_opt_ct_init(self, type: 'Enum_Option', option: 'Optional[Data_CareofTestInitOption]' = None, /,
                           **kwargs: 'Any') -> 'Schema_CareofTestInitOption':
         """Make MH Care-of Test Init option.
 
@@ -8250,13 +8343,18 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         return Schema_CareofTestInitOption(
             type=type,
             length=0,
         )
 
-    def _make_opt_ct(self, type: 'Enum_Option', option: 'Optional[Data_CareofTestOption]' = None,
+    def _make_opt_ct(self, type: 'Enum_Option', option: 'Optional[Data_CareofTestOption]' = None, /,
                      token: 'bytes' = b'\x00\x00\x00\x00\x00\x00\x00\x00',
                      **kwargs: 'Any') -> 'Schema_CareofTestOption':
         """Make MH Care-of Test option.
@@ -8273,6 +8371,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If ``token`` is not eight octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             token = option.token
@@ -8283,7 +8386,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             token=self._make_octets(token, size=8, name='token'),
         )
 
-    def _make_opt_dns(self, type: 'Enum_Option', option: 'Optional[Data_DNSUpdateOption]' = None, *,
+    def _make_opt_dns(self, type: 'Enum_Option', option: 'Optional[Data_DNSUpdateOption]' = None, /, *,
                       status: 'Enum_DNSStatusCode | int' = Enum_DNSStatusCode.DNS_update_performed,
                       remove: 'bool' = False,
                       identity: 'bytes' = b'',
@@ -8309,6 +8412,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 cannot carry, or the option is too long for its one-octet
                 ``Option Length``.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             status_val = option.status  # type: Enum_DNSStatusCode
@@ -8328,7 +8436,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             identity=identity,
         )
 
-    def _make_opt_exp(self, type: 'Enum_Option', option: 'Optional[Data_ExperimentalMobilityOption]' = None, *,
+    def _make_opt_exp(self, type: 'Enum_Option', option: 'Optional[Data_ExperimentalMobilityOption]' = None, /, *,
                       data: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_ExperimentalMobilityOption':
         """Make MH experimental mobility option.
@@ -8346,6 +8454,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If the option is too long for its one-octet
                 ``Option Length``.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             data = option.data
@@ -8356,7 +8469,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_vendor(self, type: 'Enum_Option', option: 'Optional[Data_VendorSpecificOption]' = None, *,
+    def _make_opt_vendor(self, type: 'Enum_Option', option: 'Optional[Data_VendorSpecificOption]' = None, /, *,
                          vendor: 'int' = 0,
                          subtype: 'int' = 0,
                          data: 'bytes' = b'',
@@ -8379,6 +8492,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If ``vendor`` or ``subtype`` does not fit its field.
                 Also if the option is too long for its one-octet ``Option Length``.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             vendor = option.vendor
@@ -8393,7 +8511,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_service(self, type: 'Enum_Option', option: 'Optional[Data_ServiceSelectionOption]' = None, *,
+    def _make_opt_service(self, type: 'Enum_Option', option: 'Optional[Data_ServiceSelectionOption]' = None, /, *,
                           identifier: 'str' = '',
                           **kwargs: 'Any') -> 'Schema_ServiceSelectionOption':
         """Make MH service selection mobility option.
@@ -8417,6 +8535,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            :class:`~pcapkit.corekit.fields.strings.DecodedString` identifier
            packs back as, rather than its text re-encoded (:issue:`2684`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             identifier = option.identifier
@@ -8433,7 +8556,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             identifier=identifier,
         )
 
-    def _make_opt_badf(self, type: 'Enum_Option', option: 'Optional[Data_BADFOption]' = None, *,
+    def _make_opt_badf(self, type: 'Enum_Option', option: 'Optional[Data_BADFOption]' = None, /, *,
                        spi: 'int' = 0,
                        data: 'bytes' = b'',
                        **kwargs: 'Any') -> 'Schema_BADFOption':
@@ -8459,6 +8582,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             The ``length`` field counts the authenticator only, excluding the
             SPI, see :meth:`_read_opt_badf`.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             spi = option.spi
@@ -8475,7 +8603,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_hnp(self, type: 'Enum_Option', option: 'Optional[Data_HomeNetworkPrefixOption]' = None, *,
+    def _make_opt_hnp(self, type: 'Enum_Option', option: 'Optional[Data_HomeNetworkPrefixOption]' = None, /, *,
                       prefix_length: 'int' = 64,
                       prefix: 'bytes | str | int | IPv6Address' = '::',
                       reserved: 'bytes' = b'\x00',
@@ -8508,6 +8636,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            A prefix length longer than the address is written, rather than
            refused, as the reader keeps one (:issue:`2702`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -8524,7 +8657,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix=prefix,
         )
 
-    def _make_opt_hi(self, type: 'Enum_Option', option: 'Optional[Data_HandoffIndicatorOption]' = None, *,
+    def _make_opt_hi(self, type: 'Enum_Option', option: 'Optional[Data_HandoffIndicatorOption]' = None, /, *,
                      hi: 'Enum_HandoffType | int' = Enum_HandoffType.Attachment_over_a_new_interface,
                      reserved: 'int' = 0,
                      **kwargs: 'Any') -> 'Schema_HandoffIndicatorOption':
@@ -8545,6 +8678,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 Also if ``hi`` is a name, a :obj:`bool` or a code its field
                 cannot carry.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             hi_val = option.hi  # type: Enum_HandoffType
@@ -8560,7 +8698,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             hi=hi_val,
         )
 
-    def _make_opt_att(self, type: 'Enum_Option', option: 'Optional[Data_AccessTechnologyTypeOption]' = None, *,
+    def _make_opt_att(self, type: 'Enum_Option', option: 'Optional[Data_AccessTechnologyTypeOption]' = None, /, *,
                       att: 'Enum_AccessType | int' = Enum_AccessType.Virtual,
                       reserved: 'bytes' = b'\x00',
                       **kwargs: 'Any') -> 'Schema_AccessTechnologyTypeOption':
@@ -8581,6 +8719,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 field cannot carry.
                 Also if ``reserved`` is not one octet.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -8596,7 +8739,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             att=att_val,
         )
 
-    def _make_opt_mn_lli(self, type: 'Enum_Option', option: 'Optional[Data_MNLLIdentifierOption]' = None, *,
+    def _make_opt_mn_lli(self, type: 'Enum_Option', option: 'Optional[Data_MNLLIdentifierOption]' = None, /, *,
                          lli: 'bytes' = b'',
                          reserved: 'bytes' = b'\x00\x00',
                          **kwargs: 'Any') -> 'Schema_MNLLIdentifierOption':
@@ -8616,6 +8759,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If the option is too long for its one-octet
                 ``Option Length``. Also if ``reserved`` is not two octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00\x00')
@@ -8628,7 +8776,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             lli=lli,
         )
 
-    def _make_opt_lla_addr(self, type: 'Enum_Option', option: 'Optional[Data_LinkLocalAddressOption]' = None, *,
+    def _make_opt_lla_addr(self, type: 'Enum_Option', option: 'Optional[Data_LinkLocalAddressOption]' = None, /, *,
                            address: 'bytes | str | int | IPv6Address' = '::',
                            **kwargs: 'Any') -> 'Schema_LinkLocalAddressOption':
         """Make MH link-local address option.
@@ -8642,6 +8790,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             address = option.address
@@ -8652,7 +8805,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_timestamp(self, type: 'Enum_Option', option: 'Optional[Data_TimestampOption]' = None, *,
+    @keyword_aliases({'pmip_timestamp': {'seconds': 'seconds', 'fraction': 'fraction'}})
+    def _make_opt_timestamp(self, type: 'Enum_Option', option: 'Optional[Data_TimestampOption]' = None, /, *,
                             seconds: 'int' = 0,
                             fraction: 'int' = 0,
                             **kwargs: 'Any') -> 'Schema_TimestampOption':
@@ -8679,6 +8833,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             since a :class:`~datetime.datetime` holds microseconds and the wire
             format holds 1/65536ths -- converting between them does not round-trip.
 
+        .. versionchanged:: 1.10.1
+
+           ``seconds`` and ``fraction`` are taken from a ``pmip_timestamp`` mapping as
+           well, as the data model nests them, so a rebuild from its fields keeps them;
+           a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             seconds = option.pmip_timestamp.seconds
@@ -8696,7 +8860,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             },
         )
 
-    def _make_opt_restart(self, type: 'Enum_Option', option: 'Optional[Data_RestartCounterOption]' = None, *,
+    def _make_opt_restart(self, type: 'Enum_Option', option: 'Optional[Data_RestartCounterOption]' = None, /, *,
                           counter: 'int' = 0,
                           **kwargs: 'Any') -> 'Schema_RestartCounterOption':
         """Make MH restart counter option.
@@ -8713,6 +8877,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If ``counter`` does not fit its field.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             counter = option.counter
@@ -8723,7 +8892,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             counter=self._make_uint(counter, bits=32, name='restart counter'),
         )
 
-    def _make_opt_ipv4_hoa(self, type: 'Enum_Option', option: 'Optional[Data_IPv4HomeAddressOption]' = None, *,
+    def _make_opt_ipv4_hoa(self, type: 'Enum_Option', option: 'Optional[Data_IPv4HomeAddressOption]' = None, /, *,
                            prefix_length: 'int' = 32,
                            address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
                            request_prefix: 'bool' = False,
@@ -8754,6 +8923,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             and one past ``32`` is warned of, while a rebuild of a parse that read
             one round-trips.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             prefix_length = option.prefix_length
@@ -8773,7 +8947,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_ipv4_ack(self, type: 'Enum_Option',
-                                                      option: 'Optional[Data_IPv4AddressAcknowledgementOption]' = None, *,
+                                                      option: 'Optional[Data_IPv4AddressAcknowledgementOption]' = None, /, *,
                            status: 'Enum_DSMIPv6HomeAddress | int' = Enum_DSMIPv6HomeAddress.Success,
                            prefix_length: 'int' = 32,
                            address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
@@ -8809,6 +8983,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            A prefix length longer than the address is written, rather than
            refused, so that every one the reader keeps rebuilds (:issue:`2684`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             status_val = option.status  # type: Enum_DSMIPv6HomeAddress
@@ -8830,7 +9009,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_nat(self, type: 'Enum_Option', option: 'Optional[Data_NATDetectionOption]' = None, *,
+    def _make_opt_nat(self, type: 'Enum_Option', option: 'Optional[Data_NATDetectionOption]' = None, /, *,
                       force: 'bool' = False,
                       refresh: 'int | timedelta' = 0,
                       reserved: 'int' = 0,
@@ -8853,6 +9032,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If ``reserved`` or the refresh interval does not fit its
                 field.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             force = option.force
@@ -8869,7 +9053,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             refresh=self._make_uint(refresh_val, bits=32, name='refresh interval'),
         )
 
-    def _make_opt_ipv4_coa(self, type: 'Enum_Option', option: 'Optional[Data_IPv4CareofAddressOption]' = None, *,
+    def _make_opt_ipv4_coa(self, type: 'Enum_Option', option: 'Optional[Data_IPv4CareofAddressOption]' = None, /, *,
                            address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
                            reserved: 'bytes' = b'\x00\x00',
                            **kwargs: 'Any') -> 'Schema_IPv4CareofAddressOption':
@@ -8888,6 +9072,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If ``reserved`` is not two octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00\x00')
@@ -8900,7 +9089,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_gre(self, type: 'Enum_Option', option: 'Optional[Data_GREKeyOption]' = None, *,
+    def _make_opt_gre(self, type: 'Enum_Option', option: 'Optional[Data_GREKeyOption]' = None, /, *,
                       key: 'Optional[int]' = None,
                       reserved: 'bytes' = b'\x00\x00',
                       **kwargs: 'Any') -> 'Schema_GREKeyOption':
@@ -8921,6 +9110,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If ``key`` does not fit its field.
                 Also if ``reserved`` is not two octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00\x00')
@@ -8933,7 +9127,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             key=None if key is None else self._make_uint(key, bits=32, name='GRE key'),
         )
 
-    def _make_opt_ipv6_ap(self, type: 'Enum_Option', option: 'Optional[Data_IPv6AddressPrefixOption]' = None, *,
+    def _make_opt_ipv6_ap(self, type: 'Enum_Option', option: 'Optional[Data_IPv6AddressPrefixOption]' = None, /, *,
                           code: 'IPv6AddressPrefixCode | int' = IPv6AddressPrefixCode.New_Care_of_Address,
                           prefix_length: 'int' = 128,
                           address: 'bytes | str | int | IPv6Address' = '::',
@@ -8966,6 +9160,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             while a direct call of this method makes it, and a rebuild of a
             parse that read one round-trips.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             code_val = option.code
@@ -8982,7 +9181,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_bid(self, type: 'Enum_Option', option: 'Optional[Data_BindingIdentifierOption]' = None, *,
+    def _make_opt_bid(self, type: 'Enum_Option', option: 'Optional[Data_BindingIdentifierOption]' = None, /, *,
                       bid: 'int' = 1,
                       status: 'Enum_StatusCode | int' = Enum_StatusCode.Binding_Update_accepted_Proxy_Binding_Update_accepted,  # pylint: disable=line-too-long
                       simultaneous: 'bool' = False,
@@ -9013,6 +9212,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             The option length is derived from the address family, since that is
             the only thing that carries it on the wire: 4 with no address, 8 for
             an IPv4 one and 20 for an IPv6 one [:rfc:`5648#section-4.3`].
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:
@@ -9051,7 +9255,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_ipv4_hoa_req(self, type: 'Enum_Option',
-                                                          option: 'Optional[Data_IPv4HomeAddressRequestOption]' = None, *,
+                                                          option: 'Optional[Data_IPv4HomeAddressRequestOption]' = None, /, *,
                                prefix_length: 'int' = 32,
                                address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
                                reserved: 'int' = 0,
@@ -9083,6 +9287,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            A prefix length longer than the address is written, rather than
            refused, so that every one the reader keeps rebuilds (:issue:`2684`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             prefix_length = option.prefix_length
@@ -9099,7 +9308,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_ipv4_hoa_rep(self, type: 'Enum_Option', option: 'Optional[Data_IPv4HomeAddressReplyOption]' = None, *,
+    def _make_opt_ipv4_hoa_rep(self, type: 'Enum_Option',
+                               option: 'Optional[Data_IPv4HomeAddressReplyOption]' = None, /, *,
                                status: 'Enum_HomeAddressReply | int' = Enum_HomeAddressReply.Success,
                                prefix_length: 'int' = 32,
                                address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
@@ -9135,6 +9345,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            A prefix length longer than the address is written, rather than
            refused, so that every one the reader keeps rebuilds (:issue:`2684`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             status_val = option.status  # type: Enum_HomeAddressReply
@@ -9157,7 +9372,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_ipv4_router(self, type: 'Enum_Option',
-                                                         option: 'Optional[Data_IPv4DefaultRouterAddressOption]' = None, *,
+                                                         option: 'Optional[Data_IPv4DefaultRouterAddressOption]' = None, /, *,
                               address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
                               reserved: 'bytes' = b'\x00\x00',
                               **kwargs: 'Any') -> 'Schema_IPv4DefaultRouterAddressOption':
@@ -9176,6 +9391,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If ``reserved`` is not two octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00\x00')
@@ -9188,7 +9408,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_ipv4_dhcp(self, type: 'Enum_Option', option: 'Optional[Data_IPv4DHCPSupportModeOption]' = None, *,
+    def _make_opt_ipv4_dhcp(self, type: 'Enum_Option', option: 'Optional[Data_IPv4DHCPSupportModeOption]' = None, /, *,
                             mode: 'Enum_DHCPSupportMode | int' = Enum_DHCPSupportMode.Unassigned_0x0,
                             reserved: 'int' = 0,
                             **kwargs: 'Any') -> 'Schema_IPv4DHCPSupportModeOption':
@@ -9208,6 +9428,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If the mode does not fit the one-bit ``S`` flag, or
                 ``reserved`` does not fit its field; or if ``mode`` is a name.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             mode_val = self._make_uint(int(option.mode), bits=1, name='DHCP support mode')
@@ -9223,7 +9448,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                                                               name='reserved bits')},
         )
 
-    def _make_opt_cr(self, type: 'Enum_Option', option: 'Optional[Data_ContextRequestOption]' = None, *,
+    def _make_opt_cr(self, type: 'Enum_Option', option: 'Optional[Data_ContextRequestOption]' = None, /, *,
                      requests: 'Optional[list[Data_ContextRequest | tuple[Enum_Option | int, bytes]]]' = None,
                      reserved: 'bytes' = b'\x00\x00',
                      **kwargs: 'Any') -> 'Schema_ContextRequestOption':
@@ -9245,6 +9470,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 ``Option Length``, or the mobility option type of a pair is a
                 name, a :obj:`bool` or a code its field cannot carry.
                 Also if ``reserved`` is not two octets.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:
@@ -9277,7 +9507,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             requests=bytes(buffer),
         )
 
-    def _make_opt_lmaa(self, type: 'Enum_Option', option: 'Optional[Data_LMAAddressOption]' = None, *,
+    def _make_opt_lmaa(self, type: 'Enum_Option', option: 'Optional[Data_LMAAddressOption]' = None, /, *,
                        code: 'Optional[LMAAddressCode | int]' = None,
                        address: 'bytes | str | int | IPv4Address | IPv6Address' = '::',
                        reserved: 'bytes' = b'\x00',
@@ -9316,6 +9546,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             while a direct call of this method makes it, and a rebuild of a
             parse that read one round-trips.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -9351,7 +9586,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=addr,
         )
 
-    def _make_opt_mn_lla_iid(self, type: 'Enum_Option', option: 'Optional[Data_MNLLAIIDOption]' = None, *,
+    def _make_opt_mn_lla_iid(self, type: 'Enum_Option', option: 'Optional[Data_MNLLAIIDOption]' = None, /, *,
                              iid: 'bytes' = b'\x00' * 8,
                              reserved: 'bytes' = b'\x00\x00',
                              **kwargs: 'Any') -> 'Schema_MNLLAIIDOption':
@@ -9371,6 +9606,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If ``iid`` is not eight octets, or ``reserved`` is not
                 two.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00\x00')
@@ -9386,7 +9626,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             iid=iid,
         )
 
-    def _make_opt_transient(self, type: 'Enum_Option', option: 'Optional[Data_TransientBindingOption]' = None, *,
+    def _make_opt_transient(self, type: 'Enum_Option', option: 'Optional[Data_TransientBindingOption]' = None, /, *,
                             late: 'bool' = False,
                             lifetime: 'int | timedelta' = 0,
                             reserved: 'int' = 0,
@@ -9409,6 +9649,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If the lifetime does not fit in one octet, or
                 ``reserved`` does not fit its field.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             late = option.late
@@ -9428,7 +9673,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             lifetime=lifetime_val,
         )
 
-    def _make_opt_fs(self, type: 'Enum_Option', option: 'Optional[Data_FlowSummaryOption]' = None, *,
+    def _make_opt_fs(self, type: 'Enum_Option', option: 'Optional[Data_FlowSummaryOption]' = None, /, *,
                      fid: 'Optional[list[int]]' = None,
                      **kwargs: 'Any') -> 'Schema_FlowSummaryOption':
         """Make MH flow summary mobility option.
@@ -9446,6 +9691,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If an entry of ``fid`` does not fit its field.
                 Also if the option is too long for its one-octet ``Option Length``.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             fid = list(option.fid)
@@ -9461,7 +9711,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             fid=fid,
         )
 
-    def _make_opt_fid(self, type: 'Enum_Option', option: 'Optional[Data_FlowIdentificationOption]' = None, *,
+    def _make_opt_fid(self, type: 'Enum_Option', option: 'Optional[Data_FlowIdentificationOption]' = None, /, *,
                       fid: 'int' = 1,
                       fid_pri: 'int' = 1,
                       status: 'Enum_FlowIDStatus | int' = Enum_FlowIDStatus.Flow_binding_successful,
@@ -9490,6 +9740,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 ``Option Length``.
                 Also if ``reserved`` is not one octet.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -9516,7 +9771,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             suboptions=entries,
         )
 
-    def _make_opt_rc(self, type: 'Enum_Option', option: 'Optional[Data_RedirectCapabilityOption]' = None, *,
+    def _make_opt_rc(self, type: 'Enum_Option', option: 'Optional[Data_RedirectCapabilityOption]' = None, /, *,
                      reserved: 'bytes' = b'\x00\x00',
                      **kwargs: 'Any') -> 'Schema_RedirectCapabilityOption':
         """Make MH redirect-capability mobility option.
@@ -9533,6 +9788,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If ``reserved`` is not two octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00\x00')
@@ -9543,7 +9803,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             reserved=self._make_octets(reserved, size=2, name='reserved octets'),
         )
 
-    def _make_opt_redirect(self, type: 'Enum_Option', option: 'Optional[Data_RedirectOption]' = None, *,
+    def _make_opt_redirect(self, type: 'Enum_Option', option: 'Optional[Data_RedirectOption]' = None, /, *,
                            ipv6: 'Optional[bytes | str | int | IPv6Address]' = None,
                            ipv4: 'Optional[bytes | str | int | IPv4Address]' = None,
                            reserved: 'int' = 0,
@@ -9572,6 +9832,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``,
             while a rebuild of a parse that read one round-trips.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             ipv6 = option.ipv6
@@ -9590,7 +9855,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ipv4=ipv4,
         )
 
-    def _make_opt_load(self, type: 'Enum_Option', option: 'Optional[Data_LoadInformationOption]' = None, *,
+    def _make_opt_load(self, type: 'Enum_Option', option: 'Optional[Data_LoadInformationOption]' = None, /, *,
                        priority: 'int' = 0,
                        sessions_in_use: 'int' = 0,
                        max_sessions: 'int' = 0,
@@ -9616,6 +9881,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If a priority, session or capacity value does not fit its
                 field.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             priority = option.priority
@@ -9635,7 +9905,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_alt_ipv4_coa(self, type: 'Enum_Option',
-                                                          option: 'Optional[Data_AlternateIPv4CareofAddressOption]' = None, *,
+                                                          option: 'Optional[Data_AlternateIPv4CareofAddressOption]' = None, /, *,
                                address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
                                **kwargs: 'Any') -> 'Schema_AlternateIPv4CareofAddressOption':
         """Make MH alternate IPv4 care-of address option.
@@ -9649,6 +9919,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             address = option.address
@@ -9659,7 +9934,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_mn_group(self, type: 'Enum_Option', option: 'Optional[Data_MNGroupIdentifierOption]' = None, *,
+    def _make_opt_mn_group(self, type: 'Enum_Option', option: 'Optional[Data_MNGroupIdentifierOption]' = None, /, *,
                            subtype: 'Enum_MNGroupID | int' = Enum_MNGroupID.Bulk_Binding_Update_Group,
                            group_id: 'int' = 1,
                            reserved: 'bytes' = b'\x00',
@@ -9683,6 +9958,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 cannot carry.
                 Also if ``reserved`` is not one octet.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -9701,7 +9981,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             group_id=self._make_uint(group_id, bits=32, name='group identifier'),
         )
 
-    def _make_opt_mag_addr(self, type: 'Enum_Option', option: 'Optional[Data_MAGIPv6AddressOption]' = None, *,
+    def _make_opt_mag_addr(self, type: 'Enum_Option', option: 'Optional[Data_MAGIPv6AddressOption]' = None, /, *,
                            address_length: 'int' = 128,
                            address: 'bytes | str | int | IPv6Address' = '::',
                            reserved: 'bytes' = b'\x00',
@@ -9724,6 +10004,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If ``address_length`` does not fit its field.
                 Also if ``reserved`` is not one octet.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -9738,7 +10023,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_ani(self, type: 'Enum_Option', option: 'Optional[Data_AccessNetworkIdentifierOption]' = None, *,
+    def _make_opt_ani(self, type: 'Enum_Option', option: 'Optional[Data_AccessNetworkIdentifierOption]' = None, /, *,
                       suboptions: 'Optional[ANISuboption | list[Schema_ANISuboption | tuple[Enum_ANISuboption | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
                       **kwargs: 'Any') -> 'Schema_AccessNetworkIdentifierOption':
         """Make MH access network identifier option.
@@ -9755,6 +10040,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If the option is too long for its one-octet
                 ``Option Length``.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:
@@ -9776,7 +10066,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_offload(self, type: 'Enum_Option',
-                                                     option: 'Optional[Data_IPv4TrafficOffloadSelectorOption]' = None, *,
+                                                     option: 'Optional[Data_IPv4TrafficOffloadSelectorOption]' = None, /, *,
                           mode: 'bool' = False,
                           selector: 'Optional[FlowIDSuboption | list[Schema_FlowIdentificationSuboption | tuple[Enum_FlowIDSuboption | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
                           reserved: 'int' = 0,
@@ -9797,6 +10087,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If ``reserved`` does not fit its field.
                 Also if the option is too long for its one-octet ``Option Length``.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:
@@ -9819,7 +10114,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_mcast_sel(self, type: 'Enum_Option',
-                                                       option: 'Optional[Data_DynamicIPMulticastSelectorOption]' = None, *,
+                                                       option: 'Optional[Data_DynamicIPMulticastSelectorOption]' = None, /, *,
                             protocol: 'int' = 143,
                             mode: 'bool' = False,
                             records: 'int' = 0,
@@ -9847,6 +10142,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 field.
                 Also if the option is too long for its one-octet ``Option Length``.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             protocol = option.protocol
@@ -9866,7 +10166,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_dmnp(self, type: 'Enum_Option', option: 'Optional[Data_DelegatedMNPOption]' = None, *,
+    def _make_opt_dmnp(self, type: 'Enum_Option', option: 'Optional[Data_DelegatedMNPOption]' = None, /, *,
                        prefix_length: 'int' = 64,
                        prefix: 'bytes | str | int | IPv4Address | IPv6Address' = '::',
                        reserved: 'int' = 0,
@@ -9900,6 +10200,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            A prefix length longer than the address is written, rather than
            refused, so that every one the reader keeps rebuilds (:issue:`2684`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = option.reserved
@@ -9924,7 +10229,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_ams4(self, type: 'Enum_Option',
-                                                  option: 'Optional[Data_ActiveMulticastSubscriptionIPv4Option]' = None, *,
+                                                  option: 'Optional[Data_ActiveMulticastSubscriptionIPv4Option]' = None, /, *,
                        igmp_type: 'int' = 0x22,
                        context: 'bytes | ProtocolBase' = b'',
                        **kwargs: 'Any') -> 'Schema_ActiveMulticastSubscriptionIPv4Option':
@@ -9945,6 +10250,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If ``igmp_type`` does not fit its field.
                 Also if the option is too long for its one-octet ``Option Length``.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             igmp_type = option.igmp_type
@@ -9959,7 +10269,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_ams6(self, type: 'Enum_Option',
-                                                  option: 'Optional[Data_ActiveMulticastSubscriptionIPv6Option]' = None, *,
+                                                  option: 'Optional[Data_ActiveMulticastSubscriptionIPv6Option]' = None, /, *,
                        mld_type: 'int' = 143,
                        context: 'bytes | ProtocolBase' = b'',
                        **kwargs: 'Any') -> 'Schema_ActiveMulticastSubscriptionIPv6Option':
@@ -9980,6 +10290,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If ``mld_type`` does not fit its field.
                 Also if the option is too long for its one-octet ``Option Length``.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             mld_type = option.mld_type
@@ -9993,7 +10308,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             context=context,
         )
 
-    def _make_opt_qos(self, type: 'Enum_Option', option: 'Optional[Data_QualityOfServiceOption]' = None, *,
+    def _make_opt_qos(self, type: 'Enum_Option', option: 'Optional[Data_QualityOfServiceOption]' = None, /, *,
                       sr_id: 'int' = 0,
                       dscp: 'int' = 0,
                       oc: 'int' = 0,
@@ -10028,6 +10343,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            Takes ``tc_reserved``, which a data model passed as ``option`` carries
            as well (:issue:`2684`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00\x00\x00')
@@ -10056,7 +10376,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             attributes=entries,
         )
 
-    def _make_opt_lma_up(self, type: 'Enum_Option', option: 'Optional[Data_LMAUserPlaneAddressOption]' = None, *,
+    def _make_opt_lma_up(self, type: 'Enum_Option', option: 'Optional[Data_LMAUserPlaneAddressOption]' = None, /, *,
                          address: 'Optional[bytes | str | int | IPv4Address | IPv6Address]' = None,
                          reserved: 'bytes' = b'\x00\x00',
                          **kwargs: 'Any') -> 'Schema_LMAUserPlaneAddressOption':
@@ -10076,6 +10396,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Raises:
             ProtocolError: If ``reserved`` is not two octets.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:
@@ -10098,7 +10423,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=addr,
         )
 
-    def _make_opt_mcast(self, type: 'Enum_Option', option: 'Optional[Data_MulticastMobilityOption]' = None, *,
+    def _make_opt_mcast(self, type: 'Enum_Option', option: 'Optional[Data_MulticastMobilityOption]' = None, /, *,
                         code: 'int' = 2,
                         data: 'bytes | ProtocolBase' = b'',
                         reserved: 'bytes' = b'\x00',
@@ -10125,6 +10450,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 too long for its one-octet ``Option Length``.
                 Also if ``reserved`` is not one octet.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -10145,7 +10475,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_mcast_ack(self, type: 'Enum_Option',
-                                                       option: 'Optional[Data_MulticastAcknowledgementOption]' = None, *,
+                                                       option: 'Optional[Data_MulticastAcknowledgementOption]' = None, /, *,
                             code: 'int' = 0,
                             status: 'int' = 1,
                             data: 'bytes | ProtocolBase' = b'',
@@ -10169,6 +10499,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 or ``code`` or ``status`` does not fit in one octet.
                 Also if the option is too long for its one-octet ``Option Length``.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             code = option.code
@@ -10188,7 +10523,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_lcmp(self, type: 'Enum_Option', option: 'Optional[Data_LMAControlledMAGParametersOption]' = None, *,
+    def _make_opt_lcmp(self, type: 'Enum_Option',
+                       option: 'Optional[Data_LMAControlledMAGParametersOption]' = None, /, *,
                        suboptions: 'Optional[LMAControlledMAGSuboption | list[Schema_LMAControlledMAGSuboption | tuple[Enum_LMAControlledMAGSuboption | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
                        **kwargs: 'Any') -> 'Schema_LMAControlledMAGParametersOption':
         """Make MH LMA-controlled MAG parameters option.
@@ -10205,6 +10541,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If the option is too long for its one-octet
                 ``Option Length``.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:
@@ -10225,7 +10566,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             suboptions=entries,
         )
 
-    def _make_opt_mag_mp(self, type: 'Enum_Option', option: 'Optional[Data_MAGMultipathBindingOption]' = None, *,
+    def _make_opt_mag_mp(self, type: 'Enum_Option', option: 'Optional[Data_MAGMultipathBindingOption]' = None, /, *,
                          att: 'Enum_AccessType | int' = Enum_AccessType.Virtual,
                          label: 'int' = 0,
                          bid: 'int' = 1,
@@ -10260,6 +10601,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
             while a rebuild of a parse that read it round-trips.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             att_val = option.att  # type: Enum_AccessType
@@ -10285,7 +10631,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             },
         )
 
-    def _make_opt_mag_id(self, type: 'Enum_Option', option: 'Optional[Data_MAGIdentifierOption]' = None, *,
+    def _make_opt_mag_id(self, type: 'Enum_Option', option: 'Optional[Data_MAGIdentifierOption]' = None, /, *,
                          subtype: 'Enum_MNIDSubtype | int' = Enum_MNIDSubtype.NAI,
                          identifier: 'bytes' = b'',
                          reserved: 'bytes' = b'\x00',
@@ -10309,6 +10655,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 ``Option Length``.
                 Also if ``reserved`` is not one octet.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -10327,7 +10678,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             identifier=identifier,
         )
 
-    def _make_opt_anchored(self, type: 'Enum_Option', option: 'Optional[Data_AnchoredPrefixOption]' = None, *,
+    def _make_opt_anchored(self, type: 'Enum_Option', option: 'Optional[Data_AnchoredPrefixOption]' = None, /, *,
                            prefix_length: 'int' = 64,
                            prefix: 'bytes | str | int | IPv6Address' = '::',
                            reserved: 'bytes' = b'\x00',
@@ -10354,6 +10705,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             built, and :meth:`~pcapkit.protocols.protocol.Protocol.from_fields`
             warns of it.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -10370,7 +10726,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix=prefix,
         )
 
-    def _make_opt_local_prefix(self, type: 'Enum_Option', option: 'Optional[Data_LocalPrefixOption]' = None, *,
+    def _make_opt_local_prefix(self, type: 'Enum_Option', option: 'Optional[Data_LocalPrefixOption]' = None, /, *,
                                prefix_length: 'int' = 64,
                                prefix: 'bytes | str | int | IPv6Address' = '::',
                                reserved: 'bytes' = b'\x00',
@@ -10397,6 +10753,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             built, and :meth:`~pcapkit.protocols.protocol.Protocol.from_fields`
             warns of it.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -10413,7 +10774,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix=prefix,
         )
 
-    def _make_opt_prev_maar(self, type: 'Enum_Option', option: 'Optional[Data_PreviousMAAROption]' = None, *,
+    def _make_opt_prev_maar(self, type: 'Enum_Option', option: 'Optional[Data_PreviousMAAROption]' = None, /, *,
                             prefix_length: 'int' = 64,
                             maar: 'bytes | str | int | IPv6Address' = '::',
                             prefix: 'bytes | str | int | IPv6Address' = '::',
@@ -10442,6 +10803,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             built, and :meth:`~pcapkit.protocols.protocol.Protocol.from_fields`
             warns of it.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
@@ -10460,7 +10826,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix=prefix,
         )
 
-    def _make_opt_serv_maar(self, type: 'Enum_Option', option: 'Optional[Data_ServingMAAROption]' = None, *,
+    def _make_opt_serv_maar(self, type: 'Enum_Option', option: 'Optional[Data_ServingMAAROption]' = None, /, *,
                             address: 'bytes | str | int | IPv6Address' = '::',
                             **kwargs: 'Any') -> 'Schema_ServingMAAROption':
         """Make MH serving MAAR option.
@@ -10474,6 +10840,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             address = option.address
@@ -10484,7 +10855,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_dlif_lla(self, type: 'Enum_Option', option: 'Optional[Data_DLIFLinkLocalAddressOption]' = None, *,
+    def _make_opt_dlif_lla(self, type: 'Enum_Option', option: 'Optional[Data_DLIFLinkLocalAddressOption]' = None, /, *,
                            address: 'bytes | str | int | IPv6Address' = '::',
                            **kwargs: 'Any') -> 'Schema_DLIFLinkLocalAddressOption':
         """Make MH DLIF link-local address option.
@@ -10498,6 +10869,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             address = option.address
@@ -10508,7 +10884,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_dlif_lladdr(self, type: 'Enum_Option', option: 'Optional[Data_DLIFLinkLayerAddressOption]' = None, *,
+    def _make_opt_dlif_lladdr(self, type: 'Enum_Option',
+                              option: 'Optional[Data_DLIFLinkLayerAddressOption]' = None, /, *,
                               lla: 'bytes' = b'',
                               reserved: 'bytes' = b'\x00\x00',
                               **kwargs: 'Any') -> 'Schema_DLIFLinkLayerAddressOption':
@@ -10528,6 +10905,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If the option is too long for its one-octet
                 ``Option Length``. Also if ``reserved`` is not two octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00\x00')
@@ -10540,7 +10922,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             lla=lla,
         )
 
-    def _make_ext_none(self, type: 'Enum_CGAExtension', option: 'Optional[Data_UnknownExtension]' = None, *,
+    def _make_ext_none(self, type: 'Enum_CGAExtension', option: 'Optional[Data_UnknownExtension]' = None, /, *,
                        data: 'bytes' = b'',
                        **kwargs: 'Any') -> 'Schema_UnknownExtension':
         """Make CGA extension.
@@ -10554,6 +10936,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed extension schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             data = option.data
@@ -10564,7 +10951,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_ext_multiprefix(self, type: 'Enum_CGAExtension', option: 'Optional[Data_MultiPrefixExtension]' = None, *,
+    def _make_ext_multiprefix(self, type: 'Enum_CGAExtension',
+                              option: 'Optional[Data_MultiPrefixExtension]' = None, /, *,
                               flag: 'bool' = False,
                               prefixes: 'Optional[list[int]]' = None,
                               reserved: 'int' = 0,
@@ -10585,6 +10973,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If ``reserved`` or an entry of ``prefixes`` does not fit its
                 field.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:
@@ -10611,7 +11004,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefixes=prefixes,
         )
 
-    def _make_ext_exp(self, type: 'Enum_CGAExtension', option: 'Optional[Data_ExperimentalExtension]' = None, *,
+    def _make_ext_exp(self, type: 'Enum_CGAExtension', option: 'Optional[Data_ExperimentalExtension]' = None, /, *,
                       data: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_ExperimentalExtension':
         """Make experimental CGA extension.
@@ -10624,6 +11017,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Returns:
             Constructed extension schema.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:

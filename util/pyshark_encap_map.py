@@ -16,10 +16,10 @@ The method, as #850 used it
 For every encapsulation :program:`editcap` accepts under ``-T``:
 
 1. ``editcap -F pcap -T <encap> <source> <tmp>`` rewrites the source capture
-   as that encapsulation. Some of the 226 encapsulations refuse the rewrite
-   entirely -- their dissector cannot re-encode this capture's Ethernet
-   frames -- and are simply skipped; that is the *69 refused* the acceptance
-   arithmetic below asserts.
+   as that encapsulation. Some encapsulations refuse the rewrite entirely --
+   their dissector cannot re-encode this capture's Ethernet frames -- and are
+   simply skipped; those are the *refused* the acceptance arithmetic below
+   asserts.
 2. The **value** is read from the 4-byte little-endian ``network`` field at
    offset 20 of ``<tmp>``'s own pcap file header -- not looked up in a table,
    since the whole point is not to trust a second table transcribed by hand.
@@ -48,12 +48,11 @@ instead, so the name in front of the number can contain anything at all.
 ``editcap -T ''`` (an empty argument, which is how the flag's own help text
 says to list the encapsulations) through any plain whitespace-based split --
 :func:`str.split` over the whole output, with no maxsplit -- gives **1237**
-tokens (measured against Wireshark 4.6.9, the version every other count here
-was taken against), because ``editcap: The available encapsulation types for
-the "-T" flag are:`` and every one-line description contribute their own
-words on top of the 226 real tokens. The listing also opens with **two**
-banner lines, not one: ``editcap: "" isn't a valid encapsulation type`` (the
-error for the empty argument itself) and then ``editcap: The available
+tokens (measured against Wireshark 4.6.9), because ``editcap: The available
+encapsulation types for the "-T" flag are:`` and every one-line description
+contribute their own words on top of the 226 real tokens. The listing also
+opens with **two** banner lines, not one: ``editcap: "" isn't a valid
+encapsulation type`` (the error for the empty argument itself) and then ``editcap: The available
 encapsulation types for the "-T" flag are:`` immediately after it -- so a
 line-oriented split still has two non-entries to exclude, not one. The true
 count is **226**, and
@@ -96,6 +95,19 @@ comment aligned to one column past the longest entry in *that* dict -- exactly
 the formatting already committed, verified below by :func:`main`'s own diff
 against the file it just wrote back.
 
+Several releases
+----------------
+
+The committed tables hold the sweeps of every release :data:`EXPECTED_SWEEPS`
+records, and a run measures only its own, so :func:`merge_tables` lays the
+sweep over the committed rows. A key or name the sweep saw takes what the sweep
+made of it, a row or none; any other keeps the row another release measured,
+as 4.6.9 keeps the ``frame.encap_type`` keys 5.0.0 adds. A key the committed
+tables resolve, for this release, to the member the sweep reads keeps its
+committed member (:func:`settled_keys`), so a key in
+:data:`pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED` holds the member from before
+its move (#3592).
+
 Usage
 -----
 
@@ -104,8 +116,8 @@ Usage
    python util/pyshark_encap_map.py            # regenerate pcapkit/toolkit/pyshark.py
    python util/pyshark_encap_map.py --check     # exit non-zero if it has drifted
 
-Requires the :program:`tshark` and :program:`editcap` binaries (Wireshark
-4.6.9 is what every measurement here was taken against); their absence is
+Requires the :program:`tshark` and :program:`editcap` binaries, of a release
+:data:`EXPECTED_SWEEPS` records; their absence is
 reported on :data:`sys.stderr` and exits cleanly rather than raising, so a
 host without Wireshark installed does not turn "nothing to regenerate" into a
 traceback. It reads the PDML with lxml (#1894), which the ``test`` extra
@@ -115,17 +127,16 @@ This cannot be run in CI to verify the committed tables, only locally against
 a pinned Wireshark
 ------------------------------------------------------------------------------
 
-:data:`EXPECTED_ACCEPTED` / :data:`EXPECTED_WRITABLE` / :data:`EXPECTED_REFUSED`
-are properties of Wireshark 4.6.9, not of this script's method, and this
-script refuses to rewrite anything when the installed Wireshark disagrees with
-them rather than silently regenerating a *different* table (#851 was explicit
+:data:`EXPECTED_SWEEPS` holds properties of each Wireshark release it names,
+not of this script's method, and this script refuses to rewrite anything when
+the installed Wireshark is a release it does not name, or disagrees with its
+entry, rather than silently regenerating a *different* table (#851 was explicit
 that a discrepancy here is a finding, not license to overwrite what was
 measured and committed) -- see :class:`EncapSweepError`. A distribution's
 packaged Wireshark, what an ``apt``-based CI runner installs, is whatever its
-Ubuntu release ships rather than 4.6.9, and the counts move with the release:
-Wireshark 4.2.2's ``editcap -T`` accepts 224 encapsulations, not 226, so this
-script's own assertion trips there, by design (measured on #851's CI legs:
-``AssertionError: 224 != 226``).
+Ubuntu release ships, and the counts move with the release: Wireshark 4.2.2's
+``editcap -T`` accepts 224 encapsulations, not 4.6.9's 226 (measured on #851's
+CI legs: ``AssertionError: 224 != 226``), so this script refuses it, by design.
 
 That is harmless to the *committed* tables at runtime -- an
 ``ENCAP_TYPE_TO_LINKTYPE``/``FILTER_NAME_TO_LINKTYPE`` entry an older install
@@ -134,11 +145,10 @@ right way round: the tables should be at least as rich as the newest
 Wireshark a user might have, not capped at whatever a distribution happens to
 package. The real consequence is narrower and worth being plain about: **this
 generator can only be re-run, and its output only re-verified, on a host with
-Wireshark pinned to :data:`EXPECTED_ACCEPTED`'s version (4.6.9) or one that
-still sweeps to the same 226/157/69**. CI's packaged Wireshark is not pinned
-to that version, so CI does not run this script at all. The tests of it live
-in ``tests/project/test_pyshark_encap_map.py``: the parsing and formatting
-helpers against fabricated input run everywhere, and the classes that shell
+Wireshark pinned to a release** :data:`EXPECTED_SWEEPS` **names**. CI's
+packaged Wireshark is not pinned, so CI does not run this script at all. The
+tests of it live in ``tests/project/test_pyshark_encap_map.py``: the parsing
+and formatting helpers against fabricated input run everywhere, and the classes that shell
 out to a real Wireshark skip in CI, because the jobs that install
 :program:`tshark` run their own test selections, which leave that module out.
 
@@ -146,6 +156,7 @@ out to a real Wireshark skip in CI, because the jobs that install
 from __future__ import annotations
 
 import argparse
+import ast
 import difflib
 import pathlib
 import re
@@ -157,11 +168,12 @@ import tempfile
 from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
-    from typing import Any, Optional, Sequence
+    from typing import Any, Callable, Collection, Optional, Sequence
 
 __all__ = [
-    'EncapSweepError', 'parse_parenthesised_number', 'parse_pdml', 'list_encap_types',
-    'measure_encap', 'build_tables', 'render_dict', 'rewrite', 'main',
+    'EncapSweepError', 'detect_tshark_version', 'expected_sweep', 'parse_parenthesised_number',
+    'parse_pdml', 'list_encap_types', 'measure_encap', 'build_tables', 'render_dict',
+    'parse_block', 'settled_keys', 'merge_tables', 'rewrite', 'main',
 ]
 
 #: Repository root, taken from this file's location rather than the working
@@ -178,15 +190,25 @@ TARGET = ROOT / 'pcapkit' / 'toolkit' / 'pyshark.py'
 #: generator itself -- see :func:`main`.
 SOURCE_CAPTURE = ROOT / 'examples' / 'captures' / 'in.pcap'
 
-#: Expected sweep arithmetic against :data:`SOURCE_CAPTURE`, asserted rather
-#: than assumed (#851's acceptance criterion). A mismatch means either
-#: Wireshark's own encapsulation list moved since 4.6.9, or the source
-#: capture is not the one every comment in :data:`TARGET` was measured
-#: against -- either way, a generated table nobody checked is worse than a
-#: script that refuses to run.
-EXPECTED_ACCEPTED = 226
-EXPECTED_WRITABLE = 157
-EXPECTED_REFUSED = 69
+#: Expected sweep arithmetic against :data:`SOURCE_CAPTURE` per Wireshark
+#: release -- the encapsulations ``editcap -T`` accepts, those of them it writes
+#: as pcap, and those it refuses -- asserted rather than assumed (#851's
+#: acceptance criterion). A mismatch means either Wireshark's own encapsulation
+#: list moved, or the source capture is not the one every comment in
+#: :data:`TARGET` was measured against -- either way, a generated table nobody
+#: checked is worse than a script that refuses to run.
+EXPECTED_SWEEPS = {
+    '4.6.9': (226, 157, 69),
+    '5.0.0': (231, 160, 71),
+}  # type: dict[str, tuple[int, int, int]]
+
+#: Any ``X.Y.Z`` in ``tshark --version``, whose first line reads
+#: ``"TShark (Wireshark) 4.6.9 (Git commit ...)."`` in upstream and distribution
+#: builds alike.
+_VERSION_PATTERN = re.compile(r'(\d+\.\d+\.\d+)')
+
+#: A row of a committed table, as :func:`render_dict` writes it.
+_ROW = re.compile(r"^    (\d+|'[^'\\]*'): Enum_LinkType\.(\w+), +# (\S+)$")
 
 #: The ``<token> - <description>`` shape of ``editcap -T ''``'s listing,
 #: anchored to leading whitespace so the banner lines -- which have none --
@@ -248,6 +270,50 @@ class Measurement(NamedTuple):
     root_name: 'Optional[str]'
 
 
+def detect_tshark_version(tshark: 'Optional[str]') -> 'Optional[str]':
+    """The ``X.Y.Z`` :program:`tshark` reports itself as, or :obj:`None`.
+
+    Args:
+        tshark: Path or bare name of the :program:`tshark` binary, or
+            :obj:`None` if it was not found at all.
+
+    Returns:
+        The version string, or :obj:`None` if *tshark* is :obj:`None` or its
+        ``--version`` output does not contain a recognisable ``X.Y.Z``.
+
+    """
+    if tshark is None:
+        return None
+    completed = subprocess.run([tshark, '--version'], capture_output=True,
+                               text=True, check=False)
+    match = _VERSION_PATTERN.search(completed.stdout or completed.stderr)
+    return match.group(1) if match else None
+
+
+def expected_sweep(version: str) -> 'tuple[int, int, int]':
+    """The sweep arithmetic :data:`EXPECTED_SWEEPS` records for a Wireshark release.
+
+    Args:
+        version: The release, as :func:`detect_tshark_version` reads it, or
+            ``''`` if it read none.
+
+    Returns:
+        The encapsulations ``editcap -T`` accepts, writes and refuses.
+
+    Raises:
+        EncapSweepError: If no arithmetic is recorded for *version*, whose
+            sweep then has nothing to be checked against.
+
+    """
+    expected = EXPECTED_SWEEPS.get(version)
+    if expected is None:
+        raise EncapSweepError(
+            f'tshark reports {version or "no X.Y.Z release"}; the sweep arithmetic is recorded only for '
+            f'Wireshark {", ".join(EXPECTED_SWEEPS)}, so nothing could check this sweep'
+        )
+    return expected
+
+
 def parse_parenthesised_number(showname: str) -> int:
     """Extract the trailing ``(N)`` integer from a PDML ``showname``.
 
@@ -300,8 +366,8 @@ def list_encap_types(editcap: str) -> 'list[str]':
             :program:`editcap` binary.
 
     Returns:
-        Every accepted encapsulation token. 226 of them, against Wireshark
-        4.6.9 -- see :data:`EXPECTED_ACCEPTED`.
+        Every accepted encapsulation token, as many as
+        :data:`EXPECTED_SWEEPS` records for the release.
 
     Raises:
         EncapSweepError: If the listing does not parse to any tokens at all,
@@ -501,13 +567,39 @@ def render_dict(name: str, entries: 'dict[Any, tuple[Any, list[str]]]',
     return '\n'.join(lines) + '\n'
 
 
-def _replace_block(text: str, name: str, replacement: str) -> str:
-    """Swap ``NAME = cast(..., { ... })`` for *replacement* in *text*.
+def _find_block(lines: 'list[str]', name: str) -> 'tuple[int, int]':
+    """Locate ``NAME = cast(..., { ... })`` in a file's lines.
 
     The block is found by its opening ``NAME = ...{`` line and its first
     closing ``}`` line after that -- sufficient here because no value in
     either table is itself a mapping, so no line before the close can start
     with ``}``.
+
+    Args:
+        lines: The file's contents, split on ``'\\n'``.
+        name: The dict's variable name.
+
+    Returns:
+        The indices of the opening and the closing line.
+
+    Raises:
+        EncapSweepError: If *name*'s block cannot be found, which means
+            :data:`TARGET` no longer has the shape this script rewrites.
+
+    """
+    start = next((index for index, line in enumerate(lines)
+                  if line.startswith(f'{name} = ') and line.endswith('{')), None)
+    if start is None:
+        raise EncapSweepError(f'{TARGET} has no {name!r} block to replace')
+    end = next((index for index in range(start + 1, len(lines))
+                if lines[index].startswith('}')), None)
+    if end is None:
+        raise EncapSweepError(f'{TARGET} has no closing brace for {name!r}')
+    return start, end
+
+
+def _replace_block(text: str, name: str, replacement: str) -> str:
+    """Swap ``NAME = cast(..., { ... })`` for *replacement* in *text*.
 
     Args:
         text: The file's current contents.
@@ -518,21 +610,83 @@ def _replace_block(text: str, name: str, replacement: str) -> str:
         *text* with that one block replaced.
 
     Raises:
-        EncapSweepError: If *name*'s block cannot be found, which means
-            :data:`TARGET` no longer has the shape this script rewrites.
+        EncapSweepError: If *name*'s block cannot be found (:func:`_find_block`).
 
     """
     lines = text.split('\n')
-    start = next((index for index, line in enumerate(lines)
-                  if line.startswith(f'{name} = ') and line.endswith('{')), None)
-    if start is None:
-        raise EncapSweepError(f'{TARGET} has no {name!r} block to replace')
-    end = next((index for index in range(start + 1, len(lines))
-                if lines[index].startswith('}')), None)
-    if end is None:
-        raise EncapSweepError(f'{TARGET} has no closing brace for {name!r}')
-
+    start, end = _find_block(lines, name)
     return '\n'.join(lines[:start] + replacement.rstrip('\n').split('\n') + lines[end + 1:])
+
+
+def parse_block(text: str, name: str, linktype: 'Any') -> 'dict[Any, tuple[Any, list[str]]]':
+    """Read a committed table back into the entries :func:`render_dict` wrote it from.
+
+    Args:
+        text: :data:`TARGET`'s current contents.
+        name: The dict's variable name.
+        linktype: The :class:`~pcapkit.const.reg.linktype.LinkType` enum.
+
+    Returns:
+        Key -> (enum member, [source names]), in the order the block lists them.
+
+    Raises:
+        EncapSweepError: If the block cannot be found (:func:`_find_block`), or a
+            row in it is not one :func:`render_dict` writes.
+
+    """
+    lines = text.split('\n')
+    start, end = _find_block(lines, name)
+    entries = {}  # type: dict[Any, tuple[Any, list[str]]]
+    for line in lines[start + 1:end]:
+        match = _ROW.match(line)
+        if match is None:
+            raise EncapSweepError(f'{TARGET} has a {name!r} row this script does not write: {line!r}')
+        key, member, sources = match.groups()
+        entries[ast.literal_eval(key)] = (linktype[member], sources.split(','))
+    return entries
+
+
+def settled_keys(committed: 'dict[int, tuple[Any, list[str]]]', entries: 'dict[int, tuple[Any, list[str]]]',
+                 resolve: 'Callable[[int], Any]') -> 'set[int]':
+    """The keys of a sweep's ``ENCAP_TYPE_TO_LINKTYPE`` entries the committed table settles.
+
+    Args:
+        committed: The committed entries, as :func:`parse_block` reads them.
+        entries: This sweep's, as :func:`build_tables` returns them.
+        resolve: Resolves a committed key for the release swept, as
+            :func:`pcapkit.toolkit.pyshark._encap_linktype` does given that release.
+
+    Returns:
+        Every key the committed table resolves to the member this sweep measured,
+        whose committed member :func:`merge_tables` keeps: one whose row is
+        unchanged, and one moved from that release on (#3592).
+
+    """
+    return {key for key, (member, _) in entries.items() if key in committed and resolve(key) is member}
+
+
+def merge_tables(committed: 'dict[Any, tuple[Any, list[str]]]',
+                 entries: 'dict[Any, tuple[Any, list[str]]]',
+                 seen: 'Collection[Any]', kept: 'Collection[Any]' = ()) -> 'dict[Any, tuple[Any, list[str]]]':
+    """Lay one release's sweep over a committed table (see the module docstring).
+
+    Args:
+        committed: The table's committed entries, as :func:`parse_block` reads them.
+        entries: Its entries from this sweep, as :func:`build_tables` returns them.
+        seen: Every key or name this sweep measured, including those
+            :func:`build_tables` left out.
+        kept: Keys of *entries* whose committed member stands, with this
+            sweep's sources.
+
+    Returns:
+        Key -> (enum member, [source names]), key-ascending: a key in *seen*
+        has its row from *entries*, or none, and any other its committed row.
+
+    """
+    merged = {key: row for key, row in committed.items() if key not in seen}
+    for key, (member, sources) in entries.items():
+        merged[key] = (committed[key][0] if key in kept else member, sources)
+    return dict(sorted(merged.items()))
 
 
 def rewrite(current: str, encap_entries: 'dict[int, tuple[Any, list[str]]]',
@@ -567,9 +721,11 @@ def main(argv: 'Optional[Sequence[str]]' = None) -> int:
     Returns:
         ``0`` on success, or when :program:`tshark`/:program:`editcap` are
         absent -- see the module docstring for why that is not a failure.
-        ``1`` if ``--check`` found :data:`TARGET` stale, or if the sweep's
-        arithmetic did not match :data:`EXPECTED_ACCEPTED` /
-        :data:`EXPECTED_WRITABLE` / :data:`EXPECTED_REFUSED`.
+        ``1`` if ``--check`` found :data:`TARGET` stale.
+
+    Raises:
+        EncapSweepError: If :data:`EXPECTED_SWEEPS` records nothing for the
+            installed Wireshark, or its sweep's arithmetic does not match the record.
 
     """
     parser = argparse.ArgumentParser(
@@ -601,8 +757,9 @@ def main(argv: 'Optional[Sequence[str]]' = None) -> int:
         print(
             f'{", ".join(missing)} not found on PATH -- skipping. '
             f'ENCAP_TYPE_TO_LINKTYPE and FILTER_NAME_TO_LINKTYPE were measured '
-            f'with Wireshark 4.6.9 and nothing here can re-measure them without '
-            f'it; the committed tables in {TARGET} are left exactly as they are.',
+            f'with Wireshark {" and ".join(EXPECTED_SWEEPS)} and nothing here can '
+            f're-measure them without it; the committed tables in {TARGET} are left '
+            f'exactly as they are.',
             file=sys.stderr,
         )
         return 0
@@ -639,6 +796,7 @@ def main(argv: 'Optional[Sequence[str]]' = None) -> int:
         if 'editable' in type(_finder).__module__.lower():
             sys.meta_path.remove(_finder)
     from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
+    from pcapkit.toolkit.pyshark import _encap_linktype
 
     _pcapkit_file = getattr(sys.modules.get('pcapkit'), '__file__', None) or ''
     if not _pcapkit_file.startswith(str(ROOT)):
@@ -649,6 +807,8 @@ def main(argv: 'Optional[Sequence[str]]' = None) -> int:
             f'against the wrong tree'
         )
 
+    version = detect_tshark_version(tshark) or ''
+    want_accepted, want_writable, want_refused = expected_sweep(version)
     accepted = list_encap_types(editcap)
 
     measurements = []  # type: list[Measurement]
@@ -662,31 +822,38 @@ def main(argv: 'Optional[Sequence[str]]' = None) -> int:
             else:
                 measurements.append(result)
 
-    if len(accepted) != EXPECTED_ACCEPTED:
+    if len(accepted) != want_accepted:
         raise EncapSweepError(
             f'editcap -T accepted {len(accepted)} encapsulations, expected '
-            f'{EXPECTED_ACCEPTED}; Wireshark has moved since 4.6.9 and every '
-            f'table comment measured against that version needs re-checking, '
-            f'not just this script'
+            f'{want_accepted} for Wireshark {version}; every table comment measured '
+            f'against that release needs re-checking, not just this script'
         )
-    if len(measurements) != EXPECTED_WRITABLE:
+    if len(measurements) != want_writable:
         raise EncapSweepError(
             f'{len(measurements)} encapsulations were writable from {args.source}, '
-            f'expected {EXPECTED_WRITABLE}'
+            f'expected {want_writable}'
         )
-    if len(refused) != EXPECTED_REFUSED:
+    if len(refused) != want_refused:
         raise EncapSweepError(
-            f'{len(refused)} encapsulations were refused, expected {EXPECTED_REFUSED}'
+            f'{len(refused)} encapsulations were refused, expected {want_refused}'
         )
     print(f'sweep: {len(accepted)} accepted, {len(measurements)} writable, '
-          f'{len(refused)} refused (matches the committed arithmetic)')
+          f'{len(refused)} refused (matches the arithmetic recorded for {version})')
 
     encap_entries, filter_entries, notes = build_tables(measurements, Enum_LinkType)
     for note in notes:
         print(f'note: {note}', file=sys.stderr)
 
     current = TARGET.read_text(encoding='utf-8')
-    want = rewrite(current, encap_entries, filter_entries)
+    committed = parse_block(current, 'ENCAP_TYPE_TO_LINKTYPE', Enum_LinkType)
+    release = tuple(int(part) for part in version.split('.'))
+    kept = settled_keys(committed, encap_entries, lambda key: _encap_linktype(key, lambda: release))
+    want = rewrite(
+        current,
+        merge_tables(committed, encap_entries, {item.encap_type for item in measurements}, kept),
+        merge_tables(parse_block(current, 'FILTER_NAME_TO_LINKTYPE', Enum_LinkType), filter_entries,
+                     {item.root_name for item in measurements if item.root_name is not None}),
+    )
 
     if not args.check:
         if want != current:

@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.icmpv6.type.Type`.
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -75,4 +74,4 @@ class Type(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Type())  # type: ignore[arg-type]
+    Type()

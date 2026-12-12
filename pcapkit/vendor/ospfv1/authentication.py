@@ -17,7 +17,6 @@ OSPFv2 codes, which OSPFv1 does not define.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -103,4 +102,4 @@ class Authentication(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Authentication())  # type: ignore[arg-type]
+    Authentication()

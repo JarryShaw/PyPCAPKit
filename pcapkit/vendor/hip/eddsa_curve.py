@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.hip.eddsa_curve.EdDSACur
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -82,4 +81,4 @@ class EdDSACurve(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(EdDSACurve())  # type: ignore[arg-type]
+    EdDSACurve()

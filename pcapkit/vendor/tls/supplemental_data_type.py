@@ -16,8 +16,6 @@ row becomes a member.
 
 """
 
-import sys
-
 from pcapkit.vendor.tls.ec_point_format import ECPointFormat
 
 __all__ = ['SupplementalDataType']
@@ -33,4 +31,4 @@ class SupplementalDataType(ECPointFormat):
 
 
 if __name__ == '__main__':
-    sys.exit(SupplementalDataType())  # type: ignore[arg-type]
+    SupplementalDataType()

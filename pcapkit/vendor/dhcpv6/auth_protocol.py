@@ -16,8 +16,6 @@ range: a value of the one-octet field it does not list resolves as
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['AuthProtocol']
@@ -48,4 +46,4 @@ class AuthProtocol(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(AuthProtocol())  # type: ignore[arg-type]
+    AuthProtocol()

@@ -139,27 +139,18 @@ class Gap(NamedTuple):
     defect: 'str'
 
 
-#: A builder of these families takes the item's code as its first parameter,
-#: ``type``, which the item's ``to_dict()`` holds too, so the dispatcher's
-#: ``meth(code, **fields)`` passes it twice.
-_TYPE_TWICE = Gap(3602, 'RAISE', "got multiple values for argument 'type'",
-                  'ICMPv6._make_nd_options, IPv6_Route.make, MH._make_mh_options, PCAPNG._make_pcapng_options and '
-                  "PCAPNG._make_nrb_records pass a to_dict()'s 'type' to a builder that takes the code as 'type'")
+#: An MH Pad1 or PadN option's builder takes ``length`` as the Option Length,
+#: the octets after the option's header, where its ``to_dict()`` holds the
+#: whole option's, so a rebuild writes each padding option of a case two octets
+#: longer than it was parsed.
+_PAD_LENGTH = Gap(3608, 'MISMATCH', '',
+                  "MH._make_opt_pad takes 'length' as the Option Length, a to_dict()'s as the whole option's")
 
-#: The cases of each family that :data:`_TYPE_TWICE` stops, by name.
-_TYPE_TWICE_CASES = {
-    'icmpv6-nd-option': (
-        'Advertisement_Interval_Option', 'DHCP_Captive_Portal', 'DNS_Search_List_Option',
-        'Home_Agent_Information_Option', 'MTU', 'Nonce_option', 'PREF64_option', 'Prefix_Information',
-        'RA_Flags_Extension_Option', 'Recursive_DNS_Server_Option', 'Redirected_Header',
-        'Route_Information_Option', 'Source_Address_List', 'Source_Link_layer_Address', 'Target_Address_List',
-        'Target_Link_layer_Address',
-    ),
-    'ipv6-route-type': ('RPL_Source_Route_Header', 'Source_Route', 'Type_2_Routing_Header'),
+#: The cases of each family that :data:`_PAD_LENGTH` stops, by name.
+_PAD_LENGTH_CASES = {
     'mh-extension': ('Exp_FFFD', 'Exp_FFFE', 'Exp_FFFF', 'Multi_Prefix'),
     'mh-multicast': (
-        '54_131', '54_143', '54_18', '54_22', '54_34', '56_18', '56_22', '56_34', '57_131', '57_143', '60_1',
-        '60_2', '60_3', '60_4', '61_0',
+        '54_131', '54_143', '54_18', '54_22', '54_34', '56_18', '56_22', '56_34', '57_131', '57_143', '60_2', '60_4',
     ),
     'mh-option': (
         'AUTH_OPTION_TYPE', 'Access_Network_Identifier', 'Access_Technology_Type_Option',
@@ -168,66 +159,26 @@ _TYPE_TWICE_CASES = {
         'Binding_Authorization_Data_for_FMIPv6', 'Binding_Identifier', 'Binding_Refresh_Advice', 'CGA_Parameters',
         'CGA_Parameters_Request', 'Care_of_Test', 'Care_of_Test_Init', 'Context_Request_Option',
         'DLIF_Link_Layer_Address', 'DLIF_Link_Local_Address', 'DNS_UPDATE_TYPE', 'Delegated_Mobile_Network_Prefix',
-        'Dynamic_IP_Multicast_Selector', 'Experimental_Mobility_Option', 'Flow_Identification_Mobility_Option',
-        'Flow_Summary_Mobility_Option', 'GRE_Key_Option', 'Handoff_Indicator_Option', 'Home_Network_Prefix_Option',
-        'IPv4_Address_Acknowledgement', 'IPv4_Care_of_Address', 'IPv4_DHCP_Support_Mode',
-        'IPv4_Default_Router_Address', 'IPv4_Home_Address', 'IPv4_Home_Address_Reply', 'IPv4_Home_Address_Request',
+        'Dynamic_IP_Multicast_Selector', 'Experimental_Mobility_Option', 'Flow_Summary_Mobility_Option',
+        'GRE_Key_Option', 'Handoff_Indicator_Option', 'Home_Network_Prefix_Option', 'IPv4_DHCP_Support_Mode',
         'IPv4_Traffic_Offload_Selector', 'LMA_Controlled_MAG_Parameters', 'LMA_User_Plane_Address',
         'Link_local_Address_Option', 'Load_Information_Mobility_Option', 'Local_Mobility_Anchor_Address_Option',
-        'Local_Prefix', 'MAG_IPv6_Address', 'MAG_Identifier', 'MAG_Multipath_Binding', 'MESG_ID_OPTION_TYPE',
-        'MN_ID_OPTION_TYPE', 'Mobile_Network_Prefix_Option', 'Mobile_Node_Group_Identifier',
-        'Mobile_Node_Link_layer_Identifier_Option', 'Mobile_Node_Link_local_Address_Interface_Identifier_Option',
-        'Mobility_Header_IPv6_Address_Prefix', 'Mobility_Header_Link_Layer_Address_option',
-        'Multicast_Acknowledgement_Option', 'Multicast_Mobility_Option', 'NAT_Detection', 'Nonce_Indices', 'Pad1',
-        'PadN', 'Permanent_Home_Keygen_Token', 'Previous_MAAR', 'Quality_of_Service',
+        'Local_Prefix', 'MAG_IPv6_Address', 'MAG_Identifier', 'MESG_ID_OPTION_TYPE', 'MN_ID_OPTION_TYPE',
+        'Mobile_Network_Prefix_Option', 'Mobile_Node_Link_layer_Identifier_Option',
+        'Mobile_Node_Link_local_Address_Interface_Identifier_Option', 'Mobility_Header_IPv6_Address_Prefix',
+        'Mobility_Header_Link_Layer_Address_option', 'Multicast_Acknowledgement_Option', 'Multicast_Mobility_Option',
+        'Nonce_Indices', 'Pad1', 'PadN', 'Permanent_Home_Keygen_Token', 'Previous_MAAR',
         'Redirect_Capability_Mobility_Option', 'Redirect_Mobility_Option', 'Restart_Counter',
         'Service_Selection_Mobility_Option', 'Serving_MAAR', 'Signature', 'Timestamp_Option', 'Transient_Binding',
         'Vendor_Specific_Mobility_Option',
     ),
-    'mh-qos-selector': ('IPv4_Binary_Traffic_Selector', 'IPv6_Binary_Traffic_Selector'),
-    'mh-selector': ('IPv4_Binary_Traffic_Selector', 'IPv6_Binary_Traffic_Selector'),
-    'pcapng-option': (
-        'epb_dropcount_4', 'epb_flags_2', 'epb_hash_3', 'epb_packetid_5', 'epb_queue_6', 'epb_verdict_7',
-        'if_EUIaddr_7', 'if_IPv4addr_4', 'if_IPv6addr_5', 'if_MACaddr_6', 'if_description_3', 'if_fcslen_13',
-        'if_filter_11', 'if_hardware_15', 'if_name_2', 'if_os_12', 'if_rxspeed_17', 'if_speed_8', 'if_tsoffset_14',
-        'if_tsresol_9', 'if_txspeed_16', 'if_tzone_10', 'isb_endtime_3', 'isb_filteraccept_6', 'isb_ifdrop_5',
-        'isb_ifrecv_4', 'isb_osdrop_7', 'isb_starttime_2', 'isb_usrdeliv_8', 'ns_dnsIP4addr_3', 'ns_dnsIP6addr_4',
-        'ns_dnsname_2', 'opt_comment_1', 'opt_custom_19372', 'opt_custom_19373', 'opt_custom_2988',
-        'opt_custom_2989', 'pack_flags_2', 'pack_hash_3',
-    ),
-    'pcapng-record': ('nrb_record_ipv4', 'nrb_record_ipv6'),
 }  # type: dict[str, tuple[str, ...]]
 
 #: Every case whose ``to_dict()`` rebuild does not close, and the defect that
-#: stops it, grouped by defect. None of them is #3572's: each fails the same way
-#: without the keyword check.
+#: stops it. None of them is #3572's: each fails the same way without the
+#: keyword check.
 EXPECTED_FAILURES = {
-    **{f'{family}/{name}': _TYPE_TWICE for family, names in _TYPE_TWICE_CASES.items() for name in names},
-    # A builder takes a field under another name than its model's, so the
-    # rebuild drops the value.
-    'hopopt-option/CALIPSO': Gap(3602, 'MISMATCH', '', "HOPOPT._make_opt_calipso reads 'bitmap', not 'cmpt_bitmap'"),
-    'hopopt-option/Jumbo_Payload': Gap(3602, 'MISMATCH', '', "HOPOPT._make_opt_jumbo reads 'len', not 'jumbo_len'"),
-    'hopopt-option/Line_Identification_Option': Gap(
-        3602, 'MISMATCH', '', "HOPOPT._make_opt_lio reads 'id', not 'line_id'"),
-    'ipv4-option/SEC': Gap(3602, 'MISMATCH', '', "IPv4._make_opt_sec reads 'authorities', not 'flags'"),
-    'ipv6-opts-option/CALIPSO': Gap(
-        3602, 'MISMATCH', '', "IPv6_Opts._make_opt_calipso reads 'bitmap', not 'cmpt_bitmap'"),
-    'ipv6-opts-option/Line_Identification_Option': Gap(
-        3602, 'MISMATCH', '', "IPv6_Opts._make_opt_lio reads 'id', not 'line_id'"),
-    'tcp-mptcp/MP_FASTCLOSE': Gap(3602, 'MISMATCH', '', "TCP._make_mptcp_fastclose reads 'key', not 'rkey'"),
-    # A builder takes the value in another shape than ``to_dict()`` holds it.
-    'hip-parameter/HOST_ID': Gap(3602, 'RAISE', "argument for 's' must be a bytes object",
-                                 "HIP._make_param_host_id packs a to_dict()'s 'hi' mapping as bytes"),
-    'ipv4-option/LSR': Gap(3602, 'RAISE', 'IPv4: invalid IHL: 16',
-                           "IPv4._make_opt_lsr takes the slot count as 'counts', default 10, not from 'length'"),
-    'ipv4-option/RR': Gap(3602, 'RAISE', 'IPv4: invalid IHL: 16',
-                          "IPv4._make_opt_rr takes the slot count as 'counts', default 10, not from 'length'"),
-    'ipv4-option/SSR': Gap(3602, 'RAISE', 'IPv4: invalid IHL: 16',
-                           "IPv4._make_opt_ssr takes the slot count as 'counts', default 10, not from 'length'"),
-    'ipv4-option/TS': Gap(3602, 'RAISE', 'IPv4: [OptNo 68] invalid timestamp value: must be a list or a dict',
-                          "IPv4._make_opt_ts refuses the tuple of 'timestamp' a to_dict() holds"),
-    'tcp-option/SACK': Gap(3602, 'RAISE', "TCP: invalid [OptNo 5] left edge: 'left'",
-                           "TCP._make_mode_sack unpacks each SACKBlock of 'sack' by its keys"),
+    f'{family}/{name}': _PAD_LENGTH for family, names in _PAD_LENGTH_CASES.items() for name in names
 }  # type: dict[str, Gap]
 
 

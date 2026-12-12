@@ -18,7 +18,6 @@ named after it.
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -165,4 +164,4 @@ class ReferenceID(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ReferenceID())  # type: ignore[arg-type]
+    ReferenceID()

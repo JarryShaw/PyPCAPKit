@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.pppoe.tag.Tag`.
 
 """
 
-import sys
-
 from pcapkit.vendor.pppoe.code import Code
 
 __all__ = ['Tag']
@@ -28,4 +26,4 @@ class Tag(Code):
 
 
 if __name__ == '__main__':
-    sys.exit(Tag())  # type: ignore[arg-type]
+    Tag()

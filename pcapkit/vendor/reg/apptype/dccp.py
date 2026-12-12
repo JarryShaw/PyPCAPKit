@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.reg.apptype.dccp.DCCP`.
 
 """
 
-import sys
-
 from pcapkit.vendor.reg.apptype.apptype import AppType
 
 __all__ = ['DCCP']
@@ -24,4 +22,4 @@ class DCCP(AppType):
 
 
 if __name__ == '__main__':
-    sys.exit(DCCP())  # type: ignore[arg-type]
+    DCCP()

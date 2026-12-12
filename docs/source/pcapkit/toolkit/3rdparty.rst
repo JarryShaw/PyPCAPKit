@@ -152,7 +152,7 @@ PyShark Tools
 .. note::
 
    `PyShark`_ reports dissected fields, not the octets a reassembler buffers, so
-   this module has a flow tracing adapter only.
+   this module has flow tracing adapters only.
 
 .. autofunction:: pcapkit.toolkit.pyshark.tcp_traceflow
 
@@ -184,6 +184,12 @@ Auxiliary Functions
 .. autofunction:: pcapkit.toolkit.pyshark._values
 
 .. autodata:: pcapkit.toolkit.pyshark._SCTP_FIELDS
+
+.. autodata:: pcapkit.toolkit.pyshark._ENCAP_TYPE_MOVED
+
+.. autofunction:: pcapkit.toolkit.pyshark._tshark_version
+
+.. autofunction:: pcapkit.toolkit.pyshark._encap_linktype
 
 .. autofunction:: pcapkit.toolkit.pyshark._linktype
 

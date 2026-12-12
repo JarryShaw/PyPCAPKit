@@ -10,8 +10,6 @@ which is automatically generating
 
 """
 
-import sys
-
 from pcapkit.vendor.dhcpv6.message_type import MessageType
 
 __all__ = ['StatusCode']
@@ -27,4 +25,4 @@ class StatusCode(MessageType):
 
 
 if __name__ == '__main__':
-    sys.exit(StatusCode())  # type: ignore[arg-type]
+    StatusCode()

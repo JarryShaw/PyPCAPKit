@@ -17,7 +17,6 @@ reject, is unassigned.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -90,4 +89,4 @@ class SupervisoryFunction(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(SupervisoryFunction())  # type: ignore[arg-type]
+    SupervisoryFunction()

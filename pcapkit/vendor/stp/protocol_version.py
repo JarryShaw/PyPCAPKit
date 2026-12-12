@@ -16,7 +16,6 @@ SPT BPDU of Shortest Path Bridging, which extends the MST BPDU and which
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -91,4 +90,4 @@ class ProtocolVersion(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ProtocolVersion())  # type: ignore[arg-type]
+    ProtocolVersion()

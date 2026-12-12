@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.arp.operation.Operation`
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Operation']
@@ -26,4 +24,4 @@ class Operation(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Operation())  # type: ignore[arg-type]
+    Operation()

@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.reg.linktype.LinkType`.
 
 import collections
 import re
-import sys
 from typing import TYPE_CHECKING
 
 import bs4
@@ -207,4 +206,4 @@ class LinkType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(LinkType())  # type: ignore[arg-type]
+    LinkType()

@@ -52,6 +52,7 @@ protocol-keyed context channel of :mod:`pcapkit.corekit.context`, as
 
 """
 import collections
+import collections.abc
 import datetime
 import enum
 import functools
@@ -248,6 +249,7 @@ from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
+from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 
@@ -4645,6 +4647,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                                      alias=f'HIPv{version}'),
         )
 
+    @keyword_aliases({'id': 'update_id'})
     def _make_param_seq(self, code: 'Enum_Parameter', param: 'Optional[Data_SEQParameter]' = None, *,  # pylint: disable=unused-argument
                         version: 'int',
                         update_id: 'int' = 0,
@@ -4663,6 +4666,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Raises:
             ProtocolError: If ``update_id`` does not fit its field.
+
+        .. versionchanged:: 1.10.1
+
+           ``update_id`` is taken as ``id`` as well, the data model's name for it, so a
+           rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if param is not None:
@@ -4747,6 +4756,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             groups=group_id,
         )
 
+    @keyword_aliases({'group_id': 'group'})
     def _make_param_diffie_hellman(self, code: 'Enum_Parameter', param: 'Optional[Data_DiffieHellmanParameter]' = None, *,  # pylint: disable=unused-argument
                                    version: 'int',
                                    group: 'Enum_Group | int' = Enum_Group.NIST_P_256,
@@ -4769,6 +4779,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             ProtocolError: If ``group`` is a name or does not fit its field, or
                 ``pub_val`` is negative, a :obj:`bool`, or wider than its
                 ``pub_len`` octets.
+
+        .. versionchanged:: 1.10.1
+
+           ``group`` is taken as ``group_id`` as well, the data model's name for it, so
+           a rebuild from its fields keeps it; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if param is not None:
@@ -5041,6 +5057,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         schema.cipher = cipher_id
         return schema
 
+    @keyword_aliases({'algorithm': 'hi_algorithm'})
     def _make_param_host_id(self, code: 'Enum_Parameter', param: 'Optional[Data_HostIDParameter]' = None, *,  # pylint: disable=unused-argument
                             version: 'int',
                             hi: 'Optional[Data_HostIdentity | bytes | Schema_HostIdentity]' = None,
@@ -5073,6 +5090,14 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 ``hi_curve`` is not an ECDSA, ECDSA_LOW or EdDSA curve, or if
                 ``hi`` is a :class:`~pcapkit.protocols.internet.hip.data.HostIdentity`
                 whose ``curve`` is none of those.
+
+        .. versionchanged:: 1.10.1
+
+           ``hi_algorithm`` is taken as ``algorithm`` as well, the data model's name for
+           it, and ``hi`` takes a mapping of ``curve`` and ``pubkey``, as ``to_dict()``
+           gives the model's host identity, so a rebuild from its fields keeps both; a
+           value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
         """
         if param is not None:
@@ -5113,6 +5138,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             else:
                 raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid curve: {hi_curve!r}')
         else:
+            # NOTE: ``to_dict()`` gives the data model's host identity as a mapping (#3602).
+            if (isinstance(hi, collections.abc.Mapping)
+                    and not isinstance(hi, (Data_HostIdentity, Schema_HostIdentity))):
+                hi = Data_HostIdentity(curve=hi['curve'], pubkey=hi['pubkey'])
             if isinstance(hi, Data_HostIdentity):
                 hi_len = 2 + len(hi.pubkey)
                 if isinstance(hi.curve, Enum_ECDSACurve):
@@ -5322,6 +5351,9 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             opaque=opaque,
         )
 
+    @keyword_aliases({'reg_type': 'reg_info',
+                      'lifetime': {'min_exponent': 'min_lifetime_exponent',
+                                   'max_exponent': 'max_lifetime_exponent'}})
     def _make_param_reg_info(self, code: 'Enum_Parameter', param: 'Optional[Data_RegInfoParameter]' = None, *,  # pylint: disable=unused-argument
                              version: 'int',
                              min_lifetime: 'timedelta | int | float' = 0,
@@ -5364,6 +5396,14 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
            :rfc:`8003#section-4.1` rather than octets written verbatim, and the
            new ``min_lifetime_exponent`` and ``max_lifetime_exponent`` take the
            octets directly (:issue:`2281`).
+
+        .. versionchanged:: 1.10.1
+
+           ``reg_info`` is taken as ``reg_type`` as well, and ``min_lifetime_exponent``
+           and ``max_lifetime_exponent`` from a ``lifetime`` mapping, as the data model
+           holds them, so a rebuild from its fields keeps them; a value given under both
+           names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+           (:issue:`3602`).
 
         """
         if param is not None:
@@ -5881,6 +5921,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             id=id,
         )
 
+    @keyword_aliases({'flags': {'symmetric': 'symmetric', 'must_follow': 'must_follow',
+                                'reserved': 'flags_reserved'}})
     def _make_param_route_dst(self, code: 'Enum_Parameter', param: 'Optional[Data_RouteDstParameter]' = None, *,  # pylint: disable=unused-argument
                               version: 'int',
                               symmetric: 'bool' = False,
@@ -5908,6 +5950,14 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Raises:
             ProtocolError: If ``flags_reserved`` does not fit its field.
                 Also if ``reserved`` is not two octets.
+
+        .. versionchanged:: 1.10.1
+
+           ``symmetric``, ``must_follow`` and ``flags_reserved`` are taken from a
+           ``flags`` mapping, the last as its ``reserved``, as well, as the data model
+           nests them, so a rebuild from its fields keeps them; a value given under both
+           names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+           (:issue:`3602`).
 
         """
         if param is not None:
@@ -6284,6 +6334,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             ttl=self._make_uint(ttl_val, bits=16, name='TTL', alias=f'HIPv{version}'),
         )
 
+    @keyword_aliases({'flags': {'symmetric': 'symmetric', 'must_follow': 'must_follow',
+                                'reserved': 'flags_reserved'}})
     def _make_param_route_via(self, code: 'Enum_Parameter', param: 'Optional[Data_RouteViaParameter]' = None, *,  # pylint: disable=unused-argument
                               version: 'int',
                               symmetric: 'bool' = False,
@@ -6311,6 +6363,14 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Raises:
             ProtocolError: If ``flags_reserved`` does not fit its field.
                 Also if ``reserved`` is not two octets.
+
+        .. versionchanged:: 1.10.1
+
+           ``symmetric``, ``must_follow`` and ``flags_reserved`` are taken from a
+           ``flags`` mapping, the last as its ``reserved``, as well, as the data model
+           nests them, so a rebuild from its fields keeps them; a value given under both
+           names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+           (:issue:`3602`).
 
         """
         if param is not None:

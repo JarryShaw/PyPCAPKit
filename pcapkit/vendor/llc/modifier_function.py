@@ -17,7 +17,6 @@ no value is both one command and another response.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -98,4 +97,4 @@ class ModifierFunction(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ModifierFunction())  # type: ignore[arg-type]
+    ModifierFunction()
