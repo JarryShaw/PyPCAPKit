@@ -2189,8 +2189,8 @@ script not listed here is CI-only.
      - ``GH_TOKEN=$(gh auth token) python util/ci_timing.py --repo
        JarryShaw/PyPCAPKit``, for a report off the weekly schedule.
    * - :file:`util/pyshark_encap_map.py`
-     - No workflow: it refuses a Wireshark that does not sweep as 4.6.9 does, as
-       a runner's packaged one does not.
+     - No workflow: it refuses a Wireshark that does not sweep as a release it
+       records does, as a runner's packaged one does not.
      - ``python util/pyshark_encap_map.py`` regenerates the tables in
        :file:`pcapkit/toolkit/pyshark.py`; ``--check`` exits non-zero if they have
        drifted.
