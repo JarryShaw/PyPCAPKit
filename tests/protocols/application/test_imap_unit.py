@@ -528,11 +528,15 @@ class IMAPProtocolTests(unittest.TestCase):
     """The class's own members, and its enumerations."""
 
     def test_members(self) -> None:
+        from pcapkit.const.reg.apptype.tcp import TCP
         from pcapkit.protocols.application.imap.protocol import IMAP, LiteralType, Status, Type
 
         imap = IMAP(b'a001 CAPABILITY\r\n')
         self.assertEqual((imap.name, imap.alias, imap.layer, imap.length, IMAP.id(), IMAP.__index__()),
                          ('Internet Message Access Protocol', 'IMAP', 'Application', 17, ('IMAP',), 143))
+        # the member is the base's to turn into the port, as for every protocol (#3613)
+        self.assertIs(IMAP.index_member(), TCP.imap)
+        self.assertNotIn('__index__', vars(IMAP))
         self.assertEqual((imap.packet.header, imap.packet.payload), (b'a001 CAPABILITY\r\n', b''))
         self.assertEqual([(member.name, member.value) for member in Type],
                          [('COMMAND', 'command'), ('STATUS', 'status'), ('SERVER_DATA', 'server_data'),
