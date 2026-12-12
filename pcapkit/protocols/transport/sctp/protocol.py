@@ -42,6 +42,7 @@ from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.sctp.const import CRC32C_TABLE
 from pcapkit.protocols.transport.sctp.data import SCTP as Data_SCTP
 from pcapkit.protocols.transport.sctp.data import AbortChunk as Data_AbortChunk
+from pcapkit.protocols.transport.sctp.data import Chunk as Data_Chunk
 from pcapkit.protocols.transport.sctp.data import CookieACKChunk as Data_CookieACKChunk
 from pcapkit.protocols.transport.sctp.data import CookieEchoChunk as Data_CookieEchoChunk
 from pcapkit.protocols.transport.sctp.data import \
@@ -50,6 +51,7 @@ from pcapkit.protocols.transport.sctp.data import \
     CookieReceivedWhileShuttingDownCause as Data_CookieReceivedWhileShuttingDownCause
 from pcapkit.protocols.transport.sctp.data import DATAChunk as Data_DATAChunk
 from pcapkit.protocols.transport.sctp.data import DATAChunkFlags as Data_DATAChunkFlags
+from pcapkit.protocols.transport.sctp.data import ErrorCause as Data_ErrorCause
 from pcapkit.protocols.transport.sctp.data import ErrorChunk as Data_ErrorChunk
 from pcapkit.protocols.transport.sctp.data import ForwardTSNChunk as Data_ForwardTSNChunk
 from pcapkit.protocols.transport.sctp.data import ForwardTSNStream as Data_ForwardTSNStream
@@ -79,6 +81,7 @@ from pcapkit.protocols.transport.sctp.data import NoUserDataCause as Data_NoUser
 from pcapkit.protocols.transport.sctp.data import OutOfResourceCause as Data_OutOfResourceCause
 from pcapkit.protocols.transport.sctp.data import PaddingChunk as Data_PaddingChunk
 from pcapkit.protocols.transport.sctp.data import PaddingParameter as Data_PaddingParameter
+from pcapkit.protocols.transport.sctp.data import Parameter as Data_Parameter
 from pcapkit.protocols.transport.sctp.data import \
     ProtocolViolationCause as Data_ProtocolViolationCause
 from pcapkit.protocols.transport.sctp.data import \
@@ -197,9 +200,6 @@ if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.data import Data
     from pcapkit.protocols.protocol import ProtocolBase
-    from pcapkit.protocols.transport.sctp.data import Chunk as Data_Chunk
-    from pcapkit.protocols.transport.sctp.data import ErrorCause as Data_ErrorCause
-    from pcapkit.protocols.transport.sctp.data import Parameter as Data_Parameter
     from pcapkit.protocols.transport.sctp.schema import Chunk as Schema_Chunk
     from pcapkit.protocols.transport.sctp.schema import ErrorCause as Schema_ErrorCause
     from pcapkit.protocols.transport.sctp.schema import Parameter as Schema_Parameter
@@ -898,7 +898,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Args:
             ppid: Payload protocol identifier of the DATA or I-DATA chunk
                 carrying ``payload``, as :attr:`ppid` reads it off a parsed
-                packet.
+                packet. An :obj:`int` is resolved to that member, as a frame
+                resolves the field; one that is no PPID, a :obj:`bool` or a
+                code outside 32 bits, is looked up as given.
             payload: Packet payload, that chunk's user data.
             layer: As :meth:`Protocol.analyze
                 <pcapkit.protocols.protocol.Protocol.analyze>`.
@@ -912,8 +914,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             instance, looked up by ``ppid`` as :meth:`_decode_next_layer` looks a
             frame's next layer up. A payload that fails to parse is kept as
             :meth:`Protocol.analyze <pcapkit.protocols.protocol.Protocol.analyze>`
-            keeps one, its ``protocol`` ``ppid``, as a frame's fallback records the
-            PPID it arrived with. An empty payload is
+            keeps one, its ``protocol`` the PPID looked up, as a frame's fallback
+            records the PPID it arrived with. An empty payload is
             :class:`~pcapkit.protocols.misc.no_payload.protocol.NoPayload`, and one
             past a stop this class meets is ``Raw``, as in a frame.
 
@@ -936,7 +938,21 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            ``context``, as for :meth:`Protocol.analyze
            <pcapkit.protocols.protocol.Protocol.analyze>` (:issue:`2840`).
 
+        .. versionchanged:: 1.11.0
+
+           An :obj:`int` ``ppid`` is resolved to its
+           :class:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier`
+           member, as a frame's is, so a payload that fails to parse records the
+           member and DTLS reads the user message as an SCTP frame's; the
+           :obj:`int` was handed on as given (:issue:`3581`).
+
         """
+        # NOTE: A frame hands on its PPID as a member, which is how DTLS knows its carrier (#3581).
+        if isinstance(ppid, int) and not isinstance(ppid, (bool, Enum_PayloadProtocolIdentifier)):
+            try:
+                ppid = Enum_PayloadProtocolIdentifier.get(ppid)
+            except ValueError:  # outside 32 bits, so no PPID a frame carries: looked up as given
+                pass
         klass = (cls._analyze_stop(layer, protocol)
                  or cls._dispatch_family(cls._lookup_next_layer(cls.__proto__, ppid),  # type: ignore[arg-type]
                                          payload, len(payload)))
@@ -4574,6 +4590,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed chunk schema.
 
+        Raises:
+            UnexpectedKeyword: If a keyword is none the ``_make_chunk_*``
+                method for ``code`` declares (:issue:`3572`).
+
         """
         name = self._lookup_registry(self.__chunk__, code)
         if isinstance(name, str):
@@ -4582,6 +4602,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                         getattr(self, meth_name, self._make_chunk_donone))
         else:
             meth = name[1]
+        self._check_builder(meth, kwargs, name=f'[Chunk {code}]', positional=2)
         return _restore_padding(chunk, meth(code, chunk, **kwargs))
 
     def _read_sctp_parameters(self, schemas: 'list[Schema_Parameter]') -> 'Parameters':
@@ -4676,6 +4697,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed parameter schema.
 
+        Raises:
+            UnexpectedKeyword: If a keyword is none the ``_make_param_*``
+                method for ``code`` declares (:issue:`3572`).
+
         """
         name = self._lookup_registry(self.__parameter__, code)
         if isinstance(name, str):
@@ -4684,6 +4709,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                         getattr(self, meth_name, self._make_param_donone))
         else:
             meth = name[1]
+        self._check_builder(meth, kwargs, name=f'[Param {code}]', positional=2)
         return _restore_padding(parameter, meth(code, parameter, **kwargs))
 
     def _read_sctp_causes(self, schemas: 'list[Schema_ErrorCause]') -> 'Causes':
@@ -4778,6 +4804,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        Raises:
+            UnexpectedKeyword: If a keyword is none the ``_make_cause_*``
+                method for ``code`` declares (:issue:`3572`).
+
         """
         name = self._lookup_registry(self.__cause__, code)
         if isinstance(name, str):
@@ -4786,6 +4816,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                         getattr(self, meth_name, self._make_cause_donone))
         else:
             meth = name[1]
+        self._check_builder(meth, kwargs, name=f'[Cause {code}]', positional=2)
         return _restore_padding(cause, meth(code, cause, **kwargs))
 
     def _make_nested_length(self, base: 'int', items: 'Sequence[Schema_Parameter | Schema_ErrorCause | bytes]',  # pylint: disable=line-too-long

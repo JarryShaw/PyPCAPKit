@@ -52,7 +52,7 @@ if TYPE_CHECKING:
 
 __all__ = ['IMAP']
 
-#: The TCP port registry :meth:`IMAP.__index__` reads its port from, resolved
+#: The TCP port registry :meth:`IMAP.index_member` reads its member from, resolved
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -373,26 +373,21 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             raise ProtocolError(f'IMAP: invalid keywords for {kind.value}: {sorted(given)!r}')
         return Schema_IMAP(data=data, payload=payload)
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'AppType_TCP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: TCP port 143, the port of
-            :attr:`TCP.imap <pcapkit.const.reg.apptype.tcp.TCP.imap>` as an
-            :class:`int`, which
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`TCP.imap <pcapkit.const.reg.apptype.tcp.TCP.imap>`,
+            TCP port 143, which
             :attr:`TCP.__proto__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto__>`
             dispatches here (:ref:`registry-protocol-index`).
 
         .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
 
         """
-        return int(_TCP.klass.imap)
+        return _TCP.klass.imap  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

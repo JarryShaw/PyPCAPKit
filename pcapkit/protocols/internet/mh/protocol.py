@@ -41,9 +41,11 @@ import collections
 import collections.abc
 import datetime
 import functools
+import inspect
 import ipaddress
 import math
-from typing import TYPE_CHECKING, cast, overload
+import types
+from typing import TYPE_CHECKING, TypeVar, cast, overload
 
 from aenum import IntEnum
 
@@ -528,7 +530,7 @@ if TYPE_CHECKING:
     from datetime import datetime as dt_type
     from datetime import timedelta
     from ipaddress import IPv4Address, IPv6Address, IPv6Network
-    from typing import IO, Any, Callable, DefaultDict, NoReturn, Optional, Type
+    from typing import IO, Any, Callable, DefaultDict, Mapping, NoReturn, Optional, Type
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal
@@ -565,6 +567,8 @@ if TYPE_CHECKING:
 
 __all__ = ['MH']
 
+_T = TypeVar('_T')
+
 #: The pseudo-header a checksum is computed and verified over in :class:`MH`,
 #: resolved there rather than imported, so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -574,6 +578,37 @@ _PSEUDO_HEADER: 'ModuleDescriptor[Any]' = \
 #: The class an option payload is parsed as where :attr:`MH.__selector__` or
 #: :attr:`MH.__multicast__` holds no dissector for its format.
 _RAW: 'ModuleDescriptor[ProtocolBase]' = ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw')
+
+
+def _reads_fields(where: 'str') -> 'Callable[[Callable[..., _T]], Callable[..., _T]]':
+    """Have a sub-option maker refuse a field it never reads.
+
+    The maker reads the fields of its sub-option's type out of a mapping, which
+    the decorated maker takes as ``**kwargs``, so a field it never asks for is
+    refused rather than dropped (:issue:`3572`).
+
+    Args:
+        where: The sub-option, for the error message, as ``FID SubOpt``.
+
+    Returns:
+        A decorator over a maker taking the type, the data model and the fields,
+        which gives the decorated maker the signature it is called with.
+
+    """
+    def decorator(func: 'Callable[..., _T]') -> 'Callable[..., _T]':
+        @functools.wraps(func)
+        def maker(self: 'MH', code: 'Any', option: 'Any' = None, **kwargs: 'Any') -> '_T':
+            with self._read_fields(kwargs, types.MethodType(func, self),  # pylint: disable=protected-access
+                                   name=f'[{where} {code}]') as fields:
+                return func(self, code, option, fields)
+
+        signature = inspect.signature(func)
+        *head, fields = signature.parameters.values()
+        maker.__signature__ = signature.replace(parameters=[  # type: ignore[attr-defined]
+            *head, fields.replace(kind=inspect.Parameter.VAR_KEYWORD, default=inspect.Parameter.empty,
+                                  annotation='Any')])
+        return maker
+    return decorator
 
 
 class FastBindingAcknowledgmentStatus(EnumLookup, IntEnum):
@@ -11758,6 +11793,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an option
                 given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If a keyword given for an option is none its
+                builder declares (:issue:`3572`).
 
         """
         if isinstance(options, list):
@@ -11781,6 +11818,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                                     getattr(self, meth_name, self._make_opt_none))
                     else:
                         meth = name[1]
+                    self._check_builder(meth, args, name=f'[OptNo {code}]')
                     data = meth(code, **args)
 
                 options_list.append(data)
@@ -11861,6 +11899,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if a
                 sub-option given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If the fields of a sub-option hold one
+                its builder never reads (:issue:`3572`).
 
         """
         if isinstance(suboptions, list):
@@ -11886,15 +11926,22 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             entries.append(self._make_fid_suboption(code, option) if declared is None else declared)
         return entries
 
-    def _make_fid_suboption(self, code: 'Enum_FlowIDSuboption',
-                            option: 'Optional[Data_FlowIdentificationSuboption]' = None,
-                            **kwargs: 'Any') -> 'Schema_FlowIdentificationSuboption':
+    @_reads_fields('FID SubOpt')
+    def _make_fid_suboption(
+        self,
+        code: 'Enum_FlowIDSuboption',
+        option: 'Optional[Data_FlowIdentificationSuboption]' = None,
+        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
+    ) -> 'Schema_FlowIdentificationSuboption':
         """Make one MH flow identification sub-option.
 
         Args:
             code: Sub-option type.
             option: Sub-option data model.
-            **kwargs: Sub-option fields, when no data model is given.
+            **kwargs: Sub-option fields, when no data model is given; one
+                its type does not read raises
+                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+                (:issue:`3572`).
 
         Returns:
             Constructed sub-option schema.
@@ -12014,6 +12061,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if a
                 sub-option given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If the fields of a sub-option hold one
+                its builder never reads (:issue:`3572`).
 
         """
         if isinstance(suboptions, list):
@@ -12039,15 +12088,22 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             entries.append(self._make_ani_suboption(code, option) if declared is None else declared)
         return entries
 
-    def _make_ani_suboption(self, code: 'Enum_ANISuboption',
-                            option: 'Optional[Data_ANISuboption]' = None,
-                            **kwargs: 'Any') -> 'Schema_ANISuboption':
+    @_reads_fields('ANI SubOpt')
+    def _make_ani_suboption(
+        self,
+        code: 'Enum_ANISuboption',
+        option: 'Optional[Data_ANISuboption]' = None,
+        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
+    ) -> 'Schema_ANISuboption':
         """Make one MH access network identifier sub-option.
 
         Args:
             code: Sub-option type.
             option: Sub-option data model.
-            **kwargs: Sub-option fields, when no data model is given.
+            **kwargs: Sub-option fields, when no data model is given; one
+                its type does not read raises
+                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+                (:issue:`3572`).
 
         Returns:
             Constructed sub-option schema.
@@ -12175,6 +12231,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an
                 attribute given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If the fields of an attribute hold one
+                its builder never reads (:issue:`3572`).
 
         """
         if isinstance(attributes, list):
@@ -12200,15 +12258,22 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             entries.append(self._make_qos_attribute(code, option) if declared is None else declared)
         return entries
 
-    def _make_qos_attribute(self, code: 'Enum_QoSAttribute',
-                            option: 'Optional[Data_QoSAttribute]' = None,
-                            **kwargs: 'Any') -> 'Schema_QoSAttribute':
+    @_reads_fields('QoS Attr')
+    def _make_qos_attribute(
+        self,
+        code: 'Enum_QoSAttribute',
+        option: 'Optional[Data_QoSAttribute]' = None,
+        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
+    ) -> 'Schema_QoSAttribute':
         """Make one MH quality-of-service attribute.
 
         Args:
             code: Attribute type.
             option: Attribute data model.
-            **kwargs: Attribute fields, when no data model is given.
+            **kwargs: Attribute fields, when no data model is given; one
+                its type does not read raises
+                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+                (:issue:`3572`).
 
         Returns:
             Constructed attribute schema.
@@ -12343,6 +12408,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if a
                 sub-option given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If the fields of a sub-option hold one
+                its builder never reads (:issue:`3572`).
 
         """
         if isinstance(suboptions, list):
@@ -12387,15 +12454,22 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             return value
         return math.ceil(value.total_seconds() / unit)
 
-    def _make_lcmp_suboption(self, code: 'Enum_LMAControlledMAGSuboption',
-                             option: 'Optional[Data_LMAControlledMAGSuboption]' = None,
-                             **kwargs: 'Any') -> 'Schema_LMAControlledMAGSuboption':
+    @_reads_fields('LCMP SubOpt')
+    def _make_lcmp_suboption(
+        self,
+        code: 'Enum_LMAControlledMAGSuboption',
+        option: 'Optional[Data_LMAControlledMAGSuboption]' = None,
+        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
+    ) -> 'Schema_LMAControlledMAGSuboption':
         """Make one MH LMA-controlled MAG parameters sub-option.
 
         Args:
             code: Sub-option type.
             option: Sub-option data model.
-            **kwargs: Sub-option fields, when no data model is given.
+            **kwargs: Sub-option fields, when no data model is given; one
+                its type does not read raises
+                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+                (:issue:`3572`).
 
         Returns:
             Constructed sub-option schema.
@@ -12466,6 +12540,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an
                 extension given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If a keyword given for an extension is none its
+                builder declares (:issue:`3572`).
 
         """
         total_length = 0
@@ -12494,6 +12570,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     else:
                         meth = name[1]
 
+                    self._check_builder(meth, args, name=f'[CGA Ext {code}]')
                     data = meth(code, **args)
                     data_len = len(data.pack())
 

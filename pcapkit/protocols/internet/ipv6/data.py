@@ -8,7 +8,7 @@ from pcapkit.protocols.data import Protocol
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import Any, Type
+    from typing import Type
 
     from typing_extensions import Literal
 
@@ -73,11 +73,7 @@ class IPv6(Protocol):
         #: (:issue:`1473`, :issue:`2003`).
         __exthdr__: 'tuple[tuple[Type[ProtocolBase], Data], ...]'
 
-    def __new__(cls, *args: 'Any', **kwargs: 'Any') -> 'IPv6':
-        self = super().__new__(cls, *args, **kwargs)
 
-        # NOTE: We cannot define ``class`` due to reserved keyword conflict.
-        # Thus, we directly inject the information into the annotations.
-        cls.__annotations__['class'] = int
-
-        return self
+# NOTE: ``class`` is a keyword, so info_final's __init__ cannot take it; it is
+# annotated at import instead (#3572).
+IPv6.__annotations__['class'] = int

@@ -72,6 +72,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
          - :class:`pcapkit.protocols.application.http.protocol.HTTP`
        * - 123
          - :class:`pcapkit.protocols.application.ntp.protocol.NTP`
+       * - 546, 547
+         - :class:`pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`
        * - 1701
          - :class:`pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`
        * - 5684
@@ -123,9 +125,12 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
     .. versionchanged:: 1.11.0
 
-       Port 123 binds
-       :class:`~pcapkit.protocols.application.ntp.protocol.NTP`
-       (:issue:`2968`).
+       * Port 123 binds
+         :class:`~pcapkit.protocols.application.ntp.protocol.NTP`
+         (:issue:`2968`).
+       * Ports 546 and 547 bind
+         :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`
+         (:issue:`2973`).
 
     """
 
@@ -149,6 +154,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             #   68    bootpc     Bootstrap Protocol Client
             #   80    http       World Wide Web HTTP
             #   123   ntp        Network Time Protocol
+            #   546   dhcpv6-client  DHCPv6 Client
+            #   547   dhcpv6-server  DHCPv6 Server
             #   1701  l2tp       l2tp
             #   5684  coaps      CoAP over DTLS
             #   8080  http-alt   HTTP Alternate (see port 80)
@@ -160,6 +167,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             68: ModuleDescriptor('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
             80: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
             123: ModuleDescriptor('pcapkit.protocols.application.ntp.protocol', 'NTP'),
+            546: ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
+            547: ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
 
             # L2TPv2 (RFC 2661) is the only L2TP version implemented, so the
             # concrete class is bound rather than the abstract L2TP base. See
