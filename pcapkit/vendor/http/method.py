@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.http.method.Method`.
 """
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -306,4 +305,4 @@ class Method(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Method())  # type: ignore[arg-type]
+    Method()

@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.fb_indication_trigger
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class FlowBindingIndicationTrigger(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(FlowBindingIndicationTrigger())  # type: ignore[arg-type]
+    FlowBindingIndicationTrigger()

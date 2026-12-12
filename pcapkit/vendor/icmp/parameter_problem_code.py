@@ -12,7 +12,6 @@ Codes**, which is automatically generating
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -77,4 +76,4 @@ class ParameterProblemCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ParameterProblemCode())  # type: ignore[arg-type]
+    ParameterProblemCode()

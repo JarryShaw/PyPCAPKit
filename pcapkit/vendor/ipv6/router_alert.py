@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.ipv6.router_alert.Router
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -90,4 +89,4 @@ class RouterAlert(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(RouterAlert())  # type: ignore[arg-type]
+    RouterAlert()

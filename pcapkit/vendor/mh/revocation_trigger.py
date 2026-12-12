@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.revocation_trigger.Re
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class RevocationTrigger(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(RevocationTrigger())  # type: ignore[arg-type]
+    RevocationTrigger()

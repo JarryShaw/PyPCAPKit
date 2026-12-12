@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.dccp.drop_code.DropCode`
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['DropCode']
@@ -26,4 +24,4 @@ class DropCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(DropCode())  # type: ignore[arg-type]
+    DropCode()

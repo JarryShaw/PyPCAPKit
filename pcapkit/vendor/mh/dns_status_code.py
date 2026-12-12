@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.dns_status_code.DNSSt
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class DNSStatusCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(DNSStatusCode())  # type: ignore[arg-type]
+    DNSStatusCode()

@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.esp.integrity.Integrity`
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -108,4 +107,4 @@ class Integrity(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Integrity())  # type: ignore[arg-type]
+    Integrity()

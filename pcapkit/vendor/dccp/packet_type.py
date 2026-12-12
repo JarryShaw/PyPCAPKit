@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.dccp.packet_type.PacketT
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['PacketType']
@@ -26,4 +24,4 @@ class PacketType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(PacketType())  # type: ignore[arg-type]
+    PacketType()

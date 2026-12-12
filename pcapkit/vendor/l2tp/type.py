@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.l2tp.type.Type`.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -76,4 +75,4 @@ class Type(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Type())  # type: ignore[arg-type]
+    Type()

@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.ipv4.protection_authorit
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -81,4 +80,4 @@ class ProtectionAuthority(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ProtectionAuthority())  # type: ignore[arg-type]
+    ProtectionAuthority()

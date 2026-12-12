@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.access_type.AccessTyp
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class AccessType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(AccessType())  # type: ignore[arg-type]
+    AccessType()

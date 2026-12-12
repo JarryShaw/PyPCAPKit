@@ -31,7 +31,6 @@ special handling here -- they are rows like any other.
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -151,4 +150,4 @@ class HandshakeType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(HandshakeType())  # type: ignore[arg-type]
+    HandshakeType()

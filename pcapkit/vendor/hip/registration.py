@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.hip.registration.Registr
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Registration']
@@ -26,4 +24,4 @@ class Registration(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Registration())  # type: ignore[arg-type]
+    Registration()

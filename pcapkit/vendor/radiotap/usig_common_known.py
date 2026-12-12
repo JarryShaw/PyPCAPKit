@@ -13,8 +13,6 @@ member, and where its name comes from.
 
 """
 
-import sys
-
 from pcapkit.vendor.radiotap.flags import Flags
 
 __all__ = ['USIGCommonKnown']
@@ -45,4 +43,4 @@ class USIGCommonKnown(Flags):
 
 
 if __name__ == '__main__':
-    sys.exit(USIGCommonKnown())  # type: ignore[arg-type]
+    USIGCommonKnown()

@@ -15,8 +15,6 @@ row becomes a member.
 
 """
 
-import sys
-
 from pcapkit.vendor.tls.hpke_kem_id import HpkeKemId
 
 __all__ = ['HpkeAeadId']
@@ -35,4 +33,4 @@ class HpkeAeadId(HpkeKemId):
 
 
 if __name__ == '__main__':
-    sys.exit(HpkeAeadId())  # type: ignore[arg-type]
+    HpkeAeadId()

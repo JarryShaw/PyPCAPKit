@@ -283,15 +283,14 @@ class NestedCrawlerDestPathTests(unittest.TestCase):
                          'dropped inside vendor/const/apptype/')
 
     def test_module_outside_vendor_root_raises_instead_of_self_truncating(self) -> None:
-        # The destructive case: const/ and vendor/ are
-        # siblings at equal depth, so for a module that is NOT under
-        # vendor_root, os.path.relpath(module, vendor_root)'s leading '..'
-        # segments cancel out exactly against const_root -- reproducing
-        # module_file itself. Vendor.__init__ then opens that with 'w',
-        # silently truncating the crawler's own source instead of raising.
-        # Reachable in practice because every crawler ends
-        # sys.exit(SomeCrawler()), so running one from a second checkout
-        # resolves pcapkit.vendor from a different tree than sys.argv[0].
+        # The destructive case: const/ and vendor/ are siblings at equal depth,
+        # so for a module NOT under vendor_root, os.path.relpath(module,
+        # vendor_root)'s leading '..' segments cancel out against const_root,
+        # reproducing module_file itself. Vendor.__init__ then opens that with
+        # 'w', truncating the crawler's own source instead of raising.
+        # Reachable because every crawler instantiates itself when run as a
+        # script, so running one from a second checkout resolves pcapkit.vendor
+        # from a different tree than sys.argv[0].
         instance, module_file, _expected_dest, _fake_vendor_file = self._build_nested_crawler()
 
         # vendor_root is patched to a tree that shares no ancestry with

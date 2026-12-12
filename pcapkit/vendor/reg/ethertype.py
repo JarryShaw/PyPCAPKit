@@ -12,7 +12,6 @@ which is automatically generating :class:`pcapkit.const.reg.ethertype.EtherType`
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.module import ModuleDescriptor
@@ -172,4 +171,4 @@ class EtherType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(EtherType())  # type: ignore[arg-type]
+    EtherType()

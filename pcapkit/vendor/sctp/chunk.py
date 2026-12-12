@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.sctp.chunk.Chunk`.
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Chunk']
@@ -26,4 +24,4 @@ class Chunk(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Chunk())  # type: ignore[arg-type]
+    Chunk()

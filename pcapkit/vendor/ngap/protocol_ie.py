@@ -18,7 +18,6 @@ member -- the same GitHub issue :issue:`880` ruling, applied to the sibling regi
 
 """
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -198,4 +197,4 @@ class ProtocolIE(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ProtocolIE())  # type: ignore[arg-type]
+    ProtocolIE()

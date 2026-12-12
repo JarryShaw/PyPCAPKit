@@ -17,7 +17,6 @@ is ``Unassigned``.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -108,4 +107,4 @@ class ReplyCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ReplyCode())  # type: ignore[arg-type]
+    ReplyCode()

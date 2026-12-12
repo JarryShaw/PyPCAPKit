@@ -15,7 +15,6 @@ A verb an extension adds, such as ``STARTTLS``, resolves to an unregistered memb
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -189,4 +188,4 @@ class Command(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Command())  # type: ignore[arg-type]
+    Command()

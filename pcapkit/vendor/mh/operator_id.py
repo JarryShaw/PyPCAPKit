@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.operator_id.OperatorI
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class OperatorID(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(OperatorID())  # type: ignore[arg-type]
+    OperatorID()

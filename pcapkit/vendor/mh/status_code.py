@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.status_code.StatusCod
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -88,4 +87,4 @@ class StatusCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(StatusCode())  # type: ignore[arg-type]
+    StatusCode()

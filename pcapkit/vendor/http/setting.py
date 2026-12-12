@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.http.setting.Setting`.
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -90,4 +89,4 @@ class Setting(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Setting())  # type: ignore[arg-type]
+    Setting()

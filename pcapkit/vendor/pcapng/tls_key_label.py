@@ -12,7 +12,6 @@ which is automatically generating :class:`pcapkit.const.pcapng.tls_key_label.TLS
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -177,4 +176,4 @@ class TLSKeyLabel(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(TLSKeyLabel())  # type: ignore[arg-type]
+    TLSKeyLabel()

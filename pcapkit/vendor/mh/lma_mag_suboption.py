@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.lma_mag_suboption.LMA
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -85,4 +84,4 @@ class LMAControlledMAGSuboption(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(LMAControlledMAGSuboption())  # type: ignore[arg-type]
+    LMAControlledMAGSuboption()

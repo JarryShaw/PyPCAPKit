@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.mh.lla_code.LLACode`.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -94,4 +93,4 @@ class LLACode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(LLACode())  # type: ignore[arg-type]
+    LLACode()

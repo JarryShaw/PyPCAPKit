@@ -16,7 +16,6 @@ validates them.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -90,4 +89,4 @@ class BPDUType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(BPDUType())  # type: ignore[arg-type]
+    BPDUType()

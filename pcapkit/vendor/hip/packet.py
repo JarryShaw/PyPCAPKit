@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.hip.packet.Packet`.
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -85,4 +84,4 @@ class Packet(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Packet())  # type: ignore[arg-type]
+    Packet()

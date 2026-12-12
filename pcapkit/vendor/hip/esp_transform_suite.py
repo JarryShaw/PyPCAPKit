@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.hip.esp_transform_suite.
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['ESPTransformSuite']
@@ -26,4 +24,4 @@ class ESPTransformSuite(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ESPTransformSuite())  # type: ignore[arg-type]
+    ESPTransformSuite()

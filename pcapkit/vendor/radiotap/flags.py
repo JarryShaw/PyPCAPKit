@@ -39,7 +39,6 @@ radiotap.org's wording of the bit, as :meth:`~Vendor.safe_name` renders it.
 
 import collections
 import re
-import sys
 from typing import TYPE_CHECKING
 
 import bs4
@@ -304,4 +303,4 @@ class Flags(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Flags())  # type: ignore[arg-type]
+    Flags()

@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.tcp.mp_tcp_option.MPTCPO
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -87,4 +86,4 @@ class MPTCPOption(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(MPTCPOption())  # type: ignore[arg-type]
+    MPTCPOption()

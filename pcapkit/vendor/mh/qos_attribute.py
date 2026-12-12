@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.qos_attribute.QoSAttr
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class QoSAttribute(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(QoSAttribute())  # type: ignore[arg-type]
+    QoSAttribute()

@@ -20,7 +20,6 @@ in its unreserved ranges and resolve under that label.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.module import ModuleDescriptor
@@ -119,4 +118,4 @@ class LSAP(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(LSAP())  # type: ignore[arg-type]
+    LSAP()

@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.ospf.packet.Packet`.
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Packet']
@@ -26,4 +24,4 @@ class Packet(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Packet())  # type: ignore[arg-type]
+    Packet()

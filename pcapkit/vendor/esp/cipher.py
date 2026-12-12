@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.esp.cipher.Cipher`.
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -111,4 +110,4 @@ class Cipher(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Cipher())  # type: ignore[arg-type]
+    Cipher()

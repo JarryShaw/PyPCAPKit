@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.dhcp_support_mode.DHC
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -74,4 +73,4 @@ class DHCPSupportMode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(DHCPSupportMode())  # type: ignore[arg-type]
+    DHCPSupportMode()

@@ -15,7 +15,6 @@ Option Formats**, which is automatically generating
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -112,4 +111,4 @@ class NDOption(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(NDOption())  # type: ignore[arg-type]
+    NDOption()

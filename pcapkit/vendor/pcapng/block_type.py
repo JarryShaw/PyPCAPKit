@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.pcapng.block_type.BlockT
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 import bs4
@@ -99,4 +98,4 @@ class BlockType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(BlockType())  # type: ignore[arg-type]
+    BlockType()

@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.ipv4.tos_del.ToSDelay`.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -75,4 +74,4 @@ class ToSDelay(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ToSDelay())  # type: ignore[arg-type]
+    ToSDelay()

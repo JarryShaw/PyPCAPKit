@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.hip.group.Group`.
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class Group(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Group())  # type: ignore[arg-type]
+    Group()

@@ -13,8 +13,6 @@ its name comes from.
 
 """
 
-import sys
-
 from pcapkit.vendor.radiotap.flags import Flags
 
 __all__ = ['EHTKnown']
@@ -56,4 +54,4 @@ class EHTKnown(Flags):
 
 
 if __name__ == '__main__':
-    sys.exit(EHTKnown())  # type: ignore[arg-type]
+    EHTKnown()

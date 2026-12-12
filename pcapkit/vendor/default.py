@@ -686,8 +686,8 @@ class Vendor(metaclass=VendorMeta):
         siblings at equal depth, so for a module ``m`` that is *not* under
         ``vendor_root``, ``os.path.relpath(m, vendor_root)`` starts with enough
         ``..`` segments that re-joining them under ``const_root`` cancels back
-        out to ``m`` itself. That is reachable: every crawler ends
-        ``sys.exit(SomeCrawler())``, so running one from a second checkout, or
+        out to ``m`` itself. That is reachable: every crawler instantiates
+        itself when run as a script, so running one from a second checkout, or
         from a module that never sits under ``vendor/`` at all, resolves
         :mod:`pcapkit.vendor` from wherever it is installed while
         ``inspect.getfile(cls)`` names a file elsewhere entirely -- and

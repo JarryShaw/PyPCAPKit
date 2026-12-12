@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.home_address_reply.Ho
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class HomeAddressReply(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(HomeAddressReply())  # type: ignore[arg-type]
+    HomeAddressReply()

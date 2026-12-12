@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.linux.arphrd.ARPHRD`.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.module import ModuleDescriptor
@@ -97,4 +96,4 @@ class ARPHRD(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ARPHRD())  # type: ignore[arg-type]
+    ARPHRD()
