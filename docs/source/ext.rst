@@ -129,6 +129,8 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.httpv2.protocol.HTTPv2`                              |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.application.imap.protocol.IMAP`                                                   |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.ngap.protocol.NGAP`                                                   |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.ntp.protocol.NTP`                                    |

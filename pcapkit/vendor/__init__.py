@@ -116,6 +116,7 @@ else:
     from pcapkit.vendor.icmpv6 import *
     from pcapkit.vendor.ieee802_11 import *
     from pcapkit.vendor.igmp import *
+    from pcapkit.vendor.imap import *
     from pcapkit.vendor.ipv4 import *
     from pcapkit.vendor.ipv6 import *
     from pcapkit.vendor.ipx import *
@@ -178,6 +179,8 @@ __all__ = [
     'IEEE802_11_DataSubtype', 'IEEE802_11_ExtensionSubtype',
     # IGMP
     'IGMP_Type', 'IGMP_RecordType',
+    # IMAP
+    'IMAP_Command', 'IMAP_ResponseCode',
     # IPv4
     'IPv4_ClassificationLevel', 'IPv4_OptionClass', 'IPv4_OptionNumber', 'IPv4_ProtectionAuthority',
     'IPv4_QSFunction', 'IPv4_RouterAlert', 'IPv4_ToSDelay', 'IPv4_ToSECN', 'IPv4_ToSPrecedence',

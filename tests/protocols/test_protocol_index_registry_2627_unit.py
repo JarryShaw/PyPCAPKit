@@ -62,6 +62,7 @@ EXPECTED = {
     'pcapkit.protocols.application.http.protocol.HTTP': (APP_TCP, 80),
     'pcapkit.protocols.application.httpv1.protocol.HTTPv1': (APP_TCP, 80),
     'pcapkit.protocols.application.httpv2.protocol.HTTPv2': (APP_TCP, 80),
+    'pcapkit.protocols.application.imap.protocol.IMAP': (APP_TCP, 143),
     'pcapkit.protocols.application.ngap.protocol.NGAP': (APP_SCTP, 38412),
     'pcapkit.protocols.application.ntp.protocol.NTP': (APP_UDP, 123),
     'pcapkit.protocols.application.ntp_control.protocol.NTPControl': (APP_UDP, 123),
@@ -182,6 +183,7 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.http.protocol import HTTP
     from pcapkit.protocols.application.httpv1.protocol import HTTPv1
     from pcapkit.protocols.application.httpv2.protocol import HTTPv2
+    from pcapkit.protocols.application.imap.protocol import IMAP
     from pcapkit.protocols.application.ngap.protocol import NGAP
     from pcapkit.protocols.application.ntp.protocol import NTP
     from pcapkit.protocols.application.ntp_control.protocol import NTPControl
@@ -213,6 +215,7 @@ def _instances() -> 'dict[str, Any]':
                                                               http_version='1.1'),
         'pcapkit.protocols.application.httpv2.protocol.HTTPv2': HTTPv2.from_fields(type=Frame.DATA, sid=1,
                                                               frame={'data': b'x'}),
+        'pcapkit.protocols.application.imap.protocol.IMAP': IMAP(b'a001 CAPABILITY\r\n'),
         # unparsed, since decoding NGAP needs the optional pycrate
         'pcapkit.protocols.application.ngap.protocol.NGAP': object.__new__(NGAP),
         'pcapkit.protocols.application.ntp.protocol.NTP': NTP(NTPMessage.from_fields().data),

@@ -280,6 +280,9 @@ NOT_A_COPY = {
     ('pcapkit/protocols/application/dtls/schema.py', "{'epoch': (6, 2)}"):
         "the EE bits of a DTLS 1.3 unified header, at bit 6 of its first octet "
         '(:rfc:`9147#section-4.1`), not the IPv6 Next Header offset',
+    ('pcapkit/protocols/application/imap/const.py', '2 ** 32'):
+        "the bit width of an IMAP number (:rfc:`9051#section-9`), not an Enhanced Packet "
+        'Block minimum',
     ('pcapkit/protocols/application/ssl/const.py',
      '_CACHED_INFO_SHA256_TYPES, _CACHED_INFO_HASH_LENGTH = frozenset({1, 2}), 32'):
         "a SHA-256 cached_info hash_value (:rfc:`7924#section-5`), not an Enhanced Packet "
