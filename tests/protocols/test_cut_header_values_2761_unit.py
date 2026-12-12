@@ -51,6 +51,10 @@ MAKE = {
 OCTETS = {
     'pcapkit.protocols.application.ftp.protocol.FTP': (b'XYZW arg\r\n',),
     'pcapkit.protocols.application.httpv1.protocol.HTTPv1': (b'GET / HTTP/1.1\r\n\r\n',),
+    # a command with a literal, server data with one then a status response, and a continuation
+    # request, which a cut inside a literal leaves refused
+    'pcapkit.protocols.application.imap.protocol.IMAP': (
+        b'a1 LOGIN {3+}\r\nabc x\r\n', b'* 2 FETCH (BODY[] {3}\r\nabc)\r\na2 OK [ALERT] done\r\n', b'+ go\r\n'),
     # an NGSetupRequest in aligned PER, which no cut of leaves decodable
     'pcapkit.protocols.application.ngap.protocol.NGAP': (
         bytes.fromhex('00150036000004001b00080002f839100001020052400d0500706361706b69742d676e62')

@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from pcapkit.const.icmpv6 import *
     from pcapkit.const.ieee802_11 import *
     from pcapkit.const.igmp import *
+    from pcapkit.const.imap import *
     from pcapkit.const.ipv4 import *
     from pcapkit.const.ipv6 import *
     from pcapkit.const.ipx import *
@@ -94,6 +95,8 @@ __all__ = [
     'IEEE802_11_DataSubtype', 'IEEE802_11_ExtensionSubtype',
     # IGMP
     'IGMP_Type', 'IGMP_RecordType',
+    # IMAP
+    'IMAP_Command', 'IMAP_ResponseCode',
     # IPv4
     'IPv4_ClassificationLevel', 'IPv4_OptionClass', 'IPv4_OptionNumber', 'IPv4_ProtectionAuthority',
     'IPv4_QSFunction', 'IPv4_RouterAlert', 'IPv4_ToSDelay', 'IPv4_ToSECN', 'IPv4_ToSPrecedence',
@@ -174,7 +177,7 @@ __all__ = [
 # type checkers star-import above.
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
     'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dns', 'esp', 'ftp', 'hip', 'http', 'icmp', 'icmpv6',
-    'ieee802_11', 'igmp', 'ipv4', 'ipv6', 'ipx', 'l2tp', 'linux', 'llc', 'mh', 'ngap', 'ntp',
+    'ieee802_11', 'igmp', 'imap', 'ipv4', 'ipv6', 'ipx', 'l2tp', 'linux', 'llc', 'mh', 'ngap', 'ntp',
     'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'sctp', 'smtp', 'ssh', 'sslv2', 'stp', 'tcp',
     'tls', 'vlan',
 ))

@@ -85,6 +85,7 @@ Application Layer
    dns
    ftp
    http
+   imap
    ngap
    ntp
    ospf

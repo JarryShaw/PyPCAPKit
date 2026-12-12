@@ -832,6 +832,8 @@ EXCLUDED_FROM_INTENUM_CENSUS = frozenset({
     # regardless of override.
     'pcapkit/const/ftp/command.py',           # Command, FEATCode
     'pcapkit/const/http/method.py',           # Method
+    'pcapkit/const/imap/command.py',          # Command
+    'pcapkit/const/imap/response_code.py',    # ResponseCode
     'pcapkit/const/ntp/kiss_code.py',         # KissCode
     'pcapkit/const/ntp/reference_id.py',      # ReferenceID
     'pcapkit/const/pcapng/option_type.py',    # OptionType

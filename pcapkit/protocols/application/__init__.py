@@ -15,7 +15,7 @@
    this package (:issue:`2730`).
 
 """
-# TODO: Implements BGP, DHCPv6, IMAP, LDAP, MQTT,
+# TODO: Implements BGP, DHCPv6, LDAP, MQTT,
 #       NNTP, ONC:RPC, RIP, RTP, SIP, SNMP,
 #       TELNET, XMPP.
 #
@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.ftp_data import FTP_DATA
     from pcapkit.protocols.application.httpv1 import HTTPv1
     from pcapkit.protocols.application.httpv2 import HTTPv2
+    from pcapkit.protocols.application.imap import IMAP
     from pcapkit.protocols.application.ngap import NGAP
     from pcapkit.protocols.application.ntp_message import NTPMessage
     from pcapkit.protocols.application.ntp_control import NTPControl
@@ -73,6 +74,7 @@ __all__ = [
     'DNS',
     'FTP', 'FTP_DATA',
     'HTTP', 'HTTPv1', 'HTTPv2',
+    'IMAP',
     'NGAP',
     'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
@@ -95,6 +97,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'HTTP': ('http', 'HTTP'),
     'HTTPv1': ('httpv1', 'HTTPv1'),
     'HTTPv2': ('httpv2', 'HTTPv2'),
+    'IMAP': ('imap', 'IMAP'),
     'NGAP': ('ngap', 'NGAP'),
     'NTP': ('ntp', 'NTP'),
     'NTPMessage': ('ntp_message', 'NTPMessage'),
