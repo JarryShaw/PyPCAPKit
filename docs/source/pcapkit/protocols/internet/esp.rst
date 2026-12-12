@@ -149,9 +149,12 @@ SA context is supplied through the protocol-keyed context channel of
    .. automethod:: _split_key
    .. automethod:: _missing_cryptography
    .. automethod:: _cryptography
+   .. automethod:: _gostcrypto
+   .. automethod:: _gostcrypto_on_graalpy
    .. automethod:: _split_seq
    .. automethod:: _aead_inputs
    .. automethod:: _cipher
+   .. automethod:: _block
    .. automethod:: _seal
    .. automethod:: _open
 
@@ -265,49 +268,61 @@ refuse anything outside them rather than half-working:
    algorithm: 'ENCR_3DES'; pcapkit implements ENCR_NULL, ENCR_AES_CBC,
    ENCR_AES_CTR, ENCR_AES_CCM_8, ENCR_AES_CCM_12, ENCR_AES_CCM_16,
    ENCR_AES_GCM_8, ENCR_AES_GCM_12, ENCR_AES_GCM_16, ENCR_NULL_AUTH_AES_GMAC,
-   ENCR_CAMELLIA_CBC, ENCR_CHACHA20_POLY1305, ENCR_AES_CCM_8_IIV,
-   ENCR_AES_GCM_16_IIV, ENCR_CHACHA20_POLY1305_IIV
+   ENCR_CAMELLIA_CBC, ENCR_CAMELLIA_CTR, ENCR_CAMELLIA_CCM_8,
+   ENCR_CAMELLIA_CCM_12, ENCR_CAMELLIA_CCM_16, ENCR_CHACHA20_POLY1305,
+   ENCR_AES_CCM_8_IIV, ENCR_AES_GCM_16_IIV, ENCR_CHACHA20_POLY1305_IIV,
+   ENCR_KUZNYECHIK_MGM_KTREE, ENCR_MAGMA_MGM_KTREE,
+   ENCR_KUZNYECHIK_MGM_MAC_KTREE, ENCR_MAGMA_MGM_MAC_KTREE
 
 A suite marked ``requires_cryptography`` below needs the optional
-|cryptography|_ dependency (``pip install pypcapkit[crypto]``). :mod:`pcapkit` works
-without it; an SA naming such a suite then warns and leaves its payloads opaque.
+|cryptography|_ dependency, and one marked ``requires_gostcrypto`` the optional
+``gostcrypto``; ``pip install pypcapkit[crypto]`` installs both. :mod:`pcapkit`
+works without them; an SA naming such a suite then warns and leaves its payloads
+opaque.
 
 The tables below are the authority on what an SA may name: the rows marked ✅ are
 exactly the keys of
 :data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES`, a ❌ row's note
-says why, and everything else the registry lists is enumerated and rejected.
-:mod:`pcapkit` applies a transform only through a |cryptography|_ primitive, so a
-mode |cryptography|_ lacks is left out.
+says why, and everything else the registry lists is enumerated and rejected. A
+mode |cryptography|_ lacks runs in-tree on a block cipher it has: Camellia-CTR and
+Camellia-CCM on Camellia-ECB, and ``AUTH_AES_XCBC_96`` on AES-ECB. The
+:rfc:`9227` suites run :rfc:`9058`'s MGM and their key tree in-tree, on
+``gostcrypto``'s Kuznyechik, Magma and HMAC-Streebog. On GraalPy those suites are
+unsupported, because ``gostcrypto``'s HMAC-Streebog computes wrongly there (see
+:meth:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation._gostcrypto_on_graalpy`).
 
-============================== =================== ============ ===================================================
-Encryption                     :rfc:`8221` status   Implemented  Notes
-============================== =================== ============ ===================================================
-``ENCR_NULL``                  MUST                ✅           :rfc:`2410`; needs no |cryptography|_
-``ENCR_AES_CBC``               MUST                ✅           :rfc:`3602`; 128/192/256-bit keys
-``ENCR_AES_GCM_16``            MUST                ✅           :rfc:`4106`; 8-octet explicit IV
-``ENCR_AES_GCM_8``             --                  ✅           :rfc:`4106`, 8-octet ICV
-``ENCR_AES_GCM_12``            --                  ✅           :rfc:`4106`, 12-octet ICV
-``ENCR_AES_CCM_8``             SHOULD              ✅           :rfc:`4309`; 3-octet salt
-``ENCR_AES_CCM_12``            --                  ✅           :rfc:`4309`, 12-octet ICV
-``ENCR_AES_CCM_16``            --                  ✅           :rfc:`4309`, 16-octet ICV
-``ENCR_CHACHA20_POLY1305``     SHOULD              ✅           :rfc:`7634`; 256-bit key
-``ENCR_AES_CTR``               --                  ✅           :rfc:`3686`; needs an integrity algorithm
-``ENCR_NULL_AUTH_AES_GMAC``    --                  ✅           :rfc:`4543`; authenticates, never encrypts
-``ENCR_CAMELLIA_CBC``          --                  ✅           :rfc:`5529`; 128/192/256-bit keys
-``ENCR_AES_GCM_16_IIV``        --                  ✅           :rfc:`8750`; IV from the sequence number
-``ENCR_AES_CCM_8_IIV``         --                  ✅           :rfc:`8750`; IV from the sequence number
-``ENCR_CHACHA20_POLY1305_IIV`` --                  ✅           :rfc:`8750`; IV from the sequence number
-``ENCR_CAMELLIA_CTR``          --                  ❌           |cryptography|_ cannot run Camellia in CTR mode
-``ENCR_CAMELLIA_CCM_*``        --                  ❌           |cryptography|_ has CCM for AES alone
-``ENCR_*_MGM_*``               --                  ❌           :rfc:`9227`; no GOST primitive, :issue:`3009`
-``ENCR_3DES``                  SHOULD NOT          ❌           registered, deliberately omitted
-DES, Blowfish, 3IDEA           MUST NOT            ❌           registered, deliberately omitted
-============================== =================== ============ ===================================================
+================================= =================== ============ ===================================================
+Encryption                        :rfc:`8221` status  Implemented  Notes
+================================= =================== ============ ===================================================
+``ENCR_NULL``                     MUST                ✅           :rfc:`2410`; needs no |cryptography|_
+``ENCR_AES_CBC``                  MUST                ✅           :rfc:`3602`; 128/192/256-bit keys
+``ENCR_AES_GCM_16``               MUST                ✅           :rfc:`4106`; 8-octet explicit IV
+``ENCR_AES_GCM_8``                --                  ✅           :rfc:`4106`, 8-octet ICV
+``ENCR_AES_GCM_12``               --                  ✅           :rfc:`4106`, 12-octet ICV
+``ENCR_AES_CCM_8``                SHOULD              ✅           :rfc:`4309`; 3-octet salt
+``ENCR_AES_CCM_12``               --                  ✅           :rfc:`4309`, 12-octet ICV
+``ENCR_AES_CCM_16``               --                  ✅           :rfc:`4309`, 16-octet ICV
+``ENCR_CHACHA20_POLY1305``        SHOULD              ✅           :rfc:`7634`; 256-bit key
+``ENCR_AES_CTR``                  --                  ✅           :rfc:`3686`; needs an integrity algorithm
+``ENCR_NULL_AUTH_AES_GMAC``       --                  ✅           :rfc:`4543`; authenticates, never encrypts
+``ENCR_CAMELLIA_CBC``             --                  ✅           :rfc:`5529`; 128/192/256-bit keys
+``ENCR_CAMELLIA_CTR``             --                  ✅           :rfc:`5529`; needs an integrity algorithm
+``ENCR_CAMELLIA_CCM_8``           --                  ✅           :rfc:`5529`; 3-octet salt
+``ENCR_CAMELLIA_CCM_12``          --                  ✅           :rfc:`5529`, 12-octet ICV
+``ENCR_CAMELLIA_CCM_16``          --                  ✅           :rfc:`5529`, 16-octet ICV
+``ENCR_AES_GCM_16_IIV``           --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_AES_CCM_8_IIV``            --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_CHACHA20_POLY1305_IIV``    --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_KUZNYECHIK_MGM_KTREE``     --                  ✅           :rfc:`9227`; needs ``gostcrypto``
+``ENCR_MAGMA_MGM_KTREE``          --                  ✅           :rfc:`9227`; needs ``gostcrypto``
+``ENCR_KUZNYECHIK_MGM_MAC_KTREE`` --                  ✅           :rfc:`9227`; authenticates, never encrypts
+``ENCR_MAGMA_MGM_MAC_KTREE``      --                  ✅           :rfc:`9227`; authenticates, never encrypts
+``ENCR_3DES``                     SHOULD NOT          ❌           registered, deliberately omitted
+DES, Blowfish, 3IDEA              MUST NOT            ❌           registered, deliberately omitted
+================================= =================== ============ ===================================================
 
 "DES, Blowfish, 3IDEA" above covers ``ENCR_DES``, ``ENCR_DES_IV64``,
-``ENCR_DES_IV32``, ``ENCR_BLOWFISH`` and ``ENCR_3IDEA``;
-``ENCR_CAMELLIA_CCM_*`` covers the 8-, 12- and 16-octet ICV suites, and
-``ENCR_*_MGM_*`` the Kuznyechik and Magma suites of :rfc:`9227`.
+``ENCR_DES_IV32``, ``ENCR_BLOWFISH`` and ``ENCR_3IDEA``.
 
 Likewise, the rows marked ✅ below are exactly the keys of
 :data:`~pcapkit.corekit.ipsec.INTEGRITY_SUITES`, which AH shares:
@@ -321,7 +336,7 @@ Integrity                    :rfc:`8221` status   Implemented  Notes
 ``AUTH_HMAC_SHA2_384_192``   --                  ✅           :rfc:`4868`
 ``AUTH_HMAC_SHA1_96``        MUST-               ✅           :rfc:`2404`; still widely captured
 ``AUTH_AES_CMAC_96``         --                  ✅           :rfc:`4494`; 128-bit key
-``AUTH_AES_XCBC_96``         SHOULD / MAY        ❌           :rfc:`3566`; |cryptography|_ has no AES-XCBC-MAC
+``AUTH_AES_XCBC_96``         SHOULD / MAY        ✅           :rfc:`3566`; 128-bit key
 ``AUTH_AES_*_GMAC``          MAY                 ❌           AH only (:rfc:`4543` §5.3)
 MD5, DES-MAC, KPDK-MD5       MUST NOT            ❌           registered, deliberately omitted
 ============================ =================== ============ ===================================================
@@ -336,31 +351,40 @@ The implemented suites' parameters, as
 :data:`~pcapkit.corekit.ipsec.INTEGRITY_SUITES` record them, with
 lengths and sizes in octets:
 
-============================== =========== ============= =============== ============== ============== ============= =============== =========================
-Encryption                     ``is_aead`` ``iv_length`` ``implicit_iv`` ``block_size`` ``icv_length`` ``key_sizes`` ``salt_length`` ``requires_cryptography``
-============================== =========== ============= =============== ============== ============== ============= =============== =========================
-``ENCR_NULL``                  no          0             no              1              0              0             0               no
-``ENCR_AES_CBC``               no          16            no              16             0              16, 24, 32    0               yes
-``ENCR_AES_CTR``               no          8             no              1              0              16, 24, 32    4               yes
-``ENCR_AES_CCM_8``             yes         8             no              1              8              16, 24, 32    3               yes
-``ENCR_AES_CCM_12``            yes         8             no              1              12             16, 24, 32    3               yes
-``ENCR_AES_CCM_16``            yes         8             no              1              16             16, 24, 32    3               yes
-``ENCR_AES_GCM_8``             yes         8             no              1              8              16, 24, 32    4               yes
-``ENCR_AES_GCM_12``            yes         8             no              1              12             16, 24, 32    4               yes
-``ENCR_AES_GCM_16``            yes         8             no              1              16             16, 24, 32    4               yes
-``ENCR_NULL_AUTH_AES_GMAC``    yes         8             no              1              16             16, 24, 32    4               yes
-``ENCR_CAMELLIA_CBC``          no          16            no              16             0              16, 24, 32    0               yes
-``ENCR_CHACHA20_POLY1305``     yes         8             no              1              16             32            4               yes
-``ENCR_AES_CCM_8_IIV``         yes         0             yes             1              8              16, 24, 32    3               yes
-``ENCR_AES_GCM_16_IIV``        yes         0             yes             1              16             16, 24, 32    4               yes
-``ENCR_CHACHA20_POLY1305_IIV`` yes         0             yes             1              16             32            4               yes
-============================== =========== ============= =============== ============== ============== ============= =============== =========================
+================================= =========== ============= =============== ============== ============== ============= =============== ========================= =======================
+Encryption                        ``is_aead`` ``iv_length`` ``implicit_iv`` ``block_size`` ``icv_length`` ``key_sizes`` ``salt_length`` ``requires_cryptography`` ``requires_gostcrypto``
+================================= =========== ============= =============== ============== ============== ============= =============== ========================= =======================
+``ENCR_NULL``                     no          0             no              1              0              0             0               no                        no
+``ENCR_AES_CBC``                  no          16            no              16             0              16, 24, 32    0               yes                       no
+``ENCR_AES_CTR``                  no          8             no              1              0              16, 24, 32    4               yes                       no
+``ENCR_AES_CCM_8``                yes         8             no              1              8              16, 24, 32    3               yes                       no
+``ENCR_AES_CCM_12``               yes         8             no              1              12             16, 24, 32    3               yes                       no
+``ENCR_AES_CCM_16``               yes         8             no              1              16             16, 24, 32    3               yes                       no
+``ENCR_AES_GCM_8``                yes         8             no              1              8              16, 24, 32    4               yes                       no
+``ENCR_AES_GCM_12``               yes         8             no              1              12             16, 24, 32    4               yes                       no
+``ENCR_AES_GCM_16``               yes         8             no              1              16             16, 24, 32    4               yes                       no
+``ENCR_NULL_AUTH_AES_GMAC``       yes         8             no              1              16             16, 24, 32    4               yes                       no
+``ENCR_CAMELLIA_CBC``             no          16            no              16             0              16, 24, 32    0               yes                       no
+``ENCR_CAMELLIA_CTR``             no          8             no              1              0              16, 24, 32    4               yes                       no
+``ENCR_CAMELLIA_CCM_8``           yes         8             no              1              8              16, 24, 32    3               yes                       no
+``ENCR_CAMELLIA_CCM_12``          yes         8             no              1              12             16, 24, 32    3               yes                       no
+``ENCR_CAMELLIA_CCM_16``          yes         8             no              1              16             16, 24, 32    3               yes                       no
+``ENCR_CHACHA20_POLY1305``        yes         8             no              1              16             32            4               yes                       no
+``ENCR_AES_CCM_8_IIV``            yes         0             yes             1              8              16, 24, 32    3               yes                       no
+``ENCR_AES_GCM_16_IIV``           yes         0             yes             1              16             16, 24, 32    4               yes                       no
+``ENCR_CHACHA20_POLY1305_IIV``    yes         0             yes             1              16             32            4               yes                       no
+``ENCR_KUZNYECHIK_MGM_KTREE``     yes         8             no              1              12             32            12              no                        yes
+``ENCR_MAGMA_MGM_KTREE``          yes         8             no              1              8              32            4               no                        yes
+``ENCR_KUZNYECHIK_MGM_MAC_KTREE`` yes         8             no              1              12             32            12              no                        yes
+``ENCR_MAGMA_MGM_MAC_KTREE``      yes         8             no              1              8              32            4               no                        yes
+================================= =========== ============= =============== ============== ============== ============= =============== ========================= =======================
 
 ========================== ============ ============ ============== ============ =========================
 Integrity                  ``mac``      ``digest``   ``icv_length`` ``key_size`` ``requires_cryptography``
 ========================== ============ ============ ============== ============ =========================
 ``NONE``                   :data:`None` :data:`None` 0              0            no
 ``AUTH_HMAC_SHA1_96``      ``hmac``     ``sha1``     12             20           no
+``AUTH_AES_XCBC_96``       ``xcbc``     :data:`None` 12             16           yes
 ``AUTH_AES_CMAC_96``       ``cmac``     :data:`None` 12             16           yes
 ``AUTH_HMAC_SHA2_256_128`` ``hmac``     ``sha256``   16             32           no
 ``AUTH_HMAC_SHA2_384_192`` ``hmac``     ``sha384``   24             48           no
@@ -414,7 +438,7 @@ status is set:
        U -->|no| I{"a separate integrity algorithm?"}
        I -->|"yes, and compute\_icv differs from the ICV"| AF["AUTH\_FAILED"]
        I -->|"no, or the ICV verifies"| D["association.decrypt"]
-       D -->|"InvalidTag: a combined-mode tag fails,<br/>most likely a wrong key"| AF
+       D -->|"a combined-mode tag fails, most likely a wrong key:<br/>InvalidTag, or a tag pcapkit checks itself"| AF
        D -->|ProtocolError| DF["DECRYPT\_FAILED"]
        D -->|plaintext| TRL{"\_read\_trailer: the trailer self-consistent?"}
        TRL -->|no| DF
@@ -450,6 +474,11 @@ the tag.
 .. autofunction:: pcapkit.protocols.internet.esp.protocol.load_cryptography
 
 .. autodata:: pcapkit.protocols.internet.esp.protocol._CRYPTO
+   :no-value:
+
+.. autofunction:: pcapkit.protocols.internet.esp.protocol.load_gostcrypto
+
+.. autodata:: pcapkit.protocols.internet.esp.protocol._GOST
    :no-value:
 
 .. _mimic-mode-esp:

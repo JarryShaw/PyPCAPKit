@@ -113,48 +113,57 @@ anything outside them rather than half-working:
    algorithm: 'ENCR_3DES'; pcapkit implements ENCR_NULL, ENCR_AES_CBC,
    ENCR_AES_CTR, ENCR_AES_CCM_8, ENCR_AES_CCM_12, ENCR_AES_CCM_16,
    ENCR_AES_GCM_8, ENCR_AES_GCM_12, ENCR_AES_GCM_16, ENCR_NULL_AUTH_AES_GMAC,
-   ENCR_CAMELLIA_CBC, ENCR_CHACHA20_POLY1305, ENCR_AES_CCM_8_IIV,
-   ENCR_AES_GCM_16_IIV, ENCR_CHACHA20_POLY1305_IIV
+   ENCR_CAMELLIA_CBC, ENCR_CAMELLIA_CTR, ENCR_CAMELLIA_CCM_8,
+   ENCR_CAMELLIA_CCM_12, ENCR_CAMELLIA_CCM_16, ENCR_CHACHA20_POLY1305,
+   ENCR_AES_CCM_8_IIV, ENCR_AES_GCM_16_IIV, ENCR_CHACHA20_POLY1305_IIV,
+   ENCR_KUZNYECHIK_MGM_KTREE, ENCR_MAGMA_MGM_KTREE,
+   ENCR_KUZNYECHIK_MGM_MAC_KTREE, ENCR_MAGMA_MGM_MAC_KTREE
 
-Every algorithm but ``ENCR_NULL`` and the HMACs requires the optional
-|cryptography|_ dependency (``pip install pypcapkit[crypto]``). :mod:`pcapkit`
-imports and works without it; an SA that names such a suite simply degrades
-to the opaque payload path, with a warning.
+Every algorithm but ``ENCR_NULL``, the HMACs and the :rfc:`9227` suites
+requires the optional |cryptography|_ dependency, and those suites the optional
+``gostcrypto`` instead; ``pip install pypcapkit[crypto]`` installs both.
+:mod:`pcapkit` imports and works without them; an SA that names such a suite
+simply degrades to the opaque payload path, with a warning.
 
 The rows marked ✅ are exactly the keys of :data:`CIPHER_SUITES`; a ❌
 row's note says why, and everything else the registry lists is
-enumerated and rejected. :mod:`pcapkit` applies a transform only through a
-|cryptography|_ primitive, so a mode |cryptography|_ lacks is left out.
+enumerated and rejected. A mode |cryptography|_ lacks runs in-tree on a block
+cipher it has: Camellia-CTR and Camellia-CCM on Camellia-ECB, and
+``AUTH_AES_XCBC_96`` on AES-ECB. The :rfc:`9227` suites run :rfc:`9058`'s MGM and
+their key tree in-tree, on ``gostcrypto``'s Kuznyechik, Magma and HMAC-Streebog.
 
-============================== =================== ============ ===================================================
-Encryption                     :rfc:`8221` status   Implemented  Notes
-============================== =================== ============ ===================================================
-``ENCR_NULL``                  MUST                ✅           :rfc:`2410`; needs no |cryptography|_
-``ENCR_AES_CBC``               MUST                ✅           :rfc:`3602`; 128/192/256-bit keys
-``ENCR_AES_GCM_16``            MUST                ✅           :rfc:`4106`; 8-octet explicit IV
-``ENCR_AES_GCM_8``             --                  ✅           :rfc:`4106`, 8-octet ICV
-``ENCR_AES_GCM_12``            --                  ✅           :rfc:`4106`, 12-octet ICV
-``ENCR_AES_CCM_8``             SHOULD              ✅           :rfc:`4309`; 3-octet salt
-``ENCR_AES_CCM_12``            --                  ✅           :rfc:`4309`, 12-octet ICV
-``ENCR_AES_CCM_16``            --                  ✅           :rfc:`4309`, 16-octet ICV
-``ENCR_CHACHA20_POLY1305``     SHOULD              ✅           :rfc:`7634`; 256-bit key
-``ENCR_AES_CTR``               --                  ✅           :rfc:`3686`; needs an integrity algorithm
-``ENCR_NULL_AUTH_AES_GMAC``    --                  ✅           :rfc:`4543`; authenticates, never encrypts
-``ENCR_CAMELLIA_CBC``          --                  ✅           :rfc:`5529`; 128/192/256-bit keys
-``ENCR_AES_GCM_16_IIV``        --                  ✅           :rfc:`8750`; IV from the sequence number
-``ENCR_AES_CCM_8_IIV``         --                  ✅           :rfc:`8750`; IV from the sequence number
-``ENCR_CHACHA20_POLY1305_IIV`` --                  ✅           :rfc:`8750`; IV from the sequence number
-``ENCR_CAMELLIA_CTR``          --                  ❌           |cryptography|_ cannot run Camellia in CTR mode
-``ENCR_CAMELLIA_CCM_*``        --                  ❌           |cryptography|_ has CCM for AES alone
-``ENCR_*_MGM_*``               --                  ❌           :rfc:`9227`; no GOST primitive, :issue:`3009`
-``ENCR_3DES``                  SHOULD NOT          ❌           registered, deliberately omitted
-DES, Blowfish, 3IDEA           MUST NOT            ❌           registered, deliberately omitted
-============================== =================== ============ ===================================================
+================================= =================== ============ ===================================================
+Encryption                        :rfc:`8221` status  Implemented  Notes
+================================= =================== ============ ===================================================
+``ENCR_NULL``                     MUST                ✅           :rfc:`2410`; needs no |cryptography|_
+``ENCR_AES_CBC``                  MUST                ✅           :rfc:`3602`; 128/192/256-bit keys
+``ENCR_AES_GCM_16``               MUST                ✅           :rfc:`4106`; 8-octet explicit IV
+``ENCR_AES_GCM_8``                --                  ✅           :rfc:`4106`, 8-octet ICV
+``ENCR_AES_GCM_12``               --                  ✅           :rfc:`4106`, 12-octet ICV
+``ENCR_AES_CCM_8``                SHOULD              ✅           :rfc:`4309`; 3-octet salt
+``ENCR_AES_CCM_12``               --                  ✅           :rfc:`4309`, 12-octet ICV
+``ENCR_AES_CCM_16``               --                  ✅           :rfc:`4309`, 16-octet ICV
+``ENCR_CHACHA20_POLY1305``        SHOULD              ✅           :rfc:`7634`; 256-bit key
+``ENCR_AES_CTR``                  --                  ✅           :rfc:`3686`; needs an integrity algorithm
+``ENCR_NULL_AUTH_AES_GMAC``       --                  ✅           :rfc:`4543`; authenticates, never encrypts
+``ENCR_CAMELLIA_CBC``             --                  ✅           :rfc:`5529`; 128/192/256-bit keys
+``ENCR_CAMELLIA_CTR``             --                  ✅           :rfc:`5529`; needs an integrity algorithm
+``ENCR_CAMELLIA_CCM_8``           --                  ✅           :rfc:`5529`; 3-octet salt
+``ENCR_CAMELLIA_CCM_12``          --                  ✅           :rfc:`5529`, 12-octet ICV
+``ENCR_CAMELLIA_CCM_16``          --                  ✅           :rfc:`5529`, 16-octet ICV
+``ENCR_AES_GCM_16_IIV``           --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_AES_CCM_8_IIV``            --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_CHACHA20_POLY1305_IIV``    --                  ✅           :rfc:`8750`; IV from the sequence number
+``ENCR_KUZNYECHIK_MGM_KTREE``     --                  ✅           :rfc:`9227`; needs ``gostcrypto``
+``ENCR_MAGMA_MGM_KTREE``          --                  ✅           :rfc:`9227`; needs ``gostcrypto``
+``ENCR_KUZNYECHIK_MGM_MAC_KTREE`` --                  ✅           :rfc:`9227`; authenticates, never encrypts
+``ENCR_MAGMA_MGM_MAC_KTREE``      --                  ✅           :rfc:`9227`; authenticates, never encrypts
+``ENCR_3DES``                     SHOULD NOT          ❌           registered, deliberately omitted
+DES, Blowfish, 3IDEA              MUST NOT            ❌           registered, deliberately omitted
+================================= =================== ============ ===================================================
 
 "DES, Blowfish, 3IDEA" above covers ``ENCR_DES``, ``ENCR_DES_IV64``,
-``ENCR_DES_IV32``, ``ENCR_BLOWFISH`` and ``ENCR_3IDEA``;
-``ENCR_CAMELLIA_CCM_*`` covers the 8-, 12- and 16-octet ICV suites, and
-``ENCR_*_MGM_*`` the Kuznyechik and Magma suites of :rfc:`9227`.
+``ENCR_DES_IV32``, ``ENCR_BLOWFISH`` and ``ENCR_3IDEA``.
 
 Likewise, the rows marked ✅ below are exactly the keys of
 :data:`~pcapkit.corekit.ipsec.INTEGRITY_SUITES`, which AH shares:
@@ -168,7 +177,7 @@ Integrity                    :rfc:`8221` status   Implemented  Notes
 ``AUTH_HMAC_SHA2_384_192``   --                  ✅           :rfc:`4868`
 ``AUTH_HMAC_SHA1_96``        MUST-               ✅           :rfc:`2404`; still widely captured
 ``AUTH_AES_CMAC_96``         --                  ✅           :rfc:`4494`; 128-bit key
-``AUTH_AES_XCBC_96``         SHOULD / MAY        ❌           :rfc:`3566`; |cryptography|_ has no AES-XCBC-MAC
+``AUTH_AES_XCBC_96``         SHOULD / MAY        ✅           :rfc:`3566`; 128-bit key
 ``AUTH_AES_*_GMAC``          MAY                 ❌           AH only (:rfc:`4543` §5.3)
 MD5, DES-MAC, KPDK-MD5       MUST NOT            ❌           registered, deliberately omitted
 ============================ =================== ============ ===================================================
@@ -225,6 +234,7 @@ import enum
 import hmac
 import ipaddress
 import os
+import sys
 from typing import TYPE_CHECKING, overload
 
 from pcapkit.const.esp.cipher import Cipher
@@ -248,7 +258,7 @@ __all__ = ['ESP', 'ESPStatus', 'Cipher', 'Integrity', 'CipherSuite', 'CIPHER_SUI
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import IO, Any, NoReturn, Optional, Type
+    from typing import IO, Any, Callable, NoReturn, Optional, Type
 
     from typing_extensions import Literal
 
@@ -317,6 +327,221 @@ def load_cryptography() -> 'Optional[tuple[Any, Any, Any, Type[Exception], Any, 
     return _CRYPTO
 
 
+#: Cached ``gostcrypto`` primitives, see :func:`load_gostcrypto`, which
+#: :data:`NotImplemented` and :data:`None` mean as they do for :data:`_CRYPTO`.
+_GOST = NotImplemented  # type: Any
+
+
+def _streebog_miscomputes() -> 'bool':
+    """Whether ``gostcrypto``'s HMAC-Streebog computes wrongly on this interpreter.
+
+    Returns:
+        :data:`True` on GraalPy, for the reason
+        :meth:`SecurityAssociation._gostcrypto_on_graalpy` gives.
+
+    """
+    return sys.implementation.name == 'graalpy'
+
+
+def load_gostcrypto() -> 'Optional[tuple[Any, Any, Any]]':
+    """Load the optional ``gostcrypto`` primitives the :rfc:`9227` suites run on.
+
+    Returns:
+        A 3-tuple of ``(Kuznechik, Magma, new)``: the block ciphers of GOST R
+        34.12-2015 [:rfc:`7801`, :rfc:`8891`] from ``gostcrypto.gostcipher``, and
+        the HMAC constructor of ``gostcrypto.gosthmac``; or :data:`None` when
+        ``gostcrypto`` is not installed. The outcome is cached, as for
+        :func:`load_cryptography`.
+
+    .. versionadded:: 1.11.0
+
+    """
+    global _GOST  # pylint: disable=global-statement
+
+    if _GOST is NotImplemented:
+        try:
+            from gostcrypto.gostcipher import \
+                GOST34122015Kuznechik as _Kuznechik  # pylint: disable=import-outside-toplevel
+            from gostcrypto.gostcipher import \
+                GOST34122015Magma as _Magma  # pylint: disable=import-outside-toplevel
+            from gostcrypto.gosthmac import \
+                new as _hmac_new  # pylint: disable=import-outside-toplevel
+        except ImportError:
+            _GOST = None
+        else:
+            _GOST = (_Kuznechik, _Magma, _hmac_new)
+    return _GOST
+
+
+class _TagMismatch(ProtocolError):
+    """A tag :mod:`pcapkit` verifies itself, rather than |cryptography|_, does not verify.
+
+    :meth:`ESP.read` reports it as an authentication failure, as it does
+    :exc:`cryptography.exceptions.InvalidTag`.
+
+    """
+
+
+def _xor(data: 'bytes', mask: 'bytes') -> 'bytes':
+    """XOR ``data`` with the leading octets of ``mask``, which is at least as long."""
+    return (int.from_bytes(data, 'big') ^ int.from_bytes(mask[:len(data)], 'big')).to_bytes(len(data), 'big')
+
+
+def _ctr(encrypt: 'Callable[[bytes], bytes]', prefix: 'bytes', start: 'int', data: 'bytes') -> 'bytes':
+    """Run ``data`` through counter mode, as :rfc:`3686` §4 and :rfc:`3610` §2.3 do.
+
+    Args:
+        encrypt: The block cipher, enciphering whole 16-octet blocks as ECB does.
+        prefix: Leading octets of each counter block.
+        start: Block counter of the first block, in the octets ``prefix`` leaves.
+        data: Octets to encrypt or decrypt.
+
+    Returns:
+        ``data`` XORed with the keystream.
+
+    """
+    width = 16 - len(prefix)
+    blocks = b''.join(prefix + (start + index).to_bytes(width, 'big')
+                      for index in range(-(-len(data) // 16)))
+    return _xor(data, encrypt(blocks))
+
+
+def _ccm(encrypt: 'Callable[[bytes], bytes]', nonce: 'bytes', aad: 'bytes', data: 'bytes',
+         tag_length: 'int', *, decrypt: 'bool') -> 'tuple[bytes, bytes]':
+    """Run CCM over a 128-bit block cipher, as :rfc:`3610` §2 specifies it.
+
+    Args:
+        encrypt: The block cipher, enciphering whole blocks as ECB does.
+        nonce: Nonce ``N``, of ``15 - L`` octets.
+        aad: Additional authenticated data ``a``: ESP's SPI and sequence
+            number [:rfc:`4309` §5], so it is never empty and its length
+            takes the two-octet encoding of :rfc:`3610` §2.2.
+        data: The plaintext, or with ``decrypt`` the ciphertext.
+        tag_length: Octets of the tag, ``M``.
+        decrypt: Whether ``data`` is ciphertext.
+
+    Returns:
+        A 2-tuple of the ciphertext, or the plaintext with ``decrypt``, and the
+        encrypted tag ``U`` the plaintext gives.
+
+    """
+    size = 15 - len(nonce)
+    prefix = bytes([size - 1]) + nonce
+    text = _ctr(encrypt, prefix, 1, data)
+    plain = text if decrypt else data
+    # B_0's flags: Adata, then M' = (M - 2) / 2 and L' = L - 1.
+    flags = 0x40 | (tag_length - 2) // 2 << 3 | size - 1
+    blocks = bytes([flags]) + nonce + len(plain).to_bytes(size, 'big')
+    for part in (len(aad).to_bytes(2, 'big') + aad, plain):
+        blocks += part + bytes(-len(part) % 16)
+    mac = bytes(16)
+    for offset in range(0, len(blocks), 16):
+        mac = encrypt(_xor(mac, blocks[offset:offset + 16]))
+    return text, _ctr(encrypt, prefix, 0, mac[:tag_length])
+
+
+def _gf_multiply(x: 'int', y: 'int', bits: 'int') -> 'int':
+    """Multiply in GF(2^128) or GF(2^64), the fields of :rfc:`9058` §3.
+
+    Args:
+        x: An element, as the integer its block reads as, most significant bit first.
+        y: Another.
+        bits: 128, modulo ``x^128 + x^7 + x^2 + x + 1``, or 64, modulo
+            ``x^64 + x^4 + x^3 + x + 1``.
+
+    Returns:
+        The product.
+
+    """
+    reduce = (1 << bits) | (0x87 if bits == 128 else 0x1B)
+    product = 0
+    while y:
+        if y & 1:
+            product ^= x
+        y >>= 1
+        x <<= 1
+        if x >> bits:
+            x ^= reduce
+    return product
+
+
+def _mgm(encrypt: 'Callable[[bytes], bytes]', nonce: 'bytes', aad: 'bytes', data: 'bytes',
+         tag_length: 'int', *, decrypt: 'bool') -> 'tuple[bytes, bytes]':
+    """Run the Multilinear Galois Mode, as :rfc:`9058` §4 specifies it.
+
+    Args:
+        encrypt: The block cipher, enciphering whole blocks as ECB does.
+        nonce: The nonce of :rfc:`9227` §4.3, as long as a block: 16 octets for
+            Kuznyechik, 8 for Magma. Its most significant bit, always 0, is
+            dropped to leave the ``ICN``.
+        aad: Associated authenticated data ``A``.
+        data: The plaintext ``P``, or with ``decrypt`` the ciphertext ``C``.
+        tag_length: Octets of the tag, ``S / 8``.
+        decrypt: Whether ``data`` is ciphertext.
+
+    Returns:
+        A 2-tuple of the ciphertext, or the plaintext with ``decrypt``, and the
+        tag the ciphertext gives.
+
+    """
+    size = len(nonce)
+    half = size * 4
+    mask = (1 << half) - 1
+    # Y_1 = E(0 || ICN), counted on by incr_r, its right half; Z_1 = E(1 || ICN), by incr_l.
+    first = int.from_bytes(encrypt(bytes([nonce[0] & 0x7F]) + nonce[1:]), 'big')
+    counters = b''.join((first & ~mask | (first + index) & mask).to_bytes(size, 'big')
+                        for index in range(-(-len(data) // size)))
+    text = _xor(data, encrypt(counters))
+    ciphertext = data if decrypt else text
+
+    blocks = [part[offset:offset + size].ljust(size, bytes(1))
+              for part in (aad, ciphertext) for offset in range(0, len(part), size)]
+    blocks.append((len(aad) * 8 << half | len(ciphertext) * 8).to_bytes(size, 'big'))
+    first = int.from_bytes(encrypt(bytes([nonce[0] | 0x80]) + nonce[1:]), 'big')
+    hashes = encrypt(b''.join(((first + (index << half)) & (mask << half | mask)).to_bytes(size, 'big')
+                              for index in range(len(blocks))))
+    total = 0
+    for index, block in enumerate(blocks):
+        total ^= _gf_multiply(int.from_bytes(hashes[index * size:(index + 1) * size], 'big'),
+                              int.from_bytes(block, 'big'), size * 8)
+    return text, encrypt(total.to_bytes(size, 'big'))[:tag_length]
+
+
+def _kdf(new: 'Callable[..., Any]', key: 'bytes', label: 'bytes', seed: 'bytes') -> 'bytes':
+    """Derive a key by ``KDF_GOSTR3411_2012_256`` of :rfc:`7836` §4.5.
+
+    Args:
+        new: The HMAC constructor :func:`load_gostcrypto` returns.
+        key: Key ``K_in``.
+        label: Label.
+        seed: Seed.
+
+    Returns:
+        ``HMAC_GOSTR3411_2012_256(K_in, 0x01 | label | 0x00 | seed | 0x01 | 0x00)``.
+
+    """
+    mac = new('HMAC_GOSTR3411_2012_256', bytearray(key))
+    mac.update(bytearray(bytes([1]) + label + bytes(1) + seed + bytes([1, 0])))
+    return bytes(mac.digest())
+
+
+def _leaf_key(new: 'Callable[..., Any]', key: 'bytes', index: 'bytes') -> 'bytes':
+    """Derive the leaf key of :rfc:`9227` §4.1's three-level tree.
+
+    Args:
+        new: The HMAC constructor :func:`load_gostcrypto` returns.
+        key: The root key ``K``.
+        index: The IV's ``i1``, ``i2`` and ``i3``, its first 5 octets (§4.2).
+
+    Returns:
+        ``K_msg = KDF(KDF(KDF(K, "level1", 0x00 | i1), "level2", i2), "level3", i3)``.
+
+    """
+    key = _kdf(new, key, b'level1', bytes(1) + index[:1])
+    key = _kdf(new, key, b'level2', index[1:3])
+    return _kdf(new, key, b'level3', index[3:5])
+
+
 ##############################################################################
 # Algorithm support.
 ##############################################################################
@@ -334,6 +559,12 @@ class CipherSuite(Info):
     .. versionchanged:: 1.10.0
 
        New field ``implicit_iv`` (:issue:`2963`).
+
+    .. versionchanged:: 1.11.0
+
+       New field ``requires_gostcrypto``, and :data:`CIPHER_SUITES` gains
+       Camellia-CTR, Camellia-CCM and the :rfc:`9227` suites (:issue:`3009`,
+       :issue:`3550`).
 
     """
 
@@ -357,11 +588,13 @@ class CipherSuite(Info):
     #: Permitted lengths of the key, in octets, excluding any salt.
     key_sizes: 'tuple[int, ...]'
     #: Length of the salt taken from the end of the keying material
-    #: [:rfc:`4106` §8.1]; for AES-CTR, the counter block's nonce
-    #: [:rfc:`3686` §5.1].
+    #: [:rfc:`4106` §8.1, :rfc:`9227` §4.4]; for AES-CTR and Camellia-CTR, the
+    #: counter block's nonce [:rfc:`3686` §5.1, :rfc:`5529` §4.1].
     salt_length: 'int'
     #: Whether the algorithm needs the optional |cryptography|_ dependency.
     requires_cryptography: 'bool'
+    #: Whether the algorithm needs the optional ``gostcrypto`` dependency.
+    requires_gostcrypto: 'bool'
 
     @classmethod
     def get(cls, value: 'Cipher | str | int') -> 'CipherSuite':
@@ -397,77 +630,117 @@ CIPHER_SUITES = {
     Cipher.ENCR_NULL: CipherSuite(
         cipher=Cipher.ENCR_NULL, is_aead=False, iv_length=0, implicit_iv=False,
         block_size=1, icv_length=0, key_sizes=(0,), salt_length=0,
-        requires_cryptography=False,
+        requires_cryptography=False, requires_gostcrypto=False,
     ),
     Cipher.ENCR_AES_CBC: CipherSuite(
         cipher=Cipher.ENCR_AES_CBC, is_aead=False, iv_length=16, implicit_iv=False,
         block_size=16, icv_length=0, key_sizes=(16, 24, 32), salt_length=0,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_AES_CTR: CipherSuite(
         cipher=Cipher.ENCR_AES_CTR, is_aead=False, iv_length=8, implicit_iv=False,
         block_size=1, icv_length=0, key_sizes=(16, 24, 32), salt_length=4,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_AES_CCM_8: CipherSuite(
         cipher=Cipher.ENCR_AES_CCM_8, is_aead=True, iv_length=8, implicit_iv=False,
         block_size=1, icv_length=8, key_sizes=(16, 24, 32), salt_length=3,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_AES_CCM_12: CipherSuite(
         cipher=Cipher.ENCR_AES_CCM_12, is_aead=True, iv_length=8, implicit_iv=False,
         block_size=1, icv_length=12, key_sizes=(16, 24, 32), salt_length=3,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_AES_CCM_16: CipherSuite(
         cipher=Cipher.ENCR_AES_CCM_16, is_aead=True, iv_length=8, implicit_iv=False,
         block_size=1, icv_length=16, key_sizes=(16, 24, 32), salt_length=3,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_AES_GCM_8: CipherSuite(
         cipher=Cipher.ENCR_AES_GCM_8, is_aead=True, iv_length=8, implicit_iv=False,
         block_size=1, icv_length=8, key_sizes=(16, 24, 32), salt_length=4,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_AES_GCM_12: CipherSuite(
         cipher=Cipher.ENCR_AES_GCM_12, is_aead=True, iv_length=8, implicit_iv=False,
         block_size=1, icv_length=12, key_sizes=(16, 24, 32), salt_length=4,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_AES_GCM_16: CipherSuite(
         cipher=Cipher.ENCR_AES_GCM_16, is_aead=True, iv_length=8, implicit_iv=False,
         block_size=1, icv_length=16, key_sizes=(16, 24, 32), salt_length=4,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_NULL_AUTH_AES_GMAC: CipherSuite(
         cipher=Cipher.ENCR_NULL_AUTH_AES_GMAC, is_aead=True, iv_length=8, implicit_iv=False,
         block_size=1, icv_length=16, key_sizes=(16, 24, 32), salt_length=4,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_CAMELLIA_CBC: CipherSuite(
         cipher=Cipher.ENCR_CAMELLIA_CBC, is_aead=False, iv_length=16, implicit_iv=False,
         block_size=16, icv_length=0, key_sizes=(16, 24, 32), salt_length=0,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
+    ),
+    Cipher.ENCR_CAMELLIA_CTR: CipherSuite(
+        cipher=Cipher.ENCR_CAMELLIA_CTR, is_aead=False, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=0, key_sizes=(16, 24, 32), salt_length=4,
+        requires_cryptography=True, requires_gostcrypto=False,
+    ),
+    Cipher.ENCR_CAMELLIA_CCM_8: CipherSuite(
+        cipher=Cipher.ENCR_CAMELLIA_CCM_8, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=8, key_sizes=(16, 24, 32), salt_length=3,
+        requires_cryptography=True, requires_gostcrypto=False,
+    ),
+    Cipher.ENCR_CAMELLIA_CCM_12: CipherSuite(
+        cipher=Cipher.ENCR_CAMELLIA_CCM_12, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=12, key_sizes=(16, 24, 32), salt_length=3,
+        requires_cryptography=True, requires_gostcrypto=False,
+    ),
+    Cipher.ENCR_CAMELLIA_CCM_16: CipherSuite(
+        cipher=Cipher.ENCR_CAMELLIA_CCM_16, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=16, key_sizes=(16, 24, 32), salt_length=3,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_CHACHA20_POLY1305: CipherSuite(
         cipher=Cipher.ENCR_CHACHA20_POLY1305, is_aead=True, iv_length=8, implicit_iv=False,
         block_size=1, icv_length=16, key_sizes=(32,), salt_length=4,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_AES_CCM_8_IIV: CipherSuite(
         cipher=Cipher.ENCR_AES_CCM_8_IIV, is_aead=True, iv_length=0, implicit_iv=True,
         block_size=1, icv_length=8, key_sizes=(16, 24, 32), salt_length=3,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_AES_GCM_16_IIV: CipherSuite(
         cipher=Cipher.ENCR_AES_GCM_16_IIV, is_aead=True, iv_length=0, implicit_iv=True,
         block_size=1, icv_length=16, key_sizes=(16, 24, 32), salt_length=4,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
     ),
     Cipher.ENCR_CHACHA20_POLY1305_IIV: CipherSuite(
         cipher=Cipher.ENCR_CHACHA20_POLY1305_IIV, is_aead=True, iv_length=0, implicit_iv=True,
         block_size=1, icv_length=16, key_sizes=(32,), salt_length=4,
-        requires_cryptography=True,
+        requires_cryptography=True, requires_gostcrypto=False,
+    ),
+    Cipher.ENCR_KUZNYECHIK_MGM_KTREE: CipherSuite(
+        cipher=Cipher.ENCR_KUZNYECHIK_MGM_KTREE, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=12, key_sizes=(32,), salt_length=12,
+        requires_cryptography=False, requires_gostcrypto=True,
+    ),
+    Cipher.ENCR_MAGMA_MGM_KTREE: CipherSuite(
+        cipher=Cipher.ENCR_MAGMA_MGM_KTREE, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=8, key_sizes=(32,), salt_length=4,
+        requires_cryptography=False, requires_gostcrypto=True,
+    ),
+    Cipher.ENCR_KUZNYECHIK_MGM_MAC_KTREE: CipherSuite(
+        cipher=Cipher.ENCR_KUZNYECHIK_MGM_MAC_KTREE, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=12, key_sizes=(32,), salt_length=12,
+        requires_cryptography=False, requires_gostcrypto=True,
+    ),
+    Cipher.ENCR_MAGMA_MGM_MAC_KTREE: CipherSuite(
+        cipher=Cipher.ENCR_MAGMA_MGM_MAC_KTREE, is_aead=True, iv_length=8, implicit_iv=False,
+        block_size=1, icv_length=8, key_sizes=(32,), salt_length=4,
+        requires_cryptography=False, requires_gostcrypto=True,
     ),
 }  # type: dict[Cipher, CipherSuite]
 
@@ -523,19 +796,22 @@ class SecurityAssociation:
         encryption_key: Encryption keying material. For a suite with a
             :attr:`~CipherSuite.salt_length`, this is the key followed by the
             salt, as IKEv2 splits its KEYMAT [:rfc:`4106` §8.1, :rfc:`4309`
-            §7.1, :rfc:`4543` §5.4, :rfc:`3686` §5.1, :rfc:`7634` §2],
-            unless ``salt`` is given separately.
-        salt: Salt, or AES-CTR's nonce, when not appended to
-            ``encryption_key``.
+            §7.1, :rfc:`4543` §5.4, :rfc:`3686` §5.1, :rfc:`7634` §2,
+            :rfc:`5529` §4.1, :rfc:`9227` §4.4], unless ``salt`` is given
+            separately.
+        salt: Salt, or the counter block nonce of AES-CTR and Camellia-CTR,
+            when not appended to ``encryption_key``.
         integrity: Integrity algorithm, see :meth:`IntegritySuite.get
             <pcapkit.corekit.ipsec.IntegritySuite.get>`. Must
             be :attr:`Integrity.NONE <pcapkit.const.esp.integrity.Integrity.NONE>`
             for an AEAD suite, which provides its own, and must not be for
-            ``ENCR_AES_CTR`` [:rfc:`3686` §3.3].
-        integrity_key: Integrity key. ``AUTH_AES_CMAC_96`` refuses one of the
-            wrong length with :exc:`~pcapkit.utilities.exceptions.ProtocolError`,
-            since AES rejects any length but its own, where an HMAC takes a key
-            of any length and so only warns.
+            ``ENCR_AES_CTR`` or ``ENCR_CAMELLIA_CTR`` [:rfc:`3686` §3.3,
+            :rfc:`5529` §3.2].
+        integrity_key: Integrity key. ``AUTH_AES_CMAC_96`` and
+            ``AUTH_AES_XCBC_96`` refuse one of the wrong length with
+            :exc:`~pcapkit.utilities.exceptions.ProtocolError`, since AES rejects
+            any length but its own, where an HMAC takes a key of any length and
+            so only warns.
         icv_length: Override for the ICV length, in octets. Needed for the
             long standing implementation bug noted in :rfc:`8221` §6, where
             ``AUTH_HMAC_SHA2_256_128`` is truncated to 96 rather than 128
@@ -617,7 +893,7 @@ class SecurityAssociation:
 
     @property
     def salt(self) -> 'bytes':
-        """Salt, or AES-CTR's counter block nonce."""
+        """Salt, or the counter block nonce of AES-CTR and Camellia-CTR."""
         return self.__salt__
 
     @property
@@ -703,6 +979,11 @@ class SecurityAssociation:
         """
         if self.cipher_suite.requires_cryptography and load_cryptography() is None:
             return f'{self._missing_cryptography("encryption")} (pip install pypcapkit[crypto])'
+        if self.cipher_suite.requires_gostcrypto and load_gostcrypto() is None:
+            return (f'{self._missing_cryptography("encryption", "gostcrypto")} '
+                    f'(pip install pypcapkit[crypto])')
+        if self.cipher_suite.requires_gostcrypto and _streebog_miscomputes():
+            return self._gostcrypto_on_graalpy()
         if self.integrity_suite.requires_cryptography and load_cryptography() is None:
             return f'{self._missing_cryptography("integrity")} (pip install pypcapkit[crypto])'
         return None
@@ -820,7 +1101,8 @@ class SecurityAssociation:
         """Decrypt the payload data of an ESP packet.
 
         An implicit IV suite's nonce is built from ``seq`` as :rfc:`8750` §4
-        builds it, and an AEAD suite's tag is verified over its associated
+        builds it, an :rfc:`9227` suite's key from the IV's leaf of the key
+        tree (§4.1), and an AEAD suite's tag is verified over its associated
         data, unless :data:`~pcapkit.utilities.config.MIMIC` names an engine
         that does otherwise (:issue:`3253`, :issue:`3262`, :ref:`mimic-mode-esp`):
         with ``'wireshark'``, ``ENCR_AES_GCM_16_IIV`` reads neither its
@@ -831,7 +1113,8 @@ class SecurityAssociation:
             seq: Full sequence number, see :meth:`extend`.
             body: Payload data as transmitted, i.e. the explicit IV (if the
                 algorithm uses one) followed by the ciphertext, which
-                ``ENCR_NULL_AUTH_AES_GMAC`` leaves in clear.
+                ``ENCR_NULL_AUTH_AES_GMAC`` and the ``ENCR_*_MGM_MAC_KTREE``
+                suites leave in clear.
             icv: ICV as transmitted; for an AEAD algorithm this is the
                 authentication tag and is an input to the decryption.
 
@@ -841,10 +1124,11 @@ class SecurityAssociation:
 
         Raises:
             ProtocolError: If the payload is malformed for the algorithm,
-                ``seq`` does not fit, or |cryptography|_ is needed and
-                unavailable.
-            cryptography.exceptions.InvalidTag: If an AEAD tag fails to
-                verify -- typically a wrong key.
+                ``seq`` does not fit, |cryptography|_ or ``gostcrypto`` is
+                needed and unavailable, or a tag :mod:`pcapkit` verifies itself,
+                Camellia-CCM's or an :rfc:`9227` suite's, fails to verify.
+            cryptography.exceptions.InvalidTag: If an AEAD tag |cryptography|_
+                verifies fails to verify -- typically a wrong key.
 
         """
         cipher = self.encryption
@@ -852,7 +1136,7 @@ class SecurityAssociation:
         self._split_seq(seq)
         if cipher is Cipher.ENCR_NULL:
             return body
-        crypto = self._cryptography('encryption')
+        crypto = self._gostcrypto() if suite.requires_gostcrypto else self._cryptography('encryption')
 
         iv_length = suite.iv_length
         if len(body) < iv_length:
@@ -865,6 +1149,9 @@ class SecurityAssociation:
                 raise ProtocolError(f'ESP: invalid ciphertext length: {len(ciphertext)!r} '
                                     f'octets is not a positive multiple of the '
                                     f'{suite.block_size}-octet {cipher.name} block size')
+            if cipher is Cipher.ENCR_CAMELLIA_CTR:
+                # RFC 5529 s3.2: AES-CTR's counter block (RFC 3686 s4), over Camellia-ECB.
+                return _ctr(self._block(crypto, iv), self.__salt__ + iv, 1, ciphertext)
             decryptor = self._cipher(crypto, iv).decryptor()
             return decryptor.update(ciphertext) + decryptor.finalize()
 
@@ -879,12 +1166,13 @@ class SecurityAssociation:
             counter = nonce + (2).to_bytes(4, 'big')
             decryptor = crypto_cipher(algorithms.AES(self.__key__), modes.CTR(counter)).decryptor()
             return decryptor.update(ciphertext) + decryptor.finalize()
-        if cipher is Cipher.ENCR_NULL_AUTH_AES_GMAC:
-            # RFC 4543 Figure 4, as erratum 62 confirms: GMAC authenticates the
-            # IV and the cleartext payload as associated data, encrypting nothing.
-            self._open(crypto, nonce, aad + body, b'', icv)
+        if cipher in (Cipher.ENCR_NULL_AUTH_AES_GMAC, Cipher.ENCR_KUZNYECHIK_MGM_MAC_KTREE,
+                      Cipher.ENCR_MAGMA_MGM_MAC_KTREE):
+            # RFC 4543 Figure 4, as erratum 62 confirms, and RFC 9227 s4.7.1 Figures 6 and 7:
+            # the IV and the cleartext payload are associated data, and nothing is encrypted.
+            self._open(crypto, nonce, aad + body, b'', icv, iv=iv)
             return ciphertext
-        return self._open(crypto, nonce, aad, ciphertext, icv)
+        return self._open(crypto, nonce, aad, ciphertext, icv, iv=iv)
 
     def encrypt(self, spi: 'int', seq: 'int', plaintext: 'bytes',
                 iv: 'Optional[bytes]' = None) -> 'tuple[bytes, bytes]':
@@ -906,7 +1194,8 @@ class SecurityAssociation:
 
         Raises:
             ProtocolError: If ``iv`` is of the wrong length, ``seq`` does not
-                fit, or |cryptography|_ is needed and unavailable.
+                fit, or |cryptography|_ or ``gostcrypto`` is needed and
+                unavailable.
 
         """
         cipher = self.encryption
@@ -914,7 +1203,7 @@ class SecurityAssociation:
         self._split_seq(seq)
         if cipher is Cipher.ENCR_NULL:
             return plaintext, b''
-        crypto = self._cryptography('encryption')
+        crypto = self._gostcrypto() if suite.requires_gostcrypto else self._cryptography('encryption')
 
         iv_length = suite.iv_length
         if iv is None:
@@ -927,14 +1216,17 @@ class SecurityAssociation:
                                 f'got {len(iv)!r} octets')
 
         if not suite.is_aead:
+            if cipher is Cipher.ENCR_CAMELLIA_CTR:
+                return iv + _ctr(self._block(crypto, iv), self.__salt__ + iv, 1, plaintext), b''
             encryptor = self._cipher(crypto, iv).encryptor()
             return iv + encryptor.update(plaintext) + encryptor.finalize(), b''
 
         nonce, aad = self._aead_inputs(spi, seq, iv)
-        if cipher is Cipher.ENCR_NULL_AUTH_AES_GMAC:
-            _, tag = self._seal(crypto, nonce, aad + iv + plaintext, b'')
+        if cipher in (Cipher.ENCR_NULL_AUTH_AES_GMAC, Cipher.ENCR_KUZNYECHIK_MGM_MAC_KTREE,
+                      Cipher.ENCR_MAGMA_MGM_MAC_KTREE):
+            _, tag = self._seal(crypto, nonce, aad + iv + plaintext, b'', iv=iv)
             return iv + plaintext, tag
-        ciphertext, tag = self._seal(crypto, nonce, aad, plaintext)
+        ciphertext, tag = self._seal(crypto, nonce, aad, plaintext, iv=iv)
         return iv + ciphertext, tag
 
     ##########################################################################
@@ -1004,14 +1296,20 @@ class SecurityAssociation:
                 f'algorithm and provides its own integrity, so {self.integrity.name!r} must '
                 f'not be configured alongside it'
             )
-        if self.encryption is Cipher.ENCR_AES_CTR and self.integrity is Integrity.NONE:
+        if self.encryption in (Cipher.ENCR_AES_CTR, Cipher.ENCR_CAMELLIA_CTR) \
+                and self.integrity is Integrity.NONE:
+            source = 'RFC 3686 s3.3' if self.encryption is Cipher.ENCR_AES_CTR \
+                else 'RFC 5529 s3.2, RFC 3686 s3.3'
             raise ProtocolError(f'ESP: invalid integrity algorithm: {self.encryption.name} must '
-                                f'be used with an integrity algorithm (RFC 3686 s3.3), not '
+                                f'be used with an integrity algorithm ({source}), not '
                                 f'{self.integrity.name!r}')
 
         key, self.__salt__ = self._split_key(self.cipher_suite, encryption_key, salt)
         self.__key__ = key
         self.__integrity_key__ = bytes(integrity_key)
+        # NOTE: An RFC 9227 suite's last leaf, as its IV's i1, i2 and i3 and the block cipher
+        # under the key they derive, kept as s4.8 allows; see ``_block``.
+        self.__leaf__ = None  # type: Optional[tuple[bytes, Callable[[bytes], bytes]]]
 
         self.integrity_suite.check_key(self.__integrity_key__, alias='ESP')
 
@@ -1075,19 +1373,26 @@ class SecurityAssociation:
                                 f'got {len(material)!r}')
         return material, salt
 
-    def _missing_cryptography(self, kind: 'Literal["encryption", "integrity"]') -> 'str':
-        """Say that one of the SA's algorithms needs the missing |cryptography|_.
+    def _missing_cryptography(self, kind: 'Literal["encryption", "integrity"]',
+                              dependency: 'Literal["cryptography", "gostcrypto"]' = 'cryptography') -> 'str':
+        """Say that one of the SA's algorithms needs a missing optional dependency.
 
         Args:
             kind: Which algorithm needs it.
+            dependency: Which dependency, |cryptography|_ or ``gostcrypto``.
 
         Returns:
-            The reason, as :meth:`unavailable` and :meth:`_cryptography` give it.
+            The reason, as :meth:`unavailable`, :meth:`_cryptography` and
+            :meth:`_gostcrypto` give it.
+
+        .. versionchanged:: 1.11.0
+
+           New argument ``dependency`` (:issue:`3009`).
 
         """
         algorithm = self.encryption if kind == 'encryption' else self.integrity
         return (f'ESP: unavailable {kind} algorithm: {algorithm.name!r} needs the optional '
-                f'"cryptography" dependency, which is not installed')
+                f'"{dependency}" dependency, which is not installed')
 
     def _cryptography(self, kind: 'Literal["encryption", "integrity"]') -> 'tuple[Any, ...]':
         """Load |cryptography|_ for one of the SA's algorithms.
@@ -1106,6 +1411,44 @@ class SecurityAssociation:
         if crypto is None:
             raise ProtocolError(self._missing_cryptography(kind))
         return crypto
+
+    def _gostcrypto(self) -> 'tuple[Any, ...]':
+        """Load ``gostcrypto`` for the SA's :rfc:`9227` suite.
+
+        Returns:
+            The primitives :func:`load_gostcrypto` returns.
+
+        Raises:
+            ProtocolError: If ``gostcrypto`` is not installed, or this is GraalPy.
+
+        .. versionadded:: 1.11.0
+
+        """
+        gost = load_gostcrypto()
+        if gost is None:
+            raise ProtocolError(self._missing_cryptography('encryption', 'gostcrypto'))
+        if _streebog_miscomputes():
+            raise ProtocolError(self._gostcrypto_on_graalpy())
+        return gost
+
+    def _gostcrypto_on_graalpy(self) -> 'str':
+        """Say that the SA's :rfc:`9227` suite cannot run on GraalPy.
+
+        GraalPy's ``bytearray.__reduce_ex__`` gives the octets' escaped text, so
+        :func:`copy.deepcopy` of a :class:`bytearray` returns that text, and
+        ``gostcrypto`` 1.2.5's Streebog deep-copies its state for every digest.
+        Its HMAC-Streebog, and with it the :rfc:`7836` §4.5 KDF of the key tree
+        [:rfc:`9227` §4.1], come out wrong there, as measured on GraalPy 25.4.4
+        and 25.6.5.
+
+        Returns:
+            The reason, as :meth:`unavailable` and :meth:`_gostcrypto` give it.
+
+        .. versionadded:: 1.11.0
+
+        """
+        return (f'ESP: unavailable encryption algorithm: {self.encryption.name!r} needs '
+                f'HMAC-Streebog, which "gostcrypto" computes wrongly on GraalPy')
 
     def _split_seq(self, seq: 'int') -> 'tuple[bytes, bytes]':
         """Split a full sequence number into the octets sent and those kept back.
@@ -1131,9 +1474,11 @@ class SecurityAssociation:
         The nonce is the salt and the IV [:rfc:`4106` §4, :rfc:`4309` §4,
         :rfc:`4543` §3.2, :rfc:`7634` §2], which an implicit IV suite takes
         from the 64-bit sequence number, zero-extended without ESN
-        [:rfc:`8750` §4]. The associated data is the SPI and the sequence
-        number, its high-order 32 bits first under ESN [:rfc:`4106` §5,
-        :rfc:`4309` §5, :rfc:`4543` §3.3, :rfc:`7634` §2.1].
+        [:rfc:`8750` §4]; an :rfc:`9227` suite's is a zero octet, the IV's
+        ``pnum`` and the salt (§4.3). The associated data is the SPI and the
+        sequence number, its high-order 32 bits first under ESN [:rfc:`4106`
+        §5, :rfc:`4309` §5, :rfc:`4543` §3.3, :rfc:`7634` §2.1, :rfc:`9227`
+        §4.7.1].
 
         With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, the
         implicit IV of ``ENCR_AES_GCM_16_IIV`` and
@@ -1153,6 +1498,8 @@ class SecurityAssociation:
 
         """
         low, high = self._split_seq(seq)
+        if self.cipher_suite.requires_gostcrypto:
+            return bytes(1) + iv[5:] + self.__salt__, spi.to_bytes(4, 'big') + high + low
         if self.cipher_suite.implicit_iv:
             # NOTE: ``dissect_esp`` zeroes nonce octets 4 to 7 and writes the Sequence Number
             # field after them, whatever the SA's ``sn_upper`` (#3253).
@@ -1180,23 +1527,78 @@ class SecurityAssociation:
         algorithm = camellia if self.encryption is Cipher.ENCR_CAMELLIA_CBC else algorithms.AES
         return crypto_cipher(algorithm(self.__key__), modes.CBC(iv))
 
-    def _seal(self, crypto: 'tuple[Any, ...]', nonce: 'bytes', aad: 'bytes',
-              plaintext: 'bytes') -> 'tuple[bytes, bytes]':
-        """Encrypt and authenticate under the SA's AEAD suite.
+    def _block(self, crypto: 'tuple[Any, ...]', iv: 'bytes') -> 'Callable[[bytes], bytes]':
+        """Build the block cipher of a mode :mod:`pcapkit` runs itself.
+
+        Camellia-CTR and Camellia-CCM run on Camellia-ECB from |cryptography|_,
+        under the SA's key. An :rfc:`9227` suite runs on Kuznyechik or Magma from
+        ``gostcrypto``, under the leaf key the IV's ``i1``, ``i2`` and ``i3``
+        derive (§4.1, §4.2); the SA keeps the last leaf, as §4.8 allows.
 
         Args:
-            crypto: The primitives :func:`load_cryptography` returns.
+            crypto: The primitives :func:`load_cryptography` or
+                :func:`load_gostcrypto` returns.
+            iv: Explicit IV.
+
+        Returns:
+            A function enciphering whole blocks, as ECB does.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if not self.cipher_suite.requires_gostcrypto:
+            crypto_cipher, _, modes, _, _, _, camellia = crypto
+            return crypto_cipher(camellia(self.__key__), modes.ECB()).encryptor().update
+
+        index = iv[:5]
+        if self.__leaf__ is not None and self.__leaf__[0] == index:
+            return self.__leaf__[1]
+        kuznechik, magma, new = crypto
+        key = bytearray(_leaf_key(new, self.__key__, index))
+        if self.encryption in (Cipher.ENCR_KUZNYECHIK_MGM_KTREE, Cipher.ENCR_KUZNYECHIK_MGM_MAC_KTREE):
+            block, size = kuznechik(key), 16
+        else:
+            block, size = magma(key), 8
+
+        def encrypt(data: 'bytes') -> 'bytes':
+            return b''.join(bytes(block.encrypt(bytearray(data[offset:offset + size])))
+                            for offset in range(0, len(data), size))
+
+        self.__leaf__ = (index, encrypt)
+        return encrypt
+
+    def _seal(self, crypto: 'tuple[Any, ...]', nonce: 'bytes', aad: 'bytes',
+              plaintext: 'bytes', *, iv: 'bytes') -> 'tuple[bytes, bytes]':
+        """Encrypt and authenticate under the SA's AEAD suite.
+
+        Camellia-CCM runs CCM as :rfc:`4309` and :rfc:`5529` §3.2 do, and an
+        :rfc:`9227` suite runs MGM [:rfc:`9058`], both in-tree on
+        :meth:`_block`.
+
+        Args:
+            crypto: The primitives :func:`load_cryptography` or
+                :func:`load_gostcrypto` returns.
             nonce: Nonce.
             aad: Associated data.
             plaintext: Plaintext.
+            iv: Explicit IV, from which an :rfc:`9227` suite derives its key.
 
         Returns:
             A 2-tuple of the ciphertext and the tag.
 
+        .. versionchanged:: 1.11.0
+
+           New argument ``iv`` (:issue:`3009`).
+
         """
-        crypto_cipher, algorithms, modes, _, aead, _, _ = crypto
         cipher = self.encryption
         icv_length = self.cipher_suite.icv_length
+        if self.cipher_suite.requires_gostcrypto:
+            return _mgm(self._block(crypto, iv), nonce, aad, plaintext, icv_length, decrypt=False)
+        if cipher in (Cipher.ENCR_CAMELLIA_CCM_8, Cipher.ENCR_CAMELLIA_CCM_12,
+                      Cipher.ENCR_CAMELLIA_CCM_16):
+            return _ccm(self._block(crypto, iv), nonce, aad, plaintext, icv_length, decrypt=False)
+        crypto_cipher, algorithms, modes, _, aead, _, _ = crypto
         if cipher in (Cipher.ENCR_AES_CCM_8, Cipher.ENCR_AES_CCM_12, Cipher.ENCR_AES_CCM_16,
                       Cipher.ENCR_AES_CCM_8_IIV):
             sealed = aead.AESCCM(self.__key__, tag_length=icv_length).encrypt(nonce, plaintext, aad)
@@ -1210,25 +1612,43 @@ class SecurityAssociation:
         return sealed[:-icv_length], sealed[-icv_length:]
 
     def _open(self, crypto: 'tuple[Any, ...]', nonce: 'bytes', aad: 'bytes',
-              ciphertext: 'bytes', tag: 'bytes') -> 'bytes':
+              ciphertext: 'bytes', tag: 'bytes', *, iv: 'bytes') -> 'bytes':
         """Verify and decrypt under the SA's AEAD suite; the inverse of :meth:`_seal`.
 
         Args:
-            crypto: The primitives :func:`load_cryptography` returns.
+            crypto: The primitives :func:`load_cryptography` or
+                :func:`load_gostcrypto` returns.
             nonce: Nonce.
             aad: Associated data.
             ciphertext: Ciphertext.
             tag: Authentication tag.
+            iv: Explicit IV, from which an :rfc:`9227` suite derives its key.
 
         Returns:
             The plaintext.
 
         Raises:
-            cryptography.exceptions.InvalidTag: If the tag does not verify.
+            ProtocolError: If the tag of a mode :mod:`pcapkit` runs itself, as
+                :meth:`_seal` does, does not verify.
+            cryptography.exceptions.InvalidTag: If any other tag does not verify.
+
+        .. versionchanged:: 1.11.0
+
+           New argument ``iv`` (:issue:`3009`).
 
         """
-        crypto_cipher, algorithms, modes, _, aead, _, _ = crypto
         cipher = self.encryption
+        icv_length = self.cipher_suite.icv_length
+        if self.cipher_suite.requires_gostcrypto or cipher in (
+                Cipher.ENCR_CAMELLIA_CCM_8, Cipher.ENCR_CAMELLIA_CCM_12, Cipher.ENCR_CAMELLIA_CCM_16):
+            mode = _mgm if self.cipher_suite.requires_gostcrypto else _ccm
+            plaintext, expected = mode(self._block(crypto, iv), nonce, aad, ciphertext, icv_length,
+                                       decrypt=True)
+            if not hmac.compare_digest(expected, tag):
+                raise _TagMismatch(f'ESP: authentication tag does not verify under {cipher.name}',
+                                   quiet=True)
+            return plaintext
+        crypto_cipher, algorithms, modes, _, aead, _, _ = crypto
         if cipher in (Cipher.ENCR_AES_CCM_8, Cipher.ENCR_AES_CCM_12, Cipher.ENCR_AES_CCM_16,
                       Cipher.ENCR_AES_CCM_8_IIV):
             ccm = aead.AESCCM(self.__key__, tag_length=self.cipher_suite.icv_length)
@@ -1593,19 +2013,20 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
                 context.mark_valid(spi, seq)
 
         crypto = load_cryptography()
-        invalid_tag = crypto[3] if crypto is not None else ()  # type: Any
+        invalid_tag = crypto[3] if crypto is not None else _TagMismatch  # type: Any
         try:
             plaintext = association.decrypt(spi, full, body, icv)
-        except ProtocolError as exc:
-            return self._make_opaque(
-                spi, seq, total, body, ESPStatus.DECRYPT_FAILED, str(exc),
-                icv=icv, esn=esn, version=version, packet=packet,
-            )
-        except invalid_tag:
+        # NOTE: A tag pcapkit verifies itself fails as a ProtocolError, so it is caught first.
+        except (_TagMismatch, invalid_tag):
             return self._make_opaque(
                 spi, seq, total, body, ESPStatus.AUTH_FAILED,
                 f'{self.alias}: authentication tag does not verify for SPI {spi:#010x} '
                 f'sequence {full}; the encryption key is most likely wrong',
+                icv=icv, esn=esn, version=version, packet=packet,
+            )
+        except ProtocolError as exc:
+            return self._make_opaque(
+                spi, seq, total, body, ESPStatus.DECRYPT_FAILED, str(exc),
                 icv=icv, esn=esn, version=version, packet=packet,
             )
         # NOTE: A tag left unchecked, under the Wireshark mimic, authenticates nothing (#3262).

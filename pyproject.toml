@@ -104,9 +104,14 @@ cli = [ "emoji" ]
 # PyO3's minimum, 3.11. On PyPy 8.1.1 no wheel matches ``pypy312_pp81``, and
 # 51.0.1's sdist builds with Rust and imports (#3461). ``all`` below repeats both
 # lines.
+#
+# ``gostcrypto`` carries the block ciphers and HMAC-Streebog that ESP's RFC 9227
+# suites run on (#3009). It is pinned to the release every leg runs, so another
+# release is taken by a change of its own; ``all`` repeats the pin too.
 crypto = [
     "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'",
     "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
+    "gostcrypto==1.2.5",
 ]
 # for NGAP decoding, c.f. pcapkit.protocols.application.ngap.protocol. Counted among
 # ``all``'s *core addons* by the owner's ruling on #910 -- everything needed for
@@ -241,12 +246,13 @@ vendor = [ "requests[socks]", "beautifulsoup4[html5lib]", "pycrate" ]
 # beta they did not ask for. Install either explicitly: ``pip install
 # pypcapkit[PyPCAP]`` or ``pip install pypcapkit[PCAP_CT]``.
 #
-# The two ``cryptography`` lines are the ``crypto`` extra's, with its PyPy cap
-# (#2040).
+# The two ``cryptography`` lines and ``gostcrypto`` are the ``crypto`` extra's, with
+# its PyPy cap (#2040) and pin (#3009).
 all = [
     "emoji",
     "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'",
     "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
+    "gostcrypto==1.2.5",
     "pycrate",
 ]
 # Not for an end user -- for CI, which has a different need entirely: pylint,
