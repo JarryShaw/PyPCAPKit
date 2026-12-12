@@ -2423,7 +2423,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix=ipaddress.IPv6Address(schema.prefix + bytes(4)),
         )
 
-    def _make_data_type_none(self, type: 'Enum_Type', message: 'Optional[Data_Unknown]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
+    def _make_data_type_none(self, type: 'Enum_Type', message: 'Optional[Data_Unknown]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
                              data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_Unknown':
         """Make ICMPv6 message of unknown type.
 
@@ -2436,13 +2436,18 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Constructed message body schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             data = message.data
         return Schema_Unknown(data=data)
 
     def _make_data_type_destination_unreachable(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                message: 'Optional[Data_DestinationUnreachable]' = None, *,
+                                                message: 'Optional[Data_DestinationUnreachable]' = None, /, *,
                                                 unused: 'bytes' = b'\x00\x00\x00\x00',
                                                 data: 'bytes' = b'',
                                                 **kwargs: 'Any') -> 'Schema_DestinationUnreachable':
@@ -2462,6 +2467,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If ``unused`` is not four octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             unused = self._fill_short_read(getattr(message, 'unused', b'\x00\x00\x00\x00'),
@@ -2471,7 +2481,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                              data=data)
 
     def _make_data_type_packet_too_big(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                       message: 'Optional[Data_PacketTooBig]' = None, *,
+                                       message: 'Optional[Data_PacketTooBig]' = None, /, *,
                                        mtu: 'int' = 0, data: 'bytes' = b'',
                                        **kwargs: 'Any') -> 'Schema_PacketTooBig':
         """Make ICMPv6 Packet Too Big message.
@@ -2487,6 +2497,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Constructed message body schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             mtu = message.mtu
@@ -2494,7 +2509,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return Schema_PacketTooBig(mtu=mtu, data=data)
 
     def _make_data_type_time_exceeded(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                      message: 'Optional[Data_TimeExceeded]' = None, *,
+                                      message: 'Optional[Data_TimeExceeded]' = None, /, *,
                                       unused: 'bytes' = b'\x00\x00\x00\x00',
                                       data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_TimeExceeded':
         """Make ICMPv6 Time Exceeded message.
@@ -2513,6 +2528,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If ``unused`` is not four octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             unused = self._fill_short_read(getattr(message, 'unused', b'\x00\x00\x00\x00'),
@@ -2522,7 +2542,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                    data=data)
 
     def _make_data_type_parameter_problem(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                          message: 'Optional[Data_ParameterProblem]' = None, *,
+                                          message: 'Optional[Data_ParameterProblem]' = None, /, *,
                                           pointer: 'int' = 0, data: 'bytes' = b'',
                                           **kwargs: 'Any') -> 'Schema_ParameterProblem':
         """Make ICMPv6 Parameter Problem message.
@@ -2539,13 +2559,18 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Constructed message body schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             pointer = message.pointer
             data = message.data
         return Schema_ParameterProblem(pointer=pointer, data=data)
 
-    def _make_data_type_echo(self, type: 'Enum_Type', message: 'Optional[Data_Echo]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
+    def _make_data_type_echo(self, type: 'Enum_Type', message: 'Optional[Data_Echo]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
                              id: 'int' = 0, seq: 'int' = 0, data: 'bytes' = b'',  # pylint: disable=redefined-builtin
                              **kwargs: 'Any') -> 'Schema_Echo':
         """Make ICMPv6 Echo Request/Reply message.
@@ -2562,6 +2587,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Constructed message body schema.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             id = message.id
@@ -2570,7 +2600,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return Schema_Echo(id=id, seq=seq, data=data)
 
     def _make_data_type_mld_query(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                  message: 'Optional[Data_MLDv1 | Data_MLDv2Query]' = None, *,
+                                  message: 'Optional[Data_MLDv1 | Data_MLDv2Query]' = None, /, *,
                                   version: 'Optional[int]' = None,
                                   max_resp_code: 'Optional[int]' = None,
                                   max_resp_delay: 'int' = 0,
@@ -2633,6 +2663,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
            A count past the sources and ``data`` built is refused, where it
            was written as given but under ``'wireshark'`` (:issue:`3418`).
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if message is not None:
@@ -2710,7 +2745,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_data_type_mldv1(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                              message: 'Optional[Data_MLDv1]' = None, *,
+                              message: 'Optional[Data_MLDv1]' = None, /, *,
                               max_resp_delay: 'int' = 0,
                               reserved: 'bytes' = b'\x00\x00',
                               multicast_address: 'IPv6Address | str | bytes | int' = '::',
@@ -2735,6 +2770,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``max_resp_delay`` does not fit 16 bits, or
                 ``reserved`` is not two octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             max_resp_delay = message.max_resp_delay
@@ -2749,7 +2789,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_data_type_router_solicitation(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                            message: 'Optional[Data_RouterSolicitation]' = None, *,
+                                            message: 'Optional[Data_RouterSolicitation]' = None, /, *,
                                             reserved: 'bytes' = b'\x00\x00\x00\x00',
                                             options: 'Optional[NDOptionsLike]' = None,
                                             **kwargs: 'Any') -> 'Schema_RouterSolicitation':
@@ -2769,6 +2809,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``reserved`` is not four octets, or an option is
                 refused, see :meth:`_make_nd_options`.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             reserved = message.reserved
@@ -2779,7 +2824,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_data_type_router_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                             message: 'Optional[Data_RouterAdvertisement]' = None, *,
+                                             message: 'Optional[Data_RouterAdvertisement]' = None, /, *,
                                              cur_hop_limit: 'int' = 0,
                                              m_flag: 'bool' = False,
                                              o_flag: 'bool' = False,
@@ -2819,6 +2864,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If a field does not fit its width, ``prf`` is a name,
                 or an option is refused, see :meth:`_make_nd_options`.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             cur_hop_limit = message.cur_hop_limit
@@ -2851,7 +2901,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_data_type_neighbor_solicitation(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                              message: 'Optional[Data_NeighborSolicitation]' = None, *,
+                                              message: 'Optional[Data_NeighborSolicitation]' = None, /, *,
                                               reserved: 'bytes' = b'\x00\x00\x00\x00',
                                               target_address: 'IPv6Address | str | bytes | int' = '::',
                                               options: 'Optional[NDOptionsLike]' = None,
@@ -2873,6 +2923,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``reserved`` is not four octets, or an option is
                 refused, see :meth:`_make_nd_options`.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             reserved = message.reserved
@@ -2885,7 +2940,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_data_type_neighbor_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                               message: 'Optional[Data_NeighborAdvertisement]' = None, *,
+                                               message: 'Optional[Data_NeighborAdvertisement]' = None, /, *,
                                                r_flag: 'bool' = False,
                                                s_flag: 'bool' = False,
                                                o_flag: 'bool' = False,
@@ -2913,6 +2968,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If a flag or ``reserved`` does not fit its width, or
                 an option is refused, see :meth:`_make_nd_options`.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             r_flag = message.r_flag
@@ -2933,7 +2993,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_data_type_redirect(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                 message: 'Optional[Data_Redirect]' = None, *,
+                                 message: 'Optional[Data_Redirect]' = None, /, *,
                                  reserved: 'bytes' = b'\x00\x00\x00\x00',
                                  target_address: 'IPv6Address | str | bytes | int' = '::',
                                  destination_address: 'IPv6Address | str | bytes | int' = '::',
@@ -2957,6 +3017,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``reserved`` is not four octets, or an option is
                 refused, see :meth:`_make_nd_options`.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             reserved = message.reserved
@@ -2971,7 +3036,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_data_type_inverse_neighbor_discovery(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                   message: 'Optional[Data_InverseNeighborDiscovery]' = None, *,
+                                                   message: 'Optional[Data_InverseNeighborDiscovery]' = None, /, *,
                                                    reserved: 'bytes' = b'\x00\x00\x00\x00',
                                                    options: 'Optional[NDOptionsLike]' = None,
                                                    **kwargs: 'Any') -> 'Schema_InverseNeighborDiscovery':
@@ -2993,6 +3058,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         .. versionadded:: 1.10.0
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if message is not None:
             reserved = message.reserved
@@ -3003,7 +3073,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_data_type_mldv2_report(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                     message: 'Optional[Data_MLDv2Report]' = None, *,
+                                     message: 'Optional[Data_MLDv2Report]' = None, /, *,
                                      flags: 'int' = 0,
                                      num_records: 'Optional[int]' = None,
                                      records: 'Optional[Iterable[dict[str, Any] | Data_MulticastAddressRecord]]' = None,  # pylint: disable=line-too-long
@@ -3057,6 +3127,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            A record's count past the octets built is refused, where it was
            written as given (:issue:`3433`), and so is a count of records past
            them (:issue:`3444`), and Additional Data (:issue:`3453`).
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if message is not None:
@@ -3112,7 +3187,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data,
         )
 
-    def _make_opt_none(self, type: 'Enum_NDOption', option: 'Optional[Data_UnknownOption]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
+    def _make_opt_none(self, type: 'Enum_NDOption', option: 'Optional[Data_UnknownOption]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
                        data: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
                        **kwargs: 'Any') -> 'Schema_UnknownOption':
         """Make ND option of a type not decoded.
@@ -3134,6 +3209,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``data`` is not :obj:`bytes`, or the option it
                 makes is no whole number of 8-octet units up to 255.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             if not option.length:
@@ -3148,7 +3228,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_opt_link_layer_address(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                     option: 'Optional[Data_LinkLayerAddressOption]' = None, *,
+                                     option: 'Optional[Data_LinkLayerAddressOption]' = None, /, *,
                                      link_layer_address: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
                                      **kwargs: 'Any') -> 'Schema_LinkLayerAddressOption':
         """Make ND Source or Target Link-layer Address option.
@@ -3180,6 +3260,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            Under ``'scapy'``, the address is six octets whatever the Length
            (:issue:`3415`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             link_layer_address = option.link_layer_address
@@ -3199,7 +3284,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_opt_prefix_information(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                     option: 'Optional[Data_PrefixInformationOption]' = None, *,
+                                     option: 'Optional[Data_PrefixInformationOption]' = None, /, *,
                                      prefix_length: 'int' = 0,
                                      l_flag: 'bool' = False,
                                      a_flag: 'bool' = False,
@@ -3235,6 +3320,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If a field does not fit its width, or ``reserved2`` is
                 not four octets.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             prefix_length = option.prefix_length
@@ -3265,7 +3355,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_opt_redirected_header(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                    option: 'Optional[Data_RedirectedHeaderOption]' = None, *,
+                                    option: 'Optional[Data_RedirectedHeaderOption]' = None, /, *,
                                     reserved: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
                                     data: 'bytes' = b'',
                                     **kwargs: 'Any') -> 'Schema_RedirectedHeaderOption':
@@ -3286,6 +3376,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 :obj:`bytes`, or the option it makes is no whole number of
                 8-octet units up to 255.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = option.reserved
@@ -3299,7 +3394,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=bytes(data),
         )
 
-    def _make_opt_mtu(self, type: 'Enum_NDOption', option: 'Optional[Data_MTUOption]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
+    def _make_opt_mtu(self, type: 'Enum_NDOption', option: 'Optional[Data_MTUOption]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
                       reserved: 'bytes' = b'\x00\x00',
                       mtu: 'int' = 1280,
                       **kwargs: 'Any') -> 'Schema_MTUOption':
@@ -3320,6 +3415,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``reserved`` is not two octets, or ``mtu`` does not
                 fit 32 bits.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = option.reserved
@@ -3332,7 +3432,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_opt_advertisement_interval(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                         option: 'Optional[Data_AdvertisementIntervalOption]' = None, *,
+                                         option: 'Optional[Data_AdvertisementIntervalOption]' = None, /, *,
                                          reserved: 'bytes' = b'\x00\x00',
                                          interval: 'int' = 0,
                                          **kwargs: 'Any') -> 'Schema_AdvertisementIntervalOption':
@@ -3353,6 +3453,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``reserved`` is not two octets, or ``interval``
                 does not fit 32 bits.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = option.reserved
@@ -3365,7 +3470,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_opt_home_agent_information(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                         option: 'Optional[Data_HomeAgentInformationOption]' = None, *,
+                                         option: 'Optional[Data_HomeAgentInformationOption]' = None, /, *,
                                          reserved: 'bytes' = b'\x00\x00',
                                          preference: 'int' = 0,
                                          lifetime: 'int' = 0,
@@ -3387,6 +3492,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``reserved`` is not two octets, or ``preference``
                 or ``lifetime`` does not fit 16 bits.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = option.reserved
@@ -3401,7 +3511,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_opt_address_list(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                               option: 'Optional[Data_AddressListOption]' = None, *,
+                               option: 'Optional[Data_AddressListOption]' = None, /, *,
                                reserved: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
                                addresses: 'Iterable[IPv6Address | str | bytes | int]' = ('::',),
                                **kwargs: 'Any') -> 'Schema_AddressListOption':
@@ -3426,6 +3536,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         .. versionadded:: 1.10.0
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = option.reserved
@@ -3438,7 +3553,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             addresses=address_list,
         )
 
-    def _make_opt_nonce(self, type: 'Enum_NDOption', option: 'Optional[Data_NonceOption]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
+    def _make_opt_nonce(self, type: 'Enum_NDOption', option: 'Optional[Data_NonceOption]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
                         nonce: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
                         **kwargs: 'Any') -> 'Schema_NonceOption':
         """Make ND Nonce option.
@@ -3456,6 +3571,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``nonce`` is not :obj:`bytes`, or the option it
                 makes is no whole number of 8-octet units up to 255.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             nonce = option.nonce
@@ -3468,7 +3588,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_opt_route_information(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                    option: 'Optional[Data_RouteInformationOption]' = None, *,
+                                    option: 'Optional[Data_RouteInformationOption]' = None, /, *,
                                     length: 'Optional[int]' = None,
                                     prefix_length: 'int' = 0,
                                     reserved1: 'int' = 0,
@@ -3501,6 +3621,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``length`` is not 8, 16 or 24, or ``prefix`` has bits set past
                 the octets ``length`` carries.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             length = option.length
@@ -3532,7 +3657,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix=octets[:length - 8],
         )
 
-    def _make_opt_rdnss(self, type: 'Enum_NDOption', option: 'Optional[Data_RDNSSOption]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
+    def _make_opt_rdnss(self, type: 'Enum_NDOption', option: 'Optional[Data_RDNSSOption]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
                         reserved: 'bytes' = b'\x00\x00',
                         lifetime: 'int' = 0,
                         addresses: 'Iterable[IPv6Address | str | bytes | int]' = ('::',),
@@ -3559,6 +3684,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 is ``'wireshark'`` or ``'scapy'``, which build the Length 1
                 :meth:`_read_opt_rdnss` reads (:issue:`3417`).
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             reserved = option.reserved
@@ -3578,7 +3708,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_opt_ra_flags_extension(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                     option: 'Optional[Data_RAFlagsExtensionOption]' = None, *,
+                                     option: 'Optional[Data_RAFlagsExtensionOption]' = None, /, *,
                                      bits: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
                                      **kwargs: 'Any') -> 'Schema_RAFlagsExtensionOption':
         """Make ND RA Flags Extension option.
@@ -3597,6 +3727,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``bits`` is not :obj:`bytes`, or the option it
                 makes is no whole number of 8-octet units up to 255.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             bits = option.bits
@@ -3608,7 +3743,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             bits=bytes(bits),
         )
 
-    def _make_opt_dnssl(self, type: 'Enum_NDOption', option: 'Optional[Data_DNSSLOption]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
+    def _make_opt_dnssl(self, type: 'Enum_NDOption', option: 'Optional[Data_DNSSLOption]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
                         reserved: 'bytes' = b'\x00\x00',
                         lifetime: 'int' = 0,
                         domain_names: 'Iterable[str | Data_CompressedName | Data_RawName | dict[str, Any]]' = (),
@@ -3675,6 +3810,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            another extended label's first octet (:issue:`3330`) or read as
            Scapy reads it (:issue:`3331`, :issue:`3382`), a run of zeros
            ahead of it included (:issue:`3383`).
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:
@@ -3763,7 +3903,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
 
     def _make_opt_captive_portal(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                 option: 'Optional[Data_CaptivePortalOption]' = None, *,
+                                 option: 'Optional[Data_CaptivePortalOption]' = None, /, *,
                                  uri: 'bytes' = b'',
                                  padding: 'Optional[bytes]' = None,
                                  **kwargs: 'Any') -> 'Schema_CaptivePortalOption':
@@ -3785,6 +3925,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``padding`` starts with an octet other than NUL, or the option is
                 no whole number of 8-octet units up to 255.
 
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
         """
         if option is not None:
             uri = option.uri
@@ -3801,7 +3946,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             uri=bytes(uri) + bytes(padding),
         )
 
-    def _make_opt_pref64(self, type: 'Enum_NDOption', option: 'Optional[Data_PREF64Option]' = None, *,  # pylint: disable=redefined-builtin,unused-argument
+    def _make_opt_pref64(self, type: 'Enum_NDOption', option: 'Optional[Data_PREF64Option]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
                          scaled_lifetime: 'Optional[int]' = None,
                          lifetime: 'int' = 0,
                          plc: 'Optional[int]' = None,
@@ -3831,6 +3976,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``plc`` 3; if ``lifetime`` is no multiple of 8, or
                 ``prefix_length`` has no code; or if ``prefix`` has bits set past
                 its 96 carried.
+
+        .. versionchanged:: 1.10.1
+
+           ``type`` is positional-only, so the data model's own ``type`` among the
+           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
         """
         if option is not None:
