@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.hip.ecdsa_curve.ECDSACur
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['ECDSACurve']
@@ -26,4 +24,4 @@ class ECDSACurve(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ECDSACurve())  # type: ignore[arg-type]
+    ECDSACurve()

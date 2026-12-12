@@ -10,7 +10,6 @@ which is automatically generating :class:`pcapkit.const.pcapng.verdict_type.Verd
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -76,4 +75,4 @@ class VerdictType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(VerdictType())  # type: ignore[arg-type]
+    VerdictType()

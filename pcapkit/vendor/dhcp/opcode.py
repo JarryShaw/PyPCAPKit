@@ -14,7 +14,6 @@ keeps, and IANA publishes no registry for them.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -84,4 +83,4 @@ class Opcode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Opcode())  # type: ignore[arg-type]
+    Opcode()

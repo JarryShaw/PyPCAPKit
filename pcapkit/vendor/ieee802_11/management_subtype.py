@@ -14,7 +14,6 @@ its own, so ``_missing_`` has no range to resolve.
 """
 
 import collections
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -99,4 +98,4 @@ class ManagementSubtype(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ManagementSubtype())  # type: ignore[arg-type]
+    ManagementSubtype()

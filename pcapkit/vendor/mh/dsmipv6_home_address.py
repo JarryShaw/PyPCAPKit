@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.dsmipv6_home_address.
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -84,4 +83,4 @@ class DSMIPv6HomeAddress(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(DSMIPv6HomeAddress())  # type: ignore[arg-type]
+    DSMIPv6HomeAddress()

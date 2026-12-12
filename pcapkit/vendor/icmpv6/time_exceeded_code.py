@@ -11,7 +11,6 @@ Codes**, which is automatically generating
 """
 
 import csv
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -70,4 +69,4 @@ class TimeExceededCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(TimeExceededCode())  # type: ignore[arg-type]
+    TimeExceededCode()

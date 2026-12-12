@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.mh.fb_type.FlowBindingTy
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -85,4 +84,4 @@ class FlowBindingType(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(FlowBindingType())  # type: ignore[arg-type]
+    FlowBindingType()

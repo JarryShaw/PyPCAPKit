@@ -18,7 +18,6 @@ names, and only a code no such prefix names to an unregistered member.
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -200,4 +199,4 @@ class ResponseCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ResponseCode())  # type: ignore[arg-type]
+    ResponseCode()

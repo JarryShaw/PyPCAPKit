@@ -15,8 +15,6 @@ see :mod:`pcapkit.vendor.tls.ec_point_format` for how a row becomes a member.
 
 """
 
-import sys
-
 from pcapkit.vendor.tls.ec_point_format import ECPointFormat
 
 __all__ = ['CertificateCompressionAlgorithm']
@@ -37,4 +35,4 @@ class CertificateCompressionAlgorithm(ECPointFormat):
 
 
 if __name__ == '__main__':
-    sys.exit(CertificateCompressionAlgorithm())  # type: ignore[arg-type]
+    CertificateCompressionAlgorithm()

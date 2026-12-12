@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.dccp.reset_code.ResetCod
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['ResetCode']
@@ -26,4 +24,4 @@ class ResetCode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(ResetCode())  # type: ignore[arg-type]
+    ResetCode()

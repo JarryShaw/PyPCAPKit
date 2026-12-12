@@ -11,7 +11,6 @@ which is automatically generating :class:`pcapkit.const.http.frame.Frame`.
 
 import csv
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -88,4 +87,4 @@ class Frame(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Frame())  # type: ignore[arg-type]
+    Frame()

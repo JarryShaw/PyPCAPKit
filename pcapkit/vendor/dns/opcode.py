@@ -17,7 +17,6 @@ mnemonic, so ``DNS Stateful Operations (DSO)`` is ``DSO``, as
 """
 
 import re
-import sys
 
 from pcapkit.vendor.default import Vendor
 
@@ -51,4 +50,4 @@ class Opcode(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Opcode())  # type: ignore[arg-type]
+    Opcode()

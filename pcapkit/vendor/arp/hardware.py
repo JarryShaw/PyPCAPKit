@@ -9,8 +9,6 @@ which is automatically generating :class:`pcapkit.const.arp.hardware.Hardware`.
 
 """
 
-import sys
-
 from pcapkit.vendor.default import Vendor
 
 __all__ = ['Hardware']
@@ -26,4 +24,4 @@ class Hardware(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(Hardware())  # type: ignore[arg-type]
+    Hardware()

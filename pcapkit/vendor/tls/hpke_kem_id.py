@@ -24,7 +24,6 @@ in hex, and the members keep it. A name keeps its parenthetical, so
 import collections
 import csv
 import re
-import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -121,4 +120,4 @@ class HpkeKemId(Vendor):
 
 
 if __name__ == '__main__':
-    sys.exit(HpkeKemId())  # type: ignore[arg-type]
+    HpkeKemId()

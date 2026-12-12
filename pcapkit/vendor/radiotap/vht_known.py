@@ -13,8 +13,6 @@ its name comes from.
 
 """
 
-import sys
-
 from pcapkit.vendor.radiotap.flags import Flags
 
 __all__ = ['VHTKnown']
@@ -44,4 +42,4 @@ class VHTKnown(Flags):
 
 
 if __name__ == '__main__':
-    sys.exit(VHTKnown())  # type: ignore[arg-type]
+    VHTKnown()
