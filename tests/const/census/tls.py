@@ -13,4 +13,5 @@ REGISTRIES = {
     'pcapkit.const.tls.hpke_kdf_id:HpkeKdfId': 'int',
     'pcapkit.const.tls.hpke_kem_id:HpkeKemId': 'int',
     'pcapkit.const.tls.psk_key_exchange_mode:PskKeyExchangeMode': 'int',
+    'pcapkit.const.tls.supplemental_data_type:SupplementalDataType': 'int',
 }

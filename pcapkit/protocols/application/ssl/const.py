@@ -111,6 +111,45 @@ TLS13_VERSION = 0x0304
 #: The ``supported_versions`` value for DTLS 1.3 (:rfc:`9147#section-5.3`).
 DTLS13_VERSION = 0xFEFC
 
+#: The versions of TLS 1.0 (:rfc:`2246#section-6.2.1`) and TLS 1.2 (:rfc:`5246#section-6.2.1`),
+#: which bound the structures of the handshake messages whose structure differs by version.
+_TLSV1_0_VERSION, _TLSV1_2_VERSION = 0x0301, 0x0303
+#: The TLS version each DTLS version is defined from, DTLS 1.0 from TLS 1.1
+#: (:rfc:`4347#section-1`), DTLS 1.2 from TLS 1.2 (:rfc:`6347#section-1`) and DTLS 1.3 from
+#: TLS 1.3 (:rfc:`9147#section-1`), whose structures their handshake messages keep.
+_DTLS_TLS_VERSIONS = {_DTLSV1_0_VERSION: 0x0302, 0xFEFD: _TLSV1_2_VERSION, DTLS13_VERSION: TLS13_VERSION}
+#: The handshake messages whose malformed body fails the record, rather than staying its
+#: octets: the hellos, which the record's version is read from, and ``EncryptedExtensions``.
+_STRICT_MESSAGES = frozenset({Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello,
+                              Enum_HandshakeType.encrypted_extensions})
+#: The longest ``ticket_lifetime`` of a TLS 1.3 ``NewSessionTicket``, 7 days
+#: (:rfc:`9846#section-4.7.1`).
+_TICKET_LIFETIME_MAX = 604800
+#: The ``KeyUpdateRequest`` values, ``update_not_requested`` (0) and ``update_requested`` (1)
+#: (:rfc:`9846#section-4.7.3`).
+_KEY_UPDATE_REQUESTS = frozenset({0, 1})
+#: The handshake messages only TLS 1.3 and DTLS 1.3 define, whose records carry the legacy
+#: version of TLS 1.2 or DTLS 1.2 (:rfc:`9846#section-5.1`, :rfc:`9147#section-4`), so
+#: one after a ``ServerHello`` selecting an earlier version stays its octets.
+_TLS13_ONLY_MESSAGES = frozenset({
+    Enum_HandshakeType.end_of_early_data, Enum_HandshakeType.encrypted_extensions,
+    Enum_HandshakeType.request_connection_id, Enum_HandshakeType.new_connection_id,
+    Enum_HandshakeType.key_update, Enum_HandshakeType.compressed_certificate,
+})
+#: The ``padding`` of a ``URLAndHash`` (:rfc:`6066#section-5`).
+_URL_AND_HASH_PADDING = 1
+#: The longest ``ekt_key_value`` and ``srtp_master_salt`` of an ``EKTKey``
+#: (:rfc:`8870#section-5.2.2`).
+_EKT_KEY_MAX = 256
+#: The ``HeartbeatMessageType`` values, ``heartbeat_request`` (1) and ``heartbeat_response`` (2)
+#: (:rfc:`6520#section-3`).
+_HEARTBEAT_TYPES = frozenset({1, 2})
+#: The octets of a ``HeartbeatMessage`` before its ``payload``, and the shortest
+#: ``padding`` after it (:rfc:`6520#section-4`).
+_HEARTBEAT_HEADER_LENGTH, _HEARTBEAT_PADDING_MIN = 3, 16
+#: Length of a ``RecordNumber`` of a DTLS ``ACK``, two ``uint64`` (:rfc:`9147#section-4`).
+_RECORD_NUMBER_LENGTH = 16
+
 #: The ``random`` that makes a ``ServerHello`` a ``HelloRetryRequest`` -- the
 #: SHA-256 of ``"HelloRetryRequest"`` (:rfc:`9846#section-4.2.3`).
 _HRR_RANDOM = bytes.fromhex('cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c')
@@ -149,7 +188,9 @@ _CACHED_INFO_SHA256_TYPES, _CACHED_INFO_HASH_LENGTH = frozenset({1, 2}), 32
 #: ``SignatureScheme`` values, which no delegated credential's ``dc_cert_verify_algorithm``
 #: is (:rfc:`9345#section-4`).
 _RSAE_SCHEMES = frozenset({0x0804, 0x0805, 0x0806})
-#: The shortest ``authorities`` vector of a ``certificate_authorities`` (:rfc:`9846#section-4.3.4`).
+#: The shortest ``authorities`` vector of a ``certificate_authorities`` (:rfc:`9846#section-4.3.4`),
+#: and ``certificate_authorities`` of an SSL 3.0 or TLS 1.0 ``CertificateRequest``
+#: (:rfc:`6101#section-5.6.4`, :rfc:`2246#section-7.4.4`).
 _AUTHORITIES_MIN = 3
 
 #: The ``uri`` and ``fqdn`` types of a TLMSP ``Address``, whose ``primary`` has a length

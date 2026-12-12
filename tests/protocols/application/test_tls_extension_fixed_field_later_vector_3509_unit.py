@@ -39,9 +39,9 @@ fails on 1 to 3 octets (``scapy/fields.py``), so ``TLS13NewSessionTicket`` is ``
 refuses them. A DTLS record under ``dpkt`` or ``scapy`` reads as unset, as neither dissects DTLS.
 Where Scapy is installed, it reads each case as the mimic does, on the release CI pins alone (#3404).
 
-A record keeps a ``NewSessionTicket``'s and a ``Certificate``'s body undecoded (#2437), so their
-cases call the extension-list reader with the message, as the #3254 module does. Every octet
-string is built here.
+The cases call the extension-list reader with the message, as the #3254 module does, so each
+reads a list alone, outside its ``NewSessionTicket`` or ``Certificate``. Every octet string is
+built here.
 
 """
 from __future__ import annotations
@@ -355,8 +355,8 @@ def _read_cases() -> 'Iterator[tuple[str, int, int, bytes, bytes, str]]':
     yield 'empty status_request', CT, 5, b'', SCT, 'invalid status_type: shorter than 1 octet'
 
 
-#: Each body the extension-list reader is called with, as a record keeps the message undecoded
-#: (#2437): its name, the message, the type, the body, an extension after it, and the report.
+#: Each body the extension-list reader is called with: its name, the message, the type, the body,
+#: an extension after it, and the report.
 READ_CASES = list(_read_cases())
 
 

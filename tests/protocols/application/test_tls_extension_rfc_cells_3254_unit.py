@@ -19,9 +19,9 @@ the same structures there, but for ``status_request`` in a DTLS ``Certificate``:
 ``tls_dissect_hnd_certificate_status`` runs under ``is_tls13``, which compares the session's
 version with TLS 1.3's alone, so a DTLS 1.3 one reads nothing.
 
-These messages' bodies stay undecoded in a record (#2437), so the cases call the extension-list
-reader and constructor with the message, as ``test_tls_extension_wireshark_gating_3228_unit.py``
-does.
+The cases call the extension-list reader and constructor with the message, as
+``test_tls_extension_wireshark_gating_3228_unit.py`` does, so each reads a list alone, outside
+its message.
 
 """
 from __future__ import annotations

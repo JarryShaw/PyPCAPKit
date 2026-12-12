@@ -71,7 +71,8 @@ Decoded Fields
 --------------
 
 * The record header, always: it is never encrypted.
-* A **cleartext** ``handshake``, ``alert`` or ``change_cipher_spec`` record
+* A **cleartext** ``handshake``, ``alert``, ``change_cipher_spec`` or ``heartbeat``
+  record
   (:meth:`SSL._tls_content_is_cleartext <pcapkit.protocols.application.ssl.protocol.SSL._tls_content_is_cleartext>`
   decides which are):
 
@@ -81,8 +82,13 @@ Decoded Fields
     :attr:`SSL.__extension__ <pcapkit.protocols.application.ssl.protocol.SSL.__extension__>`
     registers a decoder for its type, in the handshake messages its RFC defines
     it in.
-  * Every other handshake message at type and length only.
-  * ``Alert`` and ``ChangeCipherSpec`` in full.
+  * Every other handshake message an RFC defines for the version it is read
+    under, as
+    :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
+    registers it; ``ServerKeyExchange`` and ``ClientKeyExchange``, whose
+    structure the cipher suite selects, and the types no parser is registered
+    for, at type and length only.
+  * ``Alert``, ``ChangeCipherSpec`` and ``HeartbeatMessage`` in full.
 
 * Everything else -- the same types once encrypted, ``application_data``
   and every other content type -- as opaque :obj:`bytes`.
@@ -93,8 +99,8 @@ a ``length`` past ``2 ** 14 + 2048`` (:rfc:`5246#section-6.2.3`), or past
 ``2 ** 14 + 256`` in a TLS 1.3 record (:rfc:`9846#section-5.2`), a
 ``handshake``, ``alert`` or ``change_cipher_spec`` record of no octets
 (:rfc:`5246#section-6.2.1`), a ``change_cipher_spec`` other than 1, and a vector
-of a hello or of its extensions past its bound. Where octets are sniffed for a
-record, as by :meth:`~pcapkit.protocols.application.tls.protocol.TLS.record_header`
+of a handshake message or of its extensions past its bound. Where octets are
+sniffed for a record, as by :meth:`~pcapkit.protocols.application.tls.protocol.TLS.record_header`
 and for a further record below, a header past ``2 ** 14 + 2048`` opens none.
 :ref:`SSL's Mimic Mode <mimic-mode-ssl>` has what each :envvar:`PCAPKIT_MIMIC`
 value does instead.
@@ -138,6 +144,12 @@ first record is decoded.
    A record read as TLS that breaks a format or value rule warns and is read on,
    and a construction refuses it; one past ``2 ** 14 + 2048`` was refused, and
    the others were read silently (:issue:`3272`).
+
+.. versionchanged:: 1.11.0
+
+   The handshake messages after the hellos and ``EncryptedExtensions``, and a
+   ``heartbeat`` record, decode; they were kept at type and length, and as
+   octets (:issue:`2969`).
 
 .. raw:: html
 

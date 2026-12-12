@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
-"""The TLS extensions with no per-entry handler (#3008).
+"""The TLS extensions and handshake messages with no per-entry handler (#3008).
 
-The ``tls-extension`` family of :file:`examples/generators/option_families/tls.py`. Each
-code reaches the generic reader, :meth:`SSL._read_ext_unknown
-<pcapkit.protocols.application.ssl.protocol.SSL._read_ext_unknown>`.
+The ``tls-extension`` and ``tls-handshake`` families of
+:file:`examples/generators/option_families/tls.py`. Each code reaches the generic
+reader: :meth:`SSL._read_ext_unknown
+<pcapkit.protocols.application.ssl.protocol.SSL._read_ext_unknown>` or
+:meth:`SSL._read_hnd_unknown
+<pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_unknown>`.
 
 """
 from __future__ import annotations
@@ -15,7 +18,7 @@ __tier__ = 'LATEST'
 
 
 class TLSCodesTests(_ledger.CodesLedger):
-    """TLS extension types."""
+    """TLS extension types and handshake message types."""
 
     FAMILY_MODULE = 'tls'
 
@@ -23,6 +26,12 @@ class TLSCodesTests(_ledger.CodesLedger):
         'tls-extension': (
             'connection_id_deprecated',
             'quic_transport_parameters',
+        ),
+        'tls-handshake': (
+            'hello_retry_request',
+            'server_key_exchange',
+            'client_key_exchange',
+            'message_hash',
         ),
     }
     FORMATLESS = {
@@ -46,5 +55,9 @@ class TLSCodesTests(_ledger.CodesLedger):
             'Reserved_60138': 'RFC 8701 section 2: Reserved as a GREASE value',
             'Reserved_64250': 'RFC 8701 section 2: Reserved as a GREASE value',
             'Reserved_for_Private_Use': 'IANA TLS/DTLS ExtensionType Values: Reserved for Private Use',
+        },
+        'tls-handshake': {
+            'unassigned_7': 'IANA TLS HandshakeType: Unassigned',
+            'unassigned_255': 'IANA TLS HandshakeType: Unassigned',
         },
     }

@@ -33,6 +33,8 @@ enumerations include:
      - HPKE KDF Identifiers [*]_
    * - :class:`TLS_HpkeAeadId <pcapkit.const.tls.hpke_aead_id.HpkeAeadId>`
      - HPKE AEAD Identifiers [*]_
+   * - :class:`TLS_SupplementalDataType <pcapkit.const.tls.supplemental_data_type.SupplementalDataType>`
+     - TLS Supplemental Data Formats [*]_
 
 .. [*] https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-parameters-5
 .. [*] https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-parameters-7
@@ -44,6 +46,7 @@ enumerations include:
 .. [*] https://www.iana.org/assignments/hpke/hpke.xhtml#hpke-kem-ids
 .. [*] https://www.iana.org/assignments/hpke/hpke.xhtml#hpke-kdf-ids
 .. [*] https://www.iana.org/assignments/hpke/hpke.xhtml#hpke-aead-ids
+.. [*] https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-parameters-12
 
 """
 
@@ -64,11 +67,13 @@ if TYPE_CHECKING:
     from pcapkit.const.tls.hpke_kdf_id import HpkeKdfId as TLS_HpkeKdfId
     from pcapkit.const.tls.hpke_kem_id import HpkeKemId as TLS_HpkeKemId
     from pcapkit.const.tls.psk_key_exchange_mode import PskKeyExchangeMode as TLS_PskKeyExchangeMode
+    from pcapkit.const.tls.supplemental_data_type import \
+        SupplementalDataType as TLS_SupplementalDataType
 
 __all__ = [
     'TLS_ContentType', 'TLS_HandshakeType', 'TLS_ExtensionType', 'TLS_ECPointFormat',
     'TLS_CertificateStatusType', 'TLS_PskKeyExchangeMode', 'TLS_CertificateCompressionAlgorithm',
-    'TLS_HpkeKemId', 'TLS_HpkeKdfId', 'TLS_HpkeAeadId',
+    'TLS_HpkeKemId', 'TLS_HpkeKdfId', 'TLS_HpkeAeadId', 'TLS_SupplementalDataType',
 ]
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
@@ -82,4 +87,5 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'TLS_HpkeKemId': ('hpke_kem_id', 'HpkeKemId'),
     'TLS_HpkeKdfId': ('hpke_kdf_id', 'HpkeKdfId'),
     'TLS_HpkeAeadId': ('hpke_aead_id', 'HpkeAeadId'),
+    'TLS_SupplementalDataType': ('supplemental_data_type', 'SupplementalDataType'),
 })

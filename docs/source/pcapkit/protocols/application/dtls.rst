@@ -163,6 +163,12 @@ ones on the wire.
    header's ciphertext under 16 octets, was refused, and the others were read
    silently (:issue:`3272`).
 
+.. versionchanged:: 1.11.0
+
+   The handshake messages after the hellos and ``EncryptedExtensions``, a
+   ``heartbeat`` record and an ``ack`` record decode; they were kept as
+   octets (:issue:`2969`).
+
 .. raw:: html
 
    <br />

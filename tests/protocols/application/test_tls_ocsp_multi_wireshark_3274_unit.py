@@ -16,8 +16,8 @@ Unset, and with ``dpkt`` or ``scapy``, the body stays raw: ``status_request`` de
 ``dpkt.ssl.parse_extensions`` keeps every body raw, and Scapy's ``TLS_Ext_CSR`` reads ``Raw`` for any
 status type but ``ocsp``.
 
-A ``Certificate``'s body stays undecoded in a record (#2437), so its cases call the extension-list
-reader and constructor with the message, as ``test_tls_extension_rfc_cells_3254_unit.py`` does.
+A ``Certificate``'s cases call the extension-list reader and constructor with the message, as
+``test_tls_extension_rfc_cells_3254_unit.py`` does, so each reads a list alone.
 
 """
 from __future__ import annotations
@@ -305,8 +305,8 @@ class OtherValueTests(unittest.TestCase):
         self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
         with self.assertRaises(ProtocolError):
             object.__new__(TLS).make(content_type=ContentType.handshake, version=0x0303, content=parsed.info.content)
-        # NOTE: a Certificate's body stays undecoded in a record, so its rebuild is
-        # entered as ``from_data`` enters it.
+        # NOTE: the list is made outside a Certificate, so its rebuild is entered as
+        # ``from_data`` enters it.
         _, status = models()
         token = constructing.set('data')
         try:

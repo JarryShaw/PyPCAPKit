@@ -1,13 +1,24 @@
 # -*- coding: utf-8 -*-
-"""The ``tls-extension`` family: TLS handshake extensions.
+"""The ``tls-extension`` and ``tls-handshake`` families: TLS handshake
+extensions and messages.
 
-Each case is one extension in a ``ClientHello``, built from keyword arguments
-by the extension's ``_make_ext_*``: a DTLS one for a DTLS-only type, which a
-TLS record has no structure for (#2853), a TLS one otherwise. A type only a
-``HelloRetryRequest`` carries a structure for is one in such a request instead
-(#2966). A type only Wireshark decodes in a ``ClientHello`` builds, parses and
-rebuilds with ``PCAPKIT_MIMIC=wireshark`` (#3309). No capture is written: the ``tcp`` envelope is addressed to port 80,
-which dispatches to HTTP rather than TLS.
+Each ``tls-extension`` case is one extension in a ``ClientHello``, built from
+keyword arguments by the extension's ``_make_ext_*``: a DTLS one for a DTLS-only
+type, which a TLS record has no structure for (#2853), a TLS one otherwise. A
+type only a ``HelloRetryRequest`` carries a structure for is one in such a
+request instead (#2966), and one only a ``CertificateRequest`` or
+``Certificate`` carries is one in a TLS 1.3 ``CertificateRequest``, after a
+``ServerHello`` selecting TLS 1.3 in the same record (#2969). A type only
+Wireshark decodes in a ``ClientHello`` builds, parses and rebuilds with
+``PCAPKIT_MIMIC=wireshark`` (#3309).
+
+Each ``tls-handshake`` case is one message, its body the data model its type
+decodes as, built from keyword arguments, alone in a TLS 1.2 record, or a DTLS
+1.2 one for a DTLS-only type (#2969). A type with no parser carries four octets,
+which it keeps.
+
+No capture is written: the ``tcp`` envelope is addressed to port 80, which
+dispatches to HTTP rather than TLS.
 
 A family module of :file:`examples/generators/options.py`, which loads it by
 path and binds ``generator`` to itself before this body runs (#2615).
@@ -133,6 +144,13 @@ def _hello_retry_only() -> 'frozenset[Any]':
     return frozenset({Enum_ExtensionType.password_salt})
 
 
+def _certificate_request_only() -> 'frozenset[Any]':
+    """The types only a ``CertificateRequest`` or ``Certificate`` carries a structure for
+    (draft-ietf-dance-client-auth-18 section 7)."""
+    from pcapkit.const.tls.extension_type import ExtensionType as Enum_ExtensionType
+    return frozenset({Enum_ExtensionType.dane_clientid})
+
+
 def _wireshark_only() -> 'frozenset[Any]':
     """The types only ``PCAPKIT_MIMIC=wireshark`` decodes in a ``ClientHello``: ``status_request_v2``,
     which RFC 9846 section 4.5.1.1 deprecates, and ``oid_filters``, which RFC 9846 section 4.2.5
@@ -157,14 +175,17 @@ def _mimic(codes: 'set[Any]') -> 'Iterator[None]':
 
 def _tls_hello(extensions: 'Any') -> 'Any':
     """A record carrying one hello with ``extensions``: a TLS ``HelloRetryRequest``
-    if one of them is :func:`_hello_retry_only`, else a ``ClientHello``, DTLS's if
-    one of them is DTLS-only, TLS's otherwise."""
+    if one of them is :func:`_hello_retry_only`, a TLS 1.3 ``ServerHello`` and a
+    ``CertificateRequest`` with them if one is :func:`_certificate_request_only`,
+    else a ``ClientHello``, DTLS's if one of them is DTLS-only, TLS's otherwise."""
     from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
+    from pcapkit.const.tls.extension_type import ExtensionType as Enum_ExtensionType
     from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
     from pcapkit.protocols.application.dtls.data import DTLSHandshake
     from pcapkit.protocols.application.dtls.protocol import DTLS
-    from pcapkit.protocols.application.ssl.const import _HRR_RANDOM
-    from pcapkit.protocols.application.ssl.data import ClientHello, Handshake, ServerHello
+    from pcapkit.protocols.application.ssl.const import _HRR_RANDOM, TLS13_VERSION
+    from pcapkit.protocols.application.ssl.data import (CertificateRequest13, ClientHello, Handshake,
+                                                        ServerHello)
     from pcapkit.protocols.application.tls.protocol import TLS
 
     msg_type = Enum_HandshakeType.client_hello
@@ -174,6 +195,15 @@ def _tls_hello(extensions: 'Any') -> 'Any':
                             compression_method=0, extensions=extensions)
         return TLS.from_fields(content_type=Enum_ContentType.handshake, version=0x0303, content=(Handshake(
             msg_type=Enum_HandshakeType.server_hello, length=0, body=retry),))
+    if codes & _certificate_request_only():
+        # NOTE: The ServerHello makes the record's messages TLS 1.3's (RFC 9846 section 4.3.1).
+        hello = ServerHello(version=0x0303, random=bytes(32), session_id=b'', cipher_suite=0x1301,
+                            compression_method=0, extensions=(
+                                (Enum_ExtensionType.supported_versions, {'selected_version': TLS13_VERSION}),))
+        request = CertificateRequest13(certificate_request_context=b'', extensions=extensions)
+        return TLS.from_fields(content_type=Enum_ContentType.handshake, version=0x0303, content=(
+            Handshake(msg_type=Enum_HandshakeType.server_hello, length=0, body=hello),
+            Handshake(msg_type=Enum_HandshakeType.certificate_request, length=0, body=request)))
     if codes & _dtls_only():
         hello = ClientHello(version=0xFEFD, random=bytes(32), session_id=b'', cookie=b'',
                             cipher_suites=(0x1301,), compression_methods=(0,), extensions=extensions)
@@ -191,30 +221,142 @@ def _tls_extension_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
     return _tls_hello(((code, dict(kwargs)),))
 
 
-def _tls_parse(octets: 'bytes') -> 'Any':
+def _tls_record(octets: 'bytes') -> 'Any':
     from pcapkit.protocols.application.dtls.protocol import DTLS
     from pcapkit.protocols.application.tls.protocol import TLS
 
     # NOTE: a DTLS record version's major octet is 0xFE (RFC 9147 section 4).
     klass = DTLS if octets[1] == 0xFE else TLS
-    parsed = klass(octets, len(octets))
+    return klass(octets, len(octets))
+
+
+def _tls_parse(octets: 'bytes') -> 'Any':
+    parsed = _tls_record(octets)
     codes = {extension.type for extension in _tls_extension_extract(parsed)}
     if not codes & _wireshark_only():
         return parsed
     with _mimic(codes):
-        return klass(octets, len(octets))
+        return _tls_record(octets)
 
 
 def _tls_extension_extract(parsed: 'Any') -> 'Any':
-    return parsed.info.content[0].body.extensions
+    # NOTE: The last message, which is the CertificateRequest after a ServerHello.
+    return parsed.info.content[-1].body.extensions
 
 
-#: Codes of :data:`FAMILIES` left out of the case list, with the reason; see
-#: :data:`examples.generators.options.SKIP`. A ``dane_clientid`` decodes in a
-#: ``CertificateRequest`` or ``Certificate`` alone, neither of which a record decodes (#2969).
-SKIP = {
-    ('tls-extension', 'dane_clientid'): 'no ClientHello structure (draft-ietf-dance-client-auth-18 section 7)',
-}
+def _tls_handshake_registry() -> 'Any':
+    from pcapkit.protocols.application.tls.protocol import TLS
+    return TLS.__handshake__
+
+
+def _tls_handshake_models() -> 'dict[Any, Any]':
+    """The data model each type with a parser decodes as in a TLS 1.2 or DTLS 1.2 record."""
+    from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
+    from pcapkit.protocols.application.ssl import data
+
+    return {
+        Enum_HandshakeType.hello_request: data.HelloRequest,
+        Enum_HandshakeType.client_hello: data.ClientHello,
+        Enum_HandshakeType.server_hello: data.ServerHello,
+        Enum_HandshakeType.hello_verify_request: data.HelloVerifyRequest,
+        Enum_HandshakeType.new_session_ticket: data.NewSessionTicket,
+        Enum_HandshakeType.end_of_early_data: data.EndOfEarlyData,
+        Enum_HandshakeType.encrypted_extensions: data.EncryptedExtensions,
+        Enum_HandshakeType.request_connection_id: data.RequestConnectionId,
+        Enum_HandshakeType.new_connection_id: data.NewConnectionId,
+        Enum_HandshakeType.certificate: data.Certificate,
+        Enum_HandshakeType.certificate_request: data.CertificateRequest,
+        Enum_HandshakeType.server_hello_done: data.ServerHelloDone,
+        Enum_HandshakeType.certificate_verify: data.CertificateVerify,
+        Enum_HandshakeType.finished: data.Finished,
+        Enum_HandshakeType.key_update: data.KeyUpdate,
+        Enum_HandshakeType.client_certificate_request: data.ClientCertificateRequest,
+        Enum_HandshakeType.certificate_url: data.CertificateURL,
+        Enum_HandshakeType.certificate_status: data.CertificateStatus,
+        Enum_HandshakeType.supplemental_data: data.SupplementalData,
+        Enum_HandshakeType.compressed_certificate: data.CompressedCertificate,
+        Enum_HandshakeType.ekt_key: data.EKTKey,
+    }
+
+
+def _tls_handshake_dtls_only() -> 'frozenset[Any]':
+    """The types only DTLS defines (RFC 6347 section 4.2.1, RFC 9147 section 9, RFC 8870 section 5.2.2)."""
+    from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
+    return frozenset({Enum_HandshakeType.hello_verify_request, Enum_HandshakeType.request_connection_id,
+                      Enum_HandshakeType.new_connection_id, Enum_HandshakeType.ekt_key})
+
+
+def _tls_handshake_overrides() -> 'dict[Any, dict[str, Any]]':
+    from pcapkit.const.tls.extension_type import ExtensionType as Enum_ExtensionType
+    from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
+    from pcapkit.const.tls.supplemental_data_type import \
+        SupplementalDataType as Enum_SupplementalDataType
+    from pcapkit.protocols.application.ssl.data import SupplementalDataEntry, URLAndHash
+
+    alpn = ((Enum_ExtensionType.application_layer_protocol_negotiation, {'protocol_name_list': (b'h2',)}),)
+    algorithms = ((Enum_ExtensionType.signature_algorithms, {'supported_signature_algorithms': (0x0403,)}),)
+    return {
+        # HelloRequest, EndOfEarlyData and ServerHelloDone have no fields.
+        Enum_HandshakeType.client_hello: {
+            'version': 0x0303, 'random': bytes(32), 'session_id': b'', 'cookie': None,
+            'cipher_suites': (0xC02F,), 'compression_methods': (0,), 'extensions': alpn},
+        Enum_HandshakeType.server_hello: {
+            'version': 0x0303, 'random': bytes(range(32)), 'session_id': bytes(range(32)),
+            'cipher_suite': 0xC02F, 'compression_method': 0, 'extensions': alpn},
+        Enum_HandshakeType.hello_verify_request: {'server_version': 0xFEFF, 'cookie': bytes(range(20))},
+        Enum_HandshakeType.new_session_ticket: {'ticket_lifetime_hint': 7200, 'ticket': bytes(range(16))},
+        Enum_HandshakeType.encrypted_extensions: {'extensions': alpn},
+        Enum_HandshakeType.request_connection_id: {'num_cids': 2},
+        Enum_HandshakeType.new_connection_id: {'cids': (b'\x01\x02', b'\x03'), 'usage': 0},
+        Enum_HandshakeType.certificate: {'certificate_list': (b'\x30\x03\x02\x01\x01',)},
+        Enum_HandshakeType.certificate_request: {
+            'certificate_types': (1, 64), 'supported_signature_algorithms': (0x0403, 0x0804),
+            'certificate_authorities': (b'\x30\x00',)},
+        Enum_HandshakeType.certificate_verify: {'algorithm': 0x0403, 'signature': bytes(range(8))},
+        Enum_HandshakeType.finished: {'verify_data': bytes(12)},
+        Enum_HandshakeType.key_update: {'request_update': 1},
+        Enum_HandshakeType.client_certificate_request: {
+            'certificate_request_context': b'\x01', 'extensions': algorithms},
+        Enum_HandshakeType.certificate_url: {'type': 0, 'url_and_hash_list': (
+            URLAndHash(url=b'http://example.com/cert', padding=1, sha1_hash=bytes(range(20))),)},
+        Enum_HandshakeType.certificate_status: {'status_type': 1, 'response': b'\x30\x03\x0a\x01\x00'},
+        Enum_HandshakeType.supplemental_data: {'supp_data': (
+            SupplementalDataEntry(supp_data_type=Enum_SupplementalDataType.get('user_mapping_data'),
+                                  data=bytes(range(4))),)},
+        Enum_HandshakeType.compressed_certificate: {
+            'algorithm': 1, 'uncompressed_length': 64, 'compressed_certificate_message': bytes(range(8))},
+        Enum_HandshakeType.ekt_key: {
+            'ekt_key_value': bytes(range(16)), 'srtp_master_salt': bytes(range(14)), 'ekt_spi': 7, 'ekt_ttl': 3600},
+    }
+
+
+def _tls_handshake_messages(messages: 'Any') -> 'Any':
+    """A record carrying ``messages``: DTLS 1.2's if they are DTLS's, TLS 1.2's otherwise."""
+    from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
+    from pcapkit.protocols.application.dtls.data import DTLSHandshake
+    from pcapkit.protocols.application.dtls.protocol import DTLS
+    from pcapkit.protocols.application.tls.protocol import TLS
+
+    if isinstance(messages[0], DTLSHandshake):
+        return DTLS.from_fields(content_type=Enum_ContentType.handshake, version=0xFEFD, content=messages)
+    return TLS.from_fields(content_type=Enum_ContentType.handshake, version=0x0303, content=messages)
+
+
+def _tls_handshake_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
+    from pcapkit.protocols.application.dtls.data import DTLSHandshake
+    from pcapkit.protocols.application.ssl.data import Handshake
+
+    model = _tls_handshake_models().get(code)
+    body = bytes(range(1, 5)) if model is None else model(**kwargs)
+    if code in _tls_handshake_dtls_only():
+        return _tls_handshake_messages((DTLSHandshake(
+            msg_type=code, length=0, body=body, message_seq=0, fragment_offset=0, fragment_length=0,
+            is_fragmented=False),))
+    return _tls_handshake_messages((Handshake(msg_type=code, length=0, body=body),))
+
+
+def _tls_handshake_extract(parsed: 'Any') -> 'Any':
+    return parsed.info.content
 
 #: The families this module adds.
 FAMILIES = (
@@ -222,4 +364,7 @@ FAMILIES = (
     generator.Family('tls-extension', _tls_extension_registry, _tls_extension_overrides,
                      _tls_extension_build, _tls_parse, _tls_extension_extract,
                      _tls_hello, capture=None, envelope=None),
+    generator.Family('tls-handshake', _tls_handshake_registry, _tls_handshake_overrides,
+                     _tls_handshake_build, _tls_record, _tls_handshake_extract,
+                     _tls_handshake_messages, capture=None, envelope=None),
 )
