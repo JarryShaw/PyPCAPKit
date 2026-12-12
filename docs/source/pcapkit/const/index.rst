@@ -112,6 +112,7 @@ Application Layer
    ftp
    http
    ngap
+   ntp
    ospf
    ospfv1
    pop3

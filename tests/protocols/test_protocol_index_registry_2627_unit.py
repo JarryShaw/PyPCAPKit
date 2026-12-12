@@ -63,6 +63,9 @@ EXPECTED = {
     'pcapkit.protocols.application.httpv1.protocol.HTTPv1': (APP_TCP, 80),
     'pcapkit.protocols.application.httpv2.protocol.HTTPv2': (APP_TCP, 80),
     'pcapkit.protocols.application.ngap.protocol.NGAP': (APP_SCTP, 38412),
+    'pcapkit.protocols.application.ntp.protocol.NTP': (APP_UDP, 123),
+    'pcapkit.protocols.application.ntp_control.protocol.NTPControl': (APP_UDP, 123),
+    'pcapkit.protocols.application.ntp_message.protocol.NTPMessage': (APP_UDP, 123),
     'pcapkit.protocols.application.ospf.protocol.OSPF': (TRANSTYPE, 89),
     'pcapkit.protocols.application.ospfv1.protocol.OSPFv1': (TRANSTYPE, 89),
     'pcapkit.protocols.application.ospfv2.protocol.OSPFv2': (TRANSTYPE, 89),
@@ -180,6 +183,9 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.httpv1.protocol import HTTPv1
     from pcapkit.protocols.application.httpv2.protocol import HTTPv2
     from pcapkit.protocols.application.ngap.protocol import NGAP
+    from pcapkit.protocols.application.ntp.protocol import NTP
+    from pcapkit.protocols.application.ntp_control.protocol import NTPControl
+    from pcapkit.protocols.application.ntp_message.protocol import NTPMessage
     from pcapkit.protocols.application.pop3.protocol import POP3
     from pcapkit.protocols.application.smtp.protocol import SMTP
     from pcapkit.protocols.application.ssh.protocol import SSH
@@ -209,6 +215,9 @@ def _instances() -> 'dict[str, Any]':
                                                               frame={'data': b'x'}),
         # unparsed, since decoding NGAP needs the optional pycrate
         'pcapkit.protocols.application.ngap.protocol.NGAP': object.__new__(NGAP),
+        'pcapkit.protocols.application.ntp.protocol.NTP': NTP(NTPMessage.from_fields().data),
+        'pcapkit.protocols.application.ntp_control.protocol.NTPControl': NTPControl.from_fields(),
+        'pcapkit.protocols.application.ntp_message.protocol.NTPMessage': NTPMessage.from_fields(),
         'pcapkit.protocols.application.pop3.protocol.POP3': POP3(b'QUIT\r\n'),
         'pcapkit.protocols.application.smtp.protocol.SMTP': SMTP(b'QUIT\r\n'),
         'pcapkit.protocols.application.ssh.protocol.SSH': SSH(b'SSH-2.0-pcapkit\r\n'),

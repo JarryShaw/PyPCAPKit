@@ -147,6 +147,9 @@ PURE = (
     # to pcapkit.corekit.ipsec.
     ('pcapkit.protocols.internet.esp.protocol', 'INTEGRITY_SUITES'),
     ('pcapkit.protocols.internet.esp.protocol', '_resolve'),
+    # #2968: the MH package's alias of the NTP timestamp model, moved to
+    # pcapkit.corekit.
+    ('pcapkit.protocols.internet.mh', 'Data_NTPTimestamp'),
 )
 
 #: Removed paths the old module still uses, as ``(old module, name, new home)``.
@@ -198,6 +201,9 @@ USED = (
     ('pcapkit.protocols.transport.dccp.schema', 'RESET_TYPE', 'pcapkit.protocols.transport.dccp.const'),
     # #2965: the suite ESP's security association still looks algorithms up in.
     ('pcapkit.protocols.internet.esp.protocol', 'IntegritySuite', 'pcapkit.corekit.ipsec'),
+    # #2968: the NTP timestamp model, which NTP reads too, moved to pcapkit.corekit;
+    # the MH options still annotate it.
+    ('pcapkit.protocols.internet.mh.data', 'NTPTimestamp', 'pcapkit.corekit.ntp_timestamp'),
 )
 
 #: Every removed ``(old module, name)`` pair.
@@ -329,6 +335,12 @@ SHIPPED = (
      'pcapkit/protocols/internet/esp/protocol.py', 'pcapkit/protocols/internet/esp.rst', '1.11.0'),
     ('pcapkit.protocols.internet.esp.protocol', '_resolve',
      'pcapkit/protocols/internet/esp/protocol.py', 'pcapkit/protocols/internet/esp.rst', '1.11.0'),
+    # #2968: the model shipped in 1.5.0 through 1.10.0 and its alias from 1.6.0,
+    # both gone to pcapkit.corekit.ntp_timestamp in 1.11.0.
+    ('pcapkit.protocols.internet.mh.data', 'NTPTimestamp',
+     'pcapkit/protocols/internet/mh/protocol.py', 'pcapkit/protocols/internet/mh.rst', '1.11.0'),
+    ('pcapkit.protocols.internet.mh', 'Data_NTPTimestamp',
+     'pcapkit/protocols/internet/mh/protocol.py', 'pcapkit/protocols/internet/mh.rst', '1.11.0'),
 )
 
 #: Shipped modules that moved whole, as ``(old module, the module recording its

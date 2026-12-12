@@ -43,7 +43,7 @@ parsing a packet from its octets or building one from field values:
        end
 
        subgraph application [Application Layer]
-           Application --> DHCP & DNS & HTTP & FTP & FTP_DATA & NGAP & OSPF & POP3 & RARP & SMTP & SSH & SSL & STP
+           Application --> DHCP & DNS & HTTP & FTP & FTP_DATA & NGAP & NTP & OSPF & POP3 & RARP & SMTP & SSH & SSL & STP
 
            subgraph dhcp [DHCP Family]
                DHCP --> BOOTP & DHCPv4
@@ -55,6 +55,10 @@ parsing a packet from its octets or building one from field values:
 
            subgraph ftp [FTP Family]
                FTP & FTP_DATA
+           end
+
+           subgraph ntp [NTP Family]
+               NTP --> NTPMessage & NTPControl
            end
 
            subgraph ospf [OSPF Family]
@@ -202,6 +206,9 @@ parsing a packet from its octets or building one from field values:
        click FTP "application/ftp.html#pcapkit.protocols.application.ftp.protocol.FTP"
        click FTP_DATA "application/ftp_data.html#pcapkit.protocols.application.ftp_data.protocol.FTP_DATA"
        click NGAP "application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP"
+       click NTP "application/ntp.html#pcapkit.protocols.application.ntp.protocol.NTP"
+       click NTPMessage "application/ntp_message.html#pcapkit.protocols.application.ntp_message.protocol.NTPMessage"
+       click NTPControl "application/ntp_control.html#pcapkit.protocols.application.ntp_control.protocol.NTPControl"
        click OSPF "application/ospf.html#pcapkit.protocols.application.ospf.protocol.OSPF"
        click OSPFv1 "application/ospfv1.html#pcapkit.protocols.application.ospfv1.protocol.OSPFv1"
        click OSPFv2 "application/ospfv2.html#pcapkit.protocols.application.ospfv2.protocol.OSPFv2"

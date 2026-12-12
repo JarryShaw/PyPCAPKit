@@ -1477,7 +1477,7 @@ class TimestampOption(Option, code=Enum_Option.Timestamp_Option):
         integer part occupies the leading **48** bits and whose fractional part
         occupies the trailing **16**, each unit of the latter being 1/65536 of a
         second. NTP splits its 64 bits 32/32 from a different epoch, so reusing
-        :class:`~pcapkit.protocols.internet.mh.data.NTPTimestamp` here would
+        :class:`~pcapkit.corekit.ntp_timestamp.NTPTimestamp` here would
         misread both halves.
 
     """

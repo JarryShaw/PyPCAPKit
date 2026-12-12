@@ -498,6 +498,16 @@ UNRELATED = {
     'pcapkit/protocols/application/mstp/schema.py': ((16, 32), 'the MSTI Configuration Message length '
                                                     'and the MST Configuration Name and Digest '
                                                     'widths (IEEE 802.1Q-2022 clause 14)'),
+    'pcapkit/protocols/application/ntp/const.py': ((6, 12, 16, 20, 24, 32),
+                                                  'the control message Mode and header length, the '
+                                                  'MAC and extension field lengths (RFC 5905 section '
+                                                  '7.3, RFC 7822 section 3, RFC 9327 section 2), and '
+                                                  'the MAC lengths Wireshark and Scapy split by'),
+    'pcapkit/protocols/application/ntp_message/protocol.py': ((32,), 'the 32-bit halves of an NTP '
+                                                             "timestamp, the two's complement of a "
+                                                             '32-bit short format (RFC 5905 section '
+                                                             '6), and the space opening printable '
+                                                             'ASCII'),
     'pcapkit/protocols/application/ospf/protocol.py': ((16, 24),
                                               'the 24-octet OSPFv1 and OSPFv2 header length, and '
                                               'the offset 16 of the Authentication field their '

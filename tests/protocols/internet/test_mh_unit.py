@@ -483,6 +483,7 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.const.mh.mn_id_subtype import MNIDSubtype
         from pcapkit.const.mh.option import Option
         from pcapkit.corekit.multidict import OrderedMultiDict
+        from pcapkit.corekit.ntp_timestamp import NTPTimestamp
         from pcapkit.protocols.internet.mh import data
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.internet.mh import schema
@@ -531,7 +532,7 @@ class MHUnitTests(unittest.TestCase):
             proto._make_opt_auth(Option.AUTH_OPTION_TYPE, data=bytes(251))
         self.assertEqual(proto._make_opt_mesg_id(
             Option.MESG_ID_OPTION_TYPE,
-            timestamp=data.NTPTimestamp(seconds=1, fraction=2),
+            timestamp=NTPTimestamp(seconds=1, fraction=2),
         ).seconds, 1)
         self.assertGreater(proto._make_opt_mesg_id(
             Option.MESG_ID_OPTION_TYPE,
@@ -611,6 +612,7 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.const.mh.status_code import StatusCode
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.corekit.multidict import OrderedMultiDict
+        from pcapkit.corekit.ntp_timestamp import NTPTimestamp
         from pcapkit.protocols.internet.mh import data
         from pcapkit.protocols.internet.internet import Internet
         from pcapkit.protocols.internet.mh.protocol import MH
@@ -819,7 +821,7 @@ class MHUnitTests(unittest.TestCase):
                                   length=8,
                                   timestamp=datetime.datetime(2026, 1, 1,
                                                               tzinfo=datetime.timezone.utc),
-                                  ntp_timestamp=data.NTPTimestamp(seconds=1, fraction=2)),
+                                  ntp_timestamp=NTPTimestamp(seconds=1, fraction=2)),
             ).fraction, 2)
             self.assertEqual(proto._make_opt_signature(
                 Option.Signature,

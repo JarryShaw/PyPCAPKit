@@ -131,6 +131,12 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.ngap.protocol.NGAP`                                                   |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ntp.protocol.NTP`                                    |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  | NTP Family     | :class:`pcapkit.protocols.application.ntp_message.protocol.NTPMessage`                     |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ntp_control.protocol.NTPControl`                     |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.ospf.protocol.OSPF`                                                   |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.pop3.protocol.POP3`                                                   |

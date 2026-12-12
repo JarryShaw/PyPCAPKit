@@ -1,0 +1,56 @@
+NTPControl - NTP Control Message
+================================
+
+.. module:: pcapkit.protocols.application.ntp_control
+.. module:: pcapkit.protocols.application.ntp_control.protocol
+
+:mod:`pcapkit.protocols.application.ntp_control.protocol` holds
+:class:`~pcapkit.protocols.application.ntp_control.protocol.NTPControl`, the
+extractor for the NTP control messages of Mode 6 [:rfc:`9327`], a member of the
+:mod:`~pcapkit.protocols.application.ntp.protocol` family. Its sites under
+:envvar:`PCAPKIT_MIMIC` are in the family's :ref:`Mimic Mode <mimic-mode-ntp>`
+table.
+
+.. versionadded:: 1.11.0
+
+.. autoclass:: pcapkit.protocols.application.ntp_control.protocol.NTPControl
+   :no-members:
+   :show-inheritance:
+
+   .. rubric:: Properties
+
+   .. autoproperty:: name
+   .. autoproperty:: alias
+   .. autoproperty:: length
+
+   .. rubric:: Methods
+
+   .. automethod:: id
+   .. automethod:: read
+   .. automethod:: make
+
+   .. rubric:: Data Models
+
+   .. automethod:: __length_hint__
+
+   .. rubric:: Utilities
+
+   .. automethod:: _make_data
+
+Header Schemas
+--------------
+
+.. module:: pcapkit.protocols.application.ntp_control.schema
+
+.. autoclass:: pcapkit.protocols.application.ntp_control.schema.NTPControl
+   :members:
+   :show-inheritance:
+
+Data Models
+-----------
+
+.. module:: pcapkit.protocols.application.ntp_control.data
+
+.. autoclass:: pcapkit.protocols.application.ntp_control.data.NTPControl
+   :members:
+   :show-inheritance:

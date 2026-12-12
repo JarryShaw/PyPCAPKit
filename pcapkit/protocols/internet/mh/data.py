@@ -4,6 +4,7 @@
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.infoclass import info_final
+from pcapkit.corekit.ntp_timestamp import NTPTimestamp
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
@@ -108,7 +109,7 @@ __all__ = [
     'LocalPrefixOption', 'PreviousMAAROption', 'ServingMAAROption',
     'DLIFLinkLocalAddressOption', 'DLIFLinkLayerAddressOption',
 
-    'NTPTimestamp', 'PMIPv6Timestamp',
+    'PMIPv6Timestamp',
 
     'ContextRequest',
 
@@ -1011,33 +1012,6 @@ class AuthOption(Option):
 
 
 @info_final
-class NTPTimestamp(Data):
-    """Data model for NTP timestamp format, see :rfc:`1305`.
-
-    .. versionchanged:: 1.5.0
-
-       An :class:`~pcapkit.corekit.infoclass.Info` data model in this module,
-       rather than a named tuple in :mod:`pcapkit.protocols.internet.mh.protocol`, which
-       no longer binds the name (:issue:`1886`). This breaks 1.4.x code that
-       treats it as a tuple: it no longer indexes, unpacks, hashes, orders,
-       compares equal to a :obj:`tuple`, or has ``_replace`` and ``_asdict``.
-       :attr:`seconds` and :attr:`fraction` read as before, and it still
-       pickles. The dumpers write it keyed by field, as
-       ``{"seconds": ..., "fraction": ...}``, where they wrote
-       ``{"type": "NTPTimestamp", "value": [...]}``.
-
-    """
-
-    #: Seconds since 1 January 1900.
-    seconds: 'int'
-    #: Fraction of a second.
-    fraction: 'int'
-
-    if TYPE_CHECKING:
-        def __init__(self, seconds: 'int', fraction: 'int') -> 'None': ...
-
-
-@info_final
 class MesgIDOption(Option):
     """Data model for Mobility Message Replay Protection option."""
 
@@ -1320,7 +1294,8 @@ class PMIPv6Timestamp(Data):
 
     Note:
         This is **not** an :rfc:`1305` NTP timestamp, which is why it is a type of
-        its own rather than a reuse of :class:`NTPTimestamp`. It counts from the
+        its own rather than a reuse of
+        :class:`~pcapkit.corekit.ntp_timestamp.NTPTimestamp`. It counts from the
         UNIX epoch rather than NTP's 1900 one, and splits its 64 bits 48/16
         rather than 32/32, so each field means something different in the two.
 

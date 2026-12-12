@@ -117,6 +117,8 @@ FAMILIES = {
     'pcapkit.protocols.application.dhcp.const': ('application.bootp', 'application.dhcpv4'),
     # HTTP/1 and HTTP/2 subclass HTTP, whose patterns and preface they share.
     'pcapkit.protocols.application.http.const': ('application.httpv1', 'application.httpv2'),
+    # NTPMessage and NTPControl subclass NTP, whose Modes and lengths they share.
+    'pcapkit.protocols.application.ntp.const': ('application.ntp_message', 'application.ntp_control'),
     # TLS and DTLS subclass SSL, whose record content types and versions they share.
     'pcapkit.protocols.application.ssl.const': ('application.tls', 'application.dtls'),
     # HOPOPT and IPv6-Opts carry the IPv6 options [RFC 8200, section 4.2], whose
