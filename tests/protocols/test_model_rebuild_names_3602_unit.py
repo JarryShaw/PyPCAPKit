@@ -66,7 +66,7 @@ class Case(NamedTuple):
 def _cases() -> 'list[Case]':
     from pcapkit.const.hip.ecdsa_curve import ECDSACurve
     from pcapkit.corekit.multidict import OrderedMultiDict
-    from pcapkit.protocols.internet.mh.data import NTPTimestamp
+    from pcapkit.corekit.ntp_timestamp import NTPTimestamp
 
     ipv6 = []  # type: list[Case]
     for family in ('hopopt-option', 'ipv6-opts-option'):
