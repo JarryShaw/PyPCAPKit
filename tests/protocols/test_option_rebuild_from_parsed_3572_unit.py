@@ -172,12 +172,7 @@ class Gap(NamedTuple):
 #: Every case whose ``to_dict()`` rebuild does not close, and the defect that
 #: stops it. None of them is #3572's or #3600's: each fails the same way
 #: without the keyword check.
-EXPECTED_FAILURES = {
-    # A builder takes the value in another shape than ``to_dict()`` holds it.
-    'dhcpv6-option/OPTION_DHCPV4_MSG': Gap(
-        3622, 'RAISE', 'DHCPv6: [Option 87] invalid message',
-        "DHCPv6._make_opt_dhcpv4_msg refuses the dict a to_dict() holds as 'message', as DHCP.from_data does"),
-}  # type: dict[str, Gap]
+EXPECTED_FAILURES = {}  # type: dict[str, Gap]
 
 
 def _outcome(run: 'Callable[[], Any]', octets: 'bytes') -> 'tuple[str, str]':

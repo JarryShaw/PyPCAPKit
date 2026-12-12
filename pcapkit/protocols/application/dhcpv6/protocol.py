@@ -47,9 +47,11 @@ agent and a server is laid out as below (:rfc:`9915#section-9`):
 """
 import collections
 import collections.abc
+import copy
 import enum
 import hmac
 import ipaddress
+import urllib.parse
 import uuid
 from typing import TYPE_CHECKING, cast
 
@@ -72,13 +74,19 @@ from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.dhcpv6.const import (CLIENT_SERVER_LENGTH, DHCPV4_TYPES,
                                                         DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG,
-                                                        DOMTLS_TRANSPORT, FAILOVER_LENGTH,
+                                                        DNR_HINTS, DOMTLS_TRANSPORT,
+                                                        FAILOVER_LENGTH, GEOLOC_DATUMS,
+                                                        GEOLOC_LENGTH, GEOLOC_VERSION,
+                                                        KRB_KDC_LENGTH, KRB_TRANSPORT_RESERVED,
                                                         LQ_QUERY_LENGTH, MIN_DOMAIN_PMTU,
-                                                        OPTION_HEADER_LENGTH, RECONFIGURE_TYPES,
+                                                        MPL_PARAMETERS, OPTION_HEADER_LENGTH,
+                                                        PREFIX64_MULTICAST_LENGTHS,
+                                                        PREFIX64_UNICAST_LENGTHS, RECONFIGURE_TYPES,
                                                         RELAY_LENGTH, RELAY_TYPES, RKAP_ALGORITHM,
                                                         RKAP_HMAC_MD5, RKAP_INFO_LENGTH, RKAP_KEY,
                                                         RKAP_RDM, SOFTWIRE_CONTAINERS, TIME_SOURCES,
-                                                        UNICAST_FLAG)
+                                                        UNICAST_FLAG, VPN_ID_LENGTH, VSS_GLOBAL,
+                                                        VSS_NVT_ASCII, VSS_VPN_ID)
 from pcapkit.protocols.application.dhcpv6.data import DUID as Data_DUID
 from pcapkit.protocols.application.dhcpv6.data import DUID_EN as Data_DUID_EN
 from pcapkit.protocols.application.dhcpv6.data import DUID_LL as Data_DUID_LL
@@ -88,14 +96,21 @@ from pcapkit.protocols.application.dhcpv6.data import IALL as Data_IALL
 from pcapkit.protocols.application.dhcpv6.data import IANA as Data_IANA
 from pcapkit.protocols.application.dhcpv6.data import IAPD as Data_IAPD
 from pcapkit.protocols.application.dhcpv6.data import IATA as Data_IATA
+from pcapkit.protocols.application.dhcpv6.data import RADIUS as Data_RADIUS
 from pcapkit.protocols.application.dhcpv6.data import AccessPointBSSID as Data_AccessPointBSSID
 from pcapkit.protocols.application.dhcpv6.data import \
     AccessTechnologyType as Data_AccessTechnologyType
 from pcapkit.protocols.application.dhcpv6.data import Address as Data_Address
 from pcapkit.protocols.application.dhcpv6.data import Addresses as Data_Addresses
+from pcapkit.protocols.application.dhcpv6.data import AddressSelection as Data_AddressSelection
+from pcapkit.protocols.application.dhcpv6.data import \
+    AddressSelectionTable as Data_AddressSelectionTable
 from pcapkit.protocols.application.dhcpv6.data import ArchitectureTypes as Data_ArchitectureTypes
 from pcapkit.protocols.application.dhcpv6.data import Authentication as Data_Authentication
 from pcapkit.protocols.application.dhcpv6.data import BindingStatus as Data_BindingStatus
+from pcapkit.protocols.application.dhcpv6.data import BootFileParameters as Data_BootFileParameters
+from pcapkit.protocols.application.dhcpv6.data import \
+    CivicAddressElement as Data_CivicAddressElement
 from pcapkit.protocols.application.dhcpv6.data import ClientData as Data_ClientData
 from pcapkit.protocols.application.dhcpv6.data import ClientFQDN as Data_ClientFQDN
 from pcapkit.protocols.application.dhcpv6.data import \
@@ -111,11 +126,14 @@ from pcapkit.protocols.application.dhcpv6.data import DomainList as Data_DomainL
 from pcapkit.protocols.application.dhcpv6.data import DomainName as Data_DomainName
 from pcapkit.protocols.application.dhcpv6.data import Empty as Data_Empty
 from pcapkit.protocols.application.dhcpv6.data import EncapsulatedDHCPv4 as Data_EncapsulatedDHCPv4
+from pcapkit.protocols.application.dhcpv6.data import EncryptedDNS as Data_EncryptedDNS
 from pcapkit.protocols.application.dhcpv6.data import FailoverMessage as Data_FailoverMessage
 from pcapkit.protocols.application.dhcpv6.data import FourRD as Data_FourRD
 from pcapkit.protocols.application.dhcpv6.data import FourRDMapRule as Data_FourRDMapRule
 from pcapkit.protocols.application.dhcpv6.data import FourRDNonMapRule as Data_FourRDNonMapRule
 from pcapkit.protocols.application.dhcpv6.data import FQDNFlags as Data_FQDNFlags
+from pcapkit.protocols.application.dhcpv6.data import GeoconfCivic as Data_GeoconfCivic
+from pcapkit.protocols.application.dhcpv6.data import GeoLocation as Data_GeoLocation
 from pcapkit.protocols.application.dhcpv6.data import \
     HomeNetworkInformation as Data_HomeNetworkInformation
 from pcapkit.protocols.application.dhcpv6.data import HomeNetworkPrefix as Data_HomeNetworkPrefix
@@ -124,6 +142,10 @@ from pcapkit.protocols.application.dhcpv6.data import IALocator as Data_IALocato
 from pcapkit.protocols.application.dhcpv6.data import IAPrefix as Data_IAPrefix
 from pcapkit.protocols.application.dhcpv6.data import IASRv6Locator as Data_IASRv6Locator
 from pcapkit.protocols.application.dhcpv6.data import Identifier as Data_Identifier
+from pcapkit.protocols.application.dhcpv6.data import KerberosKDC as Data_KerberosKDC
+from pcapkit.protocols.application.dhcpv6.data import \
+    KerberosPrincipalName as Data_KerberosPrincipalName
+from pcapkit.protocols.application.dhcpv6.data import KerberosRealm as Data_KerberosRealm
 from pcapkit.protocols.application.dhcpv6.data import LeasequeryQuery as Data_LeasequeryQuery
 from pcapkit.protocols.application.dhcpv6.data import \
     LeasequeryRelayData as Data_LeasequeryRelayData
@@ -134,6 +156,7 @@ from pcapkit.protocols.application.dhcpv6.data import \
     MoSAddressSuboption as Data_MoSAddressSuboption
 from pcapkit.protocols.application.dhcpv6.data import MoSDomains as Data_MoSDomains
 from pcapkit.protocols.application.dhcpv6.data import MoSDomainSuboption as Data_MoSDomainSuboption
+from pcapkit.protocols.application.dhcpv6.data import MPLParameters as Data_MPLParameters
 from pcapkit.protocols.application.dhcpv6.data import \
     NetworkInterfaceIdentifier as Data_NetworkInterfaceIdentifier
 from pcapkit.protocols.application.dhcpv6.data import NTPServer as Data_NTPServer
@@ -142,13 +165,19 @@ from pcapkit.protocols.application.dhcpv6.data import Number as Data_Number
 from pcapkit.protocols.application.dhcpv6.data import Option as Data_Option
 from pcapkit.protocols.application.dhcpv6.data import OptionCodes as Data_OptionCodes
 from pcapkit.protocols.application.dhcpv6.data import OptionData as Data_OptionData
+from pcapkit.protocols.application.dhcpv6.data import PDExclude as Data_PDExclude
+from pcapkit.protocols.application.dhcpv6.data import Prefix64 as Data_Prefix64
 from pcapkit.protocols.application.dhcpv6.data import ProtocolVersion as Data_ProtocolVersion
 from pcapkit.protocols.application.dhcpv6.data import QueryFlags as Data_QueryFlags
+from pcapkit.protocols.application.dhcpv6.data import RADIUSAttribute as Data_RADIUSAttribute
+from pcapkit.protocols.application.dhcpv6.data import RDNSSSelection as Data_RDNSSSelection
 from pcapkit.protocols.application.dhcpv6.data import ReconfigureData as Data_ReconfigureData
 from pcapkit.protocols.application.dhcpv6.data import ReconfigureKey as Data_ReconfigureKey
 from pcapkit.protocols.application.dhcpv6.data import ReconfigureMessage as Data_ReconfigureMessage
 from pcapkit.protocols.application.dhcpv6.data import RelayAgentMessage as Data_RelayAgentMessage
 from pcapkit.protocols.application.dhcpv6.data import RelayedMessage as Data_RelayedMessage
+from pcapkit.protocols.application.dhcpv6.data import \
+    RelaySuppliedOptions as Data_RelaySuppliedOptions
 from pcapkit.protocols.application.dhcpv6.data import RemoteID as Data_RemoteID
 from pcapkit.protocols.application.dhcpv6.data import S46Container as Data_S46Container
 from pcapkit.protocols.application.dhcpv6.data import S46PortParameters as Data_S46PortParameters
@@ -157,12 +186,18 @@ from pcapkit.protocols.application.dhcpv6.data import S46Rule as Data_S46Rule
 from pcapkit.protocols.application.dhcpv6.data import S46V4V6Binding as Data_S46V4V6Binding
 from pcapkit.protocols.application.dhcpv6.data import ServerFlags as Data_ServerFlags
 from pcapkit.protocols.application.dhcpv6.data import ServerState as Data_ServerState
+from pcapkit.protocols.application.dhcpv6.data import SLAPQuadrant as Data_SLAPQuadrant
+from pcapkit.protocols.application.dhcpv6.data import SLAPQuadrants as Data_SLAPQuadrants
 from pcapkit.protocols.application.dhcpv6.data import StatusCode as Data_StatusCode
+from pcapkit.protocols.application.dhcpv6.data import SvcParam as Data_SvcParam
+from pcapkit.protocols.application.dhcpv6.data import SZTPRedirect as Data_SZTPRedirect
 from pcapkit.protocols.application.dhcpv6.data import Text as Data_Text
 from pcapkit.protocols.application.dhcpv6.data import UserClass as Data_UserClass
 from pcapkit.protocols.application.dhcpv6.data import VendorClass as Data_VendorClass
 from pcapkit.protocols.application.dhcpv6.data import VendorOption as Data_VendorOption
 from pcapkit.protocols.application.dhcpv6.data import VendorOptions as Data_VendorOptions
+from pcapkit.protocols.application.dhcpv6.data import \
+    VirtualSubnetSelection as Data_VirtualSubnetSelection
 from pcapkit.protocols.application.dhcpv6.schema import DHCPv6 as Schema_DHCPv6
 from pcapkit.protocols.application.dhcpv6.schema import dhcpv6_failover
 from pcapkit.protocols.data import Data
@@ -170,7 +205,7 @@ from pcapkit.protocols.protocol import _fields_of
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import beholding, frame_depth
-from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
+from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError, UnexpectedKeyword
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
@@ -181,6 +216,7 @@ if TYPE_CHECKING:
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.protocols.application.dhcp.protocol import DHCP
+    from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
 
     #: Parser of an option's data, given its code and octets.
     OptionParser = Callable[[Enum_Option, bytes], Union[Data_OptionData, bytes]]
@@ -199,6 +235,89 @@ _UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.appt
 #: The DHCP family, whose message the DHCPv4 Message option carries, named lazily
 #: for the same reason.
 _DHCP: 'ModuleDescriptor[DHCP]' = ModuleDescriptor('pcapkit.protocols.application.dhcp.protocol', 'DHCP')
+#: DHCPv4, the member of the DHCP family :rfc:`7341#section-7.1` names the
+#: option's message, as which a :obj:`dict` of one is built, named lazily too.
+_DHCPV4: 'ModuleDescriptor[DHCPv4]' = ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4')
+#: |pycrate|_'s compiled Kerberos specification, ``KerberosV5Spec2``; see
+#: :func:`_kerberos`. :data:`NotImplemented` until its import is tried, and
+#: :data:`None` where |pycrate|_ is not installed, so a failing import is paid once.
+_KERBEROS = NotImplemented  # type: Any
+
+
+def _kerberos(kind: 'str') -> 'Optional[Any]':
+    """A private copy of |pycrate|_'s Kerberos type ``kind`` (:rfc:`4120#section-5.2.2`).
+
+    Args:
+        kind: The type, ``Realm`` or ``PrincipalName``.
+
+    Returns:
+        The copy, or :data:`None` where |pycrate|_ is not installed.
+
+    """
+    global _KERBEROS  # pylint: disable=global-statement
+
+    if _KERBEROS is NotImplemented:
+        try:
+            from pycrate_asn1dir.Kerberos import \
+                KerberosV5Spec2  # pylint: disable=import-outside-toplevel
+        except ImportError:
+            _KERBEROS = None
+        else:
+            _KERBEROS = KerberosV5Spec2
+    if _KERBEROS is None:
+        return None
+    # NOTE: pycrate 0.8.1's KerberosString has an empty value constraint, refusing every name (#3632). The
+    # copy, and its name-string items, are let past it; the shared objects keep refusing.
+    spec = copy.deepcopy(getattr(_KERBEROS, kind))
+    spec._SAFE_BND = False  # pylint: disable=protected-access
+    if kind == 'PrincipalName':
+        spec._cont['name-string']._cont._SAFE_BND = False  # pylint: disable=protected-access
+    return spec
+
+
+def _sztp_uri_conforms(uri: 'str') -> 'bool':
+    """Whether ``uri`` is of the form ``https://<ip-address-or-hostname>[:<port>]``
+    (:rfc:`8572#section-8.3`).
+
+    Its host and port are checked here rather than by :func:`urllib.parse.urlsplit`,
+    which checks a bracketed host and a port as strictly only on some versions of
+    Python, and on some drops a tab or a newline.
+
+    Args:
+        uri: The URI.
+
+    Returns:
+        Whether it conforms.
+
+    """
+    # NOTE: No URI holds a space or a control character (RFC 3986, section 2).
+    if any(char <= ' ' or char == '\x7f' for char in uri):
+        return False
+    try:
+        parts = urllib.parse.urlsplit(uri)
+    except ValueError:
+        return False
+    if (parts.scheme != 'https' or '@' in parts.netloc or parts.path or parts.query or parts.fragment
+            or uri.endswith(('?', '#'))):
+        return False
+    if parts.netloc.startswith('['):
+        literal, closed, rest = parts.netloc[1:].partition(']')
+        # NOTE: An IPv6address in brackets, no zone ID or IPvFuture (RFC 3986, section 3.2.2), nor a
+        # dec-octet with a leading zero, which ipaddress takes before Python 3.8.12 and 3.9.5.
+        octets = literal.rpartition(':')[2].split('.') if '.' in literal else ()
+        if (not closed or '%' in literal or (rest and not rest.startswith(':'))
+                or any(len(octet) > 1 and octet.startswith('0') for octet in octets)):
+            return False
+        try:
+            ipaddress.IPv6Address(literal)
+        except ValueError:
+            return False
+        colon, port = rest[:1], rest[1:]
+    else:
+        host, colon, port = parts.netloc.partition(':')
+        if not host or '[' in parts.netloc or ']' in parts.netloc:
+            return False
+    return not colon or (bool(port) and all('0' <= char <= '9' for char in port) and int(port) <= 65535)
 
 
 ##############################################################################
@@ -403,6 +522,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             Enum_Option.OPTION_INFORMATION_REFRESH_TIME: 'uint32',      # [RFC 9915]
             Enum_Option.OPTION_BCMCS_SERVER_D: 'domains',               # [RFC 4280]
             Enum_Option.OPTION_BCMCS_SERVER_A: 'addresses',             # [RFC 4280]
+            Enum_Option.OPTION_GEOCONF_CIVIC: 'geoconf_civic',          # [RFC 4776]
             Enum_Option.OPTION_REMOTE_ID: 'remote_id',                  # [RFC 4649]
             Enum_Option.OPTION_SUBSCRIBER_ID: 'identifier',             # [RFC 4580]
             Enum_Option.OPTION_CLIENT_FQDN: 'client_fqdn',              # [RFC 4704]
@@ -417,24 +537,42 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             Enum_Option.OPTION_LQ_CLIENT_LINK: 'addresses',             # [RFC 5007]
             Enum_Option.OPTION_MIP6_HNIDF: 'domain',                    # [RFC 6610]
             Enum_Option.OPTION_MIP6_VDINF: 'mip6_info',                 # [RFC 6610]
+            Enum_Option.OPTION_V6_LOST: 'domain',                       # [RFC 5223]
             Enum_Option.OPTION_CAPWAP_AC_V6: 'addresses',               # [RFC 5417]
             Enum_Option.OPTION_RELAY_ID: 'duid',                        # [RFC 5460]
             Enum_Option.OPTION_IPv6_Address_MoS: 'mos_addresses',       # [RFC 5678]
             Enum_Option.OPTION_IPv6_FQDN_MoS: 'mos_domains',            # [RFC 5678]
             Enum_Option.OPTION_NTP_SERVER: 'ntp_server',                # [RFC 5908]
+            Enum_Option.OPTION_V6_ACCESS_DOMAIN: 'domain',              # [RFC 5986]
+            Enum_Option.OPTION_SIP_UA_CS_LIST: 'domains',               # [RFC 6011]
             Enum_Option.OPT_BOOTFILE_URL: 'url',                        # [RFC 5970]
+            Enum_Option.OPT_BOOTFILE_PARAM: 'bootfile_param',           # [RFC 5970]
             Enum_Option.OPTION_CLIENT_ARCH_TYPE: 'arch_types',          # [RFC 5970]
             Enum_Option.OPTION_NII: 'nii',                              # [RFC 5970]
+            Enum_Option.OPTION_GEOLOCATION: 'geolocation',              # [RFC 6225]
             Enum_Option.OPTION_AFTR_NAME: 'domain',                     # [RFC 6334]
+            Enum_Option.OPTION_ERP_LOCAL_DOMAIN_NAME: 'domain',         # [RFC 6440]
+            Enum_Option.OPTION_RSOO: 'rsoo',                            # [RFC 6422]
+            Enum_Option.OPTION_PD_EXCLUDE: 'pd_exclude',                # [RFC 6603]
+            Enum_Option.OPTION_VSS: 'vss',                              # [RFC 6607]
             Enum_Option.OPTION_MIP6_IDINF: 'mip6_info',                 # [RFC 6610]
             Enum_Option.OPTION_MIP6_UDINF: 'mip6_info',                 # [RFC 6610]
             Enum_Option.OPTION_MIP6_HNP: 'mip6_hnp',                    # [RFC 6610]
             Enum_Option.OPTION_MIP6_HAA: 'address',                     # [RFC 6610]
             Enum_Option.OPTION_MIP6_HAF: 'domain',                      # [RFC 6610]
+            Enum_Option.OPTION_RDNSS_SELECTION: 'rdnss_selection',      # [RFC 6731]
+            Enum_Option.OPTION_KRB_PRINCIPAL_NAME: 'krb_principal',     # [RFC 6784]
+            Enum_Option.OPTION_KRB_REALM_NAME: 'krb_realm',             # [RFC 6784]
+            Enum_Option.OPTION_KRB_DEFAULT_REALM_NAME: 'krb_realm',     # [RFC 6784]
+            Enum_Option.OPTION_KRB_KDC: 'krb_kdc',                      # [RFC 6784]
             Enum_Option.OPTION_CLIENT_LINKLAYER_ADDR: 'linklayer_addr',  # [RFC 6939]
             Enum_Option.OPTION_LINK_ADDRESS: 'address',                 # [RFC 6977]
+            Enum_Option.OPTION_RADIUS: 'radius',                        # [RFC 7037]
             Enum_Option.OPTION_SOL_MAX_RT: 'uint32',                    # [RFC 9915]
             Enum_Option.OPTION_INF_MAX_RT: 'uint32',                    # [RFC 9915]
+            Enum_Option.OPTION_ADDRSEL: 'addrsel',                      # [RFC 7078]
+            Enum_Option.OPTION_ADDRSEL_TABLE: 'addrsel_table',          # [RFC 7078]
+            Enum_Option.OPTION_V6_PCP_SERVER: 'addresses',              # [RFC 7291]
             Enum_Option.OPTION_DHCPV4_MSG: 'dhcpv4_msg',                # [RFC 7341]
             Enum_Option.OPTION_DHCP4_O_DHCP6_SERVER: 'addresses',       # [RFC 7341]
             Enum_Option.OPTION_S46_RULE: 's46_rule',                    # [RFC 7598]
@@ -452,6 +590,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             Enum_Option.OPTION_LQ_START_TIME: 'uint32',                 # [RFC 7653]
             Enum_Option.OPTION_LQ_END_TIME: 'uint32',                   # [RFC 7653]
             Enum_Option.DHCP_Captive_Portal: 'url',                     # [RFC 8910]
+            Enum_Option.OPTION_MPL_PARAMETERS: 'mpl_parameters',        # [RFC 7774]
             Enum_Option.OPTION_ANI_ATT: 'ani_att',                      # [RFC 7839]
             Enum_Option.OPTION_ANI_NETWORK_NAME: 'ani_name',            # [RFC 7839]
             Enum_Option.OPTION_ANI_AP_NAME: 'ani_name',                 # [RFC 7839]
@@ -460,6 +599,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             Enum_Option.OPTION_ANI_OPERATOR_REALM: 'text',              # [RFC 7839]
             Enum_Option.OPTION_S46_PRIORITY: 'codes',                   # [RFC 8026]
             Enum_Option.OPTION_MUD_URL_V6: 'mud_url',                   # [RFC 8520]
+            Enum_Option.OPTION_V6_PREFIX64: 'prefix64',                 # [RFC 8115]
             Enum_Option.OPTION_F_BINDING_STATUS: 'binding_status',      # [RFC 8156]
             Enum_Option.OPTION_F_CONNECT_FLAGS: 'connect_flags',        # [RFC 8156]
             Enum_Option.OPTION_F_DNS_REMOVAL_INFO: 'dns_removal_info',  # [RFC 8156]
@@ -482,11 +622,15 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             Enum_Option.OPTION_F_START_TIME_OF_STATE: 'uint32',         # [RFC 8156]
             Enum_Option.OPTION_F_STATE_EXPIRATION_TIME: 'uint32',       # [RFC 8156]
             Enum_Option.OPTION_RELAY_PORT: 'uint16',                    # [RFC 8357]
+            Enum_Option.OPTION_V6_SZTP_REDIRECT: 'sztp_redirect',       # [RFC 8572]
             Enum_Option.OPTION_S46_BIND_IPV6_PREFIX: 's46_prefix',      # [RFC 8539]
             Enum_Option.OPTION_IA_LL: 'ia_ll',                          # [RFC 8947]
             Enum_Option.OPTION_LLADDR: 'lladdr',                        # [RFC 8947]
+            Enum_Option.OPTION_SLAP_QUAD: 'slap_quad',                  # [RFC 8948]
             Enum_Option.OPTION_V6_DOTS_RI: 'domains',                   # [RFC 8973]
             Enum_Option.OPTION_V6_DOTS_ADDRESS: 'addresses',            # [RFC 8973]
+            Enum_Option.OPTION_IPv6_Address_ANDSF: 'addresses',         # [RFC 6153]
+            Enum_Option.OPTION_V6_DNR: 'dnr',                           # [RFC 9463]
             Enum_Option.OPTION_REGISTERED_DOMAIN: 'domain',             # [RFC 9527]
             Enum_Option.OPTION_FORWARD_DIST_MANAGER: 'dist_manager',    # [RFC 9527]
             Enum_Option.OPTION_REVERSE_DIST_MANAGER: 'dist_manager',    # [RFC 9527]
@@ -1585,6 +1729,42 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         """
         return self._read_dhcpv6_uint(code, data, size=4)
 
+    def _read_opt_geoconf_civic(self, code: 'Enum_Option', data: 'bytes') -> 'Data_GeoconfCivic':
+        """Read the OPTION_GEOCONF_CIVIC option (:rfc:`4776#section-3.2`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data, its country code kept as its octets where they
+            are not ASCII, and a civic address value where they are not UTF-8.
+
+        A country code that is not two capital ASCII letters breaks a rule
+        (:rfc:`4776#section-3.1`), as does a civic address value that is not
+        UTF-8 (:rfc:`4776#section-3.4`).
+
+        Raises:
+            ProtocolError: If ``data`` is shorter than three octets, or a civic
+                address element runs past it.
+
+        """
+        self._read_dhcpv6_size(code, data, 3)
+        country = data[1:3]
+        if not (country.isalpha() and country.isupper()):
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid country code: {country!r}, not two '
+                                   'capital ASCII letters', 'civic_country')
+        elements = []  # type: list[Data_CivicAddressElement]
+        pos = 3
+        while pos < len(data):
+            value, end = self._read_vector(data, pos + 1, size=1, what=f'[Option {code}] civic address value')
+            elements.append(Data_CivicAddressElement(
+                ca_type=data[pos], ca_value=self._read_dhcpv6_string(code, value, encoding='UTF-8',
+                                                                     name='civic address value', site='civic_value')))
+            pos = end
+        return Data_GeoconfCivic(what=data[0], country_code=country.decode('ascii') if country.isascii() else country,
+                                 elements=tuple(elements))
+
     def _read_opt_remote_id(self, code: 'Enum_Option', data: 'bytes') -> 'Data_RemoteID':
         """Read the Relay Agent Remote-ID option (:rfc:`4649#section-3`).
 
@@ -1822,6 +2002,25 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid URL: {data!r}, not ASCII', 'url')
         return Data_Text(text=data)
 
+    def _read_opt_bootfile_param(self, code: 'Enum_Option', data: 'bytes') -> 'Data_BootFileParameters':
+        """Read the Boot File Parameters option (:rfc:`5970#section-3.2`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data, a parameter kept as its octets where they are not
+            UTF-8, which breaks a rule.
+
+        Raises:
+            ProtocolError: If a parameter runs past ``data``.
+
+        """
+        return Data_BootFileParameters(parameters=tuple(
+            self._read_dhcpv6_string(code, value, encoding='UTF-8', name='parameter', site='bootfile_param')
+            for value in self._read_dhcpv6_vectors(code, data)))
+
     def _read_opt_arch_types(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ArchitectureTypes':
         """Read the Client System Architecture Type option (:rfc:`5970#section-3.3`).
 
@@ -1860,6 +2059,131 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         self._read_dhcpv6_size(code, data, 3, exact=True)
         return Data_NetworkInterfaceIdentifier(type=data[0], major=data[1], minor=data[2])
 
+    def _read_opt_geolocation(self, code: 'Enum_Option', data: 'bytes') -> 'Data_GeoLocation':
+        """Read the GeoLoc option (:rfc:`6225#section-2.1`).
+
+        Its latitude and longitude are fixed-point numbers of 25 fractional bits,
+        and its altitude of 8 (:rfc:`6225#section-2.3`, :rfc:`6225#section-2.4`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        A latitude past 90 degrees or a longitude past 180 breaks a rule, under a
+        map datum its specification defines.
+
+        Raises:
+            ProtocolError: If ``data`` is shorter than 16 octets, is of a version
+                other than 1, or is longer.
+
+        """
+        self._read_dhcpv6_size(code, data, GEOLOC_LENGTH)
+        value = int.from_bytes(data[:GEOLOC_LENGTH], 'big')
+        if value >> 6 & 0x03 != GEOLOC_VERSION:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid version: {value >> 6 & 0x03}')
+        self._read_dhcpv6_size(code, data, GEOLOC_LENGTH, exact=True)
+        geoloc = Data_GeoLocation(
+            lat_unc=value >> 122, latitude=self._read_dhcpv6_fixed(value >> 88, bits=34, fraction=25),
+            long_unc=value >> 82 & 0x3F, longitude=self._read_dhcpv6_fixed(value >> 48, bits=34, fraction=25),
+            atype=value >> 44 & 0x0F, alt_unc=value >> 38 & 0x3F,
+            altitude=self._read_dhcpv6_fixed(value >> 8, bits=30, fraction=8),
+            ver=GEOLOC_VERSION, res=value >> 3 & 0x07, datum=value & 0x07,
+        )
+        if geoloc.datum in GEOLOC_DATUMS and (abs(geoloc.latitude) > 90 or abs(geoloc.longitude) > 180):
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid coordinates: {geoloc.latitude}, '
+                                   f'{geoloc.longitude}, past 90 degrees of latitude or 180 of longitude',
+                                   'geoloc_coordinates')
+        return geoloc
+
+    def _read_opt_rsoo(self, code: 'Enum_Option', data: 'bytes') -> 'Data_RelaySuppliedOptions':
+        """Read the Relay-Supplied Options option (:rfc:`6422#section-3`).
+
+        Whether an option it carries is RSOO-enabled (:rfc:`6422#section-4`) is
+        not checked, since the registry naming them is not vendored.
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        No option breaks a rule.
+
+        Raises:
+            ProtocolError: If its options are malformed.
+
+        """
+        options = self._read_dhcpv6_nested(code, data)
+        if not options:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid options: none', 'rsoo_options')
+        return Data_RelaySuppliedOptions(options=options)
+
+    def _read_opt_pd_exclude(self, code: 'Enum_Option', data: 'bytes') -> 'Data_PDExclude':
+        """Read the Prefix Exclude option (:rfc:`6603#section-4.2`).
+
+        Its IPv6 subnet ID is kept as its octets, since the bits it holds start
+        at the prefix length of the IA Prefix option carrying it.
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        A prefix length of none or over 128 breaks a rule, since it is one more
+        than that of the IA Prefix option at the least.
+
+        Raises:
+            ProtocolError: If ``data`` is not 2 to 17 octets.
+
+        """
+        if not 1 < len(data) <= 1 + 16:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        if not 0 < data[0] <= 128:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid prefix length: {data[0]}, not 1 to 128',
+                                   'pd_exclude_len')
+        return Data_PDExclude(prefix_len=data[0], subnet_id=data[1:])
+
+    def _read_opt_vss(self, code: 'Enum_Option', data: 'bytes') -> 'Data_VirtualSubnetSelection':
+        """Read the Virtual Subnet Selection option (:rfc:`6607#section-3.4`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data, a VPN identifier of type 0 kept as its octets
+            where they are not ASCII.
+
+        A VPN identifier that is not ASCII breaks a rule, as does one ending in
+        a zero octet, and VSS information for the global, default VPN
+        (:rfc:`6607#section-3.5`).
+
+        Raises:
+            ProtocolError: If ``data`` is empty, or a VPN-ID is not 7 octets.
+
+        """
+        self._read_dhcpv6_size(code, data, 1)
+        kind, octets = data[0], data[1:]
+        info = octets  # type: Union[str, bytes]
+        if kind == VSS_NVT_ASCII:
+            if octets.endswith(b'\x00'):
+                self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid VPN identifier: {octets!r}, '
+                                       'null-terminated', 'vss_nul')
+            info = self._read_dhcpv6_string(code, octets, encoding='ASCII', name='VPN identifier', site='vss_ascii')
+        elif kind == VSS_VPN_ID and len(octets) != VPN_ID_LENGTH:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid VPN-ID: {octets!r}, not '
+                                f'{VPN_ID_LENGTH} octets')
+        elif kind == VSS_GLOBAL and octets:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid VSS information: {octets!r}, for the '
+                                   'global, default VPN', 'vss_global')
+        return Data_VirtualSubnetSelection(type=kind, information=info)
+
     def _read_opt_mip6_hnp(self, code: 'Enum_Option', data: 'bytes') -> 'Data_HomeNetworkPrefix':
         """Read the MIPv6 Home Network Prefix option (:rfc:`6610#section-3.3`).
 
@@ -1878,6 +2202,112 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         self._read_dhcpv6_size(code, data, 17, exact=True)
         return Data_HomeNetworkPrefix(prefix_length=data[0], prefix=ipaddress.IPv6Address(data[1:]))
 
+    def _read_opt_rdnss_selection(self, code: 'Enum_Option', data: 'bytes') -> 'Data_RDNSSSelection':
+        """Read the RDNSS Selection option (:rfc:`6731#section-4.2`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        A reserved bit set breaks a rule, as do the reserved preference and no
+        domain or network.
+
+        Raises:
+            ProtocolError: If ``data`` is shorter than 17 octets, or a name is
+                malformed or compressed.
+
+        """
+        self._read_dhcpv6_size(code, data, 17)
+        reserved, prf = data[16] >> 2, data[16] & 0x03
+        names = self._read_opt_domains(code, data[17:]).names
+        if reserved:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid reserved bits: {reserved:#04x}, which '
+                                   'must be zero', 'rdnss_reserved')
+        if prf == 0b10:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid preference: 0b10, reserved', 'rdnss_prf')
+        if not names:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid domains and networks: none',
+                                   'rdnss_names')
+        return Data_RDNSSSelection(address=ipaddress.IPv6Address(data[:16]), reserved=reserved, prf=prf,
+                                   names=names)
+
+    def _read_opt_krb_principal(self, code: 'Enum_Option', data: 'bytes') -> 'Data_KerberosPrincipalName':
+        """Read the Kerberos Principal Name option (:rfc:`6784#section-3.1`).
+
+        Args:
+            code: Option code.
+            data: Option data, a DER ``PrincipalName`` (:rfc:`4120#section-5.2.2`).
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If |pycrate|_ is not installed, or ``data`` is not the
+                DER encoding of a ``PrincipalName`` of ASCII names.
+
+        """
+        value = self._read_dhcpv6_kerberos(code, data, kind='PrincipalName')
+        if value is None:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid PrincipalName: {data!r}, which needs the '
+                                'optional "pycrate" dependency to read')
+        return Data_KerberosPrincipalName(name_type=value['name-type'], names=tuple(value['name-string']))
+
+    def _read_opt_krb_realm(self, code: 'Enum_Option', data: 'bytes') -> 'Data_KerberosRealm':
+        """Read the Kerberos Realm Name and Default Realm Name options
+        (:rfc:`6784#section-3.2`, :rfc:`6784#section-3.3`).
+
+        Args:
+            code: Option code.
+            data: Option data, a DER ``Realm`` (:rfc:`4120#section-5.2.2`).
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If |pycrate|_ is not installed, or ``data`` is not the
+                DER encoding of an ASCII ``Realm``.
+
+        """
+        value = self._read_dhcpv6_kerberos(code, data, kind='Realm')
+        if value is None:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid Realm: {data!r}, which needs the optional '
+                                '"pycrate" dependency to read')
+        return Data_KerberosRealm(realm=value)
+
+    def _read_opt_krb_kdc(self, code: 'Enum_Option', data: 'bytes') -> 'Data_KerberosKDC':
+        """Read the Kerberos KDC option (:rfc:`6784#section-3.4`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data, its realm kept as its octets where |pycrate|_ is
+            not installed.
+
+        A reserved transport type breaks a rule.
+
+        Raises:
+            ProtocolError: If ``data`` is shorter than 23 octets, or with
+                |pycrate|_ its realm is not the DER encoding of an ASCII
+                ``Realm``.
+
+        """
+        self._read_dhcpv6_size(code, data, KRB_KDC_LENGTH)
+        transport = data[4]
+        if transport in KRB_TRANSPORT_RESERVED:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid transport type: {transport}, reserved',
+                                   'krb_transport')
+        octets = data[KRB_KDC_LENGTH:]
+        realm = self._read_dhcpv6_kerberos(code, octets, kind='Realm')
+        return Data_KerberosKDC(priority=int.from_bytes(data[:2], 'big'), weight=int.from_bytes(data[2:4], 'big'),
+                                transport_type=transport, port=int.from_bytes(data[5:7], 'big'),
+                                address=ipaddress.IPv6Address(data[7:KRB_KDC_LENGTH]),
+                                realm=octets if realm is None else realm)
+
     def _read_opt_linklayer_addr(self, code: 'Enum_Option', data: 'bytes') -> 'Data_LinkLayerAddress':
         """Read the Client Link-Layer Address option (:rfc:`6939#section-4`).
 
@@ -1895,6 +2325,84 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         self._read_dhcpv6_size(code, data, 2)
         hardware = Enum_Hardware.get(int.from_bytes(data[:2], 'big'))
         return Data_LinkLayerAddress(type=hardware, address=self._read_dhcpv6_hwaddr(hardware, data[2:]))
+
+    def _read_opt_radius(self, code: 'Enum_Option', data: 'bytes') -> 'Data_RADIUS':
+        """Read the OPTION_RADIUS option (:rfc:`7037#section-4`).
+
+        Its attributes are laid out as :rfc:`2865#section-5` lays them out, each
+        kept as its type and value. Whether one is permitted in the option is not
+        checked, since the registry naming them is not vendored.
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        No attribute breaks a rule.
+
+        Raises:
+            ProtocolError: If an attribute is shorter than its type and length,
+                or runs past ``data``.
+
+        """
+        attributes = []  # type: list[Data_RADIUSAttribute]
+        pos = 0
+        while pos < len(data):
+            self._read_dhcpv6_size(code, data, pos + 2)
+            end = pos + data[pos + 1]
+            if end < pos + 2 or end > len(data):
+                raise ProtocolError(f'{self.alias}: [Option {code}] invalid attribute length: {data[pos + 1]}')
+            attributes.append(Data_RADIUSAttribute(type=data[pos], value=data[pos + 2:end]))
+            pos = end
+        if not attributes:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid attributes: none', 'radius_attributes')
+        return Data_RADIUS(attributes=tuple(attributes))
+
+    def _read_opt_addrsel(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AddressSelection':
+        """Read the Address Selection option (:rfc:`7078#section-2`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        A reserved bit set breaks a rule.
+
+        Raises:
+            ProtocolError: If ``data`` is empty, or its options are malformed.
+
+        """
+        self._read_dhcpv6_size(code, data, 1)
+        reserved = data[0] >> 2
+        if reserved:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid reserved bits: {reserved:#04x}, which '
+                                   'must be zero', 'addrsel_reserved')
+        return Data_AddressSelection(reserved=reserved, a=bool(data[0] & 0x02), p=bool(data[0] & 0x01),
+                                     options=self._read_dhcpv6_nested(code, data[1:]))
+
+    def _read_opt_addrsel_table(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AddressSelectionTable':
+        """Read the Address Selection Policy Table option (:rfc:`7078#section-2`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If ``data`` is not three octets and the fewest its
+                prefix length takes, or the prefix length is over 128.
+
+        """
+        self._read_dhcpv6_size(code, data, 3)
+        prefix_len, prefix, end = self._read_dhcpv6_length_prefix(code, data, 2, name='prefix')
+        self._read_dhcpv6_size(code, data, end, exact=True)
+        return Data_AddressSelectionTable(label=data[0], precedence=data[1], prefix_len=prefix_len, prefix=prefix)
 
     def _read_opt_dhcpv4_msg(self, code: 'Enum_Option', data: 'bytes') -> 'Data_EncapsulatedDHCPv4':
         """Read the DHCPv4 Message option (:rfc:`7341#section-7.1`).
@@ -2123,6 +2631,39 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         return Data_FourRDNonMapRule(h=bool(data[0] & 0x80), reserved=reserved, t=bool(data[0] & 0x01),
                                      traffic_class=data[1], domain_pmtu=pmtu)
 
+    def _read_opt_mpl_parameters(self, code: 'Enum_Option', data: 'bytes') -> 'Data_MPLParameters':
+        """Read the MPL Parameter Configuration option (:rfc:`7774#section-2.1`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        A ``Z`` bit set breaks a rule, as does a parameter of the value 0 or of
+        the largest its octets hold where those are reserved.
+
+        Raises:
+            ProtocolError: If ``data`` is neither 16 nor 32 octets.
+
+        """
+        if len(data) not in (16, 16 + 16):
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        if data[0] & 0x7F:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid Z bits: {data[0] & 0x7F:#04x}, which '
+                                   'must be zero', 'mpl_reserved')
+        fields = {}  # type: dict[str, int]
+        pos = 1
+        for key, name, size, reserved in MPL_PARAMETERS:
+            fields[key] = int.from_bytes(data[pos:pos + size], 'big')
+            pos += size
+            if reserved and fields[key] in (0, (1 << 8 * size) - 1):
+                self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid {name}: {fields[key]}, reserved',
+                                       'mpl_value')
+        return Data_MPLParameters(p=bool(data[0] & 0x80), z=data[0] & 0x7F, **fields,
+                                  domain_address=ipaddress.IPv6Address(data[16:]) if data[16:] else None)
+
     def _read_opt_ani_att(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AccessTechnologyType':
         """Read the Access-Technology-Type option (:rfc:`7839#section-5.1`).
 
@@ -2212,6 +2753,41 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             return Data_Text(text=data.decode('ascii'))
         except UnicodeDecodeError:
             return Data_Text(text=data)
+
+    def _read_opt_prefix64(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Prefix64':
+        """Read the OPTION_V6_PREFIX64 option (:rfc:`8115#section-3`).
+
+        Each prefix follows its length, in the fewest octets that takes.
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        An ASM or SSM prefix length other than 0 and 96 breaks a rule, as does a
+        unicast one other than 0 and those of :rfc:`6052#section-2.2`.
+
+        Raises:
+            ProtocolError: If a prefix runs past ``data`` or octets follow the
+                last, or a prefix length is over 128.
+
+        """
+        fields = {}  # type: dict[str, Any]
+        pos = 0
+        for name, length_key, prefix_key, lengths in (
+                ('ASM', 'asm_length', 'asm_mprefix64', PREFIX64_MULTICAST_LENGTHS),
+                ('SSM', 'ssm_length', 'ssm_mprefix64', PREFIX64_MULTICAST_LENGTHS),
+                ('unicast', 'unicast_length', 'uprefix64', PREFIX64_UNICAST_LENGTHS)):
+            self._read_dhcpv6_size(code, data, pos + 1)
+            length, prefix, pos = self._read_dhcpv6_length_prefix(code, data, pos, name=f'{name} prefix')
+            if length not in lengths:
+                self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid {name} prefix length: {length}, not '
+                                       f'one of {", ".join(map(str, sorted(lengths)))}', 'prefix64_length')
+            fields[length_key], fields[prefix_key] = length, prefix
+        self._read_dhcpv6_size(code, data, pos, exact=True)
+        return Data_Prefix64(**fields)
 
     def _read_opt_binding_status(self, code: 'Enum_Option', data: 'bytes') -> 'Data_BindingStatus':
         """Read the OPTION_F_BINDING_STATUS option (:rfc:`8156#section-5.5.1`).
@@ -2389,6 +2965,36 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         self._read_dhcpv6_size(code, data, 1, exact=True)
         return Data_ServerState(state=Enum_ServerState.get(data[0]))
 
+    def _read_opt_sztp_redirect(self, code: 'Enum_Option', data: 'bytes') -> 'Data_SZTPRedirect':
+        """Read the DHCPv6 SZTP Redirect option (:rfc:`8572#section-8.2`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data, a URI kept as its octets where they are not
+            ASCII.
+
+        A URI that is not ASCII breaks a rule, as does one not of the form
+        ``https://<ip-address-or-hostname>[:<port>]`` (:rfc:`8572#section-8.3`)
+        and no URI.
+
+        Raises:
+            ProtocolError: If a URI runs past ``data``.
+
+        """
+        uris = []  # type: list[Union[str, bytes]]
+        for value in self._read_dhcpv6_vectors(code, data):
+            uri = self._read_dhcpv6_string(code, value, encoding='ASCII', name='URI', site='sztp_uri')
+            if isinstance(uri, str) and not _sztp_uri_conforms(uri):
+                self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid URI: {uri!r}, not of the form '
+                                       'https://<ip-address-or-hostname>[:<port>]', 'sztp_uri')
+            uris.append(uri)
+        if not uris:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid bootstrap server list: no URI', 'sztp_uri')
+        return Data_SZTPRedirect(uris=tuple(uris))
+
     def _read_opt_ia_ll(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IALL':
         """Read the Identity Association for Link-Layer Addresses option
         (:rfc:`8947#section-11.1`).
@@ -2432,6 +3038,88 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         return Data_LinkLayerAddresses(type=hardware, address=self._read_dhcpv6_hwaddr(hardware, data[4:end]),
                                        extra_addresses=extra, valid_lifetime=valid,
                                        options=self._read_dhcpv6_nested(code, data[end + 8:]))
+
+    def _read_opt_slap_quad(self, code: 'Enum_Option', data: 'bytes') -> 'Data_SLAPQuadrants':
+        """Read the QUAD option (:rfc:`8948#section-4.1`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        A quadrant appearing more than once breaks a rule. No quadrant breaks
+        none, but is flagged under an engine that flags it.
+
+        Raises:
+            ProtocolError: If ``data`` is not a multiple of two octets.
+
+        """
+        if len(data) % 2:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        quadrants = tuple(Data_SLAPQuadrant(quadrant=data[pos], preference=data[pos + 1])
+                          for pos in range(0, len(data), 2))
+        for quadrant, count in collections.Counter(item.quadrant for item in quadrants).items():
+            if count > 1:
+                self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid quadrants: {quadrant}, {count} '
+                                       'times', 'slap_quadrant')
+        if not quadrants:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] no quadrant', 'slap_quad_empty')
+        return Data_SLAPQuadrants(quadrants=quadrants)
+
+    def _read_opt_dnr(self, code: 'Enum_Option', data: 'bytes') -> 'Data_EncryptedDNS':
+        """Read the DHCPv6 Encrypted DNS option (:rfc:`9463#section-4.1`).
+
+        Its service parameters are laid out as :rfc:`9460#section-2.2` lays them
+        out, each kept as its key and value. Where neither its IPv6 addresses nor
+        its service parameters are present, it is in the ADN-only mode
+        (:rfc:`9463#section-3.1.6`), and both are :obj:`None`.
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Where they are present, no IPv6 address breaks a rule, as do service
+        parameters whose keys do not strictly increase, or include an
+        ``ipv4hint`` or ``ipv6hint`` (:rfc:`9463#section-3.1.8`). No service
+        parameter breaks none, but is flagged under an engine that flags it.
+
+        Raises:
+            ProtocolError: If ``data`` ends inside a field, the authentication
+                domain name is malformed, compressed, or does not fill its
+                length, or the IPv6 addresses are not a multiple of 16 octets.
+
+        """
+        self._read_dhcpv6_size(code, data, 4)
+        adn, pos = self._read_vector(data, 2, size=2, what=f'[Option {code}] authentication domain name')
+        priority, name = int.from_bytes(data[:2], 'big'), self._read_opt_domain(code, adn).name
+        if pos == len(data):
+            return Data_EncryptedDNS(service_priority=priority, adn=name, addresses=None, svc_params=None)
+        octets, pos = self._read_vector(data, pos, size=2, what=f'[Option {code}] IPv6 addresses')
+        addresses = self._read_opt_addresses(code, octets).addresses
+        params = []  # type: list[Data_SvcParam]
+        while pos < len(data):
+            self._read_dhcpv6_size(code, data, pos + 4)
+            value, end = self._read_vector(data, pos + 2, size=2, what=f'[Option {code}] SvcParamValue')
+            params.append(Data_SvcParam(key=int.from_bytes(data[pos:pos + 2], 'big'), value=value))
+            pos = end
+        keys = [param.key for param in params]
+        if not addresses:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid IPv6 addresses: none', 'dnr_addresses')
+        if any(later <= earlier for earlier, later in zip(keys, keys[1:])):
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid service parameters: keys {keys}, not '
+                                   'strictly increasing', 'dnr_key_order')
+        for key in keys:
+            if key in DNR_HINTS:
+                self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid service parameters: '
+                                       f'{DNR_HINTS[key]}, superseded by its IPv6 addresses', 'dnr_hint')
+        if not params:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] no service parameter', 'dnr_svc_params')
+        return Data_EncryptedDNS(service_priority=priority, adn=name, addresses=addresses, svc_params=tuple(params))
 
     def _read_opt_dist_manager(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DistributionManager':
         """Read an option naming a distribution manager, the Forward and Reverse
@@ -2933,6 +3621,40 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         """
         return self._make_pack(self._make_uint(data.get('value', 0), bits=32, name=f'[Option {code}] value'), size=4)
 
+    def _make_opt_geoconf_civic(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the OPTION_GEOCONF_CIVIC option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``what``, ``country_code``, an ASCII
+                :obj:`str` or octets, and ``elements``, each a mapping of
+                ``ca_type`` and ``ca_value``, a :obj:`str` written as UTF-8 or
+                octets.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If the country code is not two octets, or an element
+                is malformed.
+            UnexpectedKeyword: If an element names a field its data model lacks.
+
+        """
+        country = self._make_dhcpv6_string(code, data.get('country_code', 'US'), encoding='ASCII',
+                                           name='country code')
+        if len(country) != 2:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid country code: {country!r}, not two octets')
+        out = bytearray((self._make_uint(data.get('what', 2), bits=8, name=f'[Option {code}] what'),))
+        out += country
+        for element in data.get('elements', ()):
+            self._check_dhcpv6_entry(code, element, Data_CivicAddressElement, name='civic address element')
+            value = self._make_dhcpv6_string(code, element.get('ca_value', b''), encoding='UTF-8',
+                                             name='civic address value')
+            out.append(self._make_uint(element.get('ca_type', 0), bits=8, name=f'[Option {code}] CAtype'))
+            out.append(self._make_uint(len(value), bits=8, name=f'[Option {code}] CAlength'))
+            out += value
+        return bytes(out)
+
     def _make_opt_remote_id(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the Relay Agent Remote-ID option.
 
@@ -3158,6 +3880,25 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         """
         return self._make_opt_text(code, data)
 
+    def _make_opt_bootfile_param(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Boot File Parameters option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``parameters``, each a :obj:`str` written as
+                UTF-8 or octets.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If a parameter is neither, or longer than 65535 octets.
+
+        """
+        return self._make_dhcpv6_vectors(code, [self._make_dhcpv6_string(code, value, encoding='UTF-8',
+                                                                         name='parameter')
+                                                for value in data.get('parameters', ())])
+
     def _make_opt_arch_types(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
         """Make the Client System Architecture Type option.
 
@@ -3186,6 +3927,99 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         return bytes(self._make_uint(data.get(key, 0), bits=8, name=f'[Option {code}] {key}')
                      for key in ('type', 'major', 'minor'))
 
+    def _make_opt_geolocation(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the GeoLoc option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``lat_unc``, ``latitude``, ``long_unc``,
+                ``longitude``, ``atype``, ``alt_unc``, ``altitude``, ``ver``,
+                ``res`` and ``datum``, the three coordinates :obj:`int` or
+                :obj:`float`, each rounded to the nearest value of its bits.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If a coordinate does not fit in its bits, or the
+                version is not 1.
+
+        """
+        if self._make_uint(data.get('ver', GEOLOC_VERSION), bits=2, name=f'[Option {code}] version') != GEOLOC_VERSION:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid version: {data.get("ver")!r}')
+        value = 0
+        for key, bits, fraction, name in (('lat_unc', 6, None, 'latitude uncertainty'),
+                                          ('latitude', 34, 25, 'latitude'),
+                                          ('long_unc', 6, None, 'longitude uncertainty'),
+                                          ('longitude', 34, 25, 'longitude'), ('atype', 4, None, 'altitude type'),
+                                          ('alt_unc', 6, None, 'altitude uncertainty'),
+                                          ('altitude', 30, 8, 'altitude')):
+            if fraction is None:
+                field = self._make_uint(data.get(key, 0), bits=bits, name=f'[Option {code}] {name}')
+            else:
+                field = self._make_dhcpv6_fixed(code, data.get(key, 0), bits=bits, fraction=fraction, name=name)
+            value = value << bits | field
+        value = (value << 2 | GEOLOC_VERSION) << 6
+        value |= (self._make_uint(data.get('res', 0), bits=3, name=f'[Option {code}] reserved bits') << 3
+                  | self._make_uint(data.get('datum', 1), bits=3, name=f'[Option {code}] datum'))
+        return self._make_pack(value, size=GEOLOC_LENGTH)
+
+    def _make_opt_rsoo(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+        """Make the Relay-Supplied Options option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``options``.
+
+        Returns:
+            Option data.
+
+        """
+        return self._make_dhcpv6_options(data.get('options', ()))
+
+    def _make_opt_pd_exclude(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Prefix Exclude option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``prefix_len`` and ``subnet_id``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If the IPv6 subnet ID is not 1 to 16 octets.
+
+        """
+        subnet_id = self._make_dhcpv6_octets(code, data.get('subnet_id', b'\x00'), name='IPv6 subnet ID')
+        if not 0 < len(subnet_id) <= 16:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid IPv6 subnet ID: {subnet_id!r}, not 1 to 16 '
+                                'octets')
+        return bytes((self._make_uint(data.get('prefix_len', 64), bits=8, name=f'[Option {code}] prefix length'),
+                      )) + subnet_id
+
+    def _make_opt_vss(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Virtual Subnet Selection option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``type`` and ``information``, an ASCII
+                :obj:`str` or octets.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If a VPN-ID is not 7 octets.
+
+        """
+        kind = self._make_uint(data.get('type', VSS_GLOBAL), bits=8, name=f'[Option {code}] type')
+        info = self._make_dhcpv6_string(code, data.get('information', b''), encoding='ASCII', name='VSS information')
+        if kind == VSS_VPN_ID and len(info) != VPN_ID_LENGTH:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid VPN-ID: {info!r}, not '
+                                f'{VPN_ID_LENGTH} octets')
+        return bytes((kind,)) + info
+
     def _make_opt_mip6_hnp(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the MIPv6 Home Network Prefix option.
 
@@ -3201,6 +4035,103 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
                                                 name=f'[Option {code}] prefix length'), size=1)
                 + parse_ip_address(data.get('prefix', '::'), f'{self.alias}: [Option {code}] prefix',
                                    version=6).packed)
+
+    def _make_opt_rdnss_selection(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the RDNSS Selection option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``address``, ``reserved``, ``prf`` and
+                ``names``.
+
+        Returns:
+            Option data.
+
+        """
+        flags = (self._make_uint(data.get('reserved', 0), bits=6, name=f'[Option {code}] reserved bits') << 2
+                 | self._make_uint(data.get('prf', 0), bits=2, name=f'[Option {code}] preference'))
+        return (parse_ip_address(data.get('address', '::'), f'{self.alias}: [Option {code}] address',
+                                 version=6).packed
+                + bytes((flags,)) + b''.join(self._make_dhcpv6_name(code, name) for name in data.get('names', ())))
+
+    def _make_opt_krb_principal(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Kerberos Principal Name option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``name_type``, a signed 32-bit integer,
+                and ``names``, each an ASCII :obj:`str`.
+
+        Returns:
+            Option data, a DER ``PrincipalName`` (:rfc:`4120#section-5.2.2`).
+
+        Raises:
+            ProtocolError: If |pycrate|_ is not installed, the name type does not
+                fit in 32 bits, or a name is not an ASCII :obj:`str`.
+
+        """
+        name_type = data.get('name_type', 1)
+        self._make_sint(name_type, bits=32, name=f'[Option {code}] name type')
+        names = data.get('names', ())
+        if isinstance(names, (str, bytes)) or not isinstance(names, collections.abc.Iterable):
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid names: {names!r}')
+        return self._make_dhcpv6_kerberos(code, {'name-type': name_type, 'name-string': list(names)},
+                                          kind='PrincipalName')
+
+    def _make_opt_krb_realm(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Kerberos Realm Name and Default Realm Name options.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``realm``, an ASCII :obj:`str`.
+
+        Returns:
+            Option data, a DER ``Realm`` (:rfc:`4120#section-5.2.2`).
+
+        Raises:
+            ProtocolError: If |pycrate|_ is not installed, or the realm is not an
+                ASCII :obj:`str`.
+
+        """
+        return self._make_dhcpv6_kerberos(code, data.get('realm', ''), kind='Realm')
+
+    def _make_opt_krb_kdc(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Kerberos KDC option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``priority``, ``weight``,
+                ``transport_type``, ``port``, ``address`` and ``realm``, an ASCII
+                :obj:`str`, or the octets of a DER ``Realm``
+                (:rfc:`4120#section-5.2.2`), written as given.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If a field does not fit, the realm is a :obj:`str`
+                and |pycrate|_ is not installed or it is not ASCII, or with
+                |pycrate|_ its octets are not the DER encoding of an ASCII
+                ``Realm``.
+
+        """
+        realm = data.get('realm', '')
+        if isinstance(realm, str):
+            octets = self._make_dhcpv6_kerberos(code, realm, kind='Realm')
+        else:
+            octets = self._make_dhcpv6_octets(code, realm, name='realm')
+            self._read_dhcpv6_kerberos(code, octets, kind='Realm')
+        return (self._make_pack(self._make_uint(data.get('priority', 0), bits=16, name=f'[Option {code}] priority'),
+                                size=2)
+                + self._make_pack(self._make_uint(data.get('weight', 0), bits=16, name=f'[Option {code}] weight'),
+                                  size=2)
+                + self._make_pack(self._make_uint(data.get('transport_type', 1), bits=8,
+                                                  name=f'[Option {code}] transport type'), size=1)
+                + self._make_pack(self._make_uint(data.get('port', 88), bits=16, name=f'[Option {code}] port'),
+                                  size=2)
+                + parse_ip_address(data.get('address', '::'), f'{self.alias}: [Option {code}] KDC IPv6 address',
+                                   version=6).packed
+                + octets)
 
     def _make_opt_linklayer_addr(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the Client Link-Layer Address option.
@@ -3218,6 +4149,68 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         return self._make_pack(int(hardware), size=2) + self._make_dhcpv6_hwaddr(
             hardware, data.get('address', b''), name=f'[Option {code}] link-layer address')
 
+    def _make_opt_radius(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the OPTION_RADIUS option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``attributes``, each a mapping of ``type``
+                and ``value``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If an attribute is malformed, or its value is longer
+                than 253 octets.
+            UnexpectedKeyword: If an attribute names a field its data model lacks.
+
+        """
+        out = bytearray()
+        for attribute in data.get('attributes', ()):
+            self._check_dhcpv6_entry(code, attribute, Data_RADIUSAttribute, name='attribute')
+            value = self._make_dhcpv6_octets(code, attribute.get('value', b''), name='attribute value')
+            out.append(self._make_uint(attribute.get('type', 0), bits=8, name=f'[Option {code}] attribute type'))
+            out.append(self._make_uint(len(value) + 2, bits=8, name=f'[Option {code}] attribute length'))
+            out += value
+        return bytes(out)
+
+    def _make_opt_addrsel(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Address Selection option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``reserved``, ``a``, ``p`` and ``options``.
+
+        Returns:
+            Option data.
+
+        """
+        flags = (self._make_uint(data.get('reserved', 0), bits=6, name=f'[Option {code}] reserved bits') << 2
+                 | (0x02 if data.get('a', False) else 0) | (0x01 if data.get('p', False) else 0))
+        return bytes((flags,)) + self._make_dhcpv6_options(data.get('options', ()))
+
+    def _make_opt_addrsel_table(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the Address Selection Policy Table option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``label``, ``precedence``, ``prefix_len``
+                and ``prefix``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If the prefix length is over 128, or the prefix has an
+                octet set past those it takes.
+
+        """
+        return (bytes((self._make_uint(data.get('label', 0), bits=8, name=f'[Option {code}] label'),
+                       self._make_uint(data.get('precedence', 0), bits=8, name=f'[Option {code}] precedence')))
+                + self._make_dhcpv6_length_prefix(code, data.get('prefix_len', 0), data.get('prefix', '::'),
+                                                  name='prefix'))
+
     def _make_opt_dhcpv4_msg(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the DHCPv4 Message option.
 
@@ -3225,13 +4218,20 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             code: Option code.
             data: Option fields, i.e. ``message``: a member's data model, or an
                 instance of a member, of
-                :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`.
+                :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, or
+                the :obj:`dict` of a DHCPv4 message, as the option's
+                ``to_dict()`` holds it, built as
+                :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`
+                (:rfc:`7341#section-7.1`; :issue:`3622`).
 
         Returns:
             Option data.
 
         Raises:
-            ProtocolError: If ``message`` is none of these.
+            ProtocolError: If ``message`` is none of these, or a :obj:`dict`
+                DHCPv4 cannot build, chained from the failure.
+            UnexpectedKeyword: If an option of a :obj:`dict` ``message`` holds a
+                key that is no field of it, as DHCPv4 raises it (:issue:`3572`).
 
         """
         message = data.get('message')
@@ -3239,6 +4239,16 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             return message.data
         if isinstance(message, Data):
             return _DHCP.klass.from_data(message).data
+        if isinstance(message, dict):
+            # NOTE: The DHCP base refuses a dict, as no key picks its member (#2959); the option names
+            # DHCPv4's.
+            try:
+                built = _DHCPV4.klass.from_data(message)
+            except UnexpectedKeyword:
+                raise
+            except (AttributeError, KeyError, TypeError, ValueError) as error:
+                raise ProtocolError(f'{self.alias}: [Option {code}] invalid message: {message!r}') from error
+            return built.data
         raise ProtocolError(f'{self.alias}: [Option {code}] invalid message: {message!r}')
 
     def _make_opt_s46_rule(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
@@ -3396,6 +4406,29 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
                 + self._make_pack(self._make_uint(data.get('domain_pmtu', MIN_DOMAIN_PMTU), bits=16,
                                                   name=f'[Option {code}] domain PMTU'), size=2))
 
+    def _make_opt_mpl_parameters(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the MPL Parameter Configuration option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``p``, ``z``, each parameter, ``1`` by
+                default where 0 is reserved, and ``domain_address``, none for
+                :obj:`None`.
+
+        Returns:
+            Option data.
+
+        """
+        out = bytearray(((0x80 if data.get('p', False) else 0)
+                         | self._make_uint(data.get('z', 0), bits=7, name=f'[Option {code}] Z bits'),))
+        for key, name, size, reserved in MPL_PARAMETERS:
+            out += self._make_pack(self._make_uint(data.get(key, int(reserved)), bits=8 * size,
+                                                   name=f'[Option {code}] {name}'), size=size)
+        address = data.get('domain_address')
+        if address is not None:
+            out += parse_ip_address(address, f'{self.alias}: [Option {code}] MPL Domain Address', version=6).packed
+        return bytes(out)
+
     def _make_opt_ani_att(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the Access-Technology-Type option.
 
@@ -3449,6 +4482,29 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
 
         """
         return self._make_opt_text(code, data)
+
+    def _make_opt_prefix64(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the OPTION_V6_PREFIX64 option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``asm_length``, ``asm_mprefix64``,
+                ``ssm_length``, ``ssm_mprefix64``, ``unicast_length`` and
+                ``uprefix64``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If a prefix length is over 128, or its prefix has an
+                octet set past those it takes.
+
+        """
+        return b''.join(self._make_dhcpv6_length_prefix(code, data.get(length, 0), data.get(prefix, '::'),
+                                                        name=f'{name} prefix')
+                        for name, length, prefix in (('ASM', 'asm_length', 'asm_mprefix64'),
+                                                     ('SSM', 'ssm_length', 'ssm_mprefix64'),
+                                                     ('unicast', 'unicast_length', 'uprefix64')))
 
     def _make_opt_binding_status(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
         """Make the OPTION_F_BINDING_STATUS option.
@@ -3587,6 +4643,24 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         return self._make_pack(int(self._make_index(data.get('state', Enum_ServerState.NORMAL), Enum_ServerState,
                                                     bits=8, name='server state')), size=1)
 
+    def _make_opt_sztp_redirect(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the DHCPv6 SZTP Redirect option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``uris``, each an ASCII :obj:`str` or
+                octets.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If a URI is neither, or longer than 65535 octets.
+
+        """
+        return self._make_dhcpv6_vectors(code, [self._make_dhcpv6_string(code, uri, encoding='ASCII', name='URI')
+                                                for uri in data.get('uris', ())])
+
     def _make_opt_ia_ll(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the Identity Association for Link-Layer Addresses option.
 
@@ -3622,6 +4696,64 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
                 + b''.join(self._make_pack(self._make_uint(data.get(key, 0), bits=32, name=f'[Option {code}] {key}'),
                                            size=4) for key in ('extra_addresses', 'valid_lifetime'))
                 + self._make_dhcpv6_options(data.get('options', ())))
+
+    def _make_opt_slap_quad(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the QUAD option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``quadrants``, each a mapping of
+                ``quadrant`` and ``preference``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If a quadrant is malformed.
+            UnexpectedKeyword: If a quadrant names a field its data model lacks.
+
+        """
+        out = bytearray()
+        for item in data.get('quadrants', ()):
+            self._check_dhcpv6_entry(code, item, Data_SLAPQuadrant, name='quadrant')
+            out.append(self._make_uint(item.get('quadrant', 0), bits=8, name=f'[Option {code}] quadrant'))
+            out.append(self._make_uint(item.get('preference', 0), bits=8, name=f'[Option {code}] preference'))
+        return bytes(out)
+
+    def _make_opt_dnr(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the DHCPv6 Encrypted DNS option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``service_priority``, ``adn``,
+                ``addresses`` and ``svc_params``, each a mapping of ``key`` and
+                ``value``; with neither of the last two, or both :obj:`None`, it
+                is in the ADN-only mode.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If a field is longer than 65535 octets, or a service
+                parameter is malformed.
+            UnexpectedKeyword: If a service parameter names a field its data
+                model lacks.
+
+        """
+        out = bytearray(self._make_pack(self._make_uint(data.get('service_priority', 0), bits=16,
+                                                        name=f'[Option {code}] service priority'), size=2))
+        out += self._make_dhcpv6_vectors(code, (self._make_dhcpv6_name(code, data.get('adn', '.')),))
+        addresses, params = data.get('addresses'), data.get('svc_params')
+        if addresses is None and params is None:
+            return bytes(out)
+        out += self._make_dhcpv6_vectors(code, (self._make_opt_addresses(code, {'addresses': addresses or ()}),))
+        for param in params or ():
+            self._check_dhcpv6_entry(code, param, Data_SvcParam, name='service parameter')
+            out += self._make_pack(self._make_uint(param.get('key', 0), bits=16, name=f'[Option {code}] SvcParamKey'),
+                                   size=2)
+            out += self._make_dhcpv6_vectors(code, (self._make_dhcpv6_octets(code, param.get('value', b''),
+                                                                             name='SvcParamValue'),))
+        return bytes(out)
 
     def _make_opt_dist_manager(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make an option naming a distribution manager.
@@ -4075,12 +5207,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         """
         out = bytearray()
         for suboption in suboptions:
-            if not isinstance(suboption, collections.abc.Mapping):
-                raise ProtocolError(f'{self.alias}: [Option {code}] invalid sub-option: {suboption!r}')
-            # NOTE: A parsed sub-option holds its own fields; one whose model's source cannot be read is not checked.
-            fields = None if isinstance(suboption, Info) else _fields_of(model)
-            if fields is not None:
-                self._check_keywords(suboption, fields, name=f'[Option {code}] sub-option')
+            self._check_dhcpv6_entry(code, suboption, model, name='sub-option')
             body = maker(suboption)
             out += self._make_pack(self._make_uint(suboption.get('code', 0), bits=16,
                                                    name=f'[Option {code}] sub-option code'), size=2)
@@ -4234,3 +5361,181 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
                 self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid options: {count} {name}, '
                                        f'over its maximum of {most}', site)
         return options
+
+    def _read_dhcpv6_string(self, code: 'Enum_Option', data: 'bytes', *, encoding: 'str', name: 'str',
+                            site: 'str') -> 'Union[str, bytes]':
+        """Read text of an option, in the encoding its specification names.
+
+        Args:
+            code: Option code.
+            data: The text's octets.
+            encoding: The encoding, ``UTF-8`` or ``ASCII``.
+            name: Name of the text, for the message.
+            site: The rule octets not in ``encoding`` break.
+
+        Returns:
+            The text, or its octets where they are not in ``encoding``.
+
+        """
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid {name}: {data!r}, not {encoding}', site)
+        return data
+
+    def _make_dhcpv6_string(self, code: 'Enum_Option', value: 'Any', *, encoding: 'str', name: 'str') -> 'bytes':
+        """Make text of an option, a :obj:`str` written in ``encoding``, or octets.
+
+        Args:
+            code: Option code.
+            value: The text.
+            encoding: The encoding, ``UTF-8`` or ``ASCII``.
+            name: Name of the text, for the error message.
+
+        Returns:
+            Its octets.
+
+        Raises:
+            ProtocolError: If ``value`` is neither a :obj:`str` ``encoding`` can
+                write nor octets.
+
+        """
+        if isinstance(value, str):
+            try:
+                return value.encode(encoding)
+            except UnicodeEncodeError:
+                raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name}: {value!r}') from None
+        return self._make_dhcpv6_octets(code, value, name=name)
+
+    def _read_dhcpv6_fixed(self, value: 'int', *, bits: 'int', fraction: 'int') -> 'float':
+        """Read a two's-complement fixed-point number, the low bits of ``value``.
+
+        Args:
+            value: The bits, the number in its lowest ``bits``.
+            bits: Width of the number, in bits.
+            fraction: Of those, its fractional bits.
+
+        Returns:
+            The number.
+
+        """
+        return self._read_sint(value & ((1 << bits) - 1), bits) / (1 << fraction)
+
+    def _make_dhcpv6_fixed(self, code: 'Enum_Option', value: 'Any', *, bits: 'int', fraction: 'int',
+                           name: 'str') -> 'int':
+        """Make a two's-complement fixed-point number, rounded to the nearest of
+        its bits.
+
+        Args:
+            code: Option code.
+            value: The number, an :obj:`int` or a :obj:`float`.
+            bits: Width of the number, in bits.
+            fraction: Of those, its fractional bits.
+            name: Name of the number, for the error message.
+
+        Returns:
+            Its bits, as an unsigned integer.
+
+        Raises:
+            ProtocolError: If ``value`` is no number, or does not fit in ``bits``.
+
+        """
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name}: {value!r}')
+        try:
+            scaled = round(value * (1 << fraction))
+        except (OverflowError, ValueError):
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name}: {value!r}') from None
+        return self._make_sint(scaled, bits=bits, name=f'[Option {code}] {name}')
+
+    def _read_dhcpv6_kerberos(self, code: 'Enum_Option', data: 'bytes', *, kind: 'str') -> 'Optional[Any]':
+        """Read a Kerberos ``Realm`` or ``PrincipalName`` (:rfc:`4120#section-5.2.2`)
+        through |pycrate|_.
+
+        Args:
+            code: Option code.
+            data: Its DER encoding.
+            kind: The type, ``Realm`` or ``PrincipalName``.
+
+        Returns:
+            The value as |pycrate|_ gives it, a :obj:`str` realm, or a mapping of
+            ``name-type`` and ``name-string``; :data:`None` where |pycrate|_ is
+            not installed.
+
+        Raises:
+            ProtocolError: If ``data`` is not the DER encoding of one, or a name
+                in it is not ASCII.
+
+        """
+        spec = _kerberos(kind)
+        if spec is None:
+            return None
+        try:
+            spec.from_der(data)
+            value, der = spec.get_val(), spec.to_der()
+        except Exception as exc:
+            # NOTE: `Exception` on purpose, as in NGAP: pycrate raises `ASN1Err`, a codec error, or
+            # `IndexError` cut short, none a pcapkit exception.
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {kind}: {data!r}') from exc
+        # NOTE: pycrate reads past trailing octets, a long-form length and a string cut short, so
+        # only octets it encodes again as they were are DER.
+        if der != data:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {kind}: {data!r}, not DER')
+        if not all(name.isascii() for name in ((value,) if kind == 'Realm' else value['name-string'])):
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {kind}: {data!r}, not ASCII')
+        return value
+
+    def _make_dhcpv6_kerberos(self, code: 'Enum_Option', value: 'Any', *, kind: 'str') -> 'bytes':
+        """Make a Kerberos ``Realm`` or ``PrincipalName`` (:rfc:`4120#section-5.2.2`)
+        through |pycrate|_.
+
+        Args:
+            code: Option code.
+            value: The value as |pycrate|_ takes it, a :obj:`str` realm, or a
+                mapping of ``name-type`` and ``name-string``.
+            kind: The type, ``Realm`` or ``PrincipalName``.
+
+        Returns:
+            Its DER encoding.
+
+        Raises:
+            ProtocolError: If |pycrate|_ is not installed, or a name is not an
+                ASCII :obj:`str`, or does not read back.
+
+        """
+        for name in ((value,) if kind == 'Realm' else value['name-string']):
+            if not (isinstance(name, str) and name.isascii()):
+                raise ProtocolError(f'{self.alias}: [Option {code}] invalid {kind} name: {name!r}')
+        spec = _kerberos(kind)
+        if spec is None:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {kind}: {value!r}, which needs the optional '
+                                '"pycrate" dependency to make')
+        spec.set_val(value)
+        der = spec.to_der()  # type: bytes
+        # NOTE: pycrate reads a GeneralString as ISO 2022, which takes an escape for a designation, so a
+        # name with one does not read back.
+        self._read_dhcpv6_kerberos(code, der, kind=kind)
+        return der
+
+    def _check_dhcpv6_entry(self, code: 'Enum_Option', entry: 'Any', model: 'Type[Info]', *, name: 'str') -> 'None':
+        """Check an entry of an option's fields, such as a RADIUS attribute or a
+        sub-option (see :meth:`_make_dhcpv6_suboptions`), is a mapping of the
+        fields of its data model.
+
+        Args:
+            code: Option code.
+            entry: The entry.
+            model: Its data model.
+            name: Name of the entry, for the error message.
+
+        Raises:
+            ProtocolError: If ``entry`` is no mapping.
+            UnexpectedKeyword: If ``entry`` names a field ``model`` lacks.
+
+        """
+        if not isinstance(entry, collections.abc.Mapping):
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name}: {entry!r}')
+        # NOTE: A parsed entry holds its own fields; one whose model's source cannot be read is not checked.
+        fields = None if isinstance(entry, Info) else _fields_of(model)
+        if fields is not None:
+            self._check_keywords(entry, fields, name=f'[Option {code}] {name}')
