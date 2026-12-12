@@ -80,7 +80,7 @@ class TestMHRoundTrip(unittest.TestCase):
         proto = object.__new__(MH)
         with warnings.catch_warnings():
             warnings.simplefilter('error')
-            pad = proto._make_opt_pad(Option.PadN, length=0)
+            pad = proto._make_opt_pad(Option.PadN, length=2)
         self.assertEqual(pad.type, Option.PadN)
         self.assertEqual(bytes(pad), b'\x01\x00')
 

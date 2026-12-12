@@ -140,7 +140,7 @@ class MHAuthenticatorLengthsMixin(_Case):
         from pcapkit.const.mh.packet import Packet
         from pcapkit.protocols.internet.mh.protocol import MH
 
-        pad = [] if lead == 0 else [(Option.Pad1, {})] if lead == 1 else [(Option.PadN, {'length': lead - 2})]
+        pad = [] if lead == 0 else [(Option.Pad1, {})] if lead == 1 else [(Option.PadN, {'length': lead})]
         return MH.from_fields(type=Packet.Binding_Update, next=59, checksum=b'\x00\x00', data={
             'seq': 1, 'ack': True, 'lifetime': 420, 'options': pad + list(options),
         }).data
@@ -185,7 +185,7 @@ class TestMHAuthenticatorLengths(MHAuthenticatorLengthsMixin, unittest.TestCase)
         self.assertEqual((option.length, option.data), (14, authenticator))
         for value in (code, int(code)):
             self.assertEqual(self._make(2, (Option.Nonce_Indices, {'home': 7, 'careof': 9}),
-                                        (Option.PadN, {'length': 4}), (value, {'data': authenticator})), raw)
+                                        (Option.PadN, {'length': 6}), (value, {'data': authenticator})), raw)
 
     def test_authentication_option_takes_rfc_4285_lengths(self) -> None:
         from pcapkit.const.mh.auth_subtype import AuthSubtype

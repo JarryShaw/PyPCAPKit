@@ -455,7 +455,8 @@ class MHMakerTests(_Case):
     #: A prefix length's maximum is the address width where a construction refuses
     #: one past it, and the field width where it does not (#2684, #3271).
     OPTIONS = {
-        'pad': ('PadN', {}, {'length': (0xFF, 'Option Length')}),
+        # ``length`` counts the whole option, two octets past its Option Length (#3608).
+        'pad': ('PadN', {}, {'length': (0xFF + 2, 'Option Length')}),
         'bra': ('Binding_Refresh_Advice', {}, {'interval': (0xFFFF, 'refresh interval')}),
         'ni': ('Nonce_Indices', {}, {'home': (0xFFFF, 'home nonce index'),
                                      'careof': (0xFFFF, 'care-of nonce index')}),
@@ -658,8 +659,8 @@ class MHMakerTests(_Case):
 
     #: Octet arguments that never reach an ``Option Length``, and why.
     UNCOUNTED = {
-        # The Option Length is ``length``, which the sweep checks; ``data``
-        # fills that many octets.
+        # The Option Length is ``length`` less two, which the sweep checks;
+        # ``data`` fills that many octets.
         '_make_opt_pad.data',
         # A fixed eight-octet field (RFC 5949), refused at any other width.
         '_make_opt_mn_lla_iid.iid',

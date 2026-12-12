@@ -28,17 +28,9 @@ if TYPE_CHECKING:
 #: Test tier (#1958): a sweep over every code of the option generator's families.
 __tier__ = 'LATEST'
 
-#: A builder taking ``length`` as the octets after the option's header, where its data
-#: model holds the option's whole length; reading the model's would change what the
-#: builder's ``length`` means.
-_PAD_LENGTH = 'the builder\'s length is the Opt Data Len, the data model\'s the option length'
-
 #: Cases whose rebuild from the data model, and from its ``to_dict()``, gives other
 #: octets than those parsed, with the reason.
-EXPECTED = {
-    ('mh-option', 'Pad1'): _PAD_LENGTH,
-    ('mh-option', 'PadN'): _PAD_LENGTH,
-}
+EXPECTED = {}  # type: dict[tuple[str, str], str]
 
 #: Cases whose parse keeps no data model of the item, with the reason.
 NO_ITEM = {

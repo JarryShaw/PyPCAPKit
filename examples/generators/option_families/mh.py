@@ -71,9 +71,9 @@ def _mh_option_overrides() -> 'dict[Any, dict[str, Any]]':
         LMAControlledMAGSuboption as Enum_LMAControlledMAGSuboption
     from pcapkit.const.mh.option import Option as Enum_Option
     return {
-        # ``{}`` gives a valid zero-length PadN [RFC 6275 section 6.2.3]; a
-        # non-zero length exercises the padding octets as well.
-        Enum_Option.PadN: {'length': 4},
+        # ``{}`` gives a valid two-octet PadN [RFC 6275 section 6.2.3]; a
+        # longer one exercises the padding octets as well.
+        Enum_Option.PadN: {'length': 6},
         # Return routability's 96-bit authenticator [RFC 6275 section 6.2.7].
         Enum_Option.Authorization_Data: {'data': b'\xa5' * 12},
         Enum_Option.Mobility_Header_Link_Layer_Address_option: {
