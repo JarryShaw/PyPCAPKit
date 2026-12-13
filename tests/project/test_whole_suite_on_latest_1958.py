@@ -28,14 +28,14 @@ DOC = ROOT / 'docs' / 'source' / 'contributing' / 'workflows.rst'
 WORKFLOW = 'unit-tests.yml'
 
 #: What a ``latest`` leg installs: every extra a gate asks for that installs there.
-WHOLE_SUITE = frozenset({'test', 'Scapy', 'DPKT', 'crypto', 'cli', 'NGAP', 'vendor', 'docs', 'PyShark'})
+WHOLE_SUITE = frozenset({'test', 'Scapy', 'DPKT', 'crypto', 'cli', 'asn1', 'vendor', 'docs', 'PyShark'})
 #: The step ``test`` and ``integration`` add on ``latest``.
 LATEST_STEP = "Install the whole suite's dependencies on latest"
 LATEST_IF = ("${{ steps.install.outcome == 'success' && "
              'matrix.python-version == needs.python-versions.outputs.latest }}')
 #: The install line every leg of each matrix job runs.
 BASE = {
-    'test': frozenset({'test', 'DPKT', 'crypto', 'NGAP'}),
+    'test': frozenset({'test', 'DPKT', 'crypto', 'asn1'}),
     'integration': frozenset({'test', 'Scapy', 'DPKT', 'cli'}),
 }
 #: The jobs that run on ``latest`` alone, each with one install step.

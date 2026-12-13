@@ -148,7 +148,7 @@ jobs:
         shell: bash
         run: echo "PIP_CONSTRAINT=$GITHUB_WORKSPACE/.github/constraints.txt" >> "$GITHUB_ENV"
 
-      # DPKT (#729), crypto and NGAP (#738) are here so the unit-tier tests
+      # DPKT (#729), crypto and asn1 (#738) are here so the unit-tier tests
       # gated on them run instead of skipping. PyPI has no Linux cryptography
       # wheel for PyPy 8.0.1's pypy311_pp80 ABI or PyPy 8.1.1's pypy312_pp81, so
       # pip builds it from the sdist with the image's Rust and libssl-dev, and it
@@ -171,7 +171,7 @@ jobs:
         shell: bash
         env:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
-        run: python util/pip_install.py -e '.[test,DPKT,crypto,NGAP]'
+        run: python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'
 
       # #1958, the owner's ruling E: latest CPython runs the whole suite, so its
       # leg installs everything the suite gates on that pip can install there.
@@ -185,7 +185,7 @@ jobs:
         id: install-latest
         if: ${{ steps.install.outcome == 'success' && matrix.python-version == needs.python-versions.outputs.latest }}
         continue-on-error: ${{ matrix.ktlo == true }}
-        run: python -m pip install -e '.[test,Scapy,DPKT,crypto,cli,NGAP,vendor,docs,PyShark]'
+        run: python -m pip install -e '.[test,Scapy,DPKT,crypto,cli,asn1,vendor,docs,PyShark]'
 
       # 7.10 is the first release with `[run] patch = ["subprocess"]`, which
       # .github/coverage.toml relies on to measure the xdist workers.
@@ -601,7 +601,7 @@ jobs:
       # Scapy builds examples/generators/pcap.py's and legacy.py's captures;
       # pcapng.py needs requests (#1894), from the test extra. DPKT (#729) and
       # `cli` (#738) unlock the gated methods under tests/integration, which
-      # this job's selection always includes. `crypto` and `NGAP` gate only
+      # this job's selection always includes. `crypto` and `asn1` gate only
       # unit-tier modules, which `test` runs. PyPCAPFile's methods here are
       # #751's `pypcap-parity` job's, in a venv of its own.
       #
@@ -621,7 +621,7 @@ jobs:
         id: install-latest
         if: ${{ steps.install.outcome == 'success' && matrix.python-version == needs.python-versions.outputs.latest }}
         continue-on-error: ${{ matrix.ktlo == true }}
-        run: python -m pip install -e '.[test,Scapy,DPKT,crypto,cli,NGAP,vendor,docs,PyShark]'
+        run: python -m pip install -e '.[test,Scapy,DPKT,crypto,cli,asn1,vendor,docs,PyShark]'
 
       # util/regenerate_samples.py annotates a failure as a fixture failure, not
       # a test one, and warns when the PCAP-NG captures are stand-ins.
@@ -1546,7 +1546,7 @@ jobs:
         env:
           ANNOTATION_LEVEL: error
           LEG: Python ${{ steps.python-versions.outputs.latest }}
-        run: python util/pip_install.py -e '.[test,DPKT,crypto,NGAP]'
+        run: python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'
 
       - name: Report available parallelism
         run: |
@@ -1697,7 +1697,7 @@ jobs:
         env:
           ANNOTATION_LEVEL: error
           LEG: Python ${{ steps.python-versions.outputs.latest }}
-        run: python util/pip_install.py -e '.[test,Scapy,DPKT,crypto,cli,NGAP,vendor,docs,PyShark]'
+        run: python util/pip_install.py -e '.[test,Scapy,DPKT,crypto,cli,asn1,vendor,docs,PyShark]'
 
       # See the `test` job above for why this step exists.
       - name: Report available parallelism
@@ -1780,7 +1780,7 @@ jobs:
         env:
           ANNOTATION_LEVEL: error
           LEG: Python ${{ needs.python-versions.outputs.latest }}
-        run: python util/pip_install.py -e '.[test,Scapy,DPKT,crypto,cli,NGAP,vendor,docs,PyShark]'
+        run: python util/pip_install.py -e '.[test,Scapy,DPKT,crypto,cli,asn1,vendor,docs,PyShark]'
 
       # See the `integration` job above. No KTLO leg, so always an error.
       - name: Regenerate sample captures

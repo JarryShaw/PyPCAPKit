@@ -206,8 +206,8 @@ MODULE_PROVIDERS = {
     # this flag would have left `make isort`'s verdict unverified everywhere,
     # which is the #766 complaint. Cost does not argue the other way either:
     # isort is a pure-Python wheel and the Makefile's isort lines together measure
-    # about 1.5s, against the ~238 MB and licence questions that keep ``NGAP``
-    # out of ``all``.
+    # about 1.5s, against the ~238 MB and licence questions ``pycrate`` brings
+    # to ``asn1`` and ``all``.
     'isort': ('isort',),
     # The linter ``HAS_PYLINT`` asks for, whose message store the #1923 pragma
     # check reads. Like ``mypy`` above, no extra declares it: the Pipfile's

@@ -57,7 +57,7 @@ from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
-from pcapkit.utilities.warnings import ProtocolWarning, warn
+from pcapkit.utilities.warnings import ProtocolWarning, warn, warn_missing_extra
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
@@ -497,7 +497,10 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
     .. versionchanged:: 1.11.0
 
        Under an :class:`AHContext`, the ICV is verified and the outcome
-       recorded as ``status``, ``error`` and ``esn`` (:issue:`2965`).
+       recorded as ``status``, ``error`` and ``esn`` (:issue:`2965`). One left
+       unverified because |cryptography|_ is not installed warns a
+       :exc:`~pcapkit.utilities.warnings.MissingExtraWarning` naming
+       ``pip install pypcapkit[crypto]`` (:issue:`3659`).
 
     """
 
@@ -868,6 +871,12 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
         Args:
             ip: IPv4 or IPv6 layer carrying this header.
 
+        Warns:
+            MissingExtraWarning: If the SA's integrity algorithm needs
+                |cryptography|_ and it is not installed, the first time the
+                ``crypto`` extra is needed
+                (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).
+
         """
         context = self._get_context(AHContext)
         if context is None:
@@ -904,6 +913,8 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
             return
         unavailable = association.unavailable()
         if unavailable is not None:
+            warn_missing_extra('crypto', f"AH's {association.integrity.name} needs the optional "
+                                         '"cryptography" dependency, which is not installed')
             self._record_status(info, AHStatus.UNSUPPORTED, unavailable, esn=esn)
             return
 

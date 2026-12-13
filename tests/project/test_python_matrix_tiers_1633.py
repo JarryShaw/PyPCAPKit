@@ -529,12 +529,12 @@ SyntaxError: invalid syntax
 SyntaxError: invalid syntax
 '''
 #: pip 24.0's last lines installing ``.[test,...]`` on CPython 3.7.16.
-PIP_37 = ('INFO: pip is looking at multiple versions of pypcapkit[crypto,dpkt,ngap,test] to '
+PIP_37 = ('INFO: pip is looking at multiple versions of pypcapkit[asn1,crypto,dpkt,test] to '
           'determine which version is compatible with other requirements.\n'
           'ERROR: Ignored the following versions that require a different python version: '
           '8.0.0 Requires-Python >=3.8\n'
           'ERROR: Could not find a version that satisfies the requirement pytest>=8; '
-          'extra == "test" (from pypcapkit[crypto,dpkt,ngap,test]) (from versions: 7.4.4)\n'
+          'extra == "test" (from pypcapkit[asn1,crypto,dpkt,test]) (from versions: 7.4.4)\n'
           'ERROR: No matching distribution found for pytest>=8; extra == "test"')
 LEG_KTLO = 'Python 3.8 (KTLO, non-blocking)'
 #: :data:`LEG_KTLO` as a ``title=`` property must carry it: ``,`` escaped (see :func:`runner_parse`).

@@ -2054,7 +2054,7 @@ to a script. Each script's docstring says what it does; each has tests under
        ``compatibility``, at the
        job's ``ANNOTATION_LEVEL``, and of ``unittest-ordering``, ``project-tests`` and
        ``gate``, at ``error``.
-     - ❌ install with ``pip install -e '.[test,DPKT,crypto,NGAP]'``
+     - ❌ install with ``pip install -e '.[test,DPKT,crypto,asn1]'``
    * - :file:`util/discussion_report.py`
      - ``Post the report to Discussions`` in the ``discussion`` job of
        ``ci-timing.yml``, ``cron-vendor.yml``, ``cron-conda.yml``,

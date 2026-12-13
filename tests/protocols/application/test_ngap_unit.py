@@ -265,7 +265,7 @@ class NGAPUnitTests(unittest.TestCase):
             with self.assertRaises(ProtocolError) as caught:
                 ngap.read()
         self.assertIn('pycrate', str(caught.exception))
-        self.assertIn('pypcapkit[NGAP]', str(caught.exception))
+        self.assertIn('pypcapkit[asn1]', str(caught.exception))
 
     def test_make_without_pycrate_raises_protocol_error(self) -> None:
         from pcapkit.protocols.application.ngap import protocol as ngap_module
@@ -277,6 +277,7 @@ class NGAPUnitTests(unittest.TestCase):
             with self.assertRaises(ProtocolError) as caught:
                 ngap.make(procedure=21, message='NGSetupRequest', value={'protocolIEs': []})
         self.assertIn('pycrate', str(caught.exception))
+        self.assertIn('pypcapkit[asn1]', str(caught.exception))
 
     def test_load_pycrate_caches_a_failed_import(self) -> None:
         from pcapkit.protocols.application.ngap import protocol as ngap_module

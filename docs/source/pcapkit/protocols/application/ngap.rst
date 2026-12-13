@@ -42,12 +42,17 @@ encoding, and none of its structure is visible until an ASN.1 decoder has run
 over it.
 
 Decoding needs the optional |pycrate|_ dependency
-(``pip install pypcapkit[NGAP]``). Without it :mod:`pcapkit` still works, and an
+(``pip install pypcapkit[asn1]``). Without it :mod:`pcapkit` still works, and an
 NGAP payload falls back to :class:`~pcapkit.protocols.misc.raw.protocol.Raw` as an
 unregistered PPID's does:
 :meth:`~pcapkit.protocols.protocol.Protocol._import_next_layer`, which
 :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` inherits, is wrapped in
 :func:`~pcapkit.corekit.decorators.beholder`.
+
+.. versionchanged:: 1.11.0
+
+   The extra is ``asn1``, renamed from ``NGAP`` with no alias (:ref:`extras`,
+   :issue:`3659`).
 
 .. autoclass:: pcapkit.protocols.application.ngap.protocol.NGAP
    :no-members:

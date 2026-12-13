@@ -28,7 +28,7 @@ On the tree, in :file:`pyproject.toml`:
        "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
        "gostcrypto==1.2.5",
    ]
-   NGAP   = [ "pycrate" ]
+   asn1   = [ "pycrate" ]
 
    all    = [ "emoji", "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'", "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'", "gostcrypto==1.2.5", "pycrate" ]
 
@@ -51,7 +51,11 @@ drifting:
 ``vendor`` is the crawler dependency set and is not for end users, so it is out on the
 same audience grounds. Narrowing ``all`` costs a user nothing at run time:
 :class:`~pcapkit.foundation.extraction.Extractor` warns and falls back to the default
-engine rather than raising when a requested engine is absent.
+engine rather than raising when a requested engine is absent. A feature whose
+optional extra is missing warns once per process through
+:func:`pcapkit.utilities.warnings.warn_missing_extra`, naming
+``pip install pypcapkit[<extra>]``. The warning is a :exc:`RuntimeWarning`, so
+Python's default filters show it, once per extra (:issue:`3659`).
 
 .. note::
 

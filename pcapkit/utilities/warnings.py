@@ -65,6 +65,7 @@ them if it is discarded (:issue:`1580`).
 import contextvars
 import inspect
 import os
+import threading
 import warnings
 from typing import TYPE_CHECKING
 
@@ -82,7 +83,7 @@ if TYPE_CHECKING:
     HeldWarning = Tuple[Union[str, Warning], Type[Warning], Optional[FrameType]]
 
 __all__ = [
-    'warn', 'hold_warnings',
+    'warn', 'hold_warnings', 'warn_missing_extra',
 
     # UserWarning
     'BaseWarning',
@@ -92,7 +93,7 @@ __all__ = [
     'FileWarning', 'LayerWarning', 'ProtocolWarning', 'ChecksumWarning', 'AttributeWarning',
     'DevModeWarning', 'VendorRequestWarning', 'VendorRuntimeWarning',
     'UnknownFieldWarning', 'RegistryWarning', 'SchemaWarning', 'InfoWarning',
-    'SeekWarning', 'ExtractionWarning', 'ConfigWarning',
+    'SeekWarning', 'ExtractionWarning', 'ConfigWarning', 'MissingExtraWarning',
     # ResourceWarning
     'DPKTWarning', 'ScapyWarning', 'PySharkWarning', 'EmojiWarning',
     'VendorWarning',
@@ -317,6 +318,40 @@ class hold_warnings:  # pylint: disable=invalid-name
             _replay(message, category, target)
 
 
+#: The extras :func:`warn_missing_extra` has warned of in this process.
+_MISSING_EXTRAS = set()  # type: set[str]
+#: Guards :data:`_MISSING_EXTRAS`, so that two threads do not both warn of one extra.
+#: Reentrant, as it is held while the warning is reported.
+_MISSING_EXTRAS_LOCK = threading.RLock()
+
+
+def warn_missing_extra(extra: 'str', reason: 'str') -> 'None':
+    """Warn that an optional extra is not installed, naming the command that installs it.
+
+    The warning is a :class:`MissingExtraWarning`, ``reason`` followed by
+    ``pip install pypcapkit[<extra>]``, reported once per process for each extra,
+    by the first use that needs it. Python's default filters show it. The extra
+    counts as warned of only once the warning is reported, so one a filter turns
+    into an error is reported again by the next use. It is reported at once inside
+    a :class:`hold_warnings` block too, since it describes the environment rather
+    than the layer being parsed, which a trial parse may drop.
+
+    Args:
+        extra: The extra, such as ``asn1`` or ``crypto``.
+        reason: What needs which of its packages, as ``decoding NGAP needs the
+            optional "pycrate" dependency, which is not installed``.
+
+    .. versionadded:: 1.11.0
+
+    """
+    with _MISSING_EXTRAS_LOCK:
+        if extra in _MISSING_EXTRAS:
+            return
+        with hold_warnings(False):
+            warn(f'{reason}; pip install pypcapkit[{extra}]', MissingExtraWarning)
+        _MISSING_EXTRAS.add(extra)
+
+
 ##############################################################################
 # BaseWarning (abc of warnings) session.
 ##############################################################################
@@ -440,6 +475,16 @@ class ConfigWarning(BaseWarning, RuntimeWarning):
     :mod:`pcapkit.utilities.logging` reads.
 
     .. versionadded:: 1.5.0
+
+    """
+
+
+class MissingExtraWarning(BaseWarning, RuntimeWarning):
+    """Optional extra not installed, reported by :func:`warn_missing_extra`.
+
+    A :exc:`RuntimeWarning`, so Python's default filters show it.
+
+    .. versionadded:: 1.11.0
 
     """
 

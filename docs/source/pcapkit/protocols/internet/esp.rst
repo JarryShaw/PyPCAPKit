@@ -147,6 +147,7 @@ SA context is supplied through the protocol-keyed context channel of
    .. rubric:: Utilities
 
    .. automethod:: _split_key
+   .. automethod:: _missing
    .. automethod:: _missing_cryptography
    .. automethod:: _cryptography
    .. automethod:: _gostcrypto
