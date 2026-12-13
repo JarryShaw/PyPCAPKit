@@ -1,4 +1,4 @@
-1.10.2 -- unreleased
+1.10.2 -- 2026-12-13
 ====================
 
 A bug-fix release: a HIP ``LOCATOR_SET`` whose Length is short of its locators reads
