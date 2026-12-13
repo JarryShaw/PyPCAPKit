@@ -331,7 +331,7 @@ class SCTPRangeTests(RangeTestCase):
 
         data = {'data': b'x'}
         for code, args, name, value in (
-            (Chunk.Payload_Data, {**data, 'reserved': 16}, 'reserved', 16),
+            (Chunk.Payload_Data, {**data, 'flags_reserved': 16}, 'flags_reserved', 16),
             (Chunk.Payload_Data, {**data, 'tsn': 1 << 32}, 'tsn', 1 << 32),
             (Chunk.Payload_Data, {**data, 'stream_id': 1 << 16}, 'stream_id', 1 << 16),
             (Chunk.Payload_Data, {**data, 'stream_seq': -1}, 'stream_seq', -1),

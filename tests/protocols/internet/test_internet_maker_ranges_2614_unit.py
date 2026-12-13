@@ -267,11 +267,12 @@ class IPv6OptionMakerTests(_Case):
 
         for alias, cls in self._classes().items():
             proto = cls.__new__(cls)
-            for length in (-1, 256, True):
+            # ``length`` counts the whole option, two octets past its Opt Data Len (#3608).
+            for length in (-1, 0, 1, 258, True):
                 with self.subTest(protocol=alias, length=length):
                     self.assertRefused(f'{alias}: invalid Opt Data Len: {length!r}',
                                        proto._make_opt_pad, Option.PadN, length=length)
-            self.assertEqual(proto._make_opt_pad(Option.PadN, length=255).pack(), b'\x01\xff' + bytes(255))
+            self.assertEqual(proto._make_opt_pad(Option.PadN, length=257).pack(), b'\x01\xff' + bytes(255))
 
 
 class IPv4MakerTests(_Case):
