@@ -379,7 +379,8 @@ class OptionTests(DHCPv6TestCase):
     def test_other_layouts(self) -> None:
         from pcapkit.const.arp.hardware import Hardware
         from pcapkit.const.dhcpv6.auth_protocol import AuthProtocol
-        from pcapkit.protocols.application.dhcpv6.data import Empty, ReconfigureKey, VendorOption
+        from pcapkit.protocols.application.dhcp.data import VendorOption
+        from pcapkit.protocols.application.dhcpv6.data import Empty, ReconfigureKey
 
         for code in (14, 20):
             self.assertEqual(self.assertOption(code, b''), Empty())
@@ -677,7 +678,7 @@ class OptionTests(DHCPv6TestCase):
                 made = DHCPv6.from_fields(msg_type=20, flags={'unicast': True}, options=options)
                 self.assertEqual(made.data.hex(), raw.hex())
                 self.assertIsInstance(made.info.options[0].data.message, DHCPv4)
-        with self.assertRaisesRegex(ProtocolError, r'^DHCP: invalid data: must be a BOOTP or DHCPv4 data model$'):
+        with self.assertRaisesRegex(ProtocolError, r'^DHCP: invalid data: must be a BOOTP, DHCPv4 or DHCPv6 data model$'):
             DHCP.from_data(message)
 
     def test_dhcpv4_message_refuses_a_dict_dhcpv4_cannot_build(self) -> None:
@@ -1734,8 +1735,9 @@ class DispatchTests(DHCPv6TestCase):
                     self.assertEqual(str(udp.protochain), 'UDP:DHCPv6')
                     self.assertIs(type(udp.payload), DHCPv6)
                     self.assertTrue('DHCPv6' in udp)
-                    # DHCPv6 is no member of the DHCP family (RFC 9915, section 1)
-                    self.assertFalse('DHCP' in udp)
+                    # a member of the DHCP family by name (#3624), but neither BOOTP nor DHCPv4
+                    self.assertTrue('DHCP' in udp)
+                    self.assertFalse('BOOTP' in udp or 'DHCPv4' in udp)
                     self.assertEqual(UDP.from_data(udp.info).data, self._datagram(payload, *ports))
 
     def test_refused_datagram_keeps_the_error(self) -> None:

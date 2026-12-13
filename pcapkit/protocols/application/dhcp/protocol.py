@@ -6,8 +6,9 @@
 
 :mod:`pcapkit.protocols.application.dhcp.protocol` holds
 :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, the abstract base of
-the Bootstrap Protocol (BOOTP) [:rfc:`951`, :rfc:`1542`] and the Dynamic Host
-Configuration Protocol (DHCP) [:rfc:`2131`], whose messages share one layout:
+the Bootstrap Protocol (BOOTP) [:rfc:`951`, :rfc:`1542`], the Dynamic Host
+Configuration Protocol (DHCP) [:rfc:`2131`] and DHCP for IPv6 (DHCPv6)
+[:rfc:`9915`]. A BOOTP and a DHCP message share one layout:
 
 .. table::
 
@@ -60,12 +61,18 @@ Each is a member of its own:
    * - DHCP
      - :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`
      - :rfc:`2131`, and the options of :rfc:`2132` and its successors
+   * - DHCPv6
+     - :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`
+     - :rfc:`9915`, and the options of its successors
 
 A DHCP message is the one whose options carry the DHCP Message Type option
 (:rfc:`2131#section-3`, :rfc:`1534#section-2`); no field gives a version. UDP
 ports 67 and 68 carry either, so :attr:`UDP.__proto__
 <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>` binds this base and it
-picks the member, by :meth:`_classify`.
+picks the member, by :meth:`_classify`. DHCPv6 joins the family by name, as
+ICMPv6 joins ICMP (:issue:`3624`). Its layout is its own, and UDP ports 546 and
+547 bind it; nothing in a message tells it from the other two, so no octets
+through this base give it.
 
 .. versionadded:: 1.10.0
 
@@ -158,37 +165,43 @@ __all__ = ['DHCP']
 #: import it.
 _UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
-#: tuple[ModuleDescriptor[DHCP], ModuleDescriptor[DHCP]]: The BOOTP and DHCP members,
-#: resolved in :meth:`DHCP._classify` rather than imported, so that their first
-#: import holds :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
+#: tuple[ModuleDescriptor[DHCP], ...]: The BOOTP, DHCP and DHCPv6 members,
+#: resolved in :meth:`DHCP._classify`, which picks one of the first two, rather
+#: than imported, so that their first import holds
+#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
 _MEMBERS = (
     ModuleDescriptor('pcapkit.protocols.application.bootp.protocol', 'BOOTP'),
     ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4'),
-)  # type: tuple[ModuleDescriptor[DHCP], ModuleDescriptor[DHCP]]
+    ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
+)  # type: tuple[ModuleDescriptor[DHCP], ...]
 
-#: tuple[ModuleDescriptor[Any], ModuleDescriptor[Any]]: The members' data models,
-#: by which :meth:`DHCP.from_data` picks the member, in the order of :data:`_MEMBERS`.
+#: tuple[ModuleDescriptor[Any], ...]: The members' data models, by which
+#: :meth:`DHCP.from_data` picks the member, in the order of :data:`_MEMBERS`.
 _DATA = (
     ModuleDescriptor('pcapkit.protocols.application.bootp.data', 'BOOTP'),
     ModuleDescriptor('pcapkit.protocols.application.dhcpv4.data', 'DHCPv4'),
-)  # type: tuple[ModuleDescriptor[Any], ModuleDescriptor[Any]]
+    ModuleDescriptor('pcapkit.protocols.application.dhcpv6.data', 'DHCPv6'),
+)  # type: tuple[ModuleDescriptor[Any], ...]
 
 
 class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
-    """This class implements the BOOTP and DHCP family.
+    """This class implements the DHCP family.
 
     - Bootstrap Protocol
       (:class:`~pcapkit.protocols.application.bootp.protocol.BOOTP`) [:rfc:`951`]
     - Dynamic Host Configuration Protocol
       (:class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`) [:rfc:`2131`]
+    - Dynamic Host Configuration Protocol for IPv6
+      (:class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`) [:rfc:`9915`]
 
     It is abstract, as :class:`~pcapkit.protocols.application.stp.protocol.STP`
     is, and never gives an instance of this class. Octets give the member
-    :meth:`_classify` picks; no field names a member, since the family has no
-    version, so fields are refused here and a member builds itself;
-    :meth:`from_data` reads the data model's class. See :meth:`__new__`.
+    :meth:`_classify` picks, BOOTP or DHCPv4; no field names a member, since the
+    family has no version, so fields are refused here and a member builds itself;
+    :meth:`from_data` reads the data model's class, DHCPv6's too. See
+    :meth:`__new__`.
 
-    The options either member decodes are those :attr:`__option__` registers,
+    The options BOOTP and DHCPv4 decode are those :attr:`__option__` registers,
     each exactly as its specification defines it; a BOOTP message decodes the
     vendor extensions alone (:data:`~pcapkit.protocols.application.bootp.const.VENDOR_EXTENSIONS`).
     An option whose data its decoder refuses keeps its octets, as does each
@@ -261,9 +274,14 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     Note:
         The subpackage does not track the dispatch tier. The family is dispatched
         from :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
-        at ports 67 and 68; it configures a host rather than relaying its
-        packets, so it is a *user* of the stack, as :rfc:`1122#section-1.1.3`
-        places booting.
+        at ports 67 and 68, and DHCPv6 at 546 and 547; it configures a host
+        rather than relaying its packets, so it is a *user* of the stack, as
+        :rfc:`1122#section-1.1.3` places booting.
+
+    .. versionchanged:: 1.11.0
+
+       :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` is a member
+       (:issue:`3624`).
 
     """
     #: Octets of the message, as :meth:`read` measures them; :attr:`length`
@@ -274,7 +292,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     # Defaults.
     ##########################################################################
 
-    #: Option code to method mapping, which both members read through. A
+    #: Option code to method mapping, which BOOTP and DHCPv4 read through. A
     #: :obj:`str` value names the methods ``_read_opt_${name}`` and
     #: ``_make_opt_${name}``, falling back to :meth:`_read_opt_unknown` and
     #: :meth:`_make_opt_unknown`; any other value is a ``(parser,
@@ -387,8 +405,8 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         """Acronym of current protocol, ``'BOOTP'`` or ``'DHCP'``."""
         return self.id()[0]
 
-    #: NOTE: On the base, as STP's is, so a consumer finds ``dhcp`` whichever
-    #: member read the message.
+    #: NOTE: On the base, as STP's is, so a consumer finds ``dhcp`` whichever of
+    #: BOOTP and DHCPv4 read the message.
     @property
     def info_name(self) -> 'Literal["dhcp"]':
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
@@ -399,7 +417,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["DHCP"], Literal["BOOTP"]]':
+    def id(cls) -> 'tuple[Literal["DHCP"], Literal["BOOTP"], Literal["DHCPv6"]]':
         """Index ID of the protocol.
 
         :rfc:`2131` names its protocol plain ``DHCP``, so the family's own name
@@ -408,11 +426,11 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         :meth:`ICMP.id <pcapkit.protocols.internet.icmp.protocol.ICMP.id>` takes.
 
         Returns:
-            Index ID of the protocol, the family name and BOOTP's; each member
-            narrows it to its own canonical name.
+            Index ID of the protocol, the family name, BOOTP's and DHCPv6's; each
+            member narrows it to its own canonical name.
 
         """
-        return ('DHCP', 'BOOTP')
+        return ('DHCP', 'BOOTP', 'DHCPv6')
 
     @classmethod
     def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
@@ -429,15 +447,20 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
         Raises:
             ProtocolError: If ``data`` is no member's data model, on this class. A
-                :obj:`dict` is refused, since no key picks the member.
+                :obj:`dict` is refused, since no key picks the member. On a
+                member, if ``data`` is the data model of another
+                (:issue:`3624`).
 
         """
         if cls is not DHCP:
+            for member, model in zip(_MEMBERS, _DATA):
+                if isinstance(data, model.klass) and not issubclass(cls, member.klass):
+                    raise ProtocolError(f'{cls.id()[0]}: invalid data: a {member.name} data model')
             return super().from_data(data, **kwargs)
         for member, model in zip(_MEMBERS, _DATA):
             if isinstance(data, model.klass):
                 return cast('Self', member.klass.from_data(data, **kwargs))
-        raise ProtocolError('DHCP: invalid data: must be a BOOTP or DHCPv4 data model')
+        raise ProtocolError('DHCP: invalid data: must be a BOOTP, DHCPv4 or DHCPv6 data model')
 
     @classmethod
     def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
@@ -1668,7 +1691,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
         """
         if cls is DHCP:
-            raise ProtocolError('DHCP: no member to build with; build BOOTP or DHCPv4')
+            raise ProtocolError('DHCP: no member to build with; build BOOTP, DHCPv4 or DHCPv6')
         return cls
 
     @classmethod
@@ -1966,6 +1989,9 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         Raises:
             ProtocolError: If a field does not fit its width, or the address and
                 its padding are not 16 octets.
+            UnexpectedKeyword: If ``flags`` is a mapping naming a key
+                :class:`~pcapkit.protocols.application.dhcp.data.Flags` lacks
+                (:issue:`3648`).
 
         """
         code = self._make_index(htype, Enum_Hardware, bits=8, name='hardware type')
@@ -1977,10 +2003,11 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         field = self._make_octets(address + bytes(chaddr_padding), size=CHADDR_LENGTH,
                                   name='client hardware address and its padding')
         if isinstance(flags, collections.abc.Mapping):
-            bits = {
-                'broadcast': self._make_uint(flags.get('broadcast', False), bits=1, name='broadcast flag'),
-                'reserved': self._make_uint(flags.get('reserved', 0), bits=15, name='reserved flags'),
-            }
+            with self._read_fields(flags, self._make_dhcp_header, name='flags', model=Data_Flags) as given:
+                bits = {
+                    'broadcast': self._make_uint(given.get('broadcast', False), bits=1, name='broadcast flag'),
+                    'reserved': self._make_uint(given.get('reserved', 0), bits=15, name='reserved flags'),
+                }
         else:
             value = self._make_uint(flags, bits=16, name='flags')
             bits = {'broadcast': value >> 15, 'reserved': value & 0x7FFF}

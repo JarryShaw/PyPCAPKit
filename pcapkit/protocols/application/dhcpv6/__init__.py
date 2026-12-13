@@ -30,7 +30,6 @@ from pcapkit.protocols.application.dhcpv6.data import Addresses as Data_Addresse
 from pcapkit.protocols.application.dhcpv6.data import AddressSelection as Data_AddressSelection
 from pcapkit.protocols.application.dhcpv6.data import \
     AddressSelectionTable as Data_AddressSelectionTable
-from pcapkit.protocols.application.dhcpv6.data import ArchitectureTypes as Data_ArchitectureTypes
 from pcapkit.protocols.application.dhcpv6.data import Authentication as Data_Authentication
 from pcapkit.protocols.application.dhcpv6.data import BindingStatus as Data_BindingStatus
 from pcapkit.protocols.application.dhcpv6.data import BootFileParameters as Data_BootFileParameters
@@ -91,14 +90,9 @@ from pcapkit.protocols.application.dhcpv6.data import \
 from pcapkit.protocols.application.dhcpv6.data import MoSDomains as Data_MoSDomains
 from pcapkit.protocols.application.dhcpv6.data import MoSDomainSuboption as Data_MoSDomainSuboption
 from pcapkit.protocols.application.dhcpv6.data import MPLParameters as Data_MPLParameters
-from pcapkit.protocols.application.dhcpv6.data import \
-    NetworkInterfaceIdentifier as Data_NetworkInterfaceIdentifier
 from pcapkit.protocols.application.dhcpv6.data import NTPServer as Data_NTPServer
 from pcapkit.protocols.application.dhcpv6.data import NTPServerSuboption as Data_NTPServerSuboption
-from pcapkit.protocols.application.dhcpv6.data import Number as Data_Number
-from pcapkit.protocols.application.dhcpv6.data import Option as Data_Option
 from pcapkit.protocols.application.dhcpv6.data import OptionCodes as Data_OptionCodes
-from pcapkit.protocols.application.dhcpv6.data import OptionData as Data_OptionData
 from pcapkit.protocols.application.dhcpv6.data import PDExclude as Data_PDExclude
 from pcapkit.protocols.application.dhcpv6.data import Prefix64 as Data_Prefix64
 from pcapkit.protocols.application.dhcpv6.data import ProtocolVersion as Data_ProtocolVersion
@@ -127,9 +121,7 @@ from pcapkit.protocols.application.dhcpv6.data import StatusCode as Data_StatusC
 from pcapkit.protocols.application.dhcpv6.data import SvcParam as Data_SvcParam
 from pcapkit.protocols.application.dhcpv6.data import SZTPRedirect as Data_SZTPRedirect
 from pcapkit.protocols.application.dhcpv6.data import Text as Data_Text
-from pcapkit.protocols.application.dhcpv6.data import UserClass as Data_UserClass
 from pcapkit.protocols.application.dhcpv6.data import VendorClass as Data_VendorClass
-from pcapkit.protocols.application.dhcpv6.data import VendorOption as Data_VendorOption
 from pcapkit.protocols.application.dhcpv6.data import VendorOptions as Data_VendorOptions
 from pcapkit.protocols.application.dhcpv6.data import \
     VirtualSubnetSelection as Data_VirtualSubnetSelection

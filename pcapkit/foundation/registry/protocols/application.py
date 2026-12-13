@@ -125,13 +125,14 @@ def register_dhcpv6_option(code: 'DHCPv6_Option',
         meth: Method name, or a ``(parser, constructor)`` pair of callables, to
             parse and construct the option's data. A name names the
             ``_read_opt_*`` and ``_make_opt_*`` methods, and has to name an
-            existing ``_read_opt_*`` one.
+            existing ``_read_opt_*`` one of DHCPv6's, not a DHCPv4 one it
+            inherits from :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`.
 
     Raises:
         RegistryError: If ``code`` is not an
             :class:`~pcapkit.const.dhcpv6.option.Option` member, e.g. a member of
             another enum, or ``meth`` is a name with no matching
-            ``_read_opt_*`` method, or neither a name
+            ``_read_opt_*`` method of DHCPv6's, or neither a name
             nor a pair of two callables.
 
     .. versionadded:: 1.11.0

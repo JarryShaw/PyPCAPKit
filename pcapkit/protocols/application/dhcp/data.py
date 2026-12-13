@@ -1,13 +1,20 @@
 # -*- coding: utf-8 -*-
-"""data models shared by the BOOTP and DHCP family
+"""data models shared by the DHCP family
 
 The flags and the options are encoded alike in a BOOTP and a DHCP message, so
 :class:`~pcapkit.protocols.application.bootp.protocol.BOOTP` and
-:class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4` share them. Each
-:class:`OptionData` subclass is the structure one or more option codes carry, its
-fields named as its specification names them.
+:class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4` share them.
+:class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` shares
+:class:`Option` and the option data models its specifications define as
+DHCPv4's do (:issue:`3624`). Each :class:`OptionData` subclass is the structure
+one or more option codes carry, its fields named as its specification names them.
 
 .. versionadded:: 1.10.0
+
+.. versionchanged:: 1.11.0
+
+   :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` shares
+   :class:`Option` and the option data models above (:issue:`3624`).
 
 """
 
@@ -25,6 +32,7 @@ if TYPE_CHECKING:
     from pcapkit.const.dhcp.option import Option as Enum_Option
     from pcapkit.const.dhcp.relay_agent_suboption import \
         RelayAgentSubOption as Enum_RelayAgentSubOption
+    from pcapkit.const.dhcpv6.option import Option as Enum_DHCPv6Option
 
 __all__ = [
     'Flags', 'Option', 'OverloadedField', 'SplitOption', 'DomainName', 'OptionData',
@@ -57,22 +65,23 @@ class OptionData(Data):
 
 @info_final
 class Option(Data):
-    """Data model for an option (:rfc:`2132#section-2`).
+    """Data model for an option (:rfc:`2132#section-2`, :rfc:`9915#section-21.1`).
 
     :attr:`data` holds the decoded data where the option's parser registers a
     decoder for :attr:`code` and reads it exactly, and the raw octets otherwise.
 
     """
 
-    #: Option code.
-    code: 'Enum_Option'
-    #: Length octet, or :obj:`None` for the Pad and End options, which have none.
+    #: Option code, of DHCPv6's registry in a DHCPv6 message.
+    code: 'Union[Enum_Option, Enum_DHCPv6Option]'
+    #: Length of the data, or :obj:`None` for the Pad and End options, which have
+    #: none.
     length: 'Optional[int]'
     #: Data, decoded or as raw octets; :obj:`None` for the Pad and End options.
     data: 'Optional[Union[OptionData, bytes]]'
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_Option', length: 'Optional[int]',
+        def __init__(self, code: 'Union[Enum_Option, Enum_DHCPv6Option]', length: 'Optional[int]',
                      data: 'Optional[Union[OptionData, bytes]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
@@ -330,7 +339,7 @@ class ClientIdentifier(OptionData):
 
 @info_final
 class UserClass(OptionData):
-    """Data model for the User Class option (:rfc:`3004#section-4`)."""
+    """Data model for the User Class option (:rfc:`3004#section-4`, :rfc:`9915#section-21.15`)."""
 
     #: Each instance of user class data.
     classes: 'tuple[bytes, ...]'
@@ -405,7 +414,8 @@ class RelayAgentInformation(OptionData):
 
 @info_final
 class ArchitectureTypes(OptionData):
-    """Data model for the Client System Architecture Type option (:rfc:`4578#section-2.1`)."""
+    """Data model for the Client System Architecture Type option (:rfc:`4578#section-2.1`,
+    :rfc:`5970#section-3.3`)."""
 
     #: Processor architecture types, in order of preference.
     types: 'tuple[int, ...]'
@@ -416,7 +426,8 @@ class ArchitectureTypes(OptionData):
 
 @info_final
 class ClientNDI(OptionData):
-    """Data model for the Client Network Interface Identifier option (:rfc:`4578#section-2.2`)."""
+    """Data model for the Client Network Interface Identifier option (:rfc:`4578#section-2.2`,
+    :rfc:`5970#section-3.4`)."""
 
     #: Interface type, ``1`` for UNDI.
     type: 'int'
@@ -503,7 +514,8 @@ class VendorClass(OptionData):
 
 @info_final
 class VendorOption(Data):
-    """Data model for a sub-option of the Vendor-Identifying Vendor-Specific Information option."""
+    """Data model for a sub-option of the Vendor-Identifying Vendor-Specific Information option,
+    and an option of DHCPv6's Vendor-specific Information option (:rfc:`9915#section-21.17`)."""
 
     #: Sub-option code, the vendor's own.
     code: 'int'

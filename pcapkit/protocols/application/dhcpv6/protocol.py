@@ -71,7 +71,14 @@ from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_name, text_to_labels
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.protocols.application.application import Application
+from pcapkit.protocols.application.dhcp.data import ArchitectureTypes as Data_ArchitectureTypes
+from pcapkit.protocols.application.dhcp.data import ClientNDI as Data_ClientNDI
+from pcapkit.protocols.application.dhcp.data import Number as Data_Number
+from pcapkit.protocols.application.dhcp.data import Option as Data_Option
+from pcapkit.protocols.application.dhcp.data import OptionData as Data_OptionData
+from pcapkit.protocols.application.dhcp.data import UserClass as Data_UserClass
+from pcapkit.protocols.application.dhcp.data import VendorOption as Data_VendorOption
+from pcapkit.protocols.application.dhcp.protocol import DHCP
 from pcapkit.protocols.application.dhcpv6.const import (CLIENT_SERVER_LENGTH, DHCPV4_TYPES,
                                                         DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG,
                                                         DNR_HINTS, DOMTLS_TRANSPORT,
@@ -105,7 +112,6 @@ from pcapkit.protocols.application.dhcpv6.data import Addresses as Data_Addresse
 from pcapkit.protocols.application.dhcpv6.data import AddressSelection as Data_AddressSelection
 from pcapkit.protocols.application.dhcpv6.data import \
     AddressSelectionTable as Data_AddressSelectionTable
-from pcapkit.protocols.application.dhcpv6.data import ArchitectureTypes as Data_ArchitectureTypes
 from pcapkit.protocols.application.dhcpv6.data import Authentication as Data_Authentication
 from pcapkit.protocols.application.dhcpv6.data import BindingStatus as Data_BindingStatus
 from pcapkit.protocols.application.dhcpv6.data import BootFileParameters as Data_BootFileParameters
@@ -157,14 +163,9 @@ from pcapkit.protocols.application.dhcpv6.data import \
 from pcapkit.protocols.application.dhcpv6.data import MoSDomains as Data_MoSDomains
 from pcapkit.protocols.application.dhcpv6.data import MoSDomainSuboption as Data_MoSDomainSuboption
 from pcapkit.protocols.application.dhcpv6.data import MPLParameters as Data_MPLParameters
-from pcapkit.protocols.application.dhcpv6.data import \
-    NetworkInterfaceIdentifier as Data_NetworkInterfaceIdentifier
 from pcapkit.protocols.application.dhcpv6.data import NTPServer as Data_NTPServer
 from pcapkit.protocols.application.dhcpv6.data import NTPServerSuboption as Data_NTPServerSuboption
-from pcapkit.protocols.application.dhcpv6.data import Number as Data_Number
-from pcapkit.protocols.application.dhcpv6.data import Option as Data_Option
 from pcapkit.protocols.application.dhcpv6.data import OptionCodes as Data_OptionCodes
-from pcapkit.protocols.application.dhcpv6.data import OptionData as Data_OptionData
 from pcapkit.protocols.application.dhcpv6.data import PDExclude as Data_PDExclude
 from pcapkit.protocols.application.dhcpv6.data import Prefix64 as Data_Prefix64
 from pcapkit.protocols.application.dhcpv6.data import ProtocolVersion as Data_ProtocolVersion
@@ -192,9 +193,7 @@ from pcapkit.protocols.application.dhcpv6.data import StatusCode as Data_StatusC
 from pcapkit.protocols.application.dhcpv6.data import SvcParam as Data_SvcParam
 from pcapkit.protocols.application.dhcpv6.data import SZTPRedirect as Data_SZTPRedirect
 from pcapkit.protocols.application.dhcpv6.data import Text as Data_Text
-from pcapkit.protocols.application.dhcpv6.data import UserClass as Data_UserClass
 from pcapkit.protocols.application.dhcpv6.data import VendorClass as Data_VendorClass
-from pcapkit.protocols.application.dhcpv6.data import VendorOption as Data_VendorOption
 from pcapkit.protocols.application.dhcpv6.data import VendorOptions as Data_VendorOptions
 from pcapkit.protocols.application.dhcpv6.data import \
     VirtualSubnetSelection as Data_VirtualSubnetSelection
@@ -205,7 +204,8 @@ from pcapkit.protocols.protocol import _fields_of
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import beholding, frame_depth
-from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError, UnexpectedKeyword
+from pcapkit.utilities.exceptions import (CaughtByCaller, ProtocolError, RegistryError,
+                                          UnexpectedKeyword)
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
@@ -215,7 +215,6 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.protocols.application.dhcp.protocol import DHCP
     from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
 
     #: Parser of an option's data, given its code and octets.
@@ -232,9 +231,6 @@ __all__ = ['DHCPv6', 'DHCPv6AuthStatus', 'DHCPv6Context']
 #: UDP's AppType registry, named lazily so that importing this module does not
 #: import it.
 _UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
-#: The DHCP family, whose message the DHCPv4 Message option carries, named lazily
-#: for the same reason.
-_DHCP: 'ModuleDescriptor[DHCP]' = ModuleDescriptor('pcapkit.protocols.application.dhcp.protocol', 'DHCP')
 #: DHCPv4, the member of the DHCP family :rfc:`7341#section-7.1` names the
 #: option's message, as which a :obj:`dict` of one is built, named lazily too.
 _DHCPV4: 'ModuleDescriptor[DHCPv4]' = ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4')
@@ -438,9 +434,15 @@ class DHCPv6Context(ProtocolContext):
 ##############################################################################
 
 
-class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
-             data=Data_DHCPv6, schema=Schema_DHCPv6):
+class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_DHCPv6):
     """This class implements Dynamic Host Configuration Protocol for IPv6.
+
+    It is a member of the DHCP family, under
+    :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, by name, as
+    ICMPv6 is ICMP's (:issue:`3624`). UDP ports 546 and 547 name it, and
+    no octets through the family base do, since nothing in a message tells it
+    from a BOOTP or a DHCPv4 one; its options and their data share the family's
+    data models where its specifications define them as DHCPv4's do.
 
     A message is of the client/server format (:rfc:`9915#section-8`), of the
     relay agent/server format for Relay-forward and Relay-reply
@@ -654,6 +656,13 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         """Acronym of current protocol."""
         return 'DHCPv6'
 
+    #: NOTE: Its own, not the base's: ports 546 and 547 tell a consumer the message is DHCPv6's, as 67
+    #: and 68 cannot tell BOOTP's from DHCPv4's.
+    @property
+    def info_name(self) -> 'Literal["dhcpv6"]':  # type: ignore[override]
+        """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
+        return 'dhcpv6'
+
     @property
     def length(self) -> 'int':
         """Length of the message, its header and its options."""
@@ -662,6 +671,17 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
     ##########################################################################
     # Methods.
     ##########################################################################
+
+    @classmethod
+    def id(cls) -> 'tuple[Literal["DHCPv6"]]':  # type: ignore[override]
+        """Index ID of the protocol.
+
+        Returns:
+            Index ID of the protocol, narrowed to this member's own name, as
+            :rfc:`9915` gives it.
+
+        """
+        return ('DHCPv6',)
 
     @classmethod
     def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
@@ -673,12 +693,22 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
                 methods, or a ``(parser, constructor)`` pair of callables; see
                 :attr:`__option__`.
 
+        Raises:
+            RegistryError: If ``meth`` names a DHCPv4 option parser, one this
+                class inherits from
+                :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`.
+
         Warns:
             RegistryWarning: If a different entry is already registered for
                 ``code``; it is overwritten. Handing back the entry already
                 stored, or one equal to it, is a silent no-op.
 
         """
+        if isinstance(meth, str):
+            # NOTE: DHCPv6 inherits the DHCPv4 option parsers of the DHCP family's base, and reads none (#3624).
+            inherited = getattr(DHCP, f'_read_opt_{meth}', None)
+            if inherited is not None and getattr(cls, f'_read_opt_{meth}', None) is inherited:
+                raise RegistryError('method must be a valid DHCPv6 option parser function')
         incumbent = cls.__option__.get(code)
         if incumbent is not None and incumbent == meth:
             return
@@ -843,7 +873,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             link_address: Link address, likewise.
             peer_address: Peer address, likewise.
             options: Options, each a mapping as
-                :class:`~pcapkit.protocols.application.dhcpv6.data.Option` holds
+                :class:`~pcapkit.protocols.application.dhcp.data.Option` holds
                 it; ``data`` is raw octets or a mapping of the fields of the
                 code's data model, and ``length`` is computed when not given.
             remainder: Octets after the last whole option, an option cut short.
@@ -995,7 +1025,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
 
         Args:
             options: Each option's ``code``, ``length`` and ``data``, as
-                :class:`~pcapkit.protocols.application.dhcpv6.data.Option` holds
+                :class:`~pcapkit.protocols.application.dhcp.data.Option` holds
                 them.
 
         Returns:
@@ -1004,8 +1034,8 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         Raises:
             ProtocolError: If an option is malformed, or its ``length`` is not that
                 of its data.
-            UnexpectedKeyword: If the fields of an option's data hold one
-                its builder never reads (:issue:`3572`).
+            UnexpectedKeyword: If an option, or the fields of its data, hold a
+                key its builder never reads (:issue:`3572`, :issue:`3635`).
 
         """
         out = bytearray()
@@ -1013,7 +1043,8 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             if not isinstance(option, collections.abc.Mapping) or 'code' not in option:
                 raise ProtocolError(f'{self.alias}: invalid option: {option!r}')
             code = self._make_index(option['code'], Enum_Option, bits=16, name='option code')
-            value = option.get('data', b'')
+            with self._read_fields(option, self._make_dhcpv6_options, name=f'[Option {code}]') as entry:
+                value, length = entry.get('data', b''), entry.get('length')
             if isinstance(value, (bytes, bytearray)):
                 body = bytes(value)
             elif isinstance(value, collections.abc.Mapping):
@@ -1026,7 +1057,6 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
                     body = maker(code, fields)
             else:
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid data: {value!r}')
-            length = option.get('length')
             if length is not None and length != len(body):
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {length}, where the '
                                     f'data is {len(body)} octets')
@@ -1072,13 +1102,17 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         Raises:
             ProtocolError: If ``flags`` is a mapping for a DHCPv4-response, or
                 does not fit.
+            UnexpectedKeyword: If ``flags`` is a mapping naming a key
+                :class:`~pcapkit.protocols.application.dhcpv6.data.QueryFlags`
+                lacks (:issue:`3648`).
 
         """
         if isinstance(flags, collections.abc.Mapping):
             if msg_type != Enum_MessageType.DHCPV4_QUERY:
                 raise ProtocolError(f'{self.alias}: invalid flags: a {msg_type.name} defines none')
-            mbz = self._make_uint(flags.get('mbz', 0), bits=23, name='flags MBZ bits')
-            return mbz | (UNICAST_FLAG if flags.get('unicast', False) else 0)
+            with self._read_fields(flags, self._make_dhcpv6_flags, name='flags', model=Data_QueryFlags) as given:
+                mbz = self._make_uint(given.get('mbz', 0), bits=23, name='flags MBZ bits')
+                return mbz | (UNICAST_FLAG if given.get('unicast', False) else 0)
         return self._make_uint(flags, bits=24, name='flags')
 
     def _read_dhcpv6_rule(self, message: 'str', site: 'str') -> 'None':
@@ -1419,7 +1453,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         return Data_Authentication(protocol=protocol, algorithm=data[1], rdm=data[2],
                                    replay=int.from_bytes(data[3:11], 'big'), info=info)
 
-    def _read_opt_address(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Address':
+    def _read_opt_address(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Address':  # type: ignore[override]
         """Read an option carrying one IPv6 address, the Server Unicast option
         (:rfc:`8415#section-21.12`), which :rfc:`9915#section-21.12` obsoletes, and
         the Link Address option (:rfc:`6977#section-5`).
@@ -1513,7 +1547,8 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid classes: none', 'user_class')
         return Data_UserClass(classes=classes)
 
-    def _read_opt_vendor_class(self, code: 'Enum_Option', data: 'bytes') -> 'Data_VendorClass':
+    def _read_opt_vendor_class(self, code: 'Enum_Option',  # type: ignore[override]
+                               data: 'bytes') -> 'Data_VendorClass':
         """Read the Vendor Class option (:rfc:`9915#section-21.16`).
 
         Args:
@@ -1624,7 +1659,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             names.append(name_to_text(labels))
         return Data_DomainList(names=tuple(names))
 
-    def _read_opt_addresses(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Addresses':
+    def _read_opt_addresses(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Addresses':  # type: ignore[override]
         """Read an option carrying a list of IPv6 addresses, such as the DNS
         Recursive Name Server option (:rfc:`3646#section-3`).
 
@@ -1782,7 +1817,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         self._read_dhcpv6_size(code, data, 4)
         return Data_RemoteID(enterprise=int.from_bytes(data[:4], 'big'), identifier=data[4:])
 
-    def _read_opt_client_fqdn(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientFQDN':
+    def _read_opt_client_fqdn(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientFQDN':  # type: ignore[override]
         """Read the Client FQDN option (:rfc:`4704#section-4`).
 
         The domain name is uncompressed, and may be partial, without the root
@@ -1815,7 +1850,8 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             name=self._read_dhcpv6_fqdn(code, data[1:]),
         )
 
-    def _read_opt_text(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':  # pylint: disable=unused-argument
+    def _read_opt_text(self, code: 'Enum_Option',  # type: ignore[override]  # pylint: disable=unused-argument
+                       data: 'bytes') -> 'Data_Text':
         """Read an option carrying text of no encoding its specification names,
         the New POSIX Timezone and New TZDB Timezone options
         (:rfc:`4833#section-3`).
@@ -2042,7 +2078,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid types: none', 'arch_types')
         return Data_ArchitectureTypes(types=types)
 
-    def _read_opt_nii(self, code: 'Enum_Option', data: 'bytes') -> 'Data_NetworkInterfaceIdentifier':
+    def _read_opt_nii(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientNDI':
         """Read the Client Network Interface Identifier option (:rfc:`5970#section-3.4`).
 
         Args:
@@ -2057,7 +2093,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
 
         """
         self._read_dhcpv6_size(code, data, 3, exact=True)
-        return Data_NetworkInterfaceIdentifier(type=data[0], major=data[1], minor=data[2])
+        return Data_ClientNDI(type=data[0], major=data[1], minor=data[2])
 
     def _read_opt_geolocation(self, code: 'Enum_Option', data: 'bytes') -> 'Data_GeoLocation':
         """Read the GeoLoc option (:rfc:`6225#section-2.1`).
@@ -2407,9 +2443,10 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
     def _read_opt_dhcpv4_msg(self, code: 'Enum_Option', data: 'bytes') -> 'Data_EncapsulatedDHCPv4':
         """Read the DHCPv4 Message option (:rfc:`7341#section-7.1`).
 
-        The message is read as a member of
-        :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, as one more
-        layer of the frame, under the same context.
+        The message is read as the member of
+        :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP` its octets
+        give, BOOTP or DHCPv4, as one more layer of the frame, under the same
+        context.
 
         Args:
             code: Option code.
@@ -2431,7 +2468,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         try:
             with hold_warnings() as held:
                 held.discard = True
-                message = _DHCP.klass(data, len(data), context=self._exctx)
+                message = DHCP(data, len(data), context=self._exctx)  # type: ignore[abstract]
                 held.discard = False
         finally:
             beholding.reset(trial)
@@ -3381,6 +3418,9 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             ProtocolError: If a field does not fit, or ``info`` is a mapping where
                 the fields are not of the Reconfiguration Key Authentication
                 Protocol, or its Value is not 16 octets.
+            UnexpectedKeyword: If ``info`` is a mapping naming a key
+                :class:`~pcapkit.protocols.application.dhcpv6.data.ReconfigureKey`
+                lacks (:issue:`3635`).
 
         """
         protocol = self._make_index(data.get('protocol', Enum_AuthProtocol.Reconfigure_Key), Enum_AuthProtocol,
@@ -3389,6 +3429,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         rdm = self._make_uint(data.get('rdm', RKAP_RDM), bits=8, name='RDM')
         info = data.get('info', b'')
         if isinstance(info, collections.abc.Mapping):
+            self._check_dhcpv6_entry(code, info, Data_ReconfigureKey, name='authentication information')
             value = self._make_dhcpv6_octets(code, info.get('value', bytes(RKAP_INFO_LENGTH - 1)), name='value')
             if (protocol != Enum_AuthProtocol.Reconfigure_Key or algorithm != RKAP_ALGORITHM or rdm != RKAP_RDM
                     or len(value) != RKAP_INFO_LENGTH - 1):
@@ -3493,13 +3534,15 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
 
         Raises:
             ProtocolError: If an option of the vendor's is malformed.
+            UnexpectedKeyword: If an option of the vendor's names a key
+                :class:`~pcapkit.protocols.application.dhcp.data.VendorOption`
+                lacks (:issue:`3635`).
 
         """
         out = bytearray(self._make_pack(self._make_uint(data.get('enterprise', 0), bits=32,
                                                         name='enterprise number'), size=4))
         for option in data.get('options', ()):
-            if not isinstance(option, collections.abc.Mapping):
-                raise ProtocolError(f'{self.alias}: [Option {code}] invalid vendor option: {option!r}')
+            self._check_dhcpv6_entry(code, option, Data_VendorOption, name='vendor option')
             body = self._make_dhcpv6_octets(code, option.get('data', b''), name='vendor option data')
             out += self._make_pack(self._make_uint(option.get('code', 0), bits=16, name='vendor option code'), size=2)
             out += self._make_pack(self._make_uint(len(body), bits=16, name='vendor option length'), size=2)
@@ -3684,11 +3727,13 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
 
         Raises:
             ProtocolError: If ``flags`` is no mapping, or ``name`` no :obj:`str`.
+            UnexpectedKeyword: If ``flags`` names a key
+                :class:`~pcapkit.protocols.application.dhcpv6.data.FQDNFlags` lacks
+                (:issue:`3635`).
 
         """
         flags = data.get('flags', {})
-        if not isinstance(flags, collections.abc.Mapping):
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid flags: {flags!r}')
+        self._check_dhcpv6_entry(code, flags, Data_FQDNFlags, name='flags')
         octet = (self._make_uint(flags.get('mbz', 0), bits=5, name='FQDN flags MBZ bits') << 3
                  | (0x04 if flags.get('n', False) else 0) | (0x02 if flags.get('o', False) else 0)
                  | (0x01 if flags.get('s', False) else 0))
@@ -3842,11 +3887,15 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         Raises:
             ProtocolError: If a suboption is malformed, or its ``length`` is not
                 that of its data.
+            UnexpectedKeyword: If a suboption names a key
+                :class:`~pcapkit.protocols.application.dhcpv6.data.NTPServerSuboption`
+                lacks (:issue:`3635`).
 
         """
         out = bytearray()
         for suboption in data.get('suboptions', ()):
-            if not isinstance(suboption, collections.abc.Mapping) or 'code' not in suboption:
+            self._check_dhcpv6_entry(code, suboption, Data_NTPServerSuboption, name='suboption')
+            if 'code' not in suboption:
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid suboption: {suboption!r}')
             kind = self._make_index(suboption['code'], Enum_NTPSuboption, bits=16, name='suboption code')
             value = suboption.get('data', b'')
@@ -4218,8 +4267,8 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             code: Option code.
             data: Option fields, i.e. ``message``: a member's data model, or an
                 instance of a member, of
-                :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, or
-                the :obj:`dict` of a DHCPv4 message, as the option's
+                :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP` but
+                DHCPv6, or the :obj:`dict` of a DHCPv4 message, as the option's
                 ``to_dict()`` holds it, built as
                 :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`
                 (:rfc:`7341#section-7.1`; :issue:`3622`).
@@ -4235,10 +4284,12 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
 
         """
         message = data.get('message')
-        if isinstance(message, _DHCP.klass):
+        # NOTE: DHCPv6 is a member of the family too, but the option carries a DHCPv4 message (RFC 7341,
+        # section 7.1).
+        if isinstance(message, DHCP) and not isinstance(message, DHCPv6):
             return message.data
-        if isinstance(message, Data):
-            return _DHCP.klass.from_data(message).data
+        if isinstance(message, Data) and not isinstance(message, Data_DHCPv6):
+            return DHCP.from_data(message).data
         if isinstance(message, dict):
             # NOTE: The DHCP base refuses a dict, as no key picks its member (#2959); the option names
             # DHCPv4's.

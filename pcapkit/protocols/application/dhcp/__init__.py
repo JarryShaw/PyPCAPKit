@@ -5,12 +5,12 @@
 
 .. module:: pcapkit.protocols.application.dhcp
 
-:mod:`pcapkit.protocols.application.dhcp` holds the abstract base of the BOOTP and
-DHCP family,
+:mod:`pcapkit.protocols.application.dhcp` holds the abstract base of the DHCP
+family,
 :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, in
-:mod:`~pcapkit.protocols.application.dhcp.protocol`, the header schema its members
-share in :mod:`~pcapkit.protocols.application.dhcp.schema` and the data models they
-share in :mod:`~pcapkit.protocols.application.dhcp.data`.
+:mod:`~pcapkit.protocols.application.dhcp.protocol`, the header schema BOOTP and
+DHCPv4 share in :mod:`~pcapkit.protocols.application.dhcp.schema` and the data
+models its members share in :mod:`~pcapkit.protocols.application.dhcp.data`.
 
 Its schema and data classes are importable as ``Schema_*`` and ``Data_*``.
 
