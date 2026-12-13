@@ -36,9 +36,13 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS
+from tests._support import collect_protocol_warnings as warned
+from tests._support import mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
+from tests.protocols.application._tls import HRR_RANDOM
+from tests.protocols.application._tls import Collect as _Collect
+from tests.protocols.application._tls import ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterator, Optional
@@ -310,18 +314,6 @@ def blocked(name: str) -> 'Iterator[None]':
             del sys.modules[name]
         else:
             sys.modules[name] = saved
-
-
-@contextlib.contextmanager
-def warned() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 class _Case(unittest.TestCase):
@@ -644,17 +636,6 @@ class OtherValueTests(_Case):
                     chain = str(parsed.protochain).split(':')
                     self.assertEqual((chain[0], chain[-1], len(chain)), ('TCP', 'TLS 1.2', 3))
                     self.check(value, hello, self.data(parsed.payload.info, code), body, model)
-
-
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
 
 
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')

@@ -34,9 +34,13 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, VALUES, mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, VALUES
+from tests._support import collect_protocol_warnings as warned
+from tests._support import mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import HRR_RANDOM, ext, vec
+from tests.protocols.application._tls import HRR_RANDOM
+from tests.protocols.application._tls import Collect as _Collect
+from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -172,18 +176,6 @@ def built(how: 'Optional[str]') -> 'Iterator[None]':
         constructing.reset(token)
 
 
-@contextlib.contextmanager
-def warned() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
 def _proto(*, dtls: bool) -> 'Any':
     """A parsed TLS or DTLS layer, whose extension-list reader the :class:`ListReaderTests` cases call."""
     from pcapkit.protocols.application.dtls.protocol import DTLS
@@ -310,17 +302,6 @@ class RecordTests(unittest.TestCase):
                     wire = TLS.from_fields(**fields).data
                     self.assertEqual(wire, hello_wire('supported_versions', SH, body, last=True, dtls=False))
                 self.assertEqual(messages, [])
-
-
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
 
 
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')

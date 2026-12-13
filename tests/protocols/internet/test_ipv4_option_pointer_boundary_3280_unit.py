@@ -25,18 +25,18 @@ The value is patched where the readers look it up, as ``config.MIMIC``.
 """
 from __future__ import annotations
 
-import contextlib
 import io
 import struct
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import VALUES, close_extractor, mimic
+from tests._support import VALUES, close_extractor
+from tests._support import collect_protocol_warnings as reported
+from tests._support import mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): one protocol's option pointers under a process variable, pure Python.
 __tier__ = 'LATEST'
@@ -94,18 +94,6 @@ def datagram(options: bytes) -> bytes:
                        + bytes([192, 0, 2, 1, 192, 0, 2, 2]) + options)
     header[10:12] = wire.checksum(bytes(header)).to_bytes(2, 'big')
     return bytes(header) + payload
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 class TestIPv4OptionPointerBoundary(unittest.TestCase):

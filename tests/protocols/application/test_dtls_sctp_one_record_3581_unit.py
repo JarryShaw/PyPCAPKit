@@ -15,17 +15,16 @@ octets in memory.
 """
 from __future__ import annotations
 
-import contextlib
 import io
 import struct
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
+from tests._support import collect_protocol_warnings as reported
 from tests._support import mimic
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): pure-Python record checks under a process variable.
 __tier__ = 'LATEST'
@@ -50,18 +49,6 @@ CID_RECORD = (b'\x19\xfe\xfd\x00\x01' + (9).to_bytes(6, 'big') + CID
 #: The warning octets after the record of an SCTP user message raise.
 PATTERN = (r'^DTLS 1\.[23]: invalid SCTP user message: {} octets follow its record, '
            r'which it carries alone \(RFC 6083 section 4\.1\)$')
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def sctp(user: bytes, *, ppid: int = 66) -> bytes:

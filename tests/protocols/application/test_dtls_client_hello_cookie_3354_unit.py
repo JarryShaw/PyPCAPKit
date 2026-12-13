@@ -16,16 +16,15 @@ dissect no DTLS, so theirs is as unset. Every case builds its octets in memory.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
+from tests._support import collect_protocol_warnings as reported
 from tests._support import mimic
 from tests.protocols.application._tls import vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
@@ -34,18 +33,6 @@ __tier__ = 'LATEST'
 DTLS10, DTLS12 = b'\xfe\xff', b'\xfe\xfd'
 #: The warning a cookie over 32 octets raises.
 PATTERN = r': invalid client_hello\.cookie: longer than 32 octets$'
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def hello(cookie: bytes, *, version: bytes = DTLS10, record: 'Optional[bytes]' = None, dtls13: bool = False) -> bytes:

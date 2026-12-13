@@ -20,18 +20,20 @@ mimic does, on the release CI pins alone (#3404). Every octet string is built he
 """
 from __future__ import annotations
 
-import contextlib
 import logging
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS
+from tests._support import collect_protocol_warnings as warned
+from tests._support import mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
+from tests.protocols.application._tls import Collect as _Collect
 from tests.protocols.application._tls import ext, handshake, vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): one process variable's switch at one site, pure Python.
 __tier__ = 'LATEST'
@@ -80,18 +82,6 @@ def dtls_record() -> bytes:
     body = b'\xfe\xfd' + bytes(range(32, 64)) + vec(b'', 1) + b'\x13\x01\x00' + vec(EMPTY + ext(43, b'\xfe\xfc'))
     message = b'\x02' + len(body).to_bytes(3, 'big') + bytes(5) + len(body).to_bytes(3, 'big') + body
     return b'\x16\xfe\xfd' + bytes(8) + vec(message)
-
-
-@contextlib.contextmanager
-def warned() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 class _Case(unittest.TestCase):
@@ -269,17 +259,6 @@ class OtherValueTests(_Case):
                     chain = str(parsed.protochain).split(':')
                     self.assertEqual((chain[0], chain[2], len(chain)), ('TCP', 'TLS 1.2', 3))
                     self.assertEqual(self.key_share(parsed.payload.info), b'')
-
-
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
 
 
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')

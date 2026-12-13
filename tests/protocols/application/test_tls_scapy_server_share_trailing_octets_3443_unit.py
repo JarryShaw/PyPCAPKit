@@ -32,7 +32,9 @@ from unittest import mock
 
 from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
+from tests.protocols.application._tls import HRR_RANDOM
+from tests.protocols.application._tls import Collect as _Collect
+from tests.protocols.application._tls import ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
@@ -439,17 +441,6 @@ class OtherValueTests(_Case):
                     self.assertTrue(all(isinstance(message, Handshake) for message in info.content))
                     share, = self.key_shares(info.content[len(before)])
                     self.assertEqual(replay_declared(share), entry + octets)
-
-
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
 
 
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')

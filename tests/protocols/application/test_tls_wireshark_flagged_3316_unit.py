@@ -24,16 +24,15 @@ construction. Every case builds its octets in memory and reads no capture.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
+from tests._support import collect_protocol_warnings as reported
 from tests._support import mimic
 from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): pure-Python record and extension checks under a process variable.
 __tier__ = 'LATEST'
@@ -44,18 +43,6 @@ LIMIT = 2 ** 14 + 2048
 LIMIT13 = 2 ** 14 + 256
 #: Record content types, and the handshake message codes of a ``Certificate``.
 HANDSHAKE, ALERT, CCS, CT = 22, 21, 20, 11
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def tls(fragment: bytes, content_type: int = 23) -> bytes:

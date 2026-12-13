@@ -38,7 +38,9 @@ from typing import TYPE_CHECKING
 from unittest import mock
 
 from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, skip_unless_pinned
-from tests.protocols.application._tls import HRR_RANDOM, ext, vec
+from tests.protocols.application._tls import HRR_RANDOM
+from tests.protocols.application._tls import Collect as _Collect
+from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -457,17 +459,6 @@ class TLS13Tests(_Case):
                 with self.subTest(typed=typed, mimic=value), mimic(value), warned() as reports:
                     self.assertEqual(TLS.from_fields(**fields).data, octets)
                 self.assertEqual(reports, [])
-
-
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:  # pylint: disable=redefined-outer-name
-        self.records.append(record)
 
 
 class EngineAgreementTests(_Case):

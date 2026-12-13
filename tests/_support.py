@@ -410,6 +410,24 @@ def mimic(value: 'Optional[str]') -> 'Iterator[None]':
         yield
 
 
+@contextlib.contextmanager
+def collect_protocol_warnings() -> 'Iterator[list[str]]':
+    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues.
+
+    The list fills once the block ends without raising. The category is imported at
+    the call, as :func:`mimic` imports the config, so after
+    :func:`reimport_once_per_class` it is the class's own import that it matches.
+
+    """
+    from pcapkit.utilities.warnings import ProtocolWarning
+
+    messages = []  # type: list[str]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        yield messages
+    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
+
+
 def ensure_package(name: str, path: pathlib.Path) -> types.ModuleType:
     """Make ``name`` importable as a package, with a bare stub if it is not.
 

@@ -19,15 +19,15 @@ and one whose entry runs past the body are not this rule's. Every octet string i
 """
 from __future__ import annotations
 
-import contextlib
 import re
 import sys
 import threading
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, VALUES, mimic
+from tests._support import HAS_DPKT, VALUES
+from tests._support import collect_protocol_warnings as warned
+from tests._support import mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
 from tests.utilities._harness import capture
@@ -113,18 +113,6 @@ def cases() -> 'Iterator[tuple[tuple[str, str, str], bytes, bytes, bytes, tuple[
             }
             for name, (before, after) in records.items():
                 yield (layout, tail, name), entry, octets, tls_record(*before, hello, *after), before
-
-
-@contextlib.contextmanager
-def warned() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 class _Case(unittest.TestCase):

@@ -18,16 +18,16 @@ memory.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
+from tests._support import collect_protocol_warnings as reported
 from tests._support import mimic
 from tests.protocols.application._tls import vec
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Iterator, Optional
+    from typing import Any, Callable, Optional
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
@@ -39,18 +39,6 @@ DTLS13_VERSIONS = b'\x00\x2b\x00\x03\x02\xfe\xfc'
 #: The ``(fragment_offset, fragment_length)`` of a first, a middle and a last fragment, the last
 #: taking the rest of the message.
 RANGES = ((0, 20), (10, 10), (20, None))
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def empty_types() -> 'list[int]':

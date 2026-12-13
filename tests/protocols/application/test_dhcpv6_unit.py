@@ -17,7 +17,6 @@ reported, and a digest that does not verify warns and is never raised.
 """
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import hmac
 import importlib.util
@@ -31,8 +30,10 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests._support import collect_protocol_warnings as reported
+
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -66,18 +67,6 @@ DISCOVER = bytes([1, 1, 6, 0]) + bytes(232) + bytes.fromhex('63825363') + bytes(
 
 #: A reconfigure key, 16 octets (RFC 9915, section 20.4.1).
 KEY = bytes(range(16))
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the ``ProtocolWarning`` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def rkap(rkap_type: 'int', value: 'bytes', replay: 'int' = 1) -> 'bytes':

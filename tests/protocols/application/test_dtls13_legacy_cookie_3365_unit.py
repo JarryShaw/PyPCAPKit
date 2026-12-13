@@ -16,16 +16,16 @@ case builds its octets in memory.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
+from tests._support import collect_protocol_warnings as reported
 from tests._support import mimic
 from tests.protocols.application._tls import vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
@@ -39,18 +39,6 @@ GREASE = (0x0A0A, 0x1A1A, 0x2A2A, 0x3A3A, 0x4A4A, 0x5A5A, 0x6A6A, 0x7A7A,
 PATTERN = r': invalid client_hello\.cookie: not empty in a hello offering DTLS 1\.3 alone$'
 #: The warning a cookie over 32 octets raises (#3354).
 LONGER = r': invalid client_hello\.cookie: longer than 32 octets$'
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def body(cookie: bytes, versions: 'Optional[bytes]' = DTLS13, *, version: bytes = DTLS12) -> bytes:

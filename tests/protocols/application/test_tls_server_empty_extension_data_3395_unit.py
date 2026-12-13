@@ -28,17 +28,19 @@ DTLS-only type has no structure in a TLS record (#2966). Every case builds its o
 """
 from __future__ import annotations
 
-import contextlib
 import logging
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic
+from tests._support import HAS_DPKT, HAS_SCAPY
+from tests._support import collect_protocol_warnings as reported
+from tests._support import mimic
+from tests.protocols.application._tls import Collect as _Collect
 from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
@@ -83,18 +85,6 @@ def dtls_only(code: int) -> bool:
     from pcapkit.protocols.application.ssl.schema import Extension
 
     return Extension.registry[code].__structure__.dtls_only
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def message_body(msg_type: int, extensions: bytes) -> bytes:
@@ -432,17 +422,6 @@ class DPKTScapyTests(_Case):
             for (dtls, code, msg_type, body, wire) in self.cases(True):
                 with self.subTest(mimic=value, code=code, message=msg_type, body=body.hex()), mimic(value):
                     self.warns(dtls, code, msg_type, body, wire)
-
-
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
 
 
 class EngineAgreementTests(unittest.TestCase):

@@ -20,20 +20,20 @@ end of one still refuse, quietly (#2588). The segments travel in one TCP stream 
 """
 from __future__ import annotations
 
-import contextlib
 import os
 import re
 import struct
 import tempfile
 import unittest
-import warnings
 from typing import TYPE_CHECKING, NamedTuple
 from unittest import mock
 
-from tests._support import VALUES, close_extractor, mimic
+from tests._support import VALUES, close_extractor
+from tests._support import collect_protocol_warnings as reported
+from tests._support import mimic
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Iterator, Optional
+    from typing import Any, Callable, Optional
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
@@ -86,18 +86,6 @@ STRUCTURAL = (
     (True, b'USER\tmrose\r\n'),
     (False, b'+OK ' + b'x' * 600),
 )
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the ``ProtocolWarning`` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def checksum(data: bytes) -> int:

@@ -23,17 +23,18 @@ Every case builds its octets in memory.
 """
 from __future__ import annotations
 
-import contextlib
 import logging
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic
+from tests._support import HAS_DPKT, HAS_SCAPY
+from tests._support import collect_protocol_warnings as reported
+from tests._support import mimic
 from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
@@ -65,18 +66,6 @@ def dtls_only(code: int) -> bool:
     from pcapkit.protocols.application.ssl.schema import Extension
 
     return Extension.registry[code].__structure__.dtls_only
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def tls_hello(extension: bytes) -> bytes:

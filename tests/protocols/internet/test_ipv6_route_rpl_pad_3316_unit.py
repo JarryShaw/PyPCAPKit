@@ -15,17 +15,17 @@ has it.
 """
 from __future__ import annotations
 
-import contextlib
 import re
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import VALUES, mimic
+from tests._support import VALUES
+from tests._support import collect_protocol_warnings as reported
+from tests._support import mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): one header's value rule under a process variable, pure Python.
 __tier__ = 'LATEST'
@@ -48,18 +48,6 @@ SHORT = rpl(2, 0, 0, 4)
 #: What each rule reports.
 PAD = 'IPv6-Route: [TypeNo 3] invalid format: Pad {} with CmprI and CmprE both 0'
 COUNT = 'IPv6-Route: [TypeNo 3] invalid format: Hdr Ext Len {} gives no whole number of addresses'
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 class RPLPadTests(unittest.TestCase):

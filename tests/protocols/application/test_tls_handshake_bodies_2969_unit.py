@@ -26,16 +26,16 @@ signature with a length. Neither dpkt nor Scapy dissects DTLS. Every case builds
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
+from tests._support import collect_protocol_warnings as reported
 from tests._support import mimic
 from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): pure-Python record checks under a process variable.
 __tier__ = 'LATEST'
@@ -107,18 +107,6 @@ def url_and_hash(url: bytes, padding: int = 1) -> bytes:
 def heartbeat(payload: bytes, padding: int, kind: int = 1) -> bytes:
     """A ``HeartbeatMessage`` of ``kind`` carrying ``payload`` and ``padding`` zero octets."""
     return bytes([kind]) + vec(payload) + bytes(padding)
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 class _Case(unittest.TestCase):

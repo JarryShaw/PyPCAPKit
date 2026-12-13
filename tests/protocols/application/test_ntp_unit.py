@@ -15,18 +15,18 @@ or value rule warns on a parse and is refused on a construction, unless
 """
 from __future__ import annotations
 
-import contextlib
 import io
 import ipaddress
 import struct
 import unittest
-import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import VALUES, mimic
+from tests._support import VALUES
+from tests._support import collect_protocol_warnings as reported
+from tests._support import mimic
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -76,18 +76,6 @@ def member(raw: 'bytes') -> 'Any':
     from pcapkit.protocols.application.ntp_message.protocol import NTPMessage
 
     return NTPControl if raw[0] & 0b111 == 6 else NTPMessage
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the ``ProtocolWarning`` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 class NTPTestCase(unittest.TestCase):

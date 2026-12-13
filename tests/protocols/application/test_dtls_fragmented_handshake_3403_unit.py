@@ -18,17 +18,17 @@ case builds its octets in memory.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
+from tests._support import collect_protocol_warnings as reported
 from tests._support import mimic
 from tests.protocols.application._tls import HRR_RANDOM as HRR
 from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Iterator, Optional
+    from typing import Any, Callable, Optional
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
@@ -39,18 +39,6 @@ CH, SH, EE = 1, 2, 8
 DECODED = {CH, SH, EE}
 #: The record version and a ``ServerHello``'s ``legacy_version``, DTLS 1.2's.
 DTLS12 = b'\xfe\xfd'
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 #: A ``supported_versions`` selecting DTLS 1.3, as a ``ServerHello`` or ``HelloRetryRequest`` carries it.

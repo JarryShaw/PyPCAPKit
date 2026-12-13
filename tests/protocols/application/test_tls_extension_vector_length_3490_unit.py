@@ -43,16 +43,19 @@ string is built here.
 """
 from __future__ import annotations
 
-import contextlib
 import logging
 import re
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY
+from tests._support import collect_protocol_warnings as warned
+from tests._support import mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
+from tests.protocols.application._tls import HRR_RANDOM
+from tests.protocols.application._tls import Collect as _Collect
+from tests.protocols.application._tls import ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -288,18 +291,6 @@ def dtls_record(tls: bytes) -> bytes:
     return b'\x16\xfe\xfd' + bytes(8) + vec(header + fields)
 
 
-@contextlib.contextmanager
-def warned() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
 class _Case(unittest.TestCase):
     """Shared checks."""
 
@@ -523,17 +514,6 @@ class DtlsTests(_Case):
                 act = outcome(value, name, last, dtls=True)
                 with self.subTest(case=name, last=last, mimic=value, act=act), mimic(value):
                     self.check(DTLS, dtls_record(wire), code, body, pattern, act)
-
-
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
 
 
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
