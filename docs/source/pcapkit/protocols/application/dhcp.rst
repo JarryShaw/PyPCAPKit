@@ -6,8 +6,9 @@ DHCP - Dynamic Host Configuration Protocol
 
 :mod:`pcapkit.protocols.application.dhcp.protocol` holds
 :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, the abstract base of
-the Bootstrap Protocol (BOOTP) [:rfc:`951`, :rfc:`1542`] and the Dynamic Host
-Configuration Protocol (DHCP) [:rfc:`2131`], whose messages share one layout:
+the Bootstrap Protocol (BOOTP) [:rfc:`951`, :rfc:`1542`], the Dynamic Host
+Configuration Protocol (DHCP) [:rfc:`2131`] and DHCP for IPv6 (DHCPv6)
+[:rfc:`9915`]. A BOOTP and a DHCP message share one layout:
 
 .. table::
 
@@ -60,12 +61,18 @@ Each is a member of its own:
    * - DHCP
      - :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`
      - :rfc:`2131`, and the options of :rfc:`2132` and its successors
+   * - DHCPv6
+     - :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`
+     - :rfc:`9915`, and the options of its successors
 
 A DHCP message is the one whose options carry the DHCP Message Type option
 (:rfc:`2131#section-3`, :rfc:`1534#section-2`); no field gives a version. UDP
 ports 67 and 68 carry either, so :attr:`UDP.__proto__
 <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>` binds this base and it
-picks the member, by :meth:`_classify`.
+picks the member, by :meth:`_classify`. DHCPv6 joins the family by name, as
+ICMPv6 joins ICMP (:issue:`3624`). Its layout is its own, and UDP ports 546 and
+547 bind it; nothing in a message tells it from the other two, so no octets
+through this base give it.
 
 .. versionadded:: 1.10.0
 

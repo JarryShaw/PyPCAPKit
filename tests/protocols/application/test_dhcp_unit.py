@@ -146,7 +146,7 @@ class HeaderTests(DHCPTestCase):
         bootp = DHCP(BOOTREQUEST)
         self.assertEqual((dhcp_.alias, dhcp_.name, dhcp_.info_name), ('DHCP', 'Dynamic Host Configuration Protocol', 'dhcp'))
         self.assertEqual((bootp.alias, bootp.name, bootp.info_name), ('BOOTP', 'Bootstrap Protocol', 'dhcp'))
-        self.assertEqual(DHCP.id(), ('DHCP', 'BOOTP'))
+        self.assertEqual(DHCP.id(), ('DHCP', 'BOOTP', 'DHCPv6'))
         self.assertEqual((type(dhcp_).id(), type(bootp).id()), (('DHCP',), ('BOOTP',)))
         self.assertEqual((int(DHCP.__index__()), int(type(dhcp_).__index__()), int(type(bootp).__index__())),
                          (67, 67, 67))

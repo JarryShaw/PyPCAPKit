@@ -2,8 +2,12 @@
 """data models for DHCPv6
 
 A DHCPv6 message is in one of four formats, each its own data model under
-:class:`DHCPv6`. Each :class:`OptionData` subclass is the structure one or more
-option codes carry, its fields named as its specification names them.
+:class:`DHCPv6`. Its options are the DHCP family's
+:class:`~pcapkit.protocols.application.dhcp.data.Option`, and each subclass here
+of the family's :class:`~pcapkit.protocols.application.dhcp.data.OptionData` is
+the structure one or more option codes carry, its fields named as its
+specification names them; :mod:`pcapkit.protocols.application.dhcp.data` holds
+those DHCPv4's specifications define alike (:issue:`3624`).
 
 .. versionadded:: 1.11.0
 
@@ -12,6 +16,7 @@ option codes carry, its fields named as its specification names them.
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.infoclass import info_final
+from pcapkit.protocols.application.dhcp.data import Option, OptionData, VendorOption
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
@@ -35,13 +40,12 @@ if TYPE_CHECKING:
 
 __all__ = [
     'DHCPv6', 'ClientServerMessage', 'RelayAgentMessage', 'DHCPv4Message', 'QueryFlags', 'FailoverMessage',
-    'Option', 'OptionData',
     'DUID', 'DUID_LLT', 'DUID_EN', 'DUID_LL', 'DUID_UUID',
     'IANA', 'IATA', 'IAAddress', 'IAPD', 'IAPrefix',
-    'OptionCodes', 'Number', 'RelayedMessage', 'Authentication', 'ReconfigureKey',
-    'Address', 'Addresses', 'StatusCode', 'Empty', 'UserClass', 'VendorClass', 'VendorOption',
+    'OptionCodes', 'RelayedMessage', 'Authentication', 'ReconfigureKey',
+    'Address', 'Addresses', 'StatusCode', 'Empty', 'VendorClass',
     'VendorOptions', 'Identifier', 'ReconfigureMessage', 'DomainName', 'DomainList', 'RemoteID', 'FQDNFlags',
-    'ClientFQDN', 'Text', 'ArchitectureTypes', 'NetworkInterfaceIdentifier', 'LinkLayerAddress',
+    'ClientFQDN', 'Text', 'LinkLayerAddress',
     'LeasequeryQuery', 'ClientData', 'LeasequeryRelayData', 'NTPServer', 'NTPServerSuboption',
     'EncapsulatedDHCPv4', 'BindingStatus', 'ConnectFlags', 'DNSRemovalInfo', 'DNSFlags', 'ProtocolVersion',
     'ReconfigureData', 'ServerFlags', 'ServerState',
@@ -168,30 +172,6 @@ class FailoverMessage(DHCPv6):
     if TYPE_CHECKING:
         def __init__(self, msg_type: 'Enum_MessageType', transaction_id: 'int', sent_time: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      options: 'tuple[Option, ...]', remainder: 'bytes') -> 'None': ...
-
-
-class OptionData(Data):
-    """Data model for the decoded data of an option."""
-
-
-@info_final
-class Option(Data):
-    """Data model for an option (:rfc:`9915#section-21.1`).
-
-    :attr:`data` holds the decoded data where the option's parser registers a
-    decoder for :attr:`code` and reads it exactly, and the raw octets otherwise.
-
-    """
-
-    #: Option code.
-    code: 'Enum_Option'
-    #: Option length, of the data.
-    length: 'int'
-    #: Data, decoded or as raw octets.
-    data: 'Union[OptionData, bytes]'
-
-    if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_Option', length: 'int', data: 'Union[OptionData, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -372,17 +352,6 @@ class OptionCodes(OptionData):
 
 
 @info_final
-class Number(OptionData):
-    """Data model for an option carrying one unsigned integer."""
-
-    #: The integer.
-    value: 'int'
-
-    if TYPE_CHECKING:
-        def __init__(self, value: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-
-
-@info_final
 class RelayedMessage(OptionData):
     """Data model for the Relay Message option (:rfc:`9915#section-21.10`)."""
 
@@ -475,17 +444,6 @@ class Empty(OptionData):
 
 
 @info_final
-class UserClass(OptionData):
-    """Data model for the User Class option (:rfc:`9915#section-21.15`)."""
-
-    #: User class data, each opaque.
-    classes: 'tuple[bytes, ...]'
-
-    if TYPE_CHECKING:
-        def __init__(self, classes: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-
-
-@info_final
 class VendorClass(OptionData):
     """Data model for the Vendor Class option (:rfc:`9915#section-21.16`)."""
 
@@ -496,19 +454,6 @@ class VendorClass(OptionData):
 
     if TYPE_CHECKING:
         def __init__(self, enterprise: 'int', classes: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-
-
-@info_final
-class VendorOption(Data):
-    """Data model for an option of the Vendor-specific Information option."""
-
-    #: Option code, the vendor's.
-    code: 'int'
-    #: Option data.
-    data: 'bytes'
-
-    if TYPE_CHECKING:
-        def __init__(self, code: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -627,32 +572,6 @@ class Text(OptionData):
 
     if TYPE_CHECKING:
         def __init__(self, text: 'Union[str, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-
-
-@info_final
-class ArchitectureTypes(OptionData):
-    """Data model for the Client System Architecture Type option (:rfc:`5970#section-3.3`)."""
-
-    #: Processor architecture types, in order of preference.
-    types: 'tuple[int, ...]'
-
-    if TYPE_CHECKING:
-        def __init__(self, types: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-
-
-@info_final
-class NetworkInterfaceIdentifier(OptionData):
-    """Data model for the Client Network Interface Identifier option (:rfc:`5970#section-3.4`)."""
-
-    #: Interface type, ``1`` for UNDI.
-    type: 'int'
-    #: Major revision.
-    major: 'int'
-    #: Minor revision.
-    minor: 'int'
-
-    if TYPE_CHECKING:
-        def __init__(self, type: 'int', major: 'int', minor: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
 
 
 @info_final

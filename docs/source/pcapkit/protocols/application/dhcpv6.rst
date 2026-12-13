@@ -7,8 +7,12 @@ DHCPv6 - Dynamic Host Configuration Protocol for IPv6
 :mod:`pcapkit.protocols.application.dhcpv6.protocol` holds
 :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`, the extractor for
 the Dynamic Host Configuration Protocol for IPv6 (DHCPv6) [:rfc:`9915`], which UDP
-dispatches at ports 546 and 547. A message is of one of four formats, each read
-into its own data model:
+dispatches at ports 546 and 547. It is a member of the DHCP family,
+:class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, by name, as ICMPv6 is
+ICMP's (:issue:`3624`). Its options are the family's
+:class:`~pcapkit.protocols.application.dhcp.data.Option`, and an option's data
+whose specification defines it as DHCPv4's does takes the family's data model
+too. A message is of one of four formats, each read into its own data model:
 
 .. list-table::
    :header-rows: 1
@@ -76,15 +80,16 @@ KDC option, whose realm name alone does.
 
    .. autoproperty:: name
    .. autoproperty:: alias
+   .. autoproperty:: info_name
    .. autoproperty:: length
 
    .. rubric:: Methods
 
+   .. automethod:: id
    .. automethod:: register_option
    .. automethod:: read
    .. automethod:: make
    .. automethod:: index_member
-   .. automethod:: id
 
    .. rubric:: Data Models
 
@@ -1503,16 +1508,8 @@ Data Models
    :members:
    :show-inheritance:
 
-.. autoclass:: pcapkit.protocols.application.dhcpv6.data.Option
-   :members:
-   :show-inheritance:
-
 Option Data
 ~~~~~~~~~~~
-
-.. autoclass:: pcapkit.protocols.application.dhcpv6.data.OptionData
-   :members:
-   :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.dhcpv6.data.DUID
    :members:
@@ -1558,10 +1555,6 @@ Option Data
    :members:
    :show-inheritance:
 
-.. autoclass:: pcapkit.protocols.application.dhcpv6.data.Number
-   :members:
-   :show-inheritance:
-
 .. autoclass:: pcapkit.protocols.application.dhcpv6.data.RelayedMessage
    :members:
    :show-inheritance:
@@ -1590,15 +1583,7 @@ Option Data
    :members:
    :show-inheritance:
 
-.. autoclass:: pcapkit.protocols.application.dhcpv6.data.UserClass
-   :members:
-   :show-inheritance:
-
 .. autoclass:: pcapkit.protocols.application.dhcpv6.data.VendorClass
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.application.dhcpv6.data.VendorOption
    :members:
    :show-inheritance:
 
@@ -1635,14 +1620,6 @@ Option Data
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.dhcpv6.data.Text
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.application.dhcpv6.data.ArchitectureTypes
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.application.dhcpv6.data.NetworkInterfaceIdentifier
    :members:
    :show-inheritance:
 
