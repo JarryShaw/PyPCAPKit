@@ -2,18 +2,29 @@
 """Set each issue's and pull request's release milestone (#2218).
 
 This is the script :file:`.github/workflows/milestone.yml` runs. :func:`action_for`
-is the only place the rule is written in code:
+and :func:`changes_for` are the only places the rule is written in code:
 
 * an open item, a merged pull request, or an issue closed as completed gets the
   open milestone titled after the checked-out ``pcapkit.__version__``,
   ``PyPCAPKit v<major>.<minor>`` (:func:`milestone_title`), or, where that one is
   closed, the open release milestone lowest above it (:func:`target_milestone`);
+* a pull request into :data:`RELEASED`, other than :data:`NEXT`'s own
+  (:func:`ships_in_released_line`), gets the milestone with that title, open or
+  closed (:func:`line_milestone`), and each issue it closes that the rule above
+  gives a milestone moves there with it (#3639);
 * a pull request closed unmerged, or an issue closed as not planned or as a
-  duplicate, loses any milestone it has, whichever that is;
+  duplicate, loses any milestone it has, whichever that is; one into
+  :data:`RELEASED` also hands each open issue it closes that holds the line's
+  milestone back to the rule for an open item, unless another open pull request
+  into :data:`RELEASED` closes it too (:func:`handed_back`);
 * an issue closed with no reason recorded is left as it is.
 
-A milestone is only ever given to an item that has none (:func:`apply`): one that
-already holds a different milestone, such as a later release set by hand, keeps it.
+A milestone is given only to an item that has none (:func:`apply`), so one already
+holding another, such as a later release set by hand, keeps it. The exceptions are
+a pull request into :data:`RELEASED` and the issues it closes, which take its line's
+milestone over any other, since merging there ships them in that line. A pull request
+from a fork moves its issues only once merged, and hands none back, since anyone can
+open one.
 
 The version is read from :file:`pcapkit/__init__.py` as text (:func:`read_version`),
 so nothing from :mod:`pcapkit` is imported or run. Where the milestone for that
@@ -24,14 +35,18 @@ step, done by hand.
 It runs in one of these modes:
 
 * ``--item N`` -- one issue or pull request, for an ``issues`` or
-  ``pull_request_target`` ``opened``, ``reopened`` or ``closed`` event. Its state
-  is re-read through the API rather than taken from the event payload, so a run
+  ``pull_request_target`` ``opened``, ``reopened`` or ``closed`` event. Its state,
+  and a pull request's branches and the issues it closes (:func:`read_pull`),
+  are re-read through the API rather than taken from the event payload, so a run
   applies the rule to the item as it stands when the run starts.
-* ``--backfill`` -- every item, open or closed, with no milestone whose number is
-  above the highest-numbered item of the release milestone before the one given
-  (:func:`backfill_bound`), for ``workflow_dispatch``. Items at or below that
-  bound belong to releases already made, and the ones among them without a
-  milestone were left without one on purpose.
+* ``--backfill`` -- every item, open or closed, with no milestone, created after
+  the release milestone before the one given closed, or, while that one is open,
+  numbered above its highest-numbered item (:func:`backfill_bound`), for
+  ``workflow_dispatch``. Items at or below that bound belong to releases already
+  made, and the ones among them without a milestone were left without one on
+  purpose. A pull request into :data:`RELEASED` among them brings the issues it
+  closes, as ``--item`` does. One closed unmerged hands none back, since its own
+  run did, and a milestone an issue was given after that was set by hand.
 
 Updates are sent :data:`WRITE_INTERVAL` apart, under GitHub's secondary rate
 limit on content-creating requests, and a request refused for a rate limit is
@@ -49,6 +64,8 @@ from __future__ import annotations
 
 import argparse
 import ast
+import datetime
+import functools
 import json
 import os
 import re
@@ -56,7 +73,7 @@ import re
 import subprocess  # nosec B404
 import sys
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 try:  # #2047: run as `python util/<script>.py`, or from beside util/_actions.py, with its directory on sys.path
     import _actions
@@ -64,9 +81,10 @@ except ImportError:  # imported as util.<script>, or loaded by path, from the re
     from util import _actions
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Optional
+    from typing import Any, Callable, Iterator, Optional
 
-    #: Runs one REST request, ``(method, path, body)``, and returns its decoded JSON.
+    #: Runs one API request, ``(method, path, body)``, and returns its decoded JSON;
+    #: :func:`read_pull` sends a GraphQL query through it as ``POST graphql``.
     Rest = Callable[[str, str, Optional[dict[str, Any]]], Any]
 
 #: The milestone a version's items get, by its major and minor numbers.
@@ -96,6 +114,51 @@ SET = 'set'
 REMOVE = 'remove'
 #: The issue closing reasons that remove a milestone.
 NOT_PLANNED = frozenset({'not_planned', 'duplicate'})
+
+#: The released line's branch; a pull request into it ships in the line ``__version__`` names.
+RELEASED = 'main'
+#: The next minor's branch; its own pull request into :data:`RELEASED` is a minor
+#: release's merge, which ships in the next line.
+NEXT = 'develop'
+#: A pull request's branches and the issues it closes, by :func:`read_pull`.
+PULL_QUERY = '''query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      number
+      baseRefName
+      headRefName
+      headRepository { nameWithOwner }
+      closingIssuesReferences(first: 100) { nodes { number repository { nameWithOwner } } }
+    }
+  }
+}'''
+#: The pull requests that close an issue, by :func:`closed_by`. ``includeClosedPrs``
+#: leaves out only those closed unmerged, so :func:`held_on_line` reads ``state``.
+ISSUE_QUERY = '''query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      closedByPullRequestsReferences(first: 100, includeClosedPrs: false) {
+        nodes { number state baseRefName headRefName headRepository { nameWithOwner } }
+      }
+    }
+  }
+}'''
+
+
+class Change(NamedTuple):
+    """One item's update, as :func:`apply` makes it."""
+
+    #: The issue or pull request, as the REST API returns it.
+    item: 'dict[str, Any]'
+    #: :func:`action_for`'s answer.
+    action: 'Optional[str]'
+    #: The milestone :data:`SET` gives, if there is one.
+    milestone: 'Optional[dict[str, Any]]'
+    #: Whether that milestone replaces another the item holds.
+    replace: 'bool' = False
+    #: Whether it is the released line's (:func:`line_milestone`), which names the
+    #: warning when it is missing.
+    line: 'bool' = False
 
 
 def read_version(path: 'str' = VERSION_FILE) -> 'str':
@@ -268,10 +331,164 @@ def target_milestone(found: 'list[dict[str, Any]]', version: 'str') -> 'Optional
     return min(later, key=lambda pair: pair[0])[1] if later else None
 
 
-def backfill_bound(rest: 'Rest', repo: 'str', found: 'list[dict[str, Any]]',
-                   target: 'tuple[int, int]') -> 'Optional[int]':
-    """The highest item number in the latest release milestone before ``target``.
+def line_milestone(found: 'list[dict[str, Any]]', version: 'str') -> 'Optional[dict[str, Any]]':
+    """The milestone among ``found`` that :func:`milestone_title` names, open or closed (#3639).
 
+    A pull request into :data:`RELEASED` gets it: ``__version__`` there names the
+    line the next patch release ships in, whether or not its ``X.Y.0`` is out.
+
+    """
+    title = milestone_title(version)
+    return next((entry for entry in found if entry['title'] == title), None)
+
+
+def graphql(rest: 'Rest', repo: 'str', query: 'str', number: 'int') -> 'dict[str, Any]':
+    """The ``repository`` that ``query`` reads for item ``number``; a GraphQL error raises :exc:`RuntimeError`."""
+    owner, _, name = repo.partition('/')
+    response = rest('POST', 'graphql', {'query': query,
+                                        'variables': {'owner': owner, 'name': name, 'number': number}})
+    if response.get('errors'):
+        raise RuntimeError(f'GraphQL query for #{number} failed: {response["errors"]}')
+    return response['data']['repository']
+
+
+def read_pull(rest: 'Rest', repo: 'str', number: 'int') -> 'dict[str, Any]':
+    """Pull request ``number`` as :data:`PULL_QUERY` reads it."""
+    return graphql(rest, repo, PULL_QUERY, number)['pullRequest']
+
+
+def closed_by(rest: 'Rest', repo: 'str', number: 'int') -> 'list[dict[str, Any]]':
+    """The pull requests that close issue ``number``, as :data:`ISSUE_QUERY` reads them."""
+    return graphql(rest, repo, ISSUE_QUERY, number)['issue']['closedByPullRequestsReferences']['nodes']
+
+
+def from_here(pull: 'dict[str, Any]', repo: 'str') -> 'bool':
+    """Whether a pull request's head is a branch of ``repo``, not of a fork or a deleted repository."""
+    return (pull.get('headRepository') or {}).get('nameWithOwner') == repo
+
+
+def ships_in_released_line(pull: 'dict[str, Any]', repo: 'str') -> 'bool':
+    """Whether a pull request, as :func:`read_pull` reads it, ships in the released line.
+
+    One into :data:`RELEASED` does, except ``repo``'s own :data:`NEXT`: that is a
+    minor release's merge, carrying the next line's work.
+
+    """
+    if pull['baseRefName'] != RELEASED:
+        return False
+    return not (pull['headRefName'] == NEXT and from_here(pull, repo))
+
+
+def moves_issues(pull: 'dict[str, Any]', repo: 'str', merged: 'bool') -> 'bool':
+    """Whether a pull request moves the issues it closes onto the released line.
+
+    One that :func:`ships_in_released_line` does from a branch of ``repo``, and
+    from a fork only once ``merged``, since anyone can open one.
+
+    """
+    return ships_in_released_line(pull, repo) and (merged or from_here(pull, repo))
+
+
+def closing_issues(rest: 'Rest', repo: 'str', pull: 'dict[str, Any]') -> 'Iterator[dict[str, Any]]':
+    """Each issue in ``repo`` that a pull request, as :func:`read_pull` reads it, closes, re-read through the API."""
+    for node in pull['closingIssuesReferences']['nodes']:
+        if node['repository']['nameWithOwner'] == repo:
+            yield rest('GET', f'repos/{repo}/issues/{node["number"]}', None)
+
+
+def held_on_line(rest: 'Rest', repo: 'str', number: 'int', closed: 'int') -> 'bool':
+    """Whether an open pull request other than ``closed`` that :func:`moves_issues` closes issue ``number``."""
+    return any(node['number'] != closed and node['state'] == 'OPEN' and moves_issues(node, repo, merged=False)
+               for node in closed_by(rest, repo, number))
+
+
+def handed_back(rest: 'Rest', repo: 'str', pull: 'dict[str, Any]', version: 'str',
+                found: 'Callable[[], list[dict[str, Any]]]') -> 'list[Change]':
+    """The changes for the issues a pull request closed unmerged hands back from the released line.
+
+    ``pull`` is as :func:`read_pull` reads it. Each open issue it closes that holds
+    :func:`line_milestone` takes what :func:`action_for` gives an open item,
+    :func:`target_milestone`, unless :func:`held_on_line`. Another milestone was set
+    by hand, and is left. Only a pull request that :func:`moves_issues` hands any back.
+
+    """
+    if not moves_issues(pull, repo, merged=False):
+        return []
+    changes = []
+    for closing in closing_issues(rest, repo, pull):
+        current = closing.get('milestone')
+        if closing['state'] != 'open' or current is None:
+            continue
+        line = line_milestone(found(), version)
+        if line is None or current['number'] != line['number']:
+            continue
+        if not held_on_line(rest, repo, closing['number'], pull['number']):
+            changes.append(Change(closing, SET, target_milestone(found(), version), replace=True))
+    return changes
+
+
+def changes_for(rest: 'Rest', repo: 'str', item: 'dict[str, Any]', version: 'str',
+                found: 'Callable[[], list[dict[str, Any]]]', *, hand_back: 'bool' = True) -> 'list[Change]':
+    """The updates the rule makes for ``item``: its own, then those of the issues it closes.
+
+    ``found`` returns every milestone (:func:`milestones`), and is called only when
+    a change needs one. A pull request that :func:`ships_in_released_line` gets
+    :func:`line_milestone`, replacing any other, and so does each issue it closes
+    that :func:`action_for` gives :data:`SET`, where it :func:`moves_issues`. One
+    closed unmerged loses its milestone, and its issues are :func:`handed_back`
+    unless ``hand_back`` is false.
+
+    """
+    action = action_for(item)
+    member = item.get('pull_request')
+    if action is None or member is None:
+        return [Change(item, action, target_milestone(found(), version) if action == SET else None)]
+    if action == REMOVE:
+        removed = [Change(item, REMOVE, None)]
+        if not hand_back:
+            return removed
+        return removed + handed_back(rest, repo, read_pull(rest, repo, item['number']), version, found)
+    pull = read_pull(rest, repo, item['number'])
+    if not ships_in_released_line(pull, repo):
+        return [Change(item, SET, target_milestone(found(), version))]
+    line = line_milestone(found(), version)
+    changes = [Change(item, SET, line, replace=True, line=True)]
+    if moves_issues(pull, repo, merged=bool(member.get('merged_at'))):
+        changes += [Change(closing, SET, line, replace=True, line=True)
+                    for closing in closing_issues(rest, repo, pull) if action_for(closing) == SET]
+    return changes
+
+
+def timestamp(text: 'str') -> 'datetime.datetime':
+    """A time as the REST API writes it, such as ``2026-12-11T17:43:18Z``."""
+    return datetime.datetime.strptime(text, '%Y-%m-%dT%H:%M:%SZ')
+
+
+class Bound(NamedTuple):
+    """Where a backfill stops (:func:`backfill_bound`): an item at or below it belongs to a release already made."""
+
+    #: When the previous release milestone closed, if it has.
+    closed_at: 'Optional[str]'
+    #: Its highest item number, where it is open.
+    number: 'int' = 0
+
+    def covers(self, item: 'dict[str, Any]') -> 'bool':
+        """Whether ``item``, as the REST API lists it, is at or below the bound."""
+        if self.closed_at is None:
+            return item['number'] <= self.number
+        return timestamp(item['created_at']) <= timestamp(self.closed_at)
+
+    def describe(self) -> 'str':
+        """The bound, as the run prints it."""
+        return f'above #{self.number}' if self.closed_at is None else f'created after {self.closed_at}'
+
+
+def backfill_bound(rest: 'Rest', repo: 'str', found: 'list[dict[str, Any]]',
+                   target: 'tuple[int, int]') -> 'Optional[Bound]':
+    """When the latest release milestone before ``target`` closed, or its highest item number while open.
+
+    A patch release's pull requests into :data:`RELEASED` take that milestone after
+    it closed (:func:`line_milestone`), so its newest item would be one of them.
     :data:`None` where no earlier release has a milestone, since then nothing tells
     the current release's items from older ones.
 
@@ -281,21 +498,23 @@ def backfill_bound(rest: 'Rest', repo: 'str', found: 'list[dict[str, Any]]',
     if not earlier:
         return None
     _, previous = max(earlier, key=lambda pair: pair[0])
+    if previous['closed_at'] is not None:
+        return Bound(previous['closed_at'])
     newest = rest('GET', f'repos/{repo}/issues?milestone={previous["number"]}&state=all'
                          '&sort=created&direction=desc&per_page=1', None)
-    return newest[0]['number'] if newest else 0
+    return Bound(None, newest[0]['number'] if newest else 0)
 
 
-def unmilestoned(rest: 'Rest', repo: 'str', above: 'int') -> 'list[dict[str, Any]]':
-    """Every issue and pull request, open or closed, with no milestone and a number above ``above``.
+def unmilestoned(rest: 'Rest', repo: 'str', bound: 'Bound') -> 'list[dict[str, Any]]':
+    """Every issue and pull request, open or closed, with no milestone, above ``bound``.
 
     Listed newest first, so the listing stops at the first page that reaches
-    ``above``; numbers rise with creation, which is the order it is sorted in.
+    ``bound``; numbers rise with creation, which is the order it is sorted in.
 
     """
     items = []  # type: list[dict[str, Any]]
     for item in pages(rest, f'repos/{repo}/issues?state=all&milestone=none&sort=created&direction=desc'):
-        if item['number'] <= above:
+        if bound.covers(item):
             break
         items.append(item)
     return sorted(items, key=lambda item: item['number'])
@@ -303,22 +522,24 @@ def unmilestoned(rest: 'Rest', repo: 'str', above: 'int') -> 'list[dict[str, Any
 
 def apply(rest: 'Rest', repo: 'str', item: 'dict[str, Any]', action: 'Optional[str]',
           milestone: 'Optional[dict[str, Any]]', *, dry_run: 'bool',
-          throttle: 'Callable[[], object]' = lambda: None) -> 'Optional[str]':
+          throttle: 'Callable[[], object]' = lambda: None, replace: 'bool' = False) -> 'Optional[str]':
     """Bring one item's milestone in line with ``action``; the line to print if it changed.
 
     ``milestone`` is the one :data:`SET` gives; :data:`REMOVE` does not need it.
     :data:`SET` gives it only to an item with none, and leaves one holding another
-    milestone as it is; :data:`REMOVE` takes away whichever it holds. ``throttle``
-    is called before the update is sent.
+    milestone as it is unless ``replace``; :data:`REMOVE` takes away whichever it
+    holds. ``throttle`` is called before the update is sent.
 
     """
     current = item.get('milestone')
     if action == SET and milestone is not None:
-        if current is not None:
-            if current['number'] != milestone['number']:
-                print(f'#{item["number"]}: keeps milestone {current["title"]!r}')
+        if current is not None and current['number'] == milestone['number']:
             return None
-        value, line = milestone['number'], f'set milestone to {milestone["title"]!r}'
+        if current is not None and not replace:
+            print(f'#{item["number"]}: keeps milestone {current["title"]!r}')
+            return None
+        value, line = milestone['number'], (f'set milestone to {milestone["title"]!r}' if current is None else
+                                             f'move milestone from {current["title"]!r} to {milestone["title"]!r}')
     elif action == REMOVE:
         if current is None:
             return None
@@ -348,32 +569,42 @@ def main(argv: 'Optional[list[str]]' = None, rest: 'Rest' = gh_rest,
 
     version = read_version(args.version_file)
     title = milestone_title(version)
+    # Read once, and only by a change that needs a milestone.
+    found = functools.lru_cache(maxsize=None)(lambda: milestones(rest, args.repo))
     if args.item is not None:
-        items = [rest('GET', f'repos/{args.repo}/issues/{args.item}', None)]
-        actions = [action_for(items[0])]
-        found = milestones(rest, args.repo) if SET in actions else []
-        milestone = target_milestone(found, version)
+        item = rest('GET', f'repos/{args.repo}/issues/{args.item}', None)
+        changes = changes_for(rest, args.repo, item, version, found)
     else:
-        found = milestones(rest, args.repo)
-        milestone = target_milestone(found, version)
+        milestone = target_milestone(found(), version)
         # Bounded by the release before the milestone given, not before the version's.
         given = title if milestone is None else milestone['title']
-        bound = backfill_bound(rest, args.repo, found, release(given[len(PREFIX):]))
+        bound = backfill_bound(rest, args.repo, found(), release(given[len(PREFIX):]))
         if bound is None:
             _actions.annotate('warning', f'no release milestone before {given!r}, so nothing bounds the '
                               'backfill; no item was changed.', title=ANNOTATION)
             return 0
-        print(f'backfilling items above #{bound} without a milestone')
-        items = unmilestoned(rest, args.repo, bound)
-        actions = [action_for(item) for item in items]
+        print(f'backfilling items {bound.describe()} without a milestone')
+        # A pull request into RELEASED replaces the change an issue it closes would
+        # get on its own, whichever of the two is listed first. One closed unmerged
+        # is listed again by every backfill; its own run handed its issues back.
+        by_number = {}  # type: dict[int, Change]
+        for item in unmilestoned(rest, args.repo, bound):
+            for change in changes_for(rest, args.repo, item, version, found, hand_back=False):
+                if change.replace or change.item['number'] not in by_number:
+                    by_number[change.item['number']] = change
+        changes = [by_number[number] for number in sorted(by_number)]
 
-    if milestone is None and SET in actions:
-        if any(entry['title'] == title for entry in found):
+    missing = [change for change in changes if change.action == SET and change.milestone is None]
+    if any(not change.line for change in missing):
+        if any(entry['title'] == title for entry in found()):
             message = (f'{title!r} is closed and no later release milestone is open, so no item was given one; '
                        'create the next one by hand.')
         else:
             message = f'no open milestone is titled {title!r}, so no item was given one; create it by hand.'
         _actions.annotate('warning', message, title=ANNOTATION)
+    if any(change.line for change in missing):
+        _actions.annotate('warning', f'no milestone is titled {title!r}, so no pull request into {RELEASED!r} '
+                          'or issue it closes was given one; create it by hand.', title=ANNOTATION)
 
     wrote = False
 
@@ -385,12 +616,13 @@ def main(argv: 'Optional[list[str]]' = None, rest: 'Rest' = gh_rest,
         wrote = True
 
     changed = 0
-    for item, action in zip(items, actions):
-        line = apply(rest, args.repo, item, action, milestone, dry_run=args.dry_run, throttle=throttle)
-        if line is not None:
+    for change in changes:
+        printed = apply(rest, args.repo, change.item, change.action, change.milestone, dry_run=args.dry_run,
+                        throttle=throttle, replace=change.replace)
+        if printed is not None:
             changed += 1
-            print(line)
-    print(f'{changed} of {len(items)} item(s) changed')
+            print(printed)
+    print(f'{changed} of {len(changes)} item(s) changed')
     return 0
 
 

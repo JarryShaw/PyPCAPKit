@@ -3,13 +3,11 @@ name: Milestone
 # #2218: sets the release milestone on each issue and pull request as it opens,
 # reopens and closes, so every item records the release line it targets and
 # ships in without anyone setting it by hand; a manual run backfills the items
-# that have none. The rule is util/milestone.py's action_for, documented under
-# "Milestone" in docs/source/contributing/workflows.rst: an open item, a merged
-# pull request or an issue closed as completed gets the open milestone named
-# after the checked-out `pcapkit.__version__`, or the lowest open one above it
-# once that one is closed (#2548), unless it already holds another; an unmerged
-# pull request or an issue closed as not planned or as a duplicate loses
-# whichever milestone it holds. A missing milestone is a warning, never created.
+# that have none. The rule is util/milestone.py's action_for and changes_for,
+# documented under "Milestone" in docs/source/contributing/workflows.rst; a
+# pull request into main and the issues it closes take the milestone of the
+# line `pcapkit.__version__` names (#3639). A missing milestone is a warning,
+# never created.
 #
 # SECURITY. `pull_request_target` gives this run a write token on events a
 # stranger can cause, so it must never execute anything the pull request

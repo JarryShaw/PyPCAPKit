@@ -11,8 +11,8 @@
 * :class:`TestPrecedence` -- a milestone already on an item, set by hand, wins over
   the one the rule gives, but not over a removal.
 * :class:`TestOneItem` and :class:`TestBackfill` drive the script against a fake
-  REST endpoint: what it updates, when it updates nothing, and the warning for a
-  missing milestone. Nothing here reaches GitHub.
+  REST and GraphQL endpoint: what it updates, when it updates nothing, and the
+  warning for a missing milestone. Nothing here reaches GitHub.
 * :class:`TestThrottle` and :class:`TestRateLimit` -- updates a second apart,
   and a request refused for a rate limit retried a bounded number of times, the
   refusal read from a mocked :program:`gh` response.
@@ -26,6 +26,7 @@
 from __future__ import annotations
 
 import contextlib
+import datetime
 import io
 import os
 import pathlib
@@ -109,17 +110,32 @@ class TestReadVersion(unittest.TestCase):
                 self.assertRaises(ValueError, milestone.read_version, self.write(text))
 
 
+def created(number: 'int') -> 'str':
+    """When item ``number`` was created, as the REST API writes it: a minute after the one before (#3639)."""
+    return (datetime.datetime(2026, 1, 1) + datetime.timedelta(minutes=number)).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
 def issue(number: 'int', state: 'str' = 'closed', reason: 'Optional[str]' = 'completed',
           current: 'Optional[dict[str, Any]]' = None) -> 'dict[str, Any]':
     """An issue as the REST API returns it."""
-    return {'number': number, 'state': state, 'state_reason': reason, 'milestone': current}
+    return {'number': number, 'created_at': created(number), 'state': state, 'state_reason': reason,
+            'milestone': current}
 
 
 def pull(number: 'int', merged: 'bool', state: 'str' = 'closed',
          current: 'Optional[dict[str, Any]]' = None) -> 'dict[str, Any]':
     """A pull request as the REST issues API returns it."""
-    return {'number': number, 'state': state, 'state_reason': None, 'milestone': current,
-            'pull_request': {'merged_at': '2026-10-25T00:00:00Z' if merged else None}}
+    return {'number': number, 'created_at': created(number), 'state': state, 'state_reason': None,
+            'milestone': current, 'pull_request': {'merged_at': '2026-10-25T00:00:00Z' if merged else None}}
+
+
+def branches(base: 'str' = 'develop', head: 'str' = 'feature', repo: 'Optional[str]' = REPO,
+             closes: 'tuple[int, ...]' = ()) -> 'dict[str, Any]':
+    """A pull request's branches and the issues it closes, as :data:`milestone.PULL_QUERY` reads them (#3639)."""
+    return {'baseRefName': base, 'headRefName': head,
+            'headRepository': None if repo is None else {'nameWithOwner': repo},
+            'closingIssuesReferences': {'nodes': [{'number': number, 'repository': {'nameWithOwner': REPO}}
+                                                  for number in closes]}}
 
 
 class TestActionFor(unittest.TestCase):
@@ -142,18 +158,19 @@ class TestActionFor(unittest.TestCase):
                 self.assertEqual(milestone.action_for(item), want)
 
 
-V14 = {'number': 9, 'title': 'PyPCAPKit v1.4', 'state': 'closed'}
-V15 = {'number': 10, 'title': 'PyPCAPKit v1.5', 'state': 'open'}
-V16 = {'number': 12, 'title': 'PyPCAPKit v1.6', 'state': 'open'}
-V013 = {'number': 1, 'title': 'PyPCAPKit v0.13', 'state': 'closed'}
-OTHER = {'number': 11, 'title': 'Backlog', 'state': 'open'}
+#: A closed release milestone closed as its newest item was created: #336 for v1.4.
+V14 = {'number': 9, 'title': 'PyPCAPKit v1.4', 'state': 'closed', 'closed_at': created(336)}
+V15 = {'number': 10, 'title': 'PyPCAPKit v1.5', 'state': 'open', 'closed_at': None}
+V16 = {'number': 12, 'title': 'PyPCAPKit v1.6', 'state': 'open', 'closed_at': None}
+V013 = {'number': 1, 'title': 'PyPCAPKit v0.13', 'state': 'closed', 'closed_at': created(12)}
+OTHER = {'number': 11, 'title': 'Backlog', 'state': 'open', 'closed_at': None}
 #: v1.5 after its final tag, while ``__version__`` still names it (#2548).
-V15_CLOSED = dict(V15, state='closed')
-V17 = {'number': 13, 'title': 'PyPCAPKit v1.7', 'state': 'open'}
-V19_CLOSED = {'number': 20, 'title': 'PyPCAPKit v1.9', 'state': 'closed'}
-V110 = {'number': 21, 'title': 'PyPCAPKit v1.10', 'state': 'open'}
-V111 = {'number': 22, 'title': 'PyPCAPKit v1.11', 'state': 'open'}
-V20 = {'number': 23, 'title': 'PyPCAPKit v2.0', 'state': 'open'}
+V15_CLOSED = dict(V15, state='closed', closed_at=created(2500))
+V17 = {'number': 13, 'title': 'PyPCAPKit v1.7', 'state': 'open', 'closed_at': None}
+V19_CLOSED = {'number': 20, 'title': 'PyPCAPKit v1.9', 'state': 'closed', 'closed_at': created(3000)}
+V110 = {'number': 21, 'title': 'PyPCAPKit v1.10', 'state': 'open', 'closed_at': None}
+V111 = {'number': 22, 'title': 'PyPCAPKit v1.11', 'state': 'open', 'closed_at': None}
+V20 = {'number': 23, 'title': 'PyPCAPKit v2.0', 'state': 'open', 'closed_at': None}
 
 
 class TestTarget(unittest.TestCase):
@@ -179,19 +196,38 @@ class TestTarget(unittest.TestCase):
 class FakeRest:
     """Answers the script's requests from fixtures and records its updates."""
 
-    def __init__(self, items, found=(V013, V14, V15, OTHER), newest=None):
+    def __init__(self, items, found=(V013, V14, V15, OTHER), newest=None, pulls=None):
         self.items = {item['number']: item for item in items}
         self.found = list(found)
-        #: The highest item number in each milestone, by milestone number.
+        #: The highest item number in each milestone, by milestone number; it bounds
+        #: a backfill only where the milestone before the one given is open (#3639).
         self.newest = {9: 336, 1: 12} if newest is None else newest
+        #: Each pull request's :func:`branches`, by number; one not given is a branch
+        #: of this repository into ``develop`` that closes nothing.
+        self.pulls = {} if pulls is None else dict(pulls)
         self.patches = []  # type: list[tuple[int, Any]]
         self.gets = []  # type: list[str]
+        #: What GraphQL was asked about, in order: ``('pullRequest', N)`` or ``('issue', N)``.
+        self.queries = []  # type: list[tuple[str, int]]
 
     def __call__(self, method, path, body):
         if method == 'PATCH':
-            number = int(path.rsplit('/', 1)[1])
-            self.patches.append((number, body['milestone']))
+            number, value = int(path.rsplit('/', 1)[1]), body['milestone']
+            self.patches.append((number, value))
+            # Kept, so a later run in the same test reads what this one wrote (#3639).
+            self.items[number] = dict(self.items[number], milestone=None if value is None else next(
+                entry for entry in self.found if entry['number'] == value))
             return {}
+        if method == 'POST' and path == 'graphql':
+            variables = body['variables']
+            assert (variables['owner'], variables['name']) == tuple(REPO.split('/')), variables
+            number = variables['number']
+            if 'closedByPullRequestsReferences' in body['query']:
+                self.queries.append(('issue', number))
+                nodes = {'nodes': self.closed_by(number)}
+                return {'data': {'repository': {'issue': {'closedByPullRequestsReferences': nodes}}}}
+            self.queries.append(('pullRequest', number))
+            return {'data': {'repository': {'pullRequest': dict(self.pulls.get(number, branches()), number=number)}}}
         assert method == 'GET', method
         self.gets.append(path)
         route, _, query = path.partition('?')
@@ -209,6 +245,21 @@ class FakeRest:
             number = self.newest.get(int(params['milestone']))
             return [] if number is None else [issue(number)]
         raise AssertionError(f'unexpected request: {method} {path}')
+
+    def closed_by(self, number):
+        """The pull requests among :attr:`pulls` closing issue ``number``, leaving out those closed unmerged."""
+        nodes = []
+        for pull_number, read in sorted(self.pulls.items()):
+            if number not in [node['number'] for node in read['closingIssuesReferences']['nodes']
+                              if node['repository']['nameWithOwner'] == REPO]:
+                continue
+            item = self.items[pull_number]
+            state = ('OPEN' if item['state'] == 'open' else
+                     'MERGED' if item['pull_request']['merged_at'] else 'CLOSED')
+            if state != 'CLOSED':
+                nodes.append({'number': pull_number, 'state': state, 'baseRefName': read['baseRefName'],
+                              'headRefName': read['headRefName'], 'headRepository': read['headRepository']})
+        return nodes
 
     @staticmethod
     def page(entries, params):
@@ -355,9 +406,9 @@ class TestBackfill(_Runs):
         fake = FakeRest(items)
         code, out = self.run_main(['--backfill'], fake)
         self.assertEqual(code, 0)
-        # v1.4 is the release before v1.5, and its newest item is #336.
+        # v1.4 is the release before v1.5, and it closed as #336 was created.
         self.assertEqual(fake.patches, [(337, 10), (338, 10), (342, 10)])
-        self.assertEqual(out.splitlines(), ['backfilling items above #336 without a milestone',
+        self.assertEqual(out.splitlines(), ['backfilling items created after 2026-01-01T05:36:00Z without a milestone',
                                             "#337: set milestone to 'PyPCAPKit v1.5'",
                                             "#338: set milestone to 'PyPCAPKit v1.5'",
                                             "#342: set milestone to 'PyPCAPKit v1.5'",
@@ -396,10 +447,24 @@ class TestBackfill(_Runs):
         self.assertEqual(out, "::warning title=Milestone::no release milestone before 'PyPCAPKit v1.5', so nothing "
                               'bounds the backfill; no item was changed.\n')
 
-    def test_an_empty_previous_milestone_bounds_at_zero(self) -> None:
-        fake = FakeRest([issue(5)], newest={})
+    def test_an_open_previous_milestone_bounds_at_its_newest_item(self) -> None:
+        # #3639: with no close time, its highest item number bounds it, 0 where it has none.
+        for case, newest, want in (('#336', {9: 336}, [(337, 10)]), ('empty', {}, [(5, 10), (336, 10), (337, 10)])):
+            with self.subTest(case=case):
+                fake = FakeRest([issue(5), issue(336), issue(337)], found=(dict(V14, state='open', closed_at=None),
+                                                                           V15), newest=newest)
+                _, out = self.run_main(['--backfill'], fake)
+                self.assertEqual(fake.patches, want)
+                self.assertEqual(out.splitlines()[0],
+                                 f'backfilling items above #{newest.get(9, 0)} without a milestone')
+
+    def test_a_close_time_is_read_as_a_time(self) -> None:
+        # #3639: an item created the second the milestone closed is at the bound.
+        fake = FakeRest([issue(336), issue(337)], found=(dict(V14, closed_at='2026-01-01T05:37:00Z'), V15))
         self.run_main(['--backfill'], fake)
-        self.assertEqual(fake.patches, [(5, 10)])
+        self.assertEqual(fake.patches, [])
+        self.assertEqual(milestone.timestamp('2026-12-11T17:43:18Z'), datetime.datetime(2026, 12, 11, 17, 43, 18))
+        self.assertRaises(ValueError, milestone.timestamp, '2026-12-11 17:43:18')
 
     def test_a_missing_milestone_warns_and_changes_nothing(self) -> None:
         fake = FakeRest([issue(400)], found=(V14,))
@@ -408,8 +473,8 @@ class TestBackfill(_Runs):
         self.assertIn("::warning title=Milestone::no open milestone is titled 'PyPCAPKit v1.5'", out)
 
     def test_a_closed_milestone_bounds_at_its_own_items(self) -> None:
-        # #2548: v1.6 is given, so v1.5 is the release before it, and #400 below
-        # v1.5's newest item was left without a milestone on purpose.
+        # #2548: v1.6 is given, so v1.5 is the release before it, and #400, created
+        # before v1.5 closed, was left without a milestone on purpose.
         self.write_version('1.5.1')
         items = [issue(400), issue(2501), pull(2502, merged=True), issue(2503, current=V16),
                  issue(2504, state='open', reason=None)]
@@ -417,7 +482,7 @@ class TestBackfill(_Runs):
         code, out = self.run_main(['--backfill'], fake)
         self.assertEqual(code, 0)
         self.assertEqual(fake.patches, [(2501, 12), (2502, 12), (2504, 12)])
-        self.assertEqual(out.splitlines(), ['backfilling items above #2500 without a milestone',
+        self.assertEqual(out.splitlines(), ['backfilling items created after 2026-01-02T17:40:00Z without a milestone',
                                             "#2501: set milestone to 'PyPCAPKit v1.6'",
                                             "#2502: set milestone to 'PyPCAPKit v1.6'",
                                             "#2504: set milestone to 'PyPCAPKit v1.6'",
