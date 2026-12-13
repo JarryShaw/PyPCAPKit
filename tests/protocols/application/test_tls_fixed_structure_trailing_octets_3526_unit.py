@@ -34,13 +34,9 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, VALUES
-from tests._support import collect_protocol_warnings as warned
-from tests._support import mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, VALUES, collect_protocol_warnings, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import HRR_RANDOM
-from tests.protocols.application._tls import Collect as _Collect
-from tests.protocols.application._tls import ext, vec
+from tests.protocols.application._tls import HRR_RANDOM, Collect, ext, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -202,7 +198,7 @@ class ListReaderTests(unittest.TestCase):
                         want = act(value, tables, dtls=dtls)
                         placed = placement(case[0], case[1], value, tables, dtls=dtls, selected=False)
                         with self.subTest(case=case, last=last, dtls=dtls, mimic=value, act=want), mimic(value):
-                            with warned() as messages:
+                            with collect_protocol_warnings() as messages:
                                 found = read(octets, msg_type=case[1])
                             self.assertEqual(found[0].data, body)
                             self.assertEqual(make(found, msg_type=case[1]), octets)
@@ -210,7 +206,7 @@ class ListReaderTests(unittest.TestCase):
                             if placed is not None:
                                 self.assertRegex(messages[-1], placed)
                             if want is None and placed is None:
-                                with warned() as messages, built('fields'):
+                                with collect_protocol_warnings() as messages, built('fields'):
                                     read(octets, msg_type=case[1])
                                 self.assertEqual(messages, [])
                                 continue
@@ -229,7 +225,7 @@ class ListReaderTests(unittest.TestCase):
                     for value in VALUES:
                         placed = placement(name, msg, value, tables, dtls=dtls, selected=False)
                         with self.subTest(name=name, msg=msg, dtls=dtls, mimic=value), mimic(value), \
-                                warned() as reports:
+                                collect_protocol_warnings() as reports:
                             found, = proto._read_tls_extensions(  # pylint: disable=protected-access
                                 ext(code, octets), msg_type=msg)
                             self.assertEqual(isinstance(found.data, bytes), table(value, dtls=dtls) not in tables)
@@ -257,7 +253,7 @@ class RecordTests(unittest.TestCase):
                         want = act(value, tables, dtls=dtls)
                         placed = placement(case[0], case[1], value, tables, dtls=dtls, selected=True)
                         with self.subTest(case=case, last=last, dtls=dtls, mimic=value, act=want), mimic(value):
-                            with warned() as messages:
+                            with collect_protocol_warnings() as messages:
                                 parsed = proto(wire, len(wire))
                             message, = parsed.info.content
                             found = next(item.data for item in message.body.extensions if int(item.type) == code)
@@ -265,7 +261,7 @@ class RecordTests(unittest.TestCase):
                             self.assertEqual(len(messages), (want == 'warn') + (placed is not None), messages)
                             if placed is not None:
                                 self.assertRegex(messages[-1], placed)
-                            with warned() as rebuilt:
+                            with collect_protocol_warnings() as rebuilt:
                                 self.assertEqual(proto.from_data(parsed.info).data, wire)
                             self.assertEqual(rebuilt, messages)
                             fields = {key: parsed.info[key] for key in keys if key in parsed.info}
@@ -315,7 +311,7 @@ class TheInstalledScapyTests(unittest.TestCase):
             from scapy.layers.tls import record  # pylint: disable=unused-import  # noqa: F401
 
         skip_unless_pinned(self, 'scapy', VERSION)
-        self.handler = _Collect()
+        self.handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(self.handler)
         self.addCleanup(logger.removeHandler, self.handler)

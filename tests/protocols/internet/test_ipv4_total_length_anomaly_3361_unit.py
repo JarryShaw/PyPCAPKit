@@ -36,9 +36,8 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import VALUES, close_extractor
-from tests._support import collect_protocol_warnings as reported
-from tests._support import mimic, reimport_once_per_class
+from tests._support import (VALUES, close_extractor, collect_protocol_warnings, mimic,
+                            reimport_once_per_class)
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -108,7 +107,7 @@ class TestIPv4TotalLengthAnomaly(unittest.TestCase):
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
 
         savefile = wire.pcap([(0, num, wire.ethernet(octets, 0x0800)) for num, octets in enumerate(frames)])
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             extraction = pcapkit.extract(fin=io.BytesIO(savefile), store=True, **kwargs)
         try:
             layers = [frame[IPv4] for frame in extraction.frame]
@@ -143,7 +142,7 @@ class TestIPv4TotalLengthAnomaly(unittest.TestCase):
                     (ipv4,), _ = self.extract([datagram(options, total)])
                     for path, data in (('model', ipv4.info), ('dict', ipv4.info.to_dict())):
                         with self.subTest(case=label, mimic=value, path=path):
-                            with reported() as messages:
+                            with collect_protocol_warnings() as messages:
                                 rebuilt = IPv4.from_data(data)
                             self.assertEqual((rebuilt.data.hex(), rebuilt.info, messages),
                                              (datagram(options, total).hex(), ipv4.info,
@@ -155,13 +154,13 @@ class TestIPv4TotalLengthAnomaly(unittest.TestCase):
 
         for label, (options, total, under) in CASES.items():
             header = 20 + len(options)
-            with reported():
+            with collect_protocol_warnings():
                 (ipv4,), _ = self.extract([datagram(options, total)])
             # NOTE: the octets after a Total Length below the header's are a trailer, not a payload.
             below = 0 < total < header
             for value in VALUES:
                 with self.subTest(case=label, mimic=value), mimic(value):
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         made = IPv4.from_fields(total_length=total, id=0x3361, ttl=64,
                                                 protocol=TransType.UDP, src='192.0.2.1', dst='192.0.2.2',
                                                 options=ipv4.info.get('options', []),
@@ -189,13 +188,13 @@ class TestIPv4TotalLengthAnomaly(unittest.TestCase):
 
                         # parse -> rebuild, from the data model and from its dict
                         for data in (ipv4.info, ipv4.info.to_dict()):
-                            with reported() as messages:
+                            with collect_protocol_warnings() as messages:
                                 rebuilt = IPv4.from_data(data)
                             self.assertEqual((rebuilt.data.hex(), rebuilt.info, messages),
                                              (octets.hex(), ipv4.info, []))
 
                         # make -> parse, the Total Length written back as given
-                        with reported() as messages:
+                        with collect_protocol_warnings() as messages:
                             made = IPv4.from_fields(total_length=total, id=0x3361, ttl=64,
                                                     protocol=TransType(proto), src='192.0.2.1',
                                                     dst='192.0.2.2', options=ipv4.info.get('options', []),
@@ -236,7 +235,7 @@ class TestIPv4TotalLengthAnomaly(unittest.TestCase):
         # The data ends before the Total Length, or inside it, which reads as the cut's zero, then after it.
         for cut, expected in ((2, []), (3, []), (4, [message(0, 20)]), (20, [message(0, 20)])):
             with self.subTest(cut=cut):
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     parsed = IPv4(data[:cut], cut)
                 self.assertEqual((parsed.info.len, messages), (0, expected))
 

@@ -30,8 +30,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import collect_protocol_warnings as reported
-from tests._support import mimic
+from tests._support import collect_protocol_warnings, mimic
 from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
 
 if TYPE_CHECKING:
@@ -134,7 +133,7 @@ class _Case(unittest.TestCase):
 
     def round_trip(self, dtls: bool, wire: bytes) -> 'Any':
         """Parse ``wire`` silently, rebuild and construct it exactly and silently, and return its content."""
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = self.protocol(dtls)(wire, len(wire))
             self.assertEqual(parsed.data, wire)
             self.assertEqual(self.protocol(dtls).from_data(parsed.info).data, wire)
@@ -152,19 +151,19 @@ class _Case(unittest.TestCase):
             content = self.round_trip(dtls, wire)
             self.assertEqual(isinstance(content, bytes), behaviour == 'raw', content)
             return content
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = self.protocol(dtls)(wire, len(wire))
         self.assertEqual(parsed.data, wire)
         self.assertEqual(len(messages), 1, messages)
         self.assertRegex(messages[0], pattern)
-        with reported() as again:
+        with collect_protocol_warnings() as again:
             self.assertEqual(self.protocol(dtls).from_data(parsed.info).data, wire)
         self.assertEqual(again, messages)
         if behaviour == 'refuse':
             with self.assertRaisesRegex(ProtocolError, pattern):
                 self.protocol(dtls).from_fields(**self.fields(parsed.info))
         else:
-            with reported() as built:
+            with collect_protocol_warnings() as built:
                 self.assertEqual(self.protocol(dtls).from_fields(**self.fields(parsed.info)).data, wire)
             self.assertEqual(len(built), 1, built)
             self.assertRegex(built[0], pattern)
@@ -269,7 +268,7 @@ class VersionTests(_Case):
 
     def test_a_message_before_the_hello_keeps_the_record_version(self) -> None:
         wire = tls_record(handshake(KU, b'\x01') + handshake(2, server_hello(TLS13)) + handshake(SHD, b''))
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = self.protocol(False)(wire, len(wire))
         self.assertEqual(messages, [])
         first, _, last = parsed.info.content
@@ -352,7 +351,7 @@ class LenientTests(_Case):
                 else:
                     prefix = b'' if selected is None else handshake(2, server_hello(selected))
                     wire = tls_record(prefix + handshake(msg_type, body) + handshake(FIN, bytes(12)))
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     parsed = self.protocol(dtls)(wire, len(wire))
                 self.assertEqual(messages, [])
                 *_, first, last = parsed.info.content
@@ -466,7 +465,7 @@ class ConformTests(_Case):
 
     def test_a_rule_is_reported_once_after_the_quiet_read(self) -> None:
         wire = record(False, TLS12, KU, b'\x07')
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             self.protocol(False)(wire, len(wire))
         self.assertEqual(len(messages), 1, messages)
 
@@ -510,7 +509,7 @@ class HeartbeatTests(_Case):
                         with self.assertRaisesRegex(ProtocolError, pattern):
                             self.protocol(dtls).from_fields(**keywords)
                         continue
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         built = self.protocol(dtls).from_fields(**keywords)
                     self.assertEqual(messages, [])
                     self.assertEqual(built.info.content, heartbeat(b'ping', 15))

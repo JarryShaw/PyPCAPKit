@@ -21,9 +21,7 @@ import struct
 import unittest
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import VALUES
-from tests._support import collect_protocol_warnings as reported
-from tests._support import mimic
+from tests._support import VALUES, collect_protocol_warnings, mimic
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -87,7 +85,7 @@ class NTPTestCase(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         klass = member(raw)
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             ntp = NTP(raw)
             self.assertIs(type(ntp), klass)
             self.assertEqual(klass(raw).info, ntp.info)
@@ -141,7 +139,7 @@ class NTPFamilyTests(NTPTestCase):
         for raw, klass in ((SERVER, NTPMessage), (REQUEST, NTPMessage), (bytes([0x20]) + SERVER[1:], NTPMessage),
                            (CONTROL, NTPControl)):
             for source in (raw, io.BytesIO(raw)):
-                with self.subTest(raw=raw[:1], source=type(source)), reported():
+                with self.subTest(raw=raw[:1], source=type(source)), collect_protocol_warnings():
                     ntp = NTP(source)
                     self.assertIs(type(ntp), klass)
                     self.assertEqual(ntp.data, raw)
@@ -452,7 +450,7 @@ class NTPControlTests(NTPTestCase):
         self.assertEqual((ntp.info.status, ntp.info.count, ntp.info.data), (0x0618, 0, b''))
         self.assertEqual(self.assertRoundTrip(bytes.fromhex('16df0001') + bytes(8)).info.opcode,
                          ControlOpcode.Unset_Trap_Address_Port)
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             reserved = NTP(bytes.fromhex('16900001') + bytes(8))
         self.assertEqual((reserved.info.opcode.name, messages),
                          ('Reserved', ['NTP Control: invalid opcode: 16, which is reserved']))
@@ -523,7 +521,7 @@ class NTPRefusalTests(NTPTestCase):
         for whole, counts in ((REQUEST, (1, 11, 30, 47)), (CONTROL, (1, 6, 11))):
             for count in counts:
                 raw = whole[:count]
-                with self.subTest(whole=whole[:1], count=count), reported() as messages:
+                with self.subTest(whole=whole[:1], count=count), collect_protocol_warnings() as messages:
                     ntp = NTP(raw, len(raw))
                     self.assertIs(type(ntp), member(whole))
                     self.assertIsNotNone(ntp.info.get('__short_read__'))
@@ -562,7 +560,7 @@ class NTPDispatchTests(NTPTestCase):
                                (CONTROL[:10], r'^Field trailer resolved to a negative length; '),
                                (SERVER + b'\x01\x02', r'^NTPv4: invalid MAC: 2 octet\(s\), '),
                                (CONTROL[:-1], r'^NTP Control: invalid count: 5 runs past the 4 octets ')):
-            with self.subTest(payload=payload[:4]), reported() as messages:
+            with self.subTest(payload=payload[:4]), collect_protocol_warnings() as messages:
                 udp = UDP(self._datagram(payload))
                 self.assertEqual(str(udp.protochain), 'UDP:Raw')
                 self.assertRegex(str(udp.payload.info.error), error)
@@ -637,7 +635,8 @@ class NTPConformanceTests(unittest.TestCase):
 
         for value in VALUES:
             for site in SITES:
-                with self.subTest(mimic=value, message=site.message), mimic(value), reported() as messages:
+                with self.subTest(mimic=value, message=site.message), mimic(value), \
+                        collect_protocol_warnings() as messages:
                     ntp = NTP(site.octets)
                     self.assertEqual(ntp.data, site.octets)
                 quiet = value in site.silent or value in site.unbuilt[0]
@@ -649,10 +648,10 @@ class NTPConformanceTests(unittest.TestCase):
         for value in VALUES:
             for site in SITES:
                 with self.subTest(mimic=value, message=site.message), mimic(value):
-                    with reported():
+                    with collect_protocol_warnings():
                         ntp = NTP(site.octets)
                     for builder, data in ((NTP, ntp.info), (type(ntp), ntp.info), (type(ntp), ntp.info.to_dict())):
-                        with reported() as messages:
+                        with collect_protocol_warnings() as messages:
                             rebuilt = builder.from_data(data)
                         self.assertEqual((rebuilt.data, rebuilt.info), (site.octets, ntp.info))
                         quiet = value in site.silent or value in site.unbuilt[0]
@@ -678,7 +677,8 @@ class NTPConformanceTests(unittest.TestCase):
 
         for site in SITES:
             for value in site.silent:
-                with self.subTest(mimic=value, message=site.message), mimic(value), reported() as messages:
+                with self.subTest(mimic=value, message=site.message), mimic(value), \
+                        collect_protocol_warnings() as messages:
                     made = member(site.octets).from_fields(**site.fields)
                     self.assertEqual((made.data, made.info), (site.octets, NTP(site.octets).info))
                 self.assertEqual(messages, [])
@@ -688,7 +688,7 @@ class NTPConformanceTests(unittest.TestCase):
 
         for site in SITES:
             datagram = struct.pack('!HHHH', 123, 123, 8 + len(site.octets), 0) + site.octets
-            with self.subTest(message=site.message), reported() as messages:
+            with self.subTest(message=site.message), collect_protocol_warnings() as messages:
                 udp = UDP(datagram)
                 self.assertEqual((str(udp.protochain), udp.payload.data),
                                  (f'UDP:{site.message.split(":")[0]}', site.octets))
@@ -753,7 +753,7 @@ class NTPSplitTests(unittest.TestCase):
         for split in SPLITS:
             for value in VALUES:
                 expected = split.read[value]
-                with self.subTest(octets=split.octets[48:], mimic=value), mimic(value), reported():
+                with self.subTest(octets=split.octets[48:], mimic=value), mimic(value), collect_protocol_warnings():
                     if isinstance(expected, str):
                         with self.assertRaisesRegex(ProtocolError, expected):
                             NTP(split.octets)
@@ -777,7 +777,7 @@ class NTPSplitTests(unittest.TestCase):
                                    (nak, SERVER + UNIQUE + bytes(4), ('wireshark',)),
                                    (v3, message(0x1c) + UNIQUE + MAC, ('wireshark',))):
             for value in VALUES:
-                with self.subTest(fields=fields, mimic=value), mimic(value), reported() as messages:
+                with self.subTest(fields=fields, mimic=value), mimic(value), collect_protocol_warnings() as messages:
                     if value not in built:
                         with self.assertRaises(ProtocolError):
                             NTPMessage.from_fields(**fields)
@@ -806,7 +806,7 @@ class NTPControlPaddingTests(unittest.TestCase):
                                                ('wireshark', bytes(7), 9, bytes(16)),
                                                ('dpkt', bytes(3), 0, bytes(3) + b'\x09' + bytes(16)),
                                                ('scapy', bytes(3), 0, bytes(3) + b'\x09' + bytes(16))):
-            with self.subTest(mimic=value), mimic(value), reported() as messages:
+            with self.subTest(mimic=value), mimic(value), collect_protocol_warnings() as messages:
                 ntp = NTP(self.PROBE)
                 self.assertEqual((ntp.info.padding, ntp.info.key_id, ntp.info.digest), (padding, key_id, digest))
                 self.assertEqual(NTP.from_data(ntp.info).data, self.PROBE)
@@ -843,7 +843,8 @@ class NTPControlPaddingTests(unittest.TestCase):
             for value, padding in ((None, rfc), ('wireshark', wireshark), ('scapy', rfc)):
                 raw = (bytes.fromhex('26') + bytes([flags]) + bytes.fromhex('0001' '00000000' '0000')
                        + count.to_bytes(2, 'big') + b'hello'[:count] + bytes(padding) + key)
-                with self.subTest(flags=flags, count=count, mimic=value), mimic(value), reported() as messages:
+                with self.subTest(flags=flags, count=count, mimic=value), mimic(value), \
+                        collect_protocol_warnings() as messages:
                     ntp = NTP(raw)
                     self.assertEqual((ntp.info.padding, ntp.info.key_id, ntp.info.digest),
                                      (bytes(padding), 9, bytes(16)))

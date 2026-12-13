@@ -28,9 +28,7 @@ import unittest
 from typing import TYPE_CHECKING, NamedTuple
 from unittest import mock
 
-from tests._support import VALUES, close_extractor
-from tests._support import collect_protocol_warnings as reported
-from tests._support import mimic
+from tests._support import VALUES, close_extractor, collect_protocol_warnings, mimic
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional
@@ -130,7 +128,7 @@ class POP3LineRulesTests(unittest.TestCase):
         """The stream's frames, extracted under ``value``, and what the extraction reports."""
         import pcapkit
 
-        with mimic(value), reported() as messages:
+        with mimic(value), collect_protocol_warnings() as messages:
             extraction = pcapkit.extract(fin=self.path)
         self.addCleanup(close_extractor, extraction)
         return list(extraction.frame), messages
@@ -172,10 +170,10 @@ class POP3LineRulesTests(unittest.TestCase):
                 layer, tcp = frame['POP3'], frame['TCP']
                 with self.subTest(mimic=value, octets=site.octets[:16]), mimic(value):
                     for data in (layer.info, layer.info.to_dict()):
-                        with reported() as messages:
+                        with collect_protocol_warnings() as messages:
                             rebuilt = POP3.from_data(data)
                         self.assertEqual((rebuilt.data, rebuilt.info, messages), (site.octets, layer.info, expected))
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         rebuilt = TCP.from_data(tcp.info)
                     self.assertEqual((rebuilt.data, messages), (tcp.data, expected))
 
@@ -197,7 +195,7 @@ class POP3LineRulesTests(unittest.TestCase):
         for frame, site in zip(frames, SITES):
             for label, build in (('from_fields', POP3.from_fields), ('class', POP3)):
                 with self.subTest(octets=site.octets[:16], call=label), mimic('wireshark'):
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         made = build(**site.fields)
                     self.assertEqual((made.data, made.info, messages), (site.octets, frame['POP3'].info, []))
 
@@ -208,7 +206,7 @@ class POP3LineRulesTests(unittest.TestCase):
 
         site = SITES[-2]
         segment = struct.pack('!HHIIBBHHH', 110, 40000, 1, 0, 5 << 4, 0x18, 65535, 0, 0) + site.octets
-        with reported():
+        with collect_protocol_warnings():
             pop3, tcp = POP3(site.octets), TCP(segment)
         cases = (
             ('parse', lambda: POP3(site.octets), [None]),

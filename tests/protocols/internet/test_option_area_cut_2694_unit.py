@@ -32,17 +32,15 @@ each test.
 
 """
 
-import contextlib
 import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import time_limit
-from tests.utilities._harness import capture
+from tests._support import collect_logs_and_warnings, time_limit
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Iterator, Optional
+    from typing import Any, Callable, Optional
 
 #: Test tier (#1958): a sweep that cuts every MH message type at every offset.
 __tier__ = 'LATEST'
@@ -98,19 +96,6 @@ def brr(option: bytes) -> bytes:
     return bytes([59, (len(body) + 6) // 8 - 1, 0, 0, 0, 0]) + body
 
 
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """What the block reports, on the ``pcapkit`` logger and on :mod:`warnings`."""
-    from pcapkit.utilities.logging import logger
-
-    messages = []  # type: list[str]
-    with capture(logger) as logs, warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(f'{level}: {text}' for level, text in logs.messages)
-    messages.extend(f'warned: {item.message}' for item in caught)
-
-
 def refusals(messages: 'list[str]') -> 'list[str]':
     """``messages`` but the warnings a header cut short gives."""
     return [text for text in messages if CUT_HEADER_WARNING not in text]
@@ -136,7 +121,7 @@ class OptionAreaCutTests(unittest.TestCase):
         """
         for path, data in (('info', layer.info), ('dict', layer.info.to_dict())):
             with self.subTest(path=path):
-                with reported() as messages:
+                with collect_logs_and_warnings() as messages:
                     rebuilt = cls.from_data(data)
                 if reparsed:
                     messages = refusals(messages)
@@ -144,7 +129,7 @@ class OptionAreaCutTests(unittest.TestCase):
 
     def parse(self, build: 'Callable[[], Any]') -> 'tuple[Any, list[str]]':
         """What ``build`` returns, and what it reported."""
-        with time_limit(), reported() as messages:
+        with time_limit(), collect_logs_and_warnings() as messages:
             layer = build()
         return layer, messages
 
@@ -261,7 +246,7 @@ class OptionAreaCutTests(unittest.TestCase):
                     warnings.simplefilter('ignore')
                     self.assertEqual(cls._make_data(cls(OPTIONS[:5]).info)['len'], 1)
                 self.assertEqual(bytes(cls.from_fields(next=59, options=[], len=0)), bytes([59, 0, 1, 4]) + bytes(4))
-                with reported():
+                with collect_logs_and_warnings():
                     for value in (-1, 256, True):
                         with self.assertRaises(ProtocolError):
                             cls.from_fields(next=59, options=[], len=value)
@@ -291,7 +276,7 @@ class OptionAreaCutTests(unittest.TestCase):
             ]
             for raw, error in cases:
                 with self.subTest(header=cls.__name__, raw=raw.hex()):
-                    with reported(), self.assertRaisesRegex(ProtocolError, error):
+                    with collect_logs_and_warnings(), self.assertRaisesRegex(ProtocolError, error):
                         cls(raw)
 
                     packet = ipv6(code, raw)
@@ -309,7 +294,8 @@ class OptionAreaCutTests(unittest.TestCase):
         for raw in (bytes.fromhex('3b010000000000000104000000000103'),
                     bytes.fromhex('3b020000000000000114000000000000')):
             with self.subTest(raw=raw.hex()):
-                with reported(), self.assertRaisesRegex(ProtocolError, 'runs past the end of the data'):
+                with collect_logs_and_warnings(), \
+                        self.assertRaisesRegex(ProtocolError, 'runs past the end of the data'):
                     MH(raw)
 
     def test_cut_option_that_does_not_rebuild_is_refused_quietly(self) -> None:
@@ -330,7 +316,7 @@ class OptionAreaCutTests(unittest.TestCase):
             (FID[:16], 'option cut short does not rebuild as captured'),
         ):
             with self.subTest(raw=raw.hex()):
-                with reported(), self.assertRaisesRegex(ProtocolError, error):
+                with collect_logs_and_warnings(), self.assertRaisesRegex(ProtocolError, error):
                     MH(raw)
 
                 packet = ipv6(135, raw)
@@ -385,7 +371,7 @@ class OptionAreaCutTests(unittest.TestCase):
                                  '00000000003002aabb0012000b0000000020010db80000000100'), 'CGA Ext 18')]
         for raw, where in cases:
             with self.subTest(raw=raw.hex()):
-                with reported(), self.assertRaises(ProtocolError) as refusal:
+                with collect_logs_and_warnings(), self.assertRaises(ProtocolError) as refusal:
                     MH(raw)
                 if where is not None:
                     self.assertRegex(str(refusal.exception), rf'\[{where}\] invalid length: \d+, '
@@ -459,7 +445,7 @@ class OptionAreaCutTests(unittest.TestCase):
                            (OPTIONS[2:5], 'option that runs past the end of the data')):
             with self.subTest(raw=raw.hex()):
                 packet = {'len': 1, '__capture_cut__': False}
-                with reported(), self.assertRaisesRegex(ProtocolError, error):
+                with collect_logs_and_warnings(), self.assertRaisesRegex(ProtocolError, error):
                     field(packet).unpack(raw, packet)
                 packet = {'len': 1}
                 self.assertEqual(sum(map(len, field(packet).unpack(raw, packet))), len(raw))

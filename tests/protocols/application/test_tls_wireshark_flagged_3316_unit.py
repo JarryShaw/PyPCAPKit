@@ -27,8 +27,7 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import collect_protocol_warnings as reported
-from tests._support import mimic
+from tests._support import collect_protocol_warnings, mimic
 from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
@@ -106,12 +105,12 @@ class RecordTests(_Case):
             for (content_type, label) in ((HANDSHAKE, 'handshake'), (ALERT, 'alert'), (CCS, 'change_cipher_spec')):
                 wire = record(b'', content_type) + after
                 with self.subTest(record=name, type=label), mimic('wireshark'):
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         parsed = klass(wire, len(wire))
                     self.assertEqual(len(messages), 1, messages)
                     self.assertRegex(messages[0], f': invalid {label} record: empty$')
                     self.assertEqual((parsed.data, type(parsed.payload).__name__), (wire, name))
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         rebuilt = klass.from_data(parsed.info)
                     self.assertEqual((rebuilt.data, len(messages)), (wire, 1))
                     with self.assertRaisesRegex(ProtocolError, f'invalid {label} record: empty'):
@@ -123,7 +122,7 @@ class RecordTests(_Case):
         alert = tls(b'\x01\x00', ALERT)
         for value in (None, 'wireshark'):
             wire = alert + tls(b'', HANDSHAKE)
-            with self.subTest(mimic=value), mimic(value), reported() as messages:
+            with self.subTest(mimic=value), mimic(value), collect_protocol_warnings() as messages:
                 parsed = self.klass('TLS')(wire, len(wire))
             self.assertIs(type(parsed.payload), Raw if value else self.klass('TLS'))
             self.assertEqual(len(messages), 0 if value else 1)
@@ -135,14 +134,14 @@ class RecordTests(_Case):
             klass = self.klass(name)
             for size in (LIMIT13 + 1, LIMIT):
                 wire = hello(size, dtls_=dtls_)
-                with self.subTest(record=name, size=size), mimic('wireshark'), reported() as messages:
+                with self.subTest(record=name, size=size), mimic('wireshark'), collect_protocol_warnings() as messages:
                     parsed = klass(wire, len(wire))
                     self.assertEqual(klass.from_fields(**self.fields(parsed.info)).data, wire)
                 self.assertEqual((len(wire) - (13 if dtls_ else 5), parsed.alias, messages),
                                  (size, f'{name} 1.3', []))
             wire = hello(LIMIT + 1, dtls_=dtls_)
             with self.subTest(record=name, size=LIMIT + 1), mimic('wireshark'):
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     parsed = klass(wire, len(wire))
                 self.assertEqual(len(messages), 1, messages)
                 self.assertRegex(messages[0], f'invalid record length {LIMIT + 1}: exceeds 16640')
@@ -152,7 +151,7 @@ class RecordTests(_Case):
     def test_unset_bounds_a_hello_record_by_2_14_plus_256(self) -> None:
         for (name, dtls_) in (('TLS', False), ('DTLS', True)):
             wire = hello(LIMIT13 + 1, dtls_=dtls_)
-            with self.subTest(record=name), mimic(None), reported() as messages:
+            with self.subTest(record=name), mimic(None), collect_protocol_warnings() as messages:
                 self.klass(name)(wire, len(wire))
             self.assertEqual(len(messages), 1, messages)
 
@@ -163,16 +162,16 @@ class RecordTests(_Case):
         klass = self.klass('DTLS')
         wire = cid(b'\xa5' * (LIMIT + 1))
         with mimic('wireshark'):
-            with reported() as messages:
+            with collect_protocol_warnings() as messages:
                 parsed = klass(wire, context=DTLSContext(cid_length=4))
             self.assertEqual(len(messages), 1, messages)
             self.assertRegex(messages[0], f'record length {LIMIT + 1}: exceeds {LIMIT}')
-            with reported():
+            with collect_protocol_warnings():
                 self.assertEqual(klass.from_data(parsed.info, context=DTLSContext(cid_length=4)).data, wire)
             with self.assertRaisesRegex(ProtocolError, 'record_overflow'):
                 klass.from_fields(content_type=25, epoch=1, sequence_number=1, cid=b'\xc1\xc2\xc3\xc4',
                                   data=b'\xa5' * (LIMIT + 1), context=DTLSContext(cid_length=4))
-        with mimic('dpkt'), reported() as messages:
+        with mimic('dpkt'), collect_protocol_warnings() as messages:
             klass(wire, context=DTLSContext(cid_length=4))
         self.assertEqual(len(messages), 1, messages)
 
@@ -201,19 +200,19 @@ class OCSPMultiTests(_Case):
 
         body = b'\x02' + vec(b'', 3)
         with mimic('wireshark'):
-            with reported() as messages:
+            with collect_protocol_warnings() as messages:
                 data = self.read(body)
             self.assertEqual(data.response, OCSPResponseList(ocsp_response_list=()))
             self.assertEqual(messages, ['TLS 1.2: [Extension 5] invalid ocsp_response_list: empty'])
             with self.assertRaisesRegex(ProtocolError, 'invalid ocsp_response_list: empty$'):
                 self.read(body, fields=True)
-        with mimic(None), reported() as messages:
+        with mimic(None), collect_protocol_warnings() as messages:
             self.assertEqual(self.read(body), body)
         self.assertEqual(messages, [])
 
     def test_an_empty_response_in_the_list_is_quiet(self) -> None:
         body = b'\x02' + vec(vec(b'\x30\x00', 3) + vec(b'', 3), 3)
-        with mimic('wireshark'), reported() as messages:
+        with mimic('wireshark'), collect_protocol_warnings() as messages:
             data = self.read(body)
             self.read(body, fields=True)
         self.assertEqual((data.response.ocsp_response_list, messages), ((b'\x30\x00', b''), []))
@@ -252,11 +251,11 @@ class ALPNTests(_Case):
             for wire in (hello_with(alpn(b''), dtls_=dtls_),
                          hello_with(alpn(b''), dtls_=dtls_) + (dtls if dtls_ else tls)(b'\x01\x00', ALERT)):
                 with self.subTest(record=name, wire=wire.hex()):
-                    with mimic('wireshark'), reported() as messages, \
+                    with mimic('wireshark'), collect_protocol_warnings() as messages, \
                             self.assertRaisesRegex(ProtocolError, self.EMPTY + '$'):
                         klass(wire, len(wire))
                     self.assertEqual(messages, [])
-                    with mimic(None), reported() as messages:
+                    with mimic(None), collect_protocol_warnings() as messages:
                         parsed = klass(wire, len(wire))
                     self.assertEqual([item.split('] ')[-1] for item in messages], [self.EMPTY, self.SHORT])
                     self.assertEqual(parsed.data, wire)
@@ -272,10 +271,10 @@ class ALPNTests(_Case):
         klass = self.klass('TLS')
         for (label, wire, expected) in cases:
             with self.subTest(case=label), mimic('wireshark'):
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     parsed = klass(wire, len(wire))
                 self.assertEqual([item.split('] ')[-1] for item in messages], expected)
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     self.assertEqual(klass.from_data(parsed.info).data, wire)
                 self.assertEqual(len(messages), len(expected))
                 with self.assertRaisesRegex(ProtocolError, self.EMPTY):
@@ -285,7 +284,7 @@ class ALPNTests(_Case):
         klass = self.klass('TLS')
         wire = hello_with(alpn(b''))
         for value in ('dpkt', 'scapy'):
-            with self.subTest(mimic=value), mimic(value), reported() as messages:
+            with self.subTest(mimic=value), mimic(value), collect_protocol_warnings() as messages:
                 parsed = klass(wire, len(wire))
                 self.assertEqual(klass.from_fields(**self.fields(parsed.info)).data, wire)
             self.assertEqual(messages, [])

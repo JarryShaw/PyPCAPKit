@@ -20,8 +20,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import collect_protocol_warnings as reported
-from tests._support import mimic
+from tests._support import collect_protocol_warnings, mimic
 from tests.protocols.application._tls import vec
 
 if TYPE_CHECKING:
@@ -79,12 +78,12 @@ class _Case(unittest.TestCase):
         from pcapkit.protocols.application.dtls.protocol import DTLS
         from pcapkit.utilities.exceptions import ProtocolError
 
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = DTLS(wire, len(wire))
         self.assertEqual(len(messages), 1, messages)
         self.assertRegex(messages[0], pattern)
         self.assertEqual((parsed.data, parsed.info.content[0].body.cookie), (wire, wire[61:61 + wire[60]]))
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             self.assertEqual(DTLS.from_data(parsed.info).data, wire)
         self.assertEqual(len(messages), 1, messages)
         self.assertRegex(messages[0], pattern)
@@ -95,7 +94,7 @@ class _Case(unittest.TestCase):
         """Parse ``wire``, rebuild it and construct it again, all exactly and with no warning."""
         from pcapkit.protocols.application.dtls.protocol import DTLS
 
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = DTLS(wire, len(wire))
             self.assertEqual(DTLS.from_data(parsed.info).data, wire)
             self.assertEqual(DTLS.from_fields(**self.fields(parsed.info)).data, wire)
@@ -220,7 +219,7 @@ class WiresharkTests(_Case):
         from pcapkit.utilities.exceptions import ProtocolError
 
         with mimic('wireshark'):
-            with reported() as messages:
+            with collect_protocol_warnings() as messages:
                 self.assertEqual(self.build(b'\x01'), record(body(b'\x01')))
             self.assertEqual(messages, [])
             with self.assertRaisesRegex(ProtocolError, PATTERN):

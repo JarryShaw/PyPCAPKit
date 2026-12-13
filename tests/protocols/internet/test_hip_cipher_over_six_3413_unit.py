@@ -13,18 +13,16 @@ its own octets, so this is the unit tier.
 """
 from __future__ import annotations
 
-import contextlib
 import re
 import struct
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic
+from tests._support import HAS_DPKT, HAS_SCAPY, collect_warnings, mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): one rule of one protocol, case by case.
 __tier__ = 'LATEST'
@@ -54,21 +52,11 @@ def over(count: int) -> str:
     return f'HIPv2: [ParamNo 579] invalid format: {count} Cipher IDs, more than 6'
 
 
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect what the block warns of."""
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        messages = []  # type: list[str]
-        yield messages
-    messages.extend(str(item.message) for item in caught)
-
-
 def read(cls: 'Any', data: bytes) -> 'tuple[Any, list[str], Any, list[str]]':
     """Parse ``data`` as ``cls`` and rebuild it, each with what it warned of."""
-    with reported() as parsed:
+    with collect_warnings() as parsed:
         proto = cls(data)
-    with reported() as rebuilt:
+    with collect_warnings() as rebuilt:
         again = cls.from_data(proto.info)
     return proto, parsed, again, rebuilt
 
@@ -78,7 +66,7 @@ def construct(count: int) -> 'tuple[Any, list[str]]':
     from pcapkit.const.hip.parameter import Parameter
     from pcapkit.protocols.internet.hip.protocol import HIP
 
-    with reported() as made:
+    with collect_warnings() as made:
         built = HIP.from_fields(parameters=[(Parameter.HIP_CIPHER, {'ciphers': list(range(1, count + 1))})],
                                 extension=True, **BASE)
     return built, made
@@ -129,7 +117,7 @@ class HIPCipherOverSixTests(unittest.TestCase):
                         construct(count)
                 # parsed data given to a construction holds to the rule too
                 with self.subTest(mimic=value, count=count, given='data'), mimic(value):
-                    with reported():
+                    with collect_warnings():
                         param = HIP(hip(count)).info.parameters[Parameter.HIP_CIPHER]
                     with self.assertRaisesRegex(ProtocolError, f'^{re.escape(over(count))}$'):
                         HIP.from_fields(parameters=[(Parameter.HIP_CIPHER, param)], extension=True, **BASE)
@@ -157,9 +145,9 @@ class HIPCipherOverSixTests(unittest.TestCase):
         for parse, build in ((None, 'wireshark'), ('wireshark', None)):
             data = hip(8)
             with self.subTest(parse=parse, build=build):
-                with mimic(parse), reported():
+                with mimic(parse), collect_warnings():
                     info = HIP(data).info
-                with mimic(build), reported():
+                with mimic(build), collect_warnings():
                     self.assertEqual(HIP.from_data(info).data.hex(), data.hex())
 
     @unittest.skipUnless(HAS_DPKT, 'dpkt not installed')
@@ -216,7 +204,7 @@ class HIPCipherOverSixTests(unittest.TestCase):
                              r'not 2 octet\(s\) past 5$'),
         )
         for count, excess, message in cases:
-            with self.subTest(count=count, excess=excess), mimic(None), reported():
+            with self.subTest(count=count, excess=excess), mimic(None), collect_warnings():
                 with self.assertRaisesRegex(ProtocolError, message):
                     rebuild(count, excess)
 

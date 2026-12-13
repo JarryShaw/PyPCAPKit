@@ -30,7 +30,7 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import collect_protocol_warnings as reported
+from tests._support import collect_protocol_warnings
 
 if TYPE_CHECKING:
     from typing import Any
@@ -118,7 +118,7 @@ class DHCPv6TestCase(unittest.TestCase):
         """Parse ``raw`` quietly, check it rebuilds from its data model and its dict, and return the layer."""
         from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
 
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             dhcpv6 = DHCPv6(raw, len(raw), **kwargs)
             for data in (dhcpv6.info, dhcpv6.info.to_dict()):
                 rebuilt = DHCPv6.from_data(data)
@@ -528,7 +528,7 @@ class OptionTests(DHCPv6TestCase):
         for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
             with self.subTest(mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
                 self.assertOption(16, b'\x00\x00\x01\x37', enterprise=311, classes=())
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     made = DHCPv6.from_fields(msg_type=1, transaction_id=0xA1B2,
                                               options=[{'code': 16, 'data': {'enterprise': 311}}])
                 self.assertEqual((made.data.hex(), messages), (raw.hex(), []))
@@ -1392,12 +1392,12 @@ class RuleTests(DHCPv6TestCase):
             for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
                 with self.subTest(site=site, mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
                     quiet = mimic in accept
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         dhcpv6 = DHCPv6(raw, len(raw))
                     self.assertEqual(len(messages), 0 if quiet else 1)
                     for text in messages:
                         self.assertRegex(text, message)
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         self.assertEqual(DHCPv6.from_data(dhcpv6.info).data.hex(), raw.hex())
                     self.assertEqual(len(messages), 0 if quiet else 1)
                     fields = DHCPv6._make_data(dhcpv6.info)  # pylint: disable=protected-access
@@ -1412,7 +1412,7 @@ class RuleTests(DHCPv6TestCase):
         from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
 
         raw = bytes.fromhex('07' '00a1b2') + opt(112, b'https://example.com/\xff \xfe')
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             DHCPv6(raw, len(raw))
         self.assertEqual(messages, ["DHCPv6: [Option 112] invalid URL: b'https://example.com/\\xff', not ASCII"])
 
@@ -1441,12 +1441,12 @@ class RuleTests(DHCPv6TestCase):
             for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
                 with self.subTest(url=url, reserved=reserved, mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
                     flagged = [] if mimic in ('wireshark', 'scapy') else [message]
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         dhcpv6 = DHCPv6(raw, len(raw))
                     self.assertEqual((dhcpv6.info.options[0].data.text, messages),
                                      ((url + reserved).decode(), flagged))
                     for data in (dhcpv6.info, dhcpv6.info.to_dict()):
-                        with reported() as messages:
+                        with collect_protocol_warnings() as messages:
                             self.assertEqual(DHCPv6.from_data(data).data.hex(), raw.hex())
                         self.assertEqual(messages, flagged)
                     fields = DHCPv6._make_data(dhcpv6.info)  # pylint: disable=protected-access
@@ -1488,14 +1488,14 @@ class RuleTests(DHCPv6TestCase):
         for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
             with self.subTest(raw=raw.hex(), mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
                 flagged = expected if mimic == 'wireshark' else []
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     dhcpv6 = DHCPv6(raw, len(raw))
                 self.assertNotIsInstance(dhcpv6.info.options[0].data, bytes)
                 self.assertEqual(messages, flagged)
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     self.assertEqual(DHCPv6.from_data(dhcpv6.info).data.hex(), raw.hex())
                 self.assertEqual(messages, flagged)
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     made = DHCPv6.from_fields(**DHCPv6._make_data(dhcpv6.info))  # pylint: disable=protected-access
                 self.assertEqual((made.data.hex(), messages), (raw.hex(), flagged))
 
@@ -1504,7 +1504,7 @@ class RuleTests(DHCPv6TestCase):
         from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
 
         raw = bytes.fromhex('07' '00a1b2') + opt(95, opt(89, bytes(8)) + opt(90, bytes(16)) + opt(91, b'\x00') * 2)
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             DHCPv6(raw, len(raw))
         self.assertEqual(messages, ['DHCPv6: [Option 95] invalid options: 1 OPTION_S46_BR, over its maximum of 0',
                                     'DHCPv6: [Option 95] invalid options: 2 OPTION_S46_DMR, over its maximum of 1'])
@@ -1547,17 +1547,17 @@ class RuleTests(DHCPv6TestCase):
             message = (f"DHCPv6: [Option 136] invalid URI: {uri.decode()!r}, not of the form "
                        'https://<ip-address-or-hostname>[:<port>]')
             with self.subTest(uri=uri):
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     dhcpv6 = DHCPv6(raw, len(raw))
                 self.assertEqual(messages, [message])
                 self.assertEqual(dhcpv6.info.options[0].data.uris, (uri.decode(),))
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     self.assertEqual(DHCPv6.from_data(dhcpv6.info).data.hex(), raw.hex())
                 self.assertEqual(messages, [message])
         for body, message in ((b'', 'invalid bootstrap server list: no URI'),
                               (vector(b'\xff'), "invalid URI: b'\\xff', not ASCII")):
             raw = bytes.fromhex('07' '00a1b2') + opt(136, body)
-            with self.subTest(body=body), reported() as messages:
+            with self.subTest(body=body), collect_protocol_warnings() as messages:
                 DHCPv6(raw, len(raw))
             self.assertEqual(messages, [f'DHCPv6: [Option 136] {message}'])
 
@@ -1576,7 +1576,7 @@ class RuleTests(DHCPv6TestCase):
         with mock.patch.object(urllib.parse, 'urlsplit', urlsplit):
             for uri in (*(uri.encode() for uri in self.SZTP_URIS), *self.SZTP_NONCONFORMING):
                 raw = bytes.fromhex('07' '00a1b2') + opt(136, vector(uri))
-                with self.subTest(uri=uri), reported() as messages:
+                with self.subTest(uri=uri), collect_protocol_warnings() as messages:
                     DHCPv6(raw, len(raw))
                 self.assertEqual(len(messages), uri.decode() not in self.SZTP_URIS)
 
@@ -1592,7 +1592,7 @@ class RuleTests(DHCPv6TestCase):
                 for other, (_, _, width, _) in enumerate(MPL_PARAMETERS):
                     body += (value if other == index else 1).to_bytes(width, 'big')
                 raw = bytes.fromhex('07' '00a1b2') + opt(104, bytes(body))
-                with self.subTest(name=name, value=value), reported() as messages:
+                with self.subTest(name=name, value=value), collect_protocol_warnings() as messages:
                     DHCPv6(raw, len(raw))
                 self.assertEqual(messages, [f'DHCPv6: [Option 104] invalid {name}: {value}, reserved'] if reserved
                                  else [])
@@ -1604,7 +1604,7 @@ class RuleTests(DHCPv6TestCase):
 
         for name, body in (('ASM', bytes([64]) + bytes(8) + bytes(2)), ('SSM', bytes([0, 32]) + bytes(4) + bytes(1))):
             raw = bytes.fromhex('07' '00a1b2') + opt(113, body)
-            with self.subTest(name=name), reported() as messages:
+            with self.subTest(name=name), collect_protocol_warnings() as messages:
                 DHCPv6(raw, len(raw))
             length = body[0] or body[1]
             self.assertEqual(messages, [f'DHCPv6: [Option 113] invalid {name} prefix length: {length}, not one of '
@@ -1617,7 +1617,7 @@ class RuleTests(DHCPv6TestCase):
         body = (b'\x00\x01' + vector(NAME) + vector(bytes(16)) + b'\x00\x04' + vector(bytes(4))
                 + b'\x00\x06' + vector(bytes(16)))
         raw = bytes.fromhex('07' '00a1b2') + opt(144, body)
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             DHCPv6(raw, len(raw))
         self.assertEqual(messages, [f'DHCPv6: [Option 144] invalid service parameters: {name}, superseded by its '
                                     'IPv6 addresses' for name in ('ipv4hint', 'ipv6hint')])
@@ -1701,7 +1701,7 @@ class AuthenticationTests(DHCPv6TestCase):
         context.register(SERVER_ID[4:], CLIENT_ID[4:], KEY)
         raw = reconfigure()
         with mock.patch.object(protocol.hmac, 'new', side_effect=ValueError('unsupported hash type md5')), \
-                reported() as messages:
+                collect_protocol_warnings() as messages:
             info = DHCPv6(raw, len(raw), context=context).info
         self.assertIs(info.auth_status, DHCPv6AuthStatus.UNSUPPORTED)
         self.assertEqual(messages, ['DHCPv6: HMAC-MD5 is not available to verify the reconfigure key '
@@ -1762,7 +1762,7 @@ class DispatchTests(DHCPv6TestCase):
         for payload, error in ((b'\x00' + SOLICIT[1:], r'^DHCPv6: invalid message type: 0, '),
                                (b'\x26' + SOLICIT[1:], r'^DHCPv6: invalid message type: 38, '),
                                (SOLICIT[:2], r'^Field options resolved to a negative length; ')):
-            with self.subTest(payload=payload[:4]), reported() as messages:
+            with self.subTest(payload=payload[:4]), collect_protocol_warnings() as messages:
                 udp = UDP(self._datagram(payload))
                 self.assertEqual(str(udp.protochain), 'UDP:Raw')
                 self.assertRegex(str(udp.payload.info.error), error)

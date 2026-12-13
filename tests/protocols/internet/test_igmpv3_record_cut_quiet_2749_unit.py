@@ -25,14 +25,12 @@ The messages are built here; this module is unit-tier and reads no capture file.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests._support import collect_logged_and_caught
 from tests.foundation import _roundtrip as wire
-from tests.protocols._rebuild import Logged
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
@@ -82,14 +80,6 @@ def cuts() -> 'Iterator[tuple[str, str, int]]':
         start += len(item)
 
 
-@contextlib.contextmanager
-def _reported() -> 'Iterator[tuple[list[str], list[warnings.WarningMessage]]]':
-    """Collect what the block reports: the logger's records, and the warnings as raised."""
-    with Logged() as handler, warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield handler.messages, caught
-
-
 class ReportRecordCutTests(unittest.TestCase):
     """A Report parsed on its own and cut inside a record records the cut and reads quietly."""
 
@@ -108,7 +98,7 @@ class ReportRecordCutTests(unittest.TestCase):
 
     def direct(self, data: bytes, sized: bool) -> 'tuple[Any, list[str]]':
         """``data`` built directly as IGMPv3, given its length if ``sized``, and what it reported."""
-        with _reported() as (logged, caught):
+        with collect_logged_and_caught() as (logged, caught):
             layer = self.IGMPv3(data, len(data)) if sized else self.IGMPv3(data)
         return layer, logged + [f'{item.category.__name__}: {item.message}' for item in caught]
 
@@ -133,7 +123,7 @@ class ReportRecordCutTests(unittest.TestCase):
             layer, _ = self.direct(MESSAGE[:keep], True)
             for path, data in (('model', layer.info), ('dict', layer.info.to_dict())):
                 with self.subTest(record=ordinal, part=part, captured=keep, path=path):
-                    with _reported() as (logged, caught):
+                    with collect_logged_and_caught() as (logged, caught):
                         rebuilt = self.IGMPv3.from_data(data)
                     self.assertEqual((rebuilt.data, rebuilt.info.checksum_status),
                                      (MESSAGE[:keep], self.Status.TRUNCATED))
@@ -152,7 +142,7 @@ class ReportRecordCutTests(unittest.TestCase):
         # IPv4 says where the message ends, so the record's source list runs past a length the
         # frame declares: the record holds the source the message does, its count past it (#3458).
         msg = report(record(1, declared=5))
-        with _reported() as (_, caught):
+        with collect_logged_and_caught() as (_, caught):
             layer = self.IPv4(wire.ipv4(msg, proto=2)).payload
         self.assertIsInstance(layer, self.IGMPv3)
         self.assertEqual([(each.num_sources, len(each.sources)) for each in layer.info.records], [(5, 1)])

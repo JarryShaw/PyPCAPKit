@@ -16,18 +16,16 @@ own octets, so this is the unit tier.
 """
 from __future__ import annotations
 
-import contextlib
 import re
 import struct
 import unittest
-import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic
+from tests._support import HAS_DPKT, HAS_SCAPY, collect_warnings, mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): one rule of one protocol, case by case.
 __tier__ = 'LATEST'
@@ -87,21 +85,11 @@ def over(site: Site, count: int) -> str:
     return f'HIPv{site.version}: [ParamNo {site.code}] invalid format: {count} {site.name}s, more than 6'
 
 
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect what the block warns of."""
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        messages = []  # type: list[str]
-        yield messages
-    messages.extend(str(item.message) for item in caught)
-
-
 def read(cls: 'Any', data: bytes) -> 'tuple[Any, list[str], Any, list[str]]':
     """Parse ``data`` as ``cls`` and rebuild it, each with what it warned of."""
-    with reported() as parsed:
+    with collect_warnings() as parsed:
         proto = cls(data)
-    with reported() as rebuilt:
+    with collect_warnings() as rebuilt:
         again = cls.from_data(proto.info)
     return proto, parsed, again, rebuilt
 
@@ -116,7 +104,7 @@ def construct(site: Site, given: 'Any') -> 'tuple[Any, list[str]]':
     from pcapkit.protocols.internet.hip.protocol import HIP
 
     value = {site.keyword: list(range(1, given + 1))} if isinstance(given, int) else given
-    with reported() as made:
+    with collect_warnings() as made:
         built = HIP.from_fields(parameters=[(Parameter(site.code), value)], extension=True, next=59, packet=1,
                                 checksum=b'\x00\x00', controls_anonymous=False, shit=0, rhit=0, payload=b'',
                                 version=site.version)
@@ -179,7 +167,7 @@ class HIPSixIDLimitTests(unittest.TestCase):
                             construct(site, count)
                     # parsed data given to a construction holds to the rule too
                     with self.subTest(site=name, mimic=value, count=count, given='data'), mimic(value):
-                        with reported():
+                        with collect_warnings():
                             item = HIP(hip(ids(site, count), site.version)).info.parameters[Parameter(site.code)]
                         with self.assertRaisesRegex(ProtocolError, message):
                             construct(site, item)
@@ -209,9 +197,9 @@ class HIPSixIDLimitTests(unittest.TestCase):
             data = hip(ids(site, 8), site.version)
             for parse, build in ((None, 'wireshark'), ('wireshark', None)):
                 with self.subTest(site=name, parse=parse, build=build):
-                    with mimic(parse), reported():
+                    with mimic(parse), collect_warnings():
                         info = HIP(data).info
-                    with mimic(build), reported():
+                    with mimic(build), collect_warnings():
                         self.assertEqual(HIP.from_data(info).data.hex(), data.hex())
 
     def test_six_or_fewer_is_the_control(self) -> None:
@@ -252,7 +240,7 @@ class HIPSixIDLimitTests(unittest.TestCase):
                 (5, b'\x00\x07', rf'^{alias}must be whole {site.name}s past 6, not 2 octet\(s\) past 5$'),
             )
             for count, excess, message in cases:
-                with self.subTest(site=name, count=count, excess=excess), mimic(None), reported():
+                with self.subTest(site=name, count=count, excess=excess), mimic(None), collect_warnings():
                     with self.assertRaisesRegex(ProtocolError, message):
                         rebuild(site, count, excess)
 

@@ -22,8 +22,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import collect_protocol_warnings as reported
-from tests._support import mimic
+from tests._support import collect_protocol_warnings, mimic
 from tests.protocols.application._tls import HRR_RANDOM as HRR
 from tests.protocols.application._tls import ext, vec
 
@@ -176,7 +175,7 @@ class _Case(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         refusal = data = None
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             try:
                 data = build()
             except ProtocolError as error:
@@ -216,7 +215,7 @@ class _Case(unittest.TestCase):
             for (offset, size) in ranges(body):
                 wire = record(msg_type, body, offset, size)
                 with self.subTest(case=name, mimic=value, fragment=(offset, size)), mimic(value):
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         parsed = DTLS(wire, len(wire))
                         rebuilt = DTLS.from_data(parsed.info).data
                         built = self.construct(parsed.info.content[0])()

@@ -54,12 +54,9 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_SCAPY
-from tests._support import collect_protocol_warnings as warned
-from tests._support import mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, collect_protocol_warnings, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import Collect as _Collect
-from tests.protocols.application._tls import ext, handshake, vec
+from tests.protocols.application._tls import Collect, ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -202,24 +199,24 @@ class _Case(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         if act == 'refuse':
-            with warned() as messages, self.assertRaisesRegex(ProtocolError, pattern):
+            with collect_protocol_warnings() as messages, self.assertRaisesRegex(ProtocolError, pattern):
                 proto(wire, len(wire))
             self.assertEqual(messages, [])
             with mimic(None), warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 parsed = proto(wire, len(wire))
-            with warned() as messages:
+            with collect_protocol_warnings() as messages:
                 self.assertEqual(proto.from_data(parsed.info).data, wire)
             self.assertEqual(len(messages), 1, messages)
             self.assertRegex(messages[0], pattern)
             with self.assertRaisesRegex(ProtocolError, pattern):
                 proto.from_fields(**self.fields(parsed.info))
             return
-        with warned() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = proto(wire, len(wire))
         self.assertEqual(self.data(parsed.info, code), Empty() if act == 'empty' else body)
         self.assertEqual(len(messages), act == 'warn', messages)
-        with warned() as rebuilt:
+        with collect_protocol_warnings() as rebuilt:
             self.assertEqual(proto.from_data(parsed.info).data, wire)
         self.assertEqual(rebuilt, messages)
         if act == 'warn':
@@ -384,16 +381,17 @@ class ListReaderTests(unittest.TestCase):
                         act = self.act(value, msg_type, body, last, dtls=dtls)
                         with self.subTest(case=name, last=last, dtls=dtls, mimic=value, act=act), mimic(value):
                             if act == 'refuse':
-                                with warned() as messages, self.assertRaisesRegex(ProtocolError, pattern(code, report)):
+                                with collect_protocol_warnings() as messages, \
+                                        self.assertRaisesRegex(ProtocolError, pattern(code, report)):
                                     read(octets, msg_type=msg_type)
                                 self.assertEqual(messages, [])
-                            with warned() as messages, built('data' if act == 'refuse' else None):
+                            with collect_protocol_warnings() as messages, built('data' if act == 'refuse' else None):
                                 found = read(octets, msg_type=msg_type)
                             self.assertEqual(found[0].data, Empty() if act == 'empty' else body)
                             self.assertEqual(make(found, msg_type=msg_type), octets)
                             self.assertEqual(len(messages), act in ('warn', 'refuse'), messages)
                             if act in (None, 'empty'):
-                                with warned() as messages, built('fields'):
+                                with collect_protocol_warnings() as messages, built('fields'):
                                     read(octets, msg_type=msg_type)
                                 self.assertEqual(messages, [])
                                 continue
@@ -406,7 +404,7 @@ class ListReaderTests(unittest.TestCase):
 
         proto = _proto(dtls=False)
         for value in (None, 'wireshark', 'dpkt', 'scapy'):
-            with self.subTest(mimic=value), mimic(value), warned() as messages:
+            with self.subTest(mimic=value), mimic(value), collect_protocol_warnings() as messages:
                 found, = proto._read_tls_extensions(  # pylint: disable=protected-access
                     ext(42, MAX_EARLY), msg_type=NST)
                 self.assertEqual(found.data, EarlyDataNewSessionTicket(max_early_data_size=0x4000))
@@ -498,7 +496,7 @@ class TheInstalledScapyTests(unittest.TestCase):
             from scapy.layers.tls import record  # pylint: disable=unused-import  # noqa: F401
 
         skip_unless_pinned(self, 'scapy', VERSION)
-        self.handler = _Collect()
+        self.handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(self.handler)
         self.addCleanup(logger.removeHandler, self.handler)

@@ -32,9 +32,7 @@ from unittest import mock
 
 from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import HRR_RANDOM
-from tests.protocols.application._tls import Collect as _Collect
-from tests.protocols.application._tls import ext, handshake, vec
+from tests.protocols.application._tls import HRR_RANDOM, Collect, ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
@@ -457,7 +455,7 @@ class TheInstalledScapyTests(unittest.TestCase):
         skip_unless_pinned(self, 'scapy', VERSION)
         if not conf.crypto_valid:  # Scapy then dissects no TLS record, failing on the HMAC it lacks
             self.skipTest('cryptography not installed')
-        self.handler = _Collect()
+        self.handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(self.handler)
         self.addCleanup(logger.removeHandler, self.handler)

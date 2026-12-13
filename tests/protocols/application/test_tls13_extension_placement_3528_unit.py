@@ -38,9 +38,7 @@ from typing import TYPE_CHECKING
 from unittest import mock
 
 from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, skip_unless_pinned
-from tests.protocols.application._tls import HRR_RANDOM
-from tests.protocols.application._tls import Collect as _Collect
-from tests.protocols.application._tls import ext, vec
+from tests.protocols.application._tls import HRR_RANDOM, Collect, ext, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -520,7 +518,7 @@ class EngineAgreementTests(_Case):
             from scapy.packet import Raw
 
         skip_unless_pinned(self, 'scapy', VERSION)
-        handler = _Collect()
+        handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(handler)
         self.addCleanup(logger.removeHandler, handler)

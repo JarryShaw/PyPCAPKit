@@ -20,8 +20,7 @@ import struct
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import collect_protocol_warnings as reported
-from tests._support import mimic
+from tests._support import collect_protocol_warnings, mimic
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -70,9 +69,9 @@ class SCTPUserMessageTests(unittest.TestCase):
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 
         octets = sctp(record + rest, ppid=ppid)
-        with reported() as parsed:
+        with collect_protocol_warnings() as parsed:
             packet = SCTP(io.BytesIO(octets), len(octets), **keywords)
-        with reported() as rebuilt:
+        with collect_protocol_warnings() as rebuilt:
             self.assertEqual(SCTP.from_data(packet.info, **keywords).data, octets)
         for messages in (parsed, rebuilt):
             self.assertEqual(len(messages), int(bool(rest)), messages)
@@ -119,7 +118,7 @@ class SCTPUserMessageTests(unittest.TestCase):
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 
         octets = sctp(RECORD + ALERT)
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             packet = SCTP(io.BytesIO(octets), len(octets), protocol='DTLS')
         self.assertEqual(len(messages), 1, messages)
         self.assertRegex(messages[0], PATTERN.format(len(ALERT)))
@@ -136,7 +135,7 @@ class SCTPUserMessageTests(unittest.TestCase):
         from pcapkit.utilities.exceptions import UnsupportedCall
 
         first = self.parse(RECORD, ALERT).payload
-        with reported() as messages, self.assertRaises(UnsupportedCall):
+        with collect_protocol_warnings() as messages, self.assertRaises(UnsupportedCall):
             first._import_next_layer(66, len(ALERT))  # pylint: disable=protected-access
         self.assertEqual(messages, [])
 
@@ -144,7 +143,7 @@ class SCTPUserMessageTests(unittest.TestCase):
         from pcapkit.protocols.application.dtls.protocol import DTLS
 
         packet = self.parse(RECORD, ALERT)
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             self.assertEqual(DTLS.from_data(packet.payload.info).data, RECORD + ALERT)
         self.assertEqual(messages, [])
 
@@ -156,7 +155,7 @@ class SCTPUserMessageTests(unittest.TestCase):
         member = PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP
         for ppid in (member, 66):
             with self.subTest(ppid=ppid):
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     made = SCTP.from_fields(srcport=3868, dstport=38412, vtag=0x1234ABCD, chksum=bytes(4),
                                             chunks=[(Chunk.Payload_Data,
                                                      {'tsn': 1, 'ppid': ppid, 'data': RECORD + ALERT})])
@@ -168,7 +167,7 @@ class SCTPUserMessageTests(unittest.TestCase):
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 
         packet = self.parse(RECORD, ALERT)
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             layer = SCTP.analyze(packet.ppid, RECORD + ALERT)
         self.assertEqual(len(messages), 1, messages)
         self.assertEqual(str(layer.protochain), 'DTLS 1.2:DTLS 1.2')
@@ -181,7 +180,7 @@ class SCTPUserMessageTests(unittest.TestCase):
         for ppid in OVER_DTLS:
             with self.subTest(ppid=ppid):
                 packet = self.parse(RECORD, ALERT, ppid=ppid)
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     layer = SCTP.analyze(ppid, RECORD + ALERT)
                 self.assertEqual(len(messages), 1, messages)
                 self.assertRegex(messages[0], PATTERN.format(len(ALERT)))
@@ -209,7 +208,7 @@ class SCTPUserMessageTests(unittest.TestCase):
                           ppid=PayloadProtocolIdentifier(66), payload=piece, timestamp=0.0))
         datagram, = engine.datagram
         self.assertEqual(datagram.payload, message)
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             layer = sctp_message(datagram)
         self.assertIsInstance(layer, DTLS)
         self.assertEqual(str(layer.protochain), 'DTLS 1.2:DTLS 1.2')
@@ -226,7 +225,7 @@ class UDPDatagramTests(unittest.TestCase):
         for user, chain in ((RECORD + ALERT, 'UDP:DTLS 1.2:DTLS 1.2'), (RECORD + b'junk!', 'UDP:DTLS 1.2:Raw')):
             with self.subTest(chain=chain):
                 octets = udp(user)
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     packet = UDP(io.BytesIO(octets), len(octets))
                     self.assertEqual(UDP.from_data(packet.info).data, octets)
                 self.assertEqual(messages, [])
@@ -235,7 +234,7 @@ class UDPDatagramTests(unittest.TestCase):
     def test_a_bare_record_names_no_carrier(self) -> None:
         from pcapkit.protocols.application.dtls.protocol import DTLS
 
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             layer = DTLS(io.BytesIO(RECORD + ALERT), len(RECORD + ALERT))
         self.assertEqual(messages, [])
         self.assertEqual(str(layer.protochain), 'DTLS 1.2:DTLS 1.2')
@@ -249,7 +248,7 @@ class MimicTests(unittest.TestCase):
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 
         octets = sctp(RECORD + ALERT)
-        with mimic(value), reported() as messages:
+        with mimic(value), collect_protocol_warnings() as messages:
             packet = SCTP(io.BytesIO(octets), len(octets))
             self.assertEqual(SCTP.from_data(packet.info).data, octets)
         self.assertEqual(len(messages), count, messages)

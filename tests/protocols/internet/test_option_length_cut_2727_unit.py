@@ -22,17 +22,15 @@ each test.
 
 """
 
-import contextlib
 import struct
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import time_limit
-from tests.utilities._harness import capture
+from tests._support import collect_logs_and_warnings, time_limit
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Iterator, Optional
+    from typing import Any, Callable, Optional
 
 #: Test tier (#1958): a sweep that cuts every IPv6 option at every offset.
 __tier__ = 'LATEST'
@@ -52,19 +50,6 @@ def ipv6(code: int, body: bytes, length: 'Optional[int]' = None) -> bytes:
     ``length``, or that of ``body`` if not given."""
     declared = len(body) if length is None else length
     return struct.pack('!IHBB', 6 << 28, declared, code, 64) + bytes(32) + body
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """What the block reports, on the ``pcapkit`` logger and on :mod:`warnings`."""
-    from pcapkit.utilities.logging import logger
-
-    messages = []  # type: list[str]
-    with capture(logger) as logs, warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(f'{level}: {text}' for level, text in logs.messages)
-    messages.extend(f'warned: {item.message}' for item in caught)
 
 
 def refusals(messages: 'list[str]') -> 'list[str]':
@@ -135,7 +120,7 @@ class OptionLengthCutTests(unittest.TestCase):
         """
         for path, data in (('info', layer.info), ('dict', layer.info.to_dict())):
             with self.subTest(path=path):
-                with reported() as messages:
+                with collect_logs_and_warnings() as messages:
                     rebuilt = cls.from_data(data)
                 if reparsed:
                     messages = refusals(messages)
@@ -143,7 +128,7 @@ class OptionLengthCutTests(unittest.TestCase):
 
     def parse(self, build: 'Callable[[], Any]') -> 'tuple[Any, list[str]]':
         """What ``build`` returns, and what it reported."""
-        with time_limit(), reported() as messages:
+        with time_limit(), collect_logs_and_warnings() as messages:
             layer = build()
         return layer, messages
 
@@ -232,7 +217,7 @@ class OptionLengthCutTests(unittest.TestCase):
                     self.assertEqual(whole[start], code)
                     raw = whole[:start + 1]
                     with self.subTest(header=cls.__name__, option=whole.hex()):
-                        with reported(), self.assertRaisesRegex(ProtocolError, error):
+                        with collect_logs_and_warnings(), self.assertRaisesRegex(ProtocolError, error):
                             cls(raw)
 
                         packet = ipv6(next_header, raw, len(whole))
@@ -267,7 +252,7 @@ class OptionLengthCutTests(unittest.TestCase):
             for whole, error in cases:
                 raw = bytes.fromhex(whole)
                 with self.subTest(header=cls.__name__, raw=whole):
-                    with reported(), self.assertRaisesRegex(ProtocolError, error):
+                    with collect_logs_and_warnings(), self.assertRaisesRegex(ProtocolError, error):
                         cls(raw)
 
                     packet = ipv6(next_header, raw)

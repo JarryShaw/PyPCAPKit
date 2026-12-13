@@ -24,12 +24,9 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, OTHERS
-from tests._support import collect_protocol_warnings as warned
-from tests._support import mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, collect_protocol_warnings, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import Collect as _Collect
-from tests.protocols.application._tls import ext, handshake, vec
+from tests.protocols.application._tls import Collect, ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any
@@ -155,7 +152,7 @@ class ScapyTests(_Case):
         from pcapkit.utilities.exceptions import ProtocolError
 
         for (body, name), (wire, _) in CASES.items():
-            with self.subTest(body=body.hex(), case=name), mimic('scapy'), warned() as messages:
+            with self.subTest(body=body.hex(), case=name), mimic('scapy'), collect_protocol_warnings() as messages:
                 with self.assertRaisesRegex(ProtocolError, PATTERN):
                     TLS(wire, len(wire))
             self.assertEqual(messages, [])
@@ -181,7 +178,7 @@ class ScapyTests(_Case):
         for (body, name), (wire, _) in CASES.items():
             with mimic(None):
                 parsed = TLS(wire, len(wire))
-            with self.subTest(body=body.hex(), case=name), mimic('scapy'), warned() as messages:
+            with self.subTest(body=body.hex(), case=name), mimic('scapy'), collect_protocol_warnings() as messages:
                 self.assertEqual(TLS.from_data(parsed.info).data, wire)
             self.assertEqual(len(messages), 1, messages)
             self.assertRegex(messages[0], r'^TLS 1\.[023]: ' + PATTERN)
@@ -242,9 +239,9 @@ class ScapyTests(_Case):
         with mimic('scapy'), self.assertRaisesRegex(ProtocolError, r'\[Extension 0\] invalid extension_data: '
                                                                     r'not empty$'):
             TLS(wire, len(wire))
-        with mimic(None), warned():
+        with mimic(None), collect_protocol_warnings():
             parsed = TLS(wire, len(wire))
-        with mimic('scapy'), warned() as messages:
+        with mimic('scapy'), collect_protocol_warnings() as messages:
             self.assertEqual(TLS.from_data(parsed.info).data, wire)
         self.assertEqual(len(messages), 1, messages)
 
@@ -300,7 +297,7 @@ class TheInstalledScapyTests(unittest.TestCase):
             from scapy.layers.tls import record  # pylint: disable=unused-import  # noqa: F401
 
         skip_unless_pinned(self, 'scapy', VERSION)
-        self.handler = _Collect()
+        self.handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(self.handler)
         self.addCleanup(logger.removeHandler, self.handler)

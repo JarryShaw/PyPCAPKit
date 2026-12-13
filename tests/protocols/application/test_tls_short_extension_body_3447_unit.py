@@ -46,13 +46,9 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY
-from tests._support import collect_protocol_warnings as warned
-from tests._support import mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, collect_protocol_warnings, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import HRR_RANDOM
-from tests.protocols.application._tls import Collect as _Collect
-from tests.protocols.application._tls import ext, handshake, vec
+from tests.protocols.application._tls import HRR_RANDOM, Collect, ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -242,24 +238,24 @@ class _Case(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         if act == 'refuse':
-            with warned() as messages, self.assertRaisesRegex(ProtocolError, pattern):
+            with collect_protocol_warnings() as messages, self.assertRaisesRegex(ProtocolError, pattern):
                 proto(wire, len(wire))
             self.assertEqual(messages, [])
             with mimic(None), warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 parsed = proto(wire, len(wire))
-            with warned() as messages:
+            with collect_protocol_warnings() as messages:
                 self.assertEqual(proto.from_data(parsed.info).data, wire)
             self.assertEqual(len(messages), 1, messages)
             self.assertRegex(messages[0], pattern)
             with self.assertRaisesRegex(ProtocolError, pattern):
                 proto.from_fields(**self.fields(parsed.info))
             return
-        with warned() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = proto(wire, len(wire))
         self.assertEqual(self.data(parsed.info, code), body)
         self.assertEqual(len(messages), (act == 'warn') + (placed is not None), messages)
-        with warned() as rebuilt:
+        with collect_protocol_warnings() as rebuilt:
             self.assertEqual(proto.from_data(parsed.info).data, wire)
         self.assertEqual(rebuilt, messages)
         if placed is not None:
@@ -443,7 +439,7 @@ class TheInstalledScapyTests(unittest.TestCase):
             from scapy.layers.tls import record  # pylint: disable=unused-import  # noqa: F401
 
         skip_unless_pinned(self, 'scapy', VERSION)
-        self.handler = _Collect()
+        self.handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(self.handler)
         self.addCleanup(logger.removeHandler, self.handler)
