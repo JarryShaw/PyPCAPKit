@@ -11,7 +11,8 @@ House Conventions
    What each page governs:
 
    * :ref:`mint-criterion` -- :mod:`pcapkit.const`;
-   * :ref:`sentinel-convention` -- :mod:`pcapkit.corekit`;
+   * :ref:`sentinel-convention` -- :mod:`pcapkit.corekit`, and how any module
+     matches a sentinel;
    * :ref:`registry-protocol` -- :mod:`pcapkit.const` again, the registration
      wrappers of :mod:`pcapkit.foundation.registry`, how a ``make()`` field holding
      an enumeration resolves, and the member a protocol's

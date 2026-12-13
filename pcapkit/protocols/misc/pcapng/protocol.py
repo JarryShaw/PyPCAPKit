@@ -74,7 +74,7 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.byteorder import packet_byteorder
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.corekit.version import VersionInfo
 from pcapkit.protocols.data import Packet as Data_Packet
 from pcapkit.protocols.misc.pcapng.data import PCAPNG as Data_PCAPNG
@@ -239,6 +239,7 @@ if TYPE_CHECKING:
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.enum import EnumRegistry
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.foundation.engines.pcapng import Context
     from pcapkit.protocols.misc.pcapng.schema import Option as Schema_Option
     from pcapkit.protocols.schema import Schema
@@ -1667,10 +1668,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            only parse keywords besides the stops and the context (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             fields = {'num': num, 'sct': sct, 'ctx': ctx, **fields}
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         # NOTE: ``_parse``, inline, so a parse adds no frame per layer (#1610).
         keywords = self._start_parse(file, layer, protocol, context, {'num': num, 'sct': sct, 'ctx': ctx}, fields)
         self.__post_init__(file, length, **keywords)

@@ -103,7 +103,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
 from pcapkit.utilities import config
@@ -116,6 +116,7 @@ if TYPE_CHECKING:
 
     from pcapkit.const.ospf.packet import Packet as Enum_Packet
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.misc.raw.protocol import Raw
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -342,12 +343,13 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         .. versionadded:: 1.8.1
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             # NOTE: ``version`` is a field of every member, which ``make`` writes.
             if version is not None:
                 fields['version'] = version
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         if version is not None and not isinstance(self, self._member_of_version(version)):
             raise ProtocolError(f'{type(self).__name__}: no version of its own to match '
                                 f'version={version!r}')
@@ -385,9 +387,10 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         """
         if cls is not OSPF:
             return super().__new__(cls, file, length, **kwargs)
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)
+        file = cast('Optional[IO[bytes] | bytes]', file)
         if file is None:
             raise _nothing_to_parse(OSPF)
         version = kwargs.get('version')

@@ -36,7 +36,7 @@ from typing import TYPE_CHECKING, Generic, cast
 
 from pcapkit.const.ntp.mode import Mode as Enum_Mode
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.ntp.const import (NTP_CONTROL_MODE, NTP_MIMIC_ACCEPT,
                                                      NTP_PRIVATE_MODE, NTP_VERSIONS)
@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
+    from pcapkit.corekit.sentinels import NoValueType
 
 __all__ = ['NTP']
 
@@ -207,9 +208,10 @@ class NTP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         if cls is not NTP:
             return super().__new__(cls, file, length, **kwargs)
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)  # pragma: no cover
+        file = cast('Optional[IO[bytes] | bytes]', file)
         if file is None:
             raise _nothing_to_parse(NTP)
         if isinstance(file, bytes):
