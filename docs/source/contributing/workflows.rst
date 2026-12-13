@@ -1412,11 +1412,10 @@ part, its p90 reached 24.3 minutes in CI Timing run 47772131700 (:issue:`3464`),
 parts are cut on the runs' CI times to about equal shares: part 1
 ``tests/protocols/internet``, ``tests/protocols/application`` and ``tests/utilities``;
 part 2 ``tests/protocols/misc``, the rest of ``tests/protocols`` and
-``tests/foundation``; and part 3 ``tests/corekit`` and the rest. ``tests/foundation``
-and ``tests/utilities``, which :issue:`3649` moved out of the rest, are shards for the
-balance alone. Each run is the
-one the unsplit leg made, ignoring every earlier shard, so the parts together run
-exactly its tests. :file:`util/python_versions.py`'s ``in_parts()`` writes a leg
+``tests/foundation``, a shard for the balance alone; and part 3 ``tests/corekit`` and
+the rest. ``tests/utilities`` is one too, moved out of the rest by :issue:`3649`. Each
+run is the one the unsplit leg made, ignoring every earlier shard, so the parts together
+run exactly its tests. :file:`util/python_versions.py`'s ``in_parts()`` writes a leg
 per entry of its ``PYPY_PARTS``, each an ``include`` entry of its own with its
 version off the ``python-version`` axis: on an axis leg the second part would replace
 the first, as "added matrix values can be overwritten" (`Workflow syntax

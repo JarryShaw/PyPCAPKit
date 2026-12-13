@@ -245,11 +245,11 @@ jobs:
         # #3464: with the tests/protocols runs as one part, its p90 reached 24.3
         # min in CI Timing run 47772131700. So the parts are cut on the runs' CI
         # times to about equal shares: tests/protocols/internet, application and
-        # tests/utilities; misc, the rest of tests/protocols and tests/foundation;
-        # tests/corekit and the rest. tests/foundation and tests/utilities are
-        # shards for the balance alone. #3649: tests/utilities moved from the rest
-        # to part 1, which on the PyPy legs of runs 49078492938 and 49073599113
-        # puts the parts' mean at 496, 537 and 619 test-seconds, not 197, 537, 918.
+        # tests/utilities; misc, the rest of tests/protocols and tests/foundation,
+        # a shard for the balance alone; tests/corekit and the rest. #3649 moved
+        # tests/utilities, a shard for the balance too, out of the rest: on the
+        # PyPy legs of runs 49078492938 and 49073599113, the parts' mean is 496,
+        # 537 and 619 test-seconds, not 197, 537 and 918.
         #
         # #3479: a job past its cap is cancelled, which no `continue-on-error`
         # contains, and a step's cap signals its shell alone, so pytest writes no
