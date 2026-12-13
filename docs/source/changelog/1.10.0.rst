@@ -251,7 +251,7 @@ Added
   ``DHCP_MessageType`` and ``DHCP_RelayAgentSubOption``.
 * the remaining registered ESP transforms, in
   :data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES` and
-  :data:`~pcapkit.protocols.internet.esp.protocol.INTEGRITY_SUITES`
+  ``INTEGRITY_SUITES``
   (:issue:`2958`, :pr:`3196`): AES-CTR (:rfc:`3686`), AES-CCM with an 8-, 12- or
   16-octet ICV (:rfc:`4309`), ``ENCR_NULL_AUTH_AES_GMAC`` (:rfc:`4543`),
   Camellia-CBC (:rfc:`5529`), ChaCha20-Poly1305 (:rfc:`7634`) and AES-CMAC-96
@@ -318,7 +318,7 @@ Changed
   :func:`~pcapkit.protocols.internet.esp.protocol.load_cryptography` returns seven
   values, ``(Cipher, algorithms, modes, InvalidTag, aead, cmac, Camellia)``, where
   it returned four. An
-  :class:`~pcapkit.protocols.internet.esp.protocol.IntegritySuite` takes ``mac=``,
+  ``IntegritySuite`` takes ``mac=``,
   ``'hmac'``, ``'cmac'`` or :data:`None`, and ``requires_cryptography=``, so its
   ``digest`` names a hash for HMAC alone and is :data:`None` for AES-CMAC-96; a
   :class:`~pcapkit.protocols.internet.esp.protocol.CipherSuite` takes
