@@ -531,6 +531,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../changelog/1.10.2.html">1.10.2 – unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
@@ -1403,15 +1404,15 @@ or, while that one is open, numbered above its highest-numbered item
 (<code class="docutils literal notranslate"><span class="pre">backfill_bound</span></code>). The close time, not that milestone’s newest item, bounds it
 because a patch release’s pull requests into <code class="docutils literal notranslate"><span class="pre">main</span></code> take that milestone after it
 closes. Items at or below the bound belong to releases already made, and those among
-them without a milestone were left so by hand. A pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> among
-them brings the issues it closes, as its own run does. One closed unmerged hands none
-back, since its own run did, and a milestone an issue was given after that was set by
-hand. With no earlier milestone to bound it, the backfill warns and changes nothing.
-Its <code class="docutils literal notranslate"><span class="pre">dry_run</span></code> input is ticked by default, so a dispatch reports what it would change
-until it is unticked. Its updates go out a second apart, under GitHub’s secondary
-rate limit on content-creating requests, and a request refused with a rate limit is
-retried a bounded number of times, after the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> GitHub sends or an
-exponential backoff from a minute. The <code class="docutils literal notranslate"><span class="pre">Set</span> <span class="pre">the</span> <span class="pre">milestone</span></code> step picks the mode.</p>
+them without a milestone were left so by hand. A pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> that the
+backfill lists brings the issues it closes, as its own run does. One closed unmerged
+hands none back, since its own run did, and a milestone an issue was given after that
+was set by hand. With no earlier milestone to bound it, the backfill warns and changes
+nothing. Its <code class="docutils literal notranslate"><span class="pre">dry_run</span></code> input is ticked by default, so a dispatch reports what it
+would change until it is unticked. Its updates go out a second apart, under GitHub’s
+secondary rate limit on content-creating requests, and a request refused with a rate
+limit is retried a bounded number of times, after the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> GitHub sends or
+an exponential backoff from a minute. The <code class="docutils literal notranslate"><span class="pre">Set</span> <span class="pre">the</span> <span class="pre">milestone</span></code> step picks the mode.</p>
 <p>Runs on one item share a concurrency group with <code class="docutils literal notranslate"><span class="pre">queue:</span> <span class="pre">max</span></code>, as Project Status’s
 do, so a quick open, close and reopen never overlap and none is cancelled. Queue
 order is not guaranteed, but each run re-reads the item, so the last to execute

@@ -524,6 +524,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.2.html">1.10.2 – unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
@@ -1444,7 +1445,8 @@
 
 <span class="sd">       Its locators are read by their own ``Locator Length``, through</span>
 <span class="sd">       :attr:`probe`, rather than to its ``Length``, so a ``Length`` short of</span>
-<span class="sd">       them no longer cuts the last one short (:issue:`3634`).</span>
+<span class="sd">       them cuts the last one short only where the parameter ends inside it,</span>
+<span class="sd">       its padding included (:issue:`3634`).</span>
 
 <span class="sd">    """</span>
 

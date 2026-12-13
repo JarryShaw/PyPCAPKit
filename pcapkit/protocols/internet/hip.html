@@ -531,6 +531,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.2.html">1.10.2 – unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
@@ -6057,7 +6058,8 @@ which <span class="target" id="index-139"></span><a class="rfc reference externa
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.10.2: </span>Its locators are read by their own <code class="docutils literal notranslate"><span class="pre">Locator</span> <span class="pre">Length</span></code>, through
 <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.LocatorSetParameter.probe" title="pcapkit.protocols.internet.hip.schema.LocatorSetParameter.probe"><code class="xref py py-attr docutils literal notranslate"><span class="pre">probe</span></code></a>, rather than to its <code class="docutils literal notranslate"><span class="pre">Length</span></code>, so a <code class="docutils literal notranslate"><span class="pre">Length</span></code> short of
-them no longer cuts the last one short (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3634">#3634</a>).</p>
+them cuts the last one short only where the parameter ends inside it,
+its padding included (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3634">#3634</a>).</p>
 </div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.hip.schema.LocatorSetParameter.probe">
@@ -9625,7 +9627,8 @@ See <a class="extlink-issue reference external" href="https://github.com/JarrySh
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.hip.const.</span></span><span class="sig-name descname"><span class="pre">LOCATOR_SET_LEN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'__locator_set_len__'</span></span><a class="headerlink" href="#pcapkit.protocols.internet.hip.const.LOCATOR_SET_LEN" title="Link to this definition">¶</a></dt>
 <dd><p>Packet-context key under which
 <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.LocatorSetParameter" title="pcapkit.protocols.internet.hip.schema.LocatorSetParameter"><code class="xref py py-class docutils literal notranslate"><span class="pre">LocatorSetParameter</span></code></a> keeps its
-own <code class="docutils literal notranslate"><span class="pre">Length</span></code> for the benefit of
+own <code class="docutils literal notranslate"><span class="pre">Length</span></code> for
+<a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.locator_set_extent" title="pcapkit.protocols.internet.hip.schema.locator_set_extent"><code class="xref py py-func docutils literal notranslate"><span class="pre">locator_set_extent()</span></code></a> and
 <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.locator_set_padding_len" title="pcapkit.protocols.internet.hip.schema.locator_set_padding_len"><code class="xref py py-func docutils literal notranslate"><span class="pre">locator_set_padding_len()</span></code></a>.</p>
 <p>It exists because the contents of <code class="docutils literal notranslate"><span class="pre">LOCATOR_SET</span></code> are a
 <a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.ListField" title="pcapkit.corekit.fields.collections.ListField"><code class="xref py py-class docutils literal notranslate"><span class="pre">ListField</span></code></a> of nested schemas,

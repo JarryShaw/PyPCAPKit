@@ -531,6 +531,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.10.2.html">1.10.2 – unreleased</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.9.1.html">1.9.1 – 2026-11-28</a></li>
@@ -961,6 +962,12 @@ between the PCAP and PCAP-NG readers;</p></li>
 <li><p>a path a caller or a script depends on – the change that named the examples
 directories apart.</p></li>
 </ul>
+<p><strong>Refusing input that contradicts itself is not breaking</strong>, though a caller sees the
+raise, since such input can only build octets that disagree with themselves or with what
+the caller gave: a LOCATOR_SET whose Length is short of its locators (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3634">#3634</a>), or
+an HTTP/2 <code class="docutils literal notranslate"><span class="pre">frame</span></code> holding both <code class="docutils literal notranslate"><span class="pre">sid_dep</span></code> and <code class="docutils literal notranslate"><span class="pre">stream_dependency</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3636">#3636</a>).
+Raising on valid input, or retyping a raise, is breaking (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/759">#759</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/805">#805</a>).
+Ruled in review of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3645">#3645</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3644">#3644</a>).</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p><strong>A pull request’s prose and its label can disagree, and the label is not
