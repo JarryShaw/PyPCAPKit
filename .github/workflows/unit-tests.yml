@@ -244,9 +244,12 @@ jobs:
         #
         # #3464: with the tests/protocols runs as one part, its p90 reached 24.3
         # min in CI Timing run 47772131700. So the parts are cut on the runs' CI
-        # times to about equal shares: tests/protocols/internet and application;
-        # misc, the rest of tests/protocols and tests/foundation, a shard for the
-        # balance alone; tests/corekit and the rest.
+        # times to about equal shares: tests/protocols/internet, application and
+        # tests/utilities; misc, the rest of tests/protocols and tests/foundation,
+        # a shard for the balance alone; tests/corekit and the rest. #3649 moved
+        # tests/utilities, a shard for the balance too, out of the rest: on the
+        # PyPy legs of runs 49078492938 and 49073599113, the parts' mean is 496,
+        # 537 and 619 test-seconds, not 197, 537 and 918.
         #
         # #3479: a job past its cap is cancelled, which no `continue-on-error`
         # contains, and a step's cap signals its shell alone, so pytest writes no
@@ -263,7 +266,7 @@ jobs:
           COVERAGE: ${{ matrix.coverage }}
           HALF: ${{ matrix.half }}
           PART: ${{ matrix.part }}
-          SHARDS: ${{ startsWith(matrix.python-version, 'pypy') && 'tests/protocols/internet tests/protocols/application | tests/protocols/misc tests/protocols tests/foundation | tests/corekit' || '' }}
+          SHARDS: ${{ startsWith(matrix.python-version, 'pypy') && 'tests/protocols/internet tests/protocols/application tests/utilities | tests/protocols/misc tests/protocols tests/foundation | tests/corekit' || '' }}
           KTLO_TIMEOUT: ${{ matrix.ktlo && '35m' || '' }}
         run: |
           skipped=
@@ -449,6 +452,11 @@ jobs:
   # `latest` leg runs the `ALL` tier alone. The steps are `test`'s, by YAML
   # alias, so each cell installs as that leg does and hands its coverage data
   # to `coverage`.
+  #
+  # #3649: the ND Scapy modules (#3450, #3498, #3499, #3527) all sat in half 1,
+  # and the halves took 2692 and 1035 test-seconds on run 49078492938, 2055 and
+  # 733 on 49073599113. So the cut sits among them, where the same runs' JUnit
+  # splits 1727 and 2001, and 1417 and 1371.
   test-latest-tier:
     name: Python ${{ matrix.python-version }} (LATEST tier, half ${{ matrix.half }})
     if: ${{ inputs.gate-only != true && needs.changes.outputs.code != 'false' }}
@@ -1430,6 +1438,13 @@ jobs:
   # --verbose logs of d85733b4b, ee654a259, 171be4d45 and 4ceec5c83, the
   # modules' median CI time splits 220, 257, 238 and 257 s for the rest of
   # protocols, and 189 and 197 s for protocols/internet.
+  #
+  # #3649: protocols/internet's part 1 held every ND Scapy module, and its run
+  # step took 390 and 386 s on runs 49078492938 and 49073599113 to part 2's 143
+  # and 105, so its cut sits among them. A module slows the later it runs in
+  # the one process, which those runs' --verbose logs cannot show, so the cut
+  # is chosen on local runs on 5bf92c176: its parts took 240 and 222 s, against
+  # 321 and 124 s at the old cut, and 199 and 283 s a module earlier.
   #
   # Every tests/ subdirectory is a leg except those below, and
   # tests/project/test_unittest_ordering_shards.py fails on a new one left out:
