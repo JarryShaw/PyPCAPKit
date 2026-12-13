@@ -1,6 +1,6 @@
 ## 1.11.0 -- unreleased
 
-1.11.0 adds dissectors for SSH, NTP, IMAP and DHCPv6, verifies AH's ICV and the CALIPSO option's CRC-16, decodes the remaining specified TLS extensions and the TLS and DTLS handshake messages after the hellos, with heartbeat and ACK records, reads SCTP's over-DTLS payloads, NGAP's PPID 66 among them, as DTLS records, traces SCTP associations as flows, and decrypts and verifies ESP's GOST MGM, Camellia-CTR, Camellia-CCM and AES-XCBC transforms. Its breaking changes, each marked **a breaking change to** and ending with how to migrate, are to where ESP's integrity suites and `NTPTimestamp` live, to what `__index__` returns, to the keys a builder takes, to the keywords of the pad options and of SCTP's DATA, I-DATA, ABORT and SHUTDOWN COMPLETE chunks, to the CALIPSO option a construction builds, to a TLS or DTLS record's decoded content, and to an ESP cipher suite built by hand.
+1.11.0 adds dissectors for SSH, NTP, IMAP and DHCPv6, verifies AH's ICV and the CALIPSO option's CRC-16, decodes the remaining specified TLS extensions and the TLS and DTLS handshake messages after the hellos, with heartbeat and ACK records, reads SCTP's over-DTLS payloads, NGAP's PPID 66 among them, as DTLS records, traces SCTP associations as flows, decrypts and verifies ESP's GOST MGM, Camellia-CTR, Camellia-CCM and AES-XCBC transforms, and warns, with the command that installs it, where an optional extra is missing. Its breaking changes, each marked **a breaking change to** and ending with how to migrate, are to where ESP's integrity suites and `NTPTimestamp` live, to what `__index__` returns, to the keys a builder takes, to the keywords of the pad options and of SCTP's DATA, I-DATA, ABORT and SHUTDOWN COMPLETE chunks, to the CALIPSO option a construction builds, to a TLS or DTLS record's decoded content, to an ESP cipher suite built by hand, and to the name of the extra that installs `pycrate`.
 
 ### `pcapkit.corekit`
 
@@ -48,10 +48,17 @@
 - an HTTP/2 DATA, HEADERS, SETTINGS, PUSH_PROMISE, PING or CONTINUATION frame built from its `to_dict()` dropped the flags its data model nests in a `flags` mapping, and a PING its Opaque Data, which the model names `data`, and wrote the defaults ([#3628](https://github.com/JarryShaw/PyPCAPKit/issues/3628), [#3627](https://github.com/JarryShaw/PyPCAPKit/pull/3627)). Their builders take both, and a value given under both names raises `UnexpectedKeyword`.
 - a HIP locator given to `make()` as its data model raised `AttributeError`, as did one in its `to_dict()` form, whose `locator` key was read as a locator model. The locator builder takes both, `locator` as `ip`, or as `spi` and `ip` where it holds an SPI too ([#3628](https://github.com/JarryShaw/PyPCAPKit/issues/3628), [#3627](https://github.com/JarryShaw/PyPCAPKit/pull/3627)).
 
+### `pcapkit.utilities`
+
+#### Added
+
+- `MissingExtraWarning`, a `RuntimeWarning`, so Python's default filters show it, which `warn_missing_extra()` reports once per process for each extra, with the `pip install pypcapkit[<extra>]` command, where an optional dependency is missing ([#3659](https://github.com/JarryShaw/PyPCAPKit/issues/3659), [#3662](https://github.com/JarryShaw/PyPCAPKit/pull/3662)). NGAP's read and make and DHCPv6's Kerberos options name `asn1`, and ESP, AH and HIP name `crypto` where a missing `cryptography` or `gostcrypto` leaves a payload undecrypted, an ICV or a signature unverified, as `UNSUPPORTED`. DHCPv6's Kerberos `ProtocolError` messages end with the same command.
+
 ### Project infrastructure
 
 #### Changed
 
+- **a breaking change to** the name of the extra that installs `pycrate`, renamed from `NGAP` to `asn1`, since its ASN.1 codecs also read DHCPv6's Kerberos options ([#3659](https://github.com/JarryShaw/PyPCAPKit/issues/3659), [#3662](https://github.com/JarryShaw/PyPCAPKit/pull/3662)). The old name keeps no alias, and pip only warns of an extra it does not know, so `pip install pypcapkit[NGAP]` installs without `pycrate`. To migrate, `pip install pypcapkit[asn1]`.
 - the `crypto` and `all` extras install `gostcrypto` 1.2.5, which ESP's [RFC 9227](https://datatracker.ietf.org/doc/html/rfc9227) suites run on, since `cryptography` has no GOST primitive ([#3009](https://github.com/JarryShaw/PyPCAPKit/issues/3009), [#3599](https://github.com/JarryShaw/PyPCAPKit/pull/3599)).
 - the `docs` extra pins `sphinx-autodoc-typehints` 3.17.9, where 1.10.x pinned 3.17.8 ([#3577](https://github.com/JarryShaw/PyPCAPKit/pull/3577)).
 
