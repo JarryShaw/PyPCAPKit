@@ -118,6 +118,7 @@ from pcapkit.protocols.application.dhcpv6.data import NTPServerSuboption as Data
 from pcapkit.protocols.application.dhcpv6.data import Number as Data_Number
 from pcapkit.protocols.application.dhcpv6.data import Option as Data_Option
 from pcapkit.protocols.application.dhcpv6.data import OptionCodes as Data_OptionCodes
+from pcapkit.protocols.application.dhcpv6.data import OptionData as Data_OptionData
 from pcapkit.protocols.application.dhcpv6.data import ProtocolVersion as Data_ProtocolVersion
 from pcapkit.protocols.application.dhcpv6.data import QueryFlags as Data_QueryFlags
 from pcapkit.protocols.application.dhcpv6.data import ReconfigureData as Data_ReconfigureData
@@ -151,7 +152,6 @@ if TYPE_CHECKING:
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.protocols.application.dhcp.protocol import DHCP
-    from pcapkit.protocols.application.dhcpv6.data import OptionData as Data_OptionData
 
     #: Parser of an option's data, given its code and octets.
     OptionParser = Callable[[Enum_Option, bytes], Union[Data_OptionData, bytes]]
@@ -794,6 +794,8 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         Raises:
             ProtocolError: If an option is malformed, or its ``length`` is not that
                 of its data.
+            UnexpectedKeyword: If the fields of an option's data hold one
+                its builder never reads (:issue:`3572`).
 
         """
         out = bytearray()
@@ -810,7 +812,8 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
                     maker = cast('OptionConstructor', getattr(self, f'_make_opt_{meth}', self._make_opt_unknown))
                 else:
                     maker = meth[1]
-                body = maker(code, value)
+                with self._read_fields(value, maker, name=f'[Option {code}]') as fields:
+                    body = maker(code, fields)
             else:
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid data: {value!r}')
             length = option.get('length')

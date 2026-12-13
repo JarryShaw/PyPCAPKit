@@ -89,6 +89,7 @@ def _from_pcapng_block(options: 'Any', family: 'Any', info: 'Any') -> 'Any':
 TO_DICT_FORMS = {
     'dccp-option': _from_pairs,
     'dhcp-option': _from_records,
+    'dhcpv6-option': _from_records,
     'dns-option': _from_records,
     'dns-rdata': _from_records,
     'hip-parameter': _from_pairs,
@@ -178,7 +179,11 @@ _PAD_LENGTH_CASES = {
 #: stops it. None of them is #3572's: each fails the same way without the
 #: keyword check.
 EXPECTED_FAILURES = {
-    f'{family}/{name}': _PAD_LENGTH for family, names in _PAD_LENGTH_CASES.items() for name in names
+    **{f'{family}/{name}': _PAD_LENGTH for family, names in _PAD_LENGTH_CASES.items() for name in names},
+    # A builder takes the value in another shape than ``to_dict()`` holds it.
+    'dhcpv6-option/OPTION_DHCPV4_MSG': Gap(
+        3622, 'RAISE', 'DHCPv6: [Option 87] invalid message',
+        "DHCPv6._make_opt_dhcpv4_msg refuses the dict a to_dict() holds as 'message', as DHCP.from_data does"),
 }  # type: dict[str, Gap]
 
 

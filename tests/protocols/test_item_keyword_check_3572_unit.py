@@ -244,6 +244,24 @@ class ItemKeywordTests(unittest.TestCase):
         self.assertRefused('type', DHCPv4.from_fields, xid=0x3D1D, chaddr='00:0b:82:01:fc:42', file=b'',
                            options=({'code': Option.DHCP_Msg_Type, 'data': {'tpye': 1}}, {'code': Option.End}))
 
+    def test_dhcpv6_option_data(self) -> 'None':
+        from pcapkit.const.dhcpv6.option import Option
+        from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
+
+        self.assertRefused('value', DHCPv6.from_fields,
+                           options=({'code': Option.OPTION_PREFERENCE, 'data': {'valeu': 255}},))
+        # An option an identity association carries is checked by the same dispatch.
+        address = {'code': Option.OPTION_IAADDR, 'data': {'adress': '2001:db8::1'}}
+        self.assertRefused('address', DHCPv6.from_fields,
+                           options=({'code': Option.OPTION_IA_NA, 'data': {'iaid': 1, 'options': (address,)}},))
+        # A DUID's reader names the base model, so the fields its builder reads are taken.
+        duid = {'type': 1, 'hardware': 1, 'time': 7, 'address': '00:11:22:33:44:55'}
+        built = DHCPv6.from_fields(options=({'code': Option.OPTION_CLIENTID, 'data': duid},))
+        parsed = DHCPv6(built.data, len(built.data)).info.options[0]
+        self.assertEqual(DHCPv6.from_fields(options=(parsed.to_dict(),)).data, built.data)
+        self.assertRefused('time', DHCPv6.from_fields,
+                           options=({'code': Option.OPTION_CLIENTID, 'data': {**duid, 'tiem': 7}},))
+
     def test_dns_rdata_and_edns_option(self) -> 'None':
         from pcapkit.const.dns.option import Option
         from pcapkit.const.dns.rr_type import RRType
