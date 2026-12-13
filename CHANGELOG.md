@@ -1,4 +1,4 @@
-## 1.10.2 -- unreleased
+## 1.10.2 -- 2026-12-13
 
 A bug-fix release: a HIP `LOCATOR_SET` whose Length is short of its locators reads them by their own lengths and warns, and an HTTP/2 PRIORITY or HEADERS frame built from its data model's names keeps its stream dependency. None is a breaking change.
 

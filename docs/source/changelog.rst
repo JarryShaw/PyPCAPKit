@@ -36,7 +36,7 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
-* **1.10.2** (unreleased) -- A bug-fix release: a HIP ``LOCATOR_SET`` whose Length is
+* **1.10.2** (2026-12-13) -- A bug-fix release: a HIP ``LOCATOR_SET`` whose Length is
   short of its locators reads them by their own lengths and warns, and an HTTP/2
   PRIORITY or HEADERS frame built from its model's names keeps its stream dependency.
   :doc:`Full changelog <changelog/1.10.2>`.
