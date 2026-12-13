@@ -73,11 +73,12 @@ from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.dhcpv6.const import (CLIENT_SERVER_LENGTH, DHCPV4_TYPES,
                                                         DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG,
                                                         DOMTLS_TRANSPORT, FAILOVER_LENGTH,
-                                                        LQ_QUERY_LENGTH, OPTION_HEADER_LENGTH,
-                                                        RECONFIGURE_TYPES, RELAY_LENGTH,
-                                                        RELAY_TYPES, RKAP_ALGORITHM, RKAP_HMAC_MD5,
-                                                        RKAP_INFO_LENGTH, RKAP_KEY, RKAP_RDM,
-                                                        TIME_SOURCES, UNICAST_FLAG)
+                                                        LQ_QUERY_LENGTH, MIN_DOMAIN_PMTU,
+                                                        OPTION_HEADER_LENGTH, RECONFIGURE_TYPES,
+                                                        RELAY_LENGTH, RELAY_TYPES, RKAP_ALGORITHM,
+                                                        RKAP_HMAC_MD5, RKAP_INFO_LENGTH, RKAP_KEY,
+                                                        RKAP_RDM, SOFTWIRE_CONTAINERS, TIME_SOURCES,
+                                                        UNICAST_FLAG)
 from pcapkit.protocols.application.dhcpv6.data import DUID as Data_DUID
 from pcapkit.protocols.application.dhcpv6.data import DUID_EN as Data_DUID_EN
 from pcapkit.protocols.application.dhcpv6.data import DUID_LL as Data_DUID_LL
@@ -111,6 +112,9 @@ from pcapkit.protocols.application.dhcpv6.data import DomainName as Data_DomainN
 from pcapkit.protocols.application.dhcpv6.data import Empty as Data_Empty
 from pcapkit.protocols.application.dhcpv6.data import EncapsulatedDHCPv4 as Data_EncapsulatedDHCPv4
 from pcapkit.protocols.application.dhcpv6.data import FailoverMessage as Data_FailoverMessage
+from pcapkit.protocols.application.dhcpv6.data import FourRD as Data_FourRD
+from pcapkit.protocols.application.dhcpv6.data import FourRDMapRule as Data_FourRDMapRule
+from pcapkit.protocols.application.dhcpv6.data import FourRDNonMapRule as Data_FourRDNonMapRule
 from pcapkit.protocols.application.dhcpv6.data import FQDNFlags as Data_FQDNFlags
 from pcapkit.protocols.application.dhcpv6.data import \
     HomeNetworkInformation as Data_HomeNetworkInformation
@@ -146,6 +150,11 @@ from pcapkit.protocols.application.dhcpv6.data import ReconfigureMessage as Data
 from pcapkit.protocols.application.dhcpv6.data import RelayAgentMessage as Data_RelayAgentMessage
 from pcapkit.protocols.application.dhcpv6.data import RelayedMessage as Data_RelayedMessage
 from pcapkit.protocols.application.dhcpv6.data import RemoteID as Data_RemoteID
+from pcapkit.protocols.application.dhcpv6.data import S46Container as Data_S46Container
+from pcapkit.protocols.application.dhcpv6.data import S46PortParameters as Data_S46PortParameters
+from pcapkit.protocols.application.dhcpv6.data import S46Prefix as Data_S46Prefix
+from pcapkit.protocols.application.dhcpv6.data import S46Rule as Data_S46Rule
+from pcapkit.protocols.application.dhcpv6.data import S46V4V6Binding as Data_S46V4V6Binding
 from pcapkit.protocols.application.dhcpv6.data import ServerFlags as Data_ServerFlags
 from pcapkit.protocols.application.dhcpv6.data import ServerState as Data_ServerState
 from pcapkit.protocols.application.dhcpv6.data import StatusCode as Data_StatusCode
@@ -428,6 +437,17 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             Enum_Option.OPTION_INF_MAX_RT: 'uint32',                    # [RFC 9915]
             Enum_Option.OPTION_DHCPV4_MSG: 'dhcpv4_msg',                # [RFC 7341]
             Enum_Option.OPTION_DHCP4_O_DHCP6_SERVER: 'addresses',       # [RFC 7341]
+            Enum_Option.OPTION_S46_RULE: 's46_rule',                    # [RFC 7598]
+            Enum_Option.OPTION_S46_BR: 'address',                       # [RFC 7598]
+            Enum_Option.OPTION_S46_DMR: 's46_prefix',                   # [RFC 7598]
+            Enum_Option.OPTION_S46_V4V6BIND: 's46_v4v6bind',            # [RFC 7598]
+            Enum_Option.OPTION_S46_PORTPARAMS: 's46_portparams',        # [RFC 7598]
+            Enum_Option.OPTION_S46_CONT_MAPE: 's46_container',          # [RFC 7598]
+            Enum_Option.OPTION_S46_CONT_MAPT: 's46_container',          # [RFC 7598]
+            Enum_Option.OPTION_S46_CONT_LW: 's46_container',            # [RFC 7598]
+            Enum_Option.OPTION_4RD: '4rd',                              # [RFC 7600]
+            Enum_Option.OPTION_4RD_MAP_RULE: '4rd_map_rule',            # [RFC 7600]
+            Enum_Option.OPTION_4RD_NON_MAP_RULE: '4rd_non_map_rule',    # [RFC 7600]
             Enum_Option.OPTION_LQ_BASE_TIME: 'uint32',                  # [RFC 7653]
             Enum_Option.OPTION_LQ_START_TIME: 'uint32',                 # [RFC 7653]
             Enum_Option.OPTION_LQ_END_TIME: 'uint32',                   # [RFC 7653]
@@ -438,6 +458,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             Enum_Option.OPTION_ANI_AP_BSSID: 'ani_bssid',               # [RFC 7839]
             Enum_Option.OPTION_ANI_OPERATOR_ID: 'uint32',               # [RFC 7839]
             Enum_Option.OPTION_ANI_OPERATOR_REALM: 'text',              # [RFC 7839]
+            Enum_Option.OPTION_S46_PRIORITY: 'codes',                   # [RFC 8026]
             Enum_Option.OPTION_MUD_URL_V6: 'mud_url',                   # [RFC 8520]
             Enum_Option.OPTION_F_BINDING_STATUS: 'binding_status',      # [RFC 8156]
             Enum_Option.OPTION_F_CONNECT_FLAGS: 'connect_flags',        # [RFC 8156]
@@ -461,6 +482,7 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             Enum_Option.OPTION_F_START_TIME_OF_STATE: 'uint32',         # [RFC 8156]
             Enum_Option.OPTION_F_STATE_EXPIRATION_TIME: 'uint32',       # [RFC 8156]
             Enum_Option.OPTION_RELAY_PORT: 'uint16',                    # [RFC 8357]
+            Enum_Option.OPTION_S46_BIND_IPV6_PREFIX: 's46_prefix',      # [RFC 8539]
             Enum_Option.OPTION_IA_LL: 'ia_ll',                          # [RFC 8947]
             Enum_Option.OPTION_LLADDR: 'lladdr',                        # [RFC 8947]
             Enum_Option.OPTION_V6_DOTS_RI: 'domains',                   # [RFC 8973]
@@ -1149,8 +1171,8 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
 
     def _read_opt_codes(self, code: 'Enum_Option', data: 'bytes') -> 'Data_OptionCodes':
         """Read an option carrying option codes, two octets each: the Option Request
-        option (:rfc:`9915#section-21.7`) and the Echo Request option
-        (:rfc:`4994#section-4`).
+        option (:rfc:`9915#section-21.7`), the Echo Request option
+        (:rfc:`4994#section-4`) and the S46 Priority option (:rfc:`8026#section-1.3`).
 
         Args:
             code: Option code.
@@ -1159,12 +1181,17 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
         Returns:
             Parsed option data.
 
+        An S46 Priority option carrying no option code breaks a rule.
+
         Raises:
             ProtocolError: If ``data`` is not a multiple of two octets.
 
         """
-        return Data_OptionCodes(codes=tuple(Enum_Option.get(value) for value in self._read_uints(
-            data, size=2, what=f'[Option {code}] option code')))
+        codes = tuple(Enum_Option.get(value) for value in self._read_uints(
+            data, size=2, what=f'[Option {code}] option code'))
+        if not codes and code == Enum_Option.OPTION_S46_PRIORITY:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid option codes: none', 's46_priority')
+        return Data_OptionCodes(codes=codes)
 
     def _read_opt_uint8(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Number':
         """Read an option carrying an unsigned integer of one octet, such as the
@@ -1902,6 +1929,199 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             beholding.reset(trial)
             frame_depth.reset(token)
         return Data_EncapsulatedDHCPv4(message=message.info)
+
+    def _read_opt_s46_rule(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46Rule':
+        """Read the S46 Rule option (:rfc:`7598#section-4.1`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        An EA-bits length over 48 breaks a rule, as do an IPv4 prefix length
+        over 32 and a bit set in the IPv4 prefix past its length.
+
+        Raises:
+            ProtocolError: If ``data`` is shorter than its IPv6 prefix and the 8
+                octets before it, its IPv6 prefix length is over 128, or its
+                options are malformed.
+
+        """
+        self._read_dhcpv6_size(code, data, 8)
+        flags, ea_len, prefix4_len = data[:3]
+        ipv4_prefix = ipaddress.IPv4Address(data[3:7])
+        prefix6_len, ipv6_prefix, end = self._read_dhcpv6_length_prefix(code, data, 7)
+        if ea_len > 48:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid EA-bits length: {ea_len}, over 48',
+                                   's46_ea_len')
+        if prefix4_len > ipaddress.IPV4LENGTH:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid IPv4 prefix length: {prefix4_len}, '
+                                   f'over {ipaddress.IPV4LENGTH}', 's46_prefix4_len')
+        elif int(ipv4_prefix) & ((1 << (ipaddress.IPV4LENGTH - prefix4_len)) - 1):
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid IPv4 prefix: {ipv4_prefix}, bits set '
+                                   f'past its {prefix4_len} bits', 's46_ipv4_prefix')
+        return Data_S46Rule(f=bool(flags & 0x01), reserved=flags >> 1, ea_len=ea_len, prefix4_len=prefix4_len,
+                            ipv4_prefix=ipv4_prefix, prefix6_len=prefix6_len, ipv6_prefix=ipv6_prefix,
+                            options=self._read_dhcpv6_nested(code, data[end:]))
+
+    def _read_opt_s46_prefix(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46Prefix':
+        """Read an option carrying an IPv6 prefix of a softwire, the S46 DMR option
+        (:rfc:`7598#section-4.3`) and the Softwire Source Binding Prefix Hint
+        option (:rfc:`8539#section-6.1`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If ``data`` is not a prefix length and the fewest
+                octets that length takes, or the prefix length is over 128.
+
+        """
+        self._read_dhcpv6_size(code, data, 1)
+        prefix6_len, ipv6_prefix, end = self._read_dhcpv6_length_prefix(code, data, 0)
+        self._read_dhcpv6_size(code, data, end, exact=True)
+        return Data_S46Prefix(prefix6_len=prefix6_len, ipv6_prefix=ipv6_prefix)
+
+    def _read_opt_s46_v4v6bind(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46V4V6Binding':
+        """Read the S46 IPv4/IPv6 Address Binding option (:rfc:`7598#section-4.4`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If ``data`` is shorter than its IPv6 prefix and the 5
+                octets before it, its IPv6 prefix length is over 128, or its
+                options are malformed.
+
+        """
+        self._read_dhcpv6_size(code, data, 5)
+        prefix6_len, ipv6_prefix, end = self._read_dhcpv6_length_prefix(code, data, 4)
+        return Data_S46V4V6Binding(ipv4_address=ipaddress.IPv4Address(data[:4]), prefix6_len=prefix6_len,
+                                   ipv6_prefix=ipv6_prefix, options=self._read_dhcpv6_nested(code, data[end:]))
+
+    def _read_opt_s46_portparams(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46PortParameters':
+        """Read the S46 Port Parameters option (:rfc:`7598#section-4.5`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        A PSID offset over 15 breaks a rule. A PSID length over the 16 bits of
+        its PSID breaks none, but is flagged under an engine that flags it.
+
+        Raises:
+            ProtocolError: If ``data`` is not four octets.
+
+        """
+        self._read_dhcpv6_size(code, data, 4, exact=True)
+        offset, psid_len = data[:2]
+        if offset > 15:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid PSID offset: {offset}, over 15',
+                                   's46_psid_offset')
+        if psid_len > 16:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] PSID length: {psid_len}, past the 16 bits of '
+                                   'its PSID', 's46_psid_len')
+        return Data_S46PortParameters(offset=offset, psid_len=psid_len, psid=int.from_bytes(data[2:], 'big'))
+
+    def _read_opt_s46_container(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46Container':
+        """Read an option grouping the options of a softwire domain, the S46 MAP-E,
+        MAP-T and Lightweight 4over6 Container options (:rfc:`7598#section-5`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        An option its mechanism needs that it lacks, or one it carries more
+        often than its mechanism permits, breaks a rule (:rfc:`7598#section-6`).
+
+        Raises:
+            ProtocolError: If its options are malformed.
+
+        """
+        return Data_S46Container(options=self._read_dhcpv6_container(code, data, 's46_container'))
+
+    def _read_opt_4rd(self, code: 'Enum_Option', data: 'bytes') -> 'Data_FourRD':
+        """Read the OPTION_4RD option (:rfc:`7600#section-4.9`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        No OPTION_4RD_MAP_RULE option breaks a rule, as does more than one
+        OPTION_4RD_NON_MAP_RULE option.
+
+        Raises:
+            ProtocolError: If its options are malformed.
+
+        """
+        return Data_FourRD(options=self._read_dhcpv6_container(code, data, '4rd_container'))
+
+    def _read_opt_4rd_map_rule(self, code: 'Enum_Option', data: 'bytes') -> 'Data_FourRDMapRule':
+        """Read the OPTION_4RD_MAP_RULE option (:rfc:`7600#section-4.9`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If ``data`` is not 20 octets.
+
+        """
+        self._read_dhcpv6_size(code, data, 20, exact=True)
+        return Data_FourRDMapRule(prefix4_len=data[0], prefix6_len=data[1], ea_len=data[2], w=bool(data[3] & 0x80),
+                                  reserved=data[3] & 0x7F, rule_ipv4_prefix=ipaddress.IPv4Address(data[4:8]),
+                                  rule_ipv6_prefix=self._read_dhcpv6_prefix(data[8:], 96)[0])
+
+    def _read_opt_4rd_non_map_rule(self, code: 'Enum_Option', data: 'bytes') -> 'Data_FourRDNonMapRule':
+        """Read the OPTION_4RD_NON_MAP_RULE option (:rfc:`7600#section-4.9`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            Parsed option data.
+
+        A bit set of the six its figure lays out as zero breaks a rule, as does a
+        domain PMTU under 1280 octets (:rfc:`7600#section-4.2`).
+
+        Raises:
+            ProtocolError: If ``data`` is not four octets.
+
+        """
+        self._read_dhcpv6_size(code, data, 4, exact=True)
+        reserved = data[0] >> 1 & 0x3F
+        pmtu = int.from_bytes(data[2:], 'big')
+        if reserved:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid reserved bits: {reserved:#04x}, which '
+                                   'must be zero', '4rd_reserved')
+        if pmtu < MIN_DOMAIN_PMTU:
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid domain PMTU: {pmtu}, under its minimum '
+                                   f'of {MIN_DOMAIN_PMTU}', '4rd_pmtu')
+        return Data_FourRDNonMapRule(h=bool(data[0] & 0x80), reserved=reserved, t=bool(data[0] & 0x01),
+                                     traffic_class=data[1], domain_pmtu=pmtu)
 
     def _read_opt_ani_att(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AccessTechnologyType':
         """Read the Access-Technology-Type option (:rfc:`7839#section-5.1`).
@@ -3021,6 +3241,161 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             return _DHCP.klass.from_data(message).data
         raise ProtocolError(f'{self.alias}: [Option {code}] invalid message: {message!r}')
 
+    def _make_opt_s46_rule(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the S46 Rule option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``f``, ``reserved``, ``ea_len``,
+                ``prefix4_len``, ``ipv4_prefix``, ``prefix6_len``,
+                ``ipv6_prefix`` and ``options``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If the IPv6 prefix length is over 128, or the IPv6
+                prefix has an octet set past those it takes.
+
+        """
+        flags = (self._make_uint(data.get('reserved', 0), bits=7, name=f'[Option {code}] reserved bits') << 1
+                 | (0x01 if data.get('f', False) else 0))
+        return (bytes((flags,
+                       self._make_uint(data.get('ea_len', 0), bits=8, name=f'[Option {code}] EA-bits length'),
+                       self._make_uint(data.get('prefix4_len', 0), bits=8,
+                                       name=f'[Option {code}] IPv4 prefix length')))
+                + parse_ip_address(data.get('ipv4_prefix', '0.0.0.0'), f'{self.alias}: [Option {code}] IPv4 prefix',
+                                   version=4).packed
+                + self._make_dhcpv6_length_prefix(code, data.get('prefix6_len', 0), data.get('ipv6_prefix', '::'))
+                + self._make_dhcpv6_options(data.get('options', ())))
+
+    def _make_opt_s46_prefix(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make an option carrying an IPv6 prefix of a softwire.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``prefix6_len`` and ``ipv6_prefix``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If the prefix length is over 128, or the prefix has
+                an octet set past those it takes.
+
+        """
+        return self._make_dhcpv6_length_prefix(code, data.get('prefix6_len', 0), data.get('ipv6_prefix', '::'))
+
+    def _make_opt_s46_v4v6bind(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the S46 IPv4/IPv6 Address Binding option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``ipv4_address``, ``prefix6_len``,
+                ``ipv6_prefix`` and ``options``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If the IPv6 prefix length is over 128, or the IPv6
+                prefix has an octet set past those it takes.
+
+        """
+        return (parse_ip_address(data.get('ipv4_address', '0.0.0.0'), f'{self.alias}: [Option {code}] IPv4 address',
+                                 version=4).packed
+                + self._make_dhcpv6_length_prefix(code, data.get('prefix6_len', 0), data.get('ipv6_prefix', '::'))
+                + self._make_dhcpv6_options(data.get('options', ())))
+
+    def _make_opt_s46_portparams(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the S46 Port Parameters option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``offset``, ``psid_len`` and ``psid``.
+
+        Returns:
+            Option data.
+
+        """
+        return (bytes((self._make_uint(data.get('offset', 0), bits=8, name=f'[Option {code}] PSID offset'),
+                       self._make_uint(data.get('psid_len', 0), bits=8, name=f'[Option {code}] PSID length')))
+                + self._make_pack(self._make_uint(data.get('psid', 0), bits=16, name=f'[Option {code}] PSID'),
+                                  size=2))
+
+    def _make_opt_s46_container(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+        """Make an option grouping the options of a softwire domain.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``options``.
+
+        Returns:
+            Option data.
+
+        """
+        return self._make_dhcpv6_options(data.get('options', ()))
+
+    def _make_opt_4rd(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+        """Make the OPTION_4RD option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``options``.
+
+        Returns:
+            Option data.
+
+        """
+        return self._make_dhcpv6_options(data.get('options', ()))
+
+    def _make_opt_4rd_map_rule(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the OPTION_4RD_MAP_RULE option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``prefix4_len``, ``prefix6_len``,
+                ``ea_len``, ``w``, ``reserved``, ``rule_ipv4_prefix`` and
+                ``rule_ipv6_prefix``.
+
+        Returns:
+            Option data.
+
+        Raises:
+            ProtocolError: If the rule IPv6 prefix has an octet set past the 12
+                it is carried in.
+
+        """
+        lengths = [self._make_uint(data.get(key, 0), bits=8, name=f'[Option {code}] {name}')
+                   for key, name in (('prefix4_len', 'IPv4 prefix length'), ('prefix6_len', 'IPv6 prefix length'),
+                                     ('ea_len', 'EA-bits length'))]
+        flags = ((0x80 if data.get('w', False) else 0)
+                 | self._make_uint(data.get('reserved', 0), bits=7, name=f'[Option {code}] reserved bits'))
+        return (bytes((*lengths, flags))
+                + parse_ip_address(data.get('rule_ipv4_prefix', '0.0.0.0'),
+                                   f'{self.alias}: [Option {code}] rule IPv4 prefix', version=4).packed
+                + self._make_dhcpv6_prefix(code, data.get('rule_ipv6_prefix', '::'), 96, name='rule IPv6 prefix'))
+
+    def _make_opt_4rd_non_map_rule(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+        """Make the OPTION_4RD_NON_MAP_RULE option.
+
+        Args:
+            code: Option code.
+            data: Option fields, i.e. ``h``, ``reserved``, ``t``,
+                ``traffic_class`` and ``domain_pmtu``.
+
+        Returns:
+            Option data.
+
+        """
+        flags = ((0x80 if data.get('h', False) else 0)
+                 | self._make_uint(data.get('reserved', 0), bits=6, name=f'[Option {code}] reserved bits') << 1
+                 | (0x01 if data.get('t', False) else 0))
+        return (bytes((flags, self._make_uint(data.get('traffic_class', 0), bits=8,
+                                              name=f'[Option {code}] traffic class')))
+                + self._make_pack(self._make_uint(data.get('domain_pmtu', MIN_DOMAIN_PMTU), bits=16,
+                                                  name=f'[Option {code}] domain PMTU'), size=2))
+
     def _make_opt_ani_att(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the Access-Technology-Type option.
 
@@ -3779,3 +4154,83 @@ class DHCPv6(Application[Data_DHCPv6, Schema_DHCPv6],
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid SID lengths: {lb_len}, {ln_len}, {fun_len} '
                                 f'and {arg_len} bits')
         return bits
+
+    def _read_dhcpv6_length_prefix(self, code: 'Enum_Option', data: 'bytes', offset: 'int', *,
+                                   name: 'str' = 'IPv6 prefix') -> 'tuple[int, IPv6Address, int]':
+        """Read an IPv6 prefix after the octet of its length, in the fewest octets
+        that length takes.
+
+        Args:
+            code: Option code.
+            data: Option data.
+            offset: Offset of the prefix length in ``data``.
+            name: Name of the prefix, for the error message.
+
+        Returns:
+            The prefix length, the prefix, zero-filled to an IPv6 address with its
+            bits past that length kept, and the offset past it.
+
+        Raises:
+            ProtocolError: If the prefix length is over 128, or ``data`` is
+                shorter than the prefix.
+
+        """
+        length = data[offset]
+        if length > 128:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name} length: {length}, over 128')
+        end = offset + 1 + (length + 7) // 8
+        self._read_dhcpv6_size(code, data, end)
+        return length, self._read_dhcpv6_prefix(data[offset + 1:end], length)[0], end
+
+    def _make_dhcpv6_length_prefix(self, code: 'Enum_Option', length: 'Any', value: 'Any', *,
+                                   name: 'str' = 'IPv6 prefix') -> 'bytes':
+        """Make an IPv6 prefix after the octet of its length, in the fewest octets
+        that length takes.
+
+        Args:
+            code: Option code.
+            length: Prefix length, in bits.
+            value: The prefix, an IPv6 address.
+            name: Name of the prefix, for the error message.
+
+        Returns:
+            The prefix length's octet, then the prefix's octets.
+
+        Raises:
+            ProtocolError: If the prefix length is over 128, or the prefix has an
+                octet set past those it takes.
+
+        """
+        length = self._make_uint(length, bits=8, name=f'[Option {code}] {name} length')
+        if length > 128:
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name} length: {length}, over 128')
+        return self._make_pack(length, size=1) + self._make_dhcpv6_prefix(code, value, length, name=name)
+
+    def _read_dhcpv6_container(self, code: 'Enum_Option', data: 'bytes', site: 'str') -> 'tuple[Data_Option, ...]':
+        """Read the options of a softwire container option, each of which it
+        carries a bounded number of, as
+        :data:`~pcapkit.protocols.application.dhcpv6.const.SOFTWIRE_CONTAINERS`
+        says.
+
+        Args:
+            code: Option code.
+            data: Option data.
+            site: The rule a number out of its bounds breaks.
+
+        Returns:
+            The options.
+
+        Raises:
+            ProtocolError: If an option runs past ``data``.
+
+        """
+        options = self._read_dhcpv6_nested(code, data)
+        for number, (least, most) in SOFTWIRE_CONTAINERS[code].items():
+            count, name = sum(option.code == number for option in options), Enum_Option.get(number).name
+            if count < least:
+                self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid options: {count} {name}, '
+                                       f'under its minimum of {least}', site)
+            elif most is not None and count > most:
+                self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid options: {count} {name}, '
+                                       f'over its maximum of {most}', site)
+        return options

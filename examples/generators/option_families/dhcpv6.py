@@ -30,6 +30,17 @@ _IAADDR = {'code': 5, 'data': {'address': '2001:db8::1', 'preferred_lifetime': 7
 _IAPREFIX = {'code': 26, 'data': {'preferred_lifetime': 7200, 'valid_lifetime': 10800, 'prefix_length': 56,
                                   'prefix': '2001:db8:100::'}}
 
+#: An S46 Port Parameters option, as the S46 Rule and IPv4/IPv6 Address Binding
+#: cases carry it.
+_PORTPARAMS = {'code': 93, 'data': {'offset': 6, 'psid_len': 8, 'psid': 0x3400}}
+
+#: An S46 Rule option, as the softwire container cases carry it.
+_S46_RULE = {'code': 89, 'data': {'f': True, 'ea_len': 16, 'prefix4_len': 24, 'ipv4_prefix': '192.0.2.0',
+                                  'prefix6_len': 40, 'ipv6_prefix': '2001:db8::', 'options': (_PORTPARAMS,)}}
+
+#: An S46 BR option, as the MAP-E and Lightweight 4over6 container cases carry it.
+_S46_BR = {'code': 90, 'data': {'address': '2001:db8::1'}}
+
 #: The arguments each decoder's options are built with, by the name
 #: ``DHCPv6.__option__`` maps their codes to.
 _ARGUMENTS = {
@@ -94,6 +105,17 @@ _ARGUMENTS = {
     'ia_srv6_locator': {'iaid': 5, 't1': 3600, 't2': 5400, 'options': ()},
     'ialocator': {'preferred_lifetime': 7200, 'valid_lifetime': 10800, 'lb_len': 32, 'ln_len': 16,
                   'fun_len': 16, 'locator': '2001:db8:1::'},
+    's46_rule': _S46_RULE['data'],
+    's46_prefix': {'prefix6_len': 64, 'ipv6_prefix': '2001:db8:ffff::'},
+    's46_v4v6bind': {'ipv4_address': '192.0.2.1', 'prefix6_len': 56, 'ipv6_prefix': '2001:db8:100::',
+                     'options': (_PORTPARAMS,)},
+    's46_portparams': _PORTPARAMS['data'],
+    's46_container': {'options': (_S46_RULE, _S46_BR)},
+    '4rd': {'options': ({'code': 98, 'data': {'prefix4_len': 0, 'prefix6_len': 80, 'ea_len': 32,
+                                              'rule_ipv6_prefix': '2001:db8:0:0:300::'}},)},
+    '4rd_map_rule': {'prefix4_len': 24, 'prefix6_len': 40, 'ea_len': 16, 'w': True, 'rule_ipv4_prefix': '192.0.2.0',
+                     'rule_ipv6_prefix': '2001:db8::'},
+    '4rd_non_map_rule': {'h': True, 't': True, 'traffic_class': 0x20, 'domain_pmtu': 1500},
 }  # type: dict[str, dict[str, Any]]
 
 #: A DHCPDISCOVER, which the DHCPv4 Message option carries: the BOOTP header, the
@@ -107,12 +129,19 @@ def _dhcpv6_option_registry() -> 'Any':
 
 
 def _dhcpv6_option_overrides() -> 'dict[Any, dict[str, Any]]':
+    from pcapkit.const.dhcpv6.option import Option as Enum_Option
     from pcapkit.protocols.application.dhcp.protocol import DHCP
     from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
 
     # The DHCPv4 message is a data model, which needs the DHCP family to read it.
     arguments = dict(_ARGUMENTS, dhcpv4_msg={'message': DHCP(_DHCPV4_DISCOVER, len(_DHCPV4_DISCOVER)).info})
-    return {code: dict(arguments[meth]) for code, meth in DHCPv6.__option__.items() if isinstance(meth, str)}
+    overrides = {code: dict(arguments[meth]) for code, meth in DHCPv6.__option__.items() if isinstance(meth, str)}
+    # A softwire container carries the options its mechanism needs (RFC 7598, section 6).
+    overrides[Enum_Option.OPTION_S46_CONT_MAPT] = {
+        'options': (_S46_RULE, {'code': Enum_Option.OPTION_S46_DMR, 'data': arguments['s46_prefix']})}
+    overrides[Enum_Option.OPTION_S46_CONT_LW] = {
+        'options': ({'code': Enum_Option.OPTION_S46_V4V6BIND, 'data': arguments['s46_v4v6bind']}, _S46_BR)}
+    return overrides
 
 
 def _dhcpv6_option_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':

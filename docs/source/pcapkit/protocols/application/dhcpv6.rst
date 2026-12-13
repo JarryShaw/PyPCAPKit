@@ -138,6 +138,14 @@ them, since a capture of an older peer still carries them.
    .. automethod:: _read_opt_mip6_hnp
    .. automethod:: _read_opt_linklayer_addr
    .. automethod:: _read_opt_dhcpv4_msg
+   .. automethod:: _read_opt_s46_rule
+   .. automethod:: _read_opt_s46_prefix
+   .. automethod:: _read_opt_s46_v4v6bind
+   .. automethod:: _read_opt_s46_portparams
+   .. automethod:: _read_opt_s46_container
+   .. automethod:: _read_opt_4rd
+   .. automethod:: _read_opt_4rd_map_rule
+   .. automethod:: _read_opt_4rd_non_map_rule
    .. automethod:: _read_opt_ani_att
    .. automethod:: _read_opt_ani_name
    .. automethod:: _read_opt_ani_bssid
@@ -196,6 +204,14 @@ them, since a capture of an older peer still carries them.
    .. automethod:: _make_opt_mip6_hnp
    .. automethod:: _make_opt_linklayer_addr
    .. automethod:: _make_opt_dhcpv4_msg
+   .. automethod:: _make_opt_s46_rule
+   .. automethod:: _make_opt_s46_prefix
+   .. automethod:: _make_opt_s46_v4v6bind
+   .. automethod:: _make_opt_s46_portparams
+   .. automethod:: _make_opt_s46_container
+   .. automethod:: _make_opt_4rd
+   .. automethod:: _make_opt_4rd_map_rule
+   .. automethod:: _make_opt_4rd_non_map_rule
    .. automethod:: _make_opt_ani_att
    .. automethod:: _make_opt_ani_name
    .. automethod:: _make_opt_ani_bssid
@@ -236,6 +252,9 @@ them, since a capture of an older peer still carries them.
    .. automethod:: _read_dhcpv6_prefix
    .. automethod:: _make_dhcpv6_prefix
    .. automethod:: _read_dhcpv6_sid
+   .. automethod:: _read_dhcpv6_length_prefix
+   .. automethod:: _make_dhcpv6_length_prefix
+   .. automethod:: _read_dhcpv6_container
 
 Reconfigure Key Authentication
 ------------------------------
@@ -698,6 +717,174 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - as unset, since ``dhcp6opts_by_code`` has no class for it, which
        ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an S46 Rule option whose EA-bits length is over 48
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`7598#section-4.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dhcpv6_option`` shows the length with no
+       expert info (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an S46 Rule option whose IPv4 prefix length is over 32
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`7598#section-4.1`)
+   * -
+     - ``wireshark``
+     - as unset, as ``dhcpv6_option`` flags it with the expert info "S46_RULE: malformed option"
+       (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an S46 Rule option with a bit of its IPv4 prefix set past its
+       length
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`7598#section-4.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dhcpv6_option`` shows the prefix with no
+       expert info (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an S46 Port Parameters option whose PSID offset is over 15
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`7598#section-4.5`)
+   * -
+     - ``wireshark``
+     - as unset, as ``dhcpv6_option`` flags it with the expert info "S46_PORTPARAMS: malformed option"
+       (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an S46 Port Parameters option whose PSID length is over the
+       16 bits of its PSID
+     - unset
+     - it is read and built silently, as its specification bounds the
+       length by no range (:rfc:`7598#section-4.5`)
+   * -
+     - ``wireshark``
+     - it warns on a parse, a rebuild and a construction, and is built, as
+       ``dhcpv6_option`` flags it with the expert info "S46_PORTPARAMS: malformed
+       option" (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an S46 MAP-E, MAP-T or Lightweight 4over6 Container option
+       lacking an option its mechanism needs, or carrying one more often than
+       it permits
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`7598#section-5`, :rfc:`7598#section-6`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dhcpv6_option`` reads the options it carries with no
+       expert info (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an OPTION_4RD option with no OPTION_4RD_MAP_RULE option, or
+       with more than one OPTION_4RD_NON_MAP_RULE option
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`7600#section-4.9`)
+   * -
+     - ``wireshark``
+     - as unset, since ``dhcpv6_option`` has no case for it and shows its
+       octets (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an OPTION_4RD_NON_MAP_RULE option with a bit set of the six its
+       figure lays out as zero
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`7600#section-4.9`)
+   * -
+     - ``wireshark``
+     - as unset, since ``dhcpv6_option`` has no case for it and shows its
+       octets (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an OPTION_4RD_NON_MAP_RULE option whose domain PMTU is under
+       1280 octets
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`7600#section-4.2`)
+   * -
+     - ``wireshark``
+     - as unset, since ``dhcpv6_option`` has no case for it and shows its
+       octets (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
+   * - DHCPv6, an S46 Priority option carrying no option code
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`8026#section-1.3`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dhcpv6_option`` reads its codes with no
+       expert info (:file:`dissectors/packet-dhcpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DHCPv6 dissector: ``UDP.unpack`` dispatches
+       no port to one (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``dhcp6opts_by_code`` has no class for it, which
+       ``DHCP6OptUnknown`` reads (:file:`scapy/layers/dhcp6.py`)
    * - DHCPv6, an Access-Technology-Type option whose reserved octet is not
        zero
      - unset
@@ -1041,6 +1228,38 @@ Option Data
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.S46Rule
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.S46Prefix
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.S46V4V6Binding
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.S46PortParameters
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.S46Container
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.FourRD
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.FourRDMapRule
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.dhcpv6.data.FourRDNonMapRule
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.dhcpv6.data.AccessTechnologyType
    :members:
    :show-inheritance:
@@ -1137,6 +1356,10 @@ Constants
 .. autodata:: pcapkit.protocols.application.dhcpv6.const.LQ_QUERY_LENGTH
 
 .. autodata:: pcapkit.protocols.application.dhcpv6.const.TIME_SOURCES
+
+.. autodata:: pcapkit.protocols.application.dhcpv6.const.SOFTWIRE_CONTAINERS
+
+.. autodata:: pcapkit.protocols.application.dhcpv6.const.MIN_DOMAIN_PMTU
 
 .. autodata:: pcapkit.protocols.application.dhcpv6.const.DOMTLS_TRANSPORT
 
