@@ -54,10 +54,10 @@ asserts that with ``is``, never ``==``.
 swallow one more without comment: that :mod:`pcapkit.corekit.sentinels` itself
 imports nothing from any of the modules that depend on it, so the
 dependency graph between them is a star with :mod:`pcapkit.corekit.sentinels`
-at the centre and no edge pointing back into it. The cold imports, each module
-imported first after a purge, are in
-:mod:`tests.corekit.test_sentinels_housing_cold_import_911_unit`, on ``latest``
-(#3649).
+at the centre and no edge pointing back into it. The cold imports, which purge
+every ``pcapkit`` entry from :data:`sys.modules` and re-import the named module
+cold, are in :mod:`tests.corekit.test_sentinels_housing_cold_import_911_unit`,
+on ``latest`` (#3649).
 
 """
 from __future__ import annotations
@@ -76,7 +76,7 @@ from pcapkit.corekit.sentinels import (ABSENT, MISSING, NO_DEFAULT, NO_VALUE, NU
                                        MissingType, NoDefaultType, NoValueType, NullType)
 
 #: Test tier (#1958): exercises pickling and copying, whose protocols differ by
-#: interpreter; the cold imports are ``LATEST``, beside it (#3649).
+#: interpreter.
 __tier__ = 'ALL'
 
 #: Every sentinel, as ``(instance name, consumer module, instance, type)``. The
