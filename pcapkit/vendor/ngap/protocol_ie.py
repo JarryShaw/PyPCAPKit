@@ -141,7 +141,7 @@ class ProtocolIE(Vendor):
             raise ImportError(
                 "pcapkit.vendor.ngap.protocol_ie needs the optional 'pycrate' "
                 "dependency installed to source NGAP's ProtocolIE-ID assignments "
-                "from pycrate_asn1dir.NGAP (pip install pypcapkit[NGAP]); see "
+                "from pycrate_asn1dir.NGAP (pip install pypcapkit[asn1]); see "
                 'GitHub issue #880') from error
 
         entries = []  # type: list[tuple[str, int]]

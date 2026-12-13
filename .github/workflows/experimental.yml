@@ -226,7 +226,7 @@ jobs:
         shell: bash
         env:
           LEG: Python ${{ matrix.python-version }} (experimental, non-blocking)
-        run: python util/pip_install.py -e '.[test,DPKT,crypto,NGAP]'
+        run: python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'
 
       - name: Report available parallelism
         id: parallelism
@@ -698,7 +698,7 @@ jobs:
         shell: bash
         env:
           LEG: Python ${{ needs.python-versions.outputs.latest }} on Windows (experimental, non-blocking)
-        run: python util/pip_install.py -e '.[test,DPKT,crypto,NGAP]'
+        run: python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'
 
       - name: Report available parallelism
         id: parallelism

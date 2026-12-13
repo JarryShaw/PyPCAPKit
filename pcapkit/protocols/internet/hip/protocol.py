@@ -251,7 +251,7 @@ from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
-from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
+from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn, warn_missing_extra
 
 if TYPE_CHECKING:
     from datetime import timedelta
@@ -473,6 +473,11 @@ class HIPIdentity:
         Returns:
             The outcome, and why it is not :attr:`~HIPAuthStatus.VALID`, if it is not.
 
+        Warns:
+            MissingExtraWarning: If |cryptography|_ is not installed, the first time
+                the ``crypto`` extra is needed
+                (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).
+
         """
         expected = self.__host_id__.algorithm
         if algorithm != expected:
@@ -482,6 +487,8 @@ class HIPIdentity:
 
         crypto = _load_cryptography()
         if crypto is None:
+            warn_missing_extra('crypto', 'verifying HIP signatures needs the optional '
+                                         '"cryptography" dependency, which is not installed')
             return HIPAuthStatus.UNSUPPORTED, ('verifying a signature needs the optional '
                                                '"cryptography" dependency, which is not '
                                                'installed (pip install pypcapkit[crypto])')
@@ -1456,6 +1463,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
          :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised
          a :exc:`~pcapkit.utilities.exceptions.FieldValueError`
          (:issue:`3238`).
+
+    .. versionchanged:: 1.11.0
+
+       A signature left unverified because |cryptography|_ is not installed
+       warns a :exc:`~pcapkit.utilities.warnings.MissingExtraWarning` naming
+       ``pip install pypcapkit[crypto]`` (:issue:`3659`).
 
     """
 

@@ -62,8 +62,11 @@ message :rfc:`7341#section-7.1` names (:issue:`3622`). The Identity Association 
 Unicast options, which :rfc:`9915` obsoletes, are decoded as :rfc:`8415` defines
 them, since a capture of an older peer still carries them. The Kerberos options
 carry DER-encoded names (:rfc:`6784#section-3`), read and written through the
-optional |pycrate|_ (:issue:`3632`); without it, each keeps its octets, but for the
-KDC option, whose realm name alone does.
+optional |pycrate|_ (:issue:`3632`), of the ``asn1`` extra
+(``pip install pypcapkit[asn1]``); without it, each keeps its octets, but for the
+KDC option, whose realm name alone does, and a
+:exc:`~pcapkit.utilities.warnings.MissingExtraWarning` names the command
+(:issue:`3659`).
 
 .. versionadded:: 1.11.0
 

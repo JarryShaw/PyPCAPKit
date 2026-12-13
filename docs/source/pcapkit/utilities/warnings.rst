@@ -46,6 +46,12 @@ layer's are reported as above when the trial ends (:issue:`1580`, :issue:`2308`,
 .. autoclass:: pcapkit.utilities.warnings.hold_warnings
    :members: discard, holding
 
+A feature whose optional extra is not installed is reported by
+:func:`~pcapkit.utilities.warnings.warn_missing_extra`, once per process for each
+extra, naming the ``pip install`` command that installs it (:issue:`3659`).
+
+.. autofunction:: pcapkit.utilities.warnings.warn_missing_extra
+
 Silencing pcapkit Warnings
 --------------------------
 
@@ -113,6 +119,10 @@ through :mod:`logging`::
    :show-inheritance:
 
 .. autoexception:: pcapkit.utilities.warnings.InvalidVendorWarning
+   :no-members:
+   :show-inheritance:
+
+.. autoexception:: pcapkit.utilities.warnings.MissingExtraWarning
    :no-members:
    :show-inheritance:
 

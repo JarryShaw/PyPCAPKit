@@ -8,7 +8,7 @@ twins), ``unittest-ordering``, ``project-tests`` and ``gate`` -- and of the
 ``compatibility`` job of :file:`.github/workflows/python-compatibility.yml` runs,
 from the checkout's root and on the leg's own interpreter::
 
-    python util/pip_install.py -e '.[test,DPKT,crypto,NGAP]'
+    python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'
 
 with ``ANNOTATION_LEVEL``, ``error`` or ``warning``, ``LEG``, the leg's name, and
 ``RUNNER_TEMP`` in the environment. It runs, on the same interpreter:

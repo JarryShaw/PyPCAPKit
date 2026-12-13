@@ -28,7 +28,7 @@ On the tree, in :file:`pyproject.toml`:
        "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
        "gostcrypto==1.2.5",
    ]
-   NGAP   = [ "pycrate" ]
+   asn1   = [ "pycrate" ]
 
    all    = [ "emoji", "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'", "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'", "gostcrypto==1.2.5", "pycrate" ]
 

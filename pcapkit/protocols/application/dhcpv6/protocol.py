@@ -206,7 +206,8 @@ from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import beholding, frame_depth
 from pcapkit.utilities.exceptions import (CaughtByCaller, ProtocolError, RegistryError,
                                           UnexpectedKeyword)
-from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, hold_warnings, warn
+from pcapkit.utilities.warnings import (ProtocolWarning, RegistryWarning, hold_warnings, warn,
+                                        warn_missing_extra)
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
@@ -249,6 +250,10 @@ def _kerberos(kind: 'str') -> 'Optional[Any]':
     Returns:
         The copy, or :data:`None` where |pycrate|_ is not installed.
 
+    Warns:
+        MissingExtraWarning: If |pycrate|_ is not installed, the first time the
+            ``asn1`` extra is needed (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).
+
     """
     global _KERBEROS  # pylint: disable=global-statement
 
@@ -261,6 +266,8 @@ def _kerberos(kind: 'str') -> 'Optional[Any]':
         else:
             _KERBEROS = KerberosV5Spec2
     if _KERBEROS is None:
+        warn_missing_extra('asn1', "DHCPv6's Kerberos names need the optional \"pycrate\" dependency, "
+                                   'which is not installed')
         return None
     # NOTE: pycrate 0.8.1's KerberosString has an empty value constraint, refusing every name (#3632). The
     # copy, and its name-string items, are let past it; the shared objects keep refusing.

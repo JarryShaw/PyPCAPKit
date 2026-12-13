@@ -655,7 +655,7 @@ KNOWN_DEGRADED = {
     # NGAP's PPID 60 is probed with the placeholder ``b'ngap-pdu'`` that
     # test_sctp_unit.py::test_ppid_dispatch_hook uses: building an aligned PER
     # NGAP-PDU is out of scope for a minimal probe. NGAP's decoder then reports a
-    # malformed PDU where ``pycrate`` is installed, as on CI with ``[NGAP]``, and
+    # malformed PDU where ``pycrate`` is installed, as on CI with ``[asn1]``, and
     # the missing dependency where it is not, so the entry accepts either.
     'sctp/PayloadProtocolIdentifier_3GPP_NG_Application_Protocol': (
         ('malformed NGAP-PDU', 'needs the optional "pycrate" dependency'),

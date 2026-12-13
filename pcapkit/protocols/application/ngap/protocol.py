@@ -25,7 +25,7 @@ whole payload is the encoding, with no header or framing of its own, so none of
 its structure is visible until an ASN.1 decoder has run over it.
 
 Decoding therefore needs the optional |pycrate|_ dependency
-(``pip install pypcapkit[NGAP]``). Without it an NGAP payload degrades as an
+(``pip install pypcapkit[asn1]``). Without it an NGAP payload degrades as an
 unregistered PPID would, because
 :meth:`~pcapkit.protocols.protocol.Protocol._import_next_layer`, which
 :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` inherits, is wrapped in
@@ -123,6 +123,7 @@ from pcapkit.protocols.application.ngap.data import Sequence as Data_Sequence
 from pcapkit.protocols.application.ngap.schema import NGAP as Schema_NGAP
 from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.utilities.warnings import warn_missing_extra
 
 if TYPE_CHECKING:
     from typing import Any, NoReturn, Optional
@@ -351,6 +352,12 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
        where a name resolved to its member and a :obj:`bool` was taken as a
        code (:issue:`2594`).
 
+    .. versionchanged:: 1.11.0
+
+       Without |pycrate|_, :meth:`read` and :meth:`make` warn a
+       :exc:`~pcapkit.utilities.warnings.MissingExtraWarning` naming
+       ``pip install pypcapkit[asn1]`` before raising (:issue:`3659`).
+
     """
 
     ##########################################################################
@@ -395,6 +402,10 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
                 SCTP DATA chunk holds one whole message (RFC 9260 §1.3, §3.3.1),
                 and APER pads to the octet (X.691 (02/2021) §11.1.4-5).
 
+        Warns:
+            MissingExtraWarning: If |pycrate|_ is not installed, the first time
+                the ``asn1`` extra is needed (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).
+
         """
         if length is None:
             length = len(self)
@@ -402,8 +413,10 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
 
         pdu = load_pycrate()
         if pdu is None:
+            warn_missing_extra('asn1', 'decoding NGAP needs the optional "pycrate" dependency, '
+                                       'which is not installed')
             raise ProtocolError('NGAP: decoding needs the optional "pycrate" dependency, '
-                                'which is not installed; pip install pypcapkit[NGAP]')
+                                'which is not installed; pip install pypcapkit[asn1]')
 
         with _PDU_LOCK:
             try:
@@ -489,6 +502,10 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
                 installed, or if the arguments do not describe a message the
                 specification can encode.
 
+        Warns:
+            MissingExtraWarning: If |pycrate|_ is not installed, the first time
+                the ``asn1`` extra is needed (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).
+
         """
         if data is not None:
             return Schema_NGAP(data=bytes(data))
@@ -503,8 +520,10 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
 
         pdu = load_pycrate()
         if pdu is None:
+            warn_missing_extra('asn1', 'encoding NGAP needs the optional "pycrate" dependency, '
+                                       'which is not installed')
             raise ProtocolError('NGAP: encoding needs the optional "pycrate" dependency, '
-                                'which is not installed; pip install pypcapkit[NGAP]')
+                                'which is not installed; pip install pypcapkit[asn1]')
 
         with _PDU_LOCK:
             try:

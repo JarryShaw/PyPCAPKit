@@ -154,7 +154,9 @@ class DependencyRequirementTests(unittest.TestCase):
             ["cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'",
              "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
              'gostcrypto==1.2.5'])
-        self.assertTrue(_dependency_gates.provided_by(declared['NGAP'], 'pycrate'))
+        self.assertTrue(_dependency_gates.provided_by(declared['asn1'], 'pycrate'))
+        # No ``NGAP`` alias (#3659); pip compares extras case-insensitively.
+        self.assertNotIn('ngap', {name.lower() for name in declared})
         self.assertTrue(_dependency_gates.provided_by(declared['cli'], 'emoji'))
         # The `test` extra carries requests and bs4 (#507) but not html5lib.
         self.assertTrue(_dependency_gates.provided_by(declared['test'], 'requests'))
@@ -185,7 +187,7 @@ class DependencyRequirementTests(unittest.TestCase):
         """#910: ``all`` means core addons only, not every engine an end user might want.
 
         The owner's ruling limits ``all`` to the core addons -- ``cli``,
-        ``crypto`` and ``pycrate`` (``NGAP``) -- and the third-party capture
+        ``crypto`` and ``pycrate`` (``asn1``) -- and the third-party capture
         engines (``dpkt``, ``scapy``, ``pyshark``, ``pypcapfile``) have their
         own on-demand extras instead, covered by
         :meth:`test_dev_carries_what_the_toolchain_imports`.
@@ -593,8 +595,8 @@ class DependencyGateSelectionTests(unittest.TestCase):
         """Ambiguity fails loudly instead of the first line winning."""
         doctored = doctored_workflow(
             self,
-            "python util/pip_install.py -e '.[test,DPKT,crypto,NGAP]'",
-            "python -m pip install -e '.[test,DPKT,crypto,NGAP]'\n"
+            "python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'",
+            "python -m pip install -e '.[test,DPKT,crypto,asn1]'\n"
             "          python util/pip_install.py -e '.[Scapy]'",
         )
         with self.assertRaises(AssertionError) as caught:
@@ -767,7 +769,7 @@ class DependencyGateCoverageTests(unittest.TestCase):
     def test_the_dpkt_crypto_emoji_and_pycrate_gates_are_covered_on_every_job_reaching_them(self) -> None:
         """What this guard exists to stop regressing, named one flag at a time.
 
-        #737 added ``DPKT`` and #740 added ``crypto``, ``cli`` and ``NGAP`` to
+        #737 added ``DPKT`` and #740 added ``crypto``, ``cli`` and ``pycrate`` to
         the install lines. Nothing held those in place, which is #745's
         whole complaint -- deleting ``crypto`` from the ``test`` job would
         re-dark the ESP methods and go green.
@@ -1169,9 +1171,9 @@ class DependencyGateFalsifiabilityTests(unittest.TestCase):
         # #1958: from both of `test`'s lines, the one every leg runs and the one
         # `latest` adds, since the second alone runs the gate. The first is pinned
         # to its extras by tests/project/test_whole_suite_on_latest_1958.py.
-        doctored = doctored_workflow(self, "'.[test,DPKT,crypto,NGAP]'", "'.[test,DPKT,NGAP]'")
+        doctored = doctored_workflow(self, "'.[test,DPKT,crypto,asn1]'", "'.[test,DPKT,asn1]'")
         text = doctored.read_text(encoding='utf-8')
-        latest = "'.[test,Scapy,DPKT,crypto,cli,NGAP,vendor,docs,PyShark]'"
+        latest = "'.[test,Scapy,DPKT,crypto,cli,asn1,vendor,docs,PyShark]'"
         self.assertIn(latest, text)
         doctored.write_text(text.replace(latest, latest.replace('crypto,', '')), encoding='utf-8')
 
@@ -1413,8 +1415,8 @@ class DependencyGateFalsifiabilityTests(unittest.TestCase):
         """
         doctored = doctored_workflow(
             self,
-            "python util/pip_install.py -e '.[test,DPKT,crypto,NGAP]'",
-            "python util/pip_install.py -e '.[test,DPKT,crypto,NGAP,vendor]'",
+            "python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'",
+            "python util/pip_install.py -e '.[test,DPKT,crypto,asn1,vendor]'",
         )
 
         gaps = {(gap.flag, gap.job) for gap in _dependency_gates.dependency_gate_gaps(doctored)}

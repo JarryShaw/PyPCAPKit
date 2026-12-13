@@ -22,7 +22,7 @@ directly instead of fetching anything over the network: it leaves
 :meth:`ProcedureCode._request` imports ``pycrate_asn1dir.NGAP``
 in place of :meth:`~pcapkit.vendor.default.Vendor._request`'s HTTP round trip.
 No network access happens at generation time -- only, if at all, whenever
-``pip install pypcapkit[NGAP]`` last ran.
+``pip install pypcapkit[asn1]`` last ran.
 
 :class:`~pcapkit.const.ngap.procedure_code.ProcedureCode` is a genuinely open
 registry -- 3GPP keeps assigning new elementary procedures to TS 38.413 -- so,
@@ -170,7 +170,7 @@ class ProcedureCode(Vendor):
             raise ImportError(
                 "pcapkit.vendor.ngap.procedure_code needs the optional 'pycrate' "
                 "dependency installed to source NGAP's ProcedureCode assignments "
-                "from pycrate_asn1dir.NGAP (pip install pypcapkit[NGAP]); see "
+                "from pycrate_asn1dir.NGAP (pip install pypcapkit[asn1]); see "
                 'GitHub issue #880') from error
 
         entries = []  # type: list[tuple[str, int]]

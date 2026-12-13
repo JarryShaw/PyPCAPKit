@@ -168,7 +168,7 @@ Running the Tests
    an exit code read through a pipe or a wrapper is the pipe's or the wrapper's.
 *  **Keep to the tiers.** The unit tier must pass on a fresh clone with no generated
    captures, installed as CI's ``test`` and ``unittest-ordering`` jobs install it,
-   ``pip install -e '.[test,DPKT,crypto,NGAP]'``; :file:`tests/integration/`, :file:`*_runtime.py` and
+   ``pip install -e '.[test,DPKT,crypto,asn1]'``; :file:`tests/integration/`, :file:`*_runtime.py` and
    :file:`*_regression.py` are the fixture-dependent tier, run after ``make samples``.
    A unit-tier module builds its own octets and never reads a generated capture --
    :file:`tests/_tiers.py` enforces that at collection and on every ``sample_path``

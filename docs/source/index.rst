@@ -203,13 +203,13 @@ once if needed:
      - decrypting :ref:`ESP <esp-algorithm-support>` payloads, and verifying
        :doc:`AH <pcapkit/protocols/internet/ah>` AES-CMAC-96 and AES-XCBC-MAC-96
        ICVs and :doc:`HIP <pcapkit/protocols/internet/hip>` signatures
-   * - ``NGAP``
+   * - ``asn1``
      - |pycrate|_
      - decoding and constructing :doc:`NGAP <pcapkit/protocols/application/ngap>`
        messages and :doc:`DHCPv6 <pcapkit/protocols/application/dhcpv6>`'s
        Kerberos options
    * - ``all``
-     - the requirements of ``cli``, ``crypto`` and ``NGAP``
+     - the requirements of ``cli``, ``crypto`` and ``asn1``
      - those features together, without any engine
    * - ``DPKT``
      - |dpkt|_
@@ -252,6 +252,17 @@ once if needed:
    ``pycrate``. The engines and vendor-crawler dependencies it carried in 1.4
    -- ``dpkt``, ``scapy``, ``pyshark``, ``requests`` and ``beautifulsoup4`` --
    moved to the ``dev`` extra, alongside ``pypcapfile`` (:issue:`910`).
+
+.. versionchanged:: 1.11.0
+
+   ``asn1`` is renamed from ``NGAP``, as |pycrate|_ serves DHCPv6's Kerberos
+   options too (:issue:`3659`).
+
+.. versionremoved:: 1.11.0
+
+   The ``NGAP`` extra, now ``asn1``, with no alias. ``pip`` only warns on an
+   unknown extra, so ``pypcapkit[NGAP]`` installs without |pycrate|_
+   (:issue:`3659`).
 
 .. warning::
 

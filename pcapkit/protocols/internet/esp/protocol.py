@@ -251,7 +251,7 @@ from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError, ProtocolUnbound, UnsupportedCall
-from pcapkit.utilities.warnings import ProtocolWarning, warn
+from pcapkit.utilities.warnings import ProtocolWarning, warn, warn_missing_extra
 
 __all__ = ['ESP', 'ESPStatus', 'Cipher', 'Integrity', 'CipherSuite', 'CIPHER_SUITES',
            'SecurityAssociation', 'ESPContext']
@@ -977,15 +977,11 @@ class SecurityAssociation:
             A reason the SA cannot be applied, or :data:`None` when it can.
 
         """
-        if self.cipher_suite.requires_cryptography and load_cryptography() is None:
-            return f'{self._missing_cryptography("encryption")} (pip install pypcapkit[crypto])'
-        if self.cipher_suite.requires_gostcrypto and load_gostcrypto() is None:
-            return (f'{self._missing_cryptography("encryption", "gostcrypto")} '
-                    f'(pip install pypcapkit[crypto])')
+        missing = self._missing()
+        if missing is not None:
+            return f'{self._missing_cryptography(*missing)} (pip install pypcapkit[crypto])'
         if self.cipher_suite.requires_gostcrypto and _streebog_miscomputes():
             return self._gostcrypto_on_graalpy()
-        if self.integrity_suite.requires_cryptography and load_cryptography() is None:
-            return f'{self._missing_cryptography("integrity")} (pip install pypcapkit[crypto])'
         return None
 
     def extend(self, seq: 'int', *, first: 'int' = 0) -> 'int':
@@ -1372,6 +1368,24 @@ class SecurityAssociation:
                                 f'{" or ".join(map(str, suite.key_sizes))} octets, '
                                 f'got {len(material)!r}')
         return material, salt
+
+    def _missing(self) -> 'Optional[tuple[Literal["encryption", "integrity"], Literal["cryptography", "gostcrypto"]]]':
+        """Say which of the SA's algorithms needs a missing optional dependency.
+
+        Returns:
+            The algorithm's kind and the dependency, as :meth:`_missing_cryptography`
+            takes them, or :data:`None` when none is missing.
+
+        .. versionadded:: 1.11.0
+
+        """
+        if self.cipher_suite.requires_cryptography and load_cryptography() is None:
+            return 'encryption', 'cryptography'
+        if self.cipher_suite.requires_gostcrypto and load_gostcrypto() is None:
+            return 'encryption', 'gostcrypto'
+        if self.integrity_suite.requires_cryptography and load_cryptography() is None:
+            return 'integrity', 'cryptography'
+        return None
 
     def _missing_cryptography(self, kind: 'Literal["encryption", "integrity"]',
                               dependency: 'Literal["cryptography", "gostcrypto"]' = 'cryptography') -> 'str':
@@ -1828,6 +1842,12 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
        :meth:`~pcapkit.protocols.protocol.Protocol.resolve_index` first
        (:issue:`2594`).
 
+    .. versionchanged:: 1.11.0
+
+       A payload left undecrypted because a dependency of the ``crypto`` extra is
+       not installed warns a :exc:`~pcapkit.utilities.warnings.MissingExtraWarning`
+       naming ``pip install pypcapkit[crypto]`` (:issue:`3659`).
+
     """
 
     #: ESP's octets run to the end of the packet, padded to 4 octets
@@ -1932,6 +1952,11 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         Returns:
             Parsed packet data.
 
+        Warns:
+            MissingExtraWarning: If the SA needs a dependency of the ``crypto``
+                extra that is not installed, the first time the extra is needed
+                (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).
+
         Notes:
             The outer destination address, used to disambiguate Security
             Associations that share an SPI, is taken from the ``packet``
@@ -1993,6 +2018,12 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
 
         unavailable = association.unavailable()
         if unavailable is not None:
+            missing = association._missing()  # pylint: disable=protected-access
+            if missing is not None:
+                kind, dependency = missing
+                algorithm = association.encryption if kind == 'encryption' else association.integrity
+                warn_missing_extra('crypto', f"ESP's {algorithm.name} needs the optional \"{dependency}\" "
+                                             'dependency, which is not installed')
             return self._make_opaque(
                 spi, seq, total, body, ESPStatus.UNSUPPORTED, unavailable,
                 icv=icv, esn=esn, version=version, packet=packet,
