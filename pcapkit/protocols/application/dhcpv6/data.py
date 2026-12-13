@@ -47,6 +47,11 @@ __all__ = [
     'ReconfigureData', 'ServerFlags', 'ServerState',
     'S46Rule', 'S46Prefix', 'S46V4V6Binding', 'S46PortParameters', 'S46Container', 'FourRD',
     'FourRDMapRule', 'FourRDNonMapRule',
+    'CivicAddressElement', 'GeoconfCivic', 'BootFileParameters', 'GeoLocation', 'RelaySuppliedOptions',
+    'PDExclude', 'VirtualSubnetSelection', 'RDNSSSelection', 'KerberosPrincipalName', 'KerberosRealm',
+    'KerberosKDC', 'RADIUSAttribute', 'RADIUS',
+    'AddressSelection', 'AddressSelectionTable', 'MPLParameters', 'Prefix64', 'SZTPRedirect',
+    'SLAPQuadrant', 'SLAPQuadrants', 'SvcParam', 'EncryptedDNS',
     'HomeNetworkInformation', 'MoSAddresses', 'MoSAddressSuboption', 'MoSDomains', 'MoSDomainSuboption',
     'HomeNetworkPrefix', 'AccessTechnologyType', 'AccessPointBSSID', 'IALL', 'LinkLayerAddresses',
     'DistributionManager', 'IASRv6Locator', 'IALocator',
@@ -1094,6 +1099,368 @@ class ServerState(OptionData):
 
     if TYPE_CHECKING:
         def __init__(self, state: 'Enum_ServerState') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class CivicAddressElement(Data):
+    """Data model for a civic address element (:rfc:`4776#section-3.3`)."""
+
+    #: CAtype, what the value describes.
+    ca_type: 'int'
+    #: CAvalue, kept as its octets where they are not UTF-8.
+    ca_value: 'Union[str, bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, ca_type: 'int', ca_value: 'Union[str, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class GeoconfCivic(OptionData):
+    """Data model for the OPTION_GEOCONF_CIVIC option (:rfc:`4776#section-3.2`)."""
+
+    #: To which location the entry refers, the server's, the network element's
+    #: closest to the client or the client's.
+    what: 'int'
+    #: Two-letter ISO 3166 country code, kept as its octets where they are not ASCII.
+    country_code: 'Union[str, bytes]'
+    #: Civic address elements.
+    elements: 'tuple[CivicAddressElement, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, what: 'int', country_code: 'Union[str, bytes]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     elements: 'tuple[CivicAddressElement, ...]') -> 'None': ...
+
+
+@info_final
+class BootFileParameters(OptionData):
+    """Data model for the Boot File Parameters option (:rfc:`5970#section-3.2`)."""
+
+    #: Parameters, in order, each kept as its octets where they are not UTF-8.
+    parameters: 'tuple[Union[str, bytes], ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, parameters: 'tuple[Union[str, bytes], ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class GeoLocation(OptionData):
+    """Data model for the GeoLoc option, of version 1 (:rfc:`6225#section-2.1`)."""
+
+    #: Latitude uncertainty, encoded.
+    lat_unc: 'int'
+    #: Latitude, in degrees, positive north of the equator.
+    latitude: 'float'
+    #: Longitude uncertainty, encoded.
+    long_unc: 'int'
+    #: Longitude, in degrees, positive east of the Prime Meridian.
+    longitude: 'float'
+    #: Altitude type, unknown, meters or floors.
+    atype: 'int'
+    #: Altitude uncertainty, encoded.
+    alt_unc: 'int'
+    #: Altitude, in the unit its type names.
+    altitude: 'float'
+    #: Version.
+    ver: 'int'
+    #: The three reserved bits after it.
+    res: 'int'
+    #: Map datum of the coordinates.
+    datum: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, lat_unc: 'int', latitude: 'float', long_unc: 'int', longitude: 'float', atype: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     alt_unc: 'int', altitude: 'float', ver: 'int', res: 'int', datum: 'int') -> 'None': ...
+
+
+@info_final
+class RelaySuppliedOptions(OptionData):
+    """Data model for the Relay-Supplied Options option (:rfc:`6422#section-3`)."""
+
+    #: Options the relay agent supplies.
+    options: 'tuple[Option, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, options: 'tuple[Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class PDExclude(OptionData):
+    """Data model for the Prefix Exclude option (:rfc:`6603#section-4.2`)."""
+
+    #: Length of the excluded prefix, in bits.
+    prefix_len: 'int'
+    #: IPv6 subnet ID, the bits of the excluded prefix past the delegated
+    #: prefix's length, as its octets.
+    subnet_id: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, prefix_len: 'int', subnet_id: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class VirtualSubnetSelection(OptionData):
+    """Data model for the Virtual Subnet Selection option (:rfc:`6607#section-3.4`)."""
+
+    #: Type of its VSS information.
+    type: 'int'
+    #: VSS information, an NVT ASCII VPN identifier for type 0, kept as its
+    #: octets where they are not ASCII, and the octets otherwise.
+    information: 'Union[str, bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', information: 'Union[str, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@info_final
+class RDNSSSelection(OptionData):
+    """Data model for the RDNSS Selection option (:rfc:`6731#section-4.2`)."""
+
+    #: IPv6 address of the recursive name server.
+    address: 'IPv6Address'
+    #: The six reserved bits before its preference.
+    reserved: 'int'
+    #: Preference, ``0b01`` high, ``0b00`` medium and ``0b11`` low.
+    prf: 'int'
+    #: Domains and networks it has special knowledge of, in presentation form,
+    #: absolute.
+    names: 'tuple[str, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, address: 'IPv6Address', reserved: 'int', prf: 'int', names: 'tuple[str, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class KerberosPrincipalName(OptionData):
+    """Data model for the Kerberos Principal Name option (:rfc:`6784#section-3.1`), a
+    DER ``PrincipalName`` (:rfc:`4120#section-5.2.2`)."""
+
+    #: Name type (:rfc:`4120#section-6.2`).
+    name_type: 'int'
+    #: Components of the name, in order.
+    names: 'tuple[str, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, name_type: 'int', names: 'tuple[str, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class KerberosRealm(OptionData):
+    """Data model for the Kerberos Realm Name and Default Realm Name options
+    (:rfc:`6784#section-3.2`, :rfc:`6784#section-3.3`), a DER ``Realm``
+    (:rfc:`4120#section-5.2.2`)."""
+
+    #: Realm name.
+    realm: 'str'
+
+    if TYPE_CHECKING:
+        def __init__(self, realm: 'str') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class KerberosKDC(OptionData):
+    """Data model for the Kerberos KDC option (:rfc:`6784#section-3.4`)."""
+
+    #: Priority, as of a DNS SRV record (:rfc:`2782`).
+    priority: 'int'
+    #: Weight, as of a DNS SRV record (:rfc:`2782`).
+    weight: 'int'
+    #: Transport type, ``1`` UDP, ``2`` TCP and ``3`` TLS.
+    transport_type: 'int'
+    #: Port number the KDC listens on.
+    port: 'int'
+    #: IPv6 address of the KDC.
+    address: 'IPv6Address'
+    #: Name of the realm it serves, kept as the octets of its DER ``Realm``
+    #: where |pycrate|_ is not installed.
+    realm: 'Union[str, bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, priority: 'int', weight: 'int', transport_type: 'int', port: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     address: 'IPv6Address', realm: 'Union[str, bytes]') -> 'None': ...
+
+
+@info_final
+class RADIUSAttribute(Data):
+    """Data model for a RADIUS attribute (:rfc:`2865#section-5`)."""
+
+    #: Attribute type.
+    type: 'int'
+    #: Attribute value.
+    value: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', value: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@info_final
+class RADIUS(OptionData):
+    """Data model for the OPTION_RADIUS option (:rfc:`7037#section-4`)."""
+
+    #: RADIUS attributes, in the order received.
+    attributes: 'tuple[RADIUSAttribute, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, attributes: 'tuple[RADIUSAttribute, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class AddressSelection(OptionData):
+    """Data model for the Address Selection option (:rfc:`7078#section-2`)."""
+
+    #: The six reserved bits before its flags.
+    reserved: 'int'
+    #: ``A`` flag, Automatic Row Addition.
+    a: 'bool'
+    #: ``P`` flag, Privacy Preference.
+    p: 'bool'
+    #: Options encapsulated, its policy table options.
+    options: 'tuple[Option, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', a: 'bool', p: 'bool', options: 'tuple[Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class AddressSelectionTable(OptionData):
+    """Data model for the Address Selection Policy Table option (:rfc:`7078#section-2`)."""
+
+    #: Label of the policy table row.
+    label: 'int'
+    #: Precedence of the policy table row.
+    precedence: 'int'
+    #: Length of the prefix, in bits.
+    prefix_len: 'int'
+    #: Prefix, zero-filled past the octets of its length.
+    prefix: 'IPv6Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, label: 'int', precedence: 'int', prefix_len: 'int', prefix: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class MPLParameters(OptionData):
+    """Data model for the MPL Parameter Configuration option (:rfc:`7774#section-2.1`)."""
+
+    #: ``P`` flag, PROACTIVE_FORWARDING.
+    p: 'bool'
+    #: The seven reserved bits after it.
+    z: 'int'
+    #: TUNIT, the unit time of its timer parameters, in milliseconds.
+    tunit: 'int'
+    #: SE_LIFETIME, SEED_SET_ENTRY_LIFETIME in TUNITs.
+    se_lifetime: 'int'
+    #: DM_K, DATA_MESSAGE_K.
+    dm_k: 'int'
+    #: DM_IMIN, DATA_MESSAGE_IMIN in TUNITs.
+    dm_imin: 'int'
+    #: DM_IMAX, DATA_MESSAGE_IMAX.
+    dm_imax: 'int'
+    #: DM_T_EXP, DATA_MESSAGE_TIMER_EXPIRATIONS.
+    dm_t_exp: 'int'
+    #: C_K, CONTROL_MESSAGE_K.
+    c_k: 'int'
+    #: C_IMIN, CONTROL_MESSAGE_IMIN in TUNITs.
+    c_imin: 'int'
+    #: C_IMAX, CONTROL_MESSAGE_IMAX.
+    c_imax: 'int'
+    #: C_T_EXP, CONTROL_MESSAGE_TIMER_EXPIRATIONS.
+    c_t_exp: 'int'
+    #: MPL Domain Address, or :obj:`None` for a default for every MPL Domain.
+    domain_address: 'Optional[IPv6Address]'
+
+    if TYPE_CHECKING:
+        def __init__(self, p: 'bool', z: 'int', tunit: 'int', se_lifetime: 'int', dm_k: 'int', dm_imin: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     dm_imax: 'int', dm_t_exp: 'int', c_k: 'int', c_imin: 'int', c_imax: 'int', c_t_exp: 'int',
+                     domain_address: 'Optional[IPv6Address]') -> 'None': ...
+
+
+@info_final
+class Prefix64(OptionData):
+    """Data model for the OPTION_V6_PREFIX64 option (:rfc:`8115#section-3`)."""
+
+    #: Length of the ASM prefix, in bits.
+    asm_length: 'int'
+    #: ASM_mPrefix64, the IPv6 multicast prefix of the ASM mode.
+    asm_mprefix64: 'IPv6Address'
+    #: Length of the SSM prefix, in bits.
+    ssm_length: 'int'
+    #: SSM_mPrefix64, the IPv6 multicast prefix of the SSM mode.
+    ssm_mprefix64: 'IPv6Address'
+    #: Length of the unicast prefix, in bits.
+    unicast_length: 'int'
+    #: uPrefix64, the IPv6 unicast prefix of the multicast sources.
+    uprefix64: 'IPv6Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, asm_length: 'int', asm_mprefix64: 'IPv6Address', ssm_length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     ssm_mprefix64: 'IPv6Address', unicast_length: 'int', uprefix64: 'IPv6Address') -> 'None': ...
+
+
+@info_final
+class SZTPRedirect(OptionData):
+    """Data model for the DHCPv6 SZTP Redirect option (:rfc:`8572#section-8.2`)."""
+
+    #: URIs of the bootstrap servers, each kept as its octets where they are not
+    #: ASCII.
+    uris: 'tuple[Union[str, bytes], ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, uris: 'tuple[Union[str, bytes], ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class SLAPQuadrant(Data):
+    """Data model for a quadrant of the QUAD option (:rfc:`8948#section-4.1`)."""
+
+    #: SLAP quadrant, ``0`` AAI, ``1`` ELI and ``3`` SAI.
+    quadrant: 'int'
+    #: Its preference, the higher the more preferred.
+    preference: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, quadrant: 'int', preference: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class SLAPQuadrants(OptionData):
+    """Data model for the QUAD option (:rfc:`8948#section-4.1`)."""
+
+    #: Quadrants, each with its preference.
+    quadrants: 'tuple[SLAPQuadrant, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, quadrants: 'tuple[SLAPQuadrant, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class SvcParam(Data):
+    """Data model for a service parameter (:rfc:`9460#section-2.2`)."""
+
+    #: SvcParamKey.
+    key: 'int'
+    #: SvcParamValue, as its octets.
+    value: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, key: 'int', value: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class EncryptedDNS(OptionData):
+    """Data model for the DHCPv6 Encrypted DNS option (:rfc:`9463#section-4.1`)."""
+
+    #: Service priority, the lower the more preferred.
+    service_priority: 'int'
+    #: Authentication domain name, in presentation form, absolute.
+    adn: 'str'
+    #: IPv6 addresses of the resolver, or :obj:`None` in the ADN-only mode.
+    addresses: 'Optional[tuple[IPv6Address, ...]]'
+    #: Service parameters, or :obj:`None` in the ADN-only mode.
+    svc_params: 'Optional[tuple[SvcParam, ...]]'
+
+    if TYPE_CHECKING:
+        def __init__(self, service_priority: 'int', adn: 'str', addresses: 'Optional[tuple[IPv6Address, ...]]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     svc_params: 'Optional[tuple[SvcParam, ...]]') -> 'None': ...
 
 
 @info_final

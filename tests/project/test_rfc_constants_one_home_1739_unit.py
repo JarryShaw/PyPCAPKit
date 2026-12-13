@@ -484,6 +484,11 @@ UNRELATED = {
                                                       'a MAC address of six octets, the 16-octet '
                                                       'Client Machine Identifier and the widest '
                                                       'classless route prefix'),
+    'pcapkit/protocols/application/dhcpv6/const.py': ((6, 16, 32, 40),
+                                                      'the 16 octets of a GeoLoc option (RFC 6225 '
+                                                      'section 2.1), the SvcParamKey 6 of ipv6hint '
+                                                      '(RFC 9460 section 14.3.2), and the 32- and '
+                                                      '40-bit prefixes of RFC 6052 section 2.2'),
     'pcapkit/protocols/application/dhcpv6/protocol.py': ((6, 9, 12, 16, 20, 24, 65535),
                                                         'the IPv6 version, a MAC address of six '
                                                         'octets and the six a DUID-LLT gives before '

@@ -14,6 +14,7 @@ path and binds ``generator`` to itself before this body runs (#2615).
 
 from __future__ import annotations
 
+import importlib.util
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -116,6 +117,32 @@ _ARGUMENTS = {
     '4rd_map_rule': {'prefix4_len': 24, 'prefix6_len': 40, 'ea_len': 16, 'w': True, 'rule_ipv4_prefix': '192.0.2.0',
                      'rule_ipv6_prefix': '2001:db8::'},
     '4rd_non_map_rule': {'h': True, 't': True, 'traffic_class': 0x20, 'domain_pmtu': 1500},
+    'geoconf_civic': {'what': 2, 'country_code': 'US',
+                      'elements': ({'ca_type': 1, 'ca_value': 'CA'}, {'ca_type': 3, 'ca_value': 'San Francisco'})},
+    'bootfile_param': {'parameters': ('-v', 'root=/dev/nfs')},
+    'geolocation': {'lat_unc': 18, 'latitude': 37.75, 'long_unc': 18, 'longitude': -122.5, 'atype': 1, 'alt_unc': 3,
+                    'altitude': 15.5, 'datum': 1},
+    'rsoo': {'options': ({'code': 37, 'data': {'enterprise': 4491, 'identifier': b'remote'}},)},
+    'pd_exclude': {'prefix_len': 64, 'subnet_id': b'\x40'},
+    'vss': {'type': 0, 'information': 'vpn-blue'},
+    'rdnss_selection': {'address': '2001:db8::53', 'prf': 1, 'names': ('example.com.',)},
+    'krb_principal': {'name_type': 1, 'names': ('host', 'client.example.com')},
+    'krb_realm': {'realm': 'EXAMPLE.COM'},
+    # The octets of a DER Realm, which need no pycrate to write.
+    'krb_kdc': {'priority': 10, 'weight': 20, 'transport_type': 2, 'port': 88, 'address': '2001:db8::88',
+                'realm': b'\x1b\x0bEXAMPLE.COM'},
+    'radius': {'attributes': ({'type': 1, 'value': b'user'},)},
+    'addrsel': {'a': True, 'options': ({'code': 85, 'data': {'label': 1, 'precedence': 40, 'prefix_len': 32,
+                                                             'prefix': '2001:db8::'}},)},
+    'addrsel_table': {'label': 1, 'precedence': 40, 'prefix_len': 32, 'prefix': '2001:db8::'},
+    'mpl_parameters': {'p': True, 'tunit': 1, 'se_lifetime': 60, 'dm_k': 1, 'dm_imin': 10, 'dm_imax': 5,
+                       'dm_t_exp': 3, 'c_k': 1, 'c_imin': 10, 'c_imax': 5, 'c_t_exp': 3, 'domain_address': 'ff03::fc'},
+    'prefix64': {'asm_length': 96, 'asm_mprefix64': 'ff0e::ffff:0:0', 'ssm_length': 96,
+                 'ssm_mprefix64': 'ff3e::ffff:0:0', 'unicast_length': 96, 'uprefix64': '64:ff9b::'},
+    'sztp_redirect': {'uris': ('https://sztp.example.com:8443',)},
+    'slap_quad': {'quadrants': ({'quadrant': 0, 'preference': 1}, {'quadrant': 3, 'preference': 2})},
+    'dnr': {'service_priority': 1, 'adn': 'resolver.example.com.', 'addresses': ('2001:db8::53',),
+            'svc_params': ({'key': 1, 'value': b'\x02h2'},)},
 }  # type: dict[str, dict[str, Any]]
 
 #: A DHCPDISCOVER, which the DHCPv4 Message option carries: the BOOTP header, the
@@ -176,3 +203,12 @@ FAMILIES = (
                      _dhcpv6_option_build, _dhcpv6_parse, _dhcpv6_option_extract,
                      _dhcpv6_message, capture=None, envelope=None),
 )
+
+#: Codes of :data:`FAMILIES` left out of the case list, with the reason; see
+#: :data:`examples.generators.options.SKIP`. The Kerberos names are written through
+#: the optional pycrate (#3632), so their options are left out where it is not
+#: installed; the KDC option's case gives its realm as octets, and stays.
+SKIP = {} if importlib.util.find_spec('pycrate_asn1dir') else {
+    ('dhcpv6-option', name): 'its names need the optional pycrate to write'
+    for name in ('OPTION_KRB_PRINCIPAL_NAME', 'OPTION_KRB_REALM_NAME', 'OPTION_KRB_DEFAULT_REALM_NAME')
+}  # type: dict[tuple[str, str], str]
