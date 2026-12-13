@@ -1400,11 +1400,14 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             padding=padding,
         ), flags), flags
 
-    @keyword_aliases({'flags': {'END_STREAM': 'end_stream', 'END_HEADERS': 'end_headers', 'PADDED': 'padded'}})
+    @keyword_aliases({'excl_dependency': 'excl_dep', 'stream_dependency': 'sid_dep',
+                      'flags': {'END_STREAM': 'end_stream', 'END_HEADERS': 'end_headers',
+                                'PADDED': 'padded', 'PRIORITY': 'priority'}})
     def _make_http_headers(self, frame: 'Optional[Data_HeadersFrame]' = None, *,
                            end_stream: 'bool' = False,
                            end_headers: 'bool' = False,
                            padded: 'bool' = False,
+                           priority: 'Optional[bool]' = None,
                            pad_len: 'int' = 0,
                            excl_dep: 'bool' = False,
                            sid_dep: 'Optional[int]' = None,
@@ -1419,10 +1422,13 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             end_stream: End of stream flag.
             end_headers: End of headers flag.
             padded: Padded flag, implied by a non-zero ``pad_len``.
+            priority: Priority flag, under which alone the frame carries
+                ``excl_dep``, ``sid_dep`` and ``weight``
+                (:rfc:`9113#section-6.2`). :data:`None`, the default, sets it
+                where ``sid_dep`` is given.
             pad_len: Padding length.
             excl_dep: Exclusive dependency flag.
-            sid_dep: Dependency stream identifier. Giving one sets the
-                ``PRIORITY`` flag.
+            sid_dep: Dependency stream identifier.
             weight: Priority weight value.
             fragment: Header block fragment.
             padding: Padding octets, truncated or zero-filled to ``pad_len``
@@ -1431,6 +1437,14 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         Returns:
             Constructed frame schema and updated flags.
+
+        .. versionchanged:: 1.10.2
+
+           ``excl_dep`` and ``sid_dep`` are taken as ``excl_dependency`` and
+           ``stream_dependency`` as well, the data model's names for them, and the
+           new ``priority`` as the ``PRIORITY`` of a ``flags`` mapping, so a rebuild
+           from its fields keeps them; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3636`).
 
         .. versionchanged:: 1.11.0
 
@@ -1453,7 +1467,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             fragment = frame.fragment
             padding = getattr(frame, 'padding', b'')
         else:
-            priority = sid_dep is not None
+            priority = sid_dep is not None if priority is None else priority
             sid_dep = sid_dep or 0
 
         flags = Schema_HeadersFrame.Flags(0)
@@ -1477,6 +1491,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             padding=padding,
         ), flags), flags
 
+    @keyword_aliases({'excl_dependency': 'excl_dep', 'stream_dependency': 'sid_dep'})
     def _make_http_priority(self, frame: 'Optional[Data_PriorityFrame]' = None, *,
                             sid_dep: 'int' = 0,
                             excl_dep: 'bool' = False,
@@ -1493,6 +1508,13 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         Returns:
             Constructed frame schema and updated flags.
+
+        .. versionchanged:: 1.10.2
+
+           ``excl_dep`` and ``sid_dep`` are taken as ``excl_dependency`` and
+           ``stream_dependency`` as well, the data model's names for them, so a
+           rebuild from its fields keeps them; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3636`).
 
         """
         if frame is not None:
