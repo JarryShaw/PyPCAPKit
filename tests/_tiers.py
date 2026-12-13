@@ -331,7 +331,7 @@ LATEST_TIER_HALVES = (1, 2)
 #: sorting before it, half 2 the rest, so a new module lands in exactly one half. It
 #: is chosen so the halves take about the same CI time; move it to rebalance, and the
 #: cells follow.
-LATEST_TIER_BOUNDARY = 'tests/protocols/internet/test_j'
+LATEST_TIER_BOUNDARY = 'tests/protocols/internet/test_icmpv6_nd_scapy_e'
 #: The selector each cell of the ``test-latest-tier`` job asks for its half, verbatim
 #: from the workflow, with the half as its one argument. Asked at run time, as
 #: :data:`LATEST_TIER_SELECTOR` is. See :func:`latest_tier_half`.

@@ -201,7 +201,7 @@ STALL_DUMP_ENV = 'PCAPKIT_UNITTEST_STALL_DUMP'
 SHARD_BOUNDARIES = {
     'project': ('test_m', 'test_release_t'),
     'protocols': ('link/test_i', 'schema', 'test_p'),
-    'protocols/internet': ('test_ipv4_t',),
+    'protocols/internet': ('test_icmpv6_nd_scapy_o',),
 }
 
 #: The leg whose first part also runs, once, the root modules
