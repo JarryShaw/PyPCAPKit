@@ -36,6 +36,11 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
+* **1.10.2** (unreleased) -- A bug-fix release: a HIP ``LOCATOR_SET`` whose Length is
+  short of its locators reads them by their own lengths and warns, and an HTTP/2
+  PRIORITY or HEADERS frame built from its model's names keeps its stream dependency.
+  :doc:`Full changelog <changelog/1.10.2>`.
+
 * **1.10.1** (2026-12-12) -- A bug-fix release: an option, parameter, chunk or block
   rebuilt from its parsed data model keeps the fields its builder names differently,
   PyShark labels Wireshark 5.0's ETW frames ``ETW2``, and a crawler run as a script
@@ -217,6 +222,7 @@ carries only the version being released.
    :hidden:
    :maxdepth: 1
 
+   changelog/1.10.2
    changelog/1.10.1
    changelog/1.10.0
    changelog/1.9.1
