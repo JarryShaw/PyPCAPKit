@@ -21,7 +21,8 @@ __all__ = [
 
 #: Packet-context key under which
 #: :class:`~pcapkit.protocols.internet.hip.schema.LocatorSetParameter` keeps its
-#: own ``Length`` for the benefit of
+#: own ``Length`` for
+#: :func:`~pcapkit.protocols.internet.hip.schema.locator_set_extent` and
 #: :func:`~pcapkit.protocols.internet.hip.schema.locator_set_padding_len`.
 #:
 #: It exists because the contents of ``LOCATOR_SET`` are a

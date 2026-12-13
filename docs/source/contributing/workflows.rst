@@ -756,15 +756,15 @@ or, while that one is open, numbered above its highest-numbered item
 (``backfill_bound``). The close time, not that milestone's newest item, bounds it
 because a patch release's pull requests into ``main`` take that milestone after it
 closes. Items at or below the bound belong to releases already made, and those among
-them without a milestone were left so by hand. A pull request into ``main`` among
-them brings the issues it closes, as its own run does. One closed unmerged hands none
-back, since its own run did, and a milestone an issue was given after that was set by
-hand. With no earlier milestone to bound it, the backfill warns and changes nothing.
-Its ``dry_run`` input is ticked by default, so a dispatch reports what it would change
-until it is unticked. Its updates go out a second apart, under GitHub's secondary
-rate limit on content-creating requests, and a request refused with a rate limit is
-retried a bounded number of times, after the ``Retry-After`` GitHub sends or an
-exponential backoff from a minute. The ``Set the milestone`` step picks the mode.
+them without a milestone were left so by hand. A pull request into ``main`` that the
+backfill lists brings the issues it closes, as its own run does. One closed unmerged
+hands none back, since its own run did, and a milestone an issue was given after that
+was set by hand. With no earlier milestone to bound it, the backfill warns and changes
+nothing. Its ``dry_run`` input is ticked by default, so a dispatch reports what it
+would change until it is unticked. Its updates go out a second apart, under GitHub's
+secondary rate limit on content-creating requests, and a request refused with a rate
+limit is retried a bounded number of times, after the ``Retry-After`` GitHub sends or
+an exponential backoff from a minute. The ``Set the milestone`` step picks the mode.
 
 Runs on one item share a concurrency group with ``queue: max``, as Project Status's
 do, so a quick open, close and reopen never overlap and none is cancelled. Queue

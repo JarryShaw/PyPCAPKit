@@ -16,9 +16,11 @@
 * :class:`TestThrottle` and :class:`TestRateLimit` -- updates a second apart,
   and a request refused for a rate limit retried a bounded number of times, the
   refusal read from a mocked :program:`gh` response.
-* :class:`TestWorkflow` -- the triggers, the permissions, the base-only checkout
-  and the concurrency groups, asserted over the file, with the scanner
-  :mod:`tests.project.test_project_status` holds to failing closed.
+* :class:`TestWorkflow` -- the triggers, the permissions, the checkout of
+  ``github.sha``, which under ``pull_request_target`` is the default branch's
+  tip, or a dispatch's ref, and the concurrency groups, asserted over the file,
+  with the scanner :mod:`tests.project.test_project_status` holds to failing
+  closed.
   :class:`TestTheStep` runs the step's script with a stand-in ``python3``.
 
 """
@@ -619,7 +621,7 @@ class TestRateLimit(unittest.TestCase):
 
 
 class TestWorkflow(unittest.TestCase):
-    """Triggers, scopes and the base-only checkout, over :file:`milestone.yml`."""
+    """Triggers, scopes and the ``github.sha`` checkout, over :file:`milestone.yml`."""
 
     def setUp(self) -> None:
         self.doc = load(WORKFLOW)
@@ -652,7 +654,7 @@ class TestWorkflow(unittest.TestCase):
                                                                'pull-requests': 'write'})
         self.assertIsInstance(job(WORKFLOW, JOB)['timeout-minutes'], int)
 
-    def test_the_checkout_is_the_base_and_only_what_the_script_reads(self) -> None:
+    def test_the_checkout_is_github_sha_and_only_what_the_script_reads(self) -> None:
         checkout, run = steps(WORKFLOW, JOB)
         self.assertTrue(pinned(checkout['uses'], 'actions/checkout'), checkout['uses'])
         self.assertEqual(checkout['with']['ref'], '${{ github.sha }}')
