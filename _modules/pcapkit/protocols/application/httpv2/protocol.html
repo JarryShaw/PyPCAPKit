@@ -744,6 +744,7 @@
     <span class="n">WindowUpdateFrame</span> <span class="k">as</span> <span class="n">Schema_WindowUpdateFrame</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">keyword_aliases</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
@@ -2084,10 +2085,13 @@
 
 <div class="viewcode-block" id="HTTPv2._make_http_headers">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_headers">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'excl_dependency'</span><span class="p">:</span> <span class="s1">'excl_dep'</span><span class="p">,</span> <span class="s1">'stream_dependency'</span><span class="p">:</span> <span class="s1">'sid_dep'</span><span class="p">,</span>
+                      <span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'PRIORITY'</span><span class="p">:</span> <span class="s1">'priority'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_http_headers</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame</span><span class="p">:</span> <span class="s1">'Optional[Data_HeadersFrame]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                            <span class="n">end_stream</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                            <span class="n">end_headers</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                            <span class="n">padded</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                           <span class="n">priority</span><span class="p">:</span> <span class="s1">'Optional[bool]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                            <span class="n">pad_len</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                            <span class="n">excl_dep</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                            <span class="n">sid_dep</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -2102,10 +2106,13 @@
 <span class="sd">            end_stream: End of stream flag.</span>
 <span class="sd">            end_headers: End of headers flag.</span>
 <span class="sd">            padded: Padded flag, implied by a non-zero ``pad_len``.</span>
+<span class="sd">            priority: Priority flag, under which alone the frame carries</span>
+<span class="sd">                ``excl_dep``, ``sid_dep`` and ``weight``</span>
+<span class="sd">                (:rfc:`9113#section-6.2`). :data:`None`, the default, sets it</span>
+<span class="sd">                where ``sid_dep`` is given.</span>
 <span class="sd">            pad_len: Padding length.</span>
 <span class="sd">            excl_dep: Exclusive dependency flag.</span>
-<span class="sd">            sid_dep: Dependency stream identifier. Giving one sets the</span>
-<span class="sd">                ``PRIORITY`` flag.</span>
+<span class="sd">            sid_dep: Dependency stream identifier.</span>
 <span class="sd">            weight: Priority weight value.</span>
 <span class="sd">            fragment: Header block fragment.</span>
 <span class="sd">            padding: Padding octets, truncated or zero-filled to ``pad_len``</span>
@@ -2114,6 +2121,14 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed frame schema and updated flags.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.2</span>
+
+<span class="sd">           ``excl_dep`` and ``sid_dep`` are taken as ``excl_dependency`` and</span>
+<span class="sd">           ``stream_dependency`` as well, the data model's names for them, and the</span>
+<span class="sd">           new ``priority`` as the ``PRIORITY`` of a ``flags`` mapping, so a rebuild</span>
+<span class="sd">           from its fields keeps them; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3636`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2129,7 +2144,7 @@
             <span class="n">fragment</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">fragment</span>
             <span class="n">padding</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="s1">'padding'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">priority</span> <span class="o">=</span> <span class="n">sid_dep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="n">priority</span> <span class="o">=</span> <span class="n">sid_dep</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">priority</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">priority</span>
             <span class="n">sid_dep</span> <span class="o">=</span> <span class="n">sid_dep</span> <span class="ow">or</span> <span class="mi">0</span>
 
         <span class="n">flags</span> <span class="o">=</span> <span class="n">Schema_HeadersFrame</span><span class="o">.</span><span class="n">Flags</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
@@ -2156,6 +2171,7 @@
 
 <div class="viewcode-block" id="HTTPv2._make_http_priority">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2._make_http_priority">[docs]</a>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'excl_dependency'</span><span class="p">:</span> <span class="s1">'excl_dep'</span><span class="p">,</span> <span class="s1">'stream_dependency'</span><span class="p">:</span> <span class="s1">'sid_dep'</span><span class="p">})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_http_priority</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame</span><span class="p">:</span> <span class="s1">'Optional[Data_PriorityFrame]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                             <span class="n">sid_dep</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                             <span class="n">excl_dep</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -2172,6 +2188,13 @@
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed frame schema and updated flags.</span>
+
+<span class="sd">        .. versionchanged:: 1.10.2</span>
+
+<span class="sd">           ``excl_dep`` and ``sid_dep`` are taken as ``excl_dependency`` and</span>
+<span class="sd">           ``stream_dependency`` as well, the data model's names for them, so a</span>
+<span class="sd">           rebuild from its fields keeps them; a value given under both names raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3636`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>

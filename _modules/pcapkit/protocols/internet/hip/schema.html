@@ -659,7 +659,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.transtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransType</span> <span class="k">as</span> <span class="n">Enum_TransType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListField</span><span class="p">,</span> <span class="n">OptionField</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv6AddressField</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConditionalField</span><span class="p">,</span> <span class="n">PayloadField</span><span class="p">,</span> <span class="n">SchemaField</span><span class="p">,</span> <span class="n">SwitchField</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.misc</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">ConditionalField</span><span class="p">,</span> <span class="n">ForwardMatchField</span><span class="p">,</span> <span class="n">PayloadField</span><span class="p">,</span>
+                                         <span class="n">SchemaField</span><span class="p">,</span> <span class="n">SwitchField</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.numbers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">EnumField</span><span class="p">,</span> <span class="n">NumberField</span><span class="p">,</span> <span class="n">UInt8Field</span><span class="p">,</span> <span class="n">UInt16Field</span><span class="p">,</span>
                                             <span class="n">UInt32Field</span><span class="p">,</span> <span class="n">UInt64Field</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.strings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BitField</span><span class="p">,</span> <span class="n">BytesField</span><span class="p">,</span> <span class="n">PaddingField</span>
@@ -1250,6 +1251,47 @@
 
 
 
+<div class="viewcode-block" id="locator_set_extent">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.schema.locator_set_extent">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">locator_set_extent</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the octets the locators of a ``LOCATOR_SET`` parameter take.</span>
+
+<span class="sd">    The ``length`` of :attr:`LocatorSetParameter.locators`. Each locator starting</span>
+<span class="sd">    inside the parameter's ``Length`` takes its eight fixed octets and its</span>
+<span class="sd">    ``Locator Length`` in 4-octet units [:rfc:`8046#section-4`], read off</span>
+<span class="sd">    :attr:`LocatorSetParameter.probe`, so the last may end past the ``Length``.</span>
+<span class="sd">    A ``Length`` short of its locators thus disagrees with the parameter's</span>
+<span class="sd">    fields, which the parameter list reads to the ``Length`` and reports</span>
+<span class="sd">    (:issue:`3634`).</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pkt: Parameter unpacked schema.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The octets of the locators, or the ``Length`` itself, which the list</span>
+<span class="sd">        reads to, where the probe does not hold the ``Locator Type`` and</span>
+<span class="sd">        ``Locator Length`` of a locator starting inside it, as on a schema</span>
+<span class="sd">        built from its fields, or where :func:`locator_value_selector` gives</span>
+<span class="sd">        that pair no layout, which the list refuses.</span>
+
+<span class="sd">    .. versionadded:: 1.10.2</span>
+
+<span class="sd">    """</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'int'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="n">LOCATOR_SET_LEN</span><span class="p">])</span>
+    <span class="n">probe</span> <span class="o">=</span> <span class="n">pkt</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'probe'</span><span class="p">)</span>
+    <span class="n">extent</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">extent</span> <span class="o">&lt;</span> <span class="n">length</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">probe</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">probe</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">extent</span> <span class="o">+</span> <span class="mi">3</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">length</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">locator_value_selector</span><span class="p">({</span><span class="s1">'type'</span><span class="p">:</span> <span class="n">probe</span><span class="p">[</span><span class="n">extent</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span> <span class="s1">'len'</span><span class="p">:</span> <span class="n">probe</span><span class="p">[</span><span class="n">extent</span> <span class="o">+</span> <span class="mi">2</span><span class="p">]})</span>
+        <span class="k">except</span> <span class="n">ProtocolError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">length</span>
+        <span class="n">extent</span> <span class="o">+=</span> <span class="mi">8</span> <span class="o">+</span> <span class="n">probe</span><span class="p">[</span><span class="n">extent</span> <span class="o">+</span> <span class="mi">2</span><span class="p">]</span> <span class="o">*</span> <span class="mi">4</span>
+    <span class="k">return</span> <span class="n">extent</span></div>
+
+
+
 <div class="viewcode-block" id="Parameter">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.schema.Parameter">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Parameter</span><span class="p">(</span><span class="n">EnumSchema</span><span class="p">[</span><span class="n">Enum_Parameter</span><span class="p">]):</span>
@@ -1396,31 +1438,29 @@
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.schema.LocatorSetParameter">[docs]</a>
 <span class="nd">@schema_final</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">LocatorSetParameter</span><span class="p">(</span><span class="n">Parameter</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">Enum_Parameter</span><span class="o">.</span><span class="n">LOCATOR_SET</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Header schema for HIP ``LOCATOR_SET`` parameters."""</span>
+<span class="w">    </span><span class="sd">"""Header schema for HIP ``LOCATOR_SET`` parameters.</span>
 
+<span class="sd">    .. versionchanged:: 1.10.2</span>
+
+<span class="sd">       Its locators are read by their own ``Locator Length``, through</span>
+<span class="sd">       :attr:`probe`, rather than to its ``Length``, so a ``Length`` short of</span>
+<span class="sd">       them no longer cuts the last one short (:issue:`3634`).</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The contents its ``Length`` declares, matched forward for</span>
+    <span class="c1">#: :func:`locator_set_extent`, which reads each locator's ``Locator Length``</span>
+    <span class="c1">#: off them. Present only on a schema read from octets.</span>
+    <span class="n">probe</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="n">ForwardMatchField</span><span class="p">(</span><span class="n">BytesField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'len'</span><span class="p">]))</span>
     <span class="c1">#: List of locators.</span>
     <span class="c1">#:</span>
-    <span class="c1">#: The ``length`` callback is the parameter's own ``Length``, and that is</span>
-    <span class="c1">#: correct on the unpacking path for the reason</span>
-    <span class="c1">#: :data:`~pcapkit.protocols.internet.hip.const.LOCATOR_SET_LEN` gives --</span>
-    <span class="c1">#: nothing has shadowed ``len`` yet when this field is resolved,</span>
-    <span class="c1">#: since ``type`` and ``len`` are the only fields ahead of it. What matters</span>
-    <span class="c1">#: is the *quantity* it is handed: :rfc:`7401` Section 5.2.1's ``Length`` is</span>
-    <span class="c1">#: a byte count, not the 4-octet units :rfc:`8046#section-4` gives</span>
-    <span class="c1">#: ``Locator Length``, and</span>
-    <span class="c1">#: :meth:`~pcapkit.protocols.internet.hip.protocol.HIP._make_param_locator_set`</span>
-    <span class="c1">#: writes it as one. :meth:`Schema.unpack</span>
-    <span class="c1">#: &lt;pcapkit.protocols.schema.Schema.unpack&gt;` reads exactly</span>
-    <span class="c1">#: ``field.length`` octets off the stream and hands only those to</span>
-    <span class="c1">#: :meth:`ListField.unpack</span>
-    <span class="c1">#: &lt;pcapkit.corekit.fields.collections.ListField.unpack&gt;`, so a ``Length``</span>
-    <span class="c1">#: summed from the locators' ``Locator Length`` values would offer a set</span>
-    <span class="c1">#: of *n* plain IPv6 locators ``4n`` octets of a ``24n``-octet contents,</span>
-    <span class="c1">#: parse one truncated locator and leave the rest of the record unconsumed.</span>
-    <span class="c1">#: With ``Length`` a byte count the budget is the contents, and each locator</span>
-    <span class="c1">#: bills the 8 + ``Locator Length`` * 4 octets it actually consumed.</span>
+    <span class="c1">#: Its ``length`` is :func:`locator_set_extent`, the octets the locators</span>
+    <span class="c1">#: take by their own ``Locator Length`` [:rfc:`8046#section-4`], so a</span>
+    <span class="c1">#: ``Length`` disagreeing with them disagrees with the parameter's fields,</span>
+    <span class="c1">#: which the parameter list reads to the ``Length`` and reports</span>
+    <span class="c1">#: (:issue:`3634`).</span>
     <span class="n">locators</span><span class="p">:</span> <span class="s1">'list[Locator]'</span> <span class="o">=</span> <span class="n">ListField</span><span class="p">(</span>
-        <span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'len'</span><span class="p">],</span>
+        <span class="n">length</span><span class="o">=</span><span class="n">locator_set_extent</span><span class="p">,</span>
         <span class="n">item_type</span><span class="o">=</span><span class="n">SchemaField</span><span class="p">(</span><span class="n">schema</span><span class="o">=</span><span class="n">Locator</span><span class="p">),</span>
         <span class="n">callback</span><span class="o">=</span><span class="n">locator_set_len_callback</span><span class="p">,</span>
     <span class="p">)</span>
