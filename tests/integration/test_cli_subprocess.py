@@ -18,7 +18,9 @@ import os
 import pathlib
 import subprocess  # nosec: B404
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 from tests._support import sample_path, scale_timeout
 from tests._tiers import ROOT
@@ -35,9 +37,15 @@ TIMEOUT = 120
 #: Path of the installed console script, if it is on this interpreter's path.
 CLI_SCRIPT = pathlib.Path(sys.executable).with_name('pcapkit-cli')
 
+#: Whether this interpreter is PyPy, so that :func:`cli_environment` turns the JIT off.
+PYPY = sys.implementation.name == 'pypy'
+
+#: The variable that turns PyPy's JIT off when it is not empty.
+DISABLE_JIT = 'PYPY_DISABLE_JIT'
+
 
 def cli_environment() -> 'dict[str, str]':
-    """This process's environment, with the checkout ahead of :envvar:`PYTHONPATH`.
+    """This process's environment, with the checkout ahead of :envvar:`PYTHONPATH` and PyPy's JIT off.
 
     Every run below happens in a temporary working directory, so the checkout is
     *not* on the subprocess's :data:`sys.path` and ``python -m pcapkit`` would
@@ -57,6 +65,14 @@ def cli_environment() -> 'dict[str, str]':
     environment['PYTHONPATH'] = (
         str(ROOT) if not existing else os.pathsep.join((str(ROOT), existing))
     )
+    if PYPY:
+        # As in #3422, PyPy's JIT aborted a child, here the console script, with
+        # "Crash in JIT!", exit -6, while allocating memory for a compiled loop
+        # (#3666). Without the JIT nothing is compiled; a retry would run it again.
+        # #3422 passed --jit off, but the console script starts through its own
+        # shebang, which takes no extra option, so the environment carries the
+        # setting, which PyPy applies as --jit off.
+        environment[DISABLE_JIT] = '1'
     return environment
 
 
@@ -210,6 +226,38 @@ class ConsoleScriptTests(EndToEndTestCase):
         self.assertTrue(report.is_file())
         with report.open(encoding='utf-8') as stream:
             self.assertEqual(list(json.load(stream)), ['Global Header', 'Frame 1', 'Frame 2'])
+
+
+class ChildEnvironmentTests(unittest.TestCase):
+    """:func:`cli_environment`'s JIT setting with :data:`PYPY` patched, and on PyPy itself (#3666)."""
+
+    def test_pypy_starts_a_child_with_the_jit_off(self) -> None:
+        with mock.patch.object(sys.modules[__name__], 'PYPY', True):
+            self.assertEqual(cli_environment().get(DISABLE_JIT), '1')
+
+    def test_another_interpreter_gets_no_jit_setting(self) -> None:
+        with mock.patch.object(sys.modules[__name__], 'PYPY', False), mock.patch.dict(os.environ):
+            os.environ.pop(DISABLE_JIT, None)
+            self.assertNotIn(DISABLE_JIT, cli_environment())
+
+    @unittest.skipUnless(PYPY, 'PyPy only: its PYPYLOG summary counts the loops the JIT compiled')
+    def test_a_pypy_child_compiles_no_loop(self) -> None:
+        # The child without DISABLE_JIT is the control, showing the log does count a loop.
+        loop = 'total = 0\nfor i in range(100000):\n    total += i\n'
+        control = {name: value for name, value in cli_environment().items() if name != DISABLE_JIT}
+        logs = []  # type: list[str]
+        with tempfile.TemporaryDirectory() as tempdir:
+            for env in (control, cli_environment()):
+                log = os.path.join(tempdir, f'{len(logs)}.log')
+                result = subprocess.run(  # nosec: B603
+                    [sys.executable, '-c', loop], cwd=tempdir, capture_output=True, text=True,
+                    timeout=scale_timeout(TIMEOUT), check=False, env=dict(env, PYPYLOG=f'jit-summary:{log}'),
+                )
+                self.assertEqual((result.returncode, result.stderr), (0, ''), result.stderr)
+                with open(log, encoding='utf-8') as file:
+                    logs.append(file.read())
+        self.assertRegex(logs[0], r'Total # of loops:\s+[1-9]')
+        self.assertEqual(logs[1], '')
 
 
 if __name__ == '__main__':
