@@ -394,6 +394,15 @@ Changed
   takes ``requires_gostcrypto=``, whether the algorithm needs ``gostcrypto``
   (:issue:`3009`, :pr:`3599`). To migrate, pass ``requires_gostcrypto=False`` to a
   suite of any other algorithm.
+* a protocol's constructor, and the ``object_hook`` of :mod:`pcapkit.dumpkit`'s
+  dumpers, match a sentinel of :mod:`pcapkit.corekit.sentinels` by identity, as
+  ``file is NO_VALUE`` and ``o is NULL``, where they matched its type with
+  :func:`isinstance` (:issue:`3663`, :pr:`3664`). Only the ``NO_VALUE`` object
+  means "no file": a second ``NoValueType`` instance, as an old pickle of protocol
+  0 or 1 loads or ``copyreg._reconstructor`` makes, is read as a file and fails,
+  where it built a default packet, and the dumpers write ``<NULL>`` and
+  ``<NO_VALUE>`` for the sentinels themselves alone. The extension guide's recipe
+  matches ``NO_VALUE`` the same way, and the sentinel convention states the rule.
 
 Fixed
 ~~~~~
@@ -422,9 +431,9 @@ Added
   optional dependency is missing (:issue:`3659`, :pr:`3662`). NGAP's read and make
   and DHCPv6's Kerberos options name ``asn1``, and ESP, AH and HIP name ``crypto``
   where a missing ``cryptography`` or ``gostcrypto`` leaves a payload undecrypted, an
-  ICV or a signature unverified, as ``UNSUPPORTED``. DHCPv6's Kerberos
-  :exc:`~pcapkit.utilities.exceptions.ProtocolError` messages end with the same
-  command.
+  ICV or a signature unverified, as ``UNSUPPORTED``. A DHCPv6 Kerberos
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError` that names the missing
+  ``pycrate`` ends with the same command; one for an invalid name does not.
 
 Project infrastructure
 ----------------------
