@@ -729,7 +729,8 @@ class LocatorSetParameter(Parameter, code=Enum_Parameter.LOCATOR_SET):
 
        Its locators are read by their own ``Locator Length``, through
        :attr:`probe`, rather than to its ``Length``, so a ``Length`` short of
-       them no longer cuts the last one short (:issue:`3634`).
+       them cuts the last one short only where the parameter ends inside it,
+       its padding included (:issue:`3634`).
 
     """
 

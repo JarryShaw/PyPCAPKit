@@ -44,9 +44,9 @@ It runs in one of these modes:
   numbered above its highest-numbered item (:func:`backfill_bound`), for
   ``workflow_dispatch``. Items at or below that bound belong to releases already
   made, and the ones among them without a milestone were left without one on
-  purpose. A pull request into :data:`RELEASED` among them brings the issues it
-  closes, as ``--item`` does. One closed unmerged hands none back, since its own
-  run did, and a milestone an issue was given after that was set by hand.
+  purpose. A pull request into :data:`RELEASED` that a backfill lists brings the
+  issues it closes, as ``--item`` does. One closed unmerged hands none back, since
+  its own run did, and a milestone an issue was given after that was set by hand.
 
 Updates are sent :data:`WRITE_INTERVAL` apart, under GitHub's secondary rate
 limit on content-creating requests, and a request refused for a rate limit is
