@@ -24,19 +24,17 @@ The value is patched where the readers look it up, as ``config.MIMIC``.
 """
 from __future__ import annotations
 
-import contextlib
 import io
 import re
 import struct
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import VALUES, close_extractor, mimic
+from tests._support import VALUES, close_extractor, collect_protocol_warnings, mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): one protocol's option pointers under a process variable, pure Python.
 __tier__ = 'LATEST'
@@ -77,18 +75,6 @@ def datagram(options: bytes) -> bytes:
     return bytes(header) + payload
 
 
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
 class TestIPv4OptionPointer(unittest.TestCase):
     """Extraction, rebuild, construction and a cut, at each option pointer under each value."""
 
@@ -98,7 +84,7 @@ class TestIPv4OptionPointer(unittest.TestCase):
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
 
         savefile = wire.pcap([(0, 0, wire.ethernet(datagram(options), 0x0800))])
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             extraction = pcapkit.extract(fin=io.BytesIO(savefile), store=True)
         try:
             frame = extraction.frame[0]
@@ -147,7 +133,7 @@ class TestIPv4OptionPointer(unittest.TestCase):
                     ipv4, _ = self.extract(octets)
                     for path, data in (('model', ipv4.info), ('dict', ipv4.info.to_dict())):
                         with self.subTest(option=label, mimic=value, path=path):
-                            with reported() as messages:
+                            with collect_protocol_warnings() as messages:
                                 rebuilt = IPv4.from_data(data)
                             self.assertEqual((rebuilt.data.hex(), rebuilt.info, messages),
                                              (ipv4.data.hex(), ipv4.info,
@@ -157,7 +143,7 @@ class TestIPv4OptionPointer(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         for label, (octets, code, pointer, _, _) in OPTIONS.items():
-            with reported():
+            with collect_protocol_warnings():
                 ipv4, _ = self.extract(octets)
             given = {
                 'octets': [octets],
@@ -176,7 +162,7 @@ class TestIPv4OptionPointer(unittest.TestCase):
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
 
         for label, (octets, code, _, _, _) in OPTIONS.items():
-            with reported():
+            with collect_protocol_warnings():
                 ipv4, _ = self.extract(octets)
             given = {
                 'octets': [octets],
@@ -188,7 +174,7 @@ class TestIPv4OptionPointer(unittest.TestCase):
                     continue
                 for form, options in given.items():
                     with self.subTest(option=label, mimic=value, given=form), mimic(value):
-                        with reported() as messages:
+                        with collect_protocol_warnings() as messages:
                             made = self.construct(options)
                             parsed = IPv4(made.data, len(made.data))
                         self.assertEqual(made.data[20:20 + len(octets)], octets)
@@ -203,7 +189,7 @@ class TestIPv4OptionPointer(unittest.TestCase):
             # The data ends before the pointer, which reads as the cut's zero, then after it.
             for cut, expected in ((22, []), (23, [message(code, pointer)])):
                 with self.subTest(option=label, cut=cut):
-                    with reported() as messages, self.assertRaises(ProtocolError):
+                    with collect_protocol_warnings() as messages, self.assertRaises(ProtocolError):
                         IPv4(data[:cut], cut)
                     self.assertEqual(messages, expected)
 

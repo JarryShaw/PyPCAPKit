@@ -36,9 +36,9 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, collect_protocol_warnings, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
+from tests.protocols.application._tls import HRR_RANDOM, Collect, ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterator, Optional
@@ -312,18 +312,6 @@ def blocked(name: str) -> 'Iterator[None]':
             sys.modules[name] = saved
 
 
-@contextlib.contextmanager
-def warned() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
 class _Case(unittest.TestCase):
     """Shared checks."""
 
@@ -347,11 +335,11 @@ class _Case(unittest.TestCase):
         refuse a construction; return the parsed layer."""
         from pcapkit.utilities.exceptions import ProtocolError
 
-        with warned() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = proto(wire, len(wire))
         self.assertEqual(len(messages), 1, messages)
         self.assertRegex(messages[0], pattern)
-        with warned() as again:
+        with collect_protocol_warnings() as again:
             self.assertEqual(proto.from_data(parsed.info).data, wire)
         self.assertEqual(again, messages)
         with self.assertRaisesRegex(ProtocolError, pattern):
@@ -377,7 +365,7 @@ class ScapyTests(_Case):
         from pcapkit.utilities.exceptions import ProtocolError
 
         for case, _, _, wire, _, pattern, _ in cases():
-            with self.subTest(case=case), mimic('scapy'), warned() as messages:
+            with self.subTest(case=case), mimic('scapy'), collect_protocol_warnings() as messages:
                 with self.assertRaisesRegex(ProtocolError, pattern):
                     TLS(wire, len(wire))
             self.assertEqual(messages, [])
@@ -402,7 +390,7 @@ class ScapyTests(_Case):
         for case, _, _, wire, _, pattern, _ in cases():
             with mimic(None):
                 parsed = TLS(wire, len(wire))
-            with self.subTest(case=case), mimic('scapy'), warned() as messages:
+            with self.subTest(case=case), mimic('scapy'), collect_protocol_warnings() as messages:
                 self.assertEqual(TLS.from_data(parsed.info).data, wire)
             self.assertEqual(len(messages), 1, messages)
             self.assertRegex(messages[0], r'^TLS 1\.[23]: ' + pattern)
@@ -540,7 +528,7 @@ class ScapyTests(_Case):
         refusal = r'\[Extension 51\] invalid placement: not specified for encrypted_extensions in TLS 1\.3$'
         for body in (b'\x00', X25519):
             wire = tls_record(handshake(8, vec(ext(51, body))))
-            with self.subTest(body=body.hex()), mimic('scapy'), warned() as messages:
+            with self.subTest(body=body.hex()), mimic('scapy'), collect_protocol_warnings() as messages:
                 with self.assertRaisesRegex(ProtocolError, refusal):
                     TLS(wire, len(wire))
             self.assertEqual(messages, [])
@@ -646,17 +634,6 @@ class OtherValueTests(_Case):
                     self.check(value, hello, self.data(parsed.payload.info, code), body, model)
 
 
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
-
-
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
 class TheInstalledScapyTests(unittest.TestCase):
     """Scapy itself reads each case as the mimic does, and logs nothing of it but a repeated group."""
@@ -671,7 +648,7 @@ class TheInstalledScapyTests(unittest.TestCase):
         skip_unless_pinned(self, 'scapy', VERSION)
         if not conf.crypto_valid:  # Scapy then dissects no TLS record, failing on the HMAC it lacks
             self.skipTest('cryptography not installed')
-        self.handler = _Collect()
+        self.handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(self.handler)
         self.addCleanup(logger.removeHandler, self.handler)

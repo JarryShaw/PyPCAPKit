@@ -38,7 +38,7 @@ from typing import TYPE_CHECKING
 from unittest import mock
 
 from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, skip_unless_pinned
-from tests.protocols.application._tls import HRR_RANDOM, ext, vec
+from tests.protocols.application._tls import HRR_RANDOM, Collect, ext, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -459,17 +459,6 @@ class TLS13Tests(_Case):
                 self.assertEqual(reports, [])
 
 
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:  # pylint: disable=redefined-outer-name
-        self.records.append(record)
-
-
 class EngineAgreementTests(_Case):
     """An installed dpkt and Scapy read each TLS placement as pcapkit reads it under their mimic."""
 
@@ -529,7 +518,7 @@ class EngineAgreementTests(_Case):
             from scapy.packet import Raw
 
         skip_unless_pinned(self, 'scapy', VERSION)
-        handler = _Collect()
+        handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(handler)
         self.addCleanup(logger.removeHandler, handler)

@@ -410,6 +410,71 @@ def mimic(value: 'Optional[str]') -> 'Iterator[None]':
         yield
 
 
+@contextlib.contextmanager
+def collect_protocol_warnings() -> 'Iterator[list[str]]':
+    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues.
+
+    The list fills once the block ends without raising. The category is imported at
+    the call, as :func:`mimic` imports the config, so after
+    :func:`reimport_once_per_class` it is the class's own import that it matches.
+
+    """
+    from pcapkit.utilities.warnings import ProtocolWarning
+
+    messages = []  # type: list[str]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        yield messages
+    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
+
+
+@contextlib.contextmanager
+def collect_warnings() -> 'Iterator[list[str]]':
+    """Collect the messages of every warning the block issues, of any category.
+
+    The list fills once the block ends without raising.
+
+    """
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        messages = []  # type: list[str]
+        yield messages
+    messages.extend(str(item.message) for item in caught)
+
+
+@contextlib.contextmanager
+def collect_logs_and_warnings() -> 'Iterator[list[str]]':
+    """Collect what the block reports: each record of the ``pcapkit`` logger as
+    ``<LEVEL>: <message>``, then each warning as ``warned: <message>``.
+
+    The logger is taken over for the block by
+    :func:`~tests.utilities._harness.capture`, so it keeps a record of any level and
+    prints none. The list fills once the block ends without raising.
+
+    """
+    from pcapkit.utilities.logging import logger
+    from tests.utilities._harness import capture
+
+    messages = []  # type: list[str]
+    with capture(logger) as logs, warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        yield messages
+    messages.extend(f'{level}: {text}' for level, text in logs.messages)
+    messages.extend(f'warned: {item.message}' for item in caught)
+
+
+@contextlib.contextmanager
+def collect_logged_and_caught() -> 'Iterator[tuple[list[str], list[warnings.WarningMessage]]]':
+    """Collect what the block reports, apart: the ``pcapkit`` logger's records as
+    :class:`~tests.protocols._rebuild.Logged` writes them, as they arrive, and the
+    warnings as raised."""
+    from tests.protocols._rebuild import Logged
+
+    with Logged() as handler, warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        yield handler.messages, caught
+
+
 def ensure_package(name: str, path: pathlib.Path) -> types.ModuleType:
     """Make ``name`` importable as a package, with a bare stub if it is not.
 

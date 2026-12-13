@@ -23,17 +23,16 @@ Every case builds its octets in memory.
 """
 from __future__ import annotations
 
-import contextlib
 import logging
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic
+from tests._support import HAS_DPKT, HAS_SCAPY, collect_protocol_warnings, mimic
 from tests.protocols.application._tls import ext, vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
@@ -65,18 +64,6 @@ def dtls_only(code: int) -> bool:
     from pcapkit.protocols.application.ssl.schema import Extension
 
     return Extension.registry[code].__structure__.dtls_only
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def tls_hello(extension: bytes) -> bytes:
@@ -121,7 +108,7 @@ class _Case(unittest.TestCase):
         """Parse ``wire``, check the list after the extension decodes, and return the extension's body and the warnings."""
         from pcapkit.protocols.application.ssl.data import SupportedVersionsClientHello
 
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = self.protocol(dtls)(wire, len(wire))
         self.assertEqual(parsed.data, wire)
         first, last = parsed.info.content[0].body.extensions
@@ -137,7 +124,7 @@ class _Case(unittest.TestCase):
         self.assertEqual(data, body)
         self.assertEqual(len(messages), 1, messages)
         self.assertRegex(messages[0], pattern)
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             self.assertEqual(self.protocol(dtls).from_data(parsed.info).data, wire)
         self.assertEqual(len(messages), 1, messages)
         with self.assertRaisesRegex(ProtocolError, pattern):
@@ -146,7 +133,7 @@ class _Case(unittest.TestCase):
     def silent(self, dtls: bool, wire: bytes) -> 'Any':
         """Parse ``wire``, rebuild it and construct it again, all exactly and with no warning; return the body."""
         parsed, data, messages = self.parse(dtls, wire)
-        with reported() as again:
+        with collect_protocol_warnings() as again:
             self.assertEqual(self.protocol(dtls).from_data(parsed.info).data, wire)
             self.assertEqual(self.protocol(dtls).from_fields(**self.fields(parsed.info)).data, wire)
         self.assertEqual(messages + again, [])

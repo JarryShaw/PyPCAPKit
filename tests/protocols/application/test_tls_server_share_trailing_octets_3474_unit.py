@@ -19,15 +19,13 @@ and one whose entry runs past the body are not this rule's. Every octet string i
 """
 from __future__ import annotations
 
-import contextlib
 import re
 import sys
 import threading
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, VALUES, mimic
+from tests._support import HAS_DPKT, VALUES, collect_protocol_warnings, mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
 from tests.utilities._harness import capture
@@ -115,18 +113,6 @@ def cases() -> 'Iterator[tuple[tuple[str, str, str], bytes, bytes, bytes, tuple[
                 yield (layout, tail, name), entry, octets, tls_record(*before, hello, *after), before
 
 
-@contextlib.contextmanager
-def warned() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
 class _Case(unittest.TestCase):
     """Shared checks."""
 
@@ -157,11 +143,11 @@ class _Case(unittest.TestCase):
         from the parse is refused it."""
         from pcapkit.utilities.exceptions import ProtocolError
 
-        with warned() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = proto(wire, len(wire))
         self.assertEqual(len(messages), 1, messages)
         self.assertRegex(messages[0], pattern)
-        with warned() as rebuilt:
+        with collect_protocol_warnings() as rebuilt:
             self.assertEqual(proto.from_data(parsed.info).data, wire)
             self.assertEqual(proto.from_data(parsed.info.to_dict()).data, wire)
         self.assertEqual(rebuilt, messages * 2)
@@ -229,7 +215,8 @@ class StrictTests(_Case):
                 for value in VALUES:
                     with self.subTest(typed=typed, route=route, mimic=value), mimic(value):
                         if value in STRICT:
-                            with warned() as messages, self.assertRaisesRegex(ProtocolError, report(b'\x01\x02')):
+                            with collect_protocol_warnings() as messages, \
+                                    self.assertRaisesRegex(ProtocolError, report(b'\x01\x02')):
                                 TLS.from_fields(**fields)
                             self.assertEqual(messages, [])
                             continue
@@ -244,14 +231,14 @@ class StrictTests(_Case):
             segment = TCP_HEADER + wire + LATER
             for value in STRICT:
                 with self.subTest(case=case, mimic=value), mimic(value):
-                    with warned() as messages:
+                    with collect_protocol_warnings() as messages:
                         parsed = TCP(segment, len(segment))
                     self.assertEqual(len(messages), 1, messages)
                     self.assertRegex(messages[0], report(octets))
                     self.assertEqual(len(parsed.protochain), 3)
                     self.assertEqual(parsed.payload.payload.data, LATER)
                     self.assertReadsTheEntry(parsed.payload.info.content[len(before)], entry, octets)
-                    with warned() as rebuilt:
+                    with collect_protocol_warnings() as rebuilt:
                         self.assertEqual(TCP.from_data(parsed.info).data, segment)
                     # the record is rebuilt, then parsed again by the segment carrying it
                     self.assertEqual(rebuilt, messages * 2)
@@ -261,7 +248,7 @@ class StrictTests(_Case):
         from pcapkit.protocols.application.tls.protocol import TLS
 
         wire = tls_record(server_hello(SELECT, ext(51, b'\x00\x1d' + vec(b'') + b'\x00')))
-        with mimic(None), warned() as messages:
+        with mimic(None), collect_protocol_warnings() as messages:
             TLS(wire, len(wire))
         self.assertEqual(len(messages), 2, messages)
         self.assertRegex(messages[0], r'\[Extension 51\] invalid key_exchange: empty$')
@@ -353,7 +340,7 @@ class QuietRejectionTests(_Case):
 
         for case, entry, octets, wire, before in cases():
             for value in ('dpkt', *STRICT):
-                with self.subTest(case=case, mimic=value), mimic(value), warned():
+                with self.subTest(case=case, mimic=value), mimic(value), collect_protocol_warnings():
                     with capture(logger) as package, capture(exceptions.logger) as module:
                         parsed = TLS(wire, len(wire))
                     self.assertEqual([level for level, _ in package.messages], ['WARNING'] * (value in STRICT))
@@ -393,7 +380,7 @@ class ControlTests(_Case):
                             self.assertRaisesRegex(ProtocolError, placed):
                         TLS(wire, len(wire))
                     continue
-                with self.subTest(case=name, mimic=value), mimic(value), warned() as messages:
+                with self.subTest(case=name, mimic=value), mimic(value), collect_protocol_warnings() as messages:
                     parsed = TLS(wire, len(wire))
                     self.assertEqual(TLS.from_data(parsed.info).data, wire)
                     shares = self.key_shares(parsed.info.content[0])

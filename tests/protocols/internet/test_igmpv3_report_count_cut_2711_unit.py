@@ -22,14 +22,12 @@ The messages are built here; this module is unit-tier and reads no capture file.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests._support import collect_logged_and_caught
 from tests.foundation import _roundtrip as wire
-from tests.protocols._rebuild import Logged
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
@@ -85,14 +83,6 @@ def wrong(msg: bytes) -> bytes:
     return msg[:2] + (int.from_bytes(msg[2:4], 'big') ^ 0x0101).to_bytes(2, 'big') + msg[4:]
 
 
-@contextlib.contextmanager
-def _reported() -> 'Iterator[tuple[list[str], list[warnings.WarningMessage]]]':
-    """Collect what the block reports: the logger's records, and the warnings as raised."""
-    with Logged() as handler, warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield handler.messages, caught
-
-
 class ReportCountCutTests(unittest.TestCase):
     """A Report the data ends before its counted records is cut, wherever the cut falls."""
 
@@ -119,7 +109,7 @@ class ReportCountCutTests(unittest.TestCase):
 
     def direct(self, data: bytes) -> 'tuple[Any, list[str]]':
         """``data`` built directly as IGMPv3, and the checksum warnings it gave."""
-        with _reported() as (_, caught):
+        with collect_logged_and_caught() as (_, caught):
             layer = self.IGMPv3(data, len(data))
         return layer, [str(item.message) for item in caught if issubclass(item.category, self.ChecksumWarning)]
 
@@ -140,7 +130,7 @@ class ReportCountCutTests(unittest.TestCase):
                 continue
             with self.subTest(report=label, captured=keep):
                 packet = wire.ipv4(msg, proto=2)
-                with _reported():
+                with collect_logged_and_caught():
                     carried = self.IPv4(packet[:len(packet) - len(msg) + keep]).payload
                 direct, _ = self.direct(msg[:keep])
                 self.assertIsInstance(carried, self.IGMPv3)
@@ -158,7 +148,7 @@ class ReportCountCutTests(unittest.TestCase):
             layer, _ = self.direct(msg[:keep])
             for path, data in (('model', layer.info), ('dict', layer.info.to_dict())):
                 with self.subTest(report=label, captured=keep, path=path):
-                    with _reported() as (logged, caught):
+                    with collect_logged_and_caught() as (logged, caught):
                         rebuilt = self.IGMPv3.from_data(data)
                     self.assertEqual((rebuilt.data, rebuilt.info.checksum_status), (msg[:keep], self.Status.TRUNCATED))
                     self.assertEqual((logged, [str(item.message) for item in caught]), ([], []))
@@ -168,7 +158,7 @@ class ReportCountCutTests(unittest.TestCase):
         # inside the record: the records span the declared length, as before.
         msg = report(record(1), count=3)
         packet = wire.ipv4(msg, proto=2)
-        with _reported():
+        with collect_logged_and_caught():
             carried = self.IPv4(packet[:len(packet) - len(msg) + 14]).payload
         self.assertIsInstance(carried, self.IGMPv3)
         self.assertEqual(carried.info.get('__short_read__'), ('body', 13))
@@ -214,7 +204,7 @@ class ReportCountCutTests(unittest.TestCase):
         # of as a count past the message (#3458).
         for count in (2, 100, 0xFFFF):
             msg = report(record(1), count=count)
-            with self.subTest(count=count), _reported() as (logged, _):
+            with self.subTest(count=count), collect_logged_and_caught() as (logged, _):
                 layer = self.IPv4(wire.ipv4(msg, proto=2)).payload
             self.assertIsInstance(layer, self.IGMPv3)
             self.assertIsNone(layer.info.get('__short_read__'))

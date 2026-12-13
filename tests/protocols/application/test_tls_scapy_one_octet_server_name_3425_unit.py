@@ -19,18 +19,17 @@ Where Scapy is installed, it reads each case as the mimic does, on the release C
 """
 from __future__ import annotations
 
-import contextlib
 import logging
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, OTHERS, collect_protocol_warnings, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import ext, handshake, vec
+from tests.protocols.application._tls import Collect, ext, handshake, vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): one process variable's switch at one site, pure Python.
 __tier__ = 'LATEST'
@@ -93,18 +92,6 @@ def dtls_record(body: bytes) -> bytes:
     return b'\x16\xfe\xfd' + bytes(8) + vec(message)
 
 
-@contextlib.contextmanager
-def warned() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
 class _Case(unittest.TestCase):
     """Shared checks."""
 
@@ -165,7 +152,7 @@ class ScapyTests(_Case):
         from pcapkit.utilities.exceptions import ProtocolError
 
         for (body, name), (wire, _) in CASES.items():
-            with self.subTest(body=body.hex(), case=name), mimic('scapy'), warned() as messages:
+            with self.subTest(body=body.hex(), case=name), mimic('scapy'), collect_protocol_warnings() as messages:
                 with self.assertRaisesRegex(ProtocolError, PATTERN):
                     TLS(wire, len(wire))
             self.assertEqual(messages, [])
@@ -191,7 +178,7 @@ class ScapyTests(_Case):
         for (body, name), (wire, _) in CASES.items():
             with mimic(None):
                 parsed = TLS(wire, len(wire))
-            with self.subTest(body=body.hex(), case=name), mimic('scapy'), warned() as messages:
+            with self.subTest(body=body.hex(), case=name), mimic('scapy'), collect_protocol_warnings() as messages:
                 self.assertEqual(TLS.from_data(parsed.info).data, wire)
             self.assertEqual(len(messages), 1, messages)
             self.assertRegex(messages[0], r'^TLS 1\.[023]: ' + PATTERN)
@@ -252,9 +239,9 @@ class ScapyTests(_Case):
         with mimic('scapy'), self.assertRaisesRegex(ProtocolError, r'\[Extension 0\] invalid extension_data: '
                                                                     r'not empty$'):
             TLS(wire, len(wire))
-        with mimic(None), warned():
+        with mimic(None), collect_protocol_warnings():
             parsed = TLS(wire, len(wire))
-        with mimic('scapy'), warned() as messages:
+        with mimic('scapy'), collect_protocol_warnings() as messages:
             self.assertEqual(TLS.from_data(parsed.info).data, wire)
         self.assertEqual(len(messages), 1, messages)
 
@@ -299,17 +286,6 @@ class OtherValueTests(_Case):
                     self.assertEqual(self.server_name(parsed.payload.info), body)
 
 
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
-
-
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
 class TheInstalledScapyTests(unittest.TestCase):
     """Scapy itself reads each case as the mimic does, and logs nothing of it."""
@@ -321,7 +297,7 @@ class TheInstalledScapyTests(unittest.TestCase):
             from scapy.layers.tls import record  # pylint: disable=unused-import  # noqa: F401
 
         skip_unless_pinned(self, 'scapy', VERSION)
-        self.handler = _Collect()
+        self.handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(self.handler)
         self.addCleanup(logger.removeHandler, self.handler)

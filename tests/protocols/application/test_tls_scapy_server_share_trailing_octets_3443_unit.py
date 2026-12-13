@@ -32,7 +32,7 @@ from unittest import mock
 
 from tests._support import HAS_SCAPY, OTHERS, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
+from tests.protocols.application._tls import HRR_RANDOM, Collect, ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
@@ -441,17 +441,6 @@ class OtherValueTests(_Case):
                     self.assertEqual(replay_declared(share), entry + octets)
 
 
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
-
-
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
 class TheInstalledScapyTests(unittest.TestCase):
     """Scapy itself reads each case as the row says, and logs nothing of it."""
@@ -466,7 +455,7 @@ class TheInstalledScapyTests(unittest.TestCase):
         skip_unless_pinned(self, 'scapy', VERSION)
         if not conf.crypto_valid:  # Scapy then dissects no TLS record, failing on the HMAC it lacks
             self.skipTest('cryptography not installed')
-        self.handler = _Collect()
+        self.handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(self.handler)
         self.addCleanup(logger.removeHandler, self.handler)

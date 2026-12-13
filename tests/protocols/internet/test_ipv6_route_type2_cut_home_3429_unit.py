@@ -13,19 +13,17 @@ so this is the unit tier.
 """
 from __future__ import annotations
 
-import contextlib
 import ipaddress
 import re
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic, skip_unless_pinned
+from tests._support import HAS_DPKT, HAS_SCAPY, collect_warnings, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): one rule of one protocol, case by case.
 __tier__ = 'LATEST'
@@ -52,21 +50,11 @@ def held(value: 'Optional[str]', hdr_ext_len: int) -> int:
     return 0 if value == 'scapy' else 8 * hdr_ext_len
 
 
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect what the block warns of."""
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        messages = []  # type: list[str]
-        yield messages
-    messages.extend(str(item.message) for item in caught)
-
-
 def parse(data: bytes) -> 'Any':
     """Parse ``data`` as IPv6, quietly."""
     from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
-    with reported():
+    with collect_warnings():
         return IPv6(data)
 
 
@@ -162,7 +150,7 @@ class ShortReadTests(unittest.TestCase):
         for value in READ_ON:
             for hdr_ext_len in (0, 1):
                 data = type2(hdr_ext_len) + TCP
-                with self.subTest(mimic=value, hdr_ext_len=hdr_ext_len), mimic(value), reported():
+                with self.subTest(mimic=value, hdr_ext_len=hdr_ext_len), mimic(value), collect_warnings():
                     info = IPv6_Route(data).info
                     ext, = (header.info for _, header in parse(wire.ipv6(data, nxt=43)).extension_headers.items(
                         multi=True))
@@ -175,7 +163,7 @@ class ShortReadTests(unittest.TestCase):
 
         # the capture ends inside the routing data, which the header records itself
         for value in (None, 'dpkt'):
-            with self.subTest(mimic=value), mimic(value), reported():
+            with self.subTest(mimic=value), mimic(value), collect_warnings():
                 info = IPv6_Route(type2(1)[:12]).info
                 self.assertEqual(info.get('__short_read__'), ('data', 8))
 
@@ -184,7 +172,7 @@ class ShortReadTests(unittest.TestCase):
 
         for value in (*READ_ON, 'wireshark'):
             for hdr_ext_len in (2, 3):
-                with self.subTest(mimic=value, hdr_ext_len=hdr_ext_len), mimic(value), reported():
+                with self.subTest(mimic=value, hdr_ext_len=hdr_ext_len), mimic(value), collect_warnings():
                     info = IPv6_Route(type2(hdr_ext_len) + TCP).info
                     self.assertEqual((info.get('__short_read__'), info.get('__short_width__')), (None, None))
 
@@ -196,17 +184,17 @@ class ShortReadTests(unittest.TestCase):
             for hdr_ext_len in (0, 1):
                 data = type2(hdr_ext_len) + TCP
                 with self.subTest(mimic=value, hdr_ext_len=hdr_ext_len), mimic(value):
-                    with reported() as parsed:
+                    with collect_warnings() as parsed:
                         proto = IPv6_Route(data)
-                    with reported() as rebuilt:
+                    with collect_warnings() as rebuilt:
                         again = IPv6_Route.from_data(proto.info)
-                    with reported():
+                    with collect_warnings():
                         octets = IPv6_Route.from_data(proto.info.to_dict()).data
                     self.assertEqual((again.data.hex(), octets.hex(), rebuilt), (data.hex(), data.hex(), parsed))
                     self.assertEqual((again.info, again.length), (proto.info, proto.length))
                     self.assertEqual(again.payload.data.hex(), proto.payload.data.hex())
                     packet = wire.ipv6(data, nxt=43)
-                    with reported():
+                    with collect_warnings():
                         self.assertEqual(IPv6.from_data(IPv6(packet).info).data.hex(), packet.hex())
 
     def test_scapy_reads_and_rebuilds_it_silently(self) -> None:
@@ -215,9 +203,9 @@ class ShortReadTests(unittest.TestCase):
         # the rebuild is handed the routing data's record, which is no cut of the odd header
         for hdr_ext_len in (0, 1):
             with self.subTest(hdr_ext_len=hdr_ext_len), mimic('scapy'):
-                with reported() as parsed:
+                with collect_warnings() as parsed:
                     proto = IPv6_Route(type2(hdr_ext_len) + TCP)
-                with reported() as rebuilt:
+                with collect_warnings() as rebuilt:
                     IPv6_Route.from_data(proto.info)
                 self.assertEqual((parsed, rebuilt), ([], []))
 

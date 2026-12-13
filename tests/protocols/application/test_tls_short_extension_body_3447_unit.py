@@ -40,16 +40,15 @@ each case as the mimic does, on the release CI pins alone (#3404). Every octet s
 """
 from __future__ import annotations
 
-import contextlib
 import logging
 import re
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, collect_protocol_warnings, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
+from tests.protocols.application._tls import HRR_RANDOM, Collect, ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -216,18 +215,6 @@ def dtls_record(tls: bytes) -> bytes:
     return b'\x16\xfe\xfd' + bytes(8) + vec(header + fields)
 
 
-@contextlib.contextmanager
-def warned() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
 class _Case(unittest.TestCase):
     """Shared checks."""
 
@@ -251,24 +238,24 @@ class _Case(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         if act == 'refuse':
-            with warned() as messages, self.assertRaisesRegex(ProtocolError, pattern):
+            with collect_protocol_warnings() as messages, self.assertRaisesRegex(ProtocolError, pattern):
                 proto(wire, len(wire))
             self.assertEqual(messages, [])
             with mimic(None), warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 parsed = proto(wire, len(wire))
-            with warned() as messages:
+            with collect_protocol_warnings() as messages:
                 self.assertEqual(proto.from_data(parsed.info).data, wire)
             self.assertEqual(len(messages), 1, messages)
             self.assertRegex(messages[0], pattern)
             with self.assertRaisesRegex(ProtocolError, pattern):
                 proto.from_fields(**self.fields(parsed.info))
             return
-        with warned() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = proto(wire, len(wire))
         self.assertEqual(self.data(parsed.info, code), body)
         self.assertEqual(len(messages), (act == 'warn') + (placed is not None), messages)
-        with warned() as rebuilt:
+        with collect_protocol_warnings() as rebuilt:
             self.assertEqual(proto.from_data(parsed.info).data, wire)
         self.assertEqual(rebuilt, messages)
         if placed is not None:
@@ -441,17 +428,6 @@ class DtlsTests(_Case):
                     self.check(DTLS, dtls_record(wire), code, body, pattern, act)
 
 
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
-
-
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
 class TheInstalledScapyTests(unittest.TestCase):
     """Scapy itself reads each case as the mimic does, and logs nothing of it."""
@@ -463,7 +439,7 @@ class TheInstalledScapyTests(unittest.TestCase):
             from scapy.layers.tls import record  # pylint: disable=unused-import  # noqa: F401
 
         skip_unless_pinned(self, 'scapy', VERSION)
-        self.handler = _Collect()
+        self.handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(self.handler)
         self.addCleanup(logger.removeHandler, self.handler)

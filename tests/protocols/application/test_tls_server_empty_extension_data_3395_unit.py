@@ -28,17 +28,16 @@ DTLS-only type has no structure in a TLS record (#2966). Every case builds its o
 """
 from __future__ import annotations
 
-import contextlib
 import logging
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic
-from tests.protocols.application._tls import ext, vec
+from tests._support import HAS_DPKT, HAS_SCAPY, collect_protocol_warnings, mimic
+from tests.protocols.application._tls import Collect, ext, vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
@@ -83,18 +82,6 @@ def dtls_only(code: int) -> bool:
     from pcapkit.protocols.application.ssl.schema import Extension
 
     return Extension.registry[code].__structure__.dtls_only
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def message_body(msg_type: int, extensions: bytes) -> bytes:
@@ -159,7 +146,7 @@ class _Case(unittest.TestCase):
         layer, that one's body and the warnings."""
         from pcapkit.protocols.application.ssl.data import NamedGroupList, SupportedVersionsServerHello
 
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = self.protocol(dtls)(wire, len(wire))
         self.assertEqual(parsed.data, wire)
         first, last = parsed.info.content[0].body.extensions
@@ -178,7 +165,7 @@ class _Case(unittest.TestCase):
         self.assertRegex(messages[0], pattern(code))
         if placed is not None:
             self.assertRegex(messages[1], placed)
-        with reported() as again:
+        with collect_protocol_warnings() as again:
             self.assertEqual(self.protocol(dtls).from_data(parsed.info).data, wire)
         self.assertEqual(again, messages)
         with self.assertRaisesRegex(ProtocolError, pattern(code)):
@@ -194,7 +181,7 @@ class _Case(unittest.TestCase):
         parsed, data, messages = self.parse(dtls, msg_type, wire)
         self.assertEqual(len(messages), 1, messages)
         self.assertRegex(messages[0], placed)
-        with reported() as again:
+        with collect_protocol_warnings() as again:
             self.assertEqual(self.protocol(dtls).from_data(parsed.info).data, wire)
         self.assertEqual(again, messages)
         with self.assertRaisesRegex(ProtocolError, placed):
@@ -204,7 +191,7 @@ class _Case(unittest.TestCase):
     def silent(self, dtls: bool, msg_type: int, wire: bytes) -> 'Any':
         """Parse ``wire``, rebuild it and construct it again, all exactly and with no warning; return the body."""
         parsed, data, messages = self.parse(dtls, msg_type, wire)
-        with reported() as again:
+        with collect_protocol_warnings() as again:
             self.assertEqual(self.protocol(dtls).from_data(parsed.info).data, wire)
             self.assertEqual(self.protocol(dtls).from_fields(**self.fields(parsed.info)).data, wire)
         self.assertEqual(messages + again, [])
@@ -215,10 +202,10 @@ class _Case(unittest.TestCase):
         from pcapkit.const.tls.handshake_type import HandshakeType
 
         wire = (dtls_record if dtls else tls_record)(EE, b'')
-        with reported() as ignored:
+        with collect_protocol_warnings() as ignored:
             proto = self.protocol(dtls)(wire, len(wire))
         self.assertEqual(ignored, [])
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             extension, = proto._read_tls_extensions(  # pylint: disable=protected-access
                 ext(code, body), msg_type=HandshakeType.certificate_request)
         return extension.data, messages
@@ -291,7 +278,7 @@ class UnsetTests(_Case):
 
         body = b'\x03\x03' + _HRR_RANDOM + vec(b'', 1) + b'\x13\x01\x00' + vec(ext(0, b'\x00\x00') + AFTER[SH])
         wire = b'\x16\x03\x03' + vec(b'\x02' + len(body).to_bytes(3, 'big') + body)
-        with mimic(None), reported() as messages:
+        with mimic(None), collect_protocol_warnings() as messages:
             parsed = TLS(wire, len(wire))
         self.assertEqual(parsed.info.content[0].body.extensions[0].data, b'\x00\x00')
         self.assertEqual(len(messages), 1, messages)
@@ -360,7 +347,7 @@ class WiresharkTests(_Case):
                 self.assertEqual(data, b'')
                 self.assertEqual(len(messages), 1, messages)
                 self.assertRegex(messages[0], r': \[Extension 3\] invalid trusted_authorities_list: length cut$')
-                with reported() as again:
+                with collect_protocol_warnings() as again:
                     self.assertEqual(self.protocol(dtls).from_data(parsed.info).data, wire)
                     self.assertEqual(self.protocol(dtls).from_fields(**self.fields(parsed.info)).data, wire)
                 self.assertEqual(again, messages * 2)
@@ -408,10 +395,10 @@ class DPKTScapyTests(_Case):
             with self.subTest(code=code, message=msg_type):
                 with mimic('scapy'), self.assertRaisesRegex(ProtocolError, pattern(code)):
                     self.protocol(False)(wire, len(wire))
-                with mimic(None), reported():
+                with mimic(None), collect_protocol_warnings():
                     parsed = self.protocol(False)(wire, len(wire))
                 with mimic('scapy'):
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         self.assertEqual(self.protocol(False).from_data(parsed.info).data, wire)
                     self.assertEqual(len(messages), 1, messages)
                     with self.assertRaisesRegex(ProtocolError, pattern(code)):
@@ -432,17 +419,6 @@ class DPKTScapyTests(_Case):
             for (dtls, code, msg_type, body, wire) in self.cases(True):
                 with self.subTest(mimic=value, code=code, message=msg_type, body=body.hex()), mimic(value):
                     self.warns(dtls, code, msg_type, body, wire)
-
-
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
 
 
 class EngineAgreementTests(unittest.TestCase):
@@ -477,7 +453,7 @@ class EngineAgreementTests(unittest.TestCase):
             from scapy.layers.tls.record import TLS
             from scapy.packet import Raw
 
-        handler = _Collect()
+        handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(handler)
         self.addCleanup(logger.removeHandler, handler)
