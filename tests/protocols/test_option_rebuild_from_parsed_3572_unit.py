@@ -169,46 +169,10 @@ class Gap(NamedTuple):
     defect: 'str'
 
 
-#: An MH Pad1 or PadN option's builder takes ``length`` as the Option Length,
-#: the octets after the option's header, where its ``to_dict()`` holds the
-#: whole option's, so a rebuild writes each padding option of a case two octets
-#: longer than it was parsed.
-_PAD_LENGTH = Gap(3608, 'MISMATCH', '',
-                  "MH._make_opt_pad takes 'length' as the Option Length, a to_dict()'s as the whole option's")
-
-#: The cases of each family that :data:`_PAD_LENGTH` stops, by name.
-_PAD_LENGTH_CASES = {
-    'mh-extension': ('Exp_FFFD', 'Exp_FFFE', 'Exp_FFFF', 'Multi_Prefix'),
-    'mh-multicast': (
-        '54_131', '54_143', '54_18', '54_22', '54_34', '56_18', '56_22', '56_34', '57_131', '57_143', '60_2', '60_4',
-    ),
-    'mh-option': (
-        'AUTH_OPTION_TYPE', 'Access_Network_Identifier', 'Access_Technology_Type_Option',
-        'Active_Multicast_Subscription_IPv4', 'Active_Multicast_Subscription_IPv6', 'Alternate_Care_of_Address',
-        'Alternate_IPv4_Care_of_Address', 'Anchored_Prefix', 'Authorization_Data',
-        'Binding_Authorization_Data_for_FMIPv6', 'Binding_Identifier', 'Binding_Refresh_Advice', 'CGA_Parameters',
-        'CGA_Parameters_Request', 'Care_of_Test', 'Care_of_Test_Init', 'Context_Request_Option',
-        'DLIF_Link_Layer_Address', 'DLIF_Link_Local_Address', 'DNS_UPDATE_TYPE', 'Delegated_Mobile_Network_Prefix',
-        'Dynamic_IP_Multicast_Selector', 'Experimental_Mobility_Option', 'Flow_Summary_Mobility_Option',
-        'GRE_Key_Option', 'Handoff_Indicator_Option', 'Home_Network_Prefix_Option', 'IPv4_DHCP_Support_Mode',
-        'IPv4_Traffic_Offload_Selector', 'LMA_Controlled_MAG_Parameters', 'LMA_User_Plane_Address',
-        'Link_local_Address_Option', 'Load_Information_Mobility_Option', 'Local_Mobility_Anchor_Address_Option',
-        'Local_Prefix', 'MAG_IPv6_Address', 'MAG_Identifier', 'MESG_ID_OPTION_TYPE', 'MN_ID_OPTION_TYPE',
-        'Mobile_Network_Prefix_Option', 'Mobile_Node_Link_layer_Identifier_Option',
-        'Mobile_Node_Link_local_Address_Interface_Identifier_Option', 'Mobility_Header_IPv6_Address_Prefix',
-        'Mobility_Header_Link_Layer_Address_option', 'Multicast_Acknowledgement_Option', 'Multicast_Mobility_Option',
-        'Nonce_Indices', 'Pad1', 'PadN', 'Permanent_Home_Keygen_Token', 'Previous_MAAR',
-        'Redirect_Capability_Mobility_Option', 'Redirect_Mobility_Option', 'Restart_Counter',
-        'Service_Selection_Mobility_Option', 'Serving_MAAR', 'Signature', 'Timestamp_Option', 'Transient_Binding',
-        'Vendor_Specific_Mobility_Option',
-    ),
-}  # type: dict[str, tuple[str, ...]]
-
 #: Every case whose ``to_dict()`` rebuild does not close, and the defect that
 #: stops it. None of them is #3572's or #3600's: each fails the same way
 #: without the keyword check.
 EXPECTED_FAILURES = {
-    **{f'{family}/{name}': _PAD_LENGTH for family, names in _PAD_LENGTH_CASES.items() for name in names},
     # A builder takes the value in another shape than ``to_dict()`` holds it.
     'dhcpv6-option/OPTION_DHCPV4_MSG': Gap(
         3622, 'RAISE', 'DHCPv6: [Option 87] invalid message',

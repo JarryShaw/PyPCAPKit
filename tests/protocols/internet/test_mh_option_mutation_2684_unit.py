@@ -61,7 +61,7 @@ def _examples() -> 'dict':
     # a DER key past 127 octets, as a 1024-bit RSA SubjectPublicKeyInfo is
     long_key = CGAParameter(**fields, public_key=LONG_KEY, extensions=[])
     return {
-        Option.PadN: [{'length': 4}],
+        Option.PadN: [{'length': 6}],
         Option.Authorization_Data: [{'data': bytes(range(8))}],
         Option.Mobility_Header_Link_Layer_Address_option: [{'address': b'\x00\x11\x22\x33\x44\x55'}],
         Option.MN_ID_OPTION_TYPE: [{}, {'subtype': MNIDSubtype.NAI, 'identifier': 'usér@example.com'},

@@ -1531,7 +1531,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         )
 
     def _make_opt_pad(self, code: 'Enum_Option', opt: 'Optional[Data_PadOption]' = None, *,
-                      length: 'int' = 0,
+                      length: 'Optional[int]' = None,
                       pad: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_PadOption':
         """Make IPv6-Opts pad option.
@@ -1539,47 +1539,68 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         Args:
             code: option type value
             opt: option data
-            length: value of the ``Opt Data Len`` field, i.e. the number of
-                padding octets *after* the two octets of the option header
-            pad: the ``PadN`` option data, truncated or zero-filled to
-                ``length`` octets
+            length: octets of the whole option, as its data model's ``length``
+                counts them: ``1`` for a ``Pad1``, and the ``N`` of a ``PadN``
+                of ``N`` octets, whose ``Opt Data Len`` is ``N - 2``
+                [:rfc:`8200#section-4.2`]; :obj:`None`, the default, sizes a
+                ``PadN`` from ``pad``
+            pad: the ``PadN`` option data, truncated or zero-filled to the
+                ``length - 2`` octets after the option's type and length
             **kwargs: arbitrary keyword arguments
 
         Returns:
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``length`` does not fit the one-octet
-                ``Opt Data Len``.
+            ProtocolError: If ``length`` is neither a ``Pad1``'s ``1`` nor a
+                ``PadN``'s ``2`` to the ``257`` its one-octet ``Opt Data Len``
+                carries.
 
         Warns:
-            ProtocolWarning: If ``code`` is ``Pad1`` but ``length`` is not
-                ``0``; a ``PadN`` option is made instead.
+            ProtocolWarning: If a ``Pad1``'s ``length`` is not ``1`` but one a
+                ``PadN`` can have: a ``Pad1`` has no ``Opt Data Len`` field to
+                carry it, so the option is made as a ``PadN`` instead.
 
         Note:
-            :attr:`Data_PadOption.length
-            <pcapkit.protocols.internet.ipv6_opts.data.Option.length>` counts
-            the *whole* option, whereas :attr:`Schema_PadOption.len
+            :attr:`Schema_PadOption.len
             <pcapkit.protocols.internet.ipv6_opts.schema.Option.len>` is the
-            ``Opt Data Len`` field: two octets fewer, and absent altogether for a
-            ``Pad1``. ``opt`` is honoured so that re-making a parsed padding
-            option keeps its type and size. A ``PadN`` with ``length`` ``0`` is
-            a valid two-octet option [:rfc:`8200#section-4.2`] and is kept.
+            ``Opt Data Len`` field: two octets fewer than ``length``, and absent
+            altogether for a ``Pad1``. ``opt`` is honoured so that re-making a
+            parsed padding option keeps its type and size. A ``PadN`` of
+            ``length`` ``2`` is a valid two-octet option
+            [:rfc:`8200#section-4.2`] and is kept as one.
+
+        .. versionchanged:: 1.11.0
+
+           ``length`` counts the whole option, as the data model's ``length`` does,
+           rather than being the ``Opt Data Len``, and defaults to the size of
+           ``pad``, so a rebuild from the model's fields, or its ``to_dict()``,
+           gives the octets parsed, as MH's does (:issue:`3608`). A ``length`` that
+           forms no pad option, such as ``0``, or ``1`` for a ``PadN``, raises
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError`; a ``Pad1`` warns of
+           being made a ``PadN`` only for a ``length`` a ``PadN`` can have.
 
         """
         if opt is not None:
             code = opt.type
-            length = 0 if opt.type == Enum_Option.Pad1 else opt.length - 2
+            length = 1 if opt.type == Enum_Option.Pad1 else opt.length
             pad = getattr(opt, 'pad', b'')
+        if length is None:
+            length = 1 if code == Enum_Option.Pad1 else len(pad) + 2
 
-        if code == Enum_Option.Pad1 and length != 0:
-            warn(f'{self.alias}: [OptNo {code}] invalid length: must be 0 for a Pad1 option, '
+        if code == Enum_Option.Pad1 and length == 1 and not isinstance(length, bool):
+            return Schema_PadOption(type=code, len=0, pad=b'')
+        # Refused before a Pad1 warns of being made a PadN, which no such length forms.
+        if isinstance(length, bool) or not isinstance(length, int) or not 2 <= length <= 257:
+            raise ProtocolError(f'{self.alias}: invalid Opt Data Len: {length!r}')
+
+        if code == Enum_Option.Pad1:
+            warn(f'{self.alias}: [OptNo {code}] invalid length: must be 1 for a Pad1 option, '
                  f'not {length!r}; making a PadN', ProtocolWarning)
             code = Enum_Option.PadN  # type: ignore[assignment]
-
         return Schema_PadOption(
             type=code,
-            len=self._make_uint(length, bits=8, name='Opt Data Len'),
+            len=length - 2,
             pad=pad,
         )
 
@@ -2460,8 +2481,8 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         if pad_len == 0:
             return [], 0
         if pad_len == 1:
-            return [self._make_opt_pad(Enum_Option.Pad1, length=0)], pad_len  # type: ignore[arg-type]
-        return [self._make_opt_pad(Enum_Option.PadN, length=pad_len - 2)], pad_len  # type: ignore[arg-type]
+            return [self._make_opt_pad(Enum_Option.Pad1)], pad_len  # type: ignore[arg-type]
+        return [self._make_opt_pad(Enum_Option.PadN, length=pad_len)], pad_len  # type: ignore[arg-type]
 
     def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
         """Read the octets of one option as a header holding them alone reads them.

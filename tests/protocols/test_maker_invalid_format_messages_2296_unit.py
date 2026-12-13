@@ -269,7 +269,8 @@ class MHPadOptionWarning(MakerMessageTestCase):
 
         mh = self.protocol(MH)
         code = Option.Pad1
-        for length in (1, 3):
+        # NOTE: ``length`` counts the whole option, which is one octet for a Pad1 (#3608).
+        for length in (2, 3):
             with self.subTest(length=length):
                 with warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter('always')
@@ -279,7 +280,7 @@ class MHPadOptionWarning(MakerMessageTestCase):
                 self.assertEqual(len(messages), 1, messages)
                 self.assertEqual(
                     messages[0],
-                    f'MH: [OptNo {code}] invalid length: must be 0 for a Pad1 option, '
+                    f'MH: [OptNo {code}] invalid length: must be 1 for a Pad1 option, '
                     f'not {length!r}; making a PadN')
                 self.assertEqual(schema.type, Option.PadN)
 
@@ -289,12 +290,14 @@ class MHPadOptionWarning(MakerMessageTestCase):
         from pcapkit.utilities.warnings import ProtocolWarning
 
         mh = self.protocol(MH)
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter('always')
-            schema = mh._make_opt_pad(Option.Pad1, length=0)
-        self.assertEqual([str(w.message) for w in caught
-                          if issubclass(w.category, ProtocolWarning)], [])
-        self.assertEqual(schema.type, Option.Pad1)
+        for kwargs in ({}, {'length': 1}):
+            with self.subTest(kwargs=kwargs):
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    schema = mh._make_opt_pad(Option.Pad1, **kwargs)
+                self.assertEqual([str(w.message) for w in caught
+                                  if issubclass(w.category, ProtocolWarning)], [])
+                self.assertEqual(schema.type, Option.Pad1)
 
 
 class TCPMPTCPCapableMessage(MakerMessageTestCase):

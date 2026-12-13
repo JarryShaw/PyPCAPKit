@@ -949,8 +949,8 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
             proto._make_opt_calipso(Option.CALIPSO, bitmap=b'\xaa\xbb')
 
         with mock.patch(f'{protocol_cls.__module__}.warn') as warn:
-            self.assertEqual(proto._make_opt_pad(Option.Pad1, length=1).to_dict()['type'], Option.PadN)
-            self.assertEqual(proto._make_opt_pad(Option.PadN, length=0).to_dict()['type'], Option.PadN)
+            self.assertEqual(proto._make_opt_pad(Option.Pad1, length=3).to_dict()['type'], Option.PadN)
+            self.assertEqual(proto._make_opt_pad(Option.PadN, length=2).to_dict()['type'], Option.PadN)
         self.assertEqual(warn.call_count, 1)
 
         ident = proto._make_opt_smf_dpd(Option.SMF_DPD, mode=SMFDPDMode.I_DPD,
@@ -1301,7 +1301,7 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         self.assertTrue(dff.flags.dup)
 
         proto.__header__ = types.SimpleNamespace(options=[
-            proto._make_opt_pad(Option.Pad1, length=0),
+            proto._make_opt_pad(Option.Pad1),
             proto._make_opt_tun(Option.Tunnel_Encapsulation_Limit, limit=7),
         ])
         read_options = proto._read_hopopt_options if protocol_cls.__name__ == 'HOPOPT' else proto._read_ipv6_opts

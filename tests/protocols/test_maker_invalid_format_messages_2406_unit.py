@@ -21,8 +21,8 @@ Readers are deliberately exempt, as in #2296: ``invalid format`` is the right
 thing for a reader to say. :class:`ReadersKeepInvalidFormat` below pins that
 division on the one pair where the reader and the maker guard the very same
 thing -- ``_read_opt_pad`` and ``_make_opt_pad`` guard a ``Pad1`` carrying a
-non-zero length, though only the reader raises; the maker warns and makes a
-``PadN`` instead.
+length past its one octet, though only the reader raises; the maker warns and
+makes a ``PadN`` instead.
 
 Every message is pinned whole, and every maker's valid input is exercised in the
 same class, so a guard that starts refusing good input regresses here too.
@@ -78,7 +78,8 @@ class IPv6ExtensionPadOptionWarnings(MakerMessageTestCase):
         code = Option.Pad1
         for cls, alias in self.protocols():
             protocol = self.protocol(cls)
-            for length in (1, 3):
+            # NOTE: ``length`` counts the whole option, which is one octet for a Pad1 (#3608).
+            for length in (2, 3):
                 with self.subTest(protocol=alias, length=length):
                     with warnings.catch_warnings(record=True) as caught:
                         warnings.simplefilter('always')
@@ -89,7 +90,7 @@ class IPv6ExtensionPadOptionWarnings(MakerMessageTestCase):
                     self.assertEqual(
                         messages[0],
                         f'{alias}: [OptNo {code}] invalid length: '
-                        f'must be 0 for a Pad1 option, not {length!r}; making a PadN')
+                        f'must be 1 for a Pad1 option, not {length!r}; making a PadN')
                     self.assertEqual(schema.type, Option.PadN)
 
     def test_pad1_with_no_length_does_not_warn(self) -> None:
@@ -98,13 +99,14 @@ class IPv6ExtensionPadOptionWarnings(MakerMessageTestCase):
 
         for cls, alias in self.protocols():
             protocol = self.protocol(cls)
-            with self.subTest(protocol=alias):
-                with warnings.catch_warnings(record=True) as caught:
-                    warnings.simplefilter('always')
-                    schema = protocol._make_opt_pad(Option.Pad1, length=0)
-                self.assertEqual([str(w.message) for w in caught
-                                  if issubclass(w.category, ProtocolWarning)], [])
-                self.assertEqual(schema.type, Option.Pad1)
+            for kwargs in ({}, {'length': 1}):
+                with self.subTest(protocol=alias, kwargs=kwargs):
+                    with warnings.catch_warnings(record=True) as caught:
+                        warnings.simplefilter('always')
+                        schema = protocol._make_opt_pad(Option.Pad1, **kwargs)
+                    self.assertEqual([str(w.message) for w in caught
+                                      if issubclass(w.category, ProtocolWarning)], [])
+                    self.assertEqual(schema.type, Option.Pad1)
 
     def test_padn_with_a_length_still_builds(self) -> None:
         from pcapkit.const.ipv6.option import Option
@@ -115,7 +117,7 @@ class IPv6ExtensionPadOptionWarnings(MakerMessageTestCase):
             with self.subTest(protocol=alias):
                 with warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter('always')
-                    schema = protocol._make_opt_pad(Option.PadN, length=2, pad=b'\x00\x00')
+                    schema = protocol._make_opt_pad(Option.PadN, length=4, pad=b'\x00\x00')
                 self.assertEqual([str(w.message) for w in caught
                                   if issubclass(w.category, ProtocolWarning)], [])
                 self.assertEqual(schema.type, Option.PadN)
@@ -207,8 +209,8 @@ class ReadersKeepInvalidFormat(MakerMessageTestCase):
     """The parse side says ``invalid format``, as #2296 asks.
 
     ``_read_opt_pad`` and ``_make_opt_pad`` guard the same thing -- a ``Pad1``
-    option carrying a non-zero length -- though only the reader raises; the
-    maker warns and makes a ``PadN`` instead. The pair is where a sweep over
+    option carrying a length past its one octet -- though only the reader
+    raises; the maker warns and makes a ``PadN`` instead. The pair is where a sweep over
     the makers is most likely to catch a reader by accident.
 
     """

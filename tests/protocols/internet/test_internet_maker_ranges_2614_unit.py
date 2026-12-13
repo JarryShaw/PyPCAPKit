@@ -267,11 +267,12 @@ class IPv6OptionMakerTests(_Case):
 
         for alias, cls in self._classes().items():
             proto = cls.__new__(cls)
-            for length in (-1, 256, True):
+            # ``length`` counts the whole option, two octets past its Opt Data Len (#3608).
+            for length in (-1, 0, 1, 258, True):
                 with self.subTest(protocol=alias, length=length):
                     self.assertRefused(f'{alias}: invalid Opt Data Len: {length!r}',
                                        proto._make_opt_pad, Option.PadN, length=length)
-            self.assertEqual(proto._make_opt_pad(Option.PadN, length=255).pack(), b'\x01\xff' + bytes(255))
+            self.assertEqual(proto._make_opt_pad(Option.PadN, length=257).pack(), b'\x01\xff' + bytes(255))
 
 
 class IPv4MakerTests(_Case):
@@ -455,7 +456,8 @@ class MHMakerTests(_Case):
     #: A prefix length's maximum is the address width where a construction refuses
     #: one past it, and the field width where it does not (#2684, #3271).
     OPTIONS = {
-        'pad': ('PadN', {}, {'length': (0xFF, 'Option Length')}),
+        # ``length`` counts the whole option, two octets past its Option Length (#3608).
+        'pad': ('PadN', {}, {'length': (0xFF + 2, 'Option Length')}),
         'bra': ('Binding_Refresh_Advice', {}, {'interval': (0xFFFF, 'refresh interval')}),
         'ni': ('Nonce_Indices', {}, {'home': (0xFFFF, 'home nonce index'),
                                      'careof': (0xFFFF, 'care-of nonce index')}),
@@ -658,8 +660,8 @@ class MHMakerTests(_Case):
 
     #: Octet arguments that never reach an ``Option Length``, and why.
     UNCOUNTED = {
-        # The Option Length is ``length``, which the sweep checks; ``data``
-        # fills that many octets.
+        # The Option Length is ``length`` less two, which the sweep checks;
+        # ``data`` fills that many octets.
         '_make_opt_pad.data',
         # A fixed eight-octet field (RFC 5949), refused at any other width.
         '_make_opt_mn_lla_iid.iid',

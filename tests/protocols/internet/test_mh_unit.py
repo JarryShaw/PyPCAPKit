@@ -497,7 +497,7 @@ class MHUnitTests(unittest.TestCase):
                                                                     data=b'yy')).data, b'yy')
         with mock.patch('pcapkit.protocols.internet.mh.protocol.warn') as warn:
             self.assertEqual(proto._make_opt_pad(Option.Pad1, length=2).type, Option.PadN)
-            self.assertEqual(proto._make_opt_pad(Option.PadN, length=0).type, Option.PadN)
+            self.assertEqual(proto._make_opt_pad(Option.PadN, length=2).type, Option.PadN)
         self.assertEqual(warn.call_count, 1)
 
         self.assertEqual(proto._make_opt_bra(Option.Binding_Refresh_Advice, interval=9).interval, 9)
@@ -2002,9 +2002,9 @@ class MHUnitTests(unittest.TestCase):
         cases = (
             # 2 octets of reserved + a 6-octet PadN = 8, so 6 + 8 = 14 needs 2
             # more, which are one PadN of Option Length 0 (#1793)
-            ('padn then a two-octet padn', [(Option.PadN, {'length': 4})], 16),
+            ('padn then a two-octet padn', [(Option.PadN, {'length': 6})], 16),
             # 2 + 8 = 10, and 6 + 10 = 16 is already aligned
-            ('padn, already aligned', [(Option.PadN, {'length': 6})], 16),
+            ('padn, already aligned', [(Option.PadN, {'length': 8})], 16),
             # 2 + 4 = 6, and 6 + 6 = 12 needs 4 more octets
             ('real option then padn', [(Option.Binding_Refresh_Advice, {'interval': 10})], 16),
             # no options at all: 6 + 2 = 8 is aligned, so MH needs no padding here
@@ -2441,8 +2441,8 @@ class MHUnitTests(unittest.TestCase):
         v4 = '198.51.100.7'
 
         cases = {
-            Option.Pad1: {'length': 0},
-            Option.PadN: {'length': 4},
+            Option.Pad1: {},
+            Option.PadN: {'length': 6},
             Option.Binding_Refresh_Advice: {'interval': 300},
             Option.Alternate_Care_of_Address: {'address': v6},
             Option.Nonce_Indices: {'home': 1, 'careof': 2},
