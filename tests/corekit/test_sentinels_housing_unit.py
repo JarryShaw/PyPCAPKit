@@ -54,7 +54,10 @@ asserts that with ``is``, never ``==``.
 swallow one more without comment: that :mod:`pcapkit.corekit.sentinels` itself
 imports nothing from any of the modules that depend on it, so the
 dependency graph between them is a star with :mod:`pcapkit.corekit.sentinels`
-at the centre and no edge pointing back into it.
+at the centre and no edge pointing back into it. The cold imports, each module
+imported first after a purge, are in
+:mod:`tests.corekit.test_sentinels_housing_cold_import_911_unit`, on ``latest``
+(#3649).
 
 """
 from __future__ import annotations
@@ -71,10 +74,9 @@ import pcapkit.foundation.registry.protocols.protocol as registry_module
 import pcapkit.protocols.protocol as protocol_module
 from pcapkit.corekit.sentinels import (ABSENT, MISSING, NO_DEFAULT, NO_VALUE, NULL, AbsentType,
                                        MissingType, NoDefaultType, NoValueType, NullType)
-from tests._support import purge_modules
 
 #: Test tier (#1958): exercises pickling and copying, whose protocols differ by
-#: interpreter.
+#: interpreter; the cold imports are ``LATEST``, beside it (#3649).
 __tier__ = 'ALL'
 
 #: Every sentinel, as ``(instance name, consumer module, instance, type)``. The
@@ -164,46 +166,6 @@ class NoImportCycleTests(unittest.TestCase):
                         for imported in imported_modules),
                     f'{sentinels.__name__} imports {name!r}: {imported_modules!r}')
 
-    def test_sentinels_module_imports_cleanly_on_its_own(self) -> 'None':
-        """A module with no cyclic dependency imports standalone, purged first.
-
-        Purging every ``pcapkit`` entry from :data:`sys.modules` first, so this
-        is a cold import rather than a cache hit that would pass regardless of
-        whether a cycle exists -- a real cycle raises :exc:`ImportError`
-        (*"cannot import name ... from partially initialized module"*) on
-        exactly this kind of cold, direct import.
-
-        """
-        purge_modules(['pcapkit'])
-        try:
-            fresh = importlib.import_module('pcapkit.corekit.sentinels')
-        finally:
-            purge_modules(['pcapkit'])
-        self.assertTrue(hasattr(fresh, 'NULL'))
-        self.assertTrue(hasattr(fresh, 'NO_VALUE'))
-        self.assertTrue(hasattr(fresh, 'NO_DEFAULT'))
-
-    def test_each_consumer_module_still_imports_cleanly_on_its_own(self) -> 'None':
-        """The other direction: importing a consumer first must not deadlock either.
-
-        Each consumer is tried as the *first* thing imported after a purge,
-        one at a time -- the order a cycle would be sensitive to,
-        since a cycle through ``pcapkit.corekit.sentinels`` would surface as
-        whichever of the two modules is entered second finding the other only
-        partially initialised.
-
-        """
-        for name in ('pcapkit.corekit.module', 'pcapkit.corekit.fields.field',
-                    'pcapkit.corekit.enum', 'pcapkit.protocols.protocol',
-                    'pcapkit.foundation.registry.protocols'):
-            with self.subTest(first_import=name):
-                purge_modules(['pcapkit'])
-                try:
-                    fresh = importlib.import_module(name)
-                finally:
-                    purge_modules(['pcapkit'])
-                self.assertIsNotNone(fresh)
-
 
 class SentinelsModuleExportRuleTests(unittest.TestCase):
     """The canonical module follows its own house rule: no sentinel's type in ``__all__``.
@@ -250,9 +212,10 @@ class PicklePayloadTests(unittest.TestCase):
     def setUp(self) -> 'None':
         """Resolve the modules afresh rather than using this file's own imports.
 
-        :class:`NoImportCycleTests` purges ``pcapkit*`` from :data:`sys.modules`
-        and does not put it back, and it sorts ahead of this class, so the
-        module-level :data:`NULL` above is a stale object by now.
+        A purge of ``pcapkit*`` from :data:`sys.modules` that puts nothing back,
+        as the cold imports beside this module do, may run between this file's
+        import and this test, and leave the module-level :data:`NULL` above a
+        stale object.
 
         """
         self.sentinels = importlib.import_module('pcapkit.corekit.sentinels')
