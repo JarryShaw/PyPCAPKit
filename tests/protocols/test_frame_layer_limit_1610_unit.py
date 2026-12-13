@@ -332,7 +332,9 @@ class FrameLayerLimitTests(unittest.TestCase):
 
     def test_a_cut_frame_rebuilds_byte_exact_and_warns_once_as_parsing_it_does(self) -> None:
         # Each layer rebuilt parses its own octets again, and each such parse
-        # reaches the limit, so the rebuild warned once a layer: 65 times.
+        # reaches the limit, so the rebuild warned once a layer: 65 times. A frame
+        # past the limit by far is parsed in the test above, and rebuilt in the
+        # one below it (#3649).
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
         from pcapkit.protocols.misc.pcap.frame.protocol import Frame
         from pcapkit.protocols.misc.pcap.header.protocol import Header
@@ -342,26 +344,25 @@ class FrameLayerLimitTests(unittest.TestCase):
         shapes = dict(SHAPES, chains=lambda count: chains('ipv4', 30, count // 31 + 1))
         with Logged(recursion) as logged:
             for shape, build in shapes.items():
-                for count in PAST:
-                    with self.subTest(shape=shape, count=count):
-                        data = ethernet(build(count))
-                        parsed, messages = self.frame(data)
-                        self.assertEqual(parsed.data, record(data))  # type: ignore[attr-defined]
-                        self.assertEqual(len(messages), 1, messages)
-                        for info in (parsed.info, parsed.info.to_dict()):  # type: ignore[attr-defined]
-                            with self.subTest(info=type(info).__name__):
-                                with warnings.catch_warnings(record=True) as caught:
-                                    warnings.simplefilter('always')
-                                    rebuilt = Frame.from_data(info, num=1, header=header)
-                                self.assertEqual(rebuilt.data, record(data))
-                                self.assertEqual(str(rebuilt.protochain), str(parsed.protochain))  # type: ignore[attr-defined]
-                                self.assertEqual([str(item.message) for item in caught
-                                                  if issubclass(item.category, ProtocolWarning)], messages)
+                with self.subTest(shape=shape):
+                    data = ethernet(build(65))
+                    parsed, messages = self.frame(data)
+                    self.assertEqual(parsed.data, record(data))  # type: ignore[attr-defined]
+                    self.assertEqual(len(messages), 1, messages)
+                    for info in (parsed.info, parsed.info.to_dict()):  # type: ignore[attr-defined]
+                        with self.subTest(info=type(info).__name__):
+                            with warnings.catch_warnings(record=True) as caught:
+                                warnings.simplefilter('always')
+                                rebuilt = Frame.from_data(info, num=1, header=header)
+                            self.assertEqual(rebuilt.data, record(data))
+                            self.assertEqual(str(rebuilt.protochain), str(parsed.protochain))  # type: ignore[attr-defined]
+                            self.assertEqual([str(item.message) for item in caught
+                                              if issubclass(item.category, ProtocolWarning)], messages)
 
-                        with warnings.catch_warnings():
-                            warnings.simplefilter('ignore')
-                            packet = Ethernet(data)
-                            self.assertEqual(Ethernet.from_data(packet.info.to_dict()).data, data)
+                    with warnings.catch_warnings():
+                        warnings.simplefilter('ignore')
+                        packet = Ethernet(data)
+                        self.assertEqual(Ethernet.from_data(packet.info.to_dict()).data, data)
         self.assertEqual(logged.messages, [])
 
     def test_rebuilding_a_cut_frame_goes_no_deeper_than_parsing_it(self) -> None:

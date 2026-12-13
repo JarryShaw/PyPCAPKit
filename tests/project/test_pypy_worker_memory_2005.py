@@ -19,7 +19,7 @@ ahead of it, and it takes the remainder.
 
 #3464: the ``tests/protocols`` part passed half the cap in turn, so the parts are
 cut to about equal shares of the runs' CI time, ``tests/foundation`` a shard for
-that balance alone.
+that balance alone. #3649: ``tests/utilities`` is one too, in the first part.
 
 """
 
@@ -46,10 +46,10 @@ __tier__ = 'LATEST'
 #: The ``test`` job's KTLO twin, which runs its steps by YAML alias.
 KTLO = ('unit-tests.yml', 'test-ktlo')
 #: The directories a PyPy leg runs on their own, in order; #2600 split ``tests/protocols``.
-SHARDS = ['tests/protocols/internet', 'tests/protocols/application', 'tests/protocols/misc', 'tests/protocols',
-          'tests/foundation', 'tests/corekit']
-#: #2899, #3464: the shards each part runs, in order; the last part runs the rest too.
-PARTS = [SHARDS[:2], SHARDS[2:5], SHARDS[5:]]
+SHARDS = ['tests/protocols/internet', 'tests/protocols/application', 'tests/utilities', 'tests/protocols/misc',
+          'tests/protocols', 'tests/foundation', 'tests/corekit']
+#: #2899, #3464, #3649: the shards each part runs, in order; the last part runs the rest too.
+PARTS = [SHARDS[:3], SHARDS[3:6], SHARDS[6:]]
 #: The page that says how the legs run.
 DOC = ROOT / 'docs' / 'source' / 'contributing' / 'workflows.rst'
 

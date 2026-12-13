@@ -1383,9 +1383,9 @@ heavy modules, so a PyPy leg's ``Run unit tests`` hands its pytest command to
 :file:`util/pytest_shards.py`, as GraalPy's leg does (see below), which runs it once per
 directory its ``SHARDS`` names and once more over the rest, ignoring each
 (:issue:`2005`). The directories are ``tests/protocols/internet``,
-``tests/protocols/application``, ``tests/protocols/misc``, ``tests/protocols``,
-``tests/foundation`` and ``tests/corekit``, in that order, so ``tests/protocols`` runs
-after its own subpackages and takes only what they left.
+``tests/protocols/application``, ``tests/utilities``, ``tests/protocols/misc``,
+``tests/protocols``, ``tests/foundation`` and ``tests/corekit``, in that order, so
+``tests/protocols`` runs after its own subpackages and takes only what they left.
 Each run starts its workers afresh. Measured on PyPy 8.0.1 at ``-n 4``, one run
 over the whole ``ALL`` tier took each worker to 5.4-5.9 GB and the workers together
 past 20 GB, beyond the runner's 16 GB; split, the largest run peaked at 2.6 GB a
@@ -1410,11 +1410,12 @@ ends a part, and :file:`util/pytest_shards.py`'s ``--part`` runs one part's runs
 alone, the last part's with the rest. With the runs under ``tests/protocols`` as one
 part, its p90 reached 24.3 minutes in CI Timing run 47772131700 (:issue:`3464`), so the
 parts are cut on the runs' CI times to about equal shares: part 1
-``tests/protocols/internet`` and ``tests/protocols/application``; part 2
-``tests/protocols/misc``, the rest of ``tests/protocols`` and ``tests/foundation``, a
-shard for the balance alone; and part 3 ``tests/corekit`` and the rest. Each run is the
-one the unsplit leg made, ignoring every earlier shard, so the parts together run
-exactly its tests. :file:`util/python_versions.py`'s ``in_parts()`` writes a leg
+``tests/protocols/internet``, ``tests/protocols/application`` and ``tests/utilities``;
+part 2 ``tests/protocols/misc``, the rest of ``tests/protocols`` and
+``tests/foundation``, a shard for the balance alone; and part 3 ``tests/corekit`` and
+the rest. ``tests/utilities`` is one too, moved out of the rest by :issue:`3649`. Each
+run is the one the unsplit leg made, ignoring every earlier shard, so the parts together
+run exactly its tests. :file:`util/python_versions.py`'s ``in_parts()`` writes a leg
 per entry of its ``PYPY_PARTS``, each an ``include`` entry of its own with its
 version off the ``python-version`` axis: on an axis leg the second part would replace
 the first, as "added matrix values can be overwritten" (`Workflow syntax
