@@ -219,8 +219,8 @@ from pcapkit.utilities.exceptions import CaughtByCaller, FieldValueError, Protoc
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import (Any, Callable, ClassVar, DefaultDict, Iterator, Mapping, Optional, Sequence,
-                        Tuple, Type, Union)
+    from typing import (Any, Callable, ClassVar, DefaultDict, Iterator, Mapping, MutableMapping,
+                        Optional, Sequence, Tuple, Type, Union)
 
     from typing_extensions import Literal
 
@@ -501,6 +501,9 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                 no field and an octet count, or cuts short a vendor header that
                 data follows; or if ``it_len`` is given and does not fit in 16
                 bits.
+            UnexpectedKeyword: If a field, a TLV item or its data, given as a
+                mapping, holds a key that is no field of its data model
+                (:issue:`3600`).
 
         """
         for name, value in (('it_version', it_version), ('it_pad', it_pad)):
@@ -732,6 +735,9 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             ProtocolError: If the fields do not match the bits of ``present``,
                 a word but the last of which ends the chain, or a value does
                 not fit its subfield.
+            UnexpectedKeyword: If a field, a TLV item or its data, given as a
+                mapping, holds a key that is no field of its data model
+                (:issue:`3600`).
 
         """
         for number, word in enumerate(present[:-1]):
@@ -769,22 +775,30 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                 decodable = True
             else:
                 decodable = layout is not None and not self._field_size(layout[2])[1]
+            name = f'[Field {expected}]'
             if isinstance(entry, Data_Unknown) or not decodable:
-                out += self._make_field_unknown(expected, entry).pack()
+                with self._read_fields(entry, self._make_field_unknown, name=name) as checked:
+                    out += self._make_field_unknown(expected, checked).pack()
                 break
             if index == Enum_FieldType.Radiotap_Namespace:
+                # NOTE: The field carries no data, so only its keys are checked.
+                with self._read_fields(entry, self._make_radiotap_fields, name=name, model=Data_RadiotapNamespace):
+                    pass
                 continue
 
             pos = start + len(out)
             if index == Enum_FieldType.Vendor_Namespace:
-                out += self._make_vendor_namespace(entry, pos)
+                with self._read_fields(entry, self._make_vendor_namespace, name=name) as checked:
+                    out += self._make_vendor_namespace(checked, pos)
             elif index == Enum_FieldType.TLV_fields_in_radiotap:
-                out += self._make_tlv_fields(entry, pos)
+                with self._read_fields(entry, self._make_tlv_fields, name=name) as checked:
+                    out += self._make_tlv_fields(checked, pos)
                 break
             else:
                 _, constructor, schema = layout  # type: ignore[misc]
                 out += bytes(pad_length(pos, schema.__align__))
-                out += constructor(expected, entry).pack()
+                with self._read_fields(entry, constructor, name=name) as checked:
+                    out += constructor(expected, checked).pack()
 
         left = sum(1 for _ in given)
         if left:
@@ -2010,7 +2024,9 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         field_type = cast('Enum_FieldType', Enum_FieldType.Vendor_Namespace)
         oui, data = self._make_vendor_data(field_type, Schema_VendorNamespace, entry)
-        values = {**entry, 'skip_length': entry.get('skip_length', len(data))}
+        # NOTE: ``ChainMap`` writes to its first map only, so ``entry`` is never written to.
+        values = collections.ChainMap({'skip_length': entry.get('skip_length', len(data))},
+                                      cast('MutableMapping[str, Any]', entry))
         if values['skip_length'] != len(data):
             raise ProtocolError(f'{self.alias}: invalid Vendor_Namespace.skip_length: {values["skip_length"]!r}, '
                                 f'data has {len(data)} octets')
@@ -2072,14 +2088,18 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         Raises:
             ProtocolError: If an item's ``length`` is not that of its data,
                 or a subfield or its data does not encode.
+            UnexpectedKeyword: If an item given as a mapping holds a key besides
+                ``type``, ``length`` and ``data`` (:issue:`3600`).
 
         """
         out = bytearray(pad_length(pos, Schema_TLV.__align__))
-        for item in entry.get('tlvs', ()):
-            tlv_type = Enum_FieldType.get(item['type'])
-            data = self._make_tlv_data(tlv_type, item['data'])
-            if item.get('length', len(data)) != len(data):
-                raise ProtocolError(f'{self.alias}: invalid TLV.length: {item["length"]!r}, '
+        for index, item in enumerate(entry.get('tlvs', ())):
+            with self._read_fields(item, self._make_tlv_fields, name=f'[TLV {index}]', model=Data_TLV) as fields:
+                tlv_type = Enum_FieldType.get(fields['type'])
+                data = self._make_tlv_data(tlv_type, fields['data'])
+                length = fields.get('length', len(data))
+            if length != len(data):
+                raise ProtocolError(f'{self.alias}: invalid TLV.length: {length!r}, '
                                     f'data has {len(data)} octets')
             values = {'type': tlv_type, 'length': len(data)}
             field_type = cast('Enum_FieldType', Enum_FieldType.TLV_fields_in_radiotap)
@@ -2168,19 +2188,23 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                 or does not encode; if its ``__short_read__`` is not a field
                 name and an octet count; or if a vendor TLV whose header is cut
                 short has data.
+            UnexpectedKeyword: If decoded data given as a mapping holds a key
+                that is no field of its data model (:issue:`3600`).
 
         """
         if isinstance(data, (bytes, bytearray)):
             return bytes(data)
+        name = f'[TLV {tlv_type}] data'
         if tlv_type == Enum_FieldType.Vendor_Namespace:
-            oui, vendor_data = self._make_vendor_data(tlv_type, Schema_VendorTLV, data)
-            values = {'reserved': 0, **data}
-            header = self._pack_tlv_data(tlv_type, Schema_VendorTLV(
-                oui=oui,
-                subtype=self._make_subfield(tlv_type, Schema_VendorTLV, values, 'subtype'),
-                presence_type=self._make_subfield(tlv_type, Schema_VendorTLV, values, 'presence_type'),
-                reserved=self._make_subfield(tlv_type, Schema_VendorTLV, values, 'reserved'),
-            ), data)
+            with self._read_fields(data, self._make_tlv_data, name=name, model=Data_VendorTLV) as fields:
+                oui, vendor_data = self._make_vendor_data(tlv_type, Schema_VendorTLV, fields)
+                values = collections.ChainMap(fields, {'reserved': 0})
+                header = self._pack_tlv_data(tlv_type, Schema_VendorTLV(
+                    oui=oui,
+                    subtype=self._make_subfield(tlv_type, Schema_VendorTLV, values, 'subtype'),
+                    presence_type=self._make_subfield(tlv_type, Schema_VendorTLV, values, 'presence_type'),
+                    reserved=self._make_subfield(tlv_type, Schema_VendorTLV, values, 'reserved'),
+                ), fields)
             if vendor_data and len(header) < self._field_size(Schema_VendorTLV)[0]:
                 raise ProtocolError(f'{self.alias}: invalid VendorTLV.data: {vendor_data!r}, '
                                     'the vendor header before it is cut short')
@@ -2189,7 +2213,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         if layout is None:
             raise ProtocolError(f'{self.alias}: invalid TLV.data: {tlv_type!r} defines no layout, '
                                 'so its data must be bytes')
-        return self._pack_tlv_data(tlv_type, layout[1](tlv_type, data), data)
+        with self._read_fields(data, layout[1], name=name) as fields:
+            return self._pack_tlv_data(tlv_type, layout[1](tlv_type, fields), fields)
 
     def _pack_tlv_data(self, tlv_type: 'Enum_FieldType', schema: 'Schema',
                        data: 'Data_Field | Data_VendorTLV | Mapping[str, Any]') -> 'bytes':

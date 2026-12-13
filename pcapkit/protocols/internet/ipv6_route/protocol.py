@@ -485,11 +485,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             dst_val = cast('IPv6Address', parse_ip_address(
                 dst, f'{self.alias}: invalid destination address', version=6)) if dst is not None else None
             if isinstance(data, dict):
-                # NOTE: A parsed header's ``to_dict()`` given as ``data`` holds the header's keys and its
-                # payload's, under ``__next_name__``, beside the routing data, and rebuilds as it did (#3572).
-                payload_key = data.get('__next_name__')
-                self._check_builder(meth, data, name=f'[TypeNo {type_val}]', extra=header_keys + (
-                    (payload_key,) if isinstance(payload_key, str) else ()))
+                # NOTE: A parsed header's ``to_dict()`` given as ``data`` holds the header's keys beside the
+                # routing data, and its payload's, which the check takes as it takes any next layer (#3600).
+                self._check_builder(meth, data, name=f'[TypeNo {type_val}]', extra=header_keys)
                 data_val = meth(type_val, dst=dst_val, **data)
             else:
                 data_val = meth(type_val, data, dst=dst_val)

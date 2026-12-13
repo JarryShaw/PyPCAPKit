@@ -1567,6 +1567,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 :obj:`bytes`, a :obj:`dict` of block arguments, a
                 :class:`~pcapkit.protocols.misc.pcapng.data.PCAPNG` data model
                 or a :class:`~pcapkit.protocols.schema.Schema`.
+            UnexpectedKeyword: If ``block`` is a :obj:`dict` holding a key that
+                the block type's builder does not take (:issue:`3600`).
 
         """
         type_val = self._make_index(type, Enum_BlockType, bits=32, name='block type', alias='PCAP-NG')
@@ -1591,6 +1593,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 meth = name[1]
 
             if isinstance(block, dict):
+                self._check_builder(meth, block, name=f'[Type {type_val}]', positional=0, alias='PCAP-NG')
                 block_val = meth(**block)
             else:
                 block_val = meth(block)

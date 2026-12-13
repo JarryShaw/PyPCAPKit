@@ -4369,123 +4369,34 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             code: parameter code
             param: parameter data
             version: HIP protocol version
-            locator_set: locators data
+            locator_set: locators, each a
+                :class:`~pcapkit.protocols.internet.hip.data.Locator` or a
+                mapping of ``traffic``, ``type``, ``preferred``, ``reserved``,
+                ``lifetime``, ``ip`` and ``spi``, or of the fields its
+                ``to_dict()`` holds
             **kwargs: arbitrary keyword arguments
 
         Returns:
             HIP parameter schema.
 
+        Raises:
+            UnexpectedKeyword: If a locator given as a mapping holds a key that
+                its builder does not take (:issue:`3600`), or its address as
+                both ``ip`` and ``locator`` (:issue:`3628`).
+
         """
-        def _make_locator(locator: 'Optional[Data_Locator]' = None, *,
-                          traffic: 'int' = 0,
-                          type: 'Optional[int]' = None,
-                          preferred: 'bool' = False,
-                          reserved: 'int' = 0,
-                          lifetime: 'timedelta | int' = 0,
-                          ip: 'IPv6Address | bytes | int | str' = '::',
-                          spi: 'Optional[int]' = None,
-                          **kwargs: 'Any') -> 'Schema_Locator':
-            """Make locator data.
-
-            Args:
-                locator: locator data
-                traffic: traffic type
-                type: locator type; derived from ``spi`` when not given --
-                    ``1`` with an ``spi``, ``0`` without
-                preferred: preferred flag
-                reserved: the 7 reserved high-order bits of the flags octet
-                lifetime: lifetime
-                ip: IP address
-                spi: SPI
-                **kwargs: arbitrary keyword arguments
-
-            Returns:
-                HIP locator schema.
-
-            Raises:
-                ProtocolError: If ``locator`` holds neither an
-                    :class:`~ipaddress.IPv6Address` nor a
-                    :class:`~pcapkit.protocols.internet.hip.data.LocatorData`,
-                    or if an explicit ``type`` contradicts ``spi``, or
-                    ``traffic``, ``type``, ``reserved``, ``lifetime`` or
-                    ``spi`` does not fit its field.
-
-            """
-            if locator is not None:
-                value = locator.locator
-                if isinstance(value, ipaddress.IPv6Address):
-                    data = value.packed  # type: bytes | Schema_LocatorData
-                elif isinstance(value, Data_LocatorData):
-                    data = Schema_LocatorData(
-                        spi=value.spi,
-                        ip=value.ip.packed,
-                    )
-                else:
-                    raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid locator: '
-                                        f'must be an ipaddress.IPv6Address or a LocatorData, '
-                                        f'not {value!r}')
-
-                traffic = locator.traffic
-                type = locator.type
-                length = locator.length // 4
-                preferred = locator.preferred
-                reserved = locator.reserved
-                lifetime = math.floor(locator.lifetime.total_seconds())
-            else:
-                # NOTE: Packed here, ahead of the schema's guard, so ``parse_ip_address`` refuses a
-                # ``bool``; ``version=6`` is the IP version, reading ``0x102`` as ``::102``.
-                ip_val = parse_ip_address(
-                    ip, f'HIPv{version}: [ParamNo {code}] invalid locator', version=6)
-
-                # ``Locator Type`` and the presence of an SPI are one fact
-                # written twice: :rfc:`8046#section-4.2` makes Type 0 a bare
-                # IPv6 address and Type 1 "the concatenation of an ESP SPI
-                # (first 32 bits) followed by an IPv6 address". ``Locator
-                # Length`` follows from the choice, and ``locator_value_selector``
-                # accepts only the two consistent pairs, so leaving ``type`` at
-                # a default of 0 while an ``spi`` set the length to 5 made the
-                # public ``spi=`` path raise (#2276). Deriving it keeps
-                # the caller from restating what ``spi`` already says.
-                if type is None:
-                    type = 0 if spi is None else 1
-                elif (type == 1) != (spi is not None):
-                    raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid locator type: '
-                                        f'{type!r} does not match spi {spi!r}')
-
-                if spi is None:
-                    length = 4
-                    data = ip_val.packed
-                else:
-                    length = 5
-                    data = Schema_LocatorData(
-                        spi=self._make_uint(spi, bits=32, name='SPI', alias=f'HIPv{version}'),
-                        ip=ip_val.packed,
-                    )
-
-                if isinstance(lifetime, timedelta):
-                    lifetime = math.floor(lifetime.total_seconds())
-
-            return Schema_Locator(
-                traffic=self._make_uint(traffic, bits=8, name='traffic type',
-                                        alias=f'HIPv{version}'),
-                type=self._make_uint(type, bits=8, name='locator type', alias=f'HIPv{version}'),
-                len=length,
-                flags={
-                    'reserved': self._make_uint(reserved, bits=7, name='reserved bits',
-                                                alias=f'HIPv{version}'),
-                    'preferred': preferred,
-                },
-                lifetime=self._make_uint(lifetime, bits=32, name='locator lifetime',
-                                         alias=f'HIPv{version}'),
-                value=data,
-            )
-
         if param is not None:
-            locators = [_make_locator(locator) for locator in param.locator_set]
+            locators = [self._make_locator(code, version, locator) for locator in param.locator_set]
         else:
-            if locator_set is None:
-                locator_set = []
-            locators = [_make_locator(**locator) for locator in locator_set]
+            locators = []
+            for index, locator in enumerate(locator_set or ()):
+                # NOTE: A parameter's ``to_dict()`` keeps its locators as data models.
+                if isinstance(locator, Data_Locator):
+                    locators.append(self._make_locator(code, version, locator))
+                    continue
+                self._check_builder(self._make_locator, locator, name=f'[ParamNo {code}] [Locator {index}]',
+                                    positional=0, alias=f'HIPv{version}')
+                locators.append(self._make_locator(code, version, **locator))
 
         return Schema_LocatorSetParameter(
             type=code,
@@ -6930,6 +6841,122 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                                 f'past {ID_LIST_LIMIT}, not {len(excess)} octet(s) past {len(ids)}')
         return (*ids, *(namespace(int.from_bytes(excess[index:index + 2], 'big'))
                         for index in range(0, len(excess), 2)))
+
+    # NOTE: A locator's ``to_dict()`` holds its address as ``locator``, alone or with its SPI as a
+    # mapping, so the mapping is spread first and a bare address then taken as ``ip`` (#3628).
+    @keyword_aliases({'locator': {'spi': 'spi', 'ip': 'ip'}})
+    @keyword_aliases({'locator': 'ip'})
+    def _make_locator(self, code: 'Enum_Parameter', version: 'int',
+                      entry: 'Optional[Data_Locator]' = None, /, *,
+                      traffic: 'int' = 0,
+                      type: 'Optional[int]' = None,
+                      preferred: 'bool' = False,
+                      reserved: 'int' = 0,
+                      lifetime: 'timedelta | int' = 0,
+                      ip: 'IPv6Address | bytes | int | str' = '::',
+                      spi: 'Optional[int]' = None,
+                      **kwargs: 'Any') -> 'Schema_Locator':
+        """Make a locator of a HIP ``LOCATOR_SET`` parameter.
+
+        Args:
+            code: parameter code
+            version: HIP protocol version
+            entry: locator data
+            traffic: traffic type
+            type: locator type; derived from ``spi`` when not given --
+                ``1`` with an ``spi``, ``0`` without
+            preferred: preferred flag
+            reserved: the 7 reserved high-order bits of the flags octet
+            lifetime: lifetime
+            ip: IP address
+            spi: SPI
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            HIP locator schema.
+
+        Raises:
+            ProtocolError: If ``entry`` holds neither an
+                :class:`~ipaddress.IPv6Address` nor a
+                :class:`~pcapkit.protocols.internet.hip.data.LocatorData`,
+                or if an explicit ``type`` contradicts ``spi``, or
+                ``traffic``, ``type``, ``reserved``, ``lifetime`` or
+                ``spi`` does not fit its field.
+            UnexpectedKeyword: If ``ip`` is given as ``locator`` as well.
+
+        .. versionchanged:: 1.11.0
+
+           A method of the class rather than one nested in
+           ``_make_param_locator_set``, it takes the fields of a locator's
+           ``to_dict()``: ``locator``, its address, as ``ip``, or, where it holds
+           an SPI too, as ``spi`` and ``ip`` (:issue:`3628`).
+
+        """
+        if entry is not None:
+            value = entry.locator
+            if isinstance(value, ipaddress.IPv6Address):
+                data = value.packed  # type: bytes | Schema_LocatorData
+            elif isinstance(value, Data_LocatorData):
+                data = Schema_LocatorData(
+                    spi=value.spi,
+                    ip=value.ip.packed,
+                )
+            else:
+                raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid locator: '
+                                    f'must be an ipaddress.IPv6Address or a LocatorData, '
+                                    f'not {value!r}')
+
+            traffic = entry.traffic
+            type = entry.type
+            length = entry.length // 4
+            preferred = entry.preferred
+            reserved = entry.reserved
+            lifetime = math.floor(entry.lifetime.total_seconds())
+        else:
+            # NOTE: Packed here, ahead of the schema's guard, so ``parse_ip_address`` refuses a
+            # ``bool``; ``version=6`` is the IP version, reading ``0x102`` as ``::102``.
+            ip_val = parse_ip_address(
+                ip, f'HIPv{version}: [ParamNo {code}] invalid locator', version=6)
+
+            # ``Locator Type`` and the presence of an SPI are one fact written twice: RFC 8046
+            # Section 4.2 makes Type 0 a bare IPv6 address and Type 1 "the concatenation of an ESP
+            # SPI (first 32 bits) followed by an IPv6 address". ``Locator Length`` follows from the
+            # choice, and ``locator_value_selector`` accepts only the two consistent pairs, so a
+            # ``type`` left at 0 while an ``spi`` set the length to 5 made ``spi=`` raise (#2276).
+            # Deriving it keeps the caller from restating what ``spi`` already says.
+            if type is None:
+                type = 0 if spi is None else 1
+            elif (type == 1) != (spi is not None):
+                raise ProtocolError(f'HIPv{version}: [ParamNo {code}] invalid locator type: '
+                                    f'{type!r} does not match spi {spi!r}')
+
+            if spi is None:
+                length = 4
+                data = ip_val.packed
+            else:
+                length = 5
+                data = Schema_LocatorData(
+                    spi=self._make_uint(spi, bits=32, name='SPI', alias=f'HIPv{version}'),
+                    ip=ip_val.packed,
+                )
+
+            if isinstance(lifetime, timedelta):
+                lifetime = math.floor(lifetime.total_seconds())
+
+        return Schema_Locator(
+            traffic=self._make_uint(traffic, bits=8, name='traffic type',
+                                    alias=f'HIPv{version}'),
+            type=self._make_uint(type, bits=8, name='locator type', alias=f'HIPv{version}'),
+            len=length,
+            flags={
+                'reserved': self._make_uint(reserved, bits=7, name='reserved bits',
+                                            alias=f'HIPv{version}'),
+                'preferred': preferred,
+            },
+            lifetime=self._make_uint(lifetime, bits=32, name='locator lifetime',
+                                     alias=f'HIPv{version}'),
+            value=data,
+        )
 
     def _verify_hip_mac(self, hip: 'Data_HIP',
                         param: 'Data_HIPMACParameter | Data_HIPMAC2Parameter | Data_RVSHMACParameter | Data_RelayHMACParameter',  # pylint: disable=line-too-long

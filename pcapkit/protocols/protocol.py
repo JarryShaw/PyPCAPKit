@@ -556,6 +556,27 @@ def _builder_fields(function: 'Callable[..., Any]', owner: 'Optional[type]') -> 
     """
     # NOTE: An alias, another name a builder takes one of its keywords under, is taken too (#3602).
     fields = set(getattr(function, '__keyword_aliases__', ()))  # type: set[str]
+    for model in _builder_models(function, owner):
+        known = _fields_of(model)
+        if known is None:
+            return None
+        fields.update(known)
+    return frozenset(fields)
+
+
+def _builder_models(function: 'Callable[..., Any]', owner: 'Optional[type]') -> 'list[Type[Info]]':
+    """Find the data models a builder rebuilds from, as :func:`_model_fields` names them.
+
+    Args:
+        function: Function of the builder.
+        owner: Class it is bound to, which holds its paired reader; :data:`None`
+            if it is unbound.
+
+    Returns:
+        The models its first parameter naming a ``Data_*`` class names, then
+        those its paired reader returns.
+
+    """
     function = inspect.unwrap(function)
     models = []  # type: list[Type[Info]]
     try:
@@ -574,13 +595,88 @@ def _builder_fields(function: 'Callable[..., Any]', owner: 'Optional[type]') -> 
     if callable(reader):
         reader = inspect.unwrap(reader)
         models += _named_models(inspect.signature(reader).return_annotation, getattr(reader, '__globals__', {}))
+    return models
 
-    for model in models:
-        known = _fields_of(model)
-        if known is None:
-            return None
-        fields.update(known)
-    return frozenset(fields)
+
+def _nested_models(model: 'Type[Info]', field: 'str') -> 'list[Type[Info]]':
+    """Resolve the data models a field of a data model holds, as a nested ``flags``.
+
+    Args:
+        model: The data model.
+        field: Name of the field.
+
+    Returns:
+        Each :class:`~pcapkit.corekit.infoclass.Info` subclass the annotation
+        of ``field`` names, read off the most derived class of ``model`` that
+        annotates it, in the namespace of the module defining that class; none
+        if no class annotates it.
+
+    """
+    for base in model.__mro__[:model.__mro__.index(Info)]:
+        annotation = get_annotations(base).get(field)
+        if annotation is None:
+            continue
+        if not isinstance(annotation, str):
+            return [annotation] if isinstance(annotation, type) and issubclass(annotation, Info) else []
+        namespace = vars(sys.modules[base.__module__])
+        return [nested for nested in (namespace.get(name) for name in re.findall(r'\b[A-Za-z_]\w*', annotation))
+                if isinstance(nested, type) and issubclass(nested, Info)]
+    return []
+
+
+def _alias_fields(func: 'Callable[..., Any]') -> 'Mapping[str, frozenset[str]]':
+    """Name the keys each mapping alias of a builder takes.
+
+    A mapping alias of :func:`~pcapkit.utilities.functools.keyword_aliases`
+    spreads a mapping given under it over the keywords its map names, and drops
+    any other key, so a misspelt one would build the item from defaults. Such a
+    key is taken only if the data model the item's own holds under the alias
+    defines it, as a parsed one's ``to_dict()`` gives it, a derived field
+    included (:issue:`3626`).
+
+    Args:
+        func: Builder of an item.
+
+    Returns:
+        By alias, the keys its map names with the fields of each such nested
+        model (see :func:`_fields_of`); an alias whose nested model's fields
+        cannot be known, which then takes every key, is left out.
+
+    """
+    owner = getattr(func, '__self__', None)
+    cls = None if owner is None else type(owner)
+    return _builder_alias_fields(getattr(func, '__func__', func), cls)  # type: ignore[arg-type]  # a class is hashable
+
+
+@functools.lru_cache(maxsize=None)
+def _builder_alias_fields(function: 'Callable[..., Any]',
+                          owner: 'Optional[type]') -> 'Mapping[str, frozenset[str]]':
+    """Compute :func:`_alias_fields`, once for each builder and the class it is bound to.
+
+    Args:
+        function: Function of the builder.
+        owner: Class it is bound to, which holds its paired reader; :data:`None`
+            if it is unbound.
+
+    Returns:
+        As :func:`_alias_fields`.
+
+    """
+    aliases = getattr(function, '__keyword_aliases__', {})  # type: Mapping[str, Any]
+    mappings = {alias: target for alias, target in aliases.items() if isinstance(target, collections.abc.Mapping)}
+    models = _builder_models(function, owner) if mappings else []
+    found = {}  # type: dict[str, frozenset[str]]
+    for alias, target in mappings.items():
+        fields = set(target)  # type: Optional[set[str]]
+        for nested in (nested for model in models for nested in _nested_models(model, alias)):
+            known = _fields_of(nested)
+            if known is None:
+                fields = None
+                break
+            fields.update(known)  # type: ignore[union-attr]
+        if fields is not None:
+            found[alias] = frozenset(fields)
+    return types.MappingProxyType(found)
 
 
 @functools.lru_cache(maxsize=None)
@@ -604,6 +700,35 @@ def _signature_keywords(function: 'Callable[..., Any]', positional: 'int', bound
         parameters = parameters[1:]
     return frozenset(param.name for param in parameters[positional:]
                      if param.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY))
+
+
+def _next_layer_key(keywords: 'Mapping[str, Any]') -> 'Optional[str]':
+    """Name the key a parsed protocol's ``to_dict()`` holds its next layer under.
+
+    Such a ``to_dict()`` names the key as ``__next_name__``, holds that layer's
+    protocol as ``__next_type__``, whose
+    :attr:`~pcapkit.protocols.protocol.Protocol.info_name` the key is, and the
+    layer's fields under the key. A mapping holding less, as one whose
+    ``__next_name__`` names a field of the caller's own, names no key, so the
+    keyword set stays closed (:issue:`3600`).
+
+    Args:
+        keywords: Keywords given a builder.
+
+    Returns:
+        The key, or :obj:`None` where ``keywords`` is no such ``to_dict()``.
+
+    """
+    name, proto = keywords.get('__next_name__'), keywords.get('__next_type__')
+    if not (isinstance(name, str) and isinstance(keywords.get(name), collections.abc.Mapping)
+            and isinstance(proto, type) and issubclass(proto, ProtocolBase)):
+        return None
+    try:
+        # NOTE: ``info_name`` reads the class alone, so an instance never initialised gives it.
+        layer = proto.__new__(proto).info_name
+    except TypeError:  # an abstract protocol, which no parse leaves
+        return None
+    return name if layer == name else None
 
 
 class _FieldReader(collections.abc.Mapping):
@@ -3593,6 +3718,12 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                         alias: 'Optional[str]' = None) -> 'None':
         """Refuse a keyword that the builder of an item does not declare.
 
+        A parsed protocol's ``to_dict()``, as an HTTP/2 frame's, keeps its next
+        layer under the key its ``__next_name__`` names, so that key is taken
+        too, but only where ``__next_type__`` is the protocol so named and the
+        key holds that layer's fields, as such a ``to_dict()`` writes them; a
+        ``__next_name__`` naming any other key takes nothing (:issue:`3600`).
+
         Args:
             keywords: Keywords, or fields, given the builder of an option,
                 sub-option or parameter.
@@ -3611,6 +3742,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         """
         declared = frozenset(declared)
+        layer = _next_layer_key(keywords) if isinstance(keywords, collections.abc.Mapping) else None
+        if layer is not None:
+            declared |= {layer}
         unexpected = sorted((key for key in keywords if key not in declared), key=str)
         if unexpected:
             raise UnexpectedKeyword(f'{self.alias if alias is None else alias}: {name} unexpected keyword(s): '
@@ -3626,6 +3760,12 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         defaults (:issue:`3572`). Besides the keywords it names, a builder takes
         the fields of the data model it rebuilds from, as a parsed one's
         ``to_dict()`` gives them (see :func:`_model_fields`).
+
+        A mapping given under a mapping alias of the builder's, as a data
+        model's nested ``flags``, is checked so too, against the keys the alias
+        names and the fields of the data model the item's own holds under it
+        (see :func:`_alias_fields`), since the alias drops any other key
+        (:issue:`3626`).
 
         Only a builder pcapkit ships is checked (see :func:`_ships_builder`).
         Neither is a data model given as the keywords, as a rebuild of parsed
@@ -3646,7 +3786,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         Raises:
             UnexpectedKeyword: If one of ``keywords`` is neither a keyword
                 parameter of ``func`` past the positional ones, a field of its
-                data model, nor in ``extra``.
+                data model, nor in ``extra``, or a key of a mapping given under
+                a mapping alias is neither one the alias names nor a field of
+                its nested data model.
 
         .. versionadded:: 1.11.0
 
@@ -3660,17 +3802,23 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         # NOTE: A shipped builder is a bound method, so its function's signature leads with ``self``.
         declared = _signature_keywords(getattr(func, '__func__', func), positional, hasattr(func, '__func__'))
         self._check_keywords(keywords, declared.union(known, extra), name=name, alias=alias)
+        for key, fields in _alias_fields(func).items():
+            value = keywords.get(key)
+            if isinstance(value, collections.abc.Mapping) and not isinstance(value, Info):
+                self._check_keywords(value, fields, name=f'{name} [{key}]', alias=alias)
 
     @contextlib.contextmanager
     def _read_fields(self, fields: 'Any', builder: 'Callable[..., Any]', /, *, name: 'str',
-                     alias: 'Optional[str]' = None) -> 'Iterator[Any]':
+                     model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None) -> 'Iterator[Any]':
         """Hand a builder the fields it reads out of a mapping, refusing one it never reads.
 
         A builder taking an item's fields as a mapping reads each it needs with
         ``get``, so a field it never asks for would be dropped, and the item built
         from defaults (:issue:`3572`). A field of the data model it rebuilds from,
         as a parsed one's ``to_dict()`` gives them, is taken unread (see
-        :func:`_model_fields`).
+        :func:`_model_fields`). An entry nested in the item, as a DHCP Relay
+        Agent Information sub-option, is checked so against the fields of its
+        own data model, given as ``model`` (:issue:`3600`).
 
         A data model, as a rebuild of parsed data gives, anything but a mapping,
         and the fields of a builder pcapkit does not ship (see
@@ -3681,6 +3829,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             fields: Fields given the builder.
             builder: Builder the fields are for.
             name: The item, for the error message, as ``[Option 1]``.
+            model: Data model of the entry, where ``fields`` are those of an
+                entry nested in the item rather than of the item; its fields
+                are taken in place of those of the item's data model.
             alias: prefix of the error message, for a caller whose
                 :attr:`alias` raises before ``read()`` sets it; :attr:`alias`
                 by default
@@ -3701,7 +3852,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return
         reader = _FieldReader(fields)
         yield reader
-        known = _model_fields(builder)
+        known = _model_fields(builder) if model is None else _fields_of(model)
         if known is not None:
             self._check_keywords(fields, reader.asked.union(known), name=name, alias=alias)
 

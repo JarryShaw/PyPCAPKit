@@ -44,8 +44,10 @@ def keyword_aliases(aliases: 'Mapping[str, str | tuple[str, Callable[[Any], Any]
             keyword and a function converting the value. A name may map to the
             keywords that the keys of a mapping given under it stand for, which
             spreads the mapping over them, as a data model's nested flags are,
-            and drops a key the map does not name; a value given under it that
-            is no mapping is passed on as it is.
+            and drops a key the map does not name, which the keyword check of
+            a protocol's builder refuses first unless the data model nested
+            under the name defines it (:issue:`3626`); a value given under it
+            that is no mapping is passed on as it is.
         overrides: Aliases whose value replaces the keyword's rather than clashes
             with it, as the exact value a data model derives the keyword's from.
 

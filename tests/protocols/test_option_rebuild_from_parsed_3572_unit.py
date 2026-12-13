@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Parse -> rebuild identity, from the parsed model and from its ``to_dict()`` (#3572).
+"""Parse -> rebuild identity, from the parsed model and from its ``to_dict()`` (#3572, #3600).
 
-Every case of every family whose builders run the #3572 keyword check is built,
-parsed, and rebuilt twice: from the parsed collection itself, and from each
-item's ``to_dict()``, the form a caller edits and hands back. Both rebuilds must
-give the original octets, so the keyword check cannot refuse a key the item's
-own data model defines. A CAA record's ``critical``, which its builder derives
-from ``flags`` and never reads, is the case that did.
+Every case of every family whose builders run the keyword check of #3572 or
+#3600 is built, parsed, and rebuilt twice: from the parsed collection itself,
+and from each item's ``to_dict()``, the form a caller edits and hands back. Both
+rebuilds must give the original octets, so the keyword check cannot refuse a key
+the item's own data model defines. A CAA record's ``critical``, which its builder
+derives from ``flags`` and never reads, is the case that did.
 
 The case list is :file:`examples/generators/options.py`'s, as in
 :mod:`tests.protocols.test_option_roundtrip_unit`, which covers the model form
@@ -80,12 +80,41 @@ def _from_pcapng_block(options: 'Any', family: 'Any', info: 'Any') -> 'Any':
     return options.FAMILY_MODULES['pcapng']._pcapng_block(info.type, info.to_dict())  # pylint: disable=protected-access
 
 
+def _from_icmp(options: 'Any', family: 'Any', info: 'Any') -> 'Any':
+    from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+    from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+    # NOTE: The whole message's ``to_dict()``, its header fields and all, as the body.
+    cls = ICMPv4 if family.label == 'icmpv4-type' else ICMPv6
+    return cls.from_fields(type=info.type, code=info.code, checksum=info.checksum, body=info.to_dict())
+
+
+def _from_mh_message(options: 'Any', family: 'Any', info: 'Any') -> 'Any':
+    from pcapkit.protocols.internet.mh.protocol import MH
+
+    return MH.from_fields(type=info.type, data=info.to_dict(), **options.FAMILY_MODULES['mh'].MH_BASE)
+
+
+def _from_radiotap(options: 'Any', family: 'Any', parsed: 'Any') -> 'Any':
+    from pcapkit.protocols.link.radiotap.protocol import Radiotap
+
+    present, decoded = parsed
+    return Radiotap.from_fields(present=present, fields=_pairs(decoded))
+
+
+def _from_httpv2(options: 'Any', family: 'Any', frame: 'Any') -> 'Any':
+    from pcapkit.protocols.application.httpv2.protocol import HTTPv2
+
+    # NOTE: ``reserved`` is passed on as the model form's rebuild passes it; the flags are the to_dict()'s.
+    return HTTPv2.from_fields(type=frame.type, sid=frame.sid, reserved=frame.reserved, frame=frame.to_dict())
+
+
 # pylint: enable=unused-argument
 
 
 #: How each family's parsed collection is rebuilt from ``to_dict()``, for every
 #: family whose dispatcher runs the keyword check, ``_check_builder`` or
-#: ``_read_fields`` (#3572).
+#: ``_read_fields`` (#3572, #3600).
 TO_DICT_FORMS = {
     'dccp-option': _from_pairs,
     'dhcp-option': _from_records,
@@ -94,19 +123,25 @@ TO_DICT_FORMS = {
     'dns-rdata': _from_records,
     'hip-parameter': _from_pairs,
     'hopopt-option': _from_pairs,
+    'httpv2-frame': _from_httpv2,
+    'icmpv4-type': _from_icmp,
     'icmpv6-nd-option': _from_pairs,
+    'icmpv6-type': _from_icmp,
     'ipv4-option': _from_pairs,
     'ipv6-opts-option': _from_pairs,
     'ipv6-route-type': _from_ipv6_route,
     'mh-extension': _from_pairs,
+    'mh-message': _from_mh_message,
     'mh-multicast': _from_pairs,
     'mh-option': _from_pairs,
     'mh-qos-selector': _from_pairs,
     'mh-selector': _from_pairs,
+    'pcapng-block': _from_pcapng_block,
     'pcapng-option': _from_pcapng_option,
     'pcapng-record': _from_pairs,
     'pcapng-secrets': _from_pcapng_block,
     'ppp-control': _from_ppp,
+    'radiotap-field': _from_radiotap,
     'sctp-cause': _from_pairs,
     'sctp-chunk': _from_pairs,
     'sctp-parameter': _from_pairs,
@@ -116,12 +151,6 @@ TO_DICT_FORMS = {
 
 #: The families left out, and why: the keyword check does not run on them.
 UNCHECKED = {
-    'httpv2-frame': 'HTTPv2.make builds a frame from its fields without the keyword check',
-    'icmpv4-type': 'ICMPv4.make builds a message body from its fields without the keyword check',
-    'icmpv6-type': 'ICMPv6.make builds a message body from its fields without the keyword check',
-    'mh-message': 'MH.make builds a message from its data without the keyword check',
-    'pcapng-block': 'PCAPNG.make builds a block from its fields without the keyword check',
-    'radiotap-field': 'Radiotap.make builds a field from its values without the keyword check',
     'tls-extension': 'the TLS hello builders build an extension from its fields without the keyword check',
     'tls-handshake': 'the TLS handshake builders build a message body from its data without the keyword check',
 }  # type: dict[str, str]
@@ -176,8 +205,8 @@ _PAD_LENGTH_CASES = {
 }  # type: dict[str, tuple[str, ...]]
 
 #: Every case whose ``to_dict()`` rebuild does not close, and the defect that
-#: stops it. None of them is #3572's: each fails the same way without the
-#: keyword check.
+#: stops it. None of them is #3572's or #3600's: each fails the same way
+#: without the keyword check.
 EXPECTED_FAILURES = {
     **{f'{family}/{name}': _PAD_LENGTH for family, names in _PAD_LENGTH_CASES.items() for name in names},
     # A builder takes the value in another shape than ``to_dict()`` holds it.
