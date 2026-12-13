@@ -1004,17 +1004,22 @@ updates target <code class="docutils literal notranslate"><span class="pre">deve
 <section id="milestones-and-the-project-board">
 <h2>Milestones and the Project Board<a class="headerlink" href="#milestones-and-the-project-board" title="Link to this heading">¶</a></h2>
 <p><strong>Milestones are release lines</strong>, titled by minor version (<code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v1.4</span></code>,
-<code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v1.5</span></code>). A milestone collects the work of its line’s <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> release,
-and <strong>closes once that release is published</strong> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3580">#3580</a>), with <code class="docutils literal notranslate"><span class="pre">due_on</span></code> set to
-its tag’s date, as the owner ruled for 1.7 and every line after (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). A fix
-that lands later, for a patch release, takes the lowest open milestone, since that
-line’s <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> ships the fix too. Work closed
-without shipping – an unmerged pull request, an issue closed as not planned – takes
-no milestone.
+<code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v1.5</span></code>). A milestone collects the work of its line, its <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> and the
+patch releases after it, and <strong>closes once that</strong> <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> <strong>is published</strong>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3580">#3580</a>), with <code class="docutils literal notranslate"><span class="pre">due_on</span></code> set to its tag’s date, as the owner ruled for 1.7 and
+every line after (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). <strong>A pull request into</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>and the issues it
+closes take the released line’s milestone</strong>, the one <code class="docutils literal notranslate"><span class="pre">main</span></code>’s <code class="docutils literal notranslate"><span class="pre">__version__</span></code> names,
+open or closed, so a patch fix is not counted against the next minor: ruled in review
+of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3637">#3637</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3634">#3634</a>). An issue stays there only while such a pull request
+closes it, so one closed unmerged hands its issues back to the lowest open milestone.
+<code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> at a minor release carries the next
+line’s work, so the rule leaves it out. Work closed without shipping – an unmerged
+pull request, an issue closed as not planned – takes no milestone.
 <code class="file docutils literal notranslate"><span class="pre">.github/workflows/milestone.yml</span></code> gives an item the open milestone as it opens,
-and settles it as the item closes; a milestone already set by hand to another
-release is kept, and a manual run backfills the items without one
-(<a class="reference internal" href="../workflows.html"><span class="doc">GitHub Actions Workflows</span></a>). <strong>The milestone follows the release, not</strong> <code class="docutils literal notranslate"><span class="pre">__version__</span></code>:
+and settles it as the item closes, and a manual run backfills the items without one
+(<a class="reference internal" href="../workflows.html"><span class="doc">GitHub Actions Workflows</span></a>). A milestone already set by hand to another release is kept,
+except on a pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> and the issues it closes. <strong>Every other item’s
+milestone follows the release, not</strong> <code class="docutils literal notranslate"><span class="pre">__version__</span></code>:
 once a line’s milestone closes, the version still names the line’s last release, so
 the closed milestone gives way to the lowest open one above it. The owner ruled that on
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2548">#2548</a> over bumping <code class="docutils literal notranslate"><span class="pre">__version__</span></code> to a development release after each tag,

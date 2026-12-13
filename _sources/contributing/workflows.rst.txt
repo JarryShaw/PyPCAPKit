@@ -698,36 +698,69 @@ Milestone (:issue:`2218`)
 
 Each issue and pull request gets its release milestone as it opens, reopens and
 closes, by the rule under "Milestones and the Project Board" in
-:doc:`conventions/process`, which ``action_for`` in :file:`util/milestone.py` applies:
+:doc:`conventions/process`, which ``action_for`` and ``changes_for`` in
+:file:`util/milestone.py` apply:
 
 * an open item, a merged pull request, or an issue closed as completed gets the open
   milestone titled ``PyPCAPKit v<major>.<minor>`` from the checked-out
   ``__version__`` -- ``1.5.0b14`` gives ``PyPCAPKit v1.5`` -- or, once that one is
   closed, the open ``PyPCAPKit v<major>.<minor>`` with the lowest release above it,
-  compared as numbers so ``v1.10`` follows ``v1.9`` (:issue:`2548`);
+  compared as numbers so ``v1.10`` follows ``v1.9`` (``target_milestone``,
+  :issue:`2548`);
+* a pull request into ``main`` instead gets the milestone with that title, open or
+  closed -- ``1.10.1`` gives ``PyPCAPKit v1.10`` (``line_milestone``) -- and each
+  issue it closes that the rule above gives a milestone moves there with it, as the
+  pull request opens, reopens and merges (:issue:`3639`). ``develop``'s own pull
+  request into ``main``, a minor release's merge, keeps the rule above
+  (``ships_in_released_line``);
 * a pull request closed unmerged, or an issue closed as not planned or as a
   duplicate, loses any milestone it has;
 * an issue closed with no reason recorded is left as it is.
 
 **A milestone already on an item wins over the one the rule gives.** An item that
 holds a different milestone, such as a later release set by hand, keeps it on open,
-reopen and close; the milestone is given only to an item that has none. Removal is
-the exception: an unmerged or not-planned close takes away whichever milestone the
-item holds, since work closed without shipping belongs to no release.
+reopen and close; the milestone is given only to an item that has none. A pull
+request into ``main`` and the issues it closes are one exception: they take the
+released line's milestone over any other, since merging there ships them in that line.
+A pull request from a fork moves its issues only once it merges, since anyone can open
+one. Removal is the other exception: an unmerged or not-planned close takes away
+whichever milestone the item holds, since work closed without shipping belongs to no
+release.
 
-The run re-reads the item through the API rather than trusting the event payload.
+**An issue sits on the released line only while a pull request into** ``main``
+**closes it.** One from this repository closed unmerged hands each open issue it closes
+that holds the line's milestone back to the one an open item takes, unless another
+open pull request from this repository into ``main`` closes it too (``handed_back``).
+An issue holding any other milestone keeps it, since that one was set by hand, and a
+fork's pull request hands none back, as it moved none.
+
+A minor's release pull request opens before ``main``'s ``__version__`` names its line,
+so it and the issues it closes sit on the line before until it merges. Retargeting a
+pull request moves no milestone, because ``edited`` is not one of the workflow's
+triggers, and its close does not correct one moved off ``main``: the issues it moved
+keep the line's milestone, and so does the pull request if it merges, so theirs are
+set by hand.
+
+The run re-reads the item through the API rather than trusting the event payload, and
+a pull request's branches and the issues it closes, and the pull requests closing an
+issue it hands back, through GraphQL (``read_pull``, ``closed_by``).
 Where no milestone has the title, or it is closed and none above it is open, the
 item is left without one and the run emits a ``::warning::``: the script never
 creates a milestone, since opening the next one is a release step done by hand. A
 removal needs no milestone, so it goes ahead regardless.
 
 A ``workflow_dispatch`` backfills: it applies the same rule to every item, open or
-closed, with no milestone whose number is above the highest-numbered item of the
-previous release's milestone, the newest of the ``PyPCAPKit v<major>.<minor>``
-milestones below the one it gives. Items at or below that bound belong to releases
-already made, and those among them without a milestone were left so by hand. With
-no earlier milestone to bound it, the backfill warns and changes nothing. Its
-``dry_run`` input is ticked by default, so a dispatch reports what it would change
+closed, with no milestone, created after the previous release's milestone closed --
+the newest of the ``PyPCAPKit v<major>.<minor>`` milestones below the one it gives --
+or, while that one is open, numbered above its highest-numbered item
+(``backfill_bound``). The close time, not that milestone's newest item, bounds it
+because a patch release's pull requests into ``main`` take that milestone after it
+closes. Items at or below the bound belong to releases already made, and those among
+them without a milestone were left so by hand. A pull request into ``main`` among
+them brings the issues it closes, as its own run does. One closed unmerged hands none
+back, since its own run did, and a milestone an issue was given after that was set by
+hand. With no earlier milestone to bound it, the backfill warns and changes nothing.
+Its ``dry_run`` input is ticked by default, so a dispatch reports what it would change
 until it is unticked. Its updates go out a second apart, under GitHub's secondary
 rate limit on content-creating requests, and a request refused with a rate limit is
 retried a bounded number of times, after the ``Retry-After`` GitHub sends or an

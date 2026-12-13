@@ -1349,34 +1349,65 @@ payload. <code class="docutils literal notranslate"><span class="pre">tests/proj
 <h2>Milestone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2218">#2218</a>)<a class="headerlink" href="#milestone-2218" title="Link to this heading">¶</a></h2>
 <p>Each issue and pull request gets its release milestone as it opens, reopens and
 closes, by the rule under “Milestones and the Project Board” in
-<a class="reference internal" href="conventions/process.html"><span class="doc">Running the Repository</span></a>, which <code class="docutils literal notranslate"><span class="pre">action_for</span></code> in <code class="file docutils literal notranslate"><span class="pre">util/milestone.py</span></code> applies:</p>
+<a class="reference internal" href="conventions/process.html"><span class="doc">Running the Repository</span></a>, which <code class="docutils literal notranslate"><span class="pre">action_for</span></code> and <code class="docutils literal notranslate"><span class="pre">changes_for</span></code> in
+<code class="file docutils literal notranslate"><span class="pre">util/milestone.py</span></code> apply:</p>
 <ul class="simple">
 <li><p>an open item, a merged pull request, or an issue closed as completed gets the open
 milestone titled <code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v&lt;major&gt;.&lt;minor&gt;</span></code> from the checked-out
 <code class="docutils literal notranslate"><span class="pre">__version__</span></code> – <code class="docutils literal notranslate"><span class="pre">1.5.0b14</span></code> gives <code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v1.5</span></code> – or, once that one is
 closed, the open <code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v&lt;major&gt;.&lt;minor&gt;</span></code> with the lowest release above it,
-compared as numbers so <code class="docutils literal notranslate"><span class="pre">v1.10</span></code> follows <code class="docutils literal notranslate"><span class="pre">v1.9</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2548">#2548</a>);</p></li>
+compared as numbers so <code class="docutils literal notranslate"><span class="pre">v1.10</span></code> follows <code class="docutils literal notranslate"><span class="pre">v1.9</span></code> (<code class="docutils literal notranslate"><span class="pre">target_milestone</span></code>,
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2548">#2548</a>);</p></li>
+<li><p>a pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> instead gets the milestone with that title, open or
+closed – <code class="docutils literal notranslate"><span class="pre">1.10.1</span></code> gives <code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v1.10</span></code> (<code class="docutils literal notranslate"><span class="pre">line_milestone</span></code>) – and each
+issue it closes that the rule above gives a milestone moves there with it, as the
+pull request opens, reopens and merges (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3639">#3639</a>). <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own pull
+request into <code class="docutils literal notranslate"><span class="pre">main</span></code>, a minor release’s merge, keeps the rule above
+(<code class="docutils literal notranslate"><span class="pre">ships_in_released_line</span></code>);</p></li>
 <li><p>a pull request closed unmerged, or an issue closed as not planned or as a
 duplicate, loses any milestone it has;</p></li>
 <li><p>an issue closed with no reason recorded is left as it is.</p></li>
 </ul>
 <p><strong>A milestone already on an item wins over the one the rule gives.</strong> An item that
 holds a different milestone, such as a later release set by hand, keeps it on open,
-reopen and close; the milestone is given only to an item that has none. Removal is
-the exception: an unmerged or not-planned close takes away whichever milestone the
-item holds, since work closed without shipping belongs to no release.</p>
-<p>The run re-reads the item through the API rather than trusting the event payload.
+reopen and close; the milestone is given only to an item that has none. A pull
+request into <code class="docutils literal notranslate"><span class="pre">main</span></code> and the issues it closes are one exception: they take the
+released line’s milestone over any other, since merging there ships them in that line.
+A pull request from a fork moves its issues only once it merges, since anyone can open
+one. Removal is the other exception: an unmerged or not-planned close takes away
+whichever milestone the item holds, since work closed without shipping belongs to no
+release.</p>
+<p><strong>An issue sits on the released line only while a pull request into</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code>
+<strong>closes it.</strong> One from this repository closed unmerged hands each open issue it closes
+that holds the line’s milestone back to the one an open item takes, unless another
+open pull request from this repository into <code class="docutils literal notranslate"><span class="pre">main</span></code> closes it too (<code class="docutils literal notranslate"><span class="pre">handed_back</span></code>).
+An issue holding any other milestone keeps it, since that one was set by hand, and a
+fork’s pull request hands none back, as it moved none.</p>
+<p>A minor’s release pull request opens before <code class="docutils literal notranslate"><span class="pre">main</span></code>’s <code class="docutils literal notranslate"><span class="pre">__version__</span></code> names its line,
+so it and the issues it closes sit on the line before until it merges. Retargeting a
+pull request moves no milestone, because <code class="docutils literal notranslate"><span class="pre">edited</span></code> is not one of the workflow’s
+triggers, and its close does not correct one moved off <code class="docutils literal notranslate"><span class="pre">main</span></code>: the issues it moved
+keep the line’s milestone, and so does the pull request if it merges, so theirs are
+set by hand.</p>
+<p>The run re-reads the item through the API rather than trusting the event payload, and
+a pull request’s branches and the issues it closes, and the pull requests closing an
+issue it hands back, through GraphQL (<code class="docutils literal notranslate"><span class="pre">read_pull</span></code>, <code class="docutils literal notranslate"><span class="pre">closed_by</span></code>).
 Where no milestone has the title, or it is closed and none above it is open, the
 item is left without one and the run emits a <code class="docutils literal notranslate"><span class="pre">::warning::</span></code>: the script never
 creates a milestone, since opening the next one is a release step done by hand. A
 removal needs no milestone, so it goes ahead regardless.</p>
 <p>A <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code> backfills: it applies the same rule to every item, open or
-closed, with no milestone whose number is above the highest-numbered item of the
-previous release’s milestone, the newest of the <code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v&lt;major&gt;.&lt;minor&gt;</span></code>
-milestones below the one it gives. Items at or below that bound belong to releases
-already made, and those among them without a milestone were left so by hand. With
-no earlier milestone to bound it, the backfill warns and changes nothing. Its
-<code class="docutils literal notranslate"><span class="pre">dry_run</span></code> input is ticked by default, so a dispatch reports what it would change
+closed, with no milestone, created after the previous release’s milestone closed –
+the newest of the <code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v&lt;major&gt;.&lt;minor&gt;</span></code> milestones below the one it gives –
+or, while that one is open, numbered above its highest-numbered item
+(<code class="docutils literal notranslate"><span class="pre">backfill_bound</span></code>). The close time, not that milestone’s newest item, bounds it
+because a patch release’s pull requests into <code class="docutils literal notranslate"><span class="pre">main</span></code> take that milestone after it
+closes. Items at or below the bound belong to releases already made, and those among
+them without a milestone were left so by hand. A pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> among
+them brings the issues it closes, as its own run does. One closed unmerged hands none
+back, since its own run did, and a milestone an issue was given after that was set by
+hand. With no earlier milestone to bound it, the backfill warns and changes nothing.
+Its <code class="docutils literal notranslate"><span class="pre">dry_run</span></code> input is ticked by default, so a dispatch reports what it would change
 until it is unticked. Its updates go out a second apart, under GitHub’s secondary
 rate limit on content-creating requests, and a request refused with a rate limit is
 retried a bounded number of times, after the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> GitHub sends or an
