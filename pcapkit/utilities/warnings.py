@@ -88,12 +88,12 @@ __all__ = [
     # UserWarning
     'BaseWarning',
     # ImportWarning
-    'FormatWarning', 'EngineWarning', 'InvalidVendorWarning', 'MissingExtraWarning',
+    'FormatWarning', 'EngineWarning', 'InvalidVendorWarning',
     # RuntimeWarning
     'FileWarning', 'LayerWarning', 'ProtocolWarning', 'ChecksumWarning', 'AttributeWarning',
     'DevModeWarning', 'VendorRequestWarning', 'VendorRuntimeWarning',
     'UnknownFieldWarning', 'RegistryWarning', 'SchemaWarning', 'InfoWarning',
-    'SeekWarning', 'ExtractionWarning', 'ConfigWarning',
+    'SeekWarning', 'ExtractionWarning', 'ConfigWarning', 'MissingExtraWarning',
     # ResourceWarning
     'DPKTWarning', 'ScapyWarning', 'PySharkWarning', 'EmojiWarning',
     'VendorWarning',
@@ -330,11 +330,11 @@ def warn_missing_extra(extra: 'str', reason: 'str') -> 'None':
 
     The warning is a :class:`MissingExtraWarning`, ``reason`` followed by
     ``pip install pypcapkit[<extra>]``, reported once per process for each extra,
-    by the first use that needs it. The extra counts as warned of only once the
-    warning is reported, so one a filter turns into an error is reported again by
-    the next use. It is reported at once inside a :class:`hold_warnings` block too,
-    since it describes the environment rather than the layer being parsed, which a
-    trial parse may drop.
+    by the first use that needs it. Python's default filters show it. The extra
+    counts as warned of only once the warning is reported, so one a filter turns
+    into an error is reported again by the next use. It is reported at once inside
+    a :class:`hold_warnings` block too, since it describes the environment rather
+    than the layer being parsed, which a trial parse may drop.
 
     Args:
         extra: The extra, such as ``asn1`` or ``crypto``.
@@ -396,14 +396,6 @@ class EngineWarning(BaseWarning, ImportWarning):
 
 class InvalidVendorWarning(BaseWarning, ImportWarning):
     """Invalid updater given to the vendor CLI."""
-
-
-class MissingExtraWarning(BaseWarning, ImportWarning):
-    """Optional extra not installed, reported by :func:`warn_missing_extra`.
-
-    .. versionadded:: 1.11.0
-
-    """
 
 
 ##############################################################################
@@ -483,6 +475,16 @@ class ConfigWarning(BaseWarning, RuntimeWarning):
     :mod:`pcapkit.utilities.logging` reads.
 
     .. versionadded:: 1.5.0
+
+    """
+
+
+class MissingExtraWarning(BaseWarning, RuntimeWarning):
+    """Optional extra not installed, reported by :func:`warn_missing_extra`.
+
+    A :exc:`RuntimeWarning`, so Python's default filters show it.
+
+    .. versionadded:: 1.11.0
 
     """
 

@@ -10,7 +10,9 @@ itself finds it missing. The import is refused at :func:`__import__` rather than
 restore wholesale, dropping the modules a parse imports lazily. The sites are NGAP's
 read and make and DHCPv6's Kerberos names (``asn1``), and ESP's algorithms, AH's ICV
 and HIP's signatures (``crypto``). Each warns once with the command, and a second
-use does not.
+use does not. A fresh interpreter, given no :option:`-W` or
+:envvar:`PYTHONWARNINGS`, prints it, as Python's default filters show a
+:exc:`RuntimeWarning`.
 
 """
 from __future__ import annotations
@@ -18,12 +20,18 @@ from __future__ import annotations
 import builtins
 import contextlib
 import ipaddress
+import os
 import struct
+import subprocess
+import sys
+import textwrap
 import threading
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
+
+from tests._support import scale_timeout
 
 if TYPE_CHECKING:
     from typing import Any, Iterator
@@ -51,6 +59,13 @@ HIT_R = ipaddress.IPv6Address('2001:21::2')
 HIT_I = ipaddress.IPv6Address('2001:21::1')
 #: HIP's HOST_ID, SEQ and HIP_SIGNATURE parameter types, and its RSA algorithm (RFC 7401 s5.2).
 HOST_ID, SEQ, HIP_SIGNATURE, RSA = 705, 385, 61697, 5
+
+#: The checkout under test, three directories up, given to the child interpreter as
+#: ``PYTHONPATH`` so that it imports this tree rather than an installed copy.
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+#: Seconds the child has to import :mod:`pcapkit` and finish: a hang guard, sized as
+#: in :file:`tests/utilities/test_exceptions_excepthook.py` for GraalPy (#3246).
+TIMEOUT = 120
 
 
 def refused(*names: str) -> 'Any':
@@ -130,9 +145,26 @@ class HelperTests(MissingExtraTestCase):
     def test_the_category(self) -> None:
         category = self.module.MissingExtraWarning
         self.assertTrue(issubclass(category, self.module.BaseWarning))
-        self.assertTrue(issubclass(category, ImportWarning))
+        self.assertTrue(issubclass(category, RuntimeWarning))
+        self.assertFalse(issubclass(category, ImportWarning))
         self.assertIn('MissingExtraWarning', self.module.__all__)
         self.assertIn('warn_missing_extra', self.module.__all__)
+
+    def test_a_plain_interpreter_prints_it_once(self) -> None:
+        """Python's default filters show it, with no ``-W`` or ``PYTHONWARNINGS``."""
+        code = textwrap.dedent(f'''
+            import pcapkit.utilities.warnings as module
+            assert module.__file__.startswith({REPO_ROOT!r}), module.__file__
+            module.warn_missing_extra('asn1', 'reason')
+            module.warn_missing_extra('asn1', 'reason')
+        ''')
+        env = {key: value for key, value in os.environ.items() if key != 'PYTHONWARNINGS'}
+        env.update(PCAPKIT_DEVMODE='0', PYTHONSAFEPATH='1', PYTHONPATH=REPO_ROOT)
+        child = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True,
+                               env=env, timeout=scale_timeout(TIMEOUT), check=False)
+        self.assertEqual(child.returncode, 0, child.stderr)
+        self.assertEqual(child.stderr.count('MissingExtraWarning'), 1, child.stderr)
+        self.assertEqual(child.stderr.count('pip install pypcapkit[asn1]'), 1, child.stderr)
 
     def test_once_per_extra(self) -> None:
         with self.warned() as messages:

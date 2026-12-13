@@ -36,11 +36,11 @@ __tier__ = 'ALL'
 #: Every warning category the module exports, by name.
 CATEGORY_NAMES = [
     'BaseWarning',
-    'FormatWarning', 'EngineWarning', 'InvalidVendorWarning', 'MissingExtraWarning',
+    'FormatWarning', 'EngineWarning', 'InvalidVendorWarning',
     'FileWarning', 'LayerWarning', 'ProtocolWarning', 'ChecksumWarning', 'AttributeWarning',
     'DevModeWarning', 'VendorRequestWarning', 'VendorRuntimeWarning',
     'UnknownFieldWarning', 'RegistryWarning', 'SchemaWarning', 'InfoWarning',
-    'SeekWarning', 'ExtractionWarning', 'ConfigWarning',
+    'SeekWarning', 'ExtractionWarning', 'ConfigWarning', 'MissingExtraWarning',
     'DPKTWarning', 'ScapyWarning', 'PySharkWarning', 'EmojiWarning',
     'VendorWarning',
     'DeprecatedFormatWarning',

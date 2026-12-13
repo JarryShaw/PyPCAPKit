@@ -54,7 +54,8 @@ same audience grounds. Narrowing ``all`` costs a user nothing at run time:
 engine rather than raising when a requested engine is absent. A feature whose
 optional extra is missing warns once per process through
 :func:`pcapkit.utilities.warnings.warn_missing_extra`, naming
-``pip install pypcapkit[<extra>]`` (:issue:`3659`).
+``pip install pypcapkit[<extra>]``. The warning is a :exc:`RuntimeWarning`, so
+Python's default filters show it, once per extra (:issue:`3659`).
 
 .. note::
 

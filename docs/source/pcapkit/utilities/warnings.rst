@@ -122,10 +122,6 @@ through :mod:`logging`::
    :no-members:
    :show-inheritance:
 
-.. autoexception:: pcapkit.utilities.warnings.MissingExtraWarning
-   :no-members:
-   :show-inheritance:
-
 :exc:`RuntimeWarning` Category
 ------------------------------
 
@@ -186,6 +182,10 @@ through :mod:`logging`::
    :show-inheritance:
 
 .. autoexception:: pcapkit.utilities.warnings.ConfigWarning
+   :no-members:
+   :show-inheritance:
+
+.. autoexception:: pcapkit.utilities.warnings.MissingExtraWarning
    :no-members:
    :show-inheritance:
 
