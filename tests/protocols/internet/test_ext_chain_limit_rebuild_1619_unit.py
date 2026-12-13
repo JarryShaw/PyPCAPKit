@@ -139,24 +139,24 @@ class ExtensionHeaderChainRebuildTests(unittest.TestCase):
         # fix, a rebuild warns of it once more from every IP layer around the
         # chain, 33 times in all.
         # Ethernet constructed on its own is not counted, so it takes 31
-        # tunnels, and 30 in a frame.
+        # tunnels, and 30 in a frame. A chain past the limit by far is the tests
+        # above's, over COUNTS (#3649).
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
         from pcapkit.protocols.misc.pcap.frame.protocol import Frame
         from pcapkit.protocols.misc.pcap.header.protocol import Header
 
         header = Header(GLOBAL).info
         for carrier in ETHERTYPE:
-            for count in (40, 1000):
-                with self.subTest(carrier=carrier, count=count):
-                    for messages in (self.assert_rebuilds_as_parsed(Ethernet, tunnelled(carrier, 31, count), 1),
-                                     self.assert_rebuilds_as_parsed(Frame, record(tunnelled(carrier, 30, count)),
-                                                                    1, num=1, header=header)):
-                        self.assertIn('limit of 32 headers', messages[0])
+            with self.subTest(carrier=carrier):
+                for messages in (self.assert_rebuilds_as_parsed(Ethernet, tunnelled(carrier, 31, 40), 1),
+                                 self.assert_rebuilds_as_parsed(Frame, record(tunnelled(carrier, 30, 40)),
+                                                                1, num=1, header=header)):
+                    self.assertIn('limit of 32 headers', messages[0])
 
-                    # and both do fall there: one tunnel more, and the frame
-                    # limit falls first
-                    messages = self.assert_rebuilds_as_parsed(Ethernet, tunnelled(carrier, 32, count), 1)
-                    self.assertIn('limit of 64 layers', messages[0])
+                # and both do fall there: one tunnel more, and the frame
+                # limit falls first
+                messages = self.assert_rebuilds_as_parsed(Ethernet, tunnelled(carrier, 32, 40), 1)
+                self.assertIn('limit of 64 layers', messages[0])
 
     def test_rebuilding_a_cut_frame_goes_no_deeper_than_parsing_it(self) -> None:
         # Without the #1619 fix, each header rebuilt over IPv4 counts the chain
