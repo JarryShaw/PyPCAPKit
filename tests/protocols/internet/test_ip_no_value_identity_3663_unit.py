@@ -6,8 +6,7 @@ The owner ruled on #3663 that a sentinel is matched by identity alone. So a seco
 ``copyreg._reconstructor``, is a file to both of
 :class:`~pcapkit.protocols.internet.ip.protocol.IP`'s ``file`` guards -- the
 dispatcher's ``__new__`` and the ``__init__`` its members inherit -- and the parse
-fails on reading it. Without #3663 both match ``isinstance(file, NoValueType)``,
-take it as no file, and build a default packet.
+fails on reading it.
 
 """
 

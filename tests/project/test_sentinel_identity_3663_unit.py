@@ -12,9 +12,7 @@ relative imports included.
 
 What the page leaves allowed is not flagged: truthiness, and :func:`isinstance`
 against the abstract ``Sentinel`` or the metaclass. The tests of the sentinel types
-themselves are under :file:`tests/`, which the scan does not walk. Without #3663 it
-flags the ``isinstance(file, NoValueType)`` guards of the protocols' ``__init__``
-and ``__new__`` and :mod:`pcapkit.dumpkit.common`'s ``object_hook``.
+themselves are under :file:`tests/`, which the scan does not walk.
 
 The sentinels are read from :file:`pcapkit/corekit/sentinels.py` by AST, so this
 module imports nothing from :mod:`pcapkit`: a concrete type is a class whose body
