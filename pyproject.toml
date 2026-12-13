@@ -113,15 +113,16 @@ crypto = [
     "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
     "gostcrypto==1.2.5",
 ]
-# for NGAP decoding, c.f. pcapkit.protocols.application.ngap.protocol. Counted among
+# for NGAP decoding, c.f. pcapkit.protocols.application.ngap.protocol, and
+# DHCPv6's Kerberos options (#3632). Counted among
 # ``all``'s *core addons* by the owner's ruling on #910 -- everything needed for
 # the library itself to work at full functionality -- even though the
 # ``pycrate`` this needs is not a free addition:
 #
 #   * Size. ``pycrate`` ships every specification it has ever compiled in one
 #     distribution: installing it lands ~238 MB of ``pycrate_asn1dir`` (87 spec
-#     modules) to obtain the one 4.9 MB ``NGAP.py`` this needs. That is a 50x
-#     multiplier over the useful part, to support one application protocol.
+#     modules) to obtain the 4.9 MB ``NGAP.py`` and 55 kB ``Kerberos.py`` this
+#     needs. That is a 50x multiplier over the useful part.
 #   * Licence. ``pycrate`` is LGPL-2.1+ where this package is BSD-3-Clause. That
 #     is fine as an optional import a user chooses, and it is a real thing for
 #     ``pip install pypcapkit[all]`` to pull in without being asked: LGPL

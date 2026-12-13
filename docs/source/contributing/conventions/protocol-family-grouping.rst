@@ -78,7 +78,8 @@ dispatches to it: an SSLv3 record on TCP port 443 parses as TLS with alias ``SSL
 :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` ``('DTLS',)`` reads DTLS 1.0, 1.2 and
 1.3 the same way.
 
-TCP port 443 binds TLS and UDP port 5684 binds DTLS.
+TCP port 443 binds TLS, and UDP port 5684 and SCTP's over-DTLS payload protocol
+identifiers (:rfc:`6083`) bind DTLS.
 :class:`~pcapkit.protocols.application.sslv2.protocol.SSLv2` ``('SSLv2',)`` is bound to no port:
 on 443, TLS offers SSLv2 a segment whose first record it rejects, and a record SSLv2
 takes stays a TLS layer with alias ``SSLv2``. So ``'SSL' in`` selects both TLS and

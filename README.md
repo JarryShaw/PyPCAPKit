@@ -42,7 +42,7 @@ pip install "pypcapkit[DPKT,crypto]"
 |---|---|---|
 | `cli` | `emoji` | Emoji in the `--verbose` messages of `pcapkit-cli`, which are plain text without it |
 | `crypto` | `cryptography>=3.4`, capped `<46` on PyPy older than 3.11, and `gostcrypto==1.2.5` | Decrypting [ESP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/esp.html#esp-algorithm-support) payloads, and verifying [AH](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/ah.html) AES-CMAC-96 and AES-XCBC-MAC-96 ICVs and [HIP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/hip.html) signatures |
-| `NGAP` | `pycrate` | Decoding and constructing [NGAP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/application/ngap.html) messages |
+| `NGAP` | `pycrate` | Decoding and constructing [NGAP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/application/ngap.html) messages and [DHCPv6](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/application/dhcpv6.html)'s Kerberos options |
 | `all` | The requirements of `cli`, `crypto` and `NGAP` | Those features together, without any engine |
 | `DPKT` | `dpkt` | Extracting with [`engine='dpkt'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.dpkt.DPKT) |
 | `Scapy` | `scapy>=2.6.0` | Extracting with [`engine='scapy'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.scapy.Scapy) |
@@ -67,9 +67,9 @@ conda install -c jarryshaw -c conda-forge pypcapkit
 ```
 
 An optional feature takes its package from `pip` in that environment, such as `pip install pycrate`
-for NGAP, `cryptography` for ESP decryption, HIP signatures and AH's AES-CMAC-96 and
-AES-XCBC-MAC-96, `gostcrypto==1.2.5` for ESP's GOST suites, or `emoji` for the command line
-interface.
+for NGAP and DHCPv6's Kerberos options, `cryptography` for ESP decryption, HIP signatures and
+AH's AES-CMAC-96 and AES-XCBC-MAC-96, `gostcrypto==1.2.5` for ESP's GOST suites, or `emoji` for
+the command line interface.
 
 ## Usage
 
