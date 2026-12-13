@@ -322,6 +322,13 @@ carrying it are that kind:
 *  a path a caller or a script depends on -- the change that named the examples
    directories apart.
 
+**Refusing input that contradicts itself is not breaking**, though a caller sees the
+raise, since such input can only build octets that disagree with themselves or with what
+the caller gave: a LOCATOR_SET whose Length is short of its locators (:issue:`3634`), or
+an HTTP/2 ``frame`` holding both ``sid_dep`` and ``stream_dependency`` (:issue:`3636`).
+Raising on valid input, or retyping a raise, is breaking (:issue:`759`, :issue:`805`).
+Ruled in review of :pr:`3645` (:issue:`3644`).
+
 .. warning::
 
    **A pull request's prose and its label can disagree, and the label is not
