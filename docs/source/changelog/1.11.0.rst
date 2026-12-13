@@ -1,0 +1,407 @@
+1.11.0 -- unreleased
+====================
+
+1.11.0 adds dissectors for SSH, NTP, IMAP and DHCPv6, verifies AH's ICV and the
+CALIPSO option's CRC-16, decodes the remaining specified TLS extensions and the TLS
+and DTLS handshake messages after the hellos, with heartbeat and ACK records, reads
+SCTP's over-DTLS payloads, NGAP's PPID 66 among them, as DTLS records, traces SCTP
+associations as flows, and decrypts and verifies ESP's GOST MGM, Camellia-CTR,
+Camellia-CCM and AES-XCBC transforms. Its breaking changes, each marked **a
+breaking change to** and ending with how to migrate, are to where ESP's integrity
+suites and ``NTPTimestamp`` live, to what ``__index__`` returns, to the keys a
+builder takes, to the keywords of the pad options and of SCTP's DATA, I-DATA, ABORT
+and SHUTDOWN COMPLETE chunks, to the CALIPSO option a construction builds, to a TLS
+or DTLS record's decoded content, and to an ESP cipher suite built by hand.
+
+:mod:`pcapkit.corekit`
+----------------------
+
+Added
+~~~~~
+
+* :mod:`pcapkit.corekit.checksum.crc`, the CRC-16 of :rfc:`1662` Appendix C as
+  :func:`~pcapkit.corekit.checksum.crc.crc16`, and over it the CALIPSO option's
+  Checksum (:rfc:`5570#section-5.1.7`) as
+  :func:`~pcapkit.corekit.checksum.crc.calipso_checksum` and
+  :func:`~pcapkit.corekit.checksum.crc.verify_calipso`, which HOPOPT and IPv6-Opts
+  read (:issue:`2970`, :pr:`3589`).
+
+Changed
+~~~~~~~
+
+* **a breaking change to** where ESP's integrity suites live, since AH reads them
+  too (:issue:`2965`, :pr:`3585`). ``IntegritySuite`` and ``INTEGRITY_SUITES`` move
+  from ``pcapkit.protocols.internet.esp.protocol`` to the new
+  :mod:`pcapkit.corekit.ipsec`, as :class:`~pcapkit.corekit.ipsec.IntegritySuite`
+  and :data:`~pcapkit.corekit.ipsec.INTEGRITY_SUITES`, with no re-export, so the old
+  paths raise :exc:`ImportError`. The module also holds
+  :func:`~pcapkit.corekit.ipsec.resolve_transform`,
+  :func:`~pcapkit.corekit.ipsec.extend_sequence` and
+  :func:`~pcapkit.corekit.ipsec.split_sequence`, which ESP and AH share.
+  :meth:`IntegritySuite.get <pcapkit.corekit.ipsec.IntegritySuite.get>` takes a
+  keyword-only ``alias``, the protocol its errors name, a suite gains
+  :meth:`~pcapkit.corekit.ipsec.IntegritySuite.check_key`,
+  :meth:`~pcapkit.corekit.ipsec.IntegritySuite.unavailable` and
+  :meth:`~pcapkit.corekit.ipsec.IntegritySuite.compute`, and its ``mac`` may be
+  ``'xcbc'`` (:issue:`3550`, :pr:`3599`). To migrate, import both names from
+  :mod:`pcapkit.corekit.ipsec` and pass ``alias='ESP'`` to ``IntegritySuite.get``.
+* **a breaking change to** where ``NTPTimestamp`` lives, since NTP reads it as the
+  Mobility Header does (:issue:`2968`, :pr:`3586`). It moves from
+  ``pcapkit.protocols.internet.mh.data`` to the new
+  :mod:`pcapkit.corekit.ntp_timestamp`, as
+  :class:`~pcapkit.corekit.ntp_timestamp.NTPTimestamp`, an
+  :class:`~pcapkit.corekit.infoclass.Info` rather than a
+  :class:`~pcapkit.protocols.data.Data`. ``pcapkit.protocols.internet.mh.data.NTPTimestamp``
+  and ``pcapkit.protocols.internet.mh.Data_NTPTimestamp`` are removed with no alias,
+  and a pickle naming the old path does not load. To migrate,
+  ``from pcapkit.corekit.ntp_timestamp import NTPTimestamp``.
+
+:mod:`pcapkit.foundation`
+-------------------------
+
+Added
+~~~~~
+
+* SCTP flow tracing, ``'sctp'`` among an extraction's flow-tracing ``protocols``,
+  by :class:`~pcapkit.foundation.traceflow.sctp.traceflow.SCTP`, which
+  :mod:`pcapkit.foundation.traceflow` exports as ``SCTP_TraceFlow``
+  (:issue:`3198`, :pr:`3584`). A flow is an association, keyed by its endpoints'
+  Verification Tags rather than their addresses (:rfc:`9260#section-8.5`), so a
+  multi-homed peer stays one flow and a new association on the same ports opens
+  another. An INIT ACK pairs the two directions, one flow by default, and a packet
+  bundling an ABORT or a SHUTDOWN COMPLETE ends it, its T bit read as a reflected
+  tag (:rfc:`9260#section-8.5.1`). With ``analyze=True`` each flow feeds its DATA
+  and I-DATA chunks to a reassembler of its own, as TCP's tracer does.
+  :class:`~pcapkit.foundation.traceflow.data.TraceFlowData` holds the flows as
+  ``sctp``, after ``ip``. The tracer runs under the PCAP, PCAP-NG, DPKT and Scapy
+  engines, and under PyShark without the user data; PyPCAP, pcap-ct and PyPCAPFile
+  decode no SCTP, so none traces it.
+
+:mod:`pcapkit.protocols`
+------------------------
+
+Added
+~~~~~
+
+* :class:`~pcapkit.protocols.application.ssh.protocol.SSH` (:rfc:`4253`), on TCP
+  port 22, a dissector for SSH's protocol version exchange
+  (:rfc:`4253#section-4.2`) and for the binary packets sent in cleartext before
+  ``SSH_MSG_NEWKEYS`` (:rfc:`4253#section-6`, :rfc:`4253#section-7.3`): their
+  lengths, message number and padding, the payload after the number kept as octets
+  (:issue:`2967`, :pr:`3582`). Only a packet whose lengths agree and whose length is
+  a multiple of 8 is read, so an encrypted, encrypt-then-MAC or AES-GCM packet
+  (:rfc:`5647#section-7.2`) stays :class:`~pcapkit.protocols.misc.raw.protocol.Raw`,
+  and a ``NEWKEYS`` packet ends what its segment chains. An identification string
+  over 255 octets, holding a NUL, with a software version outside printable US-ASCII
+  less space and ``-``, or of protocol version 2.0 and not ending in CR LF, and
+  padding under 4 octets, warn on a parse and are refused on a construction, and
+  under ``PCAPKIT_MIMIC=wireshark`` and ``scapy`` are read and built silently; under
+  ``wireshark`` a packet length of 32768 or more, which :rfc:`4253#section-6.1`
+  allows, warns and is built. The message numbers are :mod:`pcapkit.const.ssh`,
+  generated from IANA's registry by :mod:`pcapkit.vendor.ssh` and exported as
+  ``SSH_MessageNumber``.
+* :class:`~pcapkit.protocols.application.ntp.protocol.NTP`, the abstract base of a
+  versioned family, on UDP port 123, whose Mode names its member on a parse and
+  whose data model does in ``from_data`` (:issue:`2968`, :pr:`3586`).
+  :class:`~pcapkit.protocols.application.ntp_message.protocol.NTPMessage` reads
+  NTPv2, NTPv3 and NTPv4 (:rfc:`1119`, :rfc:`1305`, :rfc:`5905#section-7.3`), which
+  share one header, its ``alias`` naming the version, with NTPv4's extension fields
+  and MAC (:rfc:`7822#section-3`), and
+  :class:`~pcapkit.protocols.application.ntp_control.protocol.NTPControl` reads
+  Mode 6 control messages (:rfc:`9327#section-2`); Version Numbers 0, 1 and 5 to 7,
+  and Mode 7, stay :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. Mode 0, a
+  reference identifier or kiss code that is not zero-padded ASCII, an extension field
+  under 16 octets or off a multiple of 4, and a control message's non-zero Leap
+  Indicator, reserved Opcode, Count over 468 or non-zero padding warn on a parse and
+  are refused on a construction. ``make()`` refuses a MAC over 24 octets, which the
+  reader takes as an extension field, unless the engine ``PCAPKIT_MIMIC`` names reads
+  it back. Under ``wireshark`` and ``scapy`` the octets after the header split into
+  extension fields and a MAC as their dissectors split them, and under ``wireshark``
+  a control message pads to 8 octets before its authenticator where
+  ``dissect_ntp_ctrl`` reads one. The Leap Indicator, Mode, Reference ID, Kiss Code,
+  Extension Field Type and control Opcode are :mod:`pcapkit.const.ntp`, generated
+  by :mod:`pcapkit.vendor.ntp`, the IANA ones from its NTP Parameters (:rfc:`9748`),
+  and exported as ``NTP_LeapIndicator``, ``NTP_Mode``, ``NTP_ReferenceID``,
+  ``NTP_KissCode``, ``NTP_ExtensionField`` and ``NTP_ControlOpcode``.
+* :class:`~pcapkit.protocols.application.imap.protocol.IMAP` (:rfc:`9051`,
+  :rfc:`3501`), on TCP port 143, a dissector for IMAP's wire grammar
+  (:issue:`2972`, :pr:`3593`): a command, by tag, name and arguments, a status
+  response with its response code, server data, a continuation request
+  (:rfc:`9051#section-7.6`) and a client's continuation line, each with the literals
+  it frames, ``{n}``, ``{n+}``, ``~{n}`` and ``~{n+}`` (:rfc:`9051#section-4.3`,
+  :rfc:`7888#section-3`), kept as octets. A message is framed by its literals'
+  counts, since a literal may hold CR LF; further messages chain, a cut literal or
+  other octets stay :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, and a literal
+  announced at a segment's end is kept as pending. One class reads both revisions,
+  since no octet names the version, each element as the revision that defines it. A
+  NUL outside ``literal8``, text that is not UTF-8, ``{n+}`` in server data, no space
+  after a status or ``+``, a number of ``2 ** 32`` or more, a zero or zero-padded
+  number before ``EXPUNGE`` or ``FETCH``, and a literal over ``2 ** 63 - 1`` octets
+  warn on a parse and are refused on a construction, and under
+  ``PCAPKIT_MIMIC=wireshark`` are read and built silently; a count's digits are kept,
+  so a zero-padded ``EXISTS`` or ``RECENT`` rebuilds byte-exact. The commands and
+  response codes are :mod:`pcapkit.const.imap`, generated by
+  :mod:`pcapkit.vendor.imap` and exported as ``IMAP_Command`` and
+  ``IMAP_ResponseCode``.
+* :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` (:rfc:`9915`), on
+  UDP ports 546 and 547, a member of the DHCP family, ruled on :issue:`3601`
+  (:issue:`2973`, :pr:`3597`, :issue:`3624`, :pr:`3647`). Its message type picks the
+  format, each read into a data model of its own: client and server
+  (:rfc:`9915#section-8`), relay agent and server (:rfc:`9915#section-9`),
+  DHCPv4-query and DHCPv4-response (:rfc:`7341#section-6`) and failover
+  (:rfc:`8156#section-5.2`); the Reserved type and an unassigned one name no format
+  and are refused, so UDP keeps such a datagram
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+  :meth:`DHCP.id <pcapkit.protocols.application.dhcp.protocol.DHCP.id>` names it, so
+  ``'DHCP' in`` a packet selects a DHCPv6 layer; octets through the base give BOOTP
+  or DHCPv4 alone, ``from_data`` gives DHCPv6 from its data model, and the option
+  data models it shares with DHCPv4 are those of
+  :mod:`pcapkit.protocols.application.dhcp.data`. Options decode through
+  :attr:`DHCPv6.__option__ <pcapkit.protocols.application.dhcpv6.protocol.DHCPv6.__option__>`,
+  which
+  :func:`~pcapkit.foundation.registry.protocols.application.register_dhcpv6_option`
+  extends, refusing a DHCPv4 parser DHCPv6 inherits: every option code whose RFC
+  gives it a format, each as that RFC defines it (:issue:`3601`, :pr:`3629`,
+  :pr:`3630`, :pr:`3631`), with the Kerberos options of :rfc:`6784` read through
+  ``pycrate`` and kept as octets without it (:issue:`3632`, :pr:`3631`). Relay
+  Message nests a DHCPv6 layer and DHCPv4 Message a DHCPv4 one, which its
+  ``to_dict()`` rebuilds through (:rfc:`7341#section-7.1`) (:issue:`3622`,
+  :pr:`3631`). An option its decoder cannot read, as one cut short, keeps its octets
+  quietly; a value its specification refuses that can be read past, as an IA Prefix
+  option's prefix length over 128 or a status message that is not UTF-8, warns on a
+  parse and is refused on a construction. With a
+  :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6Context`, a
+  Reconfigure's HMAC-MD5 (:rfc:`9915#section-20.4`) is checked against the Reply's
+  key, as a :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6AuthStatus`
+  that is never raised. An option, entry, nested entry or ``flags`` mapping refuses a
+  key it does not take with :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+  (:issue:`3621`, :pr:`3625`, :issue:`3635`, :pr:`3647`). The message types, option
+  codes, status codes, DUID types, query types, NTP suboptions and authentication
+  protocols, and :rfc:`8156`'s binding status and server state, are
+  :mod:`pcapkit.const.dhcpv6`, generated by :mod:`pcapkit.vendor.dhcpv6` and
+  exported as ``DHCPv6_MessageType``, ``DHCPv6_Option``, ``DHCPv6_StatusCode``,
+  ``DHCPv6_DUIDType``, ``DHCPv6_QueryType``, ``DHCPv6_NTPSuboption``,
+  ``DHCPv6_AuthProtocol``, ``DHCPv6_BindingStatus`` and ``DHCPv6_ServerState``.
+* decoding of the remaining TLS extension types a specification defines, each in the
+  messages its specification places it in (:issue:`2966`, :pr:`3587`):
+  ``max_fragment_length``, ``client_certificate_url``, ``trusted_ca_keys`` and
+  ``truncated_hmac`` (:rfc:`6066`), ``user_mapping`` (:rfc:`4681`),
+  ``client_authz`` and ``server_authz`` (:rfc:`5878`), ``cert_type``
+  (:rfc:`6091`), ``srp`` (:rfc:`5054`), ``use_srtp`` (:rfc:`5764`), ``heartbeat``
+  (:rfc:`6520`), ``client_certificate_type`` and ``server_certificate_type``
+  (:rfc:`7250`), ``encrypt_then_mac`` (:rfc:`7366`), ``token_binding``
+  (:rfc:`8472`), ``cached_info`` (:rfc:`7924`), ``pwd_protect``, ``pwd_clear`` and
+  ``password_salt`` (:rfc:`8492`), ``ticket_pinning`` (:rfc:`8672`),
+  ``tls_cert_with_extern_psk`` (:rfc:`9973`), ``delegated_credential``
+  (:rfc:`9345`), ``supported_ekt_ciphers`` (:rfc:`8870`),
+  ``certificate_authorities``, ``oid_filters`` and ``signature_algorithms_cert``
+  (:rfc:`9846`), ``transparency_info`` (:rfc:`9162`), ``external_id_hash`` and
+  ``external_session_id`` (:rfc:`8844`), ``ticket_request`` (:rfc:`9149`),
+  ``dnssec_chain`` (:rfc:`9102`), ``rrc`` (:rfc:`9853`), ``ech_outer_extensions``
+  (:rfc:`9849#section-5.1`), the TLMSP types (ETSI TS 103 523-2), and the drafts'
+  ``tls_lts``, ``sequence_number_encryption_algorithms``, ``tls_flags``,
+  ``dane_clientid`` and ``trust_anchors``. Each is a ``_read_ext_*`` and
+  ``_make_ext_*`` pair in the class-level registry, with ``Schema_*`` and ``Data_*``
+  aliases, and an enum field takes a member or its code; ASN.1 bodies stay DER
+  octets. ``use_srtp``, ``rrc`` and ``sequence_number_encryption_algorithms`` decode
+  over DTLS alone, the TLMSP types over TLS alone and ``password_salt`` in a
+  ``HelloRetryRequest`` alone; elsewhere their octets stay, and a construction there
+  is refused. A vector under its lower bound and each specification's other rules
+  warn on a parse and are refused on a construction, and the Mimic Mode rows follow
+  Wireshark's ``ssl_dissect_hnd_extension`` and Scapy's ``_tls_ext_cls``.
+  ``connection_id_deprecated`` and ``quic_transport_parameters`` stay octets.
+* decoding of the TLS and DTLS handshake messages after the hellos and
+  ``EncryptedExtensions``, and of heartbeat records (:rfc:`6520#section-4`) and
+  DTLS ACK records under every version (:rfc:`9147#section-7`) (:issue:`2969`,
+  :pr:`3594`): ``HelloRequest``, ``ServerHelloDone``, ``Certificate``, its
+  certificates kept as DER octets, ``CertificateRequest``, ``CertificateVerify``,
+  ``Finished``, ``NewSessionTicket``, ``EndOfEarlyData``, ``KeyUpdate``,
+  ``HelloVerifyRequest``, ``RequestConnectionId`` and ``NewConnectionId``,
+  ``ClientCertificateRequest`` (:rfc:`9261`), ``CertificateURL`` and
+  ``CertificateStatus`` (:rfc:`6066`), ``SupplementalData`` (:rfc:`4680`),
+  ``CompressedCertificate`` (:rfc:`8879`) and ``EKTKey`` (:rfc:`8870`). Each reads
+  under the version its record, or a hello before it, names. The messages decode
+  through the class-level
+  :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`,
+  which
+  :meth:`SSL.register_handshake <pcapkit.protocols.application.ssl.protocol.SSL.register_handshake>`
+  and
+  :func:`~pcapkit.foundation.registry.protocols.application.register_tls_handshake`
+  extend; a type with no parser registered stays its octets, as do a malformed body
+  other than a hello's or an ``EncryptedExtensions``', ``ServerKeyExchange`` and
+  ``ClientKeyExchange``, whose structure the cipher suite selects, and an
+  ``ocsp_multi`` ``CertificateStatus``, which decodes under
+  ``PCAPKIT_MIMIC=wireshark`` alone. Each RFC's lower bounds, a ``ticket_lifetime``
+  past 604800, a ``request_update`` other than 0 or 1, a heartbeat's padding under
+  16 octets and an EKT key or salt over 256 octets warn on a parse and are refused
+  on a construction. The supplemental data types are the new
+  :mod:`pcapkit.const.tls.supplemental_data_type`, generated by
+  :mod:`pcapkit.vendor.tls.supplemental_data_type` and exported as
+  ``TLS_SupplementalDataType``.
+* SCTP's over-DTLS payloads read as DTLS records, ruled on :issue:`2805`
+  (:issue:`2971`, :pr:`3579`). :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`
+  dispatches the PPIDs IANA assigns to a protocol over DTLS over SCTP
+  (:rfc:`6083`), 47, Diameter (:rfc:`6733#section-2.1.1`), and 66 to 69, NGAP,
+  XnAP, F1AP and E1AP, to :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`,
+  where PPID 66 was bound to NGAP and each fell back to
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw`; PPID 60 stays NGAP. A handshake
+  record decodes, a protected one keeps its content as ciphertext, and a record
+  SCTP fragments decodes once ``reassembly=['sctp']`` rejoins it. Octets after the
+  one record a user message carries (:rfc:`6083#section-4.1`) warn on a parse and a
+  rebuild and read on, and under ``PCAPKIT_MIMIC=wireshark`` read silently;
+  :meth:`SCTP.analyze <pcapkit.protocols.transport.sctp.protocol.SCTP.analyze>`
+  resolves an :class:`int` PPID to its member, so that DTLS tells which carrier it
+  is under (:issue:`3581`, :pr:`3616`).
+* verification of AH's ICV (:rfc:`4302`) (:issue:`2965`, :pr:`3585`). Given an
+  :class:`~pcapkit.protocols.internet.ah.protocol.AHContext` of
+  :class:`~pcapkit.protocols.internet.ah.protocol.AHAssociation` objects, supplied as
+  ESP's context is, IPv4 and IPv6 verify each AH they carry over what
+  :rfc:`4302#section-3.3.3` has the ICV cover: the IP header as the receiver sees it,
+  with its mutable fields zeroed, the destination a source route's or Routing
+  header's last address, a Home Address option swapped back
+  (:rfc:`6275#section-9.3.1`) and a whole packet's Fragment header removed; the AH
+  with its ICV zeroed; what follows; and an Extended Sequence Number's high-order
+  bits. The outcome is the data's new ``status``, an
+  :class:`~pcapkit.protocols.internet.ah.protocol.AHStatus`, with ``error`` and
+  ``esn``; without a context a parse is unchanged. A fragment
+  (:rfc:`4302#section-3.4.1`), or a header ahead whose mutable fields :rfc:`4302`
+  Appendix A does not define, such as an SRH, RPL, Mobility, HIP or Shim6 header or
+  an outer AH, is ``NO_IP_HEADER``. AES-GMAC and computing an ICV on a construction
+  are left out. Under ``PCAPKIT_MIMIC=scapy``, as Scapy 2.8.0's
+  ``AuthAlgo.verify`` and ``zero_mutable_fields`` verify: a Routing header is
+  covered as captured, with no Home Address swap, the header walk ends at any Routing
+  or Fragment header, a fragment is verified, octets past the IP length are covered,
+  and the high-order bits are the association's ``seqh`` as given.
+* verification of the CALIPSO option's Checksum, the CRC-16 of
+  :rfc:`5570#section-5.1.7`, in
+  :class:`~pcapkit.protocols.internet.hopopt.protocol.HOPOPT` and
+  :class:`~pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts`, under
+  :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` (:issue:`2970`, :pr:`3589`). The
+  outcome is the option's new ``checksum_status``, ``TRUNCATED`` for a cut option,
+  and a wrong one warns with a
+  :exc:`~pcapkit.utilities.warnings.ChecksumWarning`. The field is read and written
+  least significant octet first, as :rfc:`1662` C.2 writes it. Neither Wireshark,
+  dpkt nor Scapy verifies it, so under ``PCAPKIT_MIMIC`` it is as unset.
+* the ESP transforms ``cryptography`` has no mode for, in
+  :data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES` and
+  :data:`~pcapkit.corekit.ipsec.INTEGRITY_SUITES` (:issue:`3009`, :issue:`3550`,
+  :pr:`3599`): Kuznyechik and Magma with ``MGM_KTREE`` and ``MGM_MAC_KTREE``,
+  transforms 32 to 35, as :rfc:`9227#section-4` derives their keys, IVs, nonces,
+  ICVs and associated data, over :rfc:`9058`'s MGM and :rfc:`7836#section-4.5`'s
+  KDF; Camellia-CTR and Camellia-CCM (:rfc:`5529`), as AES-CTR and AES-CCM are
+  applied; and AES-XCBC-MAC-96 (:rfc:`3566#section-4`), which AH takes too. The GOST
+  suites run on ``gostcrypto`` and, without it, read as ``UNSUPPORTED`` with a
+  reason.
+
+Changed
+~~~~~~~
+
+* **a breaking change to** ``__index__``, which returns an :class:`int` for every
+  protocol, so ``TCP.__index__()`` is ``6``, where 1.10.x returned the registry
+  member, ``TransType.TCP``, on which :func:`operator.index` warns a
+  :exc:`DeprecationWarning`, for all but an AppType-valued class, which returned its
+  port (:issue:`3588`, :pr:`3590`). The new abstract class method
+  :meth:`~pcapkit.protocols.protocol.Protocol.index_member` returns the member, an
+  AppType one's included, as ``TCP.ssh`` for SSH, and ``__index__`` is defined once,
+  as ``int(cls.index_member())``, which IMAP inherits (:issue:`3613`, :pr:`3615`).
+  The :class:`int` compares equal to the member, so a test with ``==`` holds. A PCAP frame and a PCAP-NG block keep their own
+  ``__index__``, the frame or block number, and their ``index_member()`` raises
+  :exc:`~pcapkit.utilities.exceptions.UnsupportedCall`. To migrate, call
+  ``index_member()`` where ``cls.__index__()`` was compared to a member with ``is``
+  or :func:`isinstance`, and implement ``index_member()`` in a subclass rather than
+  overriding ``__index__``, which alone leaves it abstract.
+* **a breaking change to** the keys a builder takes (:issue:`3572`, :pr:`3598`,
+  :issue:`3600`, :pr:`3627`). A key that an option, parameter, chunk or record's
+  builder does not take, in its ``(code, {...})`` item or in a message, block or
+  frame body or an entry nested in one, raises
+  :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`, a :exc:`TypeError` naming
+  the closest field, as ``from_fields`` does, where 1.10.x dropped it and built the
+  field from defaults. So a misspelt ``{'msss': 1}``, or one code's fields given to
+  another, is refused: at the options of IPv4, HOPOPT, IPv6-Opts, TCP, DCCP, MH,
+  ICMPv6's Neighbor Discovery and PCAP-NG, MH's CGA extensions, HIP's parameters
+  and locators, SCTP's chunks, parameters and causes, PCAP-NG's blocks, Name
+  Resolution records and Decryption Secrets, IPv6-Route's type data and PPP's
+  control packets; at the ICMPv4, ICMPv6 and MH messages, the HTTP/2 frames, and
+  IGMPv3's and MLDv2's records; at DNS's questions, records, options and names,
+  ICMPv6's DNS Search List names, and Radiotap's fields and TLVs; and at DHCP's
+  option containers and nested entries, DHCPv4's overloaded ``sname`` and
+  ``file``, and a BOOTP or DHCPv4 message's ``flags`` (:issue:`3648`, :pr:`3647`).
+  A key inside a mapping that :func:`~pcapkit.utilities.functools.keyword_aliases`
+  spreads over a builder's keywords is refused too, unless the data model nested
+  under it defines it (:issue:`3626`, :pr:`3627`). Every key a parsed item's
+  ``to_dict()`` holds is taken, so a rebuild from a model or its ``to_dict()``
+  builds as in 1.10.x, a constructor registered by hand is not checked, and where
+  the modules' source cannot be read, as in a bytecode-only install, every key is
+  taken. To migrate, drop a key the builder does not take, or spell it as the
+  builder or its data model names it.
+* **a breaking change to** the keywords of the pad options and of SCTP's DATA,
+  I-DATA, ABORT and SHUTDOWN COMPLETE chunks, which take each field as their data
+  model names it, so a rebuild from the model or its ``to_dict()`` gives the octets
+  parsed (:issue:`3608`, :issue:`3609`, :pr:`3633`). The Pad1 and PadN builders of
+  MH, HOPOPT and IPv6-Opts take ``length`` as the whole option's length, where it
+  was the Option Length or Opt Data Len: a PadN of ``length=N`` is N octets
+  (:rfc:`6275#section-6.2.3`, :rfc:`8200#section-4.2`), not N + 2, a Pad1 is
+  ``length=1``, a PadN is sized from its data by default, and a ``length`` that
+  forms no pad option, as 0, or 1 for a PadN, raises
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`. The I-DATA builder takes the
+  chunk flags' reserved bits as ``flags_reserved``, or a ``flags`` mapping's
+  ``reserved``, and ``reserved`` as the 16-bit Reserved field
+  (:rfc:`8260#section-2.1`), where ``reserved`` was the flag bits; the DATA, ABORT
+  and SHUTDOWN COMPLETE builders take theirs as ``flags_reserved`` too
+  (:rfc:`9260#section-3.3.1`) and refuse ``reserved``, a field none of them has.
+  To migrate, give a PadN's ``length`` as its Opt Data Len plus 2, and an SCTP
+  chunk's reserved flag bits as ``flags_reserved``.
+* **a breaking change to** the CALIPSO option a construction builds, whose Checksum
+  ``make()`` computes where it is left out, unless
+  :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is off, where 1.10.x wrote zero
+  (:issue:`2970`, :pr:`3589`). A Checksum that is given, as a rebuild gives the
+  parsed one, is written as given. To migrate, pass ``checksum`` for octets that
+  must keep a zero or other fixed Checksum.
+* **a breaking change to** a TLS or DTLS record's decoded content (:issue:`2969`,
+  :pr:`3594`). A handshake message's ``body`` is a data model for each type
+  decoded above, a heartbeat record's content a
+  :class:`~pcapkit.protocols.application.ssl.data.HeartbeatMessage` and a DTLS ACK
+  record's an :class:`~pcapkit.protocols.application.ssl.data.ACK`, where 1.10.x
+  kept them as :class:`bytes`. Once a hello selects TLS 1.2 or below,
+  ``EncryptedExtensions``, ``EndOfEarlyData``, ``KeyUpdate`` and
+  ``CompressedCertificate`` stay octets, as do ``RequestConnectionId`` and
+  ``NewConnectionId`` under DTLS 1.2, where 1.10.x decoded an
+  ``EncryptedExtensions`` whatever the version, and ``NewSessionTicket``,
+  ``Certificate`` and ``CertificateRequest`` take their TLS 1.2 shapes. The hello
+  and ``EncryptedExtensions`` readers and makers are registered in ``__handshake__``
+  as ``_read_hnd_*`` and ``_make_hnd_*``, renamed from ``_read_tls_*`` and
+  ``_make_tls_*``. To migrate, test whether a ``body`` or ``content`` is
+  :class:`bytes` before reading it as octets, and override or register a
+  ``_read_hnd_*`` or ``_make_hnd_*`` method in place of a ``_read_tls_*`` or
+  ``_make_tls_*`` one.
+* **a breaking change to** an ESP
+  :class:`~pcapkit.protocols.internet.esp.protocol.CipherSuite` built by hand, which
+  takes ``requires_gostcrypto=``, whether the algorithm needs ``gostcrypto``
+  (:issue:`3009`, :pr:`3599`). To migrate, pass ``requires_gostcrypto=False`` to a
+  suite of any other algorithm.
+
+Fixed
+~~~~~
+
+* an HTTP/2 DATA, HEADERS, SETTINGS, PUSH_PROMISE, PING or CONTINUATION frame built
+  from its ``to_dict()`` dropped the flags its data model nests in a ``flags``
+  mapping, and a PING its Opaque Data, which the model names ``data``, and wrote the
+  defaults (:issue:`3628`, :pr:`3627`). Their builders take both, and a value given
+  under both names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`.
+* a HIP locator given to ``make()`` as its data model raised
+  :exc:`AttributeError`, as did one in its ``to_dict()`` form, whose ``locator`` key
+  was read as a locator model. The locator builder takes both, ``locator`` as
+  ``ip``, or as ``spi`` and ``ip`` where it holds an SPI too (:issue:`3628`,
+  :pr:`3627`).
+
+Project infrastructure
+----------------------
+
+Changed
+~~~~~~~
+
+* the ``crypto`` and ``all`` extras install ``gostcrypto`` 1.2.5, which ESP's
+  :rfc:`9227` suites run on, since ``cryptography`` has no GOST primitive
+  (:issue:`3009`, :pr:`3599`).
+* the ``docs`` extra pins ``sphinx-autodoc-typehints`` 3.17.9, where 1.10.x pinned
+  3.17.8 (:pr:`3577`).
