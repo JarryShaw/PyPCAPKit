@@ -5,13 +5,15 @@
 CALIPSO option's CRC-16, decodes the remaining specified TLS extensions and the TLS
 and DTLS handshake messages after the hellos, with heartbeat and ACK records, reads
 SCTP's over-DTLS payloads, NGAP's PPID 66 among them, as DTLS records, traces SCTP
-associations as flows, and decrypts and verifies ESP's GOST MGM, Camellia-CTR,
-Camellia-CCM and AES-XCBC transforms. Its breaking changes, each marked **a
-breaking change to** and ending with how to migrate, are to where ESP's integrity
-suites and ``NTPTimestamp`` live, to what ``__index__`` returns, to the keys a
-builder takes, to the keywords of the pad options and of SCTP's DATA, I-DATA, ABORT
-and SHUTDOWN COMPLETE chunks, to the CALIPSO option a construction builds, to a TLS
-or DTLS record's decoded content, and to an ESP cipher suite built by hand.
+associations as flows, decrypts and verifies ESP's GOST MGM, Camellia-CTR,
+Camellia-CCM and AES-XCBC transforms, and warns, with the command that installs it,
+where an optional extra is missing. Its breaking changes, each marked **a breaking
+change to** and ending with how to migrate, are to where ESP's integrity suites and
+``NTPTimestamp`` live, to what ``__index__`` returns, to the keys a builder takes,
+to the keywords of the pad options and of SCTP's DATA, I-DATA, ABORT and SHUTDOWN
+COMPLETE chunks, to the CALIPSO option a construction builds, to a TLS or DTLS
+record's decoded content, to an ESP cipher suite built by hand, and to the name of
+the extra that installs ``pycrate``.
 
 :mod:`pcapkit.corekit`
 ----------------------
@@ -392,6 +394,15 @@ Changed
   takes ``requires_gostcrypto=``, whether the algorithm needs ``gostcrypto``
   (:issue:`3009`, :pr:`3599`). To migrate, pass ``requires_gostcrypto=False`` to a
   suite of any other algorithm.
+* a protocol's constructor, and the ``object_hook`` of :mod:`pcapkit.dumpkit`'s
+  dumpers, match a sentinel of :mod:`pcapkit.corekit.sentinels` by identity, as
+  ``file is NO_VALUE`` and ``o is NULL``, where they matched its type with
+  :func:`isinstance` (:issue:`3663`, :pr:`3664`). Only the ``NO_VALUE`` object
+  means "no file": a second ``NoValueType`` instance, as an old pickle of protocol
+  0 or 1 loads or ``copyreg._reconstructor`` makes, is read as a file and fails,
+  where it built a default packet, and the dumpers write ``<NULL>`` and
+  ``<NO_VALUE>`` for the sentinels themselves alone. The extension guide's recipe
+  matches ``NO_VALUE`` the same way, and the sentinel convention states the rule.
 
 Fixed
 ~~~~~
@@ -407,12 +418,34 @@ Fixed
   ``ip``, or as ``spi`` and ``ip`` where it holds an SPI too (:issue:`3628`,
   :pr:`3627`).
 
+:mod:`pcapkit.utilities`
+------------------------
+
+Added
+~~~~~
+
+* :exc:`~pcapkit.utilities.warnings.MissingExtraWarning`, a :exc:`RuntimeWarning`,
+  so Python's default filters show it, which
+  :func:`~pcapkit.utilities.warnings.warn_missing_extra` reports once per process
+  for each extra, with the ``pip install pypcapkit[<extra>]`` command, where an
+  optional dependency is missing (:issue:`3659`, :pr:`3662`). NGAP's read and make
+  and DHCPv6's Kerberos options name ``asn1``, and ESP, AH and HIP name ``crypto``
+  where a missing ``cryptography`` or ``gostcrypto`` leaves a payload undecrypted, an
+  ICV or a signature unverified, as ``UNSUPPORTED``. A DHCPv6 Kerberos
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError` that names the missing
+  ``pycrate`` ends with the same command; one for an invalid name does not.
+
 Project infrastructure
 ----------------------
 
 Changed
 ~~~~~~~
 
+* **a breaking change to** the name of the extra that installs ``pycrate``, renamed
+  from ``NGAP`` to ``asn1``, since its ASN.1 codecs also read DHCPv6's Kerberos
+  options (:issue:`3659`, :pr:`3662`). The old name keeps no alias, and pip only
+  warns of an extra it does not know, so ``pip install pypcapkit[NGAP]`` installs
+  without ``pycrate``. To migrate, ``pip install pypcapkit[asn1]``.
 * the ``crypto`` and ``all`` extras install ``gostcrypto`` 1.2.5, which ESP's
   :rfc:`9227` suites run on, since ``cryptography`` has no GOST primitive
   (:issue:`3009`, :pr:`3599`).
