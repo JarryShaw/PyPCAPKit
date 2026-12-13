@@ -24,7 +24,8 @@ from pcapkit.const.hip.transport import Transport as Enum_Transport
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.fields.collections import ListField, OptionField
 from pcapkit.corekit.fields.ipaddress import IPv6AddressField
-from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
+from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, PayloadField,
+                                         SchemaField, SwitchField)
 from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, UInt16Field,
                                             UInt32Field, UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
@@ -555,6 +556,44 @@ def locator_set_padding_len(pkt: 'dict[str, Any]') -> 'int':
     return parameter_padding_len({'len': pkt[LOCATOR_SET_LEN]})
 
 
+def locator_set_extent(pkt: 'dict[str, Any]') -> 'int':
+    """Return the octets the locators of a ``LOCATOR_SET`` parameter take.
+
+    The ``length`` of :attr:`LocatorSetParameter.locators`. Each locator starting
+    inside the parameter's ``Length`` takes its eight fixed octets and its
+    ``Locator Length`` in 4-octet units [:rfc:`8046#section-4`], read off
+    :attr:`LocatorSetParameter.probe`, so the last may end past the ``Length``.
+    A ``Length`` short of its locators thus disagrees with the parameter's
+    fields, which the parameter list reads to the ``Length`` and reports
+    (:issue:`3634`).
+
+    Args:
+        pkt: Parameter unpacked schema.
+
+    Returns:
+        The octets of the locators, or the ``Length`` itself, which the list
+        reads to, where the probe does not hold the ``Locator Type`` and
+        ``Locator Length`` of a locator starting inside it, as on a schema
+        built from its fields, or where :func:`locator_value_selector` gives
+        that pair no layout, which the list refuses.
+
+    .. versionadded:: 1.10.2
+
+    """
+    length = cast('int', pkt[LOCATOR_SET_LEN])
+    probe = pkt.get('probe')
+    extent = 0
+    while extent < length:
+        if not isinstance(probe, bytes) or len(probe) < extent + 3:
+            return length
+        try:
+            locator_value_selector({'type': probe[extent + 1], 'len': probe[extent + 2]})
+        except ProtocolError:
+            return length
+        extent += 8 + probe[extent + 2] * 4
+    return extent
+
+
 class Parameter(EnumSchema[Enum_Parameter]):
     """Base schema for HIP parameters."""
 
@@ -684,31 +723,29 @@ class Locator(Schema):
 
 @schema_final
 class LocatorSetParameter(Parameter, code=Enum_Parameter.LOCATOR_SET):
-    """Header schema for HIP ``LOCATOR_SET`` parameters."""
+    """Header schema for HIP ``LOCATOR_SET`` parameters.
 
+    .. versionchanged:: 1.10.2
+
+       Its locators are read by their own ``Locator Length``, through
+       :attr:`probe`, rather than to its ``Length``, so a ``Length`` short of
+       them no longer cuts the last one short (:issue:`3634`).
+
+    """
+
+    #: The contents its ``Length`` declares, matched forward for
+    #: :func:`locator_set_extent`, which reads each locator's ``Locator Length``
+    #: off them. Present only on a schema read from octets.
+    probe: 'bytes' = ForwardMatchField(BytesField(length=lambda pkt: pkt['len']))
     #: List of locators.
     #:
-    #: The ``length`` callback is the parameter's own ``Length``, and that is
-    #: correct on the unpacking path for the reason
-    #: :data:`~pcapkit.protocols.internet.hip.const.LOCATOR_SET_LEN` gives --
-    #: nothing has shadowed ``len`` yet when this field is resolved,
-    #: since ``type`` and ``len`` are the only fields ahead of it. What matters
-    #: is the *quantity* it is handed: :rfc:`7401` Section 5.2.1's ``Length`` is
-    #: a byte count, not the 4-octet units :rfc:`8046#section-4` gives
-    #: ``Locator Length``, and
-    #: :meth:`~pcapkit.protocols.internet.hip.protocol.HIP._make_param_locator_set`
-    #: writes it as one. :meth:`Schema.unpack
-    #: <pcapkit.protocols.schema.Schema.unpack>` reads exactly
-    #: ``field.length`` octets off the stream and hands only those to
-    #: :meth:`ListField.unpack
-    #: <pcapkit.corekit.fields.collections.ListField.unpack>`, so a ``Length``
-    #: summed from the locators' ``Locator Length`` values would offer a set
-    #: of *n* plain IPv6 locators ``4n`` octets of a ``24n``-octet contents,
-    #: parse one truncated locator and leave the rest of the record unconsumed.
-    #: With ``Length`` a byte count the budget is the contents, and each locator
-    #: bills the 8 + ``Locator Length`` * 4 octets it actually consumed.
+    #: Its ``length`` is :func:`locator_set_extent`, the octets the locators
+    #: take by their own ``Locator Length`` [:rfc:`8046#section-4`], so a
+    #: ``Length`` disagreeing with them disagrees with the parameter's fields,
+    #: which the parameter list reads to the ``Length`` and reports
+    #: (:issue:`3634`).
     locators: 'list[Locator]' = ListField(
-        length=lambda pkt: pkt['len'],
+        length=locator_set_extent,
         item_type=SchemaField(schema=Locator),
         callback=locator_set_len_callback,
     )
