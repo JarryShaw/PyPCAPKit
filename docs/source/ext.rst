@@ -116,8 +116,8 @@ The protocol classes :mod:`pcapkit` ships:
 |                                                                  | DHCP Family    | :class:`pcapkit.protocols.application.bootp.protocol.BOOTP`                                |
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`                              |
-+                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
-|                                                                  | :class:`pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`                                               |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`                              |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.dns.protocol.DNS`                                                     |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
@@ -550,9 +550,10 @@ The engines and the file formats they read:
    offers. `PyPCAP`_ and `pcap-ct`_ dissect no protocol, so they support
    reassembly and flow tracing only once an adapter is registered on them;
    `PyPCAPFile`_ has no IPv6 or SCTP decoder, so it reassembles IPv4, TCP and
-   TLS but not IPv6 or SCTP, and traces TCP, UDP and IP flows. Each engine warns,
-   or raises, for a capability it cannot provide rather than silently producing
-   an empty result. The exceptions pass without a warning: `PyPCAPFile`_ and
+   TLS but not IPv6 or SCTP, and traces TCP, UDP and IP flows but not SCTP
+   associations. Each engine warns, or raises, for a capability it cannot
+   provide rather than silently producing an empty result. The exceptions pass
+   without a warning: `PyPCAPFile`_ and
    `DPKT`_ leave TCP behind some tags, tunnels and extension headers out of TCP
    reassembly and flow tracing, and UDP there out of UDP flow tracing,
    `PyPCAPFile`_ leaves IPv6 out of UDP and IP flow tracing, and IPv4 behind a

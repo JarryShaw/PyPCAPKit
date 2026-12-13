@@ -43,10 +43,10 @@ parsing a packet from its octets or building one from field values:
        end
 
        subgraph application [Application Layer]
-           Application --> DHCP & DHCPv6 & DNS & HTTP & FTP & FTP_DATA & IMAP & NGAP & NTP & OSPF & POP3 & RARP & SMTP & SSH & SSL & STP
+           Application --> DHCP & DNS & HTTP & FTP & FTP_DATA & IMAP & NGAP & NTP & OSPF & POP3 & RARP & SMTP & SSH & SSL & STP
 
            subgraph dhcp [DHCP Family]
-               DHCP --> BOOTP & DHCPv4
+               DHCP --> BOOTP & DHCPv4 & DHCPv6
            end
 
            subgraph http [HTTP Family]
