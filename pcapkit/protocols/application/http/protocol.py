@@ -35,7 +35,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.protochain import ProtoChain
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.http.const import (_HTTP2_FRAME_RULES, _HTTP2_PREFACE,
                                                       _HTTP2_PREFACE_HEADER, _RE_METHOD, _RE_STATUS,
@@ -53,6 +53,7 @@ if TYPE_CHECKING:
 
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.application.httpv1.data import HTTPv1 as Data_HTTPv1
     from pcapkit.protocols.application.httpv1.protocol import HTTPv1
     from pcapkit.protocols.application.httpv2.data import HTTPv2 as Data_HTTPv2
@@ -491,11 +492,12 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
            :meth:`from_fields` checks it, rather than handed on (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             if version is not None:
                 fields['version'] = version
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         if version is not None:
             type(self)._construction_member({'version': version})
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
@@ -530,9 +532,10 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
         """
         if cls is not HTTP:
             return super().__new__(cls, file, length, **kwargs)  # type: ignore[call-arg]
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)
+        file = cast('Optional[IO[bytes] | bytes]', file)
         if file is None:
             raise _nothing_to_parse(HTTP)
         if kwargs.get('version') is not None:

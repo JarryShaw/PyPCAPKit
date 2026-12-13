@@ -360,19 +360,25 @@ implementation is :mod:`pcapkit.protocols.internet.ipv4.protocol`:
    :meth:`DNS.__init__ <pcapkit.protocols.application.dns.protocol.DNS.__init__>`
    declares ``framed``. Given a file, the override parses through
    :meth:`Protocol._parse <pcapkit.protocols.protocol.Protocol._parse>`, which
-   refuses the fields; given none, it constructs (:issue:`3081`):
+   refuses the fields; given none, it constructs (:issue:`3081`). It matches
+   ``NO_VALUE`` by identity and casts ``file`` for mypy, as
+   :ref:`sentinel-matching` has it:
 
    .. code-block:: python
 
+      from typing import IO, cast
+
       from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
 
-      def __init__(self, file=NO_VALUE, length=None, /, *, framed=None,
+      def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,
+                   length=None, /, *, framed=None,
                    layer=None, protocol=None, context=None, **fields):
-          if isinstance(file, NoValueType):
+          if file is NO_VALUE:
               if framed is not None:  # a field of ``make`` too
                   fields['framed'] = framed
               self._construct(context, self._call_fields(length, layer, protocol, fields))
           else:
+              file = cast('IO[bytes] | bytes', file)
               self._parse(file, length, fields, layer=layer, protocol=protocol,
                           context=context, framed=framed)
 

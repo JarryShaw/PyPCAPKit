@@ -92,7 +92,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text,
                                                 read_compressed_name, text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.dhcp.const import (CHADDR_LENGTH, HEADER_LENGTH, MAGIC_COOKIE,
                                                       MINIMUMS)
@@ -149,6 +149,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
+    from pcapkit.corekit.sentinels import NoValueType
 
     #: Parser of an option's data, given its code and octets.
     OptionParser = Callable[[Enum_Option, bytes], Union[Data_OptionData, bytes]]
@@ -532,9 +533,10 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         """
         if cls is not DHCP:
             return super().__new__(cls, file, length, **kwargs)
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)  # pragma: no cover
+        file = cast('Optional[IO[bytes] | bytes]', file)
         if file is None:
             raise _nothing_to_parse(DHCP)
         if isinstance(file, bytes):

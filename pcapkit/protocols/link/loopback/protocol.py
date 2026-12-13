@@ -29,12 +29,12 @@ whose structure is described as below:
 """
 import collections
 import sys
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING, cast, overload
 
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.byteorder import family_byteorder
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.loopback.data import Loopback as Data_Loopback
 from pcapkit.protocols.link.loopback.schema import Loopback as Schema_Loopback
@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
@@ -331,11 +332,12 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
            and the context (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             if byteorder is not None:
                 fields['byteorder'] = byteorder
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         # NOTE: ``_parse``, inline, so a parse adds no frame per layer (#1610).
         keywords = self._start_parse(file, layer, protocol, context, {'byteorder': byteorder}, fields)
         self.__post_init__(file, length, **keywords)

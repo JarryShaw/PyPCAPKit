@@ -58,7 +58,7 @@ from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
 from pcapkit.const.stp.port_role import PortRole as Enum_PortRole
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_on_its_own
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.stp.data import BridgeID as Data_BridgeID
 from pcapkit.protocols.application.stp.data import Flags as Data_Flags
@@ -74,6 +74,7 @@ if TYPE_CHECKING:
     from pcapkit.const.stp.bpdu_type import BPDUType as Enum_BPDUType
     from pcapkit.const.stp.protocol_version import ProtocolVersion as Enum_ProtocolVersion
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
@@ -270,11 +271,12 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 own :attr:`version`.
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             if version is not None:
                 fields['version'] = version
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         if version is not None:
             type(self)._construction_member({'version': version})
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
@@ -307,9 +309,10 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         if cls is not STP:
             return super().__new__(cls, file, length, **kwargs)
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)
+        file = cast('Optional[IO[bytes] | bytes]', file)
         if file is None:
             raise _nothing_to_parse(STP)
         version = kwargs.get('version')

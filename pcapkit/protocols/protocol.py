@@ -54,7 +54,7 @@ from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import MultiDict
 from pcapkit.corekit.protochain import ProtoChain
-from pcapkit.corekit.sentinels import ABSENT, NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import ABSENT, NO_VALUE
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.data import Packet as Data_Packet
 from pcapkit.protocols.schema import Schema
@@ -82,6 +82,7 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.apptype import AppType
     from pcapkit.corekit.context import ProtocolContext
     from pcapkit.corekit.enum import EnumLookup
+    from pcapkit.corekit.sentinels import NoValueType
 
 __all__ = ['Protocol', 'ProtocolBase']
 
@@ -2224,9 +2225,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            stop (:issue:`2840`, :issue:`3081`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         # NOTE: ``_parse``, inline, so a parse adds no frame per layer (#1610).
         keywords = self._start_parse(file, layer, protocol, context, {}, fields)
         self.__post_init__(file, length, **keywords)

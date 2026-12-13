@@ -30,7 +30,7 @@ import dictdumper.tree
 
 from pcapkit.corekit.infoclass import Info, _dump_excluded
 from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict
-from pcapkit.corekit.sentinels import NoValueType, NullType
+from pcapkit.corekit.sentinels import NO_VALUE, NULL
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
@@ -577,9 +577,9 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
                 result = str(o)
             elif isinstance(o, datetime.timezone):
                 result = o.utcoffset(None).total_seconds()
-            elif isinstance(o, NullType):
+            elif o is NULL:
                 result = '<NULL>'
-            elif isinstance(o, NoValueType):
+            elif o is NO_VALUE:
                 result = '<NO_VALUE>'
             elif isinstance(o, OrderedMultiDict):
                 # NOTE: one single-key mapping per entry, in wire order, so repeats

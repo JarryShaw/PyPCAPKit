@@ -133,7 +133,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_ExtensionHeader
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.internet.ipv6_ext.data import IPv6_Ext as Data_IPv6_Ext
 from pcapkit.protocols.internet.ipv6_ext.schema import IPv6_Ext as Schema_IPv6_Ext
@@ -150,6 +150,7 @@ if TYPE_CHECKING:
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.protochain import ProtoChain
+    from pcapkit.corekit.sentinels import NoValueType
 
     class _NextHeaderData(Protocol):
         """The one field every IPv6 extension header's data model carries.
@@ -642,10 +643,11 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
            carrying it alone (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             fields['extension'] = extension
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         # NOTE: ``_parse``, inline, so a parse adds no frame per layer (#1610).
         keywords = self._start_parse(file, layer, protocol, context, {'extension': extension}, fields)
         self.__post_init__(file, length, **keywords)
