@@ -362,8 +362,14 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        algorithm, which :mod:`pcapkit` refuses under every value, as its
        signature's length runs negative. A short one whose fields run past
        the packet throws, which :mod:`pcapkit` does not follow, as its fields
-       sized by the Length do not tell where Wireshark's end
-       (:file:`dissectors/packet-hip.c`)
+       sized by the Length do not tell where Wireshark's end. It reads a
+       LOCATOR_SET's locators while its Length less four octets runs past
+       them, one past the record on into the next parameter and none starting
+       in the Length's last four octets, which :mod:`pcapkit` does not follow,
+       as the Length declares those octets locators (:rfc:`8046#section-4`)
+       and the next parameter starts at the record's end, up to which it reads
+       each locator starting inside the Length (:issue:`3634`,
+       :file:`dissectors/packet-hip.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT reads no HIP: ``IP6.unpack`` reads the extension
@@ -746,6 +752,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_length_mimic
 .. autofunction:: pcapkit.protocols.internet.hip.schema.locator_set_len_callback
 .. autofunction:: pcapkit.protocols.internet.hip.schema.locator_set_padding_len
+.. autofunction:: pcapkit.protocols.internet.hip.schema.locator_set_extent
 
 Data Models
 -----------
