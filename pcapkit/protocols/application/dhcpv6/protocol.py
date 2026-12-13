@@ -266,8 +266,13 @@ def _kerberos(kind: 'str') -> 'Optional[Any]':
     # copy, and its name-string items, are let past it; the shared objects keep refusing.
     spec = copy.deepcopy(getattr(_KERBEROS, kind))
     spec._SAFE_BND = False  # pylint: disable=protected-access
+    string = spec
     if kind == 'PrincipalName':
-        spec._cont['name-string']._cont._SAFE_BND = False  # pylint: disable=protected-access
+        string = spec._cont['name-string']._cont  # pylint: disable=protected-access
+        string._SAFE_BND = False  # pylint: disable=protected-access
+    # NOTE: a KerberosString is a GeneralString of IA5 characters (RFC 4120, section 5.2.1), so the copy reads
+    # it as ASCII, not through the ISO 2022 codec pycrate names, which GraalPy lacks (#3650).
+    string._codec = 'ascii'  # pylint: disable=protected-access
     return spec
 
 
@@ -2282,7 +2287,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
 
         Raises:
             ProtocolError: If |pycrate|_ is not installed, or ``data`` is not the
-                DER encoding of a ``PrincipalName`` of ASCII names.
+                DER encoding of a ``PrincipalName`` of ASCII names without an
+                escape.
 
         """
         value = self._read_dhcpv6_kerberos(code, data, kind='PrincipalName')
@@ -2304,7 +2310,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
 
         Raises:
             ProtocolError: If |pycrate|_ is not installed, or ``data`` is not the
-                DER encoding of an ASCII ``Realm``.
+                DER encoding of an ASCII ``Realm`` without an escape.
 
         """
         value = self._read_dhcpv6_kerberos(code, data, kind='Realm')
@@ -2329,7 +2335,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         Raises:
             ProtocolError: If ``data`` is shorter than 23 octets, or with
                 |pycrate|_ its realm is not the DER encoding of an ASCII
-                ``Realm``.
+                ``Realm`` without an escape.
 
         """
         self._read_dhcpv6_size(code, data, KRB_KDC_LENGTH)
@@ -4116,7 +4122,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
 
         Raises:
             ProtocolError: If |pycrate|_ is not installed, the name type does not
-                fit in 32 bits, or a name is not an ASCII :obj:`str`.
+                fit in 32 bits, or a name is not an ASCII :obj:`str` without an
+                escape.
 
         """
         name_type = data.get('name_type', 1)
@@ -4139,7 +4146,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
 
         Raises:
             ProtocolError: If |pycrate|_ is not installed, or the realm is not an
-                ASCII :obj:`str`.
+                ASCII :obj:`str` without an escape.
 
         """
         return self._make_dhcpv6_kerberos(code, data.get('realm', ''), kind='Realm')
@@ -4159,9 +4166,9 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
 
         Raises:
             ProtocolError: If a field does not fit, the realm is a :obj:`str`
-                and |pycrate|_ is not installed or it is not ASCII, or with
-                |pycrate|_ its octets are not the DER encoding of an ASCII
-                ``Realm``.
+                and |pycrate|_ is not installed, it is not ASCII or it holds an
+                escape, or with |pycrate|_ its octets are not the DER encoding
+                of an ASCII ``Realm`` without an escape.
 
         """
         realm = data.get('realm', '')
@@ -5515,7 +5522,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
 
         Raises:
             ProtocolError: If ``data`` is not the DER encoding of one, or a name
-                in it is not ASCII.
+                in it is not ASCII or holds an escape.
 
         """
         spec = _kerberos(kind)
@@ -5532,8 +5539,10 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         # only octets it encodes again as they were are DER.
         if der != data:
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid {kind}: {data!r}, not DER')
-        if not all(name.isascii() for name in ((value,) if kind == 'Realm' else value['name-string'])):
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {kind}: {data!r}, not ASCII')
+        # NOTE: in a GeneralString an escape designates a character set (RFC 4120, section 5.2.1), and IA5
+        # characters need none, so a name with one is not a KerberosString.
+        if any('\x1b' in name for name in ((value,) if kind == 'Realm' else value['name-string'])):
+            raise ProtocolError(f'{self.alias}: [Option {code}] invalid {kind}: {data!r}, with an escape')
         return value
 
     def _make_dhcpv6_kerberos(self, code: 'Enum_Option', value: 'Any', *, kind: 'str') -> 'bytes':
@@ -5563,8 +5572,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                 '"pycrate" dependency to make')
         spec.set_val(value)
         der = spec.to_der()  # type: bytes
-        # NOTE: pycrate reads a GeneralString as ISO 2022, which takes an escape for a designation, so a
-        # name with one does not read back.
+        # NOTE: reading it back refuses a name with an escape, as on a parse.
         self._read_dhcpv6_kerberos(code, der, kind=kind)
         return der
 

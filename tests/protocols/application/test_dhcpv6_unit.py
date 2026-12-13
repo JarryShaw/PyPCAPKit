@@ -956,6 +956,9 @@ class KerberosTests(DHCPv6TestCase):
                            (76, b'\x1b\x05abc'),                       # a string cut short
                            (76, b'\x1b\x02\xc3\xa9'),                   # not ASCII
                            (76, b'\x1b\x08\x1b$B0!\x1b(B'),             # ISO 2022 of a name not ASCII
+                           (76, b'\x1b\x03a\x1b\x00'),                 # a name with an escape (#3650)
+                           (77, b'\x1b\x03\x1b{/'), (78, KDC + b'\x1b\x02\x1bW'),
+                           (75, bytes.fromhex('300d' 'a003' '020101' 'a106' '3004' '1b02') + b'\x1bM'),
                            (76, b'\x16\x01a'),                         # an IA5String, not a GeneralString
                            (77, b''),
                            (75, PRINCIPAL[:-1]), (75, b''),
@@ -966,17 +969,40 @@ class KerberosTests(DHCPv6TestCase):
     @unittest.skipUnless(HAS_PYCRATE, "the optional 'pycrate' dependency is not installed")
     def test_make_refuses_what_would_not_read_back(self) -> None:
         for code, data, message in (
-                # pycrate writes the escape as it is, and reads it as a designation
-                (76, {'realm': 'a\x1b(Bb'}, r"invalid Realm: b'\\x1b\\x05a\\x1b\(Bb', not DER$"),
-                (75, {'names': ('a', 'b\x1b$B')}, r'invalid PrincipalName: '),
+                # a name with an escape, a designation or not, is refused as it reads back (#3650)
+                (76, {'realm': 'a\x1b(Bb'}, r"invalid Realm: b'\\x1b\\x05a\\x1b\(Bb', with an escape$"),
+                (77, {'realm': 'a\x1b\x00'}, r"^DHCPv6: \[Option 77\] invalid Realm: b'\\x1b\\x03a\\x1b\\x00', with an "
+                                             r"escape$"),
+                (75, {'names': ('a', 'b\x1b$B')}, r'invalid PrincipalName: .*, with an escape$'),
+                (75, {'names': ('\x1bM',)}, r'invalid PrincipalName: .*, with an escape$'),
+                (78, {'realm': b'\x1b\x03a\x1b\x00'}, r'^DHCPv6: \[Option 78\] invalid Realm: .*, with an escape$'),
                 (78, {'realm': b'\x1b\x05abc'}, r"^DHCPv6: \[Option 78\] invalid Realm: b'\\x1b\\x05abc', not DER$"),
                 (78, {'realm': b'\x1b\x02\xc3\xa9'}, r'^DHCPv6: \[Option 78\] invalid Realm: ')):
             self.assertRefuses(message, options=[{'code': code, 'data': data}])
 
     @unittest.skipUnless(HAS_PYCRATE, "the optional 'pycrate' dependency is not installed")
+    def test_the_names_need_no_iso_2022_codec(self) -> None:
+        # a KerberosString reads as ASCII, so an interpreter lacking the codec
+        # pycrate names for a GeneralString, as GraalPy does, reads and builds
+        # the names (#3650)
+        import codecs
+
+        from pycrate_asn1rt.asnobj_str import STR_GENE
+
+        missing = 'pcapkit-3650-missing'
+        with self.assertRaises(LookupError):
+            codecs.lookup(missing)
+        with mock.patch.object(STR_GENE, '_codec', missing):
+            self.assertOption(75, PRINCIPAL, name_type=1, names=('alice', 'host.example.com'))
+            for code in (76, 77):
+                self.assertOption(code, REALM, realm='EXAMPLE.COM')
+            self.assertOption(78, KDC + REALM, realm='EXAMPLE.COM')
+            self.assertKept(76, b'\x1b\x03a\x1b\x00')
+
+    @unittest.skipUnless(HAS_PYCRATE, "the optional 'pycrate' dependency is not installed")
     def test_the_shared_pycrate_types_keep_their_constraint(self) -> None:
         # each read and write lets a private copy past KerberosString's empty
-        # constraint, never the type pycrate shares
+        # constraint and reads it as ASCII, never the type pycrate shares
         from pycrate_asn1dir.Kerberos import KerberosV5Spec2
 
         self.assertOption(75, PRINCIPAL, names=('alice', 'host.example.com'))
@@ -986,6 +1012,7 @@ class KerberosTests(DHCPv6TestCase):
             with self.subTest(spec=spec._name):  # pylint: disable=protected-access
                 self.assertNotIn('_SAFE_BND', vars(spec))
                 self.assertTrue(spec._SAFE_BND)  # pylint: disable=protected-access
+                self.assertNotIn('_codec', vars(spec))
 
     def test_without_pycrate_the_names_keep_their_octets(self) -> None:
         from pcapkit.protocols.application.dhcpv6 import protocol
