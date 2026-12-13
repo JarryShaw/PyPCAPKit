@@ -45,6 +45,9 @@ __all__ = [
     'LeasequeryQuery', 'ClientData', 'LeasequeryRelayData', 'NTPServer', 'NTPServerSuboption',
     'EncapsulatedDHCPv4', 'BindingStatus', 'ConnectFlags', 'DNSRemovalInfo', 'DNSFlags', 'ProtocolVersion',
     'ReconfigureData', 'ServerFlags', 'ServerState',
+    'HomeNetworkInformation', 'MoSAddresses', 'MoSAddressSuboption', 'MoSDomains', 'MoSDomainSuboption',
+    'HomeNetworkPrefix', 'AccessTechnologyType', 'AccessPointBSSID', 'IALL', 'LinkLayerAddresses',
+    'DistributionManager', 'IASRv6Locator', 'IALocator',
 ]
 
 
@@ -645,6 +648,19 @@ class NetworkInterfaceIdentifier(OptionData):
 
 
 @info_final
+class HomeNetworkPrefix(OptionData):
+    """Data model for the MIPv6 Home Network Prefix option (:rfc:`6610#section-3.3`)."""
+
+    #: Prefix length, in bits.
+    prefix_length: 'int'
+    #: Home network prefix.
+    prefix: 'IPv6Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, prefix_length: 'int', prefix: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
 class LinkLayerAddress(OptionData):
     """Data model for the Client Link-Layer Address option (:rfc:`6939#section-4`)."""
 
@@ -699,6 +715,67 @@ class LeasequeryRelayData(OptionData):
 
 
 @info_final
+class HomeNetworkInformation(OptionData):
+    """Data model for an option carrying the options of a home network, the
+    Visited, Identified and Unrestricted Home Network Information options
+    (:rfc:`6610#section-3.2`)."""
+
+    #: Options encapsulated.
+    options: 'tuple[Option, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, options: 'tuple[Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class MoSAddressSuboption(Data):
+    """Data model for a sub-option of the MoS IPv6 Address option (:rfc:`5678#section-4`)."""
+
+    #: Sub-option code, the service it names, IS (1), CS (2) or ES (3).
+    code: 'int'
+    #: Addresses of the service's servers, in order of preference.
+    addresses: 'tuple[IPv6Address, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, code: 'int', addresses: 'tuple[IPv6Address, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class MoSAddresses(OptionData):
+    """Data model for the MoS IPv6 Address option (:rfc:`5678#section-4`)."""
+
+    #: Sub-options.
+    suboptions: 'tuple[MoSAddressSuboption, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, suboptions: 'tuple[MoSAddressSuboption, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class MoSDomainSuboption(Data):
+    """Data model for a sub-option of the MoS Domain Name List option (:rfc:`5678#section-5`)."""
+
+    #: Sub-option code, the service it names, IS (1), CS (2) or ES (3).
+    code: 'int'
+    #: Domain names of the service's servers, each ending in ``.``.
+    names: 'tuple[str, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, code: 'int', names: 'tuple[str, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class MoSDomains(OptionData):
+    """Data model for the MoS Domain Name List option (:rfc:`5678#section-5`)."""
+
+    #: Sub-options.
+    suboptions: 'tuple[MoSDomainSuboption, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, suboptions: 'tuple[MoSDomainSuboption, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
 class NTPServerSuboption(Data):
     """Data model for a suboption of the NTP Server option (:rfc:`5908#section-4`)."""
 
@@ -734,6 +811,30 @@ class EncapsulatedDHCPv4(OptionData):
 
     if TYPE_CHECKING:
         def __init__(self, message: 'Union[Data_BOOTP, Data_DHCPv4]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class AccessTechnologyType(OptionData):
+    """Data model for the Access-Technology-Type option (:rfc:`7839#section-5.1`)."""
+
+    #: Reserved octet, which must be zero.
+    reserved: 'int'
+    #: Access technology type.
+    att: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', att: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class AccessPointBSSID(OptionData):
+    """Data model for the Access-Point-BSSID option (:rfc:`7839#section-5.2.3`)."""
+
+    #: BSSID of the access point, a MAC address.
+    bssid: 'str'
+
+    if TYPE_CHECKING:
+        def __init__(self, bssid: 'str') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -845,3 +946,108 @@ class ServerState(OptionData):
 
     if TYPE_CHECKING:
         def __init__(self, state: 'Enum_ServerState') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class IALL(OptionData):
+    """Data model for the Identity Association for Link-Layer Addresses option
+    (:rfc:`8947#section-11.1`)."""
+
+    #: IAID.
+    iaid: 'int'
+    #: T1, in seconds.
+    t1: 'int'
+    #: T2, in seconds.
+    t2: 'int'
+    #: Options encapsulated.
+    options: 'tuple[Option, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, iaid: 'int', t1: 'int', t2: 'int', options: 'tuple[Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class LinkLayerAddresses(OptionData):
+    """Data model for the Link-Layer Addresses option (:rfc:`8947#section-11.2`)."""
+
+    #: Link-layer type, a hardware type.
+    type: 'Enum_Hardware'
+    #: The first link-layer address of the block, as
+    #: :attr:`DUID_LLT.address` is.
+    address: 'Union[str, bytes]'
+    #: Addresses of the block after the first.
+    extra_addresses: 'int'
+    #: Valid lifetime, in seconds.
+    valid_lifetime: 'int'
+    #: Options encapsulated.
+    options: 'tuple[Option, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Hardware', address: 'Union[str, bytes]', extra_addresses: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     valid_lifetime: 'int', options: 'tuple[Option, ...]') -> 'None': ...
+
+
+@info_final
+class DistributionManager(OptionData):
+    """Data model for an option naming a distribution manager, the Forward and
+    Reverse Distribution Manager options (:rfc:`9527#section-4.2`,
+    :rfc:`9527#section-4.3`)."""
+
+    #: Supported Transport, its bits as :rfc:`9527#section-4.4` assigns
+    #: them.
+    transport: 'int'
+    #: The distribution manager's domain name, ending in ``.``.
+    name: 'str'
+
+    if TYPE_CHECKING:
+        def __init__(self, transport: 'int', name: 'str') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class IASRv6Locator(OptionData):
+    """Data model for the Identity Association for SRv6 Locator option
+    (:rfc:`10038#section-4.1`)."""
+
+    #: IAID.
+    iaid: 'int'
+    #: T1, in seconds.
+    t1: 'int'
+    #: T2, in seconds.
+    t2: 'int'
+    #: Options encapsulated.
+    options: 'tuple[Option, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, iaid: 'int', t1: 'int', t2: 'int', options: 'tuple[Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class IALocator(OptionData):
+    """Data model for the IA Locator option (:rfc:`10038#section-4.2`)."""
+
+    #: Preferred lifetime, in seconds.
+    preferred_lifetime: 'int'
+    #: Valid lifetime, in seconds.
+    valid_lifetime: 'int'
+    #: Algorithm, an IGP algorithm type.
+    algorithm: 'int'
+    #: Reserved bits, which must be zero.
+    reserved: 'int'
+    #: Locator block length, in bits.
+    lb_len: 'int'
+    #: Locator node length, in bits.
+    ln_len: 'int'
+    #: Function length, in bits.
+    fun_len: 'int'
+    #: Arguments length, in bits.
+    arg_len: 'int'
+    #: SRv6 locator, zero-filled past the octets of its locator block
+    #: and node.
+    locator: 'IPv6Address'
+    #: Options encapsulated.
+    options: 'tuple[Option, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, preferred_lifetime: 'int', valid_lifetime: 'int', algorithm: 'int', reserved: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     lb_len: 'int', ln_len: 'int', fun_len: 'int', arg_len: 'int', locator: 'IPv6Address',
+                     options: 'tuple[Option, ...]') -> 'None': ...
