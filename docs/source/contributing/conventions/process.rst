@@ -51,7 +51,10 @@ drifting:
 ``vendor`` is the crawler dependency set and is not for end users, so it is out on the
 same audience grounds. Narrowing ``all`` costs a user nothing at run time:
 :class:`~pcapkit.foundation.extraction.Extractor` warns and falls back to the default
-engine rather than raising when a requested engine is absent.
+engine rather than raising when a requested engine is absent. A feature whose
+optional extra is missing warns once per process through
+:func:`pcapkit.utilities.warnings.warn_missing_extra`, naming
+``pip install pypcapkit[<extra>]`` (:issue:`3659`).
 
 .. note::
 

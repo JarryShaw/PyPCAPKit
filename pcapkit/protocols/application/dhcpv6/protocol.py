@@ -2301,7 +2301,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         value = self._read_dhcpv6_kerberos(code, data, kind='PrincipalName')
         if value is None:
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid PrincipalName: {data!r}, which needs the '
-                                'optional "pycrate" dependency to read')
+                                'optional "pycrate" dependency to read; pip install pypcapkit[asn1]')
         return Data_KerberosPrincipalName(name_type=value['name-type'], names=tuple(value['name-string']))
 
     def _read_opt_krb_realm(self, code: 'Enum_Option', data: 'bytes') -> 'Data_KerberosRealm':
@@ -2323,7 +2323,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         value = self._read_dhcpv6_kerberos(code, data, kind='Realm')
         if value is None:
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid Realm: {data!r}, which needs the optional '
-                                '"pycrate" dependency to read')
+                                '"pycrate" dependency to read; pip install pypcapkit[asn1]')
         return Data_KerberosRealm(realm=value)
 
     def _read_opt_krb_kdc(self, code: 'Enum_Option', data: 'bytes') -> 'Data_KerberosKDC':
@@ -5576,7 +5576,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         spec = _kerberos(kind)
         if spec is None:
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid {kind}: {value!r}, which needs the optional '
-                                '"pycrate" dependency to make')
+                                '"pycrate" dependency to make; pip install pypcapkit[asn1]')
         spec.set_val(value)
         der = spec.to_der()  # type: bytes
         # NOTE: reading it back refuses a name with an escape, as on a parse.

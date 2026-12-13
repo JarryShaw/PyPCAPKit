@@ -1024,7 +1024,7 @@ class KerberosTests(DHCPv6TestCase):
             self.assertOption(78, KDC + REALM, transport_type=2, port=88, realm=REALM)
             self.assertOption(78, KDC + b'\x1b\x05abc', realm=b'\x1b\x05abc')
             self.assertRefuses(r'^DHCPv6: \[Option 76\] invalid Realm: \'EXAMPLE\.COM\', which needs the optional '
-                               r'"pycrate" dependency to make$',
+                               r'"pycrate" dependency to make; pip install pypcapkit\[asn1\]$',
                                options=[{'code': 76, 'data': {'realm': 'EXAMPLE.COM'}}])
             self.assertRefuses(r'^DHCPv6: \[Option 78\] invalid Realm: ',
                                options=[{'code': 78, 'data': {'realm': 'EXAMPLE.COM'}}])

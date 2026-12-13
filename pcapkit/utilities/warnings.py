@@ -321,7 +321,8 @@ class hold_warnings:  # pylint: disable=invalid-name
 #: The extras :func:`warn_missing_extra` has warned of in this process.
 _MISSING_EXTRAS = set()  # type: set[str]
 #: Guards :data:`_MISSING_EXTRAS`, so that two threads do not both warn of one extra.
-_MISSING_EXTRAS_LOCK = threading.Lock()
+#: Reentrant, as it is held while the warning is reported.
+_MISSING_EXTRAS_LOCK = threading.RLock()
 
 
 def warn_missing_extra(extra: 'str', reason: 'str') -> 'None':
@@ -329,9 +330,11 @@ def warn_missing_extra(extra: 'str', reason: 'str') -> 'None':
 
     The warning is a :class:`MissingExtraWarning`, ``reason`` followed by
     ``pip install pypcapkit[<extra>]``, reported once per process for each extra,
-    by the first use that needs it. It is reported at once inside a
-    :class:`hold_warnings` block too, since it describes the environment rather
-    than the layer being parsed, which a trial parse may drop.
+    by the first use that needs it. The extra counts as warned of only once the
+    warning is reported, so one a filter turns into an error is reported again by
+    the next use. It is reported at once inside a :class:`hold_warnings` block too,
+    since it describes the environment rather than the layer being parsed, which a
+    trial parse may drop.
 
     Args:
         extra: The extra, such as ``asn1`` or ``crypto``.
@@ -344,9 +347,9 @@ def warn_missing_extra(extra: 'str', reason: 'str') -> 'None':
     with _MISSING_EXTRAS_LOCK:
         if extra in _MISSING_EXTRAS:
             return
+        with hold_warnings(False):
+            warn(f'{reason}; pip install pypcapkit[{extra}]', MissingExtraWarning)
         _MISSING_EXTRAS.add(extra)
-    with hold_warnings(False):
-        warn(f'{reason}; pip install pypcapkit[{extra}]', MissingExtraWarning)
 
 
 ##############################################################################

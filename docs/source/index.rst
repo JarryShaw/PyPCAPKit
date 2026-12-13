@@ -253,16 +253,11 @@ once if needed:
    -- ``dpkt``, ``scapy``, ``pyshark``, ``requests`` and ``beautifulsoup4`` --
    moved to the ``dev`` extra, alongside ``pypcapfile`` (:issue:`910`).
 
-.. versionchanged:: 1.11.0
-
-   ``asn1`` is renamed from ``NGAP``, as |pycrate|_ serves DHCPv6's Kerberos
-   options too (:issue:`3659`).
-
 .. versionremoved:: 1.11.0
 
-   The ``NGAP`` extra, now ``asn1``, with no alias. ``pip`` only warns on an
-   unknown extra, so ``pypcapkit[NGAP]`` installs without |pycrate|_
-   (:issue:`3659`).
+   The ``NGAP`` extra, renamed ``asn1`` as |pycrate|_ serves DHCPv6's Kerberos
+   options too, with no alias. ``pip`` only warns on an unknown extra, so
+   ``pypcapkit[NGAP]`` installs without |pycrate|_ (:issue:`3659`).
 
 .. warning::
 

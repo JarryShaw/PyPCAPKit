@@ -149,6 +149,18 @@ class HelperTests(MissingExtraTestCase):
         self.assertEqual([record.getMessage() for record in logs.records],
                          ['reason; pip install pypcapkit[asn1]'])
 
+    def test_one_raised_as_an_error_is_warned_again(self) -> None:
+        """Under ``-W error`` the first use raises, and is not counted as warned of."""
+        with warnings.catch_warnings():
+            warnings.simplefilter('error')
+            with self.assertRaisesRegex(self.module.MissingExtraWarning,
+                                        r'^reason; pip install pypcapkit\[asn1\]$'):
+                self.module.warn_missing_extra('asn1', 'reason')
+        with self.warned() as messages:
+            self.module.warn_missing_extra('asn1', 'reason')
+            self.module.warn_missing_extra('asn1', 'reason')
+        self.assertEqual(messages, ['reason; pip install pypcapkit[asn1]'])
+
     def test_a_discarded_trial_parse_keeps_it(self) -> None:
         """It describes the environment, not the layer a trial parse drops."""
         with self.warned() as messages:
