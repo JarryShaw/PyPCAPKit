@@ -367,17 +367,22 @@ Milestones and the Project Board
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Milestones are release lines**, titled by minor version (``PyPCAPKit v1.4``,
-``PyPCAPKit v1.5``). A milestone collects the work of its line's ``X.Y.0`` release,
-and **closes once that release is published** (:issue:`3580`), with ``due_on`` set to
-its tag's date, as the owner ruled for 1.7 and every line after (:issue:`2942`). A fix
-that lands later, for a patch release, takes the lowest open milestone, since that
-line's ``X.Y.0`` ships the fix too. Work closed
-without shipping -- an unmerged pull request, an issue closed as not planned -- takes
-no milestone.
+``PyPCAPKit v1.5``). A milestone collects the work of its line, its ``X.Y.0`` and the
+patch releases after it, and **closes once that** ``X.Y.0`` **is published**
+(:issue:`3580`), with ``due_on`` set to its tag's date, as the owner ruled for 1.7 and
+every line after (:issue:`2942`). **A pull request into** ``main`` **and the issues it
+closes take the released line's milestone**, the one ``main``'s ``__version__`` names,
+open or closed, so a patch fix is not counted against the next minor: ruled in review
+of :pr:`3637` (:issue:`3634`). An issue stays there only while such a pull request
+closes it, so one closed unmerged hands its issues back to the lowest open milestone.
+``develop``'s own pull request into ``main`` at a minor release carries the next
+line's work, so the rule leaves it out. Work closed without shipping -- an unmerged
+pull request, an issue closed as not planned -- takes no milestone.
 :file:`.github/workflows/milestone.yml` gives an item the open milestone as it opens,
-and settles it as the item closes; a milestone already set by hand to another
-release is kept, and a manual run backfills the items without one
-(:doc:`../workflows`). **The milestone follows the release, not** ``__version__``:
+and settles it as the item closes, and a manual run backfills the items without one
+(:doc:`../workflows`). A milestone already set by hand to another release is kept,
+except on a pull request into ``main`` and the issues it closes. **Every other item's
+milestone follows the release, not** ``__version__``:
 once a line's milestone closes, the version still names the line's last release, so
 the closed milestone gives way to the lowest open one above it. The owner ruled that on
 :issue:`2548` over bumping ``__version__`` to a development release after each tag,
