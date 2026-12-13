@@ -2,12 +2,12 @@
 """GitHub issue #3609: an SCTP DATA chunk takes its flags' reserved bits as I-DATA's builder does.
 
 A DATA chunk has one reserved field, the four ``Res`` bits of its Chunk Flags
-(:rfc:`9260#section-3.3.1`), which its data model names ``flags.reserved``.
-``SCTP._make_chunk_data`` took them as ``reserved``, the keyword I-DATA's builder
-gives the 16-bit ``Reserved`` field after its stream identifier
-(:rfc:`8260#section-2.1`), a field the DATA chunk lacks. Both builders take the bits
-as ``flags_reserved``, or as a ``flags`` mapping's ``reserved``, and DATA's refuses
-``reserved``, which names none of its fields. Every octet string is built here.
+(:rfc:`9260#section-3.3.1`), which its data model names ``flags.reserved``, and no
+16-bit ``Reserved`` field, which an I-DATA chunk carries after its stream identifier
+(:rfc:`8260#section-2.1`). ``SCTP._make_chunk_data`` takes the bits as
+``flags_reserved``, or as a ``flags`` mapping's ``reserved``, as I-DATA's builder does,
+and refuses ``reserved``, which names none of its fields. Every octet string is built
+here.
 
 """
 from __future__ import annotations

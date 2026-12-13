@@ -348,9 +348,9 @@ class SCTPRangeTests(RangeTestCase):
             (Chunk.Selective_Acknowledgement, {'gap_blocks': [(1 << 16, 1)]}, 'gap block start', 1 << 16),
             (Chunk.Selective_Acknowledgement, {'gap_blocks': [(1, -1)]}, 'gap block end', -1),
             (Chunk.Selective_Acknowledgement, {'dup_tsn': [1, 1 << 32]}, 'dup_tsn', 1 << 32),
-            (Chunk.Abort, {'reserved': 128}, 'reserved', 128),
+            (Chunk.Abort, {'flags_reserved': 128}, 'flags_reserved', 128),
             (Chunk.Shutdown, {'cum_tsn_ack': -1}, 'cum_tsn_ack', -1),
-            (Chunk.Shutdown_Complete, {'reserved': -1}, 'reserved', -1),
+            (Chunk.Shutdown_Complete, {'flags_reserved': -1}, 'flags_reserved', -1),
             (Chunk.State_Cookie, {'cookie': bytes(0xFFFC)}, 'length', 1 << 16),
         ):
             with self.subTest(code=code, field=name):

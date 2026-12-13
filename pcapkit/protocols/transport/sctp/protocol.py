@@ -3319,9 +3319,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters=parameters_value,
         )
 
-    @keyword_aliases({'flags': {'reserved': 'reserved', 'T': 'T'}})
+    @keyword_aliases({'flags': {'reserved': 'flags_reserved', 'T': 'T'}})
     def _make_chunk_abort(self, code: 'Enum_Chunk', chunk: 'Optional[Data_AbortChunk]' = None, *,
-                          reserved: 'int' = 0,
+                          flags_reserved: 'int' = 0,
                           T: 'bool' = False,
                           error: 'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes]' = None,  # pylint: disable=line-too-long
                           **kwargs: 'Any') -> 'Schema_AbortChunk':
@@ -3330,7 +3330,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Args:
             code: chunk type
             chunk: chunk data
-            reserved: reserved flag bits
+            flags_reserved: reserved bits of the chunk flags
             T: whether the verification tag has been reflected
             error: zero or more error causes, or the octets of a cause area
                 kept raw
@@ -3340,7 +3340,12 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             Constructed chunk schema.
 
         Raises:
-            ProtocolError: If ``reserved`` does not fit 7 bits.
+            ProtocolError: If ``flags_reserved`` does not fit 7 bits.
+
+        Note:
+            ``flags_reserved`` defaults to zero, the value
+            :rfc:`9260#section-3.3.7` has a sender write in the chunk flags'
+            reserved bits; a parsed chunk's are kept as received.
 
         .. versionchanged:: 1.10.1
 
@@ -3349,9 +3354,16 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.11.0
+
+           The flags' reserved bits are ``flags_reserved``, taken from a ``flags``
+           mapping's ``reserved`` as well, as the DATA and I-DATA chunks' are
+           (:issue:`3609`). ``reserved``, which names no field of the chunk, is
+           refused as any other unknown keyword of a chunk is.
+
         """
         if chunk is not None:
-            reserved = chunk.flags.reserved
+            flags_reserved = chunk.flags.reserved
             T = chunk.flags.T
             error = chunk.error
 
@@ -3365,7 +3377,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         return Schema_AbortChunk(
             type=code,
             flags={
-                'reserved': self._make_uint(reserved, bits=7, name=f'[Chunk {code}] reserved'),
+                'reserved': self._make_uint(flags_reserved, bits=7, name=f'[Chunk {code}] flags_reserved'),
                 'T': int(T),
             },
             length=self._make_uint(length, bits=16, name=f'[Chunk {code}] length'),
@@ -3539,9 +3551,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=4,
         )
 
-    @keyword_aliases({'flags': {'reserved': 'reserved', 'T': 'T'}})
+    @keyword_aliases({'flags': {'reserved': 'flags_reserved', 'T': 'T'}})
     def _make_chunk_shutdown_complete(self, code: 'Enum_Chunk', chunk: 'Optional[Data_ShutdownCompleteChunk]' = None, *,
-                                      reserved: 'int' = 0,
+                                      flags_reserved: 'int' = 0,
                                       T: 'bool' = False,
                                       **kwargs: 'Any') -> 'Schema_ShutdownCompleteChunk':
         """Make SCTP SHUTDOWN COMPLETE chunk.
@@ -3549,7 +3561,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Args:
             code: chunk type
             chunk: chunk data
-            reserved: reserved flag bits
+            flags_reserved: reserved bits of the chunk flags
             T: whether the verification tag has been reflected
             **kwargs: arbitrary keyword arguments
 
@@ -3557,7 +3569,12 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             Constructed chunk schema.
 
         Raises:
-            ProtocolError: If ``reserved`` does not fit 7 bits.
+            ProtocolError: If ``flags_reserved`` does not fit 7 bits.
+
+        Note:
+            ``flags_reserved`` defaults to zero, the value
+            :rfc:`9260#section-3.3.13` has a sender write in the chunk flags'
+            reserved bits; a parsed chunk's are kept as received.
 
         .. versionchanged:: 1.10.1
 
@@ -3566,15 +3583,22 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.11.0
+
+           The flags' reserved bits are ``flags_reserved``, taken from a ``flags``
+           mapping's ``reserved`` as well, as the DATA and I-DATA chunks' are
+           (:issue:`3609`). ``reserved``, which names no field of the chunk, is
+           refused as any other unknown keyword of a chunk is.
+
         """
         if chunk is not None:
-            reserved = chunk.flags.reserved
+            flags_reserved = chunk.flags.reserved
             T = chunk.flags.T
 
         return Schema_ShutdownCompleteChunk(
             type=code,
             flags={
-                'reserved': self._make_uint(reserved, bits=7, name=f'[Chunk {code}] reserved'),
+                'reserved': self._make_uint(flags_reserved, bits=7, name=f'[Chunk {code}] flags_reserved'),
                 'T': int(T),
             },
             length=4,

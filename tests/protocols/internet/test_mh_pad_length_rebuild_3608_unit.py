@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 """GitHub issue #3608: an MH Pad1 or PadN rebuilds from its data model and its ``to_dict()``.
 
-``MH._make_opt_pad`` took ``length`` as the ``Option Length``, the octets after the
-option's type and length, where the data model's ``length`` counts the whole option,
-so a rebuild from the model's fields, or from its ``to_dict()``, wrote each padding
-option two octets longer than it was parsed. Its ``length`` counts the whole option,
-as the model's does: the ``N`` of a PadN of ``N`` octets, whose ``Option Length`` is
-``N - 2`` (:rfc:`6275#section-6.2.3`), and ``1`` for a Pad1, which has no ``Option
-Length`` (:rfc:`6275#section-6.2.2`). Every octet string is built here.
+``MH._make_opt_pad`` takes ``length`` as the data model's ``length`` counts it, the
+whole option: the ``N`` of a PadN of ``N`` octets, whose ``Option Length`` is ``N - 2``
+(:rfc:`6275#section-6.2.3`), and ``1`` for a Pad1, which has no ``Option Length``
+(:rfc:`6275#section-6.2.2`). A rebuild from the model's fields, or from its
+``to_dict()``, gives the octets parsed, and a ``length`` that forms no pad option is
+refused. Every octet string is built here.
 
 """
 from __future__ import annotations

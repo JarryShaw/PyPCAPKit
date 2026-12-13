@@ -3,12 +3,11 @@
 
 An I-DATA chunk has two reserved fields (:rfc:`8260#section-2.1`): the four ``Res``
 bits of its Chunk Flags, and the 16-bit ``Reserved`` field after the stream
-identifier. Its data model names them ``flags.reserved`` and ``reserved``, while
-``SCTP._make_chunk_i_data`` took the flag bits as ``reserved`` and wrote the field as
-zero, so a rebuild from the model's fields, or from its ``to_dict()``, cleared the flag
-bits. The builder takes the flag bits as ``flags_reserved``, or as a ``flags``
-mapping's ``reserved``, and the field as ``reserved``, as the model names them.
-Every octet string is built here.
+identifier, which its data model names ``flags.reserved`` and ``reserved``.
+``SCTP._make_chunk_i_data`` takes both under the model's names, the flag bits as
+``flags_reserved``, or as a ``flags`` mapping's ``reserved``, and the field as
+``reserved``, so a rebuild from the model's fields, or from its ``to_dict()``, keeps
+both. Every octet string is built here.
 
 """
 from __future__ import annotations

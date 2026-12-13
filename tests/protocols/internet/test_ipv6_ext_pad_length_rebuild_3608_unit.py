@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 """GitHub issue #3608: a HOPOPT or IPv6-Opts Pad1 or PadN takes ``length`` as MH's does.
 
-``_make_opt_pad`` of both took ``length`` as the ``Opt Data Len``, the octets after
-the option's type and length, where the data model's ``length`` counts the whole
-option, so a rebuild from a parsed option's ``to_dict()`` wrote a PadN two octets
-longer, and a Pad1 as a three-octet PadN. Its ``length`` counts the whole option, as
-the model's does: the ``N`` of a PadN of ``N`` octets, whose ``Opt Data Len`` is
+``_make_opt_pad`` of both takes ``length`` as the data model's ``length`` counts it,
+the whole option: the ``N`` of a PadN of ``N`` octets, whose ``Opt Data Len`` is
 ``N - 2``, and ``1`` for a Pad1, which has no ``Opt Data Len``
-(:rfc:`8200#section-4.2`). Every octet string is built here.
+(:rfc:`8200#section-4.2`). A rebuild from a parsed option's data model, or from its
+``to_dict()``, gives the octets parsed, and a ``length`` that forms no pad option is
+refused. Every octet string is built here.
 
 """
 from __future__ import annotations
