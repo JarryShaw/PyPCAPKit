@@ -1,0 +1,35 @@
+1.11.1 -- unreleased
+====================
+
+A bug-fix release: an SSL 3.0 ``CertificateVerify`` reads and builds its
+``signature`` behind the 2-octet length OpenSSL sends, and AH and ESP refuse an
+``icv_length`` longer than their transform gives. The first is a breaking change,
+marked **a breaking change to** and ending with how to migrate.
+
+* **Changed** -- **a breaking change to** an SSL 3.0 ``CertificateVerify``'s
+  ``signature``, read and built behind a 2-octet length with ``PCAPKIT_MIMIC`` unset
+  or ``dpkt`` too, as ``wireshark`` and ``scapy`` already did, where it was the whole
+  body (:issue:`3675`, :pr:`3680`). :rfc:`6101#section-5.6.8` gives a
+  ``digitally-signed`` element no encoding, and OpenSSL 1.0.2's
+  ``ssl3_get_cert_verify`` reads the length; the owner ruled OpenSSL the reference
+  where the SSL and TLS RFCs leave a question open. So a signature as OpenSSL sends it
+  reads as its own octets, where it began with the length's two, a construction writes
+  the length before it, and a body the length does not tile stays its octets, where it
+  was read as the signature. To migrate, take ``signature`` as the signature alone,
+  give a construction the signature without a length of its own, and expect a body
+  sent without the length as :class:`bytes` rather than a
+  :class:`~pcapkit.protocols.application.ssl.data.CertificateVerify`.
+
+* **Fixed** -- An :class:`~pcapkit.protocols.internet.ah.protocol.AHAssociation` or
+  ESP :class:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation` given an
+  ``icv_length`` longer than its transform gives raises
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`, since the algorithm sets the
+  ICV's length (:rfc:`4302#section-2.6`, :rfc:`4303#section-2.8`), where it took one
+  that no packet of its transform can carry (:issue:`3670`, :pr:`3671`). The cap is a
+  MAC's untruncated output, the new
+  :attr:`IntegritySuite.mac_length <pcapkit.corekit.ipsec.IntegritySuite.mac_length>`,
+  or an ESP AEAD suite's own ICV length, which its transform fixes
+  (:rfc:`4106#section-8.3`), so an ``ENCR_AES_GCM_8`` or ``ENCR_AES_GCM_12`` SA given
+  a longer GCM transform's ICV length, which verified that transform's packets,
+  raises too. An ESP SA with neither a MAC nor an AEAD suite verifies no ICV, so its
+  override stays unbounded.
