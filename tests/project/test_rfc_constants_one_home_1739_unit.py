@@ -511,6 +511,17 @@ UNRELATED = {
     'pcapkit/protocols/application/httpv2/protocol.py': ((6, 9), 'HTTP/2 frame header and setting sizes'),
     'pcapkit/protocols/application/httpv2/schema.py': ((6, 32),
                                                        'an HTTP/2 setting size and a flag bit'),
+    'pcapkit/protocols/application/mqtt/const.py': ((12, 65535), 'the octets of a CONNECT packet through '
+                                                   'its Protocol Level, and the longest UTF-8 Encoded '
+                                                   'String (MQTT 3.1.1 section 1.5.3)'),
+    'pcapkit/protocols/application/mqttv311/protocol.py': ((6, 32), 'the Password and Will Retain flags of '
+                                                          'a CONNECT packet (MQTT 3.1.1 section 3.1.2.3)'),
+    'pcapkit/protocols/application/mqttv5/const.py': ((16, 24), 'the Reason Codes No matching subscribers '
+                                                     'and Continue authentication (MQTT 5.0 section 2.4)'),
+    'pcapkit/protocols/application/mqttv5/protocol.py': ((6, 32), 'the Password and Will Retain flags of a '
+                                                        'CONNECT packet, and the reserved bits of '
+                                                        'Subscription Options (MQTT 5.0 sections 3.1.2.3 '
+                                                        'and 3.8.3.1)'),
     'pcapkit/protocols/application/mstp/protocol.py': ((16, 32), 'the MSTI Configuration Message length '
                                                       'and the Learning and Forwarding flag masks '
                                                       '(IEEE 802.1Q-2022 clause 14)'),

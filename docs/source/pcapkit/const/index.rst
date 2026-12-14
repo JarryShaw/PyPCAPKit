@@ -113,6 +113,7 @@ Application Layer
    ftp
    http
    imap
+   mqtt
    ngap
    ntp
    ospf

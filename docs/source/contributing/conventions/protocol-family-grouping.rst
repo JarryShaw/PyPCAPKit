@@ -154,8 +154,8 @@ The member a call through a family's dispatching base gives, as a decision:
        VER -->|"no: octets"| OCT{"does the format carry a version?"}
        OCT -->|"no: ICMP, LinuxSLL"| ERR
        OCT -->|"no, but a discriminator:<br/>DHCP's option 53, NTP's Mode"| MEM
-       OCT -->|"yes: HTTP, IGMP, IP, L2TP, OSPF, STP"| HAS
-       FD -->|"IGMP, IP, L2TP, OSPF:<br/>the data's version"| HAS
+       OCT -->|"yes: HTTP, IGMP, IP, L2TP, MQTT, OSPF, STP"| HAS
+       FD -->|"IGMP, IP, L2TP, MQTT, OSPF:<br/>the data's version"| HAS
        FD -->|"DHCP, HTTP, ICMP, LinuxSLL, NTP, STP"| DM{"a member's data model?"}
        DM -->|"no, e.g. a dict"| ERR
        DM -->|yes| MEM
@@ -205,6 +205,13 @@ The member a call through a family's dispatching base gives, as a decision:
      - ``1``, ``2``
      - refused, below
      - the data model; a :obj:`dict` is refused
+   * - :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT`
+     - ``4``, ``5``
+     - :meth:`MQTT._version_of <pcapkit.protocols.application.mqtt.protocol.MQTT._version_of>`:
+       the Protocol Version of a CONNECT packet, or the packet type and Remaining Length
+       where one member alone lays them out; else the
+       :class:`~pcapkit.protocols.application.mqtt.protocol.MQTTContext` given, below
+     - ``version``
    * - :class:`~pcapkit.protocols.application.ntp.protocol.NTP`
      - none, below
      - :meth:`~pcapkit.protocols.application.ntp.protocol.NTP._member_of_mode`: the
@@ -230,6 +237,15 @@ keys would tell the members apart, since no key picks a member (:issue:`2628`).
 the data model's class too, an application of that ruling (:issue:`3115`): a BPDU's
 version does not pick its member, as a Configuration BPDU is one whatever its version
 and a BPDU of version 3 or more that fails the MST checks is an RST BPDU.
+
+**MQTT octets carry their version in a CONNECT packet alone** (:issue:`2977`). A
+packet whose type and Remaining Length one member alone lays out, such as AUTH, a
+CONNACK of more than two octets or a DISCONNECT of more than zero octets, gives that
+member, and any other, such as PUBLISH, is refused through the base unless the parse
+is given an :class:`~pcapkit.protocols.application.mqtt.protocol.MQTTContext` naming
+the version the connection's CONNECT negotiated. The base keeps no state between
+packets, so a capture mixing connections is never read by another connection's
+version.
 
 **Octets that carry no version are refused through the base without** ``version``
 (:issue:`2574`). An ICMP message and a Linux cooked-capture header have no version
@@ -395,6 +411,9 @@ parsing and for construction alike. Ruled in review of :pr:`3107` (:issue:`3105`
        :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` ``('DHCPv6',)`` --
        :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4` narrows to
        ``('DHCP',)``, as ICMPv4 does;
+       :class:`MQTTv311 <pcapkit.protocols.application.mqttv311.protocol.MQTTv311>`
+       ``('MQTTv311',)`` and :class:`MQTTv5 <pcapkit.protocols.application.mqttv5.protocol.MQTTv5>`
+       ``('MQTTv5',)``;
        :class:`~pcapkit.protocols.application.ntp_control.protocol.NTPControl`
        ``('NTPControl',)`` --
        :class:`~pcapkit.protocols.application.ntp_message.protocol.NTPMessage` narrows to

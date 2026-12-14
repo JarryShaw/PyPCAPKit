@@ -125,6 +125,7 @@ else:
     from pcapkit.vendor.linux import *
     from pcapkit.vendor.llc import *
     from pcapkit.vendor.mh import *
+    from pcapkit.vendor.mqtt import *
     from pcapkit.vendor.ngap import *
     from pcapkit.vendor.ntp import *
     from pcapkit.vendor.ospf import *
@@ -216,6 +217,9 @@ __all__ = [
     'MH_FlowBindingACKStatus', 'MH_FlowBindingAction', 'MH_QoSAttribute',
     'MH_LMAControlledMAGSuboption', 'MH_LLACode', 'MH_CGAType',
     'MH_CGAExtension', 'MH_CGASec', 'MH_BindingError',
+    # MQTT
+    'MQTT_PacketType', 'MQTT_QoS', 'MQTT_ConnectReturnCode', 'MQTT_SubscribeReturnCode',
+    'MQTT_ReasonCode', 'MQTT_PropertyIdentifier', 'MQTT_RetainHandling',
     # NGAP
     'NGAP_ProcedureCode', 'NGAP_ProtocolIE',
     # NTP

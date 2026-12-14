@@ -61,6 +61,17 @@ OCTETS = {
     # request, which a cut inside a literal leaves refused
     'pcapkit.protocols.application.imap.protocol.IMAP': (
         b'a1 LOGIN {3+}\r\nabc x\r\n', b'* 2 FETCH (BODY[] {3}\r\nabc)\r\na2 OK [ALERT] done\r\n', b'+ go\r\n'),
+    # a CONNECT with a Will, a User Name and a Password, then a PUBLISH at QoS 1 and a
+    # SUBSCRIBE, each followed by a PINGREQ, which a cut leaves raw
+    'pcapkit.protocols.application.mqttv311.protocol.MQTTv311': (
+        bytes.fromhex('101d00044d51545404ce00000001630003742f310002686900027573000170'),
+        bytes.fromhex('3b06000161000778' 'c000'), bytes.fromhex('82080001000361' '2f2b01' 'c000')),
+    # a CONNECT with properties and Will Properties, a PUBACK with a Reason String, a
+    # DISCONNECT with a Reason Code alone, then an AUTH followed by a PINGREQ
+    'pcapkit.protocols.application.mqttv5.protocol.MQTTv5': (
+        bytes.fromhex('102200044d51545405ce0000051100000e10000163020101000174000000027573000170'),
+        bytes.fromhex('400a000910061f0003776879'), bytes.fromhex('e00104'),
+        bytes.fromhex('f00e180c150005534352414d16000101' 'c000')),
     # an NGSetupRequest in aligned PER, which no cut of leaves decodable
     'pcapkit.protocols.application.ngap.protocol.NGAP': (
         bytes.fromhex('00150036000004001b00080002f839100001020052400d0500706361706b69742d676e62')

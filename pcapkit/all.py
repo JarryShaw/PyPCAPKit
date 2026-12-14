@@ -168,8 +168,8 @@ __all__ = [
     'IP_Pseudo',                                            # IP Pseudo-Header
     'DCCP', 'TCP', 'UDP', 'SCTP',                           # Transport Layer
     'DHCP', 'BOOTP', 'DHCPv4', 'DHCPv6', 'DNS', 'FTP',      # Application Layer
-    'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'NGAP', 'NTP', 'NTPMessage', 'NTPControl',
-    'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3',
+    'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'MQTT', 'MQTTv311', 'MQTTv5', 'NGAP', 'NTP',
+    'NTPMessage', 'NTPControl', 'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3',
     'RARP', 'DRARP', 'SMTP', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS', 'STP', 'STPv0', 'RSTP',
     'MSTP',
     'Schema', 'schema',                                     # Protocol Schema
