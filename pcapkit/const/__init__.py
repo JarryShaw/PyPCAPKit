@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from pcapkit.const.linux import *
     from pcapkit.const.llc import *
     from pcapkit.const.mh import *
+    from pcapkit.const.mqtt import *
     from pcapkit.const.ngap import *
     from pcapkit.const.ntp import *
     from pcapkit.const.ospf import *
@@ -133,6 +134,9 @@ __all__ = [
     'MH_FlowBindingACKStatus', 'MH_FlowBindingAction', 'MH_QoSAttribute',
     'MH_LMAControlledMAGSuboption', 'MH_LLACode', 'MH_CGAType',
     'MH_CGAExtension', 'MH_CGASec', 'MH_BindingError',
+    # MQTT
+    'MQTT_PacketType', 'MQTT_QoS', 'MQTT_ConnectReturnCode', 'MQTT_SubscribeReturnCode',
+    'MQTT_ReasonCode', 'MQTT_PropertyIdentifier', 'MQTT_RetainHandling',
     # NGAP
     'NGAP_ProcedureCode', 'NGAP_ProtocolIE',
     # NTP
@@ -184,6 +188,6 @@ __all__ = [
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
     'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'esp', 'ftp', 'hip', 'http', 'icmp',
     'icmpv6', 'ieee802_11', 'igmp', 'imap', 'ipv4', 'ipv6', 'ipx', 'l2tp', 'linux', 'llc', 'mh',
-    'ngap', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'sctp', 'smtp', 'ssh',
-    'sslv2', 'stp', 'tcp', 'tls', 'vlan',
+    'mqtt', 'ngap', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'sctp', 'smtp',
+    'ssh', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
 ))

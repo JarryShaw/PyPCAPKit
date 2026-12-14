@@ -27,6 +27,10 @@ _TLS_RECORD = b'\x17\x03\x03\x00\x00'
 #: 17 octets count the header and the question (RFC 1035 section 4.2.2).
 _DNS_MESSAGE = bytes.fromhex('0011' '0001 0100 0001 0000 0000 0000' '00 0001 0001')
 
+#: An MQTT 3.1.1 CONNECT with a clean session, a keep-alive of 60 seconds and the
+#: client identifier ``probe`` (MQTT Version 3.1.1, section 3.1).
+_MQTT_CONNECT = bytes.fromhex('1011' '00044d515454' '04' '02' '003c' '000570726f6265')
+
 #: The payload each registered port is probed with.
 _PORT_PAYLOAD = {
     20: b'binary-file-contents',
@@ -39,6 +43,7 @@ _PORT_PAYLOAD = {
     143: b'a001 CAPABILITY\r\n',
     443: _TLS_RECORD,
     587: b'EHLO probe.invalid\r\n',
+    1883: _MQTT_CONNECT,
     8080: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
 }
 
@@ -76,5 +81,7 @@ PINNED_TARGETS = {
     'tcp/143': ('pcapkit.protocols.application.imap.protocol', 'IMAP'),
     'tcp/443': ('pcapkit.protocols.application.tls.protocol', 'TLS'),
     'tcp/587': ('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
+    # The version-dispatching MQTT base, which the probe's CONNECT sends to MQTTv311.
+    'tcp/1883': ('pcapkit.protocols.application.mqtt.protocol', 'MQTT'),
     'tcp/8080': ('pcapkit.protocols.application.http.protocol', 'HTTP'),
 }

@@ -133,6 +133,12 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.imap.protocol.IMAP`                                                   |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.mqtt.protocol.MQTT`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  | MQTT Family    | :class:`pcapkit.protocols.application.mqttv311.protocol.MQTTv311`                          |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.mqttv5.protocol.MQTTv5`                              |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.ngap.protocol.NGAP`                                                   |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.ntp.protocol.NTP`                                    |

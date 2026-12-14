@@ -43,7 +43,7 @@ parsing a packet from its octets or building one from field values:
        end
 
        subgraph application [Application Layer]
-           Application --> DHCP & DNS & HTTP & FTP & FTP_DATA & IMAP & NGAP & NTP & OSPF & POP3 & RARP & SMTP & SSH & SSL & STP
+           Application --> DHCP & DNS & HTTP & FTP & FTP_DATA & IMAP & MQTT & NGAP & NTP & OSPF & POP3 & RARP & SMTP & SSH & SSL & STP
 
            subgraph dhcp [DHCP Family]
                DHCP --> BOOTP & DHCPv4 & DHCPv6
@@ -55,6 +55,10 @@ parsing a packet from its octets or building one from field values:
 
            subgraph ftp [FTP Family]
                FTP & FTP_DATA
+           end
+
+           subgraph mqtt [MQTT Family]
+               MQTT --> MQTTv311["MQTT 3.1.1"] & MQTTv5["MQTT 5.0"]
            end
 
            subgraph ntp [NTP Family]
@@ -207,6 +211,9 @@ parsing a packet from its octets or building one from field values:
        click FTP "application/ftp.html#pcapkit.protocols.application.ftp.protocol.FTP"
        click FTP_DATA "application/ftp_data.html#pcapkit.protocols.application.ftp_data.protocol.FTP_DATA"
        click IMAP "application/imap.html#pcapkit.protocols.application.imap.protocol.IMAP"
+       click MQTT "application/mqtt.html#pcapkit.protocols.application.mqtt.protocol.MQTT"
+       click MQTTv311 "application/mqttv311.html#pcapkit.protocols.application.mqttv311.protocol.MQTTv311"
+       click MQTTv5 "application/mqttv5.html#pcapkit.protocols.application.mqttv5.protocol.MQTTv5"
        click NGAP "application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP"
        click NTP "application/ntp.html#pcapkit.protocols.application.ntp.protocol.NTP"
        click NTPMessage "application/ntp_message.html#pcapkit.protocols.application.ntp_message.protocol.NTPMessage"

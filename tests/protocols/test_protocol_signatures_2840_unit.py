@@ -39,6 +39,7 @@ EXTRAS = {
     'IGMP': (('version', None),),
     'LinuxSLL': (('version', None),),
     'HTTP': (('version', None),),
+    'MQTT': (('version', None),),
     'L2TP': (('version', None),),
     'OSPF': (('version', None),),
     'STP': (('version', None),),

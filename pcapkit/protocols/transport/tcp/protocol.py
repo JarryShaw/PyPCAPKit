@@ -212,6 +212,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
          - :class:`pcapkit.protocols.application.tls.protocol.TLS`
        * - 587
          - :class:`pcapkit.protocols.application.smtp.protocol.SMTP`
+       * - 1883
+         - :class:`pcapkit.protocols.application.mqtt.protocol.MQTT`
        * - 8080
          - :class:`pcapkit.protocols.application.http.protocol.HTTP`
 
@@ -433,6 +435,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
        :class:`~pcapkit.protocols.application.imap.protocol.IMAP`
        (:issue:`2972`).
 
+    .. versionchanged:: 1.12.0
+
+       Port 1883 binds
+       :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT`
+       (:issue:`2977`).
+
     """
 
     ##########################################################################
@@ -460,6 +468,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             #   143   imap       Internet Message Access Protocol
             #   443   https      http protocol over TLS/SSL
             #   587   submission Message Submission
+            #   1883  mqtt       Message Queuing Telemetry Transport Protocol
             #   8080  http-alt   HTTP Alternate (see port 80)
             #
             # 8443 is deliberately absent: IANA registers it as ``pcsync-https``,
@@ -479,6 +488,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             143: ModuleDescriptor('pcapkit.protocols.application.imap.protocol', 'IMAP'),
             443: ModuleDescriptor('pcapkit.protocols.application.tls.protocol', 'TLS'),
             587: ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
+            1883: ModuleDescriptor('pcapkit.protocols.application.mqtt.protocol', 'MQTT'),
             8080: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
         },
     )

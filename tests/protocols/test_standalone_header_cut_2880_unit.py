@@ -56,6 +56,9 @@ OCTETS = {
     'DCCP': (bytes.fromhex('12345678' '0300abcd' '04000001'),),
     # an IHL of 7 over a Router Alert, three NOPs and an End of Option List (RFC 791)
     'IPV4': (bytes.fromhex('4700001c' '00014000' '40fd0000' '0a000001' '0a000002' '94040000' '01010100'),),
+    # a PINGREQ, the fixed header alone (MQTT 3.1.1 and 5.0, section 3.12)
+    'MQTTV311': (bytes.fromhex('c000'),),
+    'MQTTV5': (bytes.fromhex('c000'),),
     # an NGSetupRequest in aligned PER, which no cut of leaves decodable
     'NGAP': (bytes.fromhex('00150036000004001b00080002f839100001020052400d0500706361706b69742d676e62'
                            '0066000d00000000010002f839000000080015400140'),),
@@ -93,6 +96,12 @@ REFUSED = {
     'IGMPV3': ('IGMPv3.read', (r'^IGMPv3: <Type\.\w+: \d+> is not an IGMPv3 message ',
                                r'^IGMPv3: unsupported message type: <Type\.Reserved_0: 0>$'),
                'classifies the message by its length, which the cut sets'),
+    'MQTTV311': ('MQTT._read_fixed_header',
+                 (r'^MQTTv311: invalid packet: [01] octet\(s\), short of a fixed header$',),
+                 'reads its packet by its Remaining Length, which the cut leaves out'),
+    'MQTTV5': ('MQTT._read_fixed_header',
+               (r'^MQTTv5: invalid packet: [01] octet\(s\), short of a fixed header$',),
+               'reads its packet by its Remaining Length, which the cut leaves out'),
     'NGAP': ('NGAP.read', (r'^NGAP: malformed NGAP-PDU: ',),
              'decodes the PDU in aligned PER, which no cut of leaves decodable'),
     'NTPCONTROL': ('NTPControl.read', (r'^NTP Control: unsupported version: 0$',),

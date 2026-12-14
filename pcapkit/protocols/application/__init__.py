@@ -15,7 +15,7 @@
    this package (:issue:`2730`).
 
 """
-# TODO: Implements BGP, LDAP, MQTT,
+# TODO: Implements BGP, LDAP,
 #       NNTP, ONC:RPC, RIP, RTP, SIP, SNMP,
 #       TELNET, XMPP.
 #
@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.httpv1 import HTTPv1
     from pcapkit.protocols.application.httpv2 import HTTPv2
     from pcapkit.protocols.application.imap import IMAP
+    from pcapkit.protocols.application.mqttv311 import MQTTv311
+    from pcapkit.protocols.application.mqttv5 import MQTTv5
     from pcapkit.protocols.application.ngap import NGAP
     from pcapkit.protocols.application.ntp_message import NTPMessage
     from pcapkit.protocols.application.ntp_control import NTPControl
@@ -64,6 +66,7 @@ if TYPE_CHECKING:
     # Base Classes
     from pcapkit.protocols.application.dhcp import DHCP
     from pcapkit.protocols.application.http import HTTP
+    from pcapkit.protocols.application.mqtt import MQTT
     from pcapkit.protocols.application.ntp import NTP
     from pcapkit.protocols.application.ospf import OSPF
     from pcapkit.protocols.application.ssl import SSL
@@ -77,6 +80,7 @@ __all__ = [
     'FTP', 'FTP_DATA',
     'HTTP', 'HTTPv1', 'HTTPv2',
     'IMAP',
+    'MQTT', 'MQTTv311', 'MQTTv5',
     'NGAP',
     'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
@@ -101,6 +105,9 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'HTTPv1': ('httpv1', 'HTTPv1'),
     'HTTPv2': ('httpv2', 'HTTPv2'),
     'IMAP': ('imap', 'IMAP'),
+    'MQTT': ('mqtt', 'MQTT'),
+    'MQTTv311': ('mqttv311', 'MQTTv311'),
+    'MQTTv5': ('mqttv5', 'MQTTv5'),
     'NGAP': ('ngap', 'NGAP'),
     'NTP': ('ntp', 'NTP'),
     'NTPMessage': ('ntp_message', 'NTPMessage'),
