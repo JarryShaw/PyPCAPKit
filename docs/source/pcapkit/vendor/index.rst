@@ -100,6 +100,7 @@ Application Layer
    pop3
    rserpool
    smtp
+   snmpv1
    ssh
    sslv2
    stp

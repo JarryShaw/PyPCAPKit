@@ -41,6 +41,7 @@ EXTRAS = {
     'HTTP': (('version', None),),
     'MQTT': (('version', None),),
     'L2TP': (('version', None),),
+    'SNMP': (('version', None),),
     'L2TPv3': (('version', None), ('udp', None)),
     'OSPF': (('version', None),),
     'STP': (('version', None),),

@@ -63,6 +63,7 @@ if TYPE_CHECKING:
     from pcapkit.const.rserpool import *
     from pcapkit.const.sctp import *
     from pcapkit.const.smtp import *
+    from pcapkit.const.snmpv1 import *
     from pcapkit.const.ssh import *
     from pcapkit.const.sslv2 import *
     from pcapkit.const.stp import *
@@ -183,6 +184,8 @@ __all__ = [
     'SCTP_Chunk', 'SCTP_Parameter', 'SCTP_CauseCode', 'SCTP_PayloadProtocolIdentifier',
     # SMTP
     'SMTP_Command', 'SMTP_ReplyCode',
+    # SNMPv1
+    'SNMPv1_PDUType', 'SNMPv1_ErrorStatus', 'SNMPv1_GenericTrap',
     # SSH
     'SSH_MessageNumber',
     # SSLv2
@@ -209,5 +212,6 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
     'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'eap', 'eapol', 'esp', 'forces', 'ftp',
     'hip', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap', 'ipv4', 'ipv6', 'ipx', 'l2f',
     'l2tp', 'linux', 'llc', 'mh', 'mqtt', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp',
-    'pppoe', 'radiotap', 'rserpool', 'sctp', 'smtp', 'ssh', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
+    'pppoe', 'radiotap', 'rserpool', 'sctp', 'smtp', 'snmpv1', 'ssh', 'sslv2', 'stp', 'tcp', 'tls',
+    'vlan',
 ))

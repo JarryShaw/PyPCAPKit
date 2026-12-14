@@ -72,6 +72,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
          - :class:`pcapkit.protocols.application.http.protocol.HTTP`
        * - 123
          - :class:`pcapkit.protocols.application.ntp.protocol.NTP`
+       * - 161, 162
+         - :class:`pcapkit.protocols.application.snmp.protocol.SNMP`
        * - 546, 547
          - :class:`pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`
        * - 1701
@@ -91,7 +93,10 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP` picks
         :class:`~pcapkit.protocols.link.l2f.protocol.L2F`,
         :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` or
-        :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` by its version nibble.
+        :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` by its version nibble,
+        and :class:`~pcapkit.protocols.application.snmp.protocol.SNMP` picks
+        :class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1` by the
+        message's version.
 
     .. versionchanged:: 1.5.0
 
@@ -138,10 +143,14 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
     .. versionchanged:: 1.12.0
 
-       Port 1701 binds
-       :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`, which picks
-       :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` or
-       :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` (:issue:`2976`).
+       * Port 1701 binds
+         :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`, which picks
+         :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` or
+         :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` (:issue:`2976`).
+       * Ports 161 and 162 bind
+         :class:`~pcapkit.protocols.application.snmp.protocol.SNMP`, which picks
+         :class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1`
+         (:issue:`2979`).
 
     """
 
@@ -165,6 +174,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             #   68    bootpc     Bootstrap Protocol Client
             #   80    http       World Wide Web HTTP
             #   123   ntp        Network Time Protocol
+            #   161   snmp       SNMP
+            #   162   snmptrap   SNMPTRAP
             #   546   dhcpv6-client  DHCPv6 Client
             #   547   dhcpv6-server  DHCPv6 Server
             #   1701  l2tp       l2tp
@@ -178,6 +189,13 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             68: ModuleDescriptor('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
             80: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
             123: ModuleDescriptor('pcapkit.protocols.application.ntp.protocol', 'NTP'),
+
+            # The SNMP base, which picks SNMPv1 (RFC 1157) by the message's version;
+            # agents listen on 161 and managers take traps on 162 (RFC 1157 section 4).
+            # See pcapkit.protocols.application.snmp.protocol.
+            161: ModuleDescriptor('pcapkit.protocols.application.snmp.protocol', 'SNMP'),
+            162: ModuleDescriptor('pcapkit.protocols.application.snmp.protocol', 'SNMP'),
+
             546: ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
             547: ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
 

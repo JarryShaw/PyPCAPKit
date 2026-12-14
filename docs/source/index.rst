@@ -206,8 +206,8 @@ once if needed:
    * - ``asn1``
      - |pycrate|_
      - decoding and constructing :doc:`NGAP <pcapkit/protocols/application/ngap>`
-       messages and :doc:`DHCPv6 <pcapkit/protocols/application/dhcpv6>`'s
-       Kerberos options
+       and :doc:`SNMPv1 <pcapkit/protocols/application/snmpv1>` messages and
+       :doc:`DHCPv6 <pcapkit/protocols/application/dhcpv6>`'s Kerberos options
    * - ``all``
      - the requirements of ``cli``, ``crypto`` and ``asn1``
      - those features together, without any engine

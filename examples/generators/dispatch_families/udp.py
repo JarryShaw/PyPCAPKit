@@ -42,6 +42,14 @@ _L2TP_DATA = struct.pack('!HHH', 0x0002, 0x1234, 0x5678) + b'\xff\x03\x00\x21PPP
 #: Timestamp.
 _NTP_REQUEST = bytes.fromhex('230006ec') + bytes(36) + bytes.fromhex('e7a1b2c3' '00000000')
 
+#: An SNMPv1 GetRequest-PDU of community ``public`` for sysDescr.0, and a Trap-PDU
+#: of coldStart from 192.0.2.1, enterprise net-snmp, with no variable bindings (RFC 1157,
+#: section 4.1).
+_SNMP_GET = bytes.fromhex('3026' '020100' '0406' '7075626c6963' 'a019' '020101' '020100' '020100'
+                          '300e' '300c' '0608' '2b06010201010100' '0500')
+_SNMP_TRAP = bytes.fromhex('3027' '020100' '0406' '7075626c6963' 'a41a' '0607' '2b06010401bf08'
+                           '4004' 'c0000201' '020100' '020100' '430100' '3000')
+
 #: The payload each registered port is probed with.
 _PORT_PAYLOAD = {
     53: _DNS_MESSAGE,
@@ -49,6 +57,8 @@ _PORT_PAYLOAD = {
     68: _DHCP_MESSAGE,
     80: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
     123: _NTP_REQUEST,
+    161: _SNMP_GET,
+    162: _SNMP_TRAP,
     546: _DHCPV6_SOLICIT,
     547: _DHCPV6_SOLICIT,
     1701: _L2TP_DATA,
@@ -83,6 +93,8 @@ PINNED_TARGETS = {
     'udp/68': ('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
     'udp/80': ('pcapkit.protocols.application.http.protocol', 'HTTP'),
     'udp/123': ('pcapkit.protocols.application.ntp.protocol', 'NTP'),
+    'udp/161': ('pcapkit.protocols.application.snmp.protocol', 'SNMP'),
+    'udp/162': ('pcapkit.protocols.application.snmp.protocol', 'SNMP'),
     'udp/546': ('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
     'udp/547': ('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
     'udp/1701': ('pcapkit.protocols.link.l2tp.protocol', 'L2TP'),

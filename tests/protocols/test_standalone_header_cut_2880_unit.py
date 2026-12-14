@@ -75,6 +75,8 @@ OCTETS = {
     # an NGSetupRequest in aligned PER, which no cut of leaves decodable
     'NGAP': (bytes.fromhex('00150036000004001b00080002f839100001020052400d0500706361706b69742d676e62'
                            '0066000d00000000010002f839000000080015400140'),),
+    # a GetRequest-PDU in BER, which no cut of leaves decodable
+    'SNMPV1': (bytes.fromhex('302602010004067075626c6963a019020101020100020100300e300c06082b060102010101000500'),),
     # a Data Offset of 8 over MSS, SACK-Permitted, two NOPs, Window Scale and an EOOL (RFC 9293)
     # a SIMCO request with no attributes (RFC 4540, section 4.1)
     'SIMCO': (bytes.fromhex('0101000000000001'),),
@@ -133,6 +135,8 @@ REFUSED = {
                'reads its packet by its Remaining Length, which the cut leaves out'),
     'NGAP': ('NGAP.read', (r'^NGAP: malformed NGAP-PDU: ',),
              'decodes the PDU in aligned PER, which no cut of leaves decodable'),
+    'SNMPV1': ('SNMPv1.read', (r'^SNMPv1: malformed message: ',),
+               'decodes the message in BER, whose outer length runs past every cut'),
     'NTPCONTROL': ('NTPControl.read', (r'^NTP Control: unsupported version: 0$',),
                    'reads its layout by its Version Number, which the cut leaves as zero'),
     'NTPMESSAGE': ('NTPMessage.read', (r'^NTP: unsupported version: 0$',),

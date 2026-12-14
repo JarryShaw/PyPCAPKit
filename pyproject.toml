@@ -114,10 +114,11 @@ crypto = [
     "gostcrypto==1.2.5",
 ]
 # for pycrate's ASN.1 codecs: NGAP's aligned PER, c.f.
-# pcapkit.protocols.application.ngap.protocol, and the DER of DHCPv6's Kerberos
-# options (#3632); named for the codecs rather than a protocol (#3659). A core
-# addon of ``all`` (#910) over its costs: ``pycrate_asn1dir`` is ~238 MB for the
-# 4.9 MB ``NGAP.py`` and 55 kB ``Kerberos.py`` read here, and LGPL-2.1+ where this
+# pcapkit.protocols.application.ngap.protocol, the DER of DHCPv6's Kerberos
+# options (#3632) and SNMPv1's BER (#2979); named for the codecs rather than a
+# protocol (#3659). A core addon of ``all`` (#910) over its costs:
+# ``pycrate_asn1dir`` is ~238 MB for the 4.9 MB ``NGAP.py``, 55 kB ``Kerberos.py``
+# and 13 kB ``SNMP.py`` read here, and LGPL-2.1+ where this
 # package is BSD-3-Clause. It stays an extra of its own, for those without ``cli``
 # and ``crypto``. No version floor: the entry points used are long-standing, and
 # 0.8.1, the release verified, is pure Python.

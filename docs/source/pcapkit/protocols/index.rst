@@ -43,7 +43,7 @@ parsing a packet from its octets or building one from field values:
        end
 
        subgraph application [Application Layer]
-           Application --> DDP & DHCP & DNS & ForCES & HTTP & FTP & FTP_DATA & IMAP & MQTT & NGAP & NNTP & NTP & OSPF & POP3 & RARP & RSerPool & SIMCO & SMTP & SSH & SSL & STP & TALI
+           Application --> DDP & DHCP & DNS & ForCES & HTTP & FTP & FTP_DATA & IMAP & MQTT & NGAP & NNTP & NTP & OSPF & POP3 & RARP & RSerPool & SIMCO & SMTP & SNMP & SSH & SSL & STP & TALI
 
            subgraph dhcp [DHCP Family]
                DHCP --> BOOTP & DHCPv4 & DHCPv6
@@ -75,6 +75,10 @@ parsing a packet from its octets or building one from field values:
 
            subgraph rserpool [RSerPool Family]
                RSerPool --> ASAP & ENRP
+           end
+
+           subgraph snmp [SNMP Family]
+               SNMP --> SNMPv1
            end
 
            subgraph ssl [SSL Family]
@@ -245,6 +249,8 @@ parsing a packet from its octets or building one from field values:
        click ENRP "application/enrp.html#pcapkit.protocols.application.enrp.protocol.ENRP"
        click SIMCO "application/simco.html#pcapkit.protocols.application.simco.protocol.SIMCO"
        click SMTP "application/smtp.html#pcapkit.protocols.application.smtp.protocol.SMTP"
+       click SNMP "application/snmp.html#pcapkit.protocols.application.snmp.protocol.SNMP"
+       click SNMPv1 "application/snmpv1.html#pcapkit.protocols.application.snmpv1.protocol.SNMPv1"
        click SSH "application/ssh.html#pcapkit.protocols.application.ssh.protocol.SSH"
        click SSL "application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL"
        click SSLv2 "application/sslv2.html#pcapkit.protocols.application.sslv2.protocol.SSLv2"
