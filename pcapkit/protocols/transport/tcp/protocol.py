@@ -206,6 +206,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
          - :class:`pcapkit.protocols.application.http.protocol.HTTP`
        * - 110
          - :class:`pcapkit.protocols.application.pop3.protocol.POP3`
+       * - 119
+         - :class:`pcapkit.protocols.application.nntp.protocol.NNTP`
        * - 143
          - :class:`pcapkit.protocols.application.imap.protocol.IMAP`
        * - 443
@@ -437,7 +439,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
     .. versionchanged:: 1.12.0
 
-       Port 1883 binds
+       Port 119 binds
+       :class:`~pcapkit.protocols.application.nntp.protocol.NNTP`
+       (:issue:`2980`), and port 1883
        :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT`
        (:issue:`2977`).
 
@@ -465,6 +469,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             #   53    domain     Domain Name Server
             #   80    http       World Wide Web HTTP
             #   110   pop3       Post Office Protocol - Version 3
+            #   119   nntp       Network News Transfer Protocol
             #   143   imap       Internet Message Access Protocol
             #   443   https      http protocol over TLS/SSL
             #   587   submission Message Submission
@@ -485,6 +490,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             53: ModuleDescriptor('pcapkit.protocols.application.dns.protocol', 'DNS'),
             80: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
             110: ModuleDescriptor('pcapkit.protocols.application.pop3.protocol', 'POP3'),
+            119: ModuleDescriptor('pcapkit.protocols.application.nntp.protocol', 'NNTP'),
             143: ModuleDescriptor('pcapkit.protocols.application.imap.protocol', 'IMAP'),
             443: ModuleDescriptor('pcapkit.protocols.application.tls.protocol', 'TLS'),
             587: ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),

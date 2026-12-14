@@ -98,6 +98,9 @@ OCTETS = {
     'pcapkit.protocols.application.ngap.protocol.NGAP': (
         bytes.fromhex('00150036000004001b00080002f839100001020052400d0500706361706b69742d676e62')
         + bytes.fromhex('0066000d00000000010002f839000000080015400140'),),
+    # a response, a command with its whitespace runs, TAKETHIS with its article, and a block
+    'pcapkit.protocols.application.nntp.protocol.NNTP': (
+        b'223 1 <a@b> ok\r\n', b'ARTICLE\t<a@b> \r\n', b'TAKETHIS <a@b>\r\n..x\r\n.\r\n', b'x\r\n.\r\n'),
     # a control message with data, padding and an authenticator
     'pcapkit.protocols.application.ntp_control.protocol.NTPControl': (
         bytes.fromhex('16020001' '00000000' '00000005') + b'hello' + bytes(3) + bytes.fromhex('00000001')

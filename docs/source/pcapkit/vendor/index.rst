@@ -92,6 +92,7 @@ Application Layer
    imap
    mqtt
    ngap
+   nntp
    ntp
    ospf
    ospfv1

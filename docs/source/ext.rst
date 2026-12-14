@@ -149,6 +149,8 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.ngap.protocol.NGAP`                                                   |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.application.nntp.protocol.NNTP`                                                   |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.ntp.protocol.NTP`                                    |
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
 |                                                                  | NTP Family     | :class:`pcapkit.protocols.application.ntp_message.protocol.NTPMessage`                     |

@@ -75,6 +75,7 @@ EXPECTED = {
     'pcapkit.protocols.application.mqttv311.protocol.MQTTv311': (APP_TCP, 1883),
     'pcapkit.protocols.application.mqttv5.protocol.MQTTv5': (APP_TCP, 1883),
     'pcapkit.protocols.application.ngap.protocol.NGAP': (APP_SCTP, 38412),
+    'pcapkit.protocols.application.nntp.protocol.NNTP': (APP_TCP, 119),
     'pcapkit.protocols.application.ntp.protocol.NTP': (APP_UDP, 123),
     'pcapkit.protocols.application.ntp_control.protocol.NTPControl': (APP_UDP, 123),
     'pcapkit.protocols.application.ntp_message.protocol.NTPMessage': (APP_UDP, 123),
@@ -217,6 +218,7 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.mqttv311.protocol import MQTTv311
     from pcapkit.protocols.application.mqttv5.protocol import MQTTv5
     from pcapkit.protocols.application.ngap.protocol import NGAP
+    from pcapkit.protocols.application.nntp.protocol import NNTP
     from pcapkit.protocols.application.ntp.protocol import NTP
     from pcapkit.protocols.application.ntp_control.protocol import NTPControl
     from pcapkit.protocols.application.ntp_message.protocol import NTPMessage
@@ -263,6 +265,7 @@ def _instances() -> 'dict[str, Any]':
         'pcapkit.protocols.application.mqttv5.protocol.MQTTv5': MQTTv5(b'\xc0\x00'),
         # unparsed, since decoding NGAP needs the optional pycrate
         'pcapkit.protocols.application.ngap.protocol.NGAP': object.__new__(NGAP),
+        'pcapkit.protocols.application.nntp.protocol.NNTP': NNTP(b'CAPABILITIES\r\n'),
         'pcapkit.protocols.application.ntp.protocol.NTP': NTP(NTPMessage.from_fields().data),
         'pcapkit.protocols.application.ntp_control.protocol.NTPControl': NTPControl.from_fields(),
         'pcapkit.protocols.application.ntp_message.protocol.NTPMessage': NTPMessage.from_fields(),

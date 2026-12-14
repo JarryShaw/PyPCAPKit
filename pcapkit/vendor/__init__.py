@@ -130,6 +130,7 @@ else:
     from pcapkit.vendor.mh import *
     from pcapkit.vendor.mqtt import *
     from pcapkit.vendor.ngap import *
+    from pcapkit.vendor.nntp import *
     from pcapkit.vendor.ntp import *
     from pcapkit.vendor.ospf import *
     from pcapkit.vendor.ospfv1 import *
@@ -233,6 +234,8 @@ __all__ = [
     'MQTT_ReasonCode', 'MQTT_PropertyIdentifier', 'MQTT_RetainHandling',
     # NGAP
     'NGAP_ProcedureCode', 'NGAP_ProtocolIE',
+    # NNTP
+    'NNTP_Command', 'NNTP_ResponseCode',
     # NTP
     'NTP_LeapIndicator', 'NTP_Mode', 'NTP_ReferenceID', 'NTP_KissCode', 'NTP_ExtensionField',
     'NTP_ControlOpcode',

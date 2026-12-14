@@ -83,6 +83,7 @@ __all__ = [
     'IMAP',
     'MQTT', 'MQTTv311', 'MQTTv5',
     'NGAP',
+    'NNTP',
     'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
     'POP3',
