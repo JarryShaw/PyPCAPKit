@@ -82,7 +82,7 @@ __all__ = [
     'Raw',                                                  # Raw Packet
 
     'ARP', 'C_Tag', 'EAP', 'EAPOL', 'Ethernet', 'FRAD', 'GRE',          # Link Layer
-    'IEEE802_11', 'InARP', 'L2TP', 'L2TPv2', 'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2',
+    'IEEE802_11', 'InARP', 'L2F', 'L2TP', 'L2TPv2', 'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2',
     'LLC', 'Loopback', 'Netlink', 'PPP', 'PPPoE', 'Radiotap', 'S_Tag', 'SNAP', 'VLAN',
 
     'AH', 'ESP', 'ICMP', 'ICMPv4', 'ICMPv6',                # Internet Layer

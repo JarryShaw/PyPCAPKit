@@ -152,6 +152,12 @@ OCTETS = {
         + bytes.fromhex('02000003ef0202020a0000030a0000040a000005'),),
     # an L2TPv3 control message with Ns, Nr and an AVP, and a data message whose Reserved
     # field is not zero (RFC 3931, sections 3.2.1 and 4.1.2.1)
+    # an L2F_CONF with its three sub-options, and a PPP packet with every optional field
+    # and its checksum (RFC 2341, sections 4.2.2 and 4.4.2)
+    'pcapkit.protocols.link.l2f.protocol.L2F': (
+        bytes.fromhex('1001' '01' '00' '0000' '0000' '0019' '01' '02046e617331' '030163' '0400001234'),
+        bytes.fromhex('f009' '02' '07' '0001' '0002' '001e' '0002' 'deadbeef' '0000'
+                      'ff03c0210901000800000000' 'ff34')),
     'pcapkit.protocols.link.l2tpv3.protocol.L2TPv3': (
         bytes.fromhex('c8030014' '00000001' '00020003' '80080000' '00000001'),
         bytes.fromhex('00031234' '5678ff03') + b'payload'),

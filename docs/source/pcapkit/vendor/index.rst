@@ -43,6 +43,7 @@ Link Layer
    eap
    eapol
    ieee802_11
+   l2f
    l2tp
    linux
    llc

@@ -333,9 +333,9 @@ class LinkProtocolUnitTests(unittest.TestCase):
         # its own, so this must be stated on the subclass, not inherited.
         self.assertIs(L2TPv2.__schema__, SchemaL2TP)
 
-        # Canonical family name first, then each version's label, so
-        # ``protocol='L2TP'`` selects either version (#2976).
-        self.assertEqual(L2TP.id(), ('L2TP', 'L2TPv2', 'L2TPv3'))
+        # Canonical family name first, then each member's label, so
+        # ``protocol='L2TP'`` selects any member (#2976, #3011).
+        self.assertEqual(L2TP.id(), ('L2TP', 'L2F', 'L2TPv2', 'L2TPv3'))
         self.assertEqual(L2TPv2.id(), ('L2TP', 'L2TPv2'))
         self.assertEqual(L2TPv2.id()[0], 'L2TP')
         self.assertEqual(L2TPv3.id(), ('L2TP', 'L2TPv3'))

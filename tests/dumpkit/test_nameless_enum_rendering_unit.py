@@ -21,8 +21,12 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 #: Flag registries whose field is wider than the bits they declare, to the
 #: schema field holding each: a radiotap bitmap keeps the bits radiotap.org does
 #: not name, so its bound is its subfield's width rather than its declared
-#: bits' (#2576). Checked both ways by ``test_each_wider_field_is_wider``.
+#: bits' (#2576). L2F's reasons are the four-octet ``L2F_CLOSE_WHY`` mask, whose
+#: ``0xFF000000`` bits are each vendor's own (RFC 2341 Section 4.4.5), so its entry
+#: names the message type and sub-option of ``L2F_SUBOPTIONS`` instead (#3011).
+#: Checked both ways by ``test_each_wider_field_is_wider``.
 WIDER_FIELDS = {
+    'pcapkit.const.l2f.close_reason.CloseReason': ('L2F_CLOSE', 'L2F_CLOSE_WHY'),
     'pcapkit.const.radiotap.ampdu_flags.AMPDUFlags': ('AMPDUStatus', 'flags'),
     'pcapkit.const.radiotap.channel_flags.ChannelFlags': ('Channel', 'flags'),
     'pcapkit.const.radiotap.eht_known.EHTKnown': ('EHT', 'known'),
@@ -457,7 +461,10 @@ def _field_mask(registry: 'FlagRegistry') -> int:
     covering every declared bit -- ``0xFFF`` for ``Flags``' ``1 << 0 .. 1 << 11``,
     ``0xFF`` for the eight-bit Mobility Header flags, ``0x07`` for the three-bit
     :class:`~pcapkit.const.ftp.command.CommandType`. Those of :data:`WIDER_FIELDS`
-    take their schema field's width instead.
+    take their schema field's width instead, and
+    :class:`~pcapkit.const.l2f.close_reason.CloseReason` that of the
+    ``L2F_CLOSE_WHY`` value :data:`~pcapkit.protocols.link.l2f.const.L2F_SUBOPTIONS`
+    gives, four octets (:rfc:`2341#section-4.4.5`).
 
     :class:`~pcapkit.const.reg.apptype.TransportProtocol` is a plain
     :class:`~aenum.IntEnum` (GitHub issue #808), so it does not match
@@ -477,6 +484,13 @@ def _field_mask(registry: 'FlagRegistry') -> int:
 
     """
     wider = WIDER_FIELDS.get(f'{registry.__module__}.{registry.__name__}')
+    if wider is not None and registry.__module__.startswith('pcapkit.const.l2f.'):
+        from pcapkit.const.l2f.message_type import MessageType  # pylint: disable=import-outside-toplevel
+        from pcapkit.protocols.link.l2f.const import L2F_SUBOPTIONS  # pylint: disable=import-outside-toplevel
+
+        message, name = wider
+        sizes = {code.name: size for code, (_, size) in L2F_SUBOPTIONS[MessageType[message]].items()}
+        return (1 << 8 * sizes[name]) - 1
     if wider is not None:
         from pcapkit.protocols.link.radiotap import schema as radiotap  # pylint: disable=import-outside-toplevel
 

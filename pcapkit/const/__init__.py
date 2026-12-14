@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from pcapkit.const.ipv4 import *
     from pcapkit.const.ipv6 import *
     from pcapkit.const.ipx import *
+    from pcapkit.const.l2f import *
     from pcapkit.const.l2tp import *
     from pcapkit.const.linux import *
     from pcapkit.const.llc import *
@@ -124,6 +125,9 @@ __all__ = [
     'IPv6_SeedID', 'IPv6_SMFDPDMode', 'IPv6_TaggerID', 'IPv6_OptionAction',
     # IPX
     'IPX_Packet', 'IPX_Socket',
+    # L2F
+    'L2F_Protocol', 'L2F_MessageType', 'L2F_ConfSuboption', 'L2F_OpenSuboption',
+    'L2F_CloseSuboption', 'L2F_AuthType', 'L2F_CloseReason',
     # L2TP
     'L2TP_SublayerType', 'L2TP_Type',
     # Linux
@@ -203,7 +207,7 @@ __all__ = [
 # type checkers star-import above.
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
     'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'eap', 'eapol', 'esp', 'forces', 'ftp',
-    'hip', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap', 'ipv4', 'ipv6', 'ipx', 'l2tp',
-    'linux', 'llc', 'mh', 'mqtt', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe',
-    'radiotap', 'rserpool', 'sctp', 'smtp', 'ssh', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
+    'hip', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap', 'ipv4', 'ipv6', 'ipx', 'l2f',
+    'l2tp', 'linux', 'llc', 'mh', 'mqtt', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp',
+    'pppoe', 'radiotap', 'rserpool', 'sctp', 'smtp', 'ssh', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
 ))

@@ -28,6 +28,7 @@ Link Layer
    gre
    ieee802_11
    l2tp
+   l2f
    l2tpv2
    l2tpv3
    linux_sll
