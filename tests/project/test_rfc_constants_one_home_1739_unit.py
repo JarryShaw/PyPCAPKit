@@ -620,6 +620,11 @@ UNRELATED = {
     'pcapkit/protocols/link/l2tp/schema.py': ((6, 12), 'an L2TP header field offset, and the '
                                              'version bit-field'),
     'pcapkit/protocols/link/l2tpv2/protocol.py': ((6, 12, 16), 'L2TPv2 header flags, widths and length'),
+    'pcapkit/protocols/link/l2tpv3/const.py': ((12,), 'the 12-octet L2TPv3 control message header '
+                                             '(RFC 3931 Section 3.2.1)'),
+    'pcapkit/protocols/link/l2tpv3/protocol.py': ((6, 20), 'IP version 6 of the enclosing layer, and '
+                                                'the 20-octet longest L2TPv3 header'),
+    'pcapkit/protocols/link/l2tpv3/schema.py': ((6, 12, 24), 'L2TPv3 bit-field offsets and widths'),
     'pcapkit/protocols/link/linux_sll1/protocol.py': ((65535,), "the max value of LINUX_SLL's own "
                                             '2-octet link_addr_length field, not an IP total '
                                             'length'),

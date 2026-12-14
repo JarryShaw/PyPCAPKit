@@ -1080,6 +1080,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'INARP': ModuleDescriptor('pcapkit.protocols.link.inarp.protocol', 'InARP'),
         'L2TP': ModuleDescriptor('pcapkit.protocols.link.l2tp.protocol', 'L2TP'),
         'L2TPV2': ModuleDescriptor('pcapkit.protocols.link.l2tpv2.protocol', 'L2TPv2'),
+        'L2TPV3': ModuleDescriptor('pcapkit.protocols.link.l2tpv3.protocol', 'L2TPv3'),
         'LINUXSLL': ModuleDescriptor('pcapkit.protocols.link.linux_sll.protocol', 'LinuxSLL'),
         'LINUXSLL1': ModuleDescriptor('pcapkit.protocols.link.linux_sll1.protocol', 'LinuxSLL1'),
         'LINUXSLL2': ModuleDescriptor('pcapkit.protocols.link.linux_sll2.protocol', 'LinuxSLL2'),

@@ -67,9 +67,11 @@ WHOLE = {
 }
 
 #: ``make()`` keywords for a class whose defaults build a header it refuses to read:
-#: a Query with a Max Resp Time of zero is IGMPv1's (RFC 3376, section 7.1).
+#: a Query with a Max Resp Time of zero is IGMPv1's (RFC 3376, section 7.1), and an
+#: L2TPv3 data message's Session ID of zero is reserved (RFC 3931, section 4.1; #2976).
 MAKE = {
     'pcapkit.protocols.internet.igmpv2.protocol.IGMPv2': {'max_resp_time': 100},
+    'pcapkit.protocols.link.l2tpv3.protocol.L2TPv3': {'session_id': 1},
 }
 
 #: Classes that dispatch on no field of their own header, and why.

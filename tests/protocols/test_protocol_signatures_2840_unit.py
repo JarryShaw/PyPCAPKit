@@ -40,6 +40,7 @@ EXTRAS = {
     'LinuxSLL': (('version', None),),
     'HTTP': (('version', None),),
     'L2TP': (('version', None),),
+    'L2TPv3': (('version', None), ('udp', None)),
     'OSPF': (('version', None),),
     'STP': (('version', None),),
     'Frame': (('num', REQUIRED), ('header', REQUIRED)),

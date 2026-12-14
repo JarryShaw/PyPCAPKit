@@ -75,7 +75,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
        * - 546, 547
          - :class:`pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`
        * - 1701
-         - :class:`pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`
+         - :class:`pcapkit.protocols.link.l2tp.protocol.L2TP`
        * - 5684
          - :class:`pcapkit.protocols.application.dtls.protocol.DTLS`
        * - 8080
@@ -88,6 +88,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2` from the
         payload through
         :meth:`~pcapkit.protocols.application.http.protocol.HTTP._dispatch_version`.
+        :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP` picks
+        :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` or
+        :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` by its version nibble.
 
     .. versionchanged:: 1.5.0
 
@@ -132,6 +135,13 @@ class UDP(Transport[Data_UDP, Schema_UDP],
          :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`
          (:issue:`2973`).
 
+    .. versionchanged:: 1.12.0
+
+       Port 1701 binds
+       :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`, which picks
+       :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` or
+       :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` (:issue:`2976`).
+
     """
 
     ##########################################################################
@@ -170,10 +180,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             546: ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
             547: ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
 
-            # L2TPv2 (RFC 2661) is the only L2TP version implemented, so the
-            # concrete class is bound rather than the abstract L2TP base. See
-            # pcapkit.protocols.link.l2tp.protocol.
-            1701: ModuleDescriptor('pcapkit.protocols.link.l2tpv2.protocol', 'L2TPv2'),
+            # The L2TP base, which picks L2TPv2 (RFC 2661) or L2TPv3 (RFC 3931) by the
+            # version nibble the two share. See pcapkit.protocols.link.l2tp.protocol.
+            1701: ModuleDescriptor('pcapkit.protocols.link.l2tp.protocol', 'L2TP'),
 
             # CoAP over DTLS (RFC 7252). IANA registers DTLS-borne protocols at
             # other ports too, such as 853 (domain-s) and 6514 (syslog-tls),

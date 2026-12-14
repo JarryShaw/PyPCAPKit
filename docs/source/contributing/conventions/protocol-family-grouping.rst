@@ -27,7 +27,8 @@ the ruling. The list takes either form:
 * **The base's own name, then the members.**
   :meth:`VLAN.id() <pcapkit.protocols.link.vlan.protocol.VLAN.id>` is
   ``('VLAN', 'C_Tag', 'S_Tag')`` and
-  :meth:`L2TP.id() <pcapkit.protocols.link.l2tp.protocol.L2TP.id>` is ``('L2TP', 'L2TPv2')``.
+  :meth:`L2TP.id() <pcapkit.protocols.link.l2tp.protocol.L2TP.id>` is
+  ``('L2TP', 'L2TPv2', 'L2TPv3')``.
 
 :meth:`ARP.id() <pcapkit.protocols.link.arp.protocol.ARP.id>` is ``('ARP',)`` alone; see
 :ref:`protocol-family-shapes`.
@@ -160,7 +161,7 @@ The member a call through a family's dispatching base gives, as a decision:
        DM -->|"no, e.g. a dict"| ERR
        DM -->|yes| MEM
        HAS{"a member for that version?"}
-       HAS -->|"no, e.g. L2TP's 1 or 3"| ERR
+       HAS -->|"no, e.g. L2TP's 1"| ERR
        HAS -->|yes| MEM["that member"]
 
 .. list-table::
@@ -198,7 +199,7 @@ The member a call through a family's dispatching base gives, as a decision:
      - refused, below
      - the data model; a :obj:`dict` is refused
    * - :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`
-     - ``2``
+     - ``2``, ``3``
      - the version nibble
      - ``version``
    * - :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL`
@@ -237,8 +238,8 @@ field: the enclosing layer names it, by IP protocol number 1 or 58 and by link t
 113 or 276, and those registries bind the members. So ``ICMP(...)`` and
 ``LinuxSLL(...)`` on octets raise :exc:`~pcapkit.utilities.exceptions.ProtocolError`
 rather than guess, as does their ``from_data`` on a :obj:`dict`, whose keys pick no
-member. A version a family has no member for, such as L2TP's ``1`` (L2F) and ``3``,
-raises the same way.
+member. A version a family has no member for, such as L2TP's ``1`` (L2F), raises the
+same way.
 
 **A base may also join two protocols where the RFC defines one as the extension of
 the other on the same wire format and port**, the one exception to `Grouping by
@@ -403,7 +404,8 @@ parsing and for construction alike. Ruled in review of :pr:`3107` (:issue:`3105`
      - the member's label plus the family name
      - :class:`~pcapkit.protocols.link.c_tag.protocol.C_Tag` ``('C_Tag', 'VLAN')``,
        :class:`~pcapkit.protocols.link.s_tag.protocol.S_Tag` ``('S_Tag', 'VLAN')``;
-       :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` ``('L2TP', 'L2TPv2')``
+       :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` ``('L2TP', 'L2TPv2')``,
+       :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` ``('L2TP', 'L2TPv3')``
    * - One parser, dynamic alias
      - fixed, whichever protocol was read
      - :class:`~pcapkit.protocols.link.arp.protocol.ARP` ``('ARP',)`` reads the operation

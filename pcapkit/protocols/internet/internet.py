@@ -107,6 +107,8 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
          - :class:`pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.IPX_in_IP`
          - :class:`pcapkit.protocols.internet.ipx.protocol.IPX`
+       * - :attr:`~pcapkit.const.reg.transtype.TransType.L2TP`
+         - :class:`pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.Mobility_Header`
          - :class:`pcapkit.protocols.internet.mh.protocol.MH`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.HIP`
@@ -167,6 +169,9 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
             Enum_TransType.OSPFIGP:         ModuleDescriptor('pcapkit.protocols.application.ospf.protocol', 'OSPF'),
 
             Enum_TransType.IPX_in_IP:       ModuleDescriptor('pcapkit.protocols.internet.ipx.protocol',        'IPX'),
+            # L2TPv3 over IP (RFC 3931 Section 4.1.1) carries no version nibble to dispatch on,
+            # so 115 binds the member itself; see pcapkit.protocols.link.l2tp.protocol.
+            Enum_TransType.L2TP:            ModuleDescriptor('pcapkit.protocols.link.l2tpv3.protocol',         'L2TPv3'),
             Enum_TransType.SCTP:            ModuleDescriptor('pcapkit.protocols.transport.sctp.protocol',      'SCTP'),
             Enum_TransType.Mobility_Header: ModuleDescriptor('pcapkit.protocols.internet.mh.protocol',         'MH'),
             Enum_TransType.HIP:             ModuleDescriptor('pcapkit.protocols.internet.hip.protocol',        'HIP'),

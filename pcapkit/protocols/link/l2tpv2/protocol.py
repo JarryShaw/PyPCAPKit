@@ -55,7 +55,6 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.l2tp.type import Type as Enum_Type
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
-from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.link.l2tp.data import L2TP as Data_L2TP
 from pcapkit.protocols.link.l2tp.data import Flags as Data_Flags
@@ -68,17 +67,10 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
-    from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
 __all__ = ['L2TPv2']
-
-#: The UDP port registry :meth:`L2TPv2.index_member` reads its member from, resolved
-#: there rather than imported, as ``import pcapkit`` leaves it unloaded
-#: (:issue:`1538`), so its first import holds
-#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 
 # NOTE: ``schema`` and ``data`` are explicit because the version-agnostic base declares none,
@@ -88,16 +80,16 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
     """This class implements Layer Two Tunnelling Protocol version 2.
 
     The protocol is dispatched from :attr:`UDP.__proto__
-    <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>` at port 1701.
+    <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>` at port 1701, by
+    :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP` for a version nibble of ``2``.
     A data message's payload is a PPP frame, dispatched as :attr:`Link.__proto__
     <pcapkit.protocols.link.link.Link.__proto__>` dispatches EtherType
     ``0x880B``, and a control message's is kept as
     :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 
     Only the :rfc:`2661` framing is read: :meth:`read` refuses a datagram whose
-    version nibble is not ``2``, so a v3 datagram arriving on port 1701
-    (:rfc:`3931` §4.7.2 shares the port) degrades to
-    :class:`~pcapkit.protocols.misc.raw.protocol.Raw` instead of being reported as v2.
+    version nibble is not ``2``; one of ``3`` is
+    :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`'s.
 
     .. versionadded:: 1.5.0
 
@@ -127,14 +119,10 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
        (:issue:`2817`).
 
     Note:
-        IANA protocol number 115 (``L2TP``) is deliberately left unbound. It
-        references :rfc:`3931`, i.e. **L2TPv3**, whose session and control
-        message headers are a different shape -- so the binding waits on an
-        ``L2TPv3`` class rather than on this one. Binding *this* class there does
-        not work (:issue:`548`): over IP the v3 session header carries no
-        version nibble at all, so this class cannot recognise that the datagram
-        is not its own. See :mod:`pcapkit.protocols.link.l2tp.protocol` for the
-        versions not implemented.
+        IANA protocol number 115 (``L2TP``) binds
+        :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`, not this class
+        (:issue:`548`): over IP the v3 session header carries no version nibble
+        at all, so this class cannot recognise that the datagram is not its own.
 
         The class subclasses :class:`~pcapkit.protocols.link.link.Link` and so
         reports ``layer == 'Link'`` even though it is carried inside UDP: a
@@ -368,7 +356,7 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
         )
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["L2TP"], Literal["L2TPv2"]]':
+    def id(cls) -> 'tuple[Literal["L2TP"], Literal["L2TPv2"]]':  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -379,30 +367,6 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
 
         """
         return ('L2TP', 'L2TPv2')
-
-    @classmethod
-    def index_member(cls) -> 'AppType_UDP':
-        """Registry member of the protocol.
-
-        Returns:
-            Registry member of the protocol in `IANA`_ service names and
-            port numbers: :attr:`UDP.l2tp <pcapkit.const.reg.apptype.udp.UDP.l2tp>`,
-            UDP port 1701, which
-            :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
-            dispatches here (:ref:`registry-protocol-index`).
-            :class:`~pcapkit.const.reg.transtype.TransType` 115 names L2TPv3
-            over IP instead.
-
-        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
-
-        .. versionchanged:: 1.6.0
-
-           :meth:`~pcapkit.protocols.protocol.Protocol.__index__` returns UDP
-           port 1701, where it raised
-           :exc:`~pcapkit.utilities.exceptions.UnsupportedCall` (:issue:`2627`).
-
-        """
-        return _UDP.klass.l2tp  # type: ignore[return-value]
 
     ##########################################################################
     # Data models.

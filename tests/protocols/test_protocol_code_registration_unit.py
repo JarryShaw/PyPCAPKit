@@ -264,11 +264,11 @@ class RegisterProtocolCodeInferenceTests(unittest.TestCase):
     def test_iterable_mixes_inferred_and_explicit_targets(self) -> None:
         """The L2TPv3 shape: one class, an inferred entry and an explicit one.
 
-        An ``L2TPv3`` class -- which this package does not implement yet -- would
-        be a ``Link``-layer class reachable both by an IP protocol number
-        (inferred: ``TransType`` -> ``Internet``, :rfc:`3931` §4.1.1) and by a
-        UDP port (explicit, since a bare port cannot say TCP or UDP,
-        :rfc:`3931` §4.1.2) -- see #514's design thread.
+        L2TPv3 (#2976) is a ``Link``-layer protocol reachable both by an IP
+        protocol number (inferred: ``TransType`` -> ``Internet``, :rfc:`3931`
+        §4.1.1) and by a UDP port (explicit, since a bare port cannot say TCP or
+        UDP, :rfc:`3931` §4.1.2) -- see #514's design thread. The library binds
+        the port to the L2TP base, which switches on the version nibble.
 
         Deliberately *not* ``L2TPv2`` (#548): v2 answers on port 1701 only, and
         registering it at ``TransType.L2TP`` points the :rfc:`2661` parser at a

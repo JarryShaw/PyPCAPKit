@@ -196,7 +196,7 @@ __all__ = [
     # IPX
     'IPX_Packet', 'IPX_Socket',
     # L2TP
-    'L2TP_Type',
+    'L2TP_SublayerType', 'L2TP_Type',
     # Linux
     'Linux_ARPHRD',
     # LLC

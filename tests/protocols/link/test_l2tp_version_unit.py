@@ -10,8 +10,8 @@ nowhere, so an L2TP-over-IP capture falls through to
 versions) utilizes the IANA-assigned IP protocol ID 115."* Its v3 session header over IP is
 *"free of any restrictions imposed by coexistence with L2TPv2 and L2F"*, so a v3 **data**
 message opens with the raw Session ID and carries no version nibble. 115 is thus not the
-:rfc:`2661` framing :class:`L2TPv2` implements but a different header only an ``L2TPv3``
-class could read, and none exists.
+:rfc:`2661` framing :class:`L2TPv2` implements but a different header, which
+:class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` reads (#2976).
 
 These tests pin the guard that enforces this.
 :attr:`L2TPv2.version <pcapkit.protocols.link.l2tpv2.protocol.L2TPv2.version>` is annotated
@@ -163,20 +163,21 @@ class L2TPVersionTests(unittest.TestCase):
     # Issue #548: IP protocol 115.
     ##########################################################################
 
-    def test_ip_protocol_115_has_no_class_to_dispatch_to(self) -> None:
-        """115 is :rfc:`3931` L2TPv3 over IP, and nothing is bound to it.
+    def test_ip_protocol_115_binds_l2tpv3(self) -> None:
+        """115 is :rfc:`3931` L2TPv3 over IP, and binds that member, not the base (#2976).
 
         The companion assertion to
-        :meth:`tests.protocols.test_dispatch_bindings_unit.DispatchBindingTests.test_l2tp_over_ip_waits_on_an_l2tpv3_class`,
-        kept next to the version guard because the guard is what makes the
-        reasoning enforceable rather than merely asserted.
+        :meth:`tests.protocols.test_dispatch_bindings_unit.DispatchBindingTests.test_l2tp_over_ip_dispatches_to_l2tpv3`,
+        kept next to the version guard: over IP a data message carries no version
+        nibble for the base to switch on.
 
         """
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.internet import Internet
+        from pcapkit.protocols.link.l2tpv3.protocol import L2TPv3
 
         self.assertEqual(int(TransType.L2TP), 115)
-        self.assertNotIn(TransType.L2TP, Internet.__proto__)
+        self.assertIs(Internet.__proto__[TransType.L2TP].klass, L2TPv3)
 
     def test_l2tpv3_over_ip_degrades_to_raw_rather_than_a_fabricated_header(self) -> None:
         """Binding ``L2TPv2`` at 115 must not invent an L2TPv2 header.
@@ -221,16 +222,16 @@ class L2TPVersionTests(unittest.TestCase):
         self.assertEqual(ipv4_info['raw']['packet'], payload)
         self.assertIn('invalid version', ipv4_info['raw']['error'])
 
-    def test_l2tpv3_over_udp_1701_does_not_parse_as_l2tpv2(self) -> None:
+    def test_l2tpv3_over_udp_1701_parses_as_l2tpv3_not_l2tpv2(self) -> None:
         """:rfc:`3931` §4.1.2 puts L2TPv3 on port 1701 too, and that is a live capture.
 
         This is the case that guards a real dissection rather than a
-        hypothetical registration: port 1701 is bound, so without the version
-        guard a v3 data message arriving on it is dissected as L2TPv2 and
-        reports ``tunnelid=0x1234``/``sessionid=0x5678`` read out of v3's
-        Reserved field and the top half of its Session ID. :rfc:`3931`
-        §4.1.2.1 requires ``Ver`` to be 3, so the nibble is exactly the signal
-        that this is not v2.
+        hypothetical registration: without the version guard a v3 data message
+        on port 1701 is dissected as L2TPv2 and reports
+        ``tunnelid=0x1234``/``sessionid=0x5678`` read out of v3's Reserved field
+        and the top half of its Session ID. :rfc:`3931` §4.1.2.1 requires ``Ver``
+        to be 3, so the nibble is exactly the signal the L2TP base, bound at
+        1701, switches on to L2TPv3 (#2976).
 
         """
         def udp(src: 'int', dst: 'int', payload: bytes) -> bytes:
@@ -242,17 +243,19 @@ class L2TPVersionTests(unittest.TestCase):
         ))[0]
         udp_info = frame.info.to_dict()['ethernet']['ipv4']['udp']
 
-        self.assertEqual(str(frame.protochain), 'Ethernet:IPv4:UDP:Raw')
-        self.assertNotIn('l2tp', udp_info)
-        # A bare port is not an enumeration, so this one does render as ``Raw``.
-        self.assertEqual(udp_info['raw']['protocol'], 1701)
-        self.assertEqual(udp_info['raw']['packet'], payload)
+        self.assertEqual(str(frame.protochain), 'Ethernet:IPv4:UDP:L2TPv3:Raw')
+        l2tp = udp_info['l2tp']
+        self.assertEqual(l2tp['version'], 3)
+        self.assertNotIn('tunnelid', l2tp)
+        self.assertEqual(l2tp['reserved'], 0x1234)
+        self.assertEqual(l2tp['session_id'], 0x5678FF03)
+        self.assertEqual(l2tp['raw']['packet'], payload[8:])
 
     def test_udp_port_1701_is_unaffected_by_the_guard(self) -> None:
         """The encapsulation that *is* L2TPv2's dissects end to end.
 
-        :rfc:`2661` puts L2TPv2 on UDP port 1701, which is the binding
-        ``UDP.__proto__`` carries and the one the guard must leave alone.
+        :rfc:`2661` puts L2TPv2 on UDP port 1701, which ``UDP.__proto__`` binds
+        through the L2TP base, and the guard must leave it alone.
 
         """
         def udp(src: 'int', dst: 'int', payload: bytes) -> bytes:
