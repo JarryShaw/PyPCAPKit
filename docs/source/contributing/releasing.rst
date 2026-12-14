@@ -536,7 +536,7 @@ differ only when a predecessor's own result is ``cancelled``, which
 ``tag`` is cancelled while the run itself is not, ``!= 'failure'`` would let
 ``conda-build`` proceed into its check that ``conda-<version>+0`` names this
 run's commit, a tag ``tag`` never pushed, trading a clean skip for a failed step; the
-equality pair skips it, and so ``conda-test`` and ``conda``, outright instead.
+equality pair skips it, and so the jobs after it, outright instead.
 
 ``version_check`` is the exception, and deliberately so: ``tag``, ``pypi``,
 ``conda-build`` and ``conda`` each require
@@ -547,8 +547,8 @@ held to the same bar for a different reason: it is the release test gate, and
 it skips when nothing is publishable
 (:issue:`1052`), so accepting
 ``skipped`` there would publish untested. ``github`` names it in ``needs:`` instead and relies on the implicit
-``success()``. ``conda-test`` and ``conda`` require ``conda-build``'s
-``success``, and ``conda`` ``conda-test``'s, the same way: a skipped build left
+``success()``. ``conda-test``, ``conda-test-ktlo`` and ``conda`` require
+``conda-build``'s ``success``, and ``conda`` ``conda-test``'s, the same way: a skipped build left
 nothing to install or upload (:issue:`3133`). The gate's own ``if:`` is the
 union of the publishers' conditions, with ``!= 'true'`` so unknown evidence runs it; should the two
 ever drift apart, the failure is a release that did not happen, which
@@ -570,7 +570,8 @@ The Release Pipeline
        GH --> PY["pypi -- build + publish<br/>OIDC trusted publishing"]
        TG --> CB["conda-build -- one noarch package<br/>its own evidence, an artifact"]
        GH --> CB
-       CB --> CT["conda-test -- installs that file<br/>on each platform and Python"]
+       CB --> CT["conda-test -- installs that file<br/>on each platform and supported Python"]
+       CB --> CTK["conda-test-ktlo -- installs it<br/>on each platform and KTLO Python"]
        CT --> CD["conda -- upload<br/>once every supported leg passed"]
        VC --> RS
        UT --> RS
@@ -578,6 +579,7 @@ The Release Pipeline
        TG --> RS
        CB --> RS
        CT --> RS
+       CTK --> RS
        CD --> RS
        PY --> RS
        RS["release_status -- always runs<br/>reports why nothing released, or that it did"]
@@ -595,12 +597,15 @@ drawing them would add edges without changing which job can start before which.
 ``conda-build`` builds the package once and hands it on as the
 ``conda-package`` artifact (:issue:`3133`). ``conda-test`` installs that file
 from a local channel beside conda-forge, on linux-64, linux-aarch64, osx-64,
-osx-arm64 and win-64 under each CPython of both tiers, and runs the recipe's
-test commands; ``conda`` uploads the same file once every supported leg has
-passed. A :ref:`KTLO <ktlo-tier>` leg's failure is a warning on a green leg
-(:issue:`1672`), so it never holds the upload back. ``release_status`` reads a
-failed or cancelled build or supported leg as ``conda``'s own result, rather
-than as a skip its evidence cannot explain.
+osx-arm64 and win-64 under each supported CPython, and runs the recipe's test
+commands; ``conda`` uploads the same file once every leg has passed.
+``conda-test-ktlo`` does the same under each :ref:`KTLO <ktlo-tier>` CPython,
+and ``conda`` does not need it (:issue:`3689`), so a KTLO leg never holds the
+upload back, not even one that never gets a runner. ``release_status`` reads
+each conda job's result as it ended: a failed or cancelled build, or supported
+legs that did not pass, is why ``conda`` skipped, rather than a skip its
+evidence cannot explain, and ``conda-test-ktlo`` not passing is a warning that
+changes no verdict.
 
 Only ``github-release`` carries a required reviewer; ``conda-tag``,
 ``pypi`` and ``anaconda`` kept their environments but had their reviewers
@@ -608,7 +613,7 @@ removed on :issue:`887`, and ``release-app``, which no Create Release job names,
 has none either (`The Release App`_, :issue:`2648`).
 What still makes one approval mean *the whole release* is the ``needs:``
 graph: ``tag`` and ``pypi`` both depend on ``github``, and ``conda-build``,
-which ``conda-test`` and ``conda`` follow, depends on ``tag`` and ``github`` --
+which the other conda jobs follow, depends on ``tag`` and ``github`` --
 so nothing downstream of ``github`` can
 start before it is approved, and rejecting it leaves nothing tagged and
 nothing published. Without its ``needs: github``, ``tag``, which has no
@@ -748,6 +753,8 @@ With that reconciliation, ``release_status`` reports exactly one of:
   ``::notice``);
 * the release is fully out, because every target reconciled, whether by a fresh
   full run or by the mixed self-heal above (quiet ``::notice`` either way);
+* ``conda-test``'s supported legs did not pass after a successful build, so
+  ``conda`` skipped (``::warning``, :issue:`3689`);
 * a release job failed or was cancelled outright (``::warning``, already
   visible as a red job elsewhere);
 * at least one target skipped despite its own evidence saying it is still
