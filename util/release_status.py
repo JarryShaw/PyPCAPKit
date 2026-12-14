@@ -28,10 +28,12 @@ In order, the first that applies:
    failed or was cancelled or ``conda``'s build or supported install legs held
    it back (#3133), and otherwise the ``::error``.
 
-Before any of them, a notice reports ``pypi``'s KTLO legs where any recorded
-an outcome (#1633), since none reaches ``needs.pypi.result``, and a warning
-``conda-test-ktlo``'s result where ``conda-build`` succeeded and it did not,
-since ``conda`` does not need it (#3689).
+Before any of them, a notice reports ``pypi-ktlo``'s legs where any recorded
+an outcome (#1633), since step-level ``continue-on-error`` keeps a failed step
+from its result, and a warning each KTLO job's result where it should have run
+and did not pass, since no upload needs it: ``pypi-ktlo``'s unless it skipped
+with ``pypi`` (#3691), and ``conda-test-ktlo``'s where ``conda-build``
+succeeded (#3689).
 
 It prints its annotations unescaped, as a shell step's ``echo`` writes them. A
 variable the step's ``env:`` names that is unset, which Actions never leaves
@@ -216,6 +218,14 @@ def report() -> 'int':
             f"pypi 3.10={ktlo_310 or 'not run'} pypy3.10={ktlo_pypy310 or 'not run'} "
             f"pypy3.11={ktlo_pypy311 or 'not run'}. End-of-life Python, built and published but never blocking "
             "(#1633); no result changes this run's verdict.")
+
+    # #3691: ``pypi-ktlo`` has ``pypi``'s ``if:``, so only a skip beside ``pypi``'s is its gates'.
+    if var('PCAPKIT_PYPI_KTLO_JOB') != 'success' \
+            and not (var('PCAPKIT_PYPI_KTLO_JOB') == 'skipped' and var('PCAPKIT_PYPI_JOB') == 'skipped'):
+        say('warning', 'PyPI KTLO legs did not pass',
+            f"pypi-ktlo concluded '{var('PCAPKIT_PYPI_KTLO_JOB')}' with pypi '{var('PCAPKIT_PYPI_JOB')}', so a leg "
+            'failed outside its steps, was cancelled or never got a runner. End-of-life Python, which no upload '
+            "waits on (#1633, #3691); no result changes this run's verdict.")
 
     if var('PCAPKIT_CONDA_BUILD_JOB') == 'success' and var('PCAPKIT_CONDA_KTLO_JOB') != 'success':
         say('warning', 'Conda KTLO install legs did not pass',

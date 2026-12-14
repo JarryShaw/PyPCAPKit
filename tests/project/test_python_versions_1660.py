@@ -306,10 +306,10 @@ TEMPLATES_AT_MAIN = {
     ('cron-conda.yml', 'conda-dist'):
         'Conda deployment (update) on ${{ matrix.os }} with Python ${{ matrix.python-version }}',
 }
-#: Each unit-tests.yml job MAIN ran KTLO legs in, and the job those legs run in
-#: (#1738), which nothing gating waits on.
+#: Each job MAIN ran KTLO legs in, and the job those legs run in (#1738, #3691),
+#: which nothing gating waits on.
 KTLO_TWINS = {('unit-tests.yml', 'test'): 'test-ktlo', ('unit-tests.yml', 'integration'): 'integration-ktlo',
-              ('unit-tests.yml', 'pypcap-parity'): 'pypcap-parity-ktlo'}
+              ('unit-tests.yml', 'pypcap-parity'): 'pypcap-parity-ktlo', ('create-release.yml', 'pypi'): 'pypi-ktlo'}
 #: Ruleset 23497679's required contexts at MAIN.
 REQUIRED_AT_MAIN = {'Required checks passed'} | {f'Compat Python {v}' for v in SUPPORTED_AT_MAIN}
 #: The tiers MAIN's matrices encode, as #1660 first wrote them into the file.
@@ -1232,7 +1232,7 @@ class TestTheExperimentalTier(unittest.TestCase):
                                      expected)
         self.assertGreaterEqual(len(read), 7, 'the scan is blind')
         values = live_outputs()
-        for output in ('engine-supported', 'engine-ktlo', 'pypi-wheels', 'conda-builds', 'pypi'):
+        for output in ('engine-supported', 'engine-ktlo', 'pypi-wheels', 'conda-builds', 'pypi', 'pypi-ktlo'):
             with self.subTest(output=output):
                 self.assertFalse(set(re.findall(r'[\w.-]+', values[output])) & set(found))
 
