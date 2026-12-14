@@ -851,6 +851,24 @@
     <span class="c1">#: Whether the algorithm needs the optional |cryptography|_ dependency.</span>
     <span class="n">requires_cryptography</span><span class="p">:</span> <span class="s1">'bool'</span>
 
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mac_length</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Length of the MAC's output, in octets, which :attr:`icv_length` truncates.</span>
+
+<span class="sd">        An HMAC outputs its hash's digest [:rfc:`2104` §2], and every other</span>
+<span class="sd">        :attr:`mac` is an AES MAC, which outputs one 128-bit block</span>
+<span class="sd">        [:rfc:`4493` §2.4, :rfc:`3566` §4.3]. 0 when the algorithm computes no</span>
+<span class="sd">        ICV of its own.</span>
+
+<span class="sd">        .. versionadded:: 1.11.1</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">mac</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">digest</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">hashlib</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">digest</span><span class="p">)()</span><span class="o">.</span><span class="n">digest_size</span>
+        <span class="k">return</span> <span class="mi">16</span>
+
 <div class="viewcode-block" id="IntegritySuite.get">
 <a class="viewcode-back" href="../../../pcapkit/corekit/ipsec.html#pcapkit.corekit.ipsec.IntegritySuite.get">[docs]</a>
     <span class="nd">@classmethod</span>

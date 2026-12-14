@@ -813,8 +813,11 @@
 <span class="sd">            not implement, ``integrity_key`` is of the wrong length for an AES MAC,</span>
 <span class="sd">            ``icv_length`` is not positive, ``spi`` or ``seq`` does not fit,</span>
 <span class="sd">            ``window`` is outside ``1`` to ``2**31``, ``seqh`` does not fit in</span>
-<span class="sd">            32 bits, or is not 0 without ``esn``, or ``destination`` is a</span>
-<span class="sd">            :obj:`bool`.</span>
+<span class="sd">            32 bits, or is not 0 without ``esn``, ``destination`` is a</span>
+<span class="sd">            :obj:`bool`, or ``icv_length`` is longer than the MAC's output,</span>
+<span class="sd">            :attr:`IntegritySuite.mac_length</span>
+<span class="sd">            &lt;pcapkit.corekit.ipsec.IntegritySuite.mac_length&gt;`, since the</span>
+<span class="sd">            algorithm sets the ICV's length (:rfc:`4302#section-2.6`).</span>
 
 <span class="sd">    Important:</span>
 <span class="sd">        The integrity key is held in a *private* attribute, exposed only</span>
@@ -827,6 +830,11 @@
 <span class="sd">        same SA share it.</span>
 
 <span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    .. versionchanged:: 1.11.1</span>
+
+<span class="sd">       ``icv_length`` longer than the MAC's output raises</span>
+<span class="sd">       :exc:`~pcapkit.utilities.exceptions.ProtocolError` (:issue:`3670`).</span>
 
 <span class="sd">    """</span>
 
@@ -1034,6 +1042,11 @@
 
         <span class="k">if</span> <span class="n">icv_length</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">icv_length</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'AH: invalid ICV length: </span><span class="si">{</span><span class="n">icv_length</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="c1"># NOTE: RFC 4302 s2.6: the algorithm sets the ICV's length, which its MAC's output caps.</span>
+        <span class="k">if</span> <span class="n">icv_length</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">icv_length</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">integrity_suite</span><span class="o">.</span><span class="n">mac_length</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'AH: invalid ICV length: </span><span class="si">{</span><span class="n">icv_length</span><span class="si">!r}</span><span class="s1"> octets is longer than the '</span>
+                                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">integrity_suite</span><span class="o">.</span><span class="n">mac_length</span><span class="si">}</span><span class="s1">-octet MAC of </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">integrity</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> '</span>
+                                <span class="sa">f</span><span class="s1">'(RFC 4302 s2.6)'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__icv_length__</span> <span class="o">=</span> <span class="n">icv_length</span>
 
         <span class="n">unavailable</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">unavailable</span><span class="p">()</span>

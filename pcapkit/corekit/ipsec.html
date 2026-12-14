@@ -742,6 +742,19 @@ algorithm computes no ICV of its own.</p>
 <dd><p>Whether the algorithm needs the optional <a class="reference external" href="https://cryptography.io"><code class="docutils literal notranslate"><span class="pre">cryptography</span></code></a> dependency.</p>
 </dd></dl>
 
+<dl class="py property">
+<dt class="sig sig-object py" id="pcapkit.corekit.ipsec.IntegritySuite.mac_length">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">mac_length</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.corekit.ipsec.IntegritySuite.mac_length" title="Link to this definition">¶</a></dt>
+<dd><p>Length of the MAC’s output, in octets, which <a class="reference internal" href="#pcapkit.corekit.ipsec.IntegritySuite.icv_length" title="pcapkit.corekit.ipsec.IntegritySuite.icv_length"><code class="xref py py-attr docutils literal notranslate"><span class="pre">icv_length</span></code></a> truncates.</p>
+<p>An HMAC outputs its hash’s digest [<span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2104.html"><strong>RFC 2104</strong></a> §2], and every other
+<a class="reference internal" href="#pcapkit.corekit.ipsec.IntegritySuite.mac" title="pcapkit.corekit.ipsec.IntegritySuite.mac"><code class="xref py py-attr docutils literal notranslate"><span class="pre">mac</span></code></a> is an AES MAC, which outputs one 128-bit block
+[<span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4493.html"><strong>RFC 4493</strong></a> §2.4, <span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3566.html"><strong>RFC 3566</strong></a> §4.3]. 0 when the algorithm computes no
+ICV of its own.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.11.1.</span></p>
+</div>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.corekit.ipsec.IntegritySuite.get">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/corekit/ipsec.html#IntegritySuite.get"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.corekit.ipsec.IntegritySuite.get" title="Link to this definition">¶</a></dt>
@@ -782,7 +795,7 @@ transform ID, or a name such as <code class="docutils literal notranslate"><span
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the MAC is a CMAC or an XCBC-MAC and <code class="docutils literal notranslate"><span class="pre">key</span></code> is
     of the wrong length, since AES rejects any length but its own,
-    and <span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3566.html"><strong>RFC 3566</strong></a> §4.1 any but 128 bits. An HMAC takes a key of
+    and <span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3566.html"><strong>RFC 3566</strong></a> §4.1 any but 128 bits. An HMAC takes a key of
     any length, so it only warns.</p>
 </dd>
 </dl>
@@ -812,9 +825,9 @@ it can.</p>
 <span class="sig-name descname"><span class="pre">compute</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/corekit/ipsec.html#IntegritySuite.compute"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.corekit.ipsec.IntegritySuite.compute" title="Link to this definition">¶</a></dt>
 <dd><p>Compute the ICV of <code class="docutils literal notranslate"><span class="pre">message</span></code>.</p>
 <p>The MAC of <code class="docutils literal notranslate"><span class="pre">message</span></code> under <code class="docutils literal notranslate"><span class="pre">key</span></code>, its leftmost <code class="docutils literal notranslate"><span class="pre">length</span></code> octets
-kept, as <span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2404.html"><strong>RFC 2404</strong></a>, <span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3566.html"><strong>RFC 3566</strong></a>, <span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4494.html"><strong>RFC 4494</strong></a> and <span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4868.html"><strong>RFC 4868</strong></a>
+kept, as <span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2404.html"><strong>RFC 2404</strong></a>, <span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3566.html"><strong>RFC 3566</strong></a>, <span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4494.html"><strong>RFC 4494</strong></a> and <span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4868.html"><strong>RFC 4868</strong></a>
 truncate it. None of them asks for the implicit padding of
-<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3.2.2"><strong>RFC 4302 Section 3.3.3.2.2</strong></a>.</p>
+<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3.2.2"><strong>RFC 4302 Section 3.3.3.2.2</strong></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -894,7 +907,7 @@ whether IANA registered the transform. See <a class="reference internal" href="#
 <span class="sig-prename descclassname"><span class="pre">pcapkit.corekit.ipsec.</span></span><span class="sig-name descname"><span class="pre">extend_sequence</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">seq</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">top</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/corekit/ipsec.html#extend_sequence"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.corekit.ipsec.extend_sequence" title="Link to this definition">¶</a></dt>
 <dd><p>Infer the full Extended Sequence Number of a packet from its low-order 32 bits.</p>
 <p>The high-order 32 bits <code class="docutils literal notranslate"><span class="pre">Seqh</span></code> are chosen from <code class="docutils literal notranslate"><span class="pre">top</span></code> and <code class="docutils literal notranslate"><span class="pre">window</span></code> by
-<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4303.html"><strong>RFC 4303</strong></a> Appendix A2.2, which <span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.2 repeats for AH,
+<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4303.html"><strong>RFC 4303</strong></a> Appendix A2.2, which <span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.2 repeats for AH,
 modulo <code class="docutils literal notranslate"><span class="pre">2**32</span></code> as Appendix A2.3 computes them.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -931,7 +944,7 @@ modulo <code class="docutils literal notranslate"><span class="pre">2**32</span>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A 2-tuple of the low-order 4 octets, which the Sequence Number field
 carries, and the high-order 4 octets under ESN, never transmitted
-[<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> §2.5.1, <span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4303.html"><strong>RFC 4303</strong></a> §2.2.1], or <code class="docutils literal notranslate"><span class="pre">b''</span></code> without.</p>
+[<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> §2.5.1, <span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4303.html"><strong>RFC 4303</strong></a> §2.2.1], or <code class="docutils literal notranslate"><span class="pre">b''</span></code> without.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">seq</span></code> does not fit in 32 bits, or in 64 with

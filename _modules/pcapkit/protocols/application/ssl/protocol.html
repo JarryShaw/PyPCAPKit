@@ -6871,7 +6871,9 @@
 <span class="sd">               opaque signature&lt;0..2^16-1&gt;;</span>
 <span class="sd">           } CertificateVerify;</span>
 
-<span class="sd">        SSL 3.0's ``signature`` is the whole body (:meth:`_bare_signature`).</span>
+<span class="sd">        SSL 3.0's ``signature`` (:rfc:`6101#section-5.6.8`) has the length too, as</span>
+<span class="sd">        OpenSSL 1.0.2's ``ssl3_get_cert_verify`` (:file:`ssl/s3_srvr.c`) reads one:</span>
+<span class="sd">        the RFC gives a ``digitally-signed`` element no encoding.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            msg_type: Handshake message type.</span>
@@ -6888,9 +6890,13 @@
 
 <span class="sd">        .. versionadded:: 1.11.0</span>
 
+<span class="sd">        .. versionchanged:: 1.11.1</span>
+
+<span class="sd">           Reads an SSL 3.0 ``signature``'s length with</span>
+<span class="sd">           :data:`~pcapkit.utilities.config.MIMIC` unset or ``'dpkt'`` too</span>
+<span class="sd">           (:issue:`3675`).</span>
+
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bare_signature</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">Data_CertificateVerify</span><span class="p">(</span><span class="n">algorithm</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">signature</span><span class="o">=</span><span class="n">body</span><span class="p">)</span>
         <span class="n">pos</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="n">algorithm</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[int]</span>
         <span class="k">if</span> <span class="n">_tls_version</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">_TLSV1_2_VERSION</span><span class="p">:</span>
@@ -10480,8 +10486,7 @@
 <span class="sd">        Args:</span>
 <span class="sd">            msg_type: Handshake message type.</span>
 <span class="sd">            data: Decoded ``CertificateVerify``, whose ``algorithm`` of</span>
-<span class="sd">                :data:`None` is not written, nor its ``signature``'s length where</span>
-<span class="sd">                :meth:`_bare_signature` says.</span>
+<span class="sd">                :data:`None` is not written.</span>
 <span class="sd">            dtls: Whether this is a DTLS message.</span>
 <span class="sd">            version: The version the message is made under</span>
 <span class="sd">                (:meth:`_make_tls_handshake_messages`).</span>
@@ -10494,11 +10499,15 @@
 
 <span class="sd">        .. versionadded:: 1.11.0</span>
 
+<span class="sd">        .. versionchanged:: 1.11.1</span>
+
+<span class="sd">           Writes an SSL 3.0 ``signature``'s length with</span>
+<span class="sd">           :data:`~pcapkit.utilities.config.MIMIC` unset or ``'dpkt'`` too</span>
+<span class="sd">           (:issue:`3675`).</span>
+
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_check_hnd_body</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">Data_CertificateVerify</span><span class="p">)</span>
         <span class="n">algorithm</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">algorithm</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">algorithm</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bare_signature</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">algorithm</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">signature</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">algorithm</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">signature</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span></div>
 
 
@@ -10887,33 +10896,6 @@
 
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">_TLSV1_0_VERSION</span> <span class="o">&lt;=</span> <span class="n">_tls_version</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">_TLS13_VERSION</span></div>
-
-
-<div class="viewcode-block" id="SSL._bare_signature">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._bare_signature">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_bare_signature</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Whether a ``CertificateVerify``'s ``signature`` has no length.</span>
-
-<span class="sd">        SSL 3.0's ``Signature`` is a ``digitally-signed`` structure</span>
-<span class="sd">        (:rfc:`6101#section-5.6.8`), encoded with no length</span>
-<span class="sd">        (:rfc:`6101#section-4.7`), which TLS 1.0 first encodes as an ``opaque``</span>
-<span class="sd">        vector (:rfc:`2246#section-4.7`). With</span>
-<span class="sd">        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or ``'scapy'``,</span>
-<span class="sd">        it has a 2-octet length, as ``ssl_dissect_digitally_signed`` and</span>
-<span class="sd">        ``SigLenField`` read one from SSL 3.0 on.</span>
-
-<span class="sd">        Args:</span>
-<span class="sd">            version: The version the message is read or made under.</span>
-<span class="sd">            dtls: Whether this is a DTLS message.</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            Whether ``version`` is SSL 3.0's and the engine reads no length.</span>
-
-<span class="sd">        .. versionadded:: 1.11.0</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="p">(</span><span class="n">_tls_version</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">_TLSV1_0_VERSION</span>
-                <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">(</span><span class="n">_WIRESHARK</span> <span class="o">+</span> <span class="p">(</span><span class="s1">'scapy'</span><span class="p">,))</span> <span class="o">!=</span> <span class="s1">'refuse'</span><span class="p">)</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_adopt_dispatched</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Any'</span><span class="p">:</span>

@@ -1219,8 +1219,10 @@ of a <code class="docutils literal notranslate"><span class="pre">SecurityAssoci
     not implement, <code class="docutils literal notranslate"><span class="pre">integrity_key</span></code> is of the wrong length for an AES MAC,
     <code class="docutils literal notranslate"><span class="pre">icv_length</span></code> is not positive, <code class="docutils literal notranslate"><span class="pre">spi</span></code> or <code class="docutils literal notranslate"><span class="pre">seq</span></code> does not fit,
     <code class="docutils literal notranslate"><span class="pre">window</span></code> is outside <code class="docutils literal notranslate"><span class="pre">1</span></code> to <code class="docutils literal notranslate"><span class="pre">2**31</span></code>, <code class="docutils literal notranslate"><span class="pre">seqh</span></code> does not fit in
-    32 bits, or is not 0 without <code class="docutils literal notranslate"><span class="pre">esn</span></code>, or <code class="docutils literal notranslate"><span class="pre">destination</span></code> is a
-    <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>.</p>
+    32 bits, or is not 0 without <code class="docutils literal notranslate"><span class="pre">esn</span></code>, <code class="docutils literal notranslate"><span class="pre">destination</span></code> is a
+    <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>, or <code class="docutils literal notranslate"><span class="pre">icv_length</span></code> is longer than the MAC’s output,
+    <a class="reference internal" href="../../corekit/ipsec.html#pcapkit.corekit.ipsec.IntegritySuite.mac_length" title="pcapkit.corekit.ipsec.IntegritySuite.mac_length"><code class="xref py py-attr docutils literal notranslate"><span class="pre">IntegritySuite.mac_length</span></code></a>, since the
+    algorithm sets the ICV’s length (<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-2.6"><strong>RFC 4302 Section 2.6</strong></a>).</p>
 </dd>
 </dl>
 <div class="admonition important">
@@ -1238,6 +1240,10 @@ same SA share it.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.11.0.</span></p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.11.1: </span><code class="docutils literal notranslate"><span class="pre">icv_length</span></code> longer than the MAC’s output raises
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3670">#3670</a>).</p>
+</div>
 <p class="rubric">Properties</p>
 <dl class="py property">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.integrity_key">
@@ -1254,7 +1260,7 @@ same SA share it.</p>
 <dl class="py property">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.seq">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">seq</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.seq" title="Link to this definition">¶</a></dt>
-<dd><p>Highest sequence number the SA has authenticated, <code class="docutils literal notranslate"><span class="pre">T</span></code> of <span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.</p>
+<dd><p>Highest sequence number the SA has authenticated, <code class="docutils literal notranslate"><span class="pre">T</span></code> of <span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.</p>
 </dd></dl>
 
 <p class="rubric">Methods</p>
@@ -1300,7 +1306,7 @@ was confirmed outranks one whose destination is unconstrained.</p>
 <span class="sig-name descname"><span class="pre">extend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">seq</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHAssociation.extend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.extend" title="Link to this definition">¶</a></dt>
 <dd><p>Recover the full sequence number of a packet from its Sequence Number field.</p>
 <p>Under Extended Sequence Numbers, the high-order 32 bits <code class="docutils literal notranslate"><span class="pre">Seqh</span></code> are
-chosen by <span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.2 from <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.seq" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.seq"><code class="xref py py-attr docutils literal notranslate"><span class="pre">seq</span></code></a> and
+chosen by <span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.2 from <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.seq" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.seq"><code class="xref py py-attr docutils literal notranslate"><span class="pre">seq</span></code></a> and
 <code class="xref py py-attr docutils literal notranslate"><span class="pre">window</span></code>, see <a class="reference internal" href="../../corekit/ipsec.html#pcapkit.corekit.ipsec.extend_sequence" title="pcapkit.corekit.ipsec.extend_sequence"><code class="xref py py-func docutils literal notranslate"><span class="pre">extend_sequence()</span></code></a>;
 without, the field is the whole number.</p>
 <p>With <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> at <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, they are
@@ -1327,7 +1333,7 @@ without, the field is the whole number.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.advance">
 <span class="sig-name descname"><span class="pre">advance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">seq</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHAssociation.advance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.advance" title="Link to this definition">¶</a></dt>
 <dd><p>Record that a packet authenticated, moving <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.seq" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.seq"><code class="xref py py-attr docutils literal notranslate"><span class="pre">seq</span></code></a> up to it.</p>
-<p>This is <span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.1’s update of <code class="docutils literal notranslate"><span class="pre">T</span></code>; the bitmap of
+<p>This is <span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.1’s update of <code class="docutils literal notranslate"><span class="pre">T</span></code>; the bitmap of
 packets seen within the window is not kept, since anti-replay is not
 performed.</p>
 <dl class="field-list simple">
@@ -1348,9 +1354,9 @@ performed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>message</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – What <span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3"><strong>RFC 4302 Section 3.3.3</strong></a> has the ICV cover, short of
+<li><p><strong>message</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – What <span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3"><strong>RFC 4302 Section 3.3.3</strong></a> has the ICV cover, short of
 the high-order 32 bits of an Extended Sequence Number, which
-are appended to it (<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3.2.2"><strong>RFC 4302 Section 3.3.3.2.2</strong></a>).</p></li>
+are appended to it (<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3.2.2"><strong>RFC 4302 Section 3.3.3.2.2</strong></a>).</p></li>
 <li><p><strong>seq</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Full sequence number, see <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.extend" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.extend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">extend()</span></code></a>.</p></li>
 </ul>
 </dd>
@@ -1466,7 +1472,7 @@ parser, in order of preference for otherwise equal matches.</p>
 </section>
 <section id="mimic-mode">
 <span id="mimic-mode-ah"></span><h2>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h2>
-<p>Under <span class="target" id="index-27"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+<p>Under <span class="target" id="index-28"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
 by the rules on <a class="reference internal" href="../../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>. Only Scapy verifies an AH
 ICV: <code class="docutils literal notranslate"><span class="pre">dissect_ah</span></code> in Wireshark’s <code class="file docutils literal notranslate"><span class="pre">epan/dissectors/packet-ipsec.c</span></code> adds
 the ICV to the tree unchecked, so <code class="docutils literal notranslate"><span class="pre">wireshark</span></code> is as unset at each site.</p>
@@ -1488,7 +1494,7 @@ the ICV to the tree unchecked, so <code class="docutils literal notranslate"><sp
 <td><p>unset</p></td>
 <td><p>under Extended Sequence Numbers, a packet’s high-order 32 bits are
 inferred from the highest sequence number the SA has authenticated
-(<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.2)</p></td>
+(<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.2)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
 <td><p>as unset, since Wireshark verifies no AH ICV
@@ -1508,9 +1514,9 @@ not follow, as such a field holds no whole ICV to compare, so it is
 </tr>
 <tr class="row-even"><td rowspan="4"><p>AH over IPv4, <a class="reference internal" href="ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4._ah_input" title="pcapkit.protocols.internet.ipv4.protocol.IPv4._ah_input"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv4._ah_input</span></code></a></p></td>
 <td><p>unset</p></td>
-<td><p>the header as <span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3.1.1"><strong>RFC 4302 Section 3.3.3.1.1</strong></a> and Appendix A1 have the
+<td><p>the header as <span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3.1.1"><strong>RFC 4302 Section 3.3.3.1.1</strong></a> and Appendix A1 have the
 receiver see it, the ICV covering the datagram; a fragment is refused
-(<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.4.1"><strong>RFC 4302 Section 3.4.1</strong></a>)</p></td>
+(<span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.4.1"><strong>RFC 4302 Section 3.4.1</strong></a>)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
 <td><p>as unset, since Wireshark verifies no AH ICV
@@ -1536,7 +1542,7 @@ and gives a status rather than raising (<code class="file docutils literal notra
 </tr>
 <tr class="row-even"><td rowspan="4"><p>AH over IPv6, <a class="reference internal" href="ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6._ah_input" title="pcapkit.protocols.internet.ipv6.protocol.IPv6._ah_input"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6._ah_input</span></code></a></p></td>
 <td><p>unset</p></td>
-<td><p>the headers ahead of AH as <span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3.1.2"><strong>RFC 4302 Section 3.3.3.1.2</strong></a> and Appendix
+<td><p>the headers ahead of AH as <span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3.1.2"><strong>RFC 4302 Section 3.3.3.1.2</strong></a> and Appendix
 A2 have the receiver see them, the ICV covering the packet; a fragment,
 a Routing header of a type other than 0 and 2, two with segments left,
 and any other header Appendix A2 does not define are refused</p></td>
@@ -1614,7 +1620,7 @@ first, are refused as unset (<code class="file docutils literal notranslate"><sp
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.schema.AH.icv">
 <span class="sig-name descname"><span class="pre">icv</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;BytesField</span> <span class="pre">icv&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.schema.AH.icv" title="Link to this definition">¶</a></dt>
-<dd><p>Integrity check value, with the padding <span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-2.6"><strong>RFC 4302 Section 2.6</strong></a> aligns
+<dd><p>Integrity check value, with the padding <span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-2.6"><strong>RFC 4302 Section 2.6</strong></a> aligns
 the header with.</p>
 </dd></dl>
 
@@ -1677,7 +1683,7 @@ the header with.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.data.AH.icv">
 <span class="sig-name descname"><span class="pre">icv</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.data.AH.icv" title="Link to this definition">¶</a></dt>
-<dd><p>Integrity check value, with the padding <span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-2.6"><strong>RFC 4302 Section 2.6</strong></a> aligns
+<dd><p>Integrity check value, with the padding <span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-2.6"><strong>RFC 4302 Section 2.6</strong></a> aligns
 the header with.</p>
 </dd></dl>
 

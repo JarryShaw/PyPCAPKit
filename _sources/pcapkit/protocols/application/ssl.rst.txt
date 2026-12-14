@@ -248,7 +248,6 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _scapy_reads_raw
    .. automethod:: _dtls13_reads
    .. automethod:: _extension_negotiated
-   .. automethod:: _bare_signature
    .. automethod:: _validate_tls_record
    .. automethod:: _tls_negotiates
    .. automethod:: _tls_content_is_cleartext
@@ -1156,27 +1155,6 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - in a TLS record, read and built silently, as ``TLSCertificateRequest``
        bounds none of them (:file:`scapy/layers/tls/handshake.py`); a DTLS
        record's as unset
-   * - TLS and DTLS ``CertificateVerify``, :meth:`SSL._read_hnd_certificate_verify
-       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_certificate_verify>`
-     - unset
-     - an SSL 3.0 ``signature`` is the whole body, as SSL 3.0 encodes a
-       ``digitally-signed`` element with no length (:rfc:`6101#section-4.7`,
-       :rfc:`6101#section-5.6.8`), which TLS 1.0 gives a 2-octet one
-       (:rfc:`2246#section-4.7`)
-   * -
-     - ``wireshark``
-     - an SSL 3.0 ``signature`` has a 2-octet length, as
-       ``ssl_dissect_digitally_signed`` reads one in every version, and a body
-       it does not tile stays its octets (:file:`dissectors/packet-tls-utils.c`)
-   * -
-     - ``dpkt``
-     - as unset, as ``TLSCertificateVerify`` is ``TLSUnknownHandshake``, which
-       keeps the body as octets (:file:`dpkt/ssl.py`)
-   * -
-     - ``scapy``
-     - in a TLS record, an SSL 3.0 ``signature`` has a 2-octet length, as
-       ``SigLenField`` reads one from SSL 3.0 on, and a body it does not tile
-       stays its octets (:file:`scapy/layers/tls/keyexchange.py`)
    * - TLS and DTLS ``ClientCertificateRequest``, :meth:`SSL._read_hnd_client_certificate_request
        <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_client_certificate_request>`
      - unset

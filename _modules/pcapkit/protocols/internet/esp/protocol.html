@@ -1487,7 +1487,12 @@
 <span class="sd">        icv_length: Override for the ICV length, in octets. Needed for the</span>
 <span class="sd">            long standing implementation bug noted in :rfc:`8221` §6, where</span>
 <span class="sd">            ``AUTH_HMAC_SHA2_256_128`` is truncated to 96 rather than 128</span>
-<span class="sd">            bits.</span>
+<span class="sd">            bits. It is at most the MAC's output,</span>
+<span class="sd">            :attr:`IntegritySuite.mac_length</span>
+<span class="sd">            &lt;pcapkit.corekit.ipsec.IntegritySuite.mac_length&gt;`, or an AEAD</span>
+<span class="sd">            suite's own :attr:`~CipherSuite.icv_length`, which its transform</span>
+<span class="sd">            fixes [:rfc:`4106` §8.3]; an SA with neither verifies no ICV, so</span>
+<span class="sd">            takes any length.</span>
 <span class="sd">        destination: Outer destination address the SA applies to. IPsec keys</span>
 <span class="sd">            an SA by ``(SPI, destination, protocol)``, and supplying the</span>
 <span class="sd">            address is what lets several tunnels sharing an SPI be told</span>
@@ -1522,7 +1527,8 @@
 
 <span class="sd">    Raises:</span>
 <span class="sd">        ProtocolError: If the algorithms or key lengths are inconsistent,</span>
-<span class="sd">            ``seq`` does not fit in 32 bits, or in 64 with ``esn``,</span>
+<span class="sd">            ``icv_length`` is negative or longer than the algorithm gives, as</span>
+<span class="sd">            above, ``seq`` does not fit in 32 bits, or in 64 with ``esn``,</span>
 <span class="sd">            ``seqh`` does not fit in 32 bits, or is not 0 without ``esn``,</span>
 <span class="sd">            ``window`` is outside ``1`` to ``2**31``, or</span>
 <span class="sd">            ``destination`` is a :obj:`bool` -- :obj:`bool` is an</span>
@@ -1551,6 +1557,12 @@
 <span class="sd">       :meth:`compute_icv`, :meth:`decrypt` and :meth:`encrypt` is the full</span>
 <span class="sd">       sequence number, 64 bits with ``esn`` (:issue:`2963`). New argument</span>
 <span class="sd">       ``seqh`` (:issue:`3229`).</span>
+
+<span class="sd">    .. versionchanged:: 1.11.1</span>
+
+<span class="sd">       ``icv_length`` longer than the MAC's output, or than an AEAD suite's</span>
+<span class="sd">       own ICV, raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`</span>
+<span class="sd">       (:issue:`3670`).</span>
 
 <span class="sd">    """</span>
 
@@ -2004,6 +2016,15 @@
 
         <span class="k">if</span> <span class="n">icv_length</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">icv_length</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'ESP: invalid ICV length: </span><span class="si">{</span><span class="n">icv_length</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">aead</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cipher_suite</span><span class="o">.</span><span class="n">is_aead</span>
+        <span class="k">if</span> <span class="n">icv_length</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">aead</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">integrity</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">Integrity</span><span class="o">.</span><span class="n">NONE</span><span class="p">):</span>
+            <span class="c1"># NOTE: RFC 4303 s2.8: the algorithm sets the ICV's length. An AEAD transform fixes its</span>
+            <span class="c1"># own (RFC 4106 s8.3) and a MAC's output caps it; an SA with neither verifies none.</span>
+            <span class="n">output</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cipher_suite</span><span class="o">.</span><span class="n">icv_length</span> <span class="k">if</span> <span class="n">aead</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">integrity_suite</span><span class="o">.</span><span class="n">mac_length</span>
+            <span class="k">if</span> <span class="n">icv_length</span> <span class="o">&gt;</span> <span class="n">output</span><span class="p">:</span>
+                <span class="n">kind</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'ICV of </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">encryption</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">'</span> <span class="k">if</span> <span class="n">aead</span> <span class="k">else</span> <span class="sa">f</span><span class="s1">'MAC of </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">integrity</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">'</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'ESP: invalid ICV length: </span><span class="si">{</span><span class="n">icv_length</span><span class="si">!r}</span><span class="s1"> octets is longer than '</span>
+                                    <span class="sa">f</span><span class="s1">'the </span><span class="si">{</span><span class="n">output</span><span class="si">}</span><span class="s1">-octet </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s1"> (RFC 4303 s2.8)'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__icv_length__</span> <span class="o">=</span> <span class="n">icv_length</span>
 
         <span class="n">unavailable</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">unavailable</span><span class="p">()</span>
