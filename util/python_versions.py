@@ -42,16 +42,14 @@ actions/runner-images' READMEs at 2c421200c.
     No other output holds an experimental version.
 ``pypcap-parity``
     The supported versions below 3.12.
-``pypi``
-    CPython, then PyPy, both tiers, on ``ubuntu-latest``.
-``conda``, ``conda-ktlo``
-    The CPython versions Conda Update's ``conda-test`` installs the noarch
-    package on, both tiers, oldest first, as one matrix axis; and the KTLO ones
-    as the ``include`` entries marking their legs ``ktlo: true`` (#3133).
-``conda-supported``, ``conda-ktlo-versions``
-    Each tier of ``conda`` as an axis of its own, for Create Release's
-    ``conda-test`` and ``conda-test-ktlo``, the second of which nothing gating
-    needs (#3689).
+``pypi``, ``pypi-ktlo``
+    CPython, then PyPy, on ``ubuntu-latest``: the supported tier, and the KTLO
+    one as legs carrying ``ktlo: true``, for Create Release's jobs of the same
+    names, the second of which nothing gating needs (#3691).
+``conda-supported``, ``conda-ktlo``
+    The CPython versions each conda workflow's ``conda-test`` and
+    ``conda-test-ktlo`` install the noarch package on, a tier each, oldest
+    first, as one matrix axis (#3133); nothing gating needs the second (#3689, #3691).
 ``engine-supported``, ``engine-ktlo``
     What ``engine-tests`` installs on ``ubuntu-latest``, one version per line,
     as ``actions/setup-python`` reads a list.
@@ -357,11 +355,19 @@ def parity_ktlo_matrix(data: 'dict[str, Any]') -> 'dict[str, Any]':
 
 
 def pypi_matrix(data: 'dict[str, Any]') -> 'dict[str, Any]':
-    """create-release.yml's ``pypi``: one wheel per CPython and PyPy version, both tiers, none experimental."""
-    impls = tuple(WHEEL_PREFIX)
-    return {'python-version': [v for impl in impls for v in on_latest(data, impl, 'supported', 'pypi')],
-            'include': [{'python-version': v, 'ktlo': True}
-                        for impl in impls for v in on_latest(data, impl, 'ktlo', 'pypi')]}
+    """create-release.yml's ``pypi``: one wheel per supported CPython and PyPy version.
+
+    Its KTLO legs are ``pypi-ktlo``'s (#3691).
+
+    """
+    return {'python-version': [v for impl in WHEEL_PREFIX for v in on_latest(data, impl, 'supported', 'pypi')],
+            'include': []}
+
+
+def pypi_ktlo_matrix(data: 'dict[str, Any]') -> 'dict[str, Any]':
+    """create-release.yml's ``pypi-ktlo``: each KTLO CPython and PyPy version ``ubuntu-latest`` can run (#3691)."""
+    return legs_matrix([{'python-version': v, 'ktlo': True}
+                        for impl in WHEEL_PREFIX for v in on_latest(data, impl, 'ktlo', 'pypi')])
 
 
 def wheel_tag(version: 'str') -> 'str':
@@ -385,10 +391,9 @@ OUTPUTS = {
     'pypcap-parity': parity_matrix,
     'pypcap-parity-ktlo': parity_ktlo_matrix,
     'pypi': pypi_matrix,
-    'conda': lambda data: [*tier(data, 'cpython', 'ktlo'), *tier(data, 'cpython', 'supported')],
-    'conda-ktlo': lambda data: [{'python-version': version, 'ktlo': True} for version in tier(data, 'cpython', 'ktlo')],
+    'pypi-ktlo': pypi_ktlo_matrix,
     'conda-supported': lambda data: tier(data, 'cpython', 'supported'),
-    'conda-ktlo-versions': lambda data: tier(data, 'cpython', 'ktlo'),
+    'conda-ktlo': lambda data: tier(data, 'cpython', 'ktlo'),
     'engine-supported': lambda data: '\n'.join(on_latest(data, 'cpython', 'supported', 'engine-tests')),
     'engine-ktlo': lambda data: '\n'.join(on_latest(data, 'cpython', 'ktlo', 'engine-tests')),
     'pypi-wheels': lambda data: ' '.join(map(wheel_tag, pypi_matrix(data)['python-version'])),

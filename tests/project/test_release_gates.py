@@ -244,6 +244,9 @@ _NEEDS = re.compile(r'^ {4}needs:[ \t]*\[([^\]]*)\][ \t]*(?:#.*)?$')
 #: ``tag``/``pypi``/``conda``'s conditions take since they run past one
 #: comfortable line (#888); :func:`declared_if` handles both.
 _IF = re.compile(r'^ {4}if:[ \t]*(.*)$')
+#: A job-level ``steps:`` key anchored (``&name``) or aliased (``*name``) whole,
+#: the form a KTLO twin shares its target's steps in (#1738, #3691).
+_STEPS_ALIAS = re.compile(r'^ {4}steps:[ \t]+([&*])([A-Za-z_][A-Za-z0-9_-]*)[ \t]*(?:#.*)?$')
 
 
 def strip_comments(text: 'str') -> 'str':
@@ -295,6 +298,26 @@ def job_blocks(text: 'str', source: 'Optional[pathlib.Path]' = None) -> 'dict[st
             continue
         if current is not None:
             blocks[current].append(line)
+
+    # #3691: a job's ``steps: *name`` is the steps another's ``steps: &name``
+    # anchors, as YAML reads it, so a twin's publishing steps are scanned too.
+    anchored = {}  # type: dict[str, list[str]]
+    for body in blocks.values():
+        for index, line in enumerate(body):
+            match = _STEPS_ALIAS.match(line)
+            if match is not None and match.group(1) == '&':
+                steps = list(itertools.takewhile(
+                    lambda nested: not nested.strip() or nested.lstrip().startswith('#')
+                    or len(nested) - len(nested.lstrip(' ')) > 4, body[index + 1:]))
+                while steps and (not steps[-1].strip() or steps[-1].lstrip().startswith('#')):
+                    steps.pop()  # the next job's own comments
+                anchored[match.group(2)] = ['    steps:', *steps]
+    for name, body in blocks.items():
+        for index, line in enumerate(body):
+            match = _STEPS_ALIAS.match(line)
+            if match is not None and match.group(1) == '*':
+                blocks[name] = body[:index] + anchored[match.group(2)] + body[index + 1:]
+                break
 
     return {name: '\n'.join(body) for name, body in blocks.items()}
 
@@ -1001,6 +1024,9 @@ GATE_EVIDENCE = {
     'pypi': 'PCAPKIT_PYPI_COMPLETE',
     'conda': 'PCAPKIT_CONDA_COMPLETE',
 }
+#: #3691: each publisher whose KTLO legs are a job of their own, and that job,
+#: which nothing gating needs and which is gated as the publisher is.
+KTLO_TWINS = {'pypi': 'pypi-ktlo'}
 
 #: ``{job: predecessors}``, naming the *publishing* predecessors each gated job
 #: holds to the ``== 'success' || == 'skipped'`` equality pair.
@@ -1632,6 +1658,9 @@ CONDA_JOBS = ('head', 'mode', 'conda-update', 'conda-tag', 'conda-build', 'conda
 #: The job posting the run's report (#2030). It gates nothing, so no row is
 #: keyed on it; :file:`tests/project/test_cron_reports_2030.py` pins it.
 CONDA_REPORTER = 'discussion'
+#: #3691: ``conda-test``'s KTLO legs, which nothing gating needs, so no row is
+#: keyed on it either; ``test_conda_test_ktlo_holds_nothing_back`` pins it.
+CONDA_KTLO_JOB = 'conda-test-ktlo'
 #: The jobs of :data:`HEAD_WORKFLOW`, which a row can be keyed on as well (#1967).
 HEAD_JOBS = ('unit-tests', 'verdict')
 #: The jobs whose own ``if:`` a row decides.
@@ -2000,8 +2029,8 @@ class TestPublishingJobsAreGated(WorkflowMixin, unittest.TestCase):
         """A scanner that finds nothing would pass every test below it."""
         self.assertEqual(
             sorted(self.jobs),
-            ['conda', 'conda-build', 'conda-test', 'conda-test-ktlo', 'github', 'pypi', 'release_status', 'tag',
-             'unit-tests',
+            ['conda', 'conda-build', 'conda-test', 'conda-test-ktlo', 'github', 'pypi', 'pypi-ktlo', 'release_status',
+             'tag', 'unit-tests',
              'vendor_update',
              'version_check'],
             'the job list moved; if that is intended, the expectations in this '
@@ -2041,7 +2070,7 @@ class TestPublishingJobsAreGated(WorkflowMixin, unittest.TestCase):
                  if declared_environment(block) is not None}
         publishing = {name for name, block in self.jobs.items() if publishing_reasons(block)}
         self.assertEqual(gated, publishing)
-        self.assertEqual(gated, {'github', 'tag', 'pypi', 'conda'})
+        self.assertEqual(gated, {'github', 'tag', 'pypi', 'pypi-ktlo', 'conda'})
 
 
 class TestEnvironmentsAreNotShared(WorkflowMixin, unittest.TestCase):
@@ -2060,13 +2089,14 @@ class TestEnvironmentsAreNotShared(WorkflowMixin, unittest.TestCase):
         gated jobs are held by depending on it instead. That each *does*
         depend on it is :class:`TestGatedJobsDependOnGithub`'s check, not
         this one -- this test only stops the gates from being collapsed into
-        one.
+        one. A KTLO twin, :data:`KTLO_TWINS`, is its target's legs and shares
+        its environment, which is the same target and credential.
 
         """
         environments = {}  # type: dict[str, list[str]]
         for name, block in sorted(self.jobs.items()):
             environment = declared_environment(block)
-            if environment is not None:
+            if environment is not None and name not in KTLO_TWINS.values():
                 environments.setdefault(environment, []).append(name)
 
         shared = {env: jobs for env, jobs in environments.items() if len(jobs) > 1}
@@ -2083,6 +2113,23 @@ class TestEnvironmentsAreNotShared(WorkflowMixin, unittest.TestCase):
         self.assertIsNotNone(pypi)
         self.assertIsNotNone(anaconda)
         self.assertNotEqual(pypi, anaconda)
+
+    def test_each_ktlo_twin_is_gated_as_its_target(self) -> None:
+        """#3691: ``pypi-ktlo`` publishes as ``pypi`` does, so every gate test of ``pypi`` holds for it.
+
+        Its environment, which PyPI's trusted-publisher claim matches,
+        permissions, ``needs:`` and ``if:`` are ``pypi``'s, word for word.
+
+        """
+        for target, twin in KTLO_TWINS.items():
+            with self.subTest(job=twin):
+                self.assertEqual(declared_environment(self.jobs[twin]), declared_environment(self.jobs[target]))
+                self.assertEqual(declared_needs(self.jobs[twin]), declared_needs(self.jobs[target]))
+                self.assertEqual(declared_if(self.jobs[twin]), declared_if(self.jobs[target]))
+                self.assertTrue(declared_if(self.jobs[target]))
+                permissions = step_mapping(self.jobs[target], 'permissions')
+                self.assertEqual(step_mapping(self.jobs[twin], 'permissions'), permissions)
+                self.assertEqual(permissions.get('id-token'), 'write')
 
 
 class TestGatedJobsDependOnGithub(WorkflowMixin, unittest.TestCase):
@@ -3478,7 +3525,7 @@ class TestReleaseStatusReportsHonestly(WorkflowMixin, unittest.TestCase):
         """
         self.assertEqual(
             declared_needs(self.jobs['release_status']),
-            ['vendor_update', 'unit-tests', 'version_check', 'github', 'tag', 'pypi', 'conda-build',
+            ['vendor_update', 'unit-tests', 'version_check', 'github', 'tag', 'pypi', 'pypi-ktlo', 'conda-build',
              'conda-test', 'conda-test-ktlo', 'conda'],
         )
 
@@ -3512,6 +3559,23 @@ class TestReleaseStatusReportsHonestly(WorkflowMixin, unittest.TestCase):
             context = {'needs': {job: {'result': result} for job, result in zip(names.values(), results)}}
             with self.subTest(**dict(zip(names.values(), results))):
                 self.assertEqual([evaluate_expression(env[name], context) for name in names], list(results))
+
+    def test_the_pypi_target_reads_its_ktlo_legs_apart(self) -> None:
+        """#3691: ``pypi``'s result is its supported legs', and the KTLO legs' job and outputs reach the step apart."""
+        step = step_block(self.jobs['release_status'], RELEASE_STATUS_STEP)
+        env = step_mapping(step, 'env')
+        names = {'PCAPKIT_PYPI_JOB': 'pypi', 'PCAPKIT_PYPI_KTLO_JOB': 'pypi-ktlo'}
+        for results in itertools.product(JOB_RESULTS, repeat=len(names)):
+            context = {'needs': {job: {'result': result} for job, result in zip(names.values(), results)}}
+            with self.subTest(**dict(zip(names.values(), results))):
+                self.assertEqual([evaluate_expression(env[name], context) for name in names], list(results))
+        legs = {name: value for name, value in env.items() if name.startswith('PCAPKIT_PYPI_KTLO_')
+                and name != 'PCAPKIT_PYPI_KTLO_JOB'}
+        self.assertTrue(legs)
+        for name, value in legs.items():
+            with self.subTest(env=name):
+                key = 'ktlo_' + name[len('PCAPKIT_PYPI_KTLO_'):].lower()
+                self.assertEqual(value, f'${{{{ needs.pypi-ktlo.outputs.{key} }}}}')
 
     def test_it_has_no_outward_effect(self) -> None:
         self.assertIsNone(declared_environment(self.jobs['release_status']))
@@ -3576,6 +3640,7 @@ class TestReleaseStatusScriptExecutesCorrectly(WorkflowMixin, unittest.TestCase)
             'PCAPKIT_GITHUB_JOB': 'success',
             'PCAPKIT_TAG_JOB': 'success',
             'PCAPKIT_PYPI_JOB': 'success',
+            'PCAPKIT_PYPI_KTLO_JOB': 'success',
             'PCAPKIT_CONDA_BUILD_JOB': 'success',
             'PCAPKIT_CONDA_TEST_JOB': 'success',
             'PCAPKIT_CONDA_KTLO_JOB': 'success',
@@ -3924,6 +3989,14 @@ class TestReleaseStatusScriptExecutesCorrectly(WorkflowMixin, unittest.TestCase)
             '::notice title=Release complete',
             0,
         ),
+        # #3691: nothing gating needs pypi-ktlo, so its legs never decide the
+        # verdict either; on main, one that never started cancelled pypi's.
+        (
+            'a_pypi_ktlo_leg_never_started',
+            {'PCAPKIT_PYPI_KTLO_JOB': 'cancelled'},
+            '::notice title=Release complete',
+            0,
+        ),
     ]
 
     def test_install_legs_that_never_started_are_not_888(self) -> None:
@@ -3961,6 +4034,28 @@ class TestReleaseStatusScriptExecutesCorrectly(WorkflowMixin, unittest.TestCase)
                 result = self._run({'PCAPKIT_CONDA_BUILD_JOB': build, 'PCAPKIT_CONDA_TEST_JOB': 'skipped',
                                     'PCAPKIT_CONDA_KTLO_JOB': 'skipped'})
                 self.assertNotIn('Conda KTLO install legs', result.stdout)
+
+    def test_a_pypi_ktlo_job_that_did_not_pass_leaves_the_release_complete(self) -> None:
+        """#3691: a warning for ``pypi-ktlo``, whose ``if:`` is ``pypi``'s, and the verdict ``pypi``'s result gives."""
+        for ktlo in ('failure', 'cancelled', 'skipped', ''):
+            with self.subTest(ktlo=ktlo):
+                result = self._run({'PCAPKIT_PYPI_KTLO_JOB': ktlo})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.splitlines()[0], (
+                    f"::warning title=PyPI KTLO legs did not pass::pypi-ktlo concluded '{ktlo}' with pypi 'success', "
+                    'so a leg failed outside its steps, was cancelled or never got a runner. End-of-life Python, '
+                    "which no upload waits on (#1633, #3691); no result changes this run's verdict."))
+                self.assertEqual(len(result.stdout.splitlines()), 2, result.stdout)
+                self.assertIn('::notice title=Release complete::', result.stdout.splitlines()[1])
+
+    def test_no_pypi_ktlo_warning_where_it_skipped_with_pypi(self) -> None:
+        """#3691: both skip behind the same gates; a ``pypi-ktlo`` that ran beside a skipped ``pypi`` is reported."""
+        done = {'PCAPKIT_PYPI_JOB': 'skipped', 'PCAPKIT_PYPI_COMPLETE': 'true'}
+        for ktlo, warned in (('skipped', False), ('success', False), ('failure', True), ('cancelled', True)):
+            with self.subTest(ktlo=ktlo):
+                result = self._run(dict(done, PCAPKIT_PYPI_KTLO_JOB=ktlo))
+                self.assertEqual('PyPI KTLO legs did not pass' in result.stdout, warned, result.stdout)
+                self.assertIn('::notice title=Release complete::', result.stdout)
 
     def test_a_version_tagged_elsewhere_names_both_commits_and_the_remedy(self) -> None:
         """#1748: the warning, whole -- the tagged commit, this one, what is missing, and what to do."""
@@ -4248,6 +4343,25 @@ class TestYAMLAgreesWithTheScanner(WorkflowMixin, unittest.TestCase):
                          'the indentation-based `if:` scanner and yaml.safe_load '
                          'disagree about at least one job\'s condition')
 
+    def test_the_same_job_to_step_names_mapping(self) -> None:
+        """#3691: each job's named steps, a ``steps: *name`` alias's included, against the same real parse."""
+        try:
+            import yaml
+        except ImportError:  # pragma: no cover
+            self.skipTest('PyYAML, from the test extra, is not installed; the textual scan is '
+                          'asserted by TestPublishingJobsAreGated')
+
+        for path in (WORKFLOW, CONDA_WORKFLOW, WORKFLOW.parent / 'unit-tests.yml'):
+            parsed = yaml.safe_load(path.read_text(encoding='utf-8'))
+            expected = {name: [str(step['name']) for step in job.get('steps', []) if 'name' in step]
+                        for name, job in parsed['jobs'].items()}
+            scanned = {name: [match.group(2) for match in map(_STEP_NAME.match, block.splitlines())
+                              if match is not None]
+                       for name, block in job_blocks(path.read_text(encoding='utf-8'), path).items()}
+            with self.subTest(workflow=path.name):
+                self.assertEqual(scanned, expected)
+                self.assertIn('Publish to PyPI', scanned.get('pypi-ktlo', ['Publish to PyPI']))
+
 
 class CondaWorkflowMixin:
     """Reads and scans :file:`cron-conda.yml`, and the head it calls, once per test."""
@@ -4312,7 +4426,7 @@ class TestCondaBumpIsTaggedAndUploaded(CondaWorkflowMixin, unittest.TestCase):
     def test_the_scan_found_the_jobs(self) -> None:
         """A scanner that finds nothing would pass every test below it."""
         self.assertEqual(
-            sorted(self.jobs), sorted(CONDA_JOBS + (CONDA_REPORTER,)),
+            sorted(self.jobs), sorted(CONDA_JOBS + (CONDA_REPORTER, CONDA_KTLO_JOB)),
             'the job list in cron-conda.yml moved; if that is intended, the '
             'expectations in this class need revisiting rather than this line '
             'being updated alone',
@@ -4561,6 +4675,15 @@ class TestCondaBumpIsTaggedAndUploaded(CondaWorkflowMixin, unittest.TestCase):
         context = conda_context(event_name='workflow_dispatch', unit_tests='success', verdict='skipped',
                                 verified=NULL, files_changed='false', pushed=NULL, conda_tag='skipped')
         self.assertTrue(job_runs(self.jobs, 'conda-test', context))  # type: ignore[arg-type]
+
+    def test_conda_test_ktlo_holds_nothing_back(self) -> None:
+        """#3691: gated as ``conda-test`` is, needed by nothing ``conda-dist`` needs, and read by the report."""
+        for read in (declared_if, declared_needs):
+            with self.subTest(read=read.__name__):
+                self.assertEqual(read(self.jobs[CONDA_KTLO_JOB]), read(self.jobs['conda-test']))
+        self.assertIn('conda-test', needs_closure(self.jobs, 'conda-dist'))
+        self.assertNotIn(CONDA_KTLO_JOB, needs_closure(self.jobs, 'conda-dist'))
+        self.assertIn(CONDA_KTLO_JOB, declared_needs(self.jobs[CONDA_REPORTER]))
 
     def test_conda_build_checks_out_the_tag_conda_tag_pushes(self) -> None:
         """Why ``conda-tag`` is held to ``success`` with no ``|| 'skipped'``.

@@ -52,7 +52,7 @@ PERMISSIONS = {
     CONDA: {None: {'contents': 'read'}, 'mode': {}, 'head': {'contents': 'read'},
             'conda-update': {'contents': 'write'}, 'conda-tag': {'contents': 'write'},
             'conda-build': {'contents': 'read'}, 'conda-test': {'contents': 'read'},
-            'conda-dist': {'contents': 'write'}},
+            'conda-test-ktlo': {'contents': 'read'}, 'conda-dist': {'contents': 'write'}},
     VERSIONS: {None: {}, 'detect': {'contents': 'read', 'pull-requests': 'read'}, 'pr': {'actions': 'read'}},
 }
 #: The ``--mode`` and ``--status`` each workflow passes, and the step's ``env:``
@@ -67,6 +67,8 @@ ARGS = {
         # #3133: a failed build or test leg fails the report, though the upload only skipped.
         'BUILD_RESULT': '${{ needs.conda-build.result }}',
         'TEST_RESULT': '${{ needs.conda-test.result }}',
+        # #3691: the KTLO legs, which hold no upload back but warn the report.
+        'KTLO_RESULT': '${{ needs.conda-test-ktlo.result }}',
         'DIST_RESULT': '${{ needs.conda-dist.result }}',
         # #2458: tells "skipped, nothing pushed" apart from "skipped, a
         # dev-release build was pushed on purpose".
@@ -84,7 +86,8 @@ ARGS = {
     }),
 }
 #: Each ``discussion`` job's ``needs:`` and ``if:``.
-NEEDS = {CONDA: ['head', 'conda-update', 'conda-tag', 'conda-build', 'conda-test', 'conda-dist', 'mode'],
+NEEDS = {CONDA: ['head', 'conda-update', 'conda-tag', 'conda-build', 'conda-test', 'conda-test-ktlo', 'conda-dist',
+                 'mode'],
          VERSIONS: ['detect']}
 IFS = {
     CONDA: "${{ always() && needs.mode.outputs.publishes == 'true' && (needs.conda-update.result != 'skipped' || "
@@ -228,7 +231,8 @@ class TestTheWorkflowsPost(unittest.TestCase):
         for event, head, update, expected, publishes in rows:
             needs = {'head': {'result': head}, 'conda-update': {'result': update, 'outputs': {}},
                      'conda-tag': {'result': 'skipped'}, 'conda-build': {'result': 'skipped'},
-                     'conda-test': {'result': 'skipped'}, 'conda-dist': {'result': 'skipped'},
+                     'conda-test': {'result': 'skipped'}, 'conda-test-ktlo': {'result': 'skipped'},
+                     'conda-dist': {'result': 'skipped'},
                      'mode': {'result': 'failure' if publishes is None else 'success',
                               'outputs': {} if publishes is None else {'publishes': publishes}}}
             context = {STATUS: {'cancelled': False}, 'github': {'event_name': event, 'event': {}},
@@ -479,32 +483,48 @@ class TestThePostSteps(unittest.TestCase):
                     f'- Gate: {head}, so conda-update did not run and nothing was built or pushed\n')))
 
     def test_the_conda_status_and_the_tag_and_upload(self) -> None:
-        # `(conda-update, its status, conda-tag, conda-build, conda-test, conda-dist, --status, lines added)`.
-        tagged = '- Tag: success\n- Build: success\n- Test: success\n- Upload: '
-        for update, status, tag, build, test, dist, expected, added in (
-                ('success', 'success', 'skipped', 'skipped', 'skipped', 'skipped', 'success', ''),
-                ('success', 'warning', 'skipped', 'skipped', 'skipped', 'skipped', 'warning', ''),
-                ('success', '', 'skipped', 'skipped', 'skipped', 'skipped', 'success', ''),
-                ('success', 'success', 'success', 'success', 'success', 'success', 'success', tagged + 'success\n'),
-                ('success', 'warning', 'success', 'success', 'success', 'failure', 'failure', tagged + 'failure\n'),
-                ('success', 'success', 'failure', 'skipped', 'skipped', 'skipped', 'failure',
-                 '- Tag: failure\n- Build: skipped\n- Test: skipped\n- Upload: skipped\n'),
-                ('success', 'warning', 'success', 'success', 'success', 'cancelled', 'cancelled',
+        # `(conda-update, its status, conda-tag, conda-build, conda-test, conda-test-ktlo, conda-dist, --status,
+        # lines added)`.
+        tagged = '- Tag: success\n- Build: success\n- Test: success\n- Test (KTLO): success\n- Upload: '
+        unbuilt = '- Test (KTLO): skipped\n- Upload: skipped\n'
+        for update, status, tag, build, test, ktlo, dist, expected, added in (
+                ('success', 'success', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'success', ''),
+                ('success', 'warning', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'warning', ''),
+                ('success', '', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'success', ''),
+                ('success', 'success', 'success', 'success', 'success', 'success', 'success', 'success',
+                 tagged + 'success\n'),
+                ('success', 'warning', 'success', 'success', 'success', 'success', 'failure', 'failure',
+                 tagged + 'failure\n'),
+                ('success', 'success', 'failure', 'skipped', 'skipped', 'skipped', 'skipped', 'failure',
+                 '- Tag: failure\n- Build: skipped\n- Test: skipped\n' + unbuilt),
+                ('success', 'warning', 'success', 'success', 'success', 'success', 'cancelled', 'cancelled',
                  tagged + 'cancelled\n'),
                 # #3133: a supported test leg, or the build, failed, so nothing was uploaded.
-                ('success', 'success', 'success', 'success', 'failure', 'skipped', 'failure',
-                 '- Tag: success\n- Build: success\n- Test: failure\n- Upload: skipped\n'),
-                ('success', 'success', 'success', 'failure', 'skipped', 'skipped', 'failure',
-                 '- Tag: success\n- Build: failure\n- Test: skipped\n- Upload: skipped\n'),
-                ('success', 'success', 'success', 'success', 'cancelled', 'skipped', 'cancelled',
-                 '- Tag: success\n- Build: success\n- Test: cancelled\n- Upload: skipped\n'),
-                ('failure', 'warning', 'skipped', 'skipped', 'skipped', 'skipped', 'failure', ''),
-                ('cancelled', '', 'skipped', 'skipped', 'skipped', 'skipped', 'cancelled', ''),
+                ('success', 'success', 'success', 'success', 'failure', 'success', 'skipped', 'failure',
+                 '- Tag: success\n- Build: success\n- Test: failure\n- Test (KTLO): success\n- Upload: skipped\n'),
+                ('success', 'success', 'success', 'failure', 'skipped', 'skipped', 'skipped', 'failure',
+                 '- Tag: success\n- Build: failure\n- Test: skipped\n' + unbuilt),
+                ('success', 'success', 'success', 'success', 'cancelled', 'success', 'skipped', 'cancelled',
+                 '- Tag: success\n- Build: success\n- Test: cancelled\n- Test (KTLO): success\n- Upload: skipped\n'),
+                # #3691: KTLO legs that did not pass after a build warn, but uploaded all the same, and
+                # leave a supported leg's failure a failure.
+                *(('success', 'success', 'success', 'success', 'success', ktlo, 'success', 'warning',
+                   f'- Tag: success\n- Build: success\n- Test: success\n- Test (KTLO): {ktlo}\n- Upload: success\n')
+                  for ktlo in ('failure', 'cancelled', 'skipped')),
+                ('success', 'warning', 'success', 'success', 'success', 'failure', 'success', 'warning',
+                 '- Tag: success\n- Build: success\n- Test: success\n- Test (KTLO): failure\n- Upload: success\n'),
+                ('success', 'success', 'success', 'success', 'failure', 'failure', 'skipped', 'failure',
+                 '- Tag: success\n- Build: success\n- Test: failure\n- Test (KTLO): failure\n- Upload: skipped\n'),
+                ('success', 'success', 'success', 'success', 'cancelled', 'cancelled', 'skipped', 'cancelled',
+                 '- Tag: success\n- Build: success\n- Test: cancelled\n- Test (KTLO): cancelled\n'
+                 '- Upload: skipped\n'),
+                ('failure', 'warning', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'failure', ''),
+                ('cancelled', '', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'cancelled', ''),
         ):
-            with self.subTest(update=update, status=status, tag=tag, build=build, test=test, dist=dist):
+            with self.subTest(update=update, status=status, tag=tag, build=build, test=test, ktlo=ktlo, dist=dist):
                 self.assertEqual(self.run_step(CONDA, 'the run\n', MODE='scheduled', HEAD_RESULT='success',
                                                UPDATE_RESULT=update, UPDATE_STATUS=status, TAG_RESULT=tag,
-                                               BUILD_RESULT=build, TEST_RESULT=test,
+                                               BUILD_RESULT=build, TEST_RESULT=test, KTLO_RESULT=ktlo,
                                                DIST_RESULT=dist), (expected, 'the run\n' + added))
 
     def test_a_pushed_dev_release_skips_tag_and_upload_with_an_explanation(self) -> None:

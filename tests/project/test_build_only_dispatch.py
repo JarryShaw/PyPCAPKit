@@ -284,6 +284,7 @@ class TestAManualRunStillBuilds(unittest.TestCase):
                 # #3133: it builds and tests the package, and publishes nothing.
                 self.assertTrue(job_runs(jobs, 'conda-build', context))
                 self.assertTrue(job_runs(jobs, 'conda-test', context))
+                self.assertTrue(job_runs(jobs, 'conda-test-ktlo', context))
                 self.assertFalse(job_runs(jobs, 'conda-dist', context))
                 self.assertFalse(job_runs(jobs, 'discussion', context))
         # On the schedule, no pushed bump means no build.

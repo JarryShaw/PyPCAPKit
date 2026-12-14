@@ -1211,11 +1211,12 @@ def compute_plan(root: 'pathlib.Path', sources: 'dict[str, Any]') -> 'tuple[dict
         removed += [old[key] for key in old if key not in new]
     required_before = required_contexts(workflows, before_values)
     required_after = facts['required']
-    pypi = (workflows['create-release.yml']['jobs']['pypi'].get('outputs') or {})
-    for leg in matrix_legs(workflows, after_values).get(('create-release.yml', 'pypi'), []):
+    # #3691: ``pypi``'s KTLO legs are ``pypi-ktlo``'s.
+    pypi = (workflows['create-release.yml']['jobs']['pypi-ktlo'].get('outputs') or {})
+    for leg in matrix_legs(workflows, after_values).get(('create-release.yml', 'pypi-ktlo'), []):
         key = 'ktlo_' + leg['python-version'].replace('.', '')
         if leg.get('ktlo') is True and key not in pypi:
-            notes.append(Note('manual', f'create-release.yml: the `pypi` KTLO leg {leg["python-version"]} needs '
+            notes.append(Note('manual', f'create-release.yml: the `pypi-ktlo` leg {leg["python-version"]} needs '
                                         f'its own `{key}` output for `release_status`'))
 
     changes = tier_changes(before, after, reasons)

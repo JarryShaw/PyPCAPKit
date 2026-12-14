@@ -508,8 +508,8 @@ jobs:
       PCAPKIT_CONDA_LABEL: ${{ steps.get_version.outputs.PCAPKIT_CONDA_LABEL }}
       PCAPKIT_BUILD: ${{ steps.get_version.outputs.PCAPKIT_BUILD }}
       PYTHON_LATEST: ${{ steps.python-versions.outputs.latest }}
-      # #3133: `conda-test`'s Python axis, and the entries marking its KTLO legs.
-      PYTHON_CONDA: ${{ steps.python-versions.outputs.conda }}
+      # #3133, #3691: `conda-test`'s Python axis, and `conda-test-ktlo`'s.
+      PYTHON_CONDA_SUPPORTED: ${{ steps.python-versions.outputs.conda-supported }}
       PYTHON_CONDA_KTLO: ${{ steps.python-versions.outputs.conda-ktlo }}
       # #2030: `warning` where the run needs a hand without failing the job.
       status: ${{ steps.run-report.outputs.status }}
@@ -781,11 +781,11 @@ jobs:
           if-no-files-found: error
 
   # #3133: the package `conda-build` built, installed from a local channel
-  # beside conda-forge on each platform and each Python of both tiers. Every
-  # step is #1672's: a KTLO leg's failure is a warning on a green leg, so only a
-  # supported leg's failure fails the job and holds `conda-dist` back.
+  # beside conda-forge on each platform and supported Python, every leg of which
+  # `conda-dist` needs. #3691: the KTLO legs are `conda-test-ktlo`'s, as in
+  # create-release.yml (#3689).
   conda-test:
-    name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO)' || '' }}
+    name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -801,10 +801,14 @@ jobs:
           - macos-26-intel
           - macos-latest
           - windows-latest
-        # #1633, #1660: CPython's KTLO and supported tiers, the KTLO legs marked.
-        python-version: ${{ fromJSON(needs.conda-update.outputs.PYTHON_CONDA) }}
-        include: ${{ fromJSON(needs.conda-update.outputs.PYTHON_CONDA_KTLO) }}
-    steps:
+        # #1633, #1660: CPython's supported tier; create-release.yml's
+        # `conda-test` says why `ktlo: false`.
+        python-version: ${{ fromJSON(needs.conda-update.outputs.PYTHON_CONDA_SUPPORTED) }}
+        include:
+          - ktlo: false
+    # `&conda-test-steps`: `conda-test-ktlo` runs these same steps, by YAML
+    # alias. Each is #1672's, so a KTLO leg's failure is a warning on a green leg.
+    steps: &conda-test-steps
       - name: Checkout code
         id: checkout
         continue-on-error: ${{ matrix.ktlo == true }}
@@ -881,6 +885,31 @@ jobs:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
           STEPS: ${{ toJSON(steps) }}
         run: '"$(command -v python || command -v python3)" util/leg_summary.py ktlo'
+
+  # #3691: `conda-test`'s KTLO legs (#1633), which `conda-dist` does not need,
+  # so not even a leg that never starts holds the upload back; `discussion`
+  # reports its result. No job-level `continue-on-error`, as in create-release.yml.
+  conda-test-ktlo:
+    name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }} (KTLO)
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    needs: [ conda-build, conda-update ]
+    if: ${{ !cancelled() && needs.conda-build.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # `conda-test`'s platforms.
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-26-intel
+          - macos-latest
+          - windows-latest
+        python-version: ${{ fromJSON(needs.conda-update.outputs.PYTHON_CONDA_KTLO) }}
+        include:
+          - ktlo: true
+    steps: *conda-test-steps
 
   # #3133: publishes the package `conda-build` built, once every supported leg
   # of `conda-test` installed it; never on a build-only run.
@@ -1002,12 +1031,12 @@ jobs:
   # results, and a short one of its own where `head` failed or was cancelled, as
   # cron-vendor.yml's `discussion` job does, whose comment gives the rules. It
   # waits for `conda-dist`, so the report says whether the build reached
-  # Anaconda, and for `conda-build` and `conda-test` (#3133). Never on a
-  # build-only run, which the thread would read as a real one; a manual run
-  # with `publish` posts as the schedule does (#2060).
+  # Anaconda, and for `conda-build`, `conda-test` (#3133) and `conda-test-ktlo`
+  # (#3691). Never on a build-only run, which the thread would read as a real
+  # one; a manual run with `publish` posts as the schedule does (#2060).
   discussion:
     name: Post the conda report
-    needs: [ head, conda-update, conda-tag, conda-build, conda-test, conda-dist, mode ]
+    needs: [ head, conda-update, conda-tag, conda-build, conda-test, conda-test-ktlo, conda-dist, mode ]
     if: >-
       ${{ always() && needs.mode.outputs.publishes == 'true' && (needs.conda-update.result != 'skipped' ||
       needs.head.result == 'failure' || needs.head.result == 'cancelled') }}
@@ -1033,8 +1062,9 @@ jobs:
 
       # As cron-vendor.yml's: a `workflow_run` posts as a push run, the
       # schedule, and a manual run with `publish`, every run. A failed tag or
-      # upload fails the report too, and a green `conda-update` that warned
-      # reports `warning`.
+      # upload fails the report too, and a green `conda-update` that warned,
+      # or whose KTLO install legs did not pass after a build (#3691), reports
+      # `warning`.
       - name: Post the report to Discussions
         continue-on-error: true
         env:
@@ -1046,6 +1076,7 @@ jobs:
           TAG_RESULT: ${{ needs.conda-tag.result }}
           BUILD_RESULT: ${{ needs.conda-build.result }}
           TEST_RESULT: ${{ needs.conda-test.result }}
+          KTLO_RESULT: ${{ needs.conda-test-ktlo.result }}
           DIST_RESULT: ${{ needs.conda-dist.result }}
           # #2458: needed to tell "skipped, nothing was pushed" apart from
           # "skipped, a build was pushed but it is a dev release" below.
@@ -1077,6 +1108,9 @@ jobs:
             else
               status="${UPDATE_STATUS:-success}"
             fi
+            if [ "$status" = success ] && [ "$BUILD_RESULT" = success ] && [ "$KTLO_RESULT" != success ]; then
+              status=warning
+            fi
             # a pushed dev-release build (`DEV_RELEASE` = 'true') skips Tag and
             # Upload on purpose, so it gets its own line below (#2458)
             if [ "$TAG_RESULT" != skipped ] && [ -f report/conda-report.md ]; then
@@ -1084,6 +1118,7 @@ jobs:
                 echo "- Tag: $TAG_RESULT"
                 echo "- Build: $BUILD_RESULT"
                 echo "- Test: $TEST_RESULT"
+                echo "- Test (KTLO): $KTLO_RESULT"
                 echo "- Upload: $DIST_RESULT"
               } >> report/conda-report.md
             elif [ "$CONDA_CHANGED" = true ] && [ "$DEV_RELEASE" = true ] && [ -f report/conda-report.md ]; then

@@ -197,7 +197,8 @@ class TestTheModeJob(unittest.TestCase):
         scope = conda_context(event_name=DISPATCH, unit_tests='success', verdict='skipped', verified=NULL,
                               mode='failure', conda_update='skipped', conda_tag='skipped',
                               conda_dist='skipped', outputs_present=False)
-        for job_id in ('conda-update', 'conda-tag', 'conda-build', 'conda-test', 'conda-dist', 'discussion'):
+        for job_id in ('conda-update', 'conda-tag', 'conda-build', 'conda-test', 'conda-test-ktlo', 'conda-dist',
+                       'discussion'):
             with self.subTest(job=job_id):
                 self.assertFalse(job_runs(jobs, job_id, scope))
         for job_id in ('conda-update', 'conda-dist'):
@@ -231,12 +232,13 @@ class TestAPublishingManualRun(unittest.TestCase):
                 self.assertEqual(found, labels)
 
     def test_every_publishing_job_runs(self) -> None:
-        for job_id in ('conda-update', 'conda-tag', 'conda-build', 'conda-test', 'conda-dist', 'discussion'):
+        for job_id in ('conda-update', 'conda-tag', 'conda-build', 'conda-test', 'conda-test-ktlo', 'conda-dist',
+                       'discussion'):
             with self.subTest(job=job_id):
                 self.assertTrue(job_runs(self.jobs, job_id, manual_run('true')))
                 # #3133: a build-only run builds and tests, and publishes nothing.
                 self.assertIs(job_runs(self.jobs, job_id, manual_run('false')),
-                              job_id in ('conda-update', 'conda-build', 'conda-test'))
+                              job_id in ('conda-update', 'conda-build', 'conda-test', 'conda-test-ktlo'))
 
     def reachable(self, job_id: 'str', label: 'str', publishes: 'str') -> 'bool':
         """Whether the step runs on some leg: its job runs, and then its own ``if:`` holds."""

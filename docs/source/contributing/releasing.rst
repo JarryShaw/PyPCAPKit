@@ -462,7 +462,8 @@ a version whose tag names another commit (`One Commit per Release`_):
   exists.
 * ``pypi`` compares PyPI's file count for the version against the expected one
   -- a wheel per supported leg plus the sdist kept only on the 3.15 leg; the
-  :ref:`KTLO <ktlo-tier>` legs' wheels (:issue:`1633`) are not counted. This job is
+  :ref:`KTLO <ktlo-tier>` legs' wheels (:issue:`1633`), ``pypi-ktlo``'s
+  (:issue:`3691`), are not counted. This job is
   already idempotent (``skip-existing: true`` on every upload step), so the
   check exists only to save the cost of the build matrix, not for correctness.
 * ``conda`` compares Anaconda's count against the expected one -- the one
@@ -509,7 +510,9 @@ The Skip-Cascade Guard
 ----------------------
 
 ``tag``, ``pypi``, ``conda-build`` and ``conda`` each depend on ``github`` (and
-the two conda jobs also on ``tag``), and GitHub Actions skips a job whose
+the two conda jobs also on ``tag``; ``pypi-ktlo``, ``pypi``'s KTLO legs, has
+``pypi``'s ``needs:`` and ``if:`` word for word, so all this section says of
+``pypi`` holds for it), and GitHub Actions skips a job whose
 ``needs:`` included a job that itself skipped -- *before* that job's own ``if:`` is even evaluated --
 unless the ``if:`` calls a status-check function itself. ``github``
 legitimately skips whenever its own tag already exists, which is exactly the
@@ -568,6 +571,7 @@ The Release Pipeline
        GH["github -- GitHub Release<br/>creates/attaches the v* tag<br/>THE ONLY APPROVAL"]
        GH --> TG["tag -- Conda Tag<br/>conda-&lt;version&gt;+0 tag at github.sha<br/>then conda/build reset on main"]
        GH --> PY["pypi -- build + publish<br/>OIDC trusted publishing"]
+       GH --> PYK["pypi-ktlo -- pypi's steps<br/>on each KTLO Python"]
        TG --> CB["conda-build -- one noarch package<br/>its own evidence, an artifact"]
        GH --> CB
        CB --> CT["conda-test -- installs that file<br/>on each platform and supported Python"]
@@ -582,13 +586,14 @@ The Release Pipeline
        CTK --> RS
        CD --> RS
        PY --> RS
+       PYK --> RS
        RS["release_status -- always runs<br/>reports why nothing released, or that it did"]
        classDef gate stroke-dasharray:6 3,stroke-width:2px
        class GH gate
 
 A transitive reduction: ``version_check`` and ``unit-tests`` are also direct
-``needs:`` of ``tag``, ``pypi``, ``conda-build`` and ``conda`` in the file, but
-``github`` already implies them (``github`` itself depends on both), as
+``needs:`` of ``tag``, ``pypi``, ``pypi-ktlo``, ``conda-build`` and ``conda``
+in the file, but ``github`` already implies them (``github`` itself depends on both), as
 ``conda-test`` does ``conda``'s on ``conda-build``, ``tag`` and ``github``, so
 drawing them would add edges without changing which job can start before which.
 ``release_status``'s edges are drawn in full, since it depends directly on
@@ -605,14 +610,17 @@ upload back, not even one that never gets a runner. ``release_status`` reads
 each conda job's result as it ended: a failed or cancelled build, or supported
 legs that did not pass, is why ``conda`` skipped, rather than a skip its
 evidence cannot explain, and ``conda-test-ktlo`` not passing is a warning that
-changes no verdict.
+changes no verdict. ``pypi-ktlo`` holds ``pypi``'s KTLO legs the same way
+(:issue:`3691`), so ``needs.pypi.result`` is the supported legs' alone, and
+``release_status`` warns where ``pypi-ktlo`` did not pass, unless it skipped with
+``pypi``, behind the gates they share.
 
 Only ``github-release`` carries a required reviewer; ``conda-tag``,
 ``pypi`` and ``anaconda`` kept their environments but had their reviewers
 removed on :issue:`887`, and ``release-app``, which no Create Release job names,
 has none either (`The Release App`_, :issue:`2648`).
 What still makes one approval mean *the whole release* is the ``needs:``
-graph: ``tag`` and ``pypi`` both depend on ``github``, and ``conda-build``,
+graph: ``tag``, ``pypi`` and ``pypi-ktlo`` depend on ``github``, and ``conda-build``,
 which the other conda jobs follow, depends on ``tag`` and ``github`` --
 so nothing downstream of ``github`` can
 start before it is approved, and rejecting it leaves nothing tagged and
@@ -673,9 +681,9 @@ Neither is worth the risk of a double upload to an index that cannot take one
 back, and neither is needed, since a plain re-run self-heals; see
 `Recovery`_ below.
 
-``environment: pypi`` **stays even though it has no reviewer.** ``pypi``
-publishes through PyPI's OIDC trusted publishing (the job's
-``environment: pypi`` and ``id-token: write``), and PyPI's trusted-publisher
+``environment: pypi`` **stays even though it has no reviewer.** ``pypi``, and
+``pypi-ktlo`` with it (:issue:`3691`), publishes through PyPI's OIDC trusted
+publishing (the job's ``environment: pypi`` and ``id-token: write``), and PyPI's trusted-publisher
 configuration can be scoped to a GitHub Actions environment name. If this
 project's publisher on PyPI is scoped that way, removing the ``pypi`` name
 -- not just its reviewer -- would break the upload with a claim mismatch;
