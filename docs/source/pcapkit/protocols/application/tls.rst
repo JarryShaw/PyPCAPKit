@@ -85,9 +85,12 @@ Decoded Fields
   * Every other handshake message an RFC defines for the version it is read
     under, as
     :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
-    registers it; ``ServerKeyExchange`` and ``ClientKeyExchange``, whose
-    structure the cipher suite selects, and the types no parser is registered
-    for, at type and length only.
+    registers it, a ``ServerKeyExchange`` and a ``ClientKeyExchange`` by the
+    key exchange of the cipher suite a ``ServerHello`` before them in their
+    record selects; those with no such ``ServerHello``, every captured
+    ``ClientKeyExchange`` among them, as the client sends it and the server the
+    ``ServerHello``, and the types no parser is registered for, at type and
+    length only.
   * ``Alert``, ``ChangeCipherSpec`` and ``HeartbeatMessage`` in full.
 
 * Everything else -- the same types once encrypted, ``application_data``
@@ -150,6 +153,13 @@ first record is decoded.
    The handshake messages after the hellos and ``EncryptedExtensions``, and a
    ``heartbeat`` record, decode; they were kept at type and length, and as
    octets (:issue:`2969`).
+
+.. versionchanged:: 1.12.0
+
+   A ``ServerKeyExchange`` decodes by the cipher suite a ``ServerHello`` before
+   it in its record selects, and a ``ClientKeyExchange`` in a record built with
+   one, as no captured record carries both; they were kept at type and length
+   (:issue:`3653`).
 
 .. raw:: html
 
