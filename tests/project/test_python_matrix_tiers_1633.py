@@ -113,13 +113,17 @@ MATRICES = (
     ('create-release.yml', 'pypi', SUPPORTED + tier('pypy', 'supported')),
     # #3133: the noarch package installed on each platform, CPython's tiers alone.
     ('create-release.yml', 'conda-test', SUPPORTED),
+    # #3689: its KTLO legs, apart, so none blocks.
+    ('create-release.yml', 'conda-test-ktlo', ()),
     ('cron-conda.yml', 'conda-test', SUPPORTED),
 )
 #: The jobs a single ``needs.<job>.result`` aggregates, so KTLO must stay step-level:
-#: ``conda`` and ``conda-dist`` read ``conda-test``'s (#3133).
+#: ``conda`` and ``conda-dist`` read ``conda-test``'s (#3133), and ``release_status``
+#: ``conda-test-ktlo``'s (#3689).
 AGGREGATED = (('unit-tests.yml', 'test'), ('unit-tests.yml', 'integration'),
               ('unit-tests.yml', 'pypcap-parity'), ('create-release.yml', 'pypi'),
-              ('create-release.yml', 'conda-test'), ('cron-conda.yml', 'conda-test'))
+              ('create-release.yml', 'conda-test'), ('create-release.yml', 'conda-test-ktlo'),
+              ('cron-conda.yml', 'conda-test'))
 #: Where each KTLO leg must be, as (workflow, job, KTLO versions). unit-tests.yml's
 #: are jobs of their own (#1738), which nothing gating waits on.
 KTLO_LEGS = (
@@ -129,12 +133,13 @@ KTLO_LEGS = (
     ('python-compatibility.yml', 'compatibility', KTLO),
     ('create-release.yml', 'pypi', KTLO_ON_LATEST + tier('pypy', 'ktlo')),
     # Every KTLO CPython: conda-forge's, not setup-python's, so no runner pin applies.
-    ('create-release.yml', 'conda-test', KTLO),
+    ('create-release.yml', 'conda-test-ktlo', KTLO),
     ('cron-conda.yml', 'conda-test', KTLO),
 )
 #: #3133: the jobs whose legs install conda-forge's Python rather than setup-python's,
 #: so the tier file's ``runner`` pins, which are setup-python's, do not apply to them.
-CONDA_FORGE_PYTHON = (('create-release.yml', 'conda-test'), ('cron-conda.yml', 'conda-test'))
+CONDA_FORGE_PYTHON = (('create-release.yml', 'conda-test'), ('create-release.yml', 'conda-test-ktlo'),
+                      ('cron-conda.yml', 'conda-test'))
 #: The jobs a KTLO leg that cannot install or compile stops in, each as
 #: (workflow, job, install-or-verify step).
 KTLO_STEPS = (
@@ -450,8 +455,9 @@ class TestNoKTLOLegCanFailTheRelease(unittest.TestCase):
         base = {'PCAPKIT_EVENT_NAME': 'push', 'PCAPKIT_WORKFLOW_RUN_CONCLUSION': '',
                 'PCAPKIT_UNIT_TESTS': 'success', 'PCAPKIT_VERSION_CHECK': 'success',
                 'PCAPKIT_GITHUB_JOB': 'success', 'PCAPKIT_TAG_JOB': 'success',
-                'PCAPKIT_PYPI_JOB': 'success', 'PCAPKIT_CONDA_JOB': 'success',
-                'PCAPKIT_VERSION': '1.5.0', 'PCAPKIT_TAG_EXISTS': 'false',
+                'PCAPKIT_PYPI_JOB': 'success', 'PCAPKIT_CONDA_BUILD_JOB': 'success',
+                'PCAPKIT_CONDA_TEST_JOB': 'success', 'PCAPKIT_CONDA_KTLO_JOB': 'success',
+                'PCAPKIT_CONDA_JOB': 'success', 'PCAPKIT_VERSION': '1.5.0', 'PCAPKIT_TAG_EXISTS': 'false',
                 'PCAPKIT_CONDA_TAG_EXISTS': 'false', 'PCAPKIT_PYPI_COMPLETE': 'false',
                 'PCAPKIT_CONDA_COMPLETE': 'false', 'PCAPKIT_DEV_RELEASE': 'false'}
         clean, failed = (subprocess.run(command, env=dict(os.environ, **env), capture_output=True, text=True,
@@ -468,8 +474,9 @@ class TestNoKTLOLegCanFailTheRelease(unittest.TestCase):
 
     def test_conda_test_installs_on_every_platform_and_tier(self) -> None:
         """#3133: the five platforms by the tiers' CPython, KTLO's legs marked and only theirs."""
-        for name in ('create-release.yml', 'cron-conda.yml'):
-            found = legs(name, 'conda-test')
+        for name, job_ids in (('create-release.yml', ('conda-test', 'conda-test-ktlo')),
+                              ('cron-conda.yml', ('conda-test',))):
+            found = [leg for job_id in job_ids for leg in legs(name, job_id)]
             with self.subTest(workflow=name):
                 self.assertEqual({leg['os'] for leg in found},
                                  {'ubuntu-latest', 'ubuntu-24.04-arm', 'macos-26-intel', 'macos-latest',
@@ -478,6 +485,21 @@ class TestNoKTLOLegCanFailTheRelease(unittest.TestCase):
                                  sorted({(leg['os'], version) for leg in found for version in KTLO + SUPPORTED}))
                 self.assertEqual({leg['python-version'] for leg in found if is_ktlo(leg)}, set(KTLO))
                 self.assertFalse([leg for leg in found if is_ktlo(leg) and leg['python-version'] in SUPPORTED])
+
+    def test_nothing_the_anaconda_upload_needs_runs_a_ktlo_leg(self) -> None:
+        """#3689: a leg that never gets a runner bypasses every step's guard, and skips all that needs it."""
+        jobs = workflow('create-release.yml')['jobs']
+        closure, stack = set(), list(jobs['conda']['needs'])
+        while stack:
+            name = stack.pop()
+            if name not in closure:
+                closure.add(name)
+                stack.extend(jobs[name].get('needs', []))
+        for name in sorted(closure):
+            if 'matrix' in jobs[name].get('strategy', {}):
+                with self.subTest(job=name):
+                    self.assertFalse([leg for leg in legs('create-release.yml', name) if is_ktlo(leg)])
+        self.assertIn('conda-test', closure)
 
     def test_no_conda_leg_is_ktlo_and_base_keeps_its_python(self) -> None:
         """#3133: the build on ``latest``, and base left on its own Python, as the recipe pins the build's."""

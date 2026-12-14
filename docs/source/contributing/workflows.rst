@@ -604,9 +604,10 @@ calls no status-check function, so a skipped dependency skips it too -- and
 every job past it is gated the same way: ``github`` needs ``[ unit-tests,
 version_check ]``, ``tag`` and ``pypi`` need ``[ github, unit-tests,
 version_check ]``, ``conda-build`` needs ``[ tag, github, unit-tests,
-version_check ]``, ``conda-test`` needs ``[ conda-build, version_check ]``, and
-``conda`` needs what ``conda-build`` does, plus ``conda-build`` and ``conda-test``
-(:issue:`3133`).
+version_check ]``, ``conda-test`` and ``conda-test-ktlo`` need ``[ conda-build,
+version_check ]``, and ``conda`` needs what ``conda-build`` does, plus
+``conda-build`` and ``conda-test`` (:issue:`3133`), but not ``conda-test-ktlo``
+(:issue:`3689`).
 
 .. mermaid::
 
@@ -619,6 +620,7 @@ version_check ]``, ``conda-test`` needs ``[ conda-build, version_check ]``, and
        PY["pypi (PyPI distribution)<br/>SKIPPED"]
        CB["conda-build<br/>SKIPPED"]
        CT["conda-test<br/>SKIPPED"]
+       CTK["conda-test-ktlo<br/>SKIPPED"]
        CD["conda<br/>SKIPPED"]
 
        WR -->|if: false| VC
@@ -629,10 +631,11 @@ version_check ]``, ``conda-test`` needs ``[ conda-build, version_check ]``, and
        GH -->|needs| CB
        TAGJ -->|needs| CB
        CB -->|needs| CT
+       CB -->|needs| CTK
        CT -->|needs| CD
 
        classDef skipped fill:#fdecea,stroke:#c0392b,stroke-dasharray:4 2
-       class UTX,VC,GH,TAGJ,PY,CB,CT,CD skipped
+       class UTX,VC,GH,TAGJ,PY,CB,CT,CTK,CD skipped
 
 This is a transitive reduction, as in :doc:`releasing`: ``version_check`` and
 ``unit-tests`` are also direct ``needs:`` of ``tag``, ``pypi``, ``conda-build``
@@ -1290,10 +1293,11 @@ nor ``unittest-ordering`` ``needs:``, so not even a failure no step can contain,
 as a lost runner or the job cap, reaches a gate. Each runs its gating twin's steps,
 by YAML alias (`Reusing workflow configurations
 <https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases>`__),
-and keeps its legs' check names, ``Python 3.10 (KTLO)`` and so on. In
-``python-compatibility.yml``, ``create-release.yml`` and ``cron-conda.yml`` a KTLO
-leg shares its job with supported legs. Every job holding KTLO legs works the
-same way:
+and keeps its legs' check names, ``Python 3.10 (KTLO)`` and so on.
+``create-release.yml``'s conda KTLO legs are a job of their own too (see
+``conda-test`` below). In ``python-compatibility.yml``, ``cron-conda.yml`` and
+``create-release.yml``'s ``pypi`` a KTLO leg shares its job with supported legs.
+Every job holding KTLO legs works the same way:
 
 * Every step that can fail on a KTLO leg has an ``id`` and
   ``continue-on-error: ${{ matrix.ktlo == true }}`` (see the comment above
@@ -1354,8 +1358,14 @@ linux-aarch64, osx-64, osx-arm64 and win-64, under each CPython of both tiers.
 Its Pythons come from conda-forge, not setup-python, so no runner pin applies and
 Python Versions' weekly job counts none of its labels. Its KTLO legs carry the
 guards above, so only a supported leg's failure holds back the upload that
-follows it. The arm64 Ubuntu is ``ubuntu-24.04-arm``, which :file:`lint.yml`'s
-pinned actionlint knows, where it does not know ``ubuntu-26.04-arm``. The
+follows it. In ``create-release.yml`` they are ``conda-test-ktlo``'s, which runs
+``conda-test``'s steps by YAML alias and which ``conda`` does not need
+(:issue:`3689`): a leg that never gets a runner bypasses every step's guard, and
+leaves its job's result neither ``failure`` nor ``cancelled``, so one in
+``conda-test`` would skip the upload. ``release_status`` reads both jobs' results
+and warns where either did not pass, so ``conda-test-ktlo`` carries no job-level
+``continue-on-error``. The arm64 Ubuntu is ``ubuntu-24.04-arm``, which
+:file:`lint.yml`'s pinned actionlint knows, where it does not know ``ubuntu-26.04-arm``. The
 ``macos-26-intel`` leg installs Miniforge, since the runner's default Miniconda
 is frozen at conda 25.7.0, too old for conda-forge's conda-content-trust
 (:issue:`2044`); :file:`tests/project/test_conda_intel_miniforge_2044.py` pins it.
@@ -2022,8 +2032,9 @@ to a script. Each script's docstring says what it does; each has tests under
    * - :file:`util/leg_summary.py`
      - ``KTLO summary`` in ``unit-tests.yml``'s ``test``, ``integration`` and
        ``pypcap-parity`` (and so their KTLO twins), ``python-compatibility.yml``'s
-       ``compatibility``, ``create-release.yml``'s ``pypi`` and ``conda-test`` and
-       ``cron-conda.yml``'s ``conda-test``, as ``leg_summary.py ktlo``;
+       ``compatibility``, ``create-release.yml``'s ``pypi`` and ``conda-test`` (and
+       so ``conda-test-ktlo``) and ``cron-conda.yml``'s ``conda-test``, as
+       ``leg_summary.py ktlo``;
        ``Experimental summary`` in ``experimental.yml``'s ``experimental`` and
        ``windows``, as ``leg_summary.py experimental``.
      - ❌

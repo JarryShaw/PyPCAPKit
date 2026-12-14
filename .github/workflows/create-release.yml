@@ -354,9 +354,9 @@ jobs:
       # #1660: from .github/python-versions.toml, for ``pypi`` and ``conda``.
       PYTHON_LATEST: ${{ steps.python-versions.outputs.latest }}
       PYTHON_PYPI: ${{ steps.python-versions.outputs.pypi }}
-      # #3133: ``conda-test``'s Python axis, and the entries marking its KTLO legs.
-      PYTHON_CONDA: ${{ steps.python-versions.outputs.conda }}
-      PYTHON_CONDA_KTLO: ${{ steps.python-versions.outputs.conda-ktlo }}
+      # #3133, #3689: ``conda-test``'s Python axis, and ``conda-test-ktlo``'s.
+      PYTHON_CONDA_SUPPORTED: ${{ steps.python-versions.outputs.conda-supported }}
+      PYTHON_CONDA_KTLO: ${{ steps.python-versions.outputs.conda-ktlo-versions }}
 
   # No ``environment:``: no outward effect, and a job calling a reusable
   # workflow may not declare one. Runs exactly when a publisher could (#1052,
@@ -774,9 +774,10 @@ jobs:
   # #3133: one ``noarch: python`` package for every platform and Python,
   # carrying the core functionality alone; an optional feature is pip-installed
   # into the environment. ``conda-build`` builds it once, on ``latest``, whose
-  # wheels conda/wheels holds; ``conda-test`` installs that file on each
-  # platform and Python; ``conda`` publishes it once every supported leg passed.
-  # Each reads the release's gates, so all three skip together.
+  # wheels conda/wheels holds; ``conda-test`` and ``conda-test-ktlo`` install
+  # that file on each platform and Python; ``conda`` publishes it once every
+  # supported leg passed. Each reads the release's gates, so all four skip
+  # together.
   conda-build:
     name: Conda build (release)
     runs-on: ubuntu-latest
@@ -887,11 +888,11 @@ jobs:
           if-no-files-found: error
 
   # #3133: the package ``conda-build`` built, installed from a local channel
-  # beside conda-forge on each platform and each Python of both tiers. Every
-  # step is #1672's: a KTLO leg's failure is a warning on a green leg, so only a
-  # supported leg's failure fails the job and holds ``conda`` back.
+  # beside conda-forge on each platform and supported Python, every leg of which
+  # ``conda`` needs. #3689: the KTLO legs are ``conda-test-ktlo``'s, since a leg
+  # that never gets a runner bypasses every step's guard.
   conda-test:
-    name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO)' || '' }}
+    name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -910,10 +911,15 @@ jobs:
           - macos-26-intel
           - macos-latest
           - windows-latest
-        # #1633, #1660: CPython's KTLO and supported tiers, the KTLO legs marked.
-        python-version: ${{ fromJSON(needs.version_check.outputs.PYTHON_CONDA) }}
-        include: ${{ fromJSON(needs.version_check.outputs.PYTHON_CONDA_KTLO) }}
-    steps:
+        # #1633, #1660: CPython's supported tier. ``ktlo: false`` names the key
+        # the steps read, which actionlint asks a matrix written out here to
+        # define.
+        python-version: ${{ fromJSON(needs.version_check.outputs.PYTHON_CONDA_SUPPORTED) }}
+        include:
+          - ktlo: false
+    # ``&conda-test-steps``: ``conda-test-ktlo`` runs these same steps, by YAML
+    # alias. Each is #1672's, so a KTLO leg's failure is a warning on a green leg.
+    steps: &conda-test-steps
       - name: Checkout code
         id: checkout
         continue-on-error: ${{ matrix.ktlo == true }}
@@ -993,6 +999,32 @@ jobs:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
           STEPS: ${{ toJSON(steps) }}
         run: '"$(command -v python || command -v python3)" util/leg_summary.py ktlo'
+
+  # #3689: ``conda-test``'s KTLO legs (#1633), apart as unit-tests.yml's are
+  # (#1738): ``conda`` does not need this job, so not even a leg that never
+  # starts holds the upload back. No job-level ``continue-on-error``: GitHub
+  # does not document the result ``release_status`` warns on under it.
+  conda-test-ktlo:
+    name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }} (KTLO)
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    needs: [ conda-build, version_check ]
+    if: ${{ !cancelled() && needs.conda-build.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # ``conda-test``'s platforms.
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-26-intel
+          - macos-latest
+          - windows-latest
+        python-version: ${{ fromJSON(needs.version_check.outputs.PYTHON_CONDA_KTLO) }}
+        include:
+          - ktlo: true
+    steps: *conda-test-steps
 
   # #3133: publishes the package ``conda-build`` built, once every supported
   # leg of ``conda-test`` installed it.
@@ -1089,7 +1121,7 @@ jobs:
   release_status:
     name: Release status
     runs-on: ubuntu-latest
-    needs: [ vendor_update, unit-tests, version_check, github, tag, pypi, conda-build, conda-test, conda ]
+    needs: [ vendor_update, unit-tests, version_check, github, tag, pypi, conda-build, conda-test, conda-test-ktlo, conda ]
     if: ${{ !cancelled() }}
     permissions:
       contents: read
@@ -1115,11 +1147,12 @@ jobs:
           PCAPKIT_GITHUB_JOB: ${{ needs.github.result }}
           PCAPKIT_TAG_JOB: ${{ needs.tag.result }}
           PCAPKIT_PYPI_JOB: ${{ needs.pypi.result }}
-          # #3133: the Anaconda target is its build, its install matrix and its
-          # upload, so a build or a supported leg that failed or was cancelled
-          # reads as the target's own result, not as a skip its evidence cannot
-          # explain (#888).
-          PCAPKIT_CONDA_JOB: ${{ (needs.conda-build.result == 'failure' || needs.conda-build.result == 'cancelled') && needs.conda-build.result || (needs.conda-test.result == 'failure' || needs.conda-test.result == 'cancelled') && needs.conda-test.result || needs.conda.result }}
+          # #3133, #3689: the Anaconda target is its build, its install legs and
+          # its upload, each as it ended, so the log records them.
+          PCAPKIT_CONDA_BUILD_JOB: ${{ needs.conda-build.result }}
+          PCAPKIT_CONDA_TEST_JOB: ${{ needs.conda-test.result }}
+          PCAPKIT_CONDA_KTLO_JOB: ${{ needs.conda-test-ktlo.result }}
+          PCAPKIT_CONDA_JOB: ${{ needs.conda.result }}
           PCAPKIT_VERSION: ${{ needs.version_check.outputs.PCAPKIT_VERSION }}
           PCAPKIT_TAG_EXISTS: ${{ needs.version_check.outputs.PCAPKIT_TAG_EXISTS }}
           PCAPKIT_CONDA_TAG_EXISTS: ${{ needs.version_check.outputs.PCAPKIT_CONDA_TAG_EXISTS }}

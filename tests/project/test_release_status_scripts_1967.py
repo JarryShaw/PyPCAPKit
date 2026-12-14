@@ -90,6 +90,22 @@ REFERENCE_STATUS = textwrap.dedent(r'''
       echo "::notice title=KTLO legs (non-blocking)::pypi 3.10=${ktlo_310:-not run} pypy3.10=${ktlo_pypy310:-not run} pypy3.11=${ktlo_pypy311:-not run}. End-of-life Python, built and published but never blocking (#1633); no result changes this run's verdict."
     fi
 
+    # #3689: conda does not need conda-test-ktlo, so a KTLO install leg that
+    # failed outside its steps or never started is only reported here.
+    if [ "$PCAPKIT_CONDA_BUILD_JOB" = "success" ] && [ "$PCAPKIT_CONDA_KTLO_JOB" != "success" ]; then
+      echo "::warning title=Conda KTLO install legs did not pass::conda-test-ktlo concluded '${PCAPKIT_CONDA_KTLO_JOB}', so a leg failed outside its steps, was cancelled or never got a runner. End-of-life Python, which conda does not wait on (#1633, #3689); no result changes this run's verdict."
+    fi
+
+    # #3133: conda's build failed or was cancelled, or (#3689) it succeeded and
+    # conda-test did not, read as anything but success, since legs that never
+    # got a runner leave it neither failure nor cancelled.
+    install_legs_failed() {
+      [ "$PCAPKIT_CONDA_BUILD_JOB" = "success" ] && [ "$PCAPKIT_CONDA_TEST_JOB" != "success" ]
+    }
+    conda_held_back() {
+      [ "$PCAPKIT_CONDA_BUILD_JOB" = "failure" ] || [ "$PCAPKIT_CONDA_BUILD_JOB" = "cancelled" ] || install_legs_failed
+    }
+
     # Case 1: version_check never ran. On `workflow_run`, Vendor Update did
     # not conclude `success`: `skipped`, nothing to update, gets a quiet
     # notice; anything else a warning, as Vendor Update needs attention --
@@ -133,7 +149,7 @@ REFERENCE_STATUS = textwrap.dedent(r'''
     # check and is reported below.
     if [ "${PCAPKIT_RELEASED_ELSEWHERE:-}" = "true" ] && [ "$PCAPKIT_GITHUB_JOB" = "skipped" ] \
        && [ "$PCAPKIT_TAG_JOB" = "skipped" ] && [ "$PCAPKIT_PYPI_JOB" = "skipped" ] \
-       && [ "$PCAPKIT_CONDA_JOB" = "skipped" ]; then
+       && [ "$PCAPKIT_CONDA_JOB" = "skipped" ] && ! conda_held_back; then
       missing=""
       [ "$PCAPKIT_CONDA_TAG_EXISTS" = "true" ] || missing="${missing:+${missing}, }the conda-${PCAPKIT_VERSION}+0 tag"
       [ "$PCAPKIT_PYPI_COMPLETE" = "true" ] || missing="${missing:+${missing}, }some of its PyPI files"
@@ -151,7 +167,7 @@ REFERENCE_STATUS = textwrap.dedent(r'''
     # purpose, so this is a deliberate no-op, never the #888 shape.
     if [ "${PCAPKIT_DEV_RELEASE:-}" = "true" ] && [ "$PCAPKIT_GITHUB_JOB" = "skipped" ] \
        && [ "$PCAPKIT_TAG_JOB" = "skipped" ] && [ "$PCAPKIT_PYPI_JOB" = "skipped" ] \
-       && [ "$PCAPKIT_CONDA_JOB" = "skipped" ]; then
+       && [ "$PCAPKIT_CONDA_JOB" = "skipped" ] && ! conda_held_back; then
       echo "::notice title=Nothing to release::this run's version, ${PCAPKIT_VERSION}, carries a PEP 440 dev-release suffix (.devN), so the PCAPKIT_DEV_RELEASE gate skipped every publisher deliberately: this run correctly released nothing."
       exit 0
     fi
@@ -197,6 +213,10 @@ REFERENCE_STATUS = textwrap.dedent(r'''
         any_broken=true
       fi
     done
+    if conda_held_back; then
+      all_reconciled=false
+      any_broken=true
+    fi
 
     # Case 2: every target reconciled by skipping -- the usual steady state.
     if [ "$all_reconciled" = "true" ] && [ "$all_skipped" = "true" ]; then
@@ -207,12 +227,17 @@ REFERENCE_STATUS = textwrap.dedent(r'''
     # Every target reconciled and at least one ran: a fresh release or a
     # self-heal, both quiet.
     if [ "$all_reconciled" = "true" ]; then
-      echo "::notice title=Release complete::pypcapkit ${PCAPKIT_VERSION} is now fully released -- github=${PCAPKIT_GITHUB_JOB} tag=${PCAPKIT_TAG_JOB} pypi=${PCAPKIT_PYPI_JOB} conda=${PCAPKIT_CONDA_JOB}. A 'skipped' entry there means that target's own artefact already existed before this run, not that anything was missed."
+      echo "::notice title=Release complete::pypcapkit ${PCAPKIT_VERSION} is now fully released -- github=${PCAPKIT_GITHUB_JOB} tag=${PCAPKIT_TAG_JOB} pypi=${PCAPKIT_PYPI_JOB} conda-build=${PCAPKIT_CONDA_BUILD_JOB} conda-test=${PCAPKIT_CONDA_TEST_JOB} conda=${PCAPKIT_CONDA_JOB}. A 'skipped' entry there means that target's own artefact already existed before this run, not that anything was missed."
+      exit 0
+    fi
+
+    if install_legs_failed; then
+      echo "::warning title=Conda install legs did not pass::github=${PCAPKIT_GITHUB_JOB} tag=${PCAPKIT_TAG_JOB} pypi=${PCAPKIT_PYPI_JOB} conda-build=${PCAPKIT_CONDA_BUILD_JOB} conda-test=${PCAPKIT_CONDA_TEST_JOB} conda=${PCAPKIT_CONDA_JOB} for ${PCAPKIT_VERSION}. conda uploads once every supported conda-test leg installed the package (#3133), so see conda-test's legs for one that failed, was cancelled or never got a runner (#3689)."
       exit 0
     fi
 
     if [ "$any_broken" = "true" ]; then
-      echo "::warning title=Release did not complete::github=${PCAPKIT_GITHUB_JOB} tag=${PCAPKIT_TAG_JOB} pypi=${PCAPKIT_PYPI_JOB} conda=${PCAPKIT_CONDA_JOB} for ${PCAPKIT_VERSION}. At least one release job failed or was cancelled outright -- see its own log; this run's checks already show that failure in red."
+      echo "::warning title=Release did not complete::github=${PCAPKIT_GITHUB_JOB} tag=${PCAPKIT_TAG_JOB} pypi=${PCAPKIT_PYPI_JOB} conda-build=${PCAPKIT_CONDA_BUILD_JOB} conda-test=${PCAPKIT_CONDA_TEST_JOB} conda=${PCAPKIT_CONDA_JOB} for ${PCAPKIT_VERSION}. At least one release job failed or was cancelled outright -- see its own log; this run's checks already show that failure in red."
       exit 0
     fi
 
@@ -220,7 +245,7 @@ REFERENCE_STATUS = textwrap.dedent(r'''
     # saying incomplete, with nothing failed or cancelled to explain it.
     # The evidence-based `if:`s should make this unreachable, so reaching
     # it means that assumption broke: loud, and never green.
-    echo "::error title=Stranded partial release (#888)::${PCAPKIT_VERSION} is only partially published (tag exists=${PCAPKIT_TAG_EXISTS}, conda tag exists=${PCAPKIT_CONDA_TAG_EXISTS}, pypi complete=${PCAPKIT_PYPI_COMPLETE}, conda complete=${PCAPKIT_CONDA_COMPLETE}) but github=${PCAPKIT_GITHUB_JOB} tag=${PCAPKIT_TAG_JOB} pypi=${PCAPKIT_PYPI_JOB} conda=${PCAPKIT_CONDA_JOB} -- at least one target skipped despite its own evidence saying it is not done. Re-running this workflow should let the incomplete jobs self-heal; if this recurs on the next run too, the evidence checks in version_check are the first thing to check."
+    echo "::error title=Stranded partial release (#888)::${PCAPKIT_VERSION} is only partially published (tag exists=${PCAPKIT_TAG_EXISTS}, conda tag exists=${PCAPKIT_CONDA_TAG_EXISTS}, pypi complete=${PCAPKIT_PYPI_COMPLETE}, conda complete=${PCAPKIT_CONDA_COMPLETE}) but github=${PCAPKIT_GITHUB_JOB} tag=${PCAPKIT_TAG_JOB} pypi=${PCAPKIT_PYPI_JOB} conda-build=${PCAPKIT_CONDA_BUILD_JOB} conda-test=${PCAPKIT_CONDA_TEST_JOB} conda=${PCAPKIT_CONDA_JOB} -- at least one target skipped despite its own evidence saying it is not done. Re-running this workflow should let the incomplete jobs self-heal; if this recurs on the next run too, the evidence checks in version_check are the first thing to check."
     exit 1
 ''').lstrip()
 
@@ -267,6 +292,7 @@ STATUS_BASE = {
     'PCAPKIT_VENDOR_UPDATED': 'true', 'PCAPKIT_ACTOR_ID': HUMAN, 'PCAPKIT_RELEASE_APP_BOT_ID': BOT,
     'PCAPKIT_RUN_SHA': RUN, 'PCAPKIT_UNIT_TESTS': 'success', 'PCAPKIT_VERSION_CHECK': 'success',
     'PCAPKIT_GITHUB_JOB': 'success', 'PCAPKIT_TAG_JOB': 'success', 'PCAPKIT_PYPI_JOB': 'success',
+    'PCAPKIT_CONDA_BUILD_JOB': 'success', 'PCAPKIT_CONDA_TEST_JOB': 'success', 'PCAPKIT_CONDA_KTLO_JOB': 'success',
     'PCAPKIT_CONDA_JOB': 'success', 'PCAPKIT_VERSION': '1.5.0', 'PCAPKIT_TAG_EXISTS': 'false',
     'PCAPKIT_CONDA_TAG_EXISTS': 'false', 'PCAPKIT_PYPI_COMPLETE': 'false', 'PCAPKIT_CONDA_COMPLETE': 'false',
     'PCAPKIT_RELEASED_AT': RUN, 'PCAPKIT_RELEASED_ELSEWHERE': 'false', 'PCAPKIT_DEV_RELEASE': 'false',
@@ -379,6 +405,24 @@ STATUS_CASES = (
     ('an evidence output unset after a failure', {'PCAPKIT_GITHUB_JOB': 'failure', 'PCAPKIT_TAG_JOB': 'skipped',
                                                   'PCAPKIT_CONDA_TAG_EXISTS': UNSET}),
     ('the run sha unset where it is named', {**ELSEWHERE, **ALL_DONE, 'PCAPKIT_RUN_SHA': UNSET}),
+    # #3689: run 49372964203's shape, 1.11.1's: install legs that never got a
+    # runner left conda-test neither failure nor cancelled.
+    ('the install legs never started', {'PCAPKIT_CONDA_TEST_JOB': 'skipped', 'PCAPKIT_CONDA_KTLO_JOB': 'skipped',
+                                        'PCAPKIT_CONDA_JOB': 'skipped'}),
+    ('a supported install leg failed', {'PCAPKIT_CONDA_TEST_JOB': 'failure', 'PCAPKIT_CONDA_JOB': 'skipped'}),
+    ('the install legs were cancelled', {'PCAPKIT_CONDA_TEST_JOB': 'cancelled', 'PCAPKIT_CONDA_JOB': 'skipped'}),
+    ('the install legs with no result', {'PCAPKIT_CONDA_TEST_JOB': '', 'PCAPKIT_CONDA_JOB': 'skipped',
+                                         'PCAPKIT_PYPI_JOB': 'failure'}),
+    ('the conda build failed', {'PCAPKIT_CONDA_BUILD_JOB': 'failure', 'PCAPKIT_CONDA_TEST_JOB': 'skipped',
+                                'PCAPKIT_CONDA_KTLO_JOB': 'skipped', 'PCAPKIT_CONDA_JOB': 'skipped'}),
+    ('elsewhere and the conda build failed', {**ELSEWHERE, **ALL_DONE, 'PCAPKIT_CONDA_BUILD_JOB': 'failure'}),
+    ('a dev release whose conda build was cancelled', {**ALL_SKIPPED, 'PCAPKIT_DEV_RELEASE': 'true',
+                                                       'PCAPKIT_CONDA_BUILD_JOB': 'cancelled'}),
+    ('a ktlo install leg never started', {'PCAPKIT_CONDA_KTLO_JOB': 'skipped'}),
+    ('a ktlo install leg on a steady state', {**ALL_SKIPPED, **ALL_DONE, 'PCAPKIT_CONDA_KTLO_JOB': 'failure'}),
+    ('the conda build result unset', {'PCAPKIT_CONDA_BUILD_JOB': UNSET}),
+    ('the ktlo install result unset', {'PCAPKIT_CONDA_KTLO_JOB': UNSET}),
+    ('the install result unset', {'PCAPKIT_CONDA_TEST_JOB': UNSET}),
 )
 
 #: Each way the ``release_status`` shell form ends: ``name -> (status, its last
@@ -397,9 +441,10 @@ STATUS_BRANCHES = {
     'a dev release skipped every publisher': (0, r"::notice title=Nothing to release::this run's version, "),
     'already released': (0, r'::notice title=Nothing to release::pypcapkit '),
     'released': (0, r'::notice title=Release complete::'),
+    'the install legs did not pass': (0, r'::warning title=Conda install legs did not pass::'),
     'a publisher broke': (0, r'::warning title=Release did not complete::'),
     'the 888 shape': (1, r'::error title=Stranded partial release \(#888\)::'),
-    'an unset variable': (1, r'(?!::(?:notice|warning|error) title=(?!KTLO))'),
+    'an unset variable': (1, r'(?!::(?:notice|warning|error) title=(?!KTLO|Conda KTLO))'),
 }
 
 #: Vendor Update's job listing as ``gh --jq`` prints it: the cases' replies.
@@ -545,6 +590,9 @@ def sampled_status_cases(count: 'int' = 150) -> 'list[tuple[str, dict[str, Optio
     }
     for job in ('PCAPKIT_GITHUB_JOB', 'PCAPKIT_TAG_JOB', 'PCAPKIT_PYPI_JOB', 'PCAPKIT_CONDA_JOB'):
         domains[job] = (results, [4, 6, 1, 1, 1])
+    # #3689: mostly passing, so most draws still reach each publisher's verdict.
+    for job in ('PCAPKIT_CONDA_BUILD_JOB', 'PCAPKIT_CONDA_TEST_JOB', 'PCAPKIT_CONDA_KTLO_JOB'):
+        domains[job] = (results, [12, 2, 1, 1, 1])
     for evidence in ('PCAPKIT_TAG_EXISTS', 'PCAPKIT_CONDA_TAG_EXISTS', 'PCAPKIT_PYPI_COMPLETE',
                      'PCAPKIT_CONDA_COMPLETE'):
         domains[evidence] = (flags, [6, 3, 1])
@@ -593,6 +641,7 @@ class TestTheStepMatchesTheReferenceShell(_Stand):
             stdout = str(self.reference(REFERENCE_STATUS, self.status_env(overrides))[1])
             titles.add(stdout.splitlines()[-1].split('::', 2)[1])
         for title in ('notice title=Release complete', 'warning title=Release did not complete',
+                      'warning title=Conda install legs did not pass',
                       'error title=Stranded partial release (#888)', 'notice title=Nothing to release'):
             with self.subTest(title=title):
                 self.assertIn(title, titles)

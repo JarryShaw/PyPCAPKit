@@ -148,7 +148,8 @@ UPSTREAM_COMMIT = re.compile(r'\bworkflow_run\.head_|\bhead_commit\b')
 #: The jobs that check out the repository, which is every job with steps but
 #: ``vendor_update``, whose shell is inline: ``release_status`` checks out util/
 #: for its script (#1967).
-CHECKOUT_JOBS = ('version_check', 'github', 'tag', 'pypi', 'conda-build', 'conda-test', 'conda', 'release_status')
+CHECKOUT_JOBS = ('version_check', 'github', 'tag', 'pypi', 'conda-build', 'conda-test', 'conda-test-ktlo', 'conda',
+                 'release_status')
 
 #: Git commands that move a checkout onto ``main``'s history or rewrite it.
 #: ``merge-base`` is a read, so it is excluded from ``git merge``.
@@ -162,6 +163,8 @@ FORBIDDEN_GIT = {
 
 _JOB = re.compile(r'^  ([A-Za-z_][A-Za-z0-9_-]*):[ \t]*(?:#.*)?$')
 _STEP = re.compile(r'^      - (.*)$')
+#: A job's ``steps:`` line, and the YAML anchor it sets or the alias it reads (#3689).
+_STEPS = re.compile(r'^ {4}steps:(?:[ \t]+([&*])([A-Za-z_][A-Za-z0-9_-]*))?[ \t]*$')
 _KEY = {indent: re.compile(r'^ {%d}([A-Za-z_][A-Za-z0-9_-]*):(?:[ \t]+(.*))?$' % indent)
         for indent in (8, 10)}
 
@@ -210,7 +213,11 @@ def parse_step(lines: 'list[str]') -> 'dict[str, Any]':
 
 
 def workflow_steps(text: 'str') -> 'dict[str, list[dict[str, Any]]]':
-    """``{job: [step, ...]}`` for every job of a workflow, in file order."""
+    """``{job: [step, ...]}`` for every job of a workflow, in file order.
+
+    A job's ``steps: *name`` reads the steps of the job whose ``steps: &name`` set it.
+
+    """
     lines = text.splitlines()
     jobs = {}  # type: dict[str, list[str]]
     current = None  # type: Optional[str]
@@ -225,10 +232,16 @@ def workflow_steps(text: 'str') -> 'dict[str, list[dict[str, Any]]]':
             jobs[current].append(line)
 
     result = {}  # type: dict[str, list[dict[str, Any]]]
+    anchors = {}  # type: dict[str, list[dict[str, Any]]]
     for job, body in jobs.items():
         items = []  # type: list[list[str]]
-        if '    steps:' in body:
-            for line in body[body.index('    steps:') + 1:]:
+        found = next(((index, match) for index, match in enumerate(map(_STEPS.match, body)) if match), None)
+        kind, anchor = found[1].groups() if found else (None, None)
+        if kind == '*':
+            result[job] = [dict(step) for step in anchors[anchor]]
+            continue
+        if found:
+            for line in body[found[0] + 1:]:
                 if line.strip() and not line.strip().startswith('#') and _indent(line) <= 4:
                     break
                 match = _STEP.match(line)
@@ -237,6 +250,8 @@ def workflow_steps(text: 'str') -> 'dict[str, list[dict[str, Any]]]':
                 elif items:
                     items[-1].append(line)
         result[job] = [parse_step(item) for item in items]
+        if kind == '&':
+            anchors[anchor] = result[job]
     return result
 
 

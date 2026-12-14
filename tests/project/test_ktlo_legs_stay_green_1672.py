@@ -149,12 +149,13 @@ SUMMARY_RUN = f'{IMAGE_PYTHON} util/leg_summary.py ktlo'
 EXPERIMENTAL_SUMMARY_RUN = f'{IMAGE_PYTHON} util/leg_summary.py experimental'
 #: The ``KTLO summary`` whose job keeps no copy of its summary: no CI report reads
 #: Create Release's runs (#2030), nor, for #3133's ``conda-test``, Conda Update's.
+#: #3689: Create Release's conda KTLO legs are ``conda-test-ktlo``'s.
 UNCOPIED_SUMMARY = ('create-release.yml', 'pypi')
-UNCOPIED_SUMMARIES = (UNCOPIED_SUMMARY, ('create-release.yml', 'conda-test'), ('cron-conda.yml', 'conda-test'))
+UNCOPIED_SUMMARIES = (UNCOPIED_SUMMARY, ('create-release.yml', 'conda-test-ktlo'), ('cron-conda.yml', 'conda-test'))
 #: #3133: ``conda-test``'s summary, on each runner's own interpreter: Windows has
 #: ``python`` and no ``/usr/bin/python3``, the others ``python3``.
 CONDA_SUMMARY_RUN = '"$(command -v python || command -v python3)" util/leg_summary.py ktlo'
-SUMMARY_RUNS = {('create-release.yml', 'conda-test'): CONDA_SUMMARY_RUN,
+SUMMARY_RUNS = {('create-release.yml', 'conda-test-ktlo'): CONDA_SUMMARY_RUN,
                 ('cron-conda.yml', 'conda-test'): CONDA_SUMMARY_RUN}
 #: ``pypi``'s ``KTLO summary`` in its inline shell form, the reference
 #: :data:`SUMMARY_RUN`'s script must match (#1967).

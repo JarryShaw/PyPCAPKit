@@ -45,9 +45,13 @@ actions/runner-images' READMEs at 2c421200c.
 ``pypi``
     CPython, then PyPy, both tiers, on ``ubuntu-latest``.
 ``conda``, ``conda-ktlo``
-    The CPython versions the conda jobs' ``conda-test`` installs the noarch
+    The CPython versions Conda Update's ``conda-test`` installs the noarch
     package on, both tiers, oldest first, as one matrix axis; and the KTLO ones
     as the ``include`` entries marking their legs ``ktlo: true`` (#3133).
+``conda-supported``, ``conda-ktlo-versions``
+    Each tier of ``conda`` as an axis of its own, for Create Release's
+    ``conda-test`` and ``conda-test-ktlo``, the second of which nothing gating
+    needs (#3689).
 ``engine-supported``, ``engine-ktlo``
     What ``engine-tests`` installs on ``ubuntu-latest``, one version per line,
     as ``actions/setup-python`` reads a list.
@@ -383,6 +387,8 @@ OUTPUTS = {
     'pypi': pypi_matrix,
     'conda': lambda data: [*tier(data, 'cpython', 'ktlo'), *tier(data, 'cpython', 'supported')],
     'conda-ktlo': lambda data: [{'python-version': version, 'ktlo': True} for version in tier(data, 'cpython', 'ktlo')],
+    'conda-supported': lambda data: tier(data, 'cpython', 'supported'),
+    'conda-ktlo-versions': lambda data: tier(data, 'cpython', 'ktlo'),
     'engine-supported': lambda data: '\n'.join(on_latest(data, 'cpython', 'supported', 'engine-tests')),
     'engine-ktlo': lambda data: '\n'.join(on_latest(data, 'cpython', 'ktlo', 'engine-tests')),
     'pypi-wheels': lambda data: ' '.join(map(wheel_tag, pypi_matrix(data)['python-version'])),

@@ -2000,7 +2000,8 @@ class TestPublishingJobsAreGated(WorkflowMixin, unittest.TestCase):
         """A scanner that finds nothing would pass every test below it."""
         self.assertEqual(
             sorted(self.jobs),
-            ['conda', 'conda-build', 'conda-test', 'github', 'pypi', 'release_status', 'tag', 'unit-tests',
+            ['conda', 'conda-build', 'conda-test', 'conda-test-ktlo', 'github', 'pypi', 'release_status', 'tag',
+             'unit-tests',
              'vendor_update',
              'version_check'],
             'the job list moved; if that is intended, the expectations in this '
@@ -3478,7 +3479,7 @@ class TestReleaseStatusReportsHonestly(WorkflowMixin, unittest.TestCase):
         self.assertEqual(
             declared_needs(self.jobs['release_status']),
             ['vendor_update', 'unit-tests', 'version_check', 'github', 'tag', 'pypi', 'conda-build',
-             'conda-test', 'conda'],
+             'conda-test', 'conda-test-ktlo', 'conda'],
         )
 
     def test_it_runs_regardless_of_what_upstream_did(self) -> None:
@@ -3497,20 +3498,20 @@ class TestReleaseStatusReportsHonestly(WorkflowMixin, unittest.TestCase):
         )
 
     def test_the_conda_target_reads_its_build_and_install_matrix(self) -> None:
-        """#3133: a failed or cancelled ``conda-build`` or ``conda-test`` is ``conda``'s result.
+        """#3133, #3689: each of ``conda``'s jobs reaches the step as it ended, not folded into one.
 
-        Either leaves ``conda`` skipped, which against its evidence reads as the
-        #888 shape; the run instead reports the failure that held the upload back.
+        A value derived from them hid 1.11.1's ``conda-test``, neither ``failure``
+        nor ``cancelled``, behind ``conda``'s skip; the script reads each instead.
 
         """
         step = step_block(self.jobs['release_status'], RELEASE_STATUS_STEP)
-        value = step_mapping(step, 'env')['PCAPKIT_CONDA_JOB']
-        for build, test, conda in itertools.product(JOB_RESULTS, repeat=3):
-            broken = [result for result in (build, test) if result in ('failure', 'cancelled')]
-            with self.subTest(build=build, test=test, conda=conda):
-                context = {'needs': {'conda-build': {'result': build}, 'conda-test': {'result': test},
-                                     'conda': {'result': conda}}}
-                self.assertEqual(evaluate_expression(value, context), broken[0] if broken else conda)
+        env = step_mapping(step, 'env')
+        names = {'PCAPKIT_CONDA_BUILD_JOB': 'conda-build', 'PCAPKIT_CONDA_TEST_JOB': 'conda-test',
+                 'PCAPKIT_CONDA_KTLO_JOB': 'conda-test-ktlo', 'PCAPKIT_CONDA_JOB': 'conda'}
+        for results in itertools.product(JOB_RESULTS, repeat=len(names)):
+            context = {'needs': {job: {'result': result} for job, result in zip(names.values(), results)}}
+            with self.subTest(**dict(zip(names.values(), results))):
+                self.assertEqual([evaluate_expression(env[name], context) for name in names], list(results))
 
     def test_it_has_no_outward_effect(self) -> None:
         self.assertIsNone(declared_environment(self.jobs['release_status']))
@@ -3575,6 +3576,9 @@ class TestReleaseStatusScriptExecutesCorrectly(WorkflowMixin, unittest.TestCase)
             'PCAPKIT_GITHUB_JOB': 'success',
             'PCAPKIT_TAG_JOB': 'success',
             'PCAPKIT_PYPI_JOB': 'success',
+            'PCAPKIT_CONDA_BUILD_JOB': 'success',
+            'PCAPKIT_CONDA_TEST_JOB': 'success',
+            'PCAPKIT_CONDA_KTLO_JOB': 'success',
             'PCAPKIT_CONDA_JOB': 'success',
             'PCAPKIT_VERSION': '1.5.0',
             'PCAPKIT_TAG_EXISTS': 'false',
@@ -3857,7 +3861,106 @@ class TestReleaseStatusScriptExecutesCorrectly(WorkflowMixin, unittest.TestCase)
             '::notice title=Nothing to release::the triggering Vendor Update run skipped vendor-update',
             0,
         ),
+        # #3689: conda-test is conda's supported install legs, read as anything
+        # but success once the build succeeded. Run 49372964203's legs never got
+        # a runner, leaving it neither failure nor cancelled, which read as #888.
+        (
+            'the_install_legs_never_started',
+            {'PCAPKIT_CONDA_TEST_JOB': 'skipped', 'PCAPKIT_CONDA_KTLO_JOB': 'skipped',
+             'PCAPKIT_CONDA_JOB': 'skipped'},
+            '::warning title=Conda install legs did not pass',
+            0,
+        ),
+        (
+            'a_supported_install_leg_failed',
+            {'PCAPKIT_CONDA_TEST_JOB': 'failure', 'PCAPKIT_CONDA_JOB': 'skipped'},
+            '::warning title=Conda install legs did not pass',
+            0,
+        ),
+        (
+            'the_install_legs_were_cancelled',
+            {'PCAPKIT_CONDA_TEST_JOB': 'cancelled', 'PCAPKIT_CONDA_JOB': 'skipped'},
+            '::warning title=Conda install legs did not pass',
+            0,
+        ),
+        (
+            'the_conda_build_failed',
+            {'PCAPKIT_CONDA_BUILD_JOB': 'failure', 'PCAPKIT_CONDA_TEST_JOB': 'skipped',
+             'PCAPKIT_CONDA_KTLO_JOB': 'skipped', 'PCAPKIT_CONDA_JOB': 'skipped'},
+            '::warning title=Release did not complete',
+            0,
+        ),
+        (
+            # Off a v* push the build can run, so its failure is not the quiet
+            # every-publisher-skipped branch.
+            'tag_on_another_commit_and_the_conda_build_failed',
+            {
+                'PCAPKIT_UNIT_TESTS': 'skipped',
+                'PCAPKIT_GITHUB_JOB': 'skipped', 'PCAPKIT_TAG_JOB': 'skipped',
+                'PCAPKIT_PYPI_JOB': 'skipped', 'PCAPKIT_CONDA_JOB': 'skipped',
+                'PCAPKIT_CONDA_BUILD_JOB': 'failure', 'PCAPKIT_CONDA_TEST_JOB': 'skipped',
+                'PCAPKIT_TAG_EXISTS': 'true', 'PCAPKIT_CONDA_TAG_EXISTS': 'true',
+                'PCAPKIT_PYPI_COMPLETE': 'true', 'PCAPKIT_CONDA_COMPLETE': 'true',
+                'PCAPKIT_RELEASED_ELSEWHERE': 'true', 'PCAPKIT_RELEASED_AT': TAGGED_COMMIT,
+            },
+            '::warning title=Release did not complete',
+            0,
+        ),
+        (
+            'a_dev_release_whose_conda_build_was_cancelled',
+            {
+                'PCAPKIT_DEV_RELEASE': 'true',
+                'PCAPKIT_GITHUB_JOB': 'skipped', 'PCAPKIT_TAG_JOB': 'skipped',
+                'PCAPKIT_PYPI_JOB': 'skipped', 'PCAPKIT_CONDA_JOB': 'skipped',
+                'PCAPKIT_CONDA_BUILD_JOB': 'cancelled',
+            },
+            '::warning title=Release did not complete',
+            0,
+        ),
+        (
+            # conda does not need conda-test-ktlo, so its legs never decide the verdict.
+            'a_ktlo_install_leg_never_started',
+            {'PCAPKIT_CONDA_KTLO_JOB': 'skipped'},
+            '::notice title=Release complete',
+            0,
+        ),
     ]
+
+    def test_install_legs_that_never_started_are_not_888(self) -> None:
+        """#3689: run 49372964203's shape, each line whole, both of ``conda``'s install jobs named."""
+        overrides = dict(next(row[1] for row in self.VECTORS if row[0] == 'the_install_legs_never_started'))
+        result = self._run(overrides)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            "::warning title=Conda KTLO install legs did not pass::conda-test-ktlo concluded 'skipped', so a leg "
+            "failed outside its steps, was cancelled or never got a runner. End-of-life Python, which conda does "
+            "not wait on (#1633, #3689); no result changes this run's verdict.",
+            '::warning title=Conda install legs did not pass::github=success tag=success pypi=success '
+            'conda-build=success conda-test=skipped conda=skipped for 1.5.0. conda uploads once every supported '
+            "conda-test leg installed the package (#3133), so see conda-test's legs for one that failed, was "
+            'cancelled or never got a runner (#3689).',
+        ])
+
+    def test_a_ktlo_install_job_that_did_not_pass_leaves_the_release_complete(self) -> None:
+        """#3689: a warning for ``conda-test-ktlo``, and the verdict ``conda``'s own result gives."""
+        for ktlo in ('failure', 'cancelled', 'skipped'):
+            with self.subTest(ktlo=ktlo):
+                result = self._run({'PCAPKIT_CONDA_KTLO_JOB': ktlo})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                lines = result.stdout.splitlines()
+                self.assertEqual(len(lines), 2, lines)
+                self.assertTrue(lines[0].startswith(
+                    f"::warning title=Conda KTLO install legs did not pass::conda-test-ktlo concluded '{ktlo}'"),
+                    lines)
+                self.assertTrue(lines[1].startswith('::notice title=Release complete::'), lines)
+
+    def test_no_ktlo_warning_without_a_conda_build(self) -> None:
+        """#3689: ``conda-test-ktlo`` skips behind a build that did not succeed, which is not its own result."""
+        for build in ('failure', 'cancelled', 'skipped'):
+            with self.subTest(build=build):
+                result = self._run({'PCAPKIT_CONDA_BUILD_JOB': build, 'PCAPKIT_CONDA_TEST_JOB': 'skipped',
+                                    'PCAPKIT_CONDA_KTLO_JOB': 'skipped'})
+                self.assertNotIn('Conda KTLO install legs', result.stdout)
 
     def test_a_version_tagged_elsewhere_names_both_commits_and_the_remedy(self) -> None:
         """#1748: the warning, whole -- the tagged commit, this one, what is missing, and what to do."""
