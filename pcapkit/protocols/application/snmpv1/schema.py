@@ -1,0 +1,31 @@
+# -*- coding: utf-8 -*-
+# mypy: disable-error-code=assignment
+"""header schema for SNMPv1
+
+.. versionadded:: 1.12.0
+
+"""
+
+from typing import TYPE_CHECKING
+
+from pcapkit.corekit.fields.strings import BytesField
+from pcapkit.protocols.schema import Schema, schema_final
+
+__all__ = ['SNMPv1']
+
+
+@schema_final
+class SNMPv1(Schema):
+    """Header schema for an SNMPv1 message.
+
+    A UDP datagram carries one message and nothing else (:rfc:`1157#section-4`),
+    BER-encoded, so the schema holds the datagram's octets, which |pycrate|_
+    decodes.
+
+    """
+
+    #: BER encoding of one ``Message``.
+    data: 'bytes' = BytesField(lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, data: 'bytes') -> 'None': ...

@@ -122,6 +122,11 @@ OCTETS = {
     # a command, a reply and mail data
     'pcapkit.protocols.application.smtp.protocol.SMTP': (b'EHLO a.example\r\n', b'250-a\r\n250 b\r\n',
                                                           b'x\r\n.\r\n'),
+    # a GetRequest-PDU and a Trap-PDU in BER, which no cut of leaves decodable
+    'pcapkit.protocols.application.snmpv1.protocol.SNMPv1': (
+        bytes.fromhex('302602010004067075626c6963a019020101020100020100300e300c06082b060102010101000500'),
+        bytes.fromhex('302702010004067075626c6963a41a06072b06010401bf084004c0000201020100020100430100'
+                      '3000')),
     # a version exchange and a KEXINIT packet, each followed by a packet, which a cut leaves raw
     'pcapkit.protocols.application.ssh.protocol.SSH': (
         b'x\r\nSSH-2.0-a b\r\n' + bytes.fromhex('0000000c08146162') + bytes(8),

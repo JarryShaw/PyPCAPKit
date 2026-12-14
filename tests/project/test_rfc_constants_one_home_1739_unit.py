@@ -614,6 +614,13 @@ UNRELATED = {
                                                         'of a full IPv4 address, the offsets of an '
                                                         "address tuple's port fields, and the most "
                                                         'a 16-bit length field holds'),
+    'pcapkit/protocols/application/snmp/protocol.py': ((16, 20), 'the UNIVERSAL 16 tag of a BER SEQUENCE '
+                                                      '(ITU-T X.680, Table 1), and the 20 octets '
+                                                      'of the shortest SNMPv1 message'),
+    'pcapkit/protocols/application/snmpv1/protocol.py': ((6, 40), 'the six components of a Trap-PDU '
+                                                        '(RFC 1157, section 4.1.6), and the 40 second '
+                                                        'arcs beneath an OBJECT IDENTIFIER first arc '
+                                                        'of 0 or 1 (ITU-T X.690, section 8.19.4)'),
     'pcapkit/protocols/application/ssh/protocol.py': ((6,), "the octets before a binary packet's "
                                                      'payload after its message number (RFC 4253 '
                                                      'section 6)'),

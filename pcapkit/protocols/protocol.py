@@ -1161,6 +1161,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'RSTP': ModuleDescriptor('pcapkit.protocols.application.rstp.protocol', 'RSTP'),
         'SIMCO': ModuleDescriptor('pcapkit.protocols.application.simco.protocol', 'SIMCO'),
         'SMTP': ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
+        'SNMP': ModuleDescriptor('pcapkit.protocols.application.snmp.protocol', 'SNMP'),
+        'SNMPV1': ModuleDescriptor('pcapkit.protocols.application.snmpv1.protocol', 'SNMPv1'),
         'SSH': ModuleDescriptor('pcapkit.protocols.application.ssh.protocol', 'SSH'),
         'SSL': ModuleDescriptor('pcapkit.protocols.application.ssl.protocol', 'SSL'),
         'SSLV2': ModuleDescriptor('pcapkit.protocols.application.sslv2.protocol', 'SSLv2'),

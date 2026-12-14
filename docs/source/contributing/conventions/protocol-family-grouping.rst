@@ -161,8 +161,8 @@ The member a call through a family's dispatching base gives, as a decision:
        VER -->|"no: octets"| OCT{"does the format carry a version?"}
        OCT -->|"no: ICMP, LinuxSLL"| ERR
        OCT -->|"no, but a discriminator:<br/>DHCP's option 53, NTP's Mode,<br/>TALI's OPCODE and LENGTH"| MEM
-       OCT -->|"yes: HTTP, IGMP, IP, L2TP, MQTT, OSPF, STP"| HAS
-       FD -->|"IGMP, IP, L2TP, MQTT, OSPF:<br/>the data's version"| HAS
+       OCT -->|"yes: HTTP, IGMP, IP, L2TP, MQTT, OSPF, SNMP, STP"| HAS
+       FD -->|"IGMP, IP, L2TP, MQTT, OSPF, SNMP:<br/>the data's version"| HAS
        FD -->|"TALI: the TALIContext's version"| HAS
        FD -->|"TALI, without one:<br/>the data's OPCODE and LENGTH"| MEM
        FD -->|"DHCP, HTTP, ICMP, LinuxSLL, NTP, STP"| DM{"a member's data model?"}
@@ -230,6 +230,11 @@ The member a call through a family's dispatching base gives, as a decision:
      - ``1``, ``2``, ``3``
      - the Version octet
      - ``version``
+   * - :class:`~pcapkit.protocols.application.snmp.protocol.SNMP`
+     - ``0``
+     - :meth:`SNMP._version_of <pcapkit.protocols.application.snmp.protocol.SNMP._version_of>`:
+       the ``version`` ``INTEGER`` opening the message
+     - ``version``
    * - :class:`~pcapkit.protocols.application.stp.protocol.STP`
      - ``0``, ``2``, ``3``
      - :meth:`~pcapkit.protocols.application.stp.protocol.STP._classify`: the
@@ -271,8 +276,8 @@ field: the enclosing layer names it, by IP protocol number 1 or 58 and by link t
 113 or 276, and those registries bind the members. So ``ICMP(...)`` and
 ``LinuxSLL(...)`` on octets raise :exc:`~pcapkit.utilities.exceptions.ProtocolError`
 rather than guess, as does their ``from_data`` on a :obj:`dict`, whose keys pick no
-member. A version a family has no member for, such as L2TP's ``4``, raises the same
-way.
+member. A version a family has no member for, such as L2TP's ``4`` or SNMP's ``1``
+(SNMPv2c), raises the same way.
 
 **A base may also join two protocols where the RFC defines one as the extension of
 the other on the same wire format and port**, the one exception to `Grouping by
@@ -443,7 +448,9 @@ parsing and for construction alike. Ruled in review of :pr:`3107` (:issue:`3105`
        ``('OSPFv3',)``; :class:`~pcapkit.protocols.application.rstp.protocol.RSTP`
        ``('RSTP',)`` and :class:`~pcapkit.protocols.application.mstp.protocol.MSTP`
        ``('MSTP',)`` -- :class:`~pcapkit.protocols.application.stpv0.protocol.STPv0`
-       narrows to ``('STP',)``, as IGMPv1 does (:ref:`protocol-family-canonical-names`);
+       narrows to ``('STP',)``, as IGMPv1 does (:ref:`protocol-family-canonical-names`),
+       and :class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1` to
+       ``('SNMP',)``;
        :class:`~pcapkit.protocols.application.bootp.protocol.BOOTP` ``('BOOTP',)`` and
        :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` ``('DHCPv6',)`` --
        :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4` narrows to
@@ -569,6 +576,13 @@ canonical name and the family's own name are the same string -- the same shape
 :meth:`STP.id() <pcapkit.protocols.application.stp.protocol.STP.id>` is
 ``('STP', 'RSTP', 'MSTP')``. The member takes the package name ``STPv0``, after the
 Protocol Version Identifier it sends, since the family base holds ``STP``.
+
+**SNMP takes STP's shape** (:issue:`2979`). :rfc:`1157` names its protocol plain
+``SNMP``, so :meth:`SNMPv1.id() <pcapkit.protocols.application.snmpv1.protocol.SNMPv1.id>`
+is ``('SNMP',)``, and, as SNMPv1 is the only member,
+:meth:`SNMP.id() <pcapkit.protocols.application.snmp.protocol.SNMP.id>` is ``('SNMP',)``
+too. The member takes the package name ``SNMPv1``, as :rfc:`3584#section-1.1` names it,
+since the family base holds ``SNMP``.
 
 **HTTP takes the RFC names as well** (:issue:`2524`). :rfc:`9113` names its protocol
 ``HTTP/2``, so :meth:`HTTPv2.id() <pcapkit.protocols.application.httpv2.protocol.HTTPv2.id>` is

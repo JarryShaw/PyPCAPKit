@@ -142,6 +142,7 @@ else:
     from pcapkit.vendor.rserpool import *
     from pcapkit.vendor.sctp import *
     from pcapkit.vendor.smtp import *
+    from pcapkit.vendor.snmpv1 import *
     from pcapkit.vendor.ssh import *
     from pcapkit.vendor.sslv2 import *
     from pcapkit.vendor.stp import *
@@ -268,6 +269,8 @@ __all__ = [
     'SCTP_PayloadProtocolIdentifier',
     # SMTP
     'SMTP_Command', 'SMTP_ReplyCode',
+    # SNMPv1
+    'SNMPv1_PDUType', 'SNMPv1_ErrorStatus', 'SNMPv1_GenericTrap',
     # SSH
     'SSH_MessageNumber',
     # SSLv2
