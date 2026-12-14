@@ -1,4 +1,4 @@
-1.11.1 -- unreleased
+1.11.1 -- 2026-12-14
 ====================
 
 A bug-fix release: an SSL 3.0 ``CertificateVerify`` reads and builds its
