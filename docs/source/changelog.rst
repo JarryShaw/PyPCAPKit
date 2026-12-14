@@ -36,7 +36,7 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
-* **1.11.0** (unreleased) -- Dissectors for SSH, NTP, IMAP and DHCPv6, AH's ICV and
+* **1.11.0** (2026-12-14) -- Dissectors for SSH, NTP, IMAP and DHCPv6, AH's ICV and
   the CALIPSO option's Checksum verified, the remaining TLS extensions and handshake
   messages decoded, SCTP's over-DTLS payloads read as DTLS records and its
   associations traced as flows, and the GOST, Camellia and AES-XCBC transforms of
