@@ -323,6 +323,7 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import \
     ClientCertificateTypeSelection as Data_ClientCertificateTypeSelection
 from pcapkit.protocols.application.ssl.data import ClientHello as Data_ClientHello
+from pcapkit.protocols.application.ssl.data import ClientKeyExchange as Data_ClientKeyExchange
 from pcapkit.protocols.application.ssl.data import ClientName as Data_ClientName
 from pcapkit.protocols.application.ssl.data import ClientTicketRequest as Data_ClientTicketRequest
 from pcapkit.protocols.application.ssl.data import \
@@ -404,8 +405,11 @@ from pcapkit.protocols.application.ssl.data import \
     ServerCertificateTypeList as Data_ServerCertificateTypeList
 from pcapkit.protocols.application.ssl.data import \
     ServerCertificateTypeSelection as Data_ServerCertificateTypeSelection
+from pcapkit.protocols.application.ssl.data import ServerDHParams as Data_ServerDHParams
+from pcapkit.protocols.application.ssl.data import ServerECDHParams as Data_ServerECDHParams
 from pcapkit.protocols.application.ssl.data import ServerHello as Data_ServerHello
 from pcapkit.protocols.application.ssl.data import ServerHelloDone as Data_ServerHelloDone
+from pcapkit.protocols.application.ssl.data import ServerKeyExchange as Data_ServerKeyExchange
 from pcapkit.protocols.application.ssl.data import ServerName as Data_ServerName
 from pcapkit.protocols.application.ssl.data import ServerNameList as Data_ServerNameList
 from pcapkit.protocols.application.ssl.data import ServerShareTail as Data_ServerShareTail

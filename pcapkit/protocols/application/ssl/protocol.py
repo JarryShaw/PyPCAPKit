@@ -64,30 +64,36 @@ from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared, replay_declared
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.ssl.const import (_AUTHORITIES_MIN, _BINDING_HASH_LENGTHS,
+from pcapkit.protocols.application.ssl.const import (_ARIA_SUITES, _AUTHORITIES_MIN,
+                                                     _BINDING_HASH_LENGTHS,
                                                      _CACHED_INFO_HASH_LENGTH,
                                                      _CACHED_INFO_SHA256_TYPES,
                                                      _CLIENT_NAME_LABEL_MAX, _CLIENT_NAME_MAX,
                                                      _CLIENT_NAME_OCTETS, _DELEGATE_TOKEN_LENGTH,
-                                                     _DTLS10_COOKIE_MAX_LENGTH, _DTLS_TLS_VERSIONS,
-                                                     _DTLS_VERSION_MAJOR, _DTLSV1_0_VERSION,
+                                                     _DH_KEY_EXCHANGES, _DTLS10_COOKIE_MAX_LENGTH,
+                                                     _DTLS_TLS_VERSIONS, _DTLS_VERSION_MAJOR,
+                                                     _DTLSV1_0_VERSION, _ECDH_KEY_EXCHANGES,
                                                      _ECH_CONFIG_VERSION, _ECH_CONFIRMATION_LENGTH,
                                                      _ECH_INNER, _ECH_OUTER, _EKT_KEY_MAX,
                                                      _EXTERNAL_SESSION_ID_MIN, _GREASE_VERSIONS,
                                                      _HEARTBEAT_HEADER_LENGTH, _HEARTBEAT_MODES,
                                                      _HEARTBEAT_PADDING_MIN, _HEARTBEAT_TYPES,
                                                      _HOST_NAME, _HRR_RANDOM, _IDENTIFIER_TYPES,
-                                                     _KEY_UPDATE_REQUESTS, _MAX_FRAGMENT_LENGTHS,
-                                                     _OCSP_REQUEST_TYPES, _RECORD_MAX_LENGTH,
-                                                     _RECORD_NUMBER_LENGTH, _RECORD_SIZE_LIMIT_MIN,
+                                                     _KEY_EXCHANGES, _KEY_UPDATE_REQUESTS,
+                                                     _MAX_FRAGMENT_LENGTHS, _NAMED_CURVE,
+                                                     _OCSP_REQUEST_TYPES, _PSK_KEY_EXCHANGES,
+                                                     _RECORD_MAX_LENGTH, _RECORD_NUMBER_LENGTH,
+                                                     _RECORD_SIZE_LIMIT_MIN, _RSA_KEY_EXCHANGES,
                                                      _RSAE_SCHEMES, _SCAPY_BY_MESSAGE,
                                                      _SCAPY_CURVE_NAMES, _SCAPY_CURVES,
+                                                     _SCAPY_KEY_EXCHANGE_SUITES,
                                                      _SESSION_ID_MAX_LENGTH, _SHA1_HASH_LENGTH,
-                                                     _SHA1_HASH_TYPES, _STRICT_MESSAGES,
-                                                     _TICKET_LIFETIME_MAX, _TLMSP_ADDRESS_LENGTHS,
-                                                     _TLMSP_ADDRESS_TYPES, _TLMSP_CLIENT,
-                                                     _TLMSP_DELETE, _TLMSP_ENUMS, _TLMSP_FALSE,
-                                                     _TLMSP_FQDN, _TLMSP_FQDN_LENGTHS,
+                                                     _SHA1_HASH_TYPES, _SIGNED_KEY_EXCHANGES,
+                                                     _SSL30_KEY_EXCHANGES, _STATIC_KEY_EXCHANGES,
+                                                     _STRICT_MESSAGES, _TICKET_LIFETIME_MAX,
+                                                     _TLMSP_ADDRESS_LENGTHS, _TLMSP_ADDRESS_TYPES,
+                                                     _TLMSP_CLIENT, _TLMSP_DELETE, _TLMSP_ENUMS,
+                                                     _TLMSP_FALSE, _TLMSP_FQDN, _TLMSP_FQDN_LENGTHS,
                                                      _TLMSP_ID_LENGTH, _TLMSP_PORT_LENGTH,
                                                      _TLMSP_PORT_TYPES, _TLMSP_RESERVED_ENTITY_IDS,
                                                      _TLMSP_TRUE, _TLMSP_URI, _TLMSP_URI_MIN,
@@ -139,6 +145,7 @@ from pcapkit.protocols.application.ssl.data import \
 from pcapkit.protocols.application.ssl.data import \
     ClientCertificateTypeSelection as Data_ClientCertificateTypeSelection
 from pcapkit.protocols.application.ssl.data import ClientHello as Data_ClientHello
+from pcapkit.protocols.application.ssl.data import ClientKeyExchange as Data_ClientKeyExchange
 from pcapkit.protocols.application.ssl.data import ClientName as Data_ClientName
 from pcapkit.protocols.application.ssl.data import ClientTicketRequest as Data_ClientTicketRequest
 from pcapkit.protocols.application.ssl.data import \
@@ -220,8 +227,11 @@ from pcapkit.protocols.application.ssl.data import \
     ServerCertificateTypeList as Data_ServerCertificateTypeList
 from pcapkit.protocols.application.ssl.data import \
     ServerCertificateTypeSelection as Data_ServerCertificateTypeSelection
+from pcapkit.protocols.application.ssl.data import ServerDHParams as Data_ServerDHParams
+from pcapkit.protocols.application.ssl.data import ServerECDHParams as Data_ServerECDHParams
 from pcapkit.protocols.application.ssl.data import ServerHello as Data_ServerHello
 from pcapkit.protocols.application.ssl.data import ServerHelloDone as Data_ServerHelloDone
+from pcapkit.protocols.application.ssl.data import ServerKeyExchange as Data_ServerKeyExchange
 from pcapkit.protocols.application.ssl.data import ServerName as Data_ServerName
 from pcapkit.protocols.application.ssl.data import ServerNameList as Data_ServerNameList
 from pcapkit.protocols.application.ssl.data import ServerShareTail as Data_ServerShareTail
@@ -2157,6 +2167,38 @@ def _scapy_imports(group: 'int', key: 'bytes') -> 'bool':
     return True
 
 
+def _scapy_unloaded(params: 'Data_ServerDHParams | Data_ServerECDHParams') -> 'bool':
+    """Whether Scapy 2.8.0's ``register_pubkey`` loads no key from a ``ServerKeyExchange``'s
+    ``params``, so that its ``post_dissection`` fails and Scapy keeps the message as ``Raw``
+    (:file:`scapy/layers/tls/keyexchange.py`).
+
+    ``ServerDHParams`` reads each vector as an integer with ``pkcs_os2ip``, which fails on
+    an empty one, and builds the group with |cryptography|_'s ``DHParameterNumbers``,
+    which refuses a ``dh_p`` under 512 bits or a ``dh_g`` under 2. The check OpenSSL then
+    makes of the group is not followed, as it would run the finite-field Diffie-Hellman
+    |cryptography|_ deprecates, which :mod:`pcapkit.foundation.engines.scapy` notes
+    :mod:`pcapkit` never runs. ``ServerECDHNamedCurveParams`` imports its point as
+    ``_tls_named_groups_import`` imports a ``key_share``'s (:func:`_scapy_imports`), an
+    empty one of a curve :data:`~pcapkit.protocols.application.ssl.const._SCAPY_CURVES`
+    holds failing as an empty ``key_exchange`` does.
+
+    Args:
+        params: Parameters of the ``ServerKeyExchange``.
+
+    Returns:
+        Whether the load fails.
+
+    """
+    if isinstance(params, Data_ServerDHParams):
+        if not (params.dh_p and params.dh_g and params.dh_ys):
+            return True
+        return int.from_bytes(params.dh_p, 'big').bit_length() < 512 or int.from_bytes(params.dh_g, 'big') < 2
+    curve = int(params.named_curve)
+    if not params.public:
+        return curve in _SCAPY_CURVES
+    return not _scapy_imports(curve, params.public)
+
+
 def _scapy_unread(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType', data: 'Any') -> 'Optional[str]':
     """What Scapy 2.8.0's class for a TLS hello's ``server_name``, ``key_share`` or
     ``pre_shared_key`` fails on, so that ``_TLSMsgListField.m2i`` keeps the hello
@@ -2830,9 +2872,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             Enum_HandshakeType.request_connection_id: 'request_connection_id',     # [RFC 9147]
             Enum_HandshakeType.new_connection_id: 'new_connection_id',             # [RFC 9147]
             Enum_HandshakeType.certificate: 'certificate',                         # [RFC 5246][RFC 9846]
+            Enum_HandshakeType.server_key_exchange: 'server_key_exchange',         # [RFC 5246][RFC 9846]
             Enum_HandshakeType.certificate_request: 'certificate_request',         # [RFC 5246][RFC 9846]
             Enum_HandshakeType.server_hello_done: 'server_hello_done',             # [RFC 5246]
             Enum_HandshakeType.certificate_verify: 'certificate_verify',           # [RFC 5246][RFC 9846]
+            Enum_HandshakeType.client_key_exchange: 'client_key_exchange',         # [RFC 5246][RFC 9846]
             # [RFC 9261]
             Enum_HandshakeType.client_certificate_request: 'client_certificate_request',
             Enum_HandshakeType.finished: 'finished',                               # [RFC 5246][RFC 9846]
@@ -2857,6 +2901,13 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     #: Whether :meth:`_tls_negotiates` is peeking at the record, whose parse after
     #: it reports what the record breaks (:meth:`_conform`).
     _peeking = False  # type: bool
+    #: The ``cipher_suite`` of the ``ServerHello`` before the handshake message
+    #: :meth:`_read_tls_handshake_body` reads in its record, whose key exchange
+    #: selects a ``ServerKeyExchange``'s and a ``ClientKeyExchange``'s structure
+    #: (:meth:`_key_exchange`); :data:`None` where there is none.
+    #:
+    #: .. versionadded:: 1.12.0
+    _cipher_suite = None  # type: Optional[int]
 
     ##########################################################################
     # Methods.
@@ -5826,6 +5877,126 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform('invalid certificate.cert_data: empty', flagged_by=_WIRESHARK)
         return Data_Certificate13(certificate_request_context=context, certificate_list=tuple(entries))
 
+    def _read_hnd_server_key_exchange(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                      dtls: 'bool', version: 'int') -> 'Data_ServerKeyExchange | bytes':
+        """Read a ``ServerKeyExchange`` handshake message body.
+
+        Structure of ``ServerKeyExchange`` [:rfc:`5246#section-7.4.3`,
+        :rfc:`8422#section-5.4`, :rfc:`4279#section-2`, :rfc:`4279#section-3`,
+        :rfc:`4279#section-4`, :rfc:`5489#section-2`]:
+
+        .. code-block:: text
+
+           struct {
+               opaque dh_p<1..2^16-1>;
+               opaque dh_g<1..2^16-1>;
+               opaque dh_Ys<1..2^16-1>;
+           } ServerDHParams;     /* Ephemeral DH parameters */
+
+           struct {
+               ECCurveType    curve_type;
+               select (curve_type) {
+                   case named_curve:
+                       NamedCurve namedcurve;
+               };
+           } ECParameters;
+
+           struct {
+               opaque point <1..2^8-1>;
+           } ECPoint;
+
+           struct {
+               ECParameters    curve_params;
+               ECPoint         public;
+           } ServerECDHParams;
+
+           struct {
+               select (KeyExchangeAlgorithm) {
+                   case dh_anon:
+                       ServerDHParams params;
+                   case dhe_dss:
+                   case dhe_rsa:
+                       ServerDHParams params;
+                       digitally-signed struct {
+                           opaque client_random[32];
+                           opaque server_random[32];
+                           ServerDHParams params;
+                       } signed_params;
+                   case ec_diffie_hellman:
+                       ServerECDHParams    params;
+                       Signature           signed_params;
+                   case psk:
+                   case rsa_psk:
+                       opaque psk_identity_hint<0..2^16-1>;
+                   case diffie_hellman_psk:
+                       opaque psk_identity_hint<0..2^16-1>;
+                       ServerDHParams params;
+                   case ec_diffie_hellman_psk:
+                       opaque psk_identity_hint<0..2^16-1>;
+                       ServerECDHParams params;
+               };
+           } ServerKeyExchange;
+
+        It is read by the key exchange :meth:`_key_exchange` gives, and stays its
+        octets where that gives none, or one that sends no ``ServerKeyExchange``,
+        ``rsa``, ``dh_dss`` or ``dh_rsa``. ``ecdh_anon`` signs nothing
+        (:rfc:`8422#section-2.3`), and ``signed_params`` is a ``digitally-signed``
+        element, read as :meth:`_read_tls_signed` reads it. A ``curve_type`` other
+        than ``named_curve`` leaves the message its octets, as RFC 8422 defines
+        none, and so, with :data:`~pcapkit.utilities.config.MIMIC` at
+        ``'scapy'``, do parameters Scapy's ``register_pubkey`` loads no key from.
+        An empty ``dh_p``, ``dh_g``, ``dh_Ys`` or ``point`` is reported by
+        :meth:`_conform`.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`), which picks the structure.
+
+        Returns:
+            Decoded ``ServerKeyExchange``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.12.0
+
+        """
+        kind = self._key_exchange(version, dtls=dtls)
+        if kind is None or kind in _STATIC_KEY_EXCHANGES:
+            return body
+        pos = 0
+        hint = None  # type: Optional[bytes]
+        if kind in _PSK_KEY_EXCHANGES:
+            hint, pos = self._read_vector(body, size=2, what='server_key_exchange.psk_identity_hint')
+        params = None  # type: Optional[Data_ServerDHParams | Data_ServerECDHParams]
+        empty = []  # type: list[str]
+        if kind in _DH_KEY_EXCHANGES:
+            dh_params, pos = self._read_tls_dh_params(body, pos)
+            params, empty = dh_params, [name for name, value in (
+                ('dh_p', dh_params.dh_p), ('dh_g', dh_params.dh_g), ('dh_Ys', dh_params.dh_ys)) if not value]
+        elif kind in _ECDH_KEY_EXCHANGES:
+            ecdh_params, pos = self._read_tls_ecdh_params(body, pos)
+            params, empty = ecdh_params, ([] if ecdh_params.public else ['point'])
+        algorithm = None  # type: Optional[int]
+        signature = None  # type: Optional[bytes]
+        if kind in _SIGNED_KEY_EXCHANGES:
+            algorithm, signature, pos = self._read_tls_signed(body, pos, dtls=dtls, version=version,
+                                                              what='server_key_exchange')
+        if pos != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: server_key_exchange carries excess octets')
+
+        # NOTE: Scapy keeps the message Raw where ``register_pubkey`` loads no key from the
+        # parameters, as from an empty vector (``scapy/layers/tls/keyexchange.py``).
+        if params is not None and self._mimic(('scapy',)) == 'refuse' and _scapy_unloaded(params):
+            raise ProtocolError(f'{self.alias}: invalid format: server_key_exchange.params: no key Scapy loads')
+        for name in empty:
+            self._conform(f'invalid server_key_exchange.{name}: empty')
+        return Data_ServerKeyExchange(psk_identity_hint=hint, params=params, algorithm=algorithm,
+                                      signature=signature)
+
     def _read_hnd_certificate_request(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *, dtls: 'bool',
                                       version: 'int') -> 'Data_CertificateRequest | Data_CertificateRequest13':
         """Read a ``CertificateRequest`` handshake message body.
@@ -6004,6 +6175,118 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if pos != len(body):
             raise ProtocolError(f'{self.alias}: invalid format: certificate_verify carries excess octets')
         return Data_CertificateVerify(algorithm=algorithm, signature=signature)
+
+    def _read_hnd_client_key_exchange(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
+                                      dtls: 'bool', version: 'int') -> 'Data_ClientKeyExchange | bytes':
+        """Read a ``ClientKeyExchange`` handshake message body.
+
+        Structure of ``ClientKeyExchange`` [:rfc:`5246#section-7.4.7`,
+        :rfc:`8422#section-5.7`, :rfc:`4279#section-2`, :rfc:`4279#section-3`,
+        :rfc:`4279#section-4`, :rfc:`5489#section-2`]:
+
+        .. code-block:: text
+
+           struct {
+               public-key-encrypted PreMasterSecret pre_master_secret;
+           } EncryptedPreMasterSecret;
+
+           struct {
+               select (PublicValueEncoding) {
+                   case implicit: struct { };
+                   case explicit: opaque dh_Yc<1..2^16-1>;
+               } dh_public;
+           } ClientDiffieHellmanPublic;
+
+           struct {
+               ECPoint ecdh_Yc;
+           } ClientECDiffieHellmanPublic;
+
+           struct {
+               select (KeyExchangeAlgorithm) {
+                   case rsa:
+                       EncryptedPreMasterSecret;
+                   case dhe_dss:
+                   case dhe_rsa:
+                   case dh_dss:
+                   case dh_rsa:
+                   case dh_anon:
+                       ClientDiffieHellmanPublic;
+                   case ec_diffie_hellman:
+                       ClientECDiffieHellmanPublic;
+                   case psk:
+                       opaque psk_identity<0..2^16-1>;
+                   case diffie_hellman_psk:
+                       opaque psk_identity<0..2^16-1>;
+                       ClientDiffieHellmanPublic public;
+                   case rsa_psk:
+                       opaque psk_identity<0..2^16-1>;
+                       EncryptedPreMasterSecret;
+                   case ec_diffie_hellman_psk:
+                       opaque psk_identity<0..2^16-1>;
+                       ClientECDiffieHellmanPublic public;
+               } exchange_keys;
+           } ClientKeyExchange;
+
+        It is read by the key exchange :meth:`_key_exchange` gives, and stays its
+        octets where that gives none. The client sends it and the server the
+        ``ServerHello``, so no record on the wire carries both, and one from a
+        capture always stays its octets; it decodes only in a record built with a
+        ``ServerHello`` before it. ``pre_master_secret`` is an
+        ``opaque<0..2^16-1>`` from TLS 1.0 on (:rfc:`2246#section-4.7`), and in
+        SSL 3.0 the rest of the body, as many SSL 3.0 implementations encode it
+        with no length bytes, the specification being unclear
+        (:rfc:`5246#section-7.4.7.1`). ``dh_public`` is implicit where no octets
+        are left for it (:rfc:`5246#section-7.4.7.2`), but stays its octets with
+        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, as
+        ``dissect_ssl3_hnd_cli_keyex_dhe`` reads an explicit
+        ``dh_Yc`` alone. An empty ``dh_Yc`` or ``ecdh_Yc`` is reported by
+        :meth:`_conform`.
+
+        Args:
+            msg_type: Handshake message type.
+            body: Message body.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under
+                (:meth:`_read_tls_handshake_messages`), which picks the structure.
+
+        Returns:
+            Decoded ``ClientKeyExchange``, or ``body``.
+
+        Raises:
+            ProtocolError: If ``body`` is malformed.
+
+        .. versionadded:: 1.12.0
+
+        """
+        kind = self._key_exchange(version, dtls=dtls)
+        if kind is None:
+            return body
+        pos = 0
+        identity = None  # type: Optional[bytes]
+        secret = None  # type: Optional[bytes]
+        dh_yc = None  # type: Optional[bytes]
+        ecdh_yc = None  # type: Optional[bytes]
+        if kind in _PSK_KEY_EXCHANGES:
+            identity, pos = self._read_vector(body, size=2, what='client_key_exchange.psk_identity')
+        if kind in _RSA_KEY_EXCHANGES:
+            if _tls_version(version, dtls=dtls) < _TLSV1_0_VERSION:
+                secret, pos = body[pos:], len(body)
+            else:
+                secret, pos = self._read_vector(body, pos, size=2, what='client_key_exchange.pre_master_secret')
+        elif kind in _DH_KEY_EXCHANGES and pos < len(body):
+            dh_yc, pos = self._read_vector(body, pos, size=2, what='client_key_exchange.dh_Yc')
+        elif kind in _ECDH_KEY_EXCHANGES:
+            ecdh_yc, pos = self._read_vector(body, pos, size=1, what='client_key_exchange.ecdh_Yc')
+        if pos != len(body):
+            raise ProtocolError(f'{self.alias}: invalid format: client_key_exchange carries excess octets')
+        if kind in _DH_KEY_EXCHANGES and dh_yc is None and self._mimic(_WIRESHARK) == 'refuse':
+            raise ProtocolError(f'{self.alias}: invalid format: client_key_exchange.dh_Yc is implicit')
+
+        if dh_yc == b'':
+            self._conform('invalid client_key_exchange.dh_Yc: empty')
+        if ecdh_yc == b'':
+            self._conform('invalid client_key_exchange.ecdh_Yc: empty')
+        return Data_ClientKeyExchange(psk_identity=identity, pre_master_secret=secret, dh_yc=dh_yc, ecdh_yc=ecdh_yc)
 
     def _read_hnd_client_certificate_request(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
                                              dtls: 'bool', version: 'int') -> 'Data_ClientCertificateRequest | bytes':
@@ -9258,6 +9541,41 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             entries += self._make_vector(self._make_tls_extensions(entry.extensions, msg_type=msg_type), size=2)
         return self._make_vector(data.certificate_request_context, size=1) + self._make_vector(bytes(entries), size=3)
 
+    def _make_hnd_server_key_exchange(self, msg_type: 'Enum_HandshakeType', data: 'Data_ServerKeyExchange', *,  # pylint: disable=unused-argument
+                                      dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a ``ServerKeyExchange`` handshake message body -- the inverse of
+        :meth:`_read_hnd_server_key_exchange`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``ServerKeyExchange``, whose fields of :data:`None` are
+                not written, and whose ``params``' type picks their structure.
+                ``signed_params`` is written as :meth:`_make_tls_signed` writes it.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``ServerKeyExchange``.
+
+        .. versionadded:: 1.12.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_ServerKeyExchange)
+        out = b'' if data.psk_identity_hint is None else self._make_vector(data.psk_identity_hint, size=2)
+        params = data.params
+        if isinstance(params, Data_ServerDHParams):
+            out += b''.join(self._make_vector(value, size=2) for value in (params.dh_p, params.dh_g, params.dh_ys))
+        elif params is not None:
+            out += (self._make_pack(_NAMED_CURVE, size=1) + self._make_pack(int(params.named_curve), size=2)
+                    + self._make_vector(params.public, size=1))
+        if data.signature is not None:
+            out += self._make_tls_signed(data.algorithm, data.signature)
+        return out
+
     def _make_hnd_certificate_request(self, msg_type: 'Enum_HandshakeType',  # pylint: disable=unused-argument
                                       data: 'Data_CertificateRequest | Data_CertificateRequest13', *,
                                       dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
@@ -9346,6 +9664,41 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_hnd_body(msg_type, data, Data_CertificateVerify)
         algorithm = b'' if data.algorithm is None else self._make_pack(int(data.algorithm), size=2)
         return algorithm + self._make_vector(data.signature, size=2)
+
+    def _make_hnd_client_key_exchange(self, msg_type: 'Enum_HandshakeType', data: 'Data_ClientKeyExchange', *,  # pylint: disable=unused-argument
+                                      dtls: 'bool', version: 'int') -> 'bytes':
+        """Make a ``ClientKeyExchange`` handshake message body -- the inverse of
+        :meth:`_read_hnd_client_key_exchange`.
+
+        Args:
+            msg_type: Handshake message type.
+            data: Decoded ``ClientKeyExchange``, whose fields of :data:`None` are
+                not written, nor its ``pre_master_secret``'s length in SSL 3.0.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is made under
+                (:meth:`_make_tls_handshake_messages`).
+
+        Returns:
+            Encoded message body.
+
+        Raises:
+            ProtocolError: If ``data`` is not a ``ClientKeyExchange``.
+
+        .. versionadded:: 1.12.0
+
+        """
+        self._check_hnd_body(msg_type, data, Data_ClientKeyExchange)
+        out = b'' if data.psk_identity is None else self._make_vector(data.psk_identity, size=2)
+        if data.pre_master_secret is not None:
+            if _tls_version(version, dtls=dtls) < _TLSV1_0_VERSION:
+                out += bytes(data.pre_master_secret)
+            else:
+                out += self._make_vector(data.pre_master_secret, size=2)
+        if data.dh_yc is not None:
+            out += self._make_vector(data.dh_yc, size=2)
+        if data.ecdh_yc is not None:
+            out += self._make_vector(data.ecdh_yc, size=1)
+        return out
 
     def _make_hnd_client_certificate_request(self, msg_type: 'Enum_HandshakeType',  # pylint: disable=unused-argument
                                              data: 'Data_ClientCertificateRequest', *,
@@ -9631,6 +9984,141 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         return self._make_vector(b''.join(self._make_vector(item, size=size) for item in items), size=outer)
+
+    def _read_tls_signed(self, body: 'bytes', pos: 'int', *, dtls: 'bool', version: 'int',
+                         what: 'str') -> 'tuple[Optional[int], bytes, int]':
+        """Read a ``digitally-signed`` element of a handshake message.
+
+        From TLS 1.2 and DTLS 1.2 on, it is a ``SignatureAndHashAlgorithm`` and an
+        ``opaque<0..2^16-1>`` signature (:rfc:`5246#section-4.7`), and before them
+        the signature alone (:rfc:`4346#section-4.7`). SSL 3.0's has the length
+        too, as OpenSSL 1.0.2's ``ssl3_get_key_exchange`` (:file:`ssl/s3_clnt.c`)
+        reads one: the RFC gives a ``digitally-signed`` element no encoding.
+
+        Args:
+            body: Message body.
+            pos: Offset of the element in ``body``.
+            dtls: Whether this is a DTLS message.
+            version: The version the message is read under.
+            what: Name of the message, for an error.
+
+        Returns:
+            The ``SignatureAndHashAlgorithm``, or :data:`None` before TLS 1.2 and
+            DTLS 1.2, the signature, and the offset past it.
+
+        Raises:
+            ProtocolError: If the element runs past the end of ``body``.
+
+        .. versionadded:: 1.12.0
+
+        """
+        algorithm = None  # type: Optional[int]
+        if _tls_version(version, dtls=dtls) >= _TLSV1_2_VERSION:
+            algorithm = self._read_uint(body, pos, size=2, what=f'{what}.algorithm')
+            pos += 2
+        signature, pos = self._read_vector(body, pos, size=2, what=f'{what}.signature')
+        return algorithm, signature, pos
+
+    def _make_tls_signed(self, algorithm: 'Optional[int]', signature: 'bytes') -> 'bytes':
+        """Make a ``digitally-signed`` element -- the inverse of :meth:`_read_tls_signed`.
+
+        Args:
+            algorithm: ``SignatureAndHashAlgorithm``, not written where :data:`None`.
+            signature: Signature.
+
+        Returns:
+            Encoded element.
+
+        .. versionadded:: 1.12.0
+
+        """
+        out = b'' if algorithm is None else self._make_pack(int(algorithm), size=2)
+        return out + self._make_vector(signature, size=2)
+
+    def _key_exchange(self, version: 'int', *, dtls: 'bool') -> 'Optional[str]':
+        """The key exchange a ``ServerKeyExchange`` or ``ClientKeyExchange`` is read by.
+
+        It is that of :attr:`_cipher_suite`, the cipher suite a ``ServerHello``
+        before the message in its record selects, as :data:`_KEY_EXCHANGE_SUITES`
+        names it. SSL 3.0 defines the ``rsa`` and finite-field Diffie-Hellman ones
+        alone (:rfc:`6101#section-5.6.3`), the others extend TLS from TLS 1.0 on,
+        and TLS 1.3 and DTLS 1.3 reserve both types (:rfc:`9846#appendix-B.3`).
+        With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, an ARIA
+        suite gives none (:data:`_ARIA_SUITES`), and at ``'scapy'``, in a TLS
+        record, a suite :data:`_SCAPY_KEY_EXCHANGE_SUITES` leaves out.
+
+        Args:
+            version: The version the message is read or made under.
+            dtls: Whether this is a DTLS message.
+
+        Returns:
+            The key exchange, or :data:`None` where no ``ServerHello`` is seen, its
+            suite is none of :data:`_KEY_EXCHANGE_SUITES` or one the engine reads
+            neither message of, or ``version`` defines no such key exchange.
+
+        .. versionadded:: 1.12.0
+
+        """
+        suite = self._cipher_suite
+        kind = None if suite is None else _KEY_EXCHANGES.get(suite)
+        tls_version = _tls_version(version, dtls=dtls)
+        if kind is None or tls_version >= _TLS13_VERSION:
+            return None
+        if tls_version < _TLSV1_0_VERSION and kind not in _SSL30_KEY_EXCHANGES:
+            return None
+        if suite in _ARIA_SUITES and self._mimic(_WIRESHARK) == 'refuse':
+            return None
+        if suite not in _SCAPY_KEY_EXCHANGE_SUITES and self._mimic(('scapy',)) == 'refuse':
+            return None
+        return kind
+
+    def _read_tls_dh_params(self, body: 'bytes', pos: 'int') -> 'tuple[Data_ServerDHParams, int]':
+        """Read the ``ServerDHParams`` of a ``ServerKeyExchange``
+        (:meth:`_read_hnd_server_key_exchange`).
+
+        Args:
+            body: Message body.
+            pos: Offset of the parameters in ``body``.
+
+        Returns:
+            The parameters, and the offset past them.
+
+        Raises:
+            ProtocolError: If a vector runs past the end of ``body``.
+
+        .. versionadded:: 1.12.0
+
+        """
+        dh_p, pos = self._read_vector(body, pos, size=2, what='server_key_exchange.dh_p')
+        dh_g, pos = self._read_vector(body, pos, size=2, what='server_key_exchange.dh_g')
+        dh_ys, pos = self._read_vector(body, pos, size=2, what='server_key_exchange.dh_Ys')
+        return Data_ServerDHParams(dh_p=dh_p, dh_g=dh_g, dh_ys=dh_ys), pos
+
+    def _read_tls_ecdh_params(self, body: 'bytes', pos: 'int') -> 'tuple[Data_ServerECDHParams, int]':
+        """Read the ``ServerECDHParams`` of a ``ServerKeyExchange``
+        (:meth:`_read_hnd_server_key_exchange`).
+
+        Args:
+            body: Message body.
+            pos: Offset of the parameters in ``body``.
+
+        Returns:
+            The parameters, and the offset past them.
+
+        Raises:
+            ProtocolError: If they run past the end of ``body``, or their
+                ``curve_type`` is not ``named_curve``.
+
+        .. versionadded:: 1.12.0
+
+        """
+        curve_type = self._read_uint(body, pos, size=1, what='server_key_exchange.curve_type')
+        if curve_type != _NAMED_CURVE:
+            raise ProtocolError(f'{self.alias}: invalid format: server_key_exchange.curve_type {curve_type}, '
+                                f'not named_curve ({_NAMED_CURVE})')
+        named_curve = self._read_uint(body, pos + 1, size=2, what='server_key_exchange.namedcurve')
+        public, pos = self._read_vector(body, pos + 3, size=1, what='server_key_exchange.point')
+        return Data_ServerECDHParams(named_curve=named_curve, public=public), pos
 
     def _scapy_reads_raw(self, version: 'int') -> 'bool':
         """Whether Scapy 2.8.0 reads a TLS 1.3-only handshake message as octets.
@@ -9955,7 +10443,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 (:rfc:`9846#section-4.3.1`), else to its own ``legacy_version``.
                 One that selects a version before TLS 1.3 or DTLS 1.3 leaves each
                 message after it of a type only they define its octets, whatever
-                parser :attr:`__handshake__` registers for it.
+                parser :attr:`__handshake__` registers for it. Its ``cipher_suite``
+                selects the structure of a ``ServerKeyExchange`` or
+                ``ClientKeyExchange`` after it (:meth:`_key_exchange`).
 
         Returns:
             The decoded handshake messages, in order. With
@@ -9976,11 +10466,20 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             :func:`~pcapkit.foundation.analysis.dtls.dtls_handshake` (:issue:`2440`).
             No state is kept between records, so a message is read under the
             version of its own record and of any ``ServerHello`` before it in the
-            record, rather than the one its session negotiated.
+            record, rather than the one its session negotiated, and a
+            ``ServerKeyExchange`` or ``ClientKeyExchange`` with no ``ServerHello``
+            before it in the record stays its octets, as a captured
+            ``ClientKeyExchange`` always does, the client sending it and the
+            server the ``ServerHello``.
 
         .. versionchanged:: 1.11.0
 
            Takes ``version`` (:issue:`2969`).
+
+        .. versionchanged:: 1.12.0
+
+           A ``ServerHello``'s ``cipher_suite`` selects the structure of a
+           ``ServerKeyExchange`` or ``ClientKeyExchange`` after it (:issue:`3653`).
 
         """
         from pcapkit.protocols.application.dtls.data import \
@@ -9988,6 +10487,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         messages = []  # type: list[Any]
         negotiated = False
+        suite = None  # type: Optional[int]
         pos = 0
         total = len(fragment)
         while pos < total:
@@ -10020,10 +10520,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                  and _tls_version(version, dtls=dtls) < _TLS13_VERSION):
                 body = body_bytes  # type: Any
             else:
-                body = self._read_tls_handshake_body(msg_type, body_bytes, dtls=dtls, version=version)
+                body = self._read_tls_handshake_body(msg_type, body_bytes, dtls=dtls, version=version,
+                                                     cipher_suite=suite)
             if isinstance(body, Data_ServerHello) and _hello_type(body.random) == Enum_HandshakeType.server_hello:
                 version = _selected_version(body)
                 negotiated = True
+                suite = body.cipher_suite
 
             if dtls:
                 messages.append(Data_DTLSHandshake(
@@ -10066,7 +10568,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 message's ``msg_type``/``length`` header.
             version: The version the first message is made under, the record's
                 legacy version, which a ``ServerHello`` sets for the messages
-                after it, as for :meth:`_read_tls_handshake_messages`.
+                after it, with the cipher suite a fragment's message is read by,
+                as for :meth:`_read_tls_handshake_messages`.
 
         Returns:
             Encoded record fragment.
@@ -10091,6 +10594,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         out = bytearray()
+        suite = None  # type: Optional[int]
         if not dtls:
             messages = tuple(_scapy_rejoin(self, messages))
         for message in messages:
@@ -10133,9 +10637,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             # message it is made from here, as a whole one of its msg_type is read (#3362, #3403).
             if (dtls and whole is not None and constructing.get() == 'fields'
                     and (message.fragment_offset or fragment_length != length)):
-                self._read_tls_handshake_body(message.msg_type, whole, dtls=True, version=version)
+                self._read_tls_handshake_body(message.msg_type, whole, dtls=True, version=version,
+                                              cipher_suite=suite)
             if isinstance(body, Data_ServerHello) and _hello_type(body.random) == Enum_HandshakeType.server_hello:
                 version = _selected_version(body)
+                suite = body.cipher_suite
 
             out += self._make_pack(int(message.msg_type), size=1) + self._make_pack(length, size=3)
             if dtls:
@@ -10146,7 +10652,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return bytes(out)
 
     def _read_tls_handshake_body(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
-                                 dtls: 'bool', version: 'int') -> 'Any':
+                                 dtls: 'bool', version: 'int', cipher_suite: 'Optional[int]' = None) -> 'Any':
         """Decode a whole handshake message's body by its ``msg_type``, with the
         parser :attr:`__handshake__` registers for it.
 
@@ -10170,6 +10676,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             dtls: Whether this is a DTLS message.
             version: The version the message is read under
                 (:meth:`_read_tls_handshake_messages`).
+            cipher_suite: The ``cipher_suite`` of the ``ServerHello`` before the
+                message in its record, or :data:`None` where there is none, which
+                :attr:`_cipher_suite` holds while the parser reads.
 
         Returns:
             The decoded body, or ``body`` where the version it is read under
@@ -10187,27 +10696,36 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
            Reads every message type through :attr:`__handshake__`, and takes
            ``version`` (:issue:`2969`).
 
+        .. versionchanged:: 1.12.0
+
+           Takes ``cipher_suite`` (:issue:`3653`).
+
         """
         name = self._lookup_registry(self.__handshake__, msg_type)
         if isinstance(name, str):
             meth = cast('HandshakeParser', getattr(self, f'_read_hnd_{name}', self._read_hnd_unknown))
         else:
             meth = name[0]
-        if msg_type in _STRICT_MESSAGES:
-            return meth(msg_type, body, dtls=dtls, version=version)
-
-        peeking = self._peeking
-        self._peeking = True  # pylint: disable=attribute-defined-outside-init
+        suite = self._cipher_suite
+        self._cipher_suite = cipher_suite  # pylint: disable=attribute-defined-outside-init
         try:
-            # NOTE: a rejected body is kept raw below, so its ProtocolError is quiet, as an
-            # extension's is (#1845); _peeking holds its rules for the read after it.
-            with CaughtByCaller(ProtocolError):
-                meth(msg_type, body, dtls=dtls, version=version)
-        except ProtocolError:
-            return body
+            if msg_type in _STRICT_MESSAGES:
+                return meth(msg_type, body, dtls=dtls, version=version)
+
+            peeking = self._peeking
+            self._peeking = True  # pylint: disable=attribute-defined-outside-init
+            try:
+                # NOTE: a rejected body is kept raw below, so its ProtocolError is quiet, as an
+                # extension's is (#1845); _peeking holds its rules for the read after it.
+                with CaughtByCaller(ProtocolError):
+                    meth(msg_type, body, dtls=dtls, version=version)
+            except ProtocolError:
+                return body
+            finally:
+                self._peeking = peeking  # pylint: disable=attribute-defined-outside-init
+            return meth(msg_type, body, dtls=dtls, version=version)
         finally:
-            self._peeking = peeking  # pylint: disable=attribute-defined-outside-init
-        return meth(msg_type, body, dtls=dtls, version=version)
+            self._cipher_suite = suite  # pylint: disable=attribute-defined-outside-init
 
     def _read_tls_heartbeat(self, fragment: 'bytes') -> 'Data_HeartbeatMessage | bytes':
         """Decode a cleartext ``heartbeat`` record fragment.

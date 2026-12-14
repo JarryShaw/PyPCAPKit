@@ -136,6 +136,13 @@ ones on the wire.
    Octets after the record opening an SCTP user message warn; they were
    read silently (:issue:`3581`).
 
+.. versionchanged:: 1.12.0
+
+   A ``ServerKeyExchange`` decodes by the cipher suite a ``ServerHello`` before
+   it in its record selects, and a ``ClientKeyExchange`` in a record built with
+   one, as no captured record carries both; they were kept as octets
+   (:issue:`3653`).
+
 """
 from typing import TYPE_CHECKING, cast
 
