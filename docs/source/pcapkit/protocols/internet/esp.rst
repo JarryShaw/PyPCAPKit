@@ -338,14 +338,16 @@ Integrity                    :rfc:`8221` status   Implemented  Notes
 ``AUTH_HMAC_SHA1_96``        MUST-               ✅           :rfc:`2404`; still widely captured
 ``AUTH_AES_CMAC_96``         --                  ✅           :rfc:`4494`; 128-bit key
 ``AUTH_AES_XCBC_96``         SHOULD / MAY        ✅           :rfc:`3566`; 128-bit key
-``AUTH_AES_*_GMAC``          MAY                 ❌           AH only (:rfc:`4543` §5.3)
+``AUTH_AES_128_GMAC``        MAY                 ✅           :rfc:`4543`; AH only (§5.3)
+``AUTH_AES_192_GMAC``        --                  ✅           :rfc:`4543`; AH only (§5.3)
+``AUTH_AES_256_GMAC``        MAY                 ✅           :rfc:`4543`; AH only (§5.3)
 MD5, DES-MAC, KPDK-MD5       MUST NOT            ❌           registered, deliberately omitted
 ============================ =================== ============ ===================================================
 
-``AUTH_AES_*_GMAC`` above covers the 128-, 192- and 256-bit key transforms,
-which :rfc:`4543` §5.3 keeps to AH; ESP's GMAC is the combined mode
-``ENCR_NULL_AUTH_AES_GMAC``. "MD5, DES-MAC, KPDK-MD5" covers ``AUTH_HMAC_MD5_96``,
-``AUTH_HMAC_MD5_128``, ``AUTH_DES_MAC`` and ``AUTH_KPDK_MD5``.
+:class:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation` refuses the
+``AUTH_AES_*_GMAC`` transforms, which :rfc:`4543` §5.3 keeps to AH; ESP's GMAC is
+the combined mode ``ENCR_NULL_AUTH_AES_GMAC``. "MD5, DES-MAC, KPDK-MD5" covers
+``AUTH_HMAC_MD5_96``, ``AUTH_HMAC_MD5_128``, ``AUTH_DES_MAC`` and ``AUTH_KPDK_MD5``.
 
 The implemented suites' parameters, as
 :data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES` and
@@ -380,17 +382,20 @@ Encryption                        ``is_aead`` ``iv_length`` ``implicit_iv`` ``bl
 ``ENCR_MAGMA_MGM_MAC_KTREE``      yes         8             no              1              8              32            4               no                        yes
 ================================= =========== ============= =============== ============== ============== ============= =============== ========================= =======================
 
-========================== ============ ============ ============== ============ =========================
-Integrity                  ``mac``      ``digest``   ``icv_length`` ``key_size`` ``requires_cryptography``
-========================== ============ ============ ============== ============ =========================
-``NONE``                   :data:`None` :data:`None` 0              0            no
-``AUTH_HMAC_SHA1_96``      ``hmac``     ``sha1``     12             20           no
-``AUTH_AES_XCBC_96``       ``xcbc``     :data:`None` 12             16           yes
-``AUTH_AES_CMAC_96``       ``cmac``     :data:`None` 12             16           yes
-``AUTH_HMAC_SHA2_256_128`` ``hmac``     ``sha256``   16             32           no
-``AUTH_HMAC_SHA2_384_192`` ``hmac``     ``sha384``   24             48           no
-``AUTH_HMAC_SHA2_512_256`` ``hmac``     ``sha512``   32             64           no
-========================== ============ ============ ============== ============ =========================
+========================== ============ ============ ============== ============ ========================= ============= ===============
+Integrity                  ``mac``      ``digest``   ``icv_length`` ``key_size`` ``requires_cryptography`` ``iv_length`` ``salt_length``
+========================== ============ ============ ============== ============ ========================= ============= ===============
+``NONE``                   :data:`None` :data:`None` 0              0            no                        0             0
+``AUTH_HMAC_SHA1_96``      ``hmac``     ``sha1``     12             20           no                        0             0
+``AUTH_AES_XCBC_96``       ``xcbc``     :data:`None` 12             16           yes                       0             0
+``AUTH_AES_CMAC_96``       ``cmac``     :data:`None` 12             16           yes                       0             0
+``AUTH_AES_128_GMAC``      ``gmac``     :data:`None` 16             16           yes                       8             4
+``AUTH_AES_192_GMAC``      ``gmac``     :data:`None` 16             24           yes                       8             4
+``AUTH_AES_256_GMAC``      ``gmac``     :data:`None` 16             32           yes                       8             4
+``AUTH_HMAC_SHA2_256_128`` ``hmac``     ``sha256``   16             32           no                        0             0
+``AUTH_HMAC_SHA2_384_192`` ``hmac``     ``sha384``   24             48           no                        0             0
+``AUTH_HMAC_SHA2_512_256`` ``hmac``     ``sha512``   32             64           no                        0             0
+========================== ============ ============ ============== ============ ========================= ============= ===============
 
 .. autoclass:: pcapkit.protocols.internet.esp.protocol.CipherSuite
    :members:

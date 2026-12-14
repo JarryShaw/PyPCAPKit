@@ -178,16 +178,18 @@ Integrity                    :rfc:`8221` status   Implemented  Notes
 ``AUTH_HMAC_SHA1_96``        MUST-               ✅           :rfc:`2404`; still widely captured
 ``AUTH_AES_CMAC_96``         --                  ✅           :rfc:`4494`; 128-bit key
 ``AUTH_AES_XCBC_96``         SHOULD / MAY        ✅           :rfc:`3566`; 128-bit key
-``AUTH_AES_*_GMAC``          MAY                 ❌           AH only (:rfc:`4543` §5.3)
+``AUTH_AES_128_GMAC``        MAY                 ✅           :rfc:`4543`; AH only (§5.3)
+``AUTH_AES_192_GMAC``        --                  ✅           :rfc:`4543`; AH only (§5.3)
+``AUTH_AES_256_GMAC``        MAY                 ✅           :rfc:`4543`; AH only (§5.3)
 MD5, DES-MAC, KPDK-MD5       MUST NOT            ❌           registered, deliberately omitted
 ============================ =================== ============ ===================================================
 
-``AUTH_AES_*_GMAC`` above covers the 128-, 192- and 256-bit key transforms,
-which :rfc:`4543` §5.3 keeps to AH; ESP's GMAC is the combined mode
-``ENCR_NULL_AUTH_AES_GMAC``. "MD5, DES-MAC, KPDK-MD5" covers ``AUTH_HMAC_MD5_96``,
-``AUTH_HMAC_MD5_128``, ``AUTH_DES_MAC`` and ``AUTH_KPDK_MD5``. The registry
-spells the "no integrity algorithm" transform ``NONE`` rather than
-``AUTH_NONE``, and :attr:`Integrity.NONE
+:class:`SecurityAssociation` refuses the ``AUTH_AES_*_GMAC`` transforms, which
+:rfc:`4543` §5.3 keeps to AH; ESP's GMAC is the combined mode
+``ENCR_NULL_AUTH_AES_GMAC``. "MD5, DES-MAC, KPDK-MD5" covers
+``AUTH_HMAC_MD5_96``, ``AUTH_HMAC_MD5_128``, ``AUTH_DES_MAC`` and
+``AUTH_KPDK_MD5``. The registry spells the "no integrity algorithm" transform
+``NONE`` rather than ``AUTH_NONE``, and :attr:`Integrity.NONE
 <pcapkit.const.esp.integrity.Integrity.NONE>` follows it.
 
 Both enumerations additionally carry each transform's prefix-stripped spelling
@@ -806,7 +808,8 @@ class SecurityAssociation:
             be :attr:`Integrity.NONE <pcapkit.const.esp.integrity.Integrity.NONE>`
             for an AEAD suite, which provides its own, and must not be for
             ``ENCR_AES_CTR`` or ``ENCR_CAMELLIA_CTR`` [:rfc:`3686` §3.3,
-            :rfc:`5529` §3.2].
+            :rfc:`5529` §3.2]. ``AUTH_AES_*_GMAC`` is refused, being AH's alone
+            [:rfc:`4543` §5.3].
         integrity_key: Integrity key. ``AUTH_AES_CMAC_96`` and
             ``AUTH_AES_XCBC_96`` refuse one of the wrong length with
             :exc:`~pcapkit.utilities.exceptions.ProtocolError`, since AES rejects
@@ -1298,6 +1301,9 @@ class SecurityAssociation:
         self._split_seq(seq)
         self.__seq__ = seq
 
+        if self.integrity_suite.mac == 'gmac':
+            raise ProtocolError(f'ESP: invalid integrity algorithm: {self.integrity.name!r} is for AH '
+                                f"alone (RFC 4543 s5.3); ESP's AES-GMAC is ENCR_NULL_AUTH_AES_GMAC")
         if self.cipher_suite.is_aead and self.integrity is not Integrity.NONE:
             raise ProtocolError(
                 f'ESP: invalid integrity algorithm: {self.encryption.name} is a combined mode '

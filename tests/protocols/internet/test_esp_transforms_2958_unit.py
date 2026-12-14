@@ -280,14 +280,15 @@ class SuiteTableTests(unittest.TestCase):
 
     def test_gaps_are_refused(self) -> None:
         """What is ESP's to refuse stays out."""
-        from pcapkit.corekit.ipsec import IntegritySuite
+        from pcapkit.protocols.internet.esp.protocol import SecurityAssociation
         from pcapkit.utilities.exceptions import ProtocolError
 
-        # RFC 4543 s5.3 keeps the AUTH_AES_*_GMAC transforms off ESP
+        # RFC 4543 s5.3 keeps the AUTH_AES_*_GMAC transforms off ESP, though AH has them (#3652)
         for name in ('AUTH_AES_128_GMAC', 'AUTH_AES_192_GMAC', 'AUTH_AES_256_GMAC'):
             with self.subTest(name=name):
-                with self.assertRaisesRegex(ProtocolError, f"^ESP: unsupported integrity algorithm: '{name}'"):
-                    IntegritySuite.get(name, alias='ESP')
+                with self.assertRaisesRegex(ProtocolError, f"^ESP: invalid integrity algorithm: '{name}' is "
+                                                           r"for AH alone \(RFC 4543 s5\.3\)"):
+                    SecurityAssociation(spi=1, integrity=name, integrity_key=bytes(20))
 
     def test_salt_split(self) -> None:
         """Each suite takes its salt from the end of the IKEv2 KEYMAT."""
