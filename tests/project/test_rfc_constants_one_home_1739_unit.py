@@ -203,6 +203,9 @@ READERS = (
     ('pcapkit/protocols/misc/checksum/ip_pseudo/protocol.py', 'pcapkit.corekit.const.ip_header',
      'IPV6_HEADER_LEN'),
     ('pcapkit/protocols/internet/ipv6/protocol.py', 'pcapkit.corekit.const.ip_header', 'IPV6_HEADER_LEN'),
+    # #2965: the Next Header patched where AH's ICV skips a Fragment header.
+    ('pcapkit/protocols/internet/ipv6/protocol.py', 'pcapkit.corekit.const.ip_header',
+     'IPV6_NEXT_HEADER_OFFSET'),
     ('pcapkit/protocols/internet/ipv4/schema.py', 'pcapkit.corekit.const.ip_header', 'IPV4_HEADER_LEN'),
     ('pcapkit/protocols/internet/ah/schema.py', 'pcapkit.corekit.const.ip_header', 'AH_HEADER_LEN'),
     ('pcapkit/protocols/transport/tcp/schema.py', 'pcapkit.corekit.const.tcp_header', 'TCP_MIN_HEADER_LEN'),
@@ -277,12 +280,28 @@ NOT_A_COPY = {
     ('pcapkit/protocols/application/dtls/schema.py', "{'epoch': (6, 2)}"):
         "the EE bits of a DTLS 1.3 unified header, at bit 6 of its first octet "
         '(:rfc:`9147#section-4.1`), not the IPv6 Next Header offset',
+    ('pcapkit/protocols/application/imap/const.py', '2 ** 32'):
+        "the bit width of an IMAP number (:rfc:`9051#section-9`), not an Enhanced Packet "
+        'Block minimum',
+    ('pcapkit/protocols/application/ssl/const.py',
+     '_CACHED_INFO_SHA256_TYPES, _CACHED_INFO_HASH_LENGTH = frozenset({1, 2}), 32'):
+        "a SHA-256 cached_info hash_value (:rfc:`7924#section-5`), not an Enhanced Packet "
+        'Block minimum',
+    ('pcapkit/protocols/application/ssl/const.py', '_DELEGATE_TOKEN_LENGTH = 32'):
+        "a TLMSP DelegateToken's token_length (ETSI TS 103 523-2 V1.2.1 clause C.2.3.2), not an "
+        'Enhanced Packet Block minimum',
     ('pcapkit/protocols/application/ssl/const.py', '_DTLS10_COOKIE_MAX_LENGTH = 32'):
         'the longest DTLS 1.0 ClientHello cookie (:rfc:`4347#section-4.2.1`), not an Enhanced '
         'Packet Block minimum',
     ('pcapkit/protocols/application/ssl/const.py', '_SESSION_ID_MAX_LENGTH = 32'):
         'the longest TLS/DTLS legacy_session_id (:rfc:`9846#section-4.2.2`), not an Interface '
         'Description Block minimum',
+    ('pcapkit/protocols/application/ssl/const.py', '_TRUST_ANCHOR_ID_MAX = 32'):
+        'the longest TrustAnchorID (draft-ietf-tls-trust-anchor-ids-08 section 4), not an '
+        'Enhanced Packet Block minimum',
+    ('pcapkit/protocols/application/ssl/const.py', 'frozenset(32)'):
+        "a SHA-256 external_id_hash binding_hash (:rfc:`8844#section-3.2`), not an Enhanced "
+        'Packet Block minimum',
     ('pcapkit/protocols/application/ssl/protocol.py', '6 + len(item.identity)'):
         "a PskIdentity's identity length and obfuscated_ticket_age octets "
         '(:rfc:`9846#section-4.3.11`), not the IPv6 Next Header offset',
@@ -465,6 +484,22 @@ UNRELATED = {
                                                       'a MAC address of six octets, the 16-octet '
                                                       'Client Machine Identifier and the widest '
                                                       'classless route prefix'),
+    'pcapkit/protocols/application/dhcpv6/const.py': ((6, 16, 32, 40),
+                                                      'the 16 octets of a GeoLoc option (RFC 6225 '
+                                                      'section 2.1), the SvcParamKey 6 of ipv6hint '
+                                                      '(RFC 9460 section 14.3.2), and the 32- and '
+                                                      '40-bit prefixes of RFC 6052 section 2.2'),
+    'pcapkit/protocols/application/dhcpv6/protocol.py': ((6, 9, 12, 16, 20, 24, 65535),
+                                                        'the IPv6 version, a MAC address of six '
+                                                        'octets and the six a DUID-LLT gives before '
+                                                        'its address, a 16-octet IPv6 address, the '
+                                                        '12 and 24 octets an identity association '
+                                                        'and an IA Address fix, the prefix at octet '
+                                                        '9 of an IA Prefix, the digest at octet 12 '
+                                                        'of an Authentication option, and a 16-bit '
+                                                        'length (RFC 9915 section 21), and the 20 '
+                                                        'octets of an OPTION_4RD_MAP_RULE option '
+                                                        '(RFC 7600 section 4.9)'),
     'pcapkit/protocols/application/dns/const.py': ((12,), 'the DNS header length'),
     'pcapkit/protocols/application/dns/protocol.py': ((6, 16, 20, 24, 32, 40),
                                                      'DNS RDATA, EDNS(0) option and OPT TTL field '
@@ -482,6 +517,16 @@ UNRELATED = {
     'pcapkit/protocols/application/mstp/schema.py': ((16, 32), 'the MSTI Configuration Message length '
                                                     'and the MST Configuration Name and Digest '
                                                     'widths (IEEE 802.1Q-2022 clause 14)'),
+    'pcapkit/protocols/application/ntp/const.py': ((6, 12, 16, 20, 24, 32),
+                                                  'the control message Mode and header length, the '
+                                                  'MAC and extension field lengths (RFC 5905 section '
+                                                  '7.3, RFC 7822 section 3, RFC 9327 section 2), and '
+                                                  'the MAC lengths Wireshark and Scapy split by'),
+    'pcapkit/protocols/application/ntp_message/protocol.py': ((32,), 'the 32-bit halves of an NTP '
+                                                             "timestamp, the two's complement of a "
+                                                             '32-bit short format (RFC 5905 section '
+                                                             '6), and the space opening printable '
+                                                             'ASCII'),
     'pcapkit/protocols/application/ospf/protocol.py': ((16, 24),
                                               'the 24-octet OSPFv1 and OSPFv2 header length, and '
                                               'the offset 16 of the Authentication field their '
@@ -496,16 +541,20 @@ UNRELATED = {
                                                         'appendix A.3.1), not a PCAP record header'),
     'pcapkit/protocols/application/ospfv3/schema.py': ((16,), 'the OSPFv3 header length, not a PCAP '
                                                       'record header'),
+    'pcapkit/protocols/application/ssh/protocol.py': ((6,), "the octets before a binary packet's "
+                                                     'payload after its message number (RFC 4253 '
+                                                     'section 6)'),
     'pcapkit/protocols/application/ssl/const.py': ((6, 9, 12, 16, 20, 24, 28),
                                                    'NamedGroup codes of the curves Scapy imports a key on'),
     'pcapkit/protocols/application/stp/protocol.py': ((6, 16, 32), 'the Agreement flag bit, the MSTI '
                                                      'Configuration Message length and the Learning '
                                                      'and Forwarding flag masks of a BPDU (IEEE '
                                                      '802.1Q-2022 clause 14)'),
-    'pcapkit/protocols/internet/ah/protocol.py': ((6, 20), 'the IP version number the ICV is padded '
-                                         "for (#2886), and AH's length estimate, its 12-octet "
-                                         'fixed part plus a minimal ICV, not the fixed part itself'),
-    'pcapkit/protocols/internet/esp/protocol.py': ((12, 16, 20, 24, 32), 'ESP ICV and key sizes'),
+    'pcapkit/protocols/internet/ah/protocol.py': ((6, 20, 32), 'the IP version number the ICV is padded '
+                                         "for (#2886), AH's length estimate, its 12-octet "
+                                         'fixed part plus a minimal ICV, not the fixed part itself, '
+                                         "and the width of an Extended Sequence Number's halves"),
+    'pcapkit/protocols/internet/esp/protocol.py': ((12, 16, 24, 32), 'ESP ICV and key sizes'),
     'pcapkit/protocols/internet/hip/const.py': ((6, 16, 32), 'the six IDs a HIP_CIPHER or a '
                                                 'like list holds (#3420), and HIP cipher key and '
                                                 'ECDSA and EdDSA key lengths (#2939)'),
@@ -538,10 +587,12 @@ UNRELATED = {
                                            "IGMPv1/v2; unrelated to AH_HEADER_LEN, "
                                            "TCP_DATA_OFFSET_OCTET or GENERIC_BLOCK_MINIMUM, "
                                            "which happen to share the value"),
-    'pcapkit/protocols/internet/ipv4/protocol.py': ((9, 12), 'IPv4 option counts and sizes'),
+    'pcapkit/protocols/internet/ipv4/protocol.py': ((6, 9, 12), 'IPv4 option counts and sizes, and '
+                                                   'the offset of the Flags field'),
     'pcapkit/protocols/internet/ipv4/schema.py': ((6, 16), 'the ECN and option-function '
                                                 'bit-field offsets'),
-    'pcapkit/protocols/internet/ipv6/protocol.py': ((16,), 'a hex base and an IPv6 address size'),
+    'pcapkit/protocols/internet/ipv6/protocol.py': ((16, 32), 'a hex base, an IPv6 address size, '
+                                                   "and an option type's change bit"),
     'pcapkit/protocols/internet/ipv6/schema.py': ((12, 20), 'the 20-bit Flow Label from bit 12 '
                                                 'of the first 32 bits'),
     'pcapkit/protocols/internet/ipv6_ext/protocol.py': ((6,), 'the IP version number'),

@@ -74,8 +74,8 @@ class TCPRuntimeTests(unittest.TestCase):
 
         ``Data_Raw.protocol`` is "the original enumeration of this protocol", and
         it is worth most precisely when the protocol is unknown -- it is then the
-        only record of what the payload claimed to be. This frame is SSH, which
-        :mod:`pcapkit` does not decode, so port 22 is what it has to say.
+        only record of what the payload claimed to be. This frame is on port 7000,
+        which no TCP dissector binds, so port 7000 is what it has to say.
         :obj:`None` would make the frame indistinguishable from "TCP payload on
         a port we cannot name at all", while the equivalent SCTP and IPv4 cases
         both name theirs.
@@ -89,18 +89,39 @@ class TCPRuntimeTests(unittest.TestCase):
         with.
 
         """
-        extractor = self._extract('tcp.pcap')
-        frame = extractor.frame[5]
+        extractor = self._extract('stream.pcap')
+        frame = extractor.frame[2]
         tcp = frame.payload.payload.payload
 
-        self.assertEqual(str(frame.protochain), 'Ethernet:IPv4:TCP:Raw')
+        self.assertEqual(str(frame.protochain), 'Ethernet:IPv6:TCP:Raw')
         self.assertTrue(tcp.info.flags.psh)
         self.assertTrue(tcp.info.flags.ack)
         self.assertEqual(type(tcp.payload).__name__, 'Raw')
         self.assertEqual(tcp.payload.name, 'Unknown')
-        self.assertEqual(tcp.info.dstport.port, 22)
-        self.assertEqual(tcp.payload.info.protocol, 22)
+        self.assertEqual(tcp.info.dstport.port, 7000)
+        self.assertEqual(tcp.payload.info.protocol, 7000)
         self.assertIsNone(tcp.payload.info.error)
+
+    def test_tcp_ssh_sample_decodes_the_banners_and_keeps_the_encrypted_packet_raw(self) -> None:
+        """Port 22 decodes each side's identification string as SSH (#2967).
+
+        The IPv4 segment holds a packet sent after the key exchange, whose
+        length is encrypted, so SSH refuses it and the Raw payload keeps both
+        the port and the reason.
+
+        """
+        extractor = self._extract('tcp.pcap')
+        client, server, packet = (extractor.frame[index].payload.payload.payload for index in (2, 4, 5))
+
+        self.assertEqual(str(extractor.frame[2].protochain), 'Ethernet:IPv6:TCP:SSH')
+        self.assertEqual(str(extractor.frame[4].protochain), 'Ethernet:IPv6:TCP:SSH')
+        self.assertEqual(client.payload.info.softwareversion, 'OpenSSH_9.6')
+        self.assertEqual(server.payload.info.softwareversion, 'OpenSSH_9.3')
+        self.assertEqual(str(extractor.frame[5].protochain), 'Ethernet:IPv4:TCP:Raw')
+        self.assertEqual(packet.info.dstport.port, 22)
+        self.assertEqual(packet.payload.info.protocol, 22)
+        self.assertEqual(packet.payload.info.error,
+                         'SSH: invalid packet format: no binary packet or protocol version exchange')
 
     def test_stream_sample_exposes_no_payload_ack_frame(self) -> None:
         extractor = self._extract('stream.pcap')

@@ -353,6 +353,8 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                 and ``'scapy'``, whose engines build it (:issue:`3452`). A
                 rebuild with
                 :meth:`~pcapkit.protocols.protocol.Protocol.from_data` keeps it.
+            UnexpectedKeyword: If a record given as a :obj:`dict` holds a key
+                that :meth:`_make_group_record` does not take (:issue:`3600`).
 
         .. versionchanged:: 1.10.0
 
@@ -372,10 +374,13 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         # ignores, so a parse and a rebuild keep them (RFC 3376 sections 4.1.10 and 4.2.11, #3452).
         refused = constructing.get() == 'fields' and config.MIMIC not in ('wireshark', 'scapy')
         if type_value == Enum_Type.IGMPv3_Membership_Report:
-            record_list = [] if records is None else [
-                self._make_group_record(record) if not isinstance(record, dict) else
-                self._make_group_record(**record) for record in records
-            ]
+            record_list = []  # type: list[Schema_GroupRecord]
+            for index, record in enumerate(() if records is None else records):
+                if isinstance(record, dict):
+                    self._check_builder(self._make_group_record, record, name=f'[Record {index}]', positional=0)
+                    record_list.append(self._make_group_record(**record))
+                else:
+                    record_list.append(self._make_group_record(record))
             if num_group_records is None:
                 num_group_records = len(record_list)
             elif isinstance(num_group_records, bool) or not isinstance(num_group_records, int) \

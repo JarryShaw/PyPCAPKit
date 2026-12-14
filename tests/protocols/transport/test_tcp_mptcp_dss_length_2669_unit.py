@@ -109,7 +109,7 @@ class TestTCPMPTCPDSSLength(unittest.TestCase):
             {'ack': 1, 'ack_wide': True, 'dsn': 2, 'dsn_wide': True, 'ssn': 3, 'dl_len': 4},
         )
         tail = [(Enum_Option.No_Operation, {}), (Enum_Option.No_Operation, {}),
-                (Enum_Option.Timestamps, {'value': 5, 'reply': 6})]
+                (Enum_Option.Timestamps, {'tsval': 5, 'tsecr': 6})]
         for shape in shapes:
             option = (Enum_Option.Multipath_TCP, dict(shape, subtype=Enum_MPTCPOption.DSS))
             for options in ([option], [option] + tail):

@@ -643,12 +643,12 @@ class IPv6ExtSharedBaseContractTests(unittest.TestCase):
     Serving both roles removes a safety net. A header inheriting
     :class:`~pcapkit.protocols.internet.internet.Internet` directly gets a
     ``name``/``alias``/``protocol``/``length`` that is generic or abstract and
-    an ``__index__`` that is :func:`abc.abstractmethod` -- so forgetting one is
+    an ``index_member()`` that is :func:`abc.abstractmethod` -- so forgetting one is
     loud. Under ``IPv6_Ext``, the same omission silently inherits this
     module's own *fallback-role* answers, which are wrong for a header that has
     an identity: it reports itself as ``IPv6 Extension Header`` / ``IPv6-Ext``,
-    reads its length off a data model that is not its own, and ``__index__``
-    raises instead of returning its IANA number.
+    reads its length off a data model that is not its own, and ``index_member()``
+    raises instead of returning its IANA member.
 
     The implemented headers are correct only because each happens to shadow every
     one of those members. Nothing in the language enforces that, so this class
@@ -663,9 +663,9 @@ class IPv6ExtSharedBaseContractTests(unittest.TestCase):
     #: header in every :class:`~pcapkit.corekit.protochain.ProtoChain` string
     #: and in the packet dict key, ``protocol`` reads a field the subclass's
     #: data model does not have, ``length`` likewise (``IPv6_Frag``'s data model
-    #: has no ``length`` field at all), ``__index__`` raises, and ``id`` matches
+    #: has no ``length`` field at all), ``index_member`` raises, and ``id`` matches
     #: every member's name.
-    REQUIRED_OVERRIDES = ('name', 'alias', 'protocol', 'length', '__index__', 'id')
+    REQUIRED_OVERRIDES = ('name', 'alias', 'protocol', 'length', 'index_member', 'id')
 
     #: The expected family, so a member silently *leaving* the base is
     #: caught as well as one joining without the overrides. Named rather than
@@ -811,7 +811,7 @@ class IPv6ExtSharedBaseContractTests(unittest.TestCase):
                     )
 
     def test_every_subclass_index_returns_a_real_transtype(self) -> None:
-        """The base's :meth:`__index__` raises ``UnsupportedCall`` -- one
+        """The base's :meth:`index_member` raises ``UnsupportedCall`` -- one
         instance stands in for many codes, and a :func:`classmethod` has
         nowhere to put a per-instance value. A subclass has exactly one code,
         so it must return it.
@@ -820,9 +820,10 @@ class IPv6ExtSharedBaseContractTests(unittest.TestCase):
 
         for klass in self._family():
             with self.subTest(klass=klass.__qualname__):
-                index = klass.__index__()  # must not raise
-                self.assertIsInstance(index, Enum_TransType)
-                self.assertIs(index, Enum_TransType(int(index)))
+                member = klass.index_member()  # must not raise
+                self.assertIsInstance(member, Enum_TransType)
+                self.assertIs(member, Enum_TransType(int(member)))
+                self.assertIs(type(klass.__index__()), int)
 
     def test_every_subclass_alias_survives_the_packet_dict_key_computation(self) -> None:
         """:meth:`IPv6._decode_next_layer
@@ -915,7 +916,7 @@ class IPv6ExtSharedBaseContractTests(unittest.TestCase):
         plain = ESP._from_parent(io.BytesIO(wire), len(wire), version=6)  # pylint: disable=protected-access
         self.assertEqual(str(plain.protochain).split(':')[0], 'ESP')
         self.assertEqual(plain.alias, 'ESP')
-        self.assertIs(ESP.__index__(), TransType.ESP)
+        self.assertIs(ESP.index_member(), TransType.ESP)
 
     def test_base_role_protocol_delegates_past_the_fallback_answer(self) -> None:
         """The trap the shared base has to avoid, pinned directly.

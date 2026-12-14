@@ -15,17 +15,15 @@ case builds its own octets, so this is the unit tier.
 """
 from __future__ import annotations
 
-import contextlib
 import re
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_DPKT, HAS_SCAPY, mimic
+from tests._support import HAS_DPKT, HAS_SCAPY, collect_warnings, mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): one rule of one protocol, case by case.
 __tier__ = 'LATEST'
@@ -48,21 +46,11 @@ def odd(hdr_ext_len: int) -> str:
     return f'IPv6-Route: [TypeNo 0] invalid format: Hdr Ext Len {hdr_ext_len} is odd'
 
 
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect what the block warns of."""
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        messages = []  # type: list[str]
-        yield messages
-    messages.extend(str(item.message) for item in caught)
-
-
 def read(cls: 'Any', data: bytes) -> 'tuple[Any, list[str], bytes, list[str]]':
     """Parse ``data`` as ``cls`` and rebuild it, each with what it warned of."""
-    with reported() as parsed:
+    with collect_warnings() as parsed:
         proto = cls(data)
-    with reported() as rebuilt:
+    with collect_warnings() as rebuilt:
         octets = cls.from_data(proto.info).data
     return proto, parsed, octets, rebuilt
 
@@ -71,7 +59,7 @@ def construct(route: bytes) -> 'tuple[Any, list[str]]':
     """Construct ``route`` from its fields and octets, with what it warned of."""
     from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
-    with reported() as made:
+    with collect_warnings() as made:
         built = IPv6_Route.from_fields(next=6, type=0, seg_left=route[3], data=route[4:], payload=TCP)
     return built, made
 
@@ -144,7 +132,7 @@ class SourceRouteOddHdrExtLenTests(unittest.TestCase):
                 # DPKT's rebuild drops the eight octets, which a rebuild here keeps
                 self.assertEqual((octets.hex(), built.data.hex()), ((route + TCP).hex(), (route + TCP).hex()))
                 self.assertEqual((proto.info.padding, built.info.padding), (route[-8:], route[-8:]))
-        with mimic('dpkt'), reported() as made:
+        with mimic('dpkt'), collect_warnings() as made:
             built = IPv6_Route.from_fields(next=6, type=0, seg_left=1, payload=TCP,
                                            data={'ip': ['2001:db8::1'], 'padding': b'\xaa' * 8})
         self.assertEqual((made, built.info.length, built.info.padding), ([], 32, b'\xaa' * 8))
@@ -201,7 +189,7 @@ class SourceRouteOddHdrExtLenTests(unittest.TestCase):
             data = source_route(length) + TCP
             with self.subTest(hdr_ext_len=length), mimic('scapy'):
                 theirs = IPv6ExtHdrRouting(data)
-                with reported():
+                with collect_warnings():
                     ours = IPv6_Route(data)
                 self.assertEqual(theirs.addresses, [str(ip) for ip in ours.info.ip])
                 self.assertEqual(len(bytes(theirs)) - len(bytes(theirs.payload)), ours.length)
@@ -230,7 +218,7 @@ class SourceRouteOddHdrExtLenTests(unittest.TestCase):
             with self.subTest(cut=cut), mimic(None):
                 proto, parsed, octets, rebuilt = read(IPv6_Route, data)
                 self.assertEqual((parsed, rebuilt, octets.hex()), ([odd(3)], [odd(3)], data.hex()))
-                with reported():
+                with collect_warnings():
                     self.assertEqual(IPv6_Route.from_data(proto.info).info, proto.info)
                 self.assertEqual(proto.info.get('padding', b''), route[24:cut])
 
@@ -266,14 +254,14 @@ class SourceRouteOddHdrExtLenTests(unittest.TestCase):
 
         for value in (None, 'wireshark', 'dpkt', 'scapy'):
             for size in (1, 3, 4, 12, 16):
-                with self.subTest(mimic=value, size=size), mimic(value), reported():
+                with self.subTest(mimic=value, size=size), mimic(value), collect_warnings():
                     with self.assertRaisesRegex(ProtocolError, f'^IPv6-Route: invalid padding: must be empty or 8 '
                                                                f'octets, not {size}$'):
                         make(size)
-            with self.subTest(mimic=value, size=0), mimic(value), reported() as made:
+            with self.subTest(mimic=value, size=0), mimic(value), collect_warnings() as made:
                 self.assertEqual((make(0).data.hex(), made), ((bytes([59, 2, 0, 1]) + bytes(4)
                                                                + bytes(15) + b'\x01').hex(), []))
-            with self.subTest(mimic=value, size=8), mimic(value), reported():
+            with self.subTest(mimic=value, size=8), mimic(value), collect_warnings():
                 if value in (None, 'wireshark'):
                     with self.assertRaisesRegex(ProtocolError, f'^{re.escape(odd(3))}$'):
                         make(8)
@@ -289,7 +277,7 @@ class PseudoHeaderWalkTests(unittest.TestCase):
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
 
-        with reported():
+        with collect_warnings():
             ip = IPv6(wire.ipv6(route + TCP, nxt=43))
         self.assertEqual(str(ip.protochain), 'IPv6:IPv6-Route:TCP')
         return IP_Pseudo.from_fields(ip=ip, **kwargs)

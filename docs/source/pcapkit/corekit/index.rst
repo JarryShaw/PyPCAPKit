@@ -29,11 +29,16 @@ Core Utilities
      - the :obj:`dict`-like :class:`~pcapkit.corekit.infoclass.Info`
    * - :mod:`~pcapkit.corekit.io`
      - :class:`~pcapkit.corekit.io.SeekableReader` and the stream proxies
+   * - :mod:`~pcapkit.corekit.ipsec`
+     - the integrity algorithms and sequence number helpers ESP and AH share
    * - :mod:`~pcapkit.corekit.module`
      - :class:`~pcapkit.corekit.module.ModuleDescriptor`, naming a class by module
    * - :mod:`~pcapkit.corekit.multidict`
      - the :class:`~pcapkit.corekit.multidict.MultiDict` family for multi-entry
        mappings
+   * - :mod:`~pcapkit.corekit.ntp_timestamp`
+     - the :class:`~pcapkit.corekit.ntp_timestamp.NTPTimestamp` data model of
+       the NTP timestamp format
    * - :mod:`~pcapkit.corekit.packet`
      - the :class:`~pcapkit.corekit.packet.DeferredPacket` mixin, for a
        ``packet`` parsed on first read
@@ -59,8 +64,10 @@ Core Utilities
    enum
    infoclass
    io
+   ipsec
    module
    multidict
+   ntp_timestamp
    packet
    protochain
    registry

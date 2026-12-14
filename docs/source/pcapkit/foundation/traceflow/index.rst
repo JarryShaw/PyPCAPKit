@@ -22,6 +22,7 @@ Flow Tracing
    tcp
    udp
    ip
+   sctp
 
 Every flow tracing class subclasses
 :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowBase`, following the
@@ -35,6 +36,7 @@ flows of extracted packets:
        B --> TCP
        B --> UDP
        B --> IP
+       B --> SCTP
 
        B --> C(TraceFlow)
        C --> D([user customisation ...])
@@ -47,6 +49,7 @@ flows of extracted packets:
        click TCP "tcp.html#pcapkit.foundation.traceflow.tcp.traceflow.TCP"
        click UDP "udp.html#pcapkit.foundation.traceflow.udp.traceflow.UDP"
        click IP "ip.html#pcapkit.foundation.traceflow.ip.traceflow.IP"
+       click SCTP "sctp.html#pcapkit.foundation.traceflow.sctp.traceflow.SCTP"
 
 Auxiliary Data
 --------------

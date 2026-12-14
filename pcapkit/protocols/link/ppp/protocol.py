@@ -290,6 +290,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 ``control_packet`` is missing for a protocol number with a
                 layout, or given for one without; if a field of it does not fit;
                 or if, with ``acfc``, the frame would open with ``0xFF 0x03``.
+            UnexpectedKeyword: If ``control_packet`` holds a field its
+                constructor never reads (:issue:`3572`).
 
         Note:
             A control packet's Length below its fixed fields is not checked
@@ -325,7 +327,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 raise ProtocolError(f'{self.alias}: invalid control packet: must be a mapping of its '
                                     f'fields, not {control_packet!r}')
             _, constructor = self._lookup_control(protocol_)
-            packet = constructor(protocol_, control_packet)
+            with self._read_fields(control_packet, constructor, name=f'[Control {protocol_}]') as fields:
+                packet = constructor(protocol_, fields)
             # NOTE: Every layout opens with Code, Identifier and Length, which the parse
             # matches forward to size the packet.
             head = bytes(packet)[:4].ljust(4, b'\x00')
@@ -412,6 +415,20 @@ class PPP(Link[Data_PPP, Schema_PPP],
             warn(f'PPP control protocol {code} already registered, overwriting', RegistryWarning)
         cls.__control__[code] = meth
 
+    @classmethod
+    def index_member(cls) -> 'Enum_LinkType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `tcpdump`_ link-layer
+            header types. ``LINKTYPE_PPP_HDLC`` (50) and EtherType ``0x880B``
+            are dispatched here as well.
+
+        .. _tcpdump: https://www.tcpdump.org/linktypes.html
+
+        """
+        return Enum_LinkType.PPP  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -434,20 +451,6 @@ class PPP(Link[Data_PPP, Schema_PPP],
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
-
-    @classmethod
-    def __index__(cls) -> 'Enum_LinkType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `tcpdump`_ link-layer
-            header types. ``LINKTYPE_PPP_HDLC`` (50) and EtherType ``0x880B``
-            are dispatched here as well.
-
-        .. _tcpdump: https://www.tcpdump.org/linktypes.html
-
-        """
-        return Enum_LinkType.PPP  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

@@ -512,6 +512,18 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             warn(f'option {code} already registered, overwriting', RegistryWarning)
         cls.__option__[code] = meth
 
+    @classmethod
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return Enum_TransType.DCCP  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -519,18 +531,6 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
     def __length_hint__(self) -> 'Literal[12]':
         """Return an estimated length for the object."""
         return DCCP_MIN_HEADER_LEN  # type: ignore[return-value]
-
-    @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return Enum_TransType.DCCP  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.
@@ -624,6 +624,8 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                 kwargs)`` pair or as the key of a container, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an option
                 given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If a keyword given for an option is none its
+                builder declares (:issue:`3572`).
 
         Note:
             The options are emitted in the given order, Padding included, so
@@ -642,7 +644,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                 else:
                     kind, args = cast('tuple[Enum_Option | int, dict[str, Any]]', item)
                     code = self._make_index(kind, Enum_Option, bits=8, name='option type')
-                    options_list.append(self._option_maker(code)(code, **args))
+                    maker = self._option_maker(code)
+                    self._check_builder(maker, args, name=f'[Opt {code}]')
+                    options_list.append(maker(code, **args))
         else:
             for key, option in options.items(multi=True):
                 code = self._make_index(key, Enum_Option, bits=8, name='option type')

@@ -12,7 +12,9 @@ legacy-format and unified-header records (:rfc:`9147`) -- and
 :class:`~pcapkit.protocols.application.dtls.protocol.DTLSContext`, which holds the
 connection IDs those records carry.
 :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
-binds it at port 5684. As with :class:`~pcapkit.protocols.application.tls.protocol.TLS`,
+binds it at port 5684, and
+:attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`
+at the over-DTLS PPIDs (:rfc:`6083`). As with :class:`~pcapkit.protocols.application.tls.protocol.TLS`,
 :meth:`~DTLS.read` sets :attr:`~DTLS.alias` from the record's legacy version,
 or to ``DTLS 1.3`` for a unified-header record.
 
@@ -77,6 +79,14 @@ the last (:rfc:`9147#section-4`). The exceptions:
 * Each record is a layer, so :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT`
   bounds how many are dissected.
 
+An SCTP user message carries exactly one record (:rfc:`6083#section-4.1`), so
+octets after the record opening one, a further record or not, warn once and are
+read on as in a datagram (:issue:`3581`); a construction of DTLS knows no
+carrier, so builds them. A record knows its carrier by the code it was
+dispatched on, a
+:class:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier`
+member from SCTP and a port from UDP.
+
 A record read as DTLS that breaks a format or value rule warns and is read on,
 and a construction refuses it, as for
 :class:`~pcapkit.protocols.application.tls.protocol.TLS` (:issue:`3234`): those
@@ -117,9 +127,20 @@ ones on the wire.
    header's ciphertext under 16 octets, was refused, and the others were read
    silently (:issue:`3272`).
 
+.. versionchanged:: 1.11.0
+
+   The handshake messages after the hellos and ``EncryptedExtensions``, a
+   ``heartbeat`` record and an ``ack`` record decode; they were kept as
+   octets (:issue:`2969`).
+
+   Octets after the record opening an SCTP user message warn; they were
+   read silently (:issue:`3581`).
+
 """
 from typing import TYPE_CHECKING, cast
 
+from pcapkit.const.sctp.payload_protocol_identifier import \
+    PayloadProtocolIdentifier as Enum_PayloadProtocolIdentifier
 from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
 from pcapkit.const.tls.extension_type import ExtensionType as Enum_ExtensionType
 from pcapkit.corekit.context import ProtocolContext
@@ -156,7 +177,7 @@ if TYPE_CHECKING:
 
 __all__ = ['DTLS', 'DTLSContext']
 
-#: The UDP port registry :meth:`DTLS.__index__` reads its port from, resolved
+#: The UDP port registry :meth:`DTLS.index_member` reads its member from, resolved
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -442,8 +463,10 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
     Note:
         The subpackage does not track the dispatch tier: DTLS is dispatched
         from :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
-        at port 5684 (``coaps``, :rfc:`7252`) only, though IANA registers
-        other DTLS-borne services; bind more with
+        at port 5684 (``coaps``, :rfc:`7252`) alone, though IANA registers
+        other DTLS-borne UDP services, and from
+        :attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`
+        at the over-DTLS PPIDs (:rfc:`6083`); bind more with
         :func:`pcapkit.foundation.registry.protocols.transport.register_udp`.
 
     """
@@ -454,6 +477,9 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
     _dtls = True
     #: The ``supported_versions`` value of DTLS 1.3.
     _version13 = DTLS13_VERSION
+    #: Whether :meth:`read` found the record opening an SCTP user message, which
+    #: carries it alone (:rfc:`6083#section-4.1`).
+    _user_message = False
 
     ##########################################################################
     # Properties.
@@ -514,7 +540,15 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             ProtocolError: If the record cannot be a genuine DTLS record --
                 see :meth:`_read_dtls_record`.
 
+        Warns:
+            ProtocolWarning: As :meth:`_read_dtls_record` does, and, once, if
+                octets follow a record that opens an SCTP user message
+                (:rfc:`6083#section-4.1`), through
+                :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._conform`.
+
         """
+        # NOTE: The code a layer was dispatched on is its ``alias``: SCTP's a PPID member, UDP's a port.
+        self._user_message = isinstance(kwargs.get('alias'), Enum_PayloadProtocolIdentifier)
         return self._read_dtls_record(length, **kwargs)
 
     def make(self, *,
@@ -615,7 +649,8 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
 
         content_type_ = self._make_index(content_type, Enum_ContentType, bits=8, name='content type')
 
-        fragment = data if data is not None else self._make_tls_content(content_type_, content, dtls=True)
+        fragment = data if data is not None else self._make_tls_content(content_type_, content,
+                                                                        dtls=True, version=version)
         # NOTE: the schema masks a field to its width, so each is packed here first, to
         # refuse a wider value with the StructError the content makers raise.
         for value, size in ((version, 2), (epoch, 2), (len(fragment), 2)):
@@ -699,7 +734,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         return self.read(length, **kwargs)
 
     @classmethod
-    def read_handshake(cls, message: 'bytes') -> 'Data_DTLSHandshake':
+    def read_handshake(cls, message: 'bytes', *, version: 'int' = _DTLSV1_2_VERSION) -> 'Data_DTLSHandshake':
         """Read one handshake message from its own octets, outside any record.
 
         A message's ``length`` is 24-bit (:rfc:`6347#section-4.2.2`) but a
@@ -708,26 +743,37 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
 
         Args:
             message: The handshake header, fragment header and body.
+            version: The version the message is read under, which picks the
+                structure of a message whose structure differs by version
+                (:meth:`SSL._read_tls_handshake_messages
+                <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_handshake_messages>`);
+                DTLS 1.2's, as DTLS 1.3 encrypts every message after its hellos.
 
         Returns:
             The message, decoded as :meth:`read` decodes one in a record.
 
         Raises:
             ProtocolError: If ``message`` is not exactly one handshake message,
-                or its body is malformed for its ``msg_type``.
+                or a hello's or an ``EncryptedExtensions``' body is malformed.
+
+        .. versionchanged:: 1.11.0
+
+           Takes ``version``, and decodes every message type
+           :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
+           registers (:issue:`2969`).
 
         """
         # NOTE: a bare instance, for the ``alias`` the shared decoders name in an error.
         self = cls.__new__(cls)
-        messages = self._read_tls_handshake_messages(message, dtls=True)
+        messages = self._read_tls_handshake_messages(message, dtls=True, version=version)
         if len(messages) != 1:
             raise ProtocolError(f'{self.alias}: invalid format: {len(messages)} handshake '
                                 'messages where exactly one is expected')
         return cast('Data_DTLSHandshake', messages[0])
 
     @classmethod
-    def analyze_handshake(cls, header: 'tuple[Enum_HandshakeType, int, int]',
-                          body: 'bytes') -> 'Data_DTLSHandshake':
+    def analyze_handshake(cls, header: 'tuple[Enum_HandshakeType, int, int]', body: 'bytes', *,
+                          version: 'int' = _DTLSV1_2_VERSION) -> 'Data_DTLSHandshake':
         """Analyse a reassembled handshake message from its header and body.
 
         :func:`~pcapkit.foundation.analysis.dtls.dtls_handshake` runs this, and
@@ -745,9 +791,15 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         Args:
             header: The message's ``(msg_type, length, message_seq)``.
             body: The reassembled body.
+            version: The version the message is read under, as for
+                :meth:`read_handshake`.
 
         Returns:
             The message, unfragmented, its body raw if it does not decode.
+
+        .. versionchanged:: 1.11.0
+
+           Takes ``version`` (:issue:`2969`).
 
         """
         msg_type, length, message_seq = header
@@ -756,7 +808,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
                    + length.to_bytes(3, 'big') + body)
         try:
             with CaughtByCaller(ProtocolError):
-                return cls.read_handshake(message)
+                return cls.read_handshake(message, version=version)
         except ProtocolError:
             return Data_DTLSHandshake(
                 msg_type=msg_type,
@@ -768,6 +820,22 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
                 is_fragmented=False,
             )
 
+    @classmethod
+    def index_member(cls) -> 'AppType_UDP':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`UDP.coaps <pcapkit.const.reg.apptype.udp.UDP.coaps>`,
+            UDP port 5684, which
+            :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
+            dispatches here (:ref:`registry-protocol-index`).
+
+        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
+
+        """
+        return _UDP.klass.coaps  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -775,23 +843,6 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
     def __length_hint__(self) -> 'Literal[13]':
         """Return an estimated length for the object."""
         return _LEGACY_HEADER_LENGTH  # type: ignore[return-value]
-
-    @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: UDP port 5684, the port of
-            :attr:`UDP.coaps <pcapkit.const.reg.apptype.udp.UDP.coaps>` as an
-            :class:`int`, which
-            :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
-            dispatches here (:ref:`registry-protocol-index`).
-
-        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
-
-        """
-        return int(_UDP.klass.coaps)  # type: ignore[call-overload]
 
     ##########################################################################
     # Utilities.
@@ -922,7 +973,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         self._check_tls_record(schema, tls13=tls13,
                                trailing=available > self.length + schema.length)
         content = self._read_tls_content(schema.content_type, schema.fragment,
-                                         dtls=True, epoch=schema.epoch)
+                                         dtls=True, version=schema.version, epoch=schema.epoch)
         self._learn_connection_ids(content)
         dtls = Data_DTLS(
             content_type=schema.content_type,
@@ -1142,6 +1193,10 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         <pcapkit.protocols.application.application.Application._import_next_layer>`
         keeps it.
 
+        An SCTP user message carries exactly one record (:rfc:`6083#section-4.1`),
+        so octets after the record opening one, a further record or not, break a
+        rule, reported once and read on as in a datagram (:issue:`3581`).
+
         Arguments:
             proto: next layer protocol index; only the ``-1`` sentinel
                 (the rest of the datagram) is accepted
@@ -1154,9 +1209,17 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             <pcapkit.protocols.application.application.Application._import_next_layer>`
             returns otherwise.
 
+        Warns:
+            ProtocolWarning: If octets follow a record that opens an SCTP user
+                message, through
+                :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._conform`.
+
         """
-        if (proto == -1 and not self._sigterm
-                and _opens_whole_record(self._get_payload()[:length], self._get_context(DTLSContext))):
+        rest = self._get_payload()[:length]
+        if proto == -1 and rest and self._user_message:
+            self._conform(f'invalid SCTP user message: {len(rest)} octets follow its record, '
+                          'which it carries alone (RFC 6083 section 4.1)')
+        if proto == -1 and not self._sigterm and _opens_whole_record(rest, self._get_context(DTLSContext)):
             return self._import_next_record(proto, length, packet=packet)  # type: ignore[misc,call-arg]
         return super()._import_next_layer(proto, length, packet=packet)
 

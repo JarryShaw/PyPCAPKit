@@ -55,7 +55,7 @@ class TransportUnitTests(unittest.TestCase):
                 raise NotImplementedError
 
             @classmethod
-            def __index__(cls) -> int:
+            def index_member(cls) -> int:
                 return 250
 
         inst = object.__new__(DummyTransport)
@@ -115,7 +115,7 @@ class TransportUnitTests(unittest.TestCase):
                 raise NotImplementedError
 
             @classmethod
-            def __index__(cls) -> int:
+            def index_member(cls) -> int:
                 return 250
 
         with mock.patch('pcapkit.protocols.transport.transport.warn') as warn:
@@ -346,7 +346,7 @@ class TransportUnitTests(unittest.TestCase):
                 raise NotImplementedError
 
             @classmethod
-            def __index__(cls) -> int:
+            def index_member(cls) -> int:
                 return 0
 
         transport = object.__new__(DummyTransport)
@@ -380,7 +380,7 @@ class TransportUnitTests(unittest.TestCase):
                 raise NotImplementedError
 
             @classmethod
-            def __index__(cls) -> int:
+            def index_member(cls) -> int:
                 return 0
 
         transport = object.__new__(DummyTransport)
@@ -426,7 +426,7 @@ class TransportUnitTests(unittest.TestCase):
                 raise NotImplementedError
 
             @classmethod
-            def __index__(cls) -> int:
+            def index_member(cls) -> int:
                 return 0
 
         transport = object.__new__(DummyTransport)

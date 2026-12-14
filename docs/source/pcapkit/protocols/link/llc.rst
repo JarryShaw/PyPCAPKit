@@ -66,11 +66,11 @@ Where the PDU comes from, and where its information field goes:
    .. automethod:: read
    .. automethod:: make
    .. automethod:: register
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __length_hint__
-   .. automethod:: __index__
 
    .. rubric:: Utilities
 

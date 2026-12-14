@@ -11,20 +11,22 @@ A string keeps the stdlib's meaning wherever :func:`ipaddress.ip_interface`
 accepts it; only a string it rejects is read with a literal mask, and the
 :func:`str` of a kept mask is always such a string.
 
-Every case builds its own octets in memory and reads no capture. Classes are
-imported inside each test, for the reason given in
-:mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit`.
+The masks here are hand-picked, and
+:mod:`tests.corekit.test_ipv4interface_mask_sweep_1294_unit` packs the string form
+of every netmask, every hostmask and a random sample. Every case builds its own
+octets in memory and reads no capture. Classes are imported inside each test, for
+the reason given in :mod:`tests.protocols.link.test_ethernet_mac_roundtrip_unit`.
 
 """
 
 import copy
 import ipaddress
 import pickle
-import random
 import unittest
 
 #: Test tier (#1958): exercises pickling and copying, whose protocols differ by
-#: interpreter.
+#: interpreter; the every-mask sweep is ``LATEST``, as the tier rule has it (#1732,
+#: #1958).
 __tier__ = 'ALL'
 
 #: Address ``10.0.0.1`` followed by four mask octets.
@@ -53,24 +55,6 @@ class TestIPv4InterfaceMask(unittest.TestCase):
                 self.assertEqual(value.ip, ipaddress.IPv4Address('10.0.0.1'))
                 self.assertEqual(value.netmask.packed, raw[4:])
                 self.assertEqual(field.pack(value, {}), raw)
-
-    def test_string_form_of_every_mask_packs_to_the_same_octets(self) -> None:
-        from pcapkit.corekit.fields.ipaddress import IPv4InterfaceField
-
-        field = IPv4InterfaceField()
-        netmasks = [(0xFFFFFFFF << (32 - n)) & 0xFFFFFFFF for n in range(33)]
-        hostmasks = [(1 << n) - 1 for n in range(33)]
-        rng = random.Random(1294)
-        masks = sorted(set(netmasks + hostmasks + [rng.getrandbits(32) for _ in range(100_000)]))
-        self.assertGreater(len(masks), 100_000)
-
-        failures = []
-        for mask in masks:
-            raw = bytes.fromhex('0a000001') + mask.to_bytes(4, 'big')
-            text = str(field.unpack(raw, {}))
-            if field.pack(text, {}) != raw:
-                failures.append((raw.hex(), text))
-        self.assertEqual(failures, [])
 
     def test_string_form_never_means_something_else_to_the_stdlib(self) -> None:
         from pcapkit.corekit.fields.ipaddress import IPv4InterfaceField

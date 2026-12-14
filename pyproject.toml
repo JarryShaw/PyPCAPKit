@@ -104,37 +104,24 @@ cli = [ "emoji" ]
 # PyO3's minimum, 3.11. On PyPy 8.1.1 no wheel matches ``pypy312_pp81``, and
 # 51.0.1's sdist builds with Rust and imports (#3461). ``all`` below repeats both
 # lines.
+#
+# ``gostcrypto`` carries the block ciphers and HMAC-Streebog that ESP's RFC 9227
+# suites run on (#3009). It is pinned to the release every leg runs, so another
+# release is taken by a change of its own; ``all`` repeats the pin too.
 crypto = [
     "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'",
     "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
+    "gostcrypto==1.2.5",
 ]
-# for NGAP decoding, c.f. pcapkit.protocols.application.ngap.protocol. Counted among
-# ``all``'s *core addons* by the owner's ruling on #910 -- everything needed for
-# the library itself to work at full functionality -- even though the
-# ``pycrate`` this needs is not a free addition:
-#
-#   * Size. ``pycrate`` ships every specification it has ever compiled in one
-#     distribution: installing it lands ~238 MB of ``pycrate_asn1dir`` (87 spec
-#     modules) to obtain the one 4.9 MB ``NGAP.py`` this needs. That is a 50x
-#     multiplier over the useful part, to support one application protocol.
-#   * Licence. ``pycrate`` is LGPL-2.1+ where this package is BSD-3-Clause. That
-#     is fine as an optional import a user chooses, and it is a real thing for
-#     ``pip install pypcapkit[all]`` to pull in without being asked: LGPL
-#     carries obligations on redistribution that a BSD-licensed dependent may
-#     not want.
-#
-# #910's owner accepted that trade deliberately, over the size and licence
-# costs above -- see the ``all`` extra's own comment below for the rest of that
-# ruling. This extra
-# still exists on its own, for installing NGAP support without the ``cli`` and
-# ``crypto`` core addons ``all`` bundles it with.
-#
-# No version floor: NGAP has shipped precompiled in ``pycrate_asn1dir`` for many
-# releases and the entry points used here (``NGAP_PDU.from_aper`` and
-# ``to_aper`` among them) are long-standing. Verified against 0.8.1, which is
-# pure Python with no compiled extension, so there is no toolchain prerequisite
-# either.
-NGAP = [ "pycrate" ]
+# for pycrate's ASN.1 codecs: NGAP's aligned PER, c.f.
+# pcapkit.protocols.application.ngap.protocol, and the DER of DHCPv6's Kerberos
+# options (#3632); named for the codecs rather than a protocol (#3659). A core
+# addon of ``all`` (#910) over its costs: ``pycrate_asn1dir`` is ~238 MB for the
+# 4.9 MB ``NGAP.py`` and 55 kB ``Kerberos.py`` read here, and LGPL-2.1+ where this
+# package is BSD-3-Clause. It stays an extra of its own, for those without ``cli``
+# and ``crypto``. No version floor: the entry points used are long-standing, and
+# 0.8.1, the release verified, is pure Python.
+asn1 = [ "pycrate" ]
 # for normal users
 DPKT = [ "dpkt" ]
 # The floor is measured, #1572: on scapy 2.5.0 a PCAP-NG interface's
@@ -226,7 +213,7 @@ vendor = [ "requests[socks]", "beautifulsoup4[html5lib]", "pycrate" ]
 # #910: *core addons* only -- the owner's ruling scopes this to everything
 # needed for the library itself to work at full functionality, rather than
 # everything an end user might conceivably want, and draws the line by kind:
-# ``cli``, ``crypto`` and ``pycrate`` (NGAP) are core addons, and the 3rd-party
+# ``cli``, ``crypto`` and ``asn1`` (``pycrate``) are core addons, and the 3rd-party
 # capture engines -- ``dpkt``, ``scapy``, ``pyshark``, ``pypcapfile`` -- are
 # installed one at a time on demand, as ``PyPCAP`` and ``PCAP_CT`` are, from
 # their own extras below. Install one explicitly: ``pip install pypcapkit[DPKT]`` /
@@ -241,12 +228,13 @@ vendor = [ "requests[socks]", "beautifulsoup4[html5lib]", "pycrate" ]
 # beta they did not ask for. Install either explicitly: ``pip install
 # pypcapkit[PyPCAP]`` or ``pip install pypcapkit[PCAP_CT]``.
 #
-# The two ``cryptography`` lines are the ``crypto`` extra's, with its PyPy cap
-# (#2040).
+# The two ``cryptography`` lines and ``gostcrypto`` are the ``crypto`` extra's, with
+# its PyPy cap (#2040) and pin (#3009).
 all = [
     "emoji",
     "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'",
     "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
+    "gostcrypto==1.2.5",
     "pycrate",
 ]
 # Not for an end user -- for CI, which has a different need entirely: pylint,
@@ -279,7 +267,7 @@ docs = [
     # ``docs/source/conf.py`` imports that release's private modules and is
     # written against it alone (#1856). tests/project/test_docs_typehints_pin_1856_unit.py
     # fails when the pins differ.
-    "sphinx-autodoc-typehints==3.17.8", "sphinxext-opengraph", "sphinx-copybutton",
+    "sphinx-autodoc-typehints==3.17.9", "sphinxext-opengraph", "sphinx-copybutton",
     "sphinxcontrib-mermaid",
     "typing-extensions", "mypy-extensions",
 ]

@@ -53,6 +53,7 @@ from pcapkit.protocols.internet.hopopt.data import MPLFlags as Data_MPLFlags
 from pcapkit.protocols.internet.hopopt.data import MPLOption as Data_MPLOption
 from pcapkit.protocols.internet.hopopt.data import PadOption as Data_PadOption
 from pcapkit.protocols.internet.hopopt.data import PDMOption as Data_PDMOption
+from pcapkit.protocols.internet.hopopt.data import QuickStartOption as Data_QuickStartOption
 from pcapkit.protocols.internet.hopopt.data import \
     QuickStartReportOption as Data_QuickStartReportOption
 from pcapkit.protocols.internet.hopopt.data import \
@@ -60,6 +61,7 @@ from pcapkit.protocols.internet.hopopt.data import \
 from pcapkit.protocols.internet.hopopt.data import RouterAlertOption as Data_RouterAlertOption
 from pcapkit.protocols.internet.hopopt.data import RPLFlags as Data_RPLFlags
 from pcapkit.protocols.internet.hopopt.data import RPLOption as Data_RPLOption
+from pcapkit.protocols.internet.hopopt.data import SMFDPDOption as Data_SMFDPDOption
 from pcapkit.protocols.internet.hopopt.data import \
     SMFHashBasedDPDOption as Data_SMFHashBasedDPDOption
 from pcapkit.protocols.internet.hopopt.data import \
@@ -111,8 +113,6 @@ if TYPE_CHECKING:
 
     from pcapkit.corekit.protochain import ProtoChain
     from pcapkit.protocols.internet.hopopt.data import Option as Data_Option
-    from pcapkit.protocols.internet.hopopt.data import QuickStartOption as Data_QuickStartOption
-    from pcapkit.protocols.internet.hopopt.data import SMFDPDOption as Data_SMFDPDOption
     from pcapkit.protocols.internet.hopopt.schema import Option as Schema_Option
     from pcapkit.protocols.internet.hopopt.schema import QuickStartOption as Schema_QuickStartOption
     from pcapkit.protocols.internet.hopopt.schema import SMFDPDOption as Schema_SMFDPDOption
@@ -494,6 +494,18 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         """
         return ('HOPOPT',)
 
+    @classmethod
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return Enum_TransType.HOPOPT  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -533,18 +545,6 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
 
         """
         return 8
-
-    @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return Enum_TransType.HOPOPT  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.
@@ -659,6 +659,8 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                 construction, if an option's ``__declared__`` octets read as
                 other fields than its own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            UnexpectedKeyword: If a keyword given for an option is none its
+                builder declares (:issue:`3572`).
 
         Note:
             Options given as a :obj:`list` are fresh input: padding options in
@@ -699,8 +701,6 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                 else:
                     kind, args = cast('tuple[Enum_Option | int, dict[str, Any]]', schema)
                     code = self._make_index(kind, Enum_Option, bits=8, name='option type')
-                    if code in (Enum_Option.Pad1, Enum_Option.PadN):  # ignore padding options by default
-                        continue
 
                     name = self._lookup_registry(self.__option__, code)
                     if isinstance(name, str):
@@ -709,6 +709,11 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                                     getattr(self, meth_name, self._make_opt_none))
                     else:
                         meth = name[1]
+
+                    self._check_builder(meth, args, name=f'[OptNo {code}]')
+                    # NOTE: Checked before it is skipped, so that it refuses a misspelt keyword too (#3572).
+                    if code in (Enum_Option.Pad1, Enum_Option.PadN):  # ignore padding options by default
+                        continue
 
                     opt = meth(code, **args)
                     opt_len = len(opt.pack())
@@ -936,12 +941,22 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         Returns:
             Parsed option data.
 
+        Warns:
+            ChecksumWarning: If the checksum is wrong, as
+                :func:`~pcapkit.corekit.checksum.crc.verify_calipso` has it.
+
         Note:
             ``Cmpt Length`` counts 32-bit words and may be odd
             [:rfc:`5570#section-5.2`]; it only has to fit inside ``Opt Data
             Len``, which
             :func:`~pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len`
             has already checked while the option was unpacked.
+
+        .. versionchanged:: 1.11.0
+
+           The checksum, the CRC-16 of :rfc:`5570#section-5.1.7`, is verified
+           under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, and the
+           outcome recorded as ``checksum_status`` (:issue:`2970`).
 
         """
         opt = Data_CALIPSOOption(
@@ -959,6 +974,11 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         if schema.cmpt_len > 0:
             opt.__update__([
                 ('cmpt_bitmap', tuple(schema.bitmap)),
+            ])
+        if config.CHECKSUM_VERIFY:
+            from pcapkit.corekit.checksum.crc import verify_calipso  # isort: skip # pylint: disable=import-outside-toplevel
+            opt.__update__([
+                ('checksum_status', verify_calipso(self.alias, bytes(schema))),
             ])
         return opt
 
@@ -1519,7 +1539,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
 
     def _make_opt_pad(self, code: 'Enum_Option', opt: 'Optional[Data_PadOption]' = None, *,
-                      length: 'int' = 0,
+                      length: 'Optional[int]' = None,
                       pad: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_PadOption':
         """Make HOPOPT pad option.
@@ -1527,47 +1547,68 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         Args:
             code: option type value
             opt: option data
-            length: value of the ``Opt Data Len`` field, i.e. the number of
-                padding octets *after* the two octets of the option header
-            pad: the ``PadN`` option data, truncated or zero-filled to
-                ``length`` octets
+            length: octets of the whole option, as its data model's ``length``
+                counts them: ``1`` for a ``Pad1``, and the ``N`` of a ``PadN``
+                of ``N`` octets, whose ``Opt Data Len`` is ``N - 2``
+                [:rfc:`8200#section-4.2`]; :obj:`None`, the default, sizes a
+                ``PadN`` from ``pad``
+            pad: the ``PadN`` option data, truncated or zero-filled to the
+                ``length - 2`` octets after the option's type and length
             **kwargs: arbitrary keyword arguments
 
         Returns:
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``length`` does not fit the one-octet
-                ``Opt Data Len``.
+            ProtocolError: If ``length`` is neither a ``Pad1``'s ``1`` nor a
+                ``PadN``'s ``2`` to the ``257`` its one-octet ``Opt Data Len``
+                carries.
 
         Warns:
-            ProtocolWarning: If ``code`` is ``Pad1`` but ``length`` is not
-                ``0``; a ``PadN`` option is made instead.
+            ProtocolWarning: If a ``Pad1``'s ``length`` is not ``1`` but one a
+                ``PadN`` can have: a ``Pad1`` has no ``Opt Data Len`` field to
+                carry it, so the option is made as a ``PadN`` instead.
 
         Note:
-            :attr:`Data_PadOption.length
-            <pcapkit.protocols.internet.hopopt.data.Option.length>` counts the
-            *whole* option, whereas :attr:`Schema_PadOption.len
+            :attr:`Schema_PadOption.len
             <pcapkit.protocols.internet.hopopt.schema.Option.len>` is the
-            ``Opt Data Len`` field: two octets fewer, and absent altogether for a
-            ``Pad1``. ``opt`` is honoured so that re-making a parsed padding
-            option keeps its type and size. A ``PadN`` with ``length`` ``0`` is
-            a valid two-octet option [:rfc:`8200#section-4.2`] and is kept.
+            ``Opt Data Len`` field: two octets fewer than ``length``, and absent
+            altogether for a ``Pad1``. ``opt`` is honoured so that re-making a
+            parsed padding option keeps its type and size. A ``PadN`` of
+            ``length`` ``2`` is a valid two-octet option
+            [:rfc:`8200#section-4.2`] and is kept as one.
+
+        .. versionchanged:: 1.11.0
+
+           ``length`` counts the whole option, as the data model's ``length`` does,
+           rather than being the ``Opt Data Len``, and defaults to the size of
+           ``pad``, so a rebuild from the model's fields, or its ``to_dict()``,
+           gives the octets parsed, as MH's does (:issue:`3608`). A ``length`` that
+           forms no pad option, such as ``0``, or ``1`` for a ``PadN``, raises
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError`; a ``Pad1`` warns of
+           being made a ``PadN`` only for a ``length`` a ``PadN`` can have.
 
         """
         if opt is not None:
             code = opt.type
-            length = 0 if opt.type == Enum_Option.Pad1 else opt.length - 2
+            length = 1 if opt.type == Enum_Option.Pad1 else opt.length
             pad = getattr(opt, 'pad', b'')
+        if length is None:
+            length = 1 if code == Enum_Option.Pad1 else len(pad) + 2
 
-        if code == Enum_Option.Pad1 and length != 0:
-            warn(f'{self.alias}: [OptNo {code}] invalid length: must be 0 for a Pad1 option, '
+        if code == Enum_Option.Pad1 and length == 1 and not isinstance(length, bool):
+            return Schema_PadOption(type=code, len=0, pad=b'')
+        # Refused before a Pad1 warns of being made a PadN, which no such length forms.
+        if isinstance(length, bool) or not isinstance(length, int) or not 2 <= length <= 257:
+            raise ProtocolError(f'{self.alias}: invalid Opt Data Len: {length!r}')
+
+        if code == Enum_Option.Pad1:
+            warn(f'{self.alias}: [OptNo {code}] invalid length: must be 1 for a Pad1 option, '
                  f'not {length!r}; making a PadN', ProtocolWarning)
             code = Enum_Option.PadN  # type: ignore[assignment]
-
         return Schema_PadOption(
             type=code,
-            len=self._make_uint(length, bits=8, name='Opt Data Len'),
+            len=length - 2,
             pad=pad,
         )
 
@@ -1636,7 +1677,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
     def _make_opt_calipso(self, code: 'Enum_Option', opt: 'Optional[Data_CALIPSOOption]' = None, *,
                           domain: 'int' = 0,
                           level: 'int' = 0,
-                          checksum: 'bytes' = b'\x00\x00',
+                          checksum: 'Optional[bytes]' = None,
                           bitmap: 'Optional[bytes | tuple[int, ...]]' = None,
                           pad: 'bytes' = b'',
                           **kwargs: 'Any') -> 'Schema_CALIPSOOption':
@@ -1647,7 +1688,10 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             opt: option data
             domain: CALIPSO domain of interpretation
             level: sensitivity level
-            checksum: checksum of the option
+            checksum: checksum of the option; if :data:`None`, the CRC-16
+                over the option (:rfc:`5570#section-5.1.7`) when
+                :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on, zero
+                when it is off
             bitmap: compartment bitmap, as a bytes-like object or as an
                 iterable of octets, such as the :obj:`tuple` the reader stores;
                 its length must be a multiple of 4 octets
@@ -1659,7 +1703,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
 
         Raises:
             ProtocolError: If ``domain`` or ``level`` does not fit its field,
-                if ``checksum`` is not two octets, if the bitmap is not
+                if a ``checksum`` given is not two octets, if the bitmap is not
                 bytes-like or an iterable of octets, or is
                 not a whole number of 32-bit words, if ``pad`` is not
                 :obj:`bytes`, or if the option data would exceed the 255 octets
@@ -1674,6 +1718,12 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
            ``bitmap`` is taken as ``cmpt_bitmap`` as well, the data model's name for it,
            so a rebuild from its fields keeps it; a value given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
+        .. versionchanged:: 1.11.0
+
+           A checksum left out is computed, through
+           :func:`~pcapkit.corekit.checksum.crc.calipso_checksum`, where it
+           was zero (:issue:`2970`).
 
         """
         if opt is not None:
@@ -1713,16 +1763,21 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             raise ProtocolError(f'{self.alias}: [OptNo {code}] too long CALIPSO option data: '
                                 f'{8 + len(bitmap_bytes) + len(pad)}')
 
-        return Schema_CALIPSOOption(
+        schema = Schema_CALIPSOOption(
             type=code,
             len=8 + len(bitmap_bytes) + len(pad),
             domain=domain,
             cmpt_len=len(bitmap_bytes) // 4,
             level=level,
-            checksum=self._make_octets(checksum, size=2, name='CALIPSO checksum'),
+            checksum=b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2,
+                                                                          name='CALIPSO checksum'),
             bitmap=bitmap_bytes if bitmap_bytes else None,
             pad=pad,
         )
+        if checksum is None and config.CHECKSUM_COMPUTE:
+            from pcapkit.corekit.checksum.crc import calipso_checksum  # isort: skip # pylint: disable=import-outside-toplevel
+            schema.checksum = calipso_checksum(schema.pack())
+        return schema
 
     @keyword_aliases({'dpd_type': 'mode'})
     def _make_opt_smf_dpd(self, code: 'Enum_Option', opt: 'Optional[Data_SMFIdentificationBasedDPDOption | Data_SMFHashBasedDPDOption]' = None, *,
@@ -2437,8 +2492,8 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         if pad_len == 0:
             return [], 0
         if pad_len == 1:
-            return [self._make_opt_pad(Enum_Option.Pad1, length=0)], pad_len  # type: ignore[arg-type]
-        return [self._make_opt_pad(Enum_Option.PadN, length=pad_len - 2)], pad_len  # type: ignore[arg-type]
+            return [self._make_opt_pad(Enum_Option.Pad1)], pad_len  # type: ignore[arg-type]
+        return [self._make_opt_pad(Enum_Option.PadN, length=pad_len)], pad_len  # type: ignore[arg-type]
 
     def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
         """Read the octets of one option as a header holding them alone reads them.

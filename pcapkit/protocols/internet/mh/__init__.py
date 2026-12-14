@@ -381,7 +381,6 @@ from pcapkit.protocols.internet.mh.data import \
 from pcapkit.protocols.internet.mh.data import MultiPrefixExtension as Data_MultiPrefixExtension
 from pcapkit.protocols.internet.mh.data import NATDetectionOption as Data_NATDetectionOption
 from pcapkit.protocols.internet.mh.data import NonceIndicesOption as Data_NonceIndicesOption
-from pcapkit.protocols.internet.mh.data import NTPTimestamp as Data_NTPTimestamp
 from pcapkit.protocols.internet.mh.data import Option as Data_Option
 from pcapkit.protocols.internet.mh.data import \
     PadFlowIdentificationSuboption as Data_PadFlowIdentificationSuboption

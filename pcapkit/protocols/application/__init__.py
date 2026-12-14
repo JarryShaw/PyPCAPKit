@@ -15,9 +15,9 @@
    this package (:issue:`2730`).
 
 """
-# TODO: Implements BGP, DHCPv6, IMAP, LDAP, MQTT,
-#       NNTP, NTP, ONC:RPC, RIP, RTP, SIP, SNMP,
-#       SSH, TELNET, XMPP.
+# TODO: Implements BGP, LDAP, MQTT,
+#       NNTP, ONC:RPC, RIP, RTP, SIP, SNMP,
+#       TELNET, XMPP.
 #
 # NB: NGAP's decoder, ``pycrate``, is an optional dependency imported only
 #     when parsing; see pcapkit.protocols.application.ngap.protocol.
@@ -35,12 +35,16 @@ if TYPE_CHECKING:
     # Application Layer Protocols
     from pcapkit.protocols.application.bootp import BOOTP
     from pcapkit.protocols.application.dhcpv4 import DHCPv4
+    from pcapkit.protocols.application.dhcpv6 import DHCPv6
     from pcapkit.protocols.application.dns import DNS
     from pcapkit.protocols.application.ftp import FTP
     from pcapkit.protocols.application.ftp_data import FTP_DATA
     from pcapkit.protocols.application.httpv1 import HTTPv1
     from pcapkit.protocols.application.httpv2 import HTTPv2
+    from pcapkit.protocols.application.imap import IMAP
     from pcapkit.protocols.application.ngap import NGAP
+    from pcapkit.protocols.application.ntp_message import NTPMessage
+    from pcapkit.protocols.application.ntp_control import NTPControl
     from pcapkit.protocols.application.ospfv1 import OSPFv1
     from pcapkit.protocols.application.ospfv2 import OSPFv2
     from pcapkit.protocols.application.ospfv3 import OSPFv3
@@ -48,6 +52,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.rarp import RARP
     from pcapkit.protocols.application.drarp import DRARP
     from pcapkit.protocols.application.smtp import SMTP
+    from pcapkit.protocols.application.ssh import SSH
     from pcapkit.protocols.application.sslv2 import SSLv2
     from pcapkit.protocols.application.tls import TLS
     from pcapkit.protocols.application.sslv3 import SSLv3
@@ -59,6 +64,7 @@ if TYPE_CHECKING:
     # Base Classes
     from pcapkit.protocols.application.dhcp import DHCP
     from pcapkit.protocols.application.http import HTTP
+    from pcapkit.protocols.application.ntp import NTP
     from pcapkit.protocols.application.ospf import OSPF
     from pcapkit.protocols.application.ssl import SSL
     from pcapkit.protocols.application.stp import STP
@@ -66,14 +72,18 @@ if TYPE_CHECKING:
 __all__ = [
     'APPTYPE',
     'DHCP', 'BOOTP', 'DHCPv4',
+    'DHCPv6',
     'DNS',
     'FTP', 'FTP_DATA',
     'HTTP', 'HTTPv1', 'HTTPv2',
+    'IMAP',
     'NGAP',
+    'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
     'POP3',
     'RARP', 'DRARP',
     'SMTP',
+    'SSH',
     'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS',
     'STP', 'STPv0', 'RSTP', 'MSTP',
 ]
@@ -83,13 +93,18 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'DHCP': ('dhcp', 'DHCP'),
     'BOOTP': ('bootp', 'BOOTP'),
     'DHCPv4': ('dhcpv4', 'DHCPv4'),
+    'DHCPv6': ('dhcpv6', 'DHCPv6'),
     'DNS': ('dns', 'DNS'),
     'FTP': ('ftp', 'FTP'),
     'FTP_DATA': ('ftp_data', 'FTP_DATA'),
     'HTTP': ('http', 'HTTP'),
     'HTTPv1': ('httpv1', 'HTTPv1'),
     'HTTPv2': ('httpv2', 'HTTPv2'),
+    'IMAP': ('imap', 'IMAP'),
     'NGAP': ('ngap', 'NGAP'),
+    'NTP': ('ntp', 'NTP'),
+    'NTPMessage': ('ntp_message', 'NTPMessage'),
+    'NTPControl': ('ntp_control', 'NTPControl'),
     'OSPF': ('ospf', 'OSPF'),
     'OSPFv1': ('ospfv1', 'OSPFv1'),
     'OSPFv2': ('ospfv2', 'OSPFv2'),
@@ -98,6 +113,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'RARP': ('rarp', 'RARP'),
     'DRARP': ('drarp', 'DRARP'),
     'SMTP': ('smtp', 'SMTP'),
+    'SSH': ('ssh', 'SSH'),
     'SSL': ('ssl', 'SSL'),
     'SSLv2': ('sslv2', 'SSLv2'),
     'SSLv3': ('sslv3', 'SSLv3'),

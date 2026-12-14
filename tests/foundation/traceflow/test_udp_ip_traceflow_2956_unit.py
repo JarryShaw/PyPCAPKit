@@ -248,9 +248,10 @@ class RegistrationTests(TracerCase):
         from pcapkit.foundation.traceflow.data import TraceFlowData
 
         # each built-in is a field of its own, None while its tracing is off
-        self.assertEqual(list(TraceFlowData().items()), [('tcp', None), ('udp', None), ('ip', None)])
+        self.assertEqual(list(TraceFlowData().items()), [('tcp', None), ('udp', None), ('ip', None), ('sctp', None)])
         data = TraceFlowData(None, ('u',), ('i',), other=('o',))
-        self.assertEqual(list(data.items()), [('tcp', None), ('udp', ('u',)), ('ip', ('i',)), ('other', ('o',))])
+        self.assertEqual(list(data.items()), [('tcp', None), ('udp', ('u',)), ('ip', ('i',)), ('sctp', None),
+                                              ('other', ('o',))])
 
 
 if __name__ == '__main__':

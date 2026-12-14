@@ -28,6 +28,35 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - Site
      - Value
      - Behaviour
+   * - HOPOPT and IPv6-Opts, the CALIPSO option's checksum,
+       :meth:`HOPOPT._read_opt_calipso
+       <pcapkit.protocols.internet.hopopt.protocol.HOPOPT._read_opt_calipso>`,
+       :meth:`HOPOPT._make_opt_calipso
+       <pcapkit.protocols.internet.hopopt.protocol.HOPOPT._make_opt_calipso>` and
+       their IPv6-Opts counterparts
+     - unset
+     - under :envvar:`PCAPKIT_CHECKSUM_VERIFY`, the CRC-16 over the option
+       (:rfc:`5570#section-5.1.7`) is verified and recorded as
+       ``checksum_status``, and a wrong one warns with a
+       :exc:`~pcapkit.utilities.warnings.ChecksumWarning`; a construction
+       leaving it out computes it, unless :envvar:`PCAPKIT_CHECKSUM_COMPUTE`
+       is off, and writes one given, as a rebuild gives the parsed one, as
+       given
+   * -
+     - ``wireshark``
+     - as unset, since Wireshark verifies no CALIPSO checksum:
+       ``dissect_opt_calipso`` adds it to the tree unverified
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT verifies no CALIPSO checksum:
+       ``IP6OptsHeader.unpack`` keeps an option's type, length and data alone
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy verifies no CALIPSO checksum: it has no class for
+       the option, which ``HBHOptUnknown`` reads as octets
+       (:file:`scapy/layers/inet6.py`)
    * - HOPOPT and IPv6-Opts, the SMF TaggerID of
        :meth:`HOPOPT._read_opt_smf_dpd
        <pcapkit.protocols.internet.hopopt.protocol.HOPOPT._read_opt_smf_dpd>`

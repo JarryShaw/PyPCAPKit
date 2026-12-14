@@ -234,7 +234,7 @@ class TestFRAD(unittest.TestCase):
             FRAD.from_fields(nlpid=0x80, snap_oui=b'\x00\x00\x00', snap_pid=0x1_0000)  # out of range
 
     def test_id_and_index(self) -> None:
-        """``__index__`` is ``LINKTYPE_FRELAY`` (#2627); LinuxSLL dispatches here
+        """``index_member()`` is ``LINKTYPE_FRELAY`` (#2627); LinuxSLL dispatches here
         under ``ARPHRD_FRAD``, a key it names itself (#2510).
         """
         from pcapkit.const.linux.arphrd import ARPHRD
@@ -243,7 +243,7 @@ class TestFRAD(unittest.TestCase):
         from pcapkit.protocols.link.frad.protocol import FRAD
 
         self.assertEqual(FRAD.id(), ('FRAD',))
-        self.assertIs(FRAD.__index__(), LinkType.FRELAY)
+        self.assertIs(FRAD.index_member(), LinkType.FRELAY)
         self.assertEqual(FRAD.__index__(), 107)
         self.assertIs(LinuxSLL._lookup_next_layer(LinuxSLL.__proto__, ARPHRD.FRAD), FRAD)
 

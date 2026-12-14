@@ -91,7 +91,7 @@ MOVED = (
     (IPHEADER_HOME, 'IP_MAX_LENGTH', 'pcapkit.protocols.internet.ipv6.schema', True),
     (IPHEADER_HOME, 'IPV4_HEADER_LEN', 'pcapkit.protocols.internet.ipv4.schema', True),
     (IPHEADER_HOME, 'IPV6_HEADER_LEN', 'pcapkit.protocols.internet.ipv6.protocol', True),
-    (IPHEADER_HOME, 'IPV6_NEXT_HEADER_OFFSET', 'pcapkit.protocols.internet.ipv6.protocol', False),
+    (IPHEADER_HOME, 'IPV6_NEXT_HEADER_OFFSET', 'pcapkit.protocols.internet.ipv6.protocol', True),
     (IPHEADER_HOME, 'AH_HEADER_LEN', 'pcapkit.protocols.internet.ah.schema', True),
     (TCPHEADER_HOME, 'TCP_MIN_HEADER_LEN', 'pcapkit.protocols.transport.tcp.schema', True),
     (TCPHEADER_HOME, 'TCP_DATA_OFFSET_OCTET', 'pcapkit.protocols.transport.tcp.schema', False),
@@ -117,6 +117,8 @@ FAMILIES = {
     'pcapkit.protocols.application.dhcp.const': ('application.bootp', 'application.dhcpv4'),
     # HTTP/1 and HTTP/2 subclass HTTP, whose patterns and preface they share.
     'pcapkit.protocols.application.http.const': ('application.httpv1', 'application.httpv2'),
+    # NTPMessage and NTPControl subclass NTP, whose Modes and lengths they share.
+    'pcapkit.protocols.application.ntp.const': ('application.ntp_message', 'application.ntp_control'),
     # TLS and DTLS subclass SSL, whose record content types and versions they share.
     'pcapkit.protocols.application.ssl.const': ('application.tls', 'application.dtls'),
     # HOPOPT and IPv6-Opts carry the IPv6 options [RFC 8200, section 4.2], whose

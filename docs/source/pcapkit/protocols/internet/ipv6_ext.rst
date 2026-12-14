@@ -51,12 +51,12 @@ Octets      Bits        Name                    Description
    .. automethod:: id
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __init__
    .. automethod:: __post_init__
-   .. automethod:: __index__
 
    .. rubric:: Utilities
 

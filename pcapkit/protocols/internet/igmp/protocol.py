@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 from pcapkit.const.igmp.type import Type as Enum_Type
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.igmp.data import IGMP as Data_IGMP
 from pcapkit.protocols.internet.igmp.schema import IGMP as Schema_IGMP
 from pcapkit.protocols.internet.internet import Internet
@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from typing_extensions import Self
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.misc.raw.protocol import Raw
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
@@ -253,21 +254,21 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
         member = cls._member_of_version(version)
         return cast('Self', member.from_data(data, **kwargs))
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_.
+            Registry member of the protocol in `IANA`_.
 
         .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
 
         """
         return Enum_TransType.IGMP  # type: ignore[return-value]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
 
     def __length_hint__(self) -> 'Literal[8]':
         """Return an estimated length for the object."""
@@ -322,11 +323,12 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
            :meth:`from_fields` checks it, rather than handed on (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             if version is not None:
                 fields['version'] = version
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         if version is not None:
             type(self)._construction_member({'version': version})
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
@@ -359,9 +361,10 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
         """
         if cls is not IGMP:
             return super().__new__(cls, file, length, **kwargs)
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)
+        file = cast('Optional[IO[bytes] | bytes]', file)
         if file is None:
             raise _nothing_to_parse(IGMP)
         version = kwargs.get('version')

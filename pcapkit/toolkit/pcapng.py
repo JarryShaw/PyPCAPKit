@@ -23,7 +23,7 @@ from pcapkit.protocols.internet.ipv6.protocol import IPv6
 from pcapkit.protocols.misc.pcap.frame.data import Frame as Data_Frame
 from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
 from pcapkit.protocols.transport.udp.protocol import UDP
-from pcapkit.toolkit.pcap import (_carrier, _dtls_fragments, _fragment, _ipv4_datagram,
+from pcapkit.toolkit.pcap import (_carrier, _dtls_fragments, _fragment, _ipv4_datagram, _sctp_flow,
                                   _sctp_fragments, _tls_segment, tcp_segment)
 
 if TYPE_CHECKING:
@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
     from pcapkit.foundation.reassembly.dtls.data import Packet as DTLS_Packet
     from pcapkit.foundation.reassembly.sctp.data import Packet as SCTP_Packet
+    from pcapkit.foundation.traceflow.sctp.data import Packet as TF_SCTP_Packet
     from pcapkit.protocols.internet.ipv4.data import IPv4 as Data_IPv4
     from pcapkit.protocols.internet.ipv6.data import IPv6 as Data_IPv6
     from pcapkit.protocols.internet.ipv6_frag.protocol import IPv6_Frag
@@ -41,7 +42,7 @@ if TYPE_CHECKING:
 
 __all__ = ['ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'dtls_reassembly',
            'sctp_reassembly', 'tls_reassembly', 'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
-           'block2frame']
+           'sctp_traceflow', 'block2frame']
 
 
 def ipv4_reassembly(frame: 'PCAPNG') -> 'IP_Packet[IPv4Address] | None':
@@ -391,6 +392,36 @@ def ip_traceflow(frame: 'PCAPNG', *, nanosecond: 'bool' = False) -> 'TF_IP_Packe
         dst=ip_info.dst,                              # destination IP
         timestamp=float(frame_info.timestamp_epoch),  # frame timestamp
     )
+
+
+def sctp_traceflow(frame: 'PCAPNG', *, nanosecond: 'bool' = False) -> 'TF_SCTP_Packet | None':
+    """Trace packet flow for SCTP associations.
+
+    A frame can be traced if it contains an SCTP layer
+    (:class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`), as for
+    :func:`pcapkit.toolkit.pcap.sctp_traceflow`.
+
+    Args:
+        frame: PCAP-NG frame.
+        nanosecond: Whether to use nanosecond precision.
+
+    Returns:
+        Data for SCTP flow tracing (:term:`trace.sctp.packet`) if the ``frame`` can
+        be traced; otherwise :data:`None`.
+
+    See Also:
+        :class:`pcapkit.foundation.traceflow.sctp.traceflow.SCTP`
+
+    .. versionadded:: 1.11.0
+
+    """
+    if 'SCTP' not in frame:
+        return None
+    frame_info = cast('Packet', frame.info)
+    record = block2frame(frame_info, nanosecond=nanosecond,
+                         interface=frame.section_context.interfaces[frame_info.interface_id])
+    return _sctp_flow(frame, protocol=frame.linktype, record=record, num=frame_info.number,
+                      timestamp=float(frame_info.timestamp_epoch))
 
 
 def block2frame(block: 'Packet', *, nanosecond: 'bool' = False,

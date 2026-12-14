@@ -42,7 +42,7 @@ from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.const.capture import RECORD_HEADER_LEN, RESOLUTION
 from pcapkit.corekit.io import advance
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.misc.pcap.frame.data import Frame as Data_Frame
 from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
 from pcapkit.protocols.misc.pcap.frame.schema import Frame as Schema_Frame
@@ -56,12 +56,13 @@ from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 if TYPE_CHECKING:
     from datetime import datetime as dt_type
     from decimal import Decimal
-    from typing import IO, Any, ClassVar, DefaultDict, Iterable, Mapping, Optional, Type
+    from typing import IO, Any, ClassVar, DefaultDict, Iterable, Mapping, NoReturn, Optional, Type
 
     from typing_extensions import Literal
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.enum import EnumRegistry
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.misc.pcap.header.data import Header as Data_Header
     from pcapkit.protocols.schema import Schema
 
@@ -436,6 +437,17 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
             packet=packet,
         )
 
+    @classmethod
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
+
+        Raises:
+            UnsupportedCall: This protocol has no registry entry; a frame's
+                :meth:`__index__` is its frame number instead.
+
+        """
+        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -482,10 +494,11 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
            parse keywords besides the stops and the context (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             fields = {'num': num, 'header': header, **fields}
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         # NOTE: ``_parse``, inline, so a parse adds no frame per layer (#1610).
         keywords = self._start_parse(file, layer, protocol, context, {'num': num, 'header': header}, fields)
         self.__post_init__(file, length, **keywords)

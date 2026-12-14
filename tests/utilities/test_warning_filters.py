@@ -40,7 +40,7 @@ CATEGORY_NAMES = [
     'FileWarning', 'LayerWarning', 'ProtocolWarning', 'ChecksumWarning', 'AttributeWarning',
     'DevModeWarning', 'VendorRequestWarning', 'VendorRuntimeWarning',
     'UnknownFieldWarning', 'RegistryWarning', 'SchemaWarning', 'InfoWarning',
-    'SeekWarning', 'ExtractionWarning', 'ConfigWarning',
+    'SeekWarning', 'ExtractionWarning', 'ConfigWarning', 'MissingExtraWarning',
     'DPKTWarning', 'ScapyWarning', 'PySharkWarning', 'EmojiWarning',
     'VendorWarning',
     'DeprecatedFormatWarning',

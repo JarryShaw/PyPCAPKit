@@ -17,12 +17,15 @@ This module provides the registries of the application layer protocols in
 from typing import TYPE_CHECKING
 
 from pcapkit.const.dhcp.option import Option as DHCP_Option
+from pcapkit.const.dhcpv6.option import Option as DHCPv6_Option
 from pcapkit.const.dns.option import Option as DNS_Option
 from pcapkit.const.dns.rr_type import RRType as DNS_RRType
 from pcapkit.const.http.frame import Frame as HTTP_Frame
 from pcapkit.const.tls.extension_type import ExtensionType as TLS_ExtensionType
+from pcapkit.const.tls.handshake_type import HandshakeType as TLS_HandshakeType
 from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth
 from pcapkit.protocols.application.dhcp.protocol import DHCP
+from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
 from pcapkit.protocols.application.dns.protocol import DNS
 from pcapkit.protocols.application.httpv2.protocol import HTTPv2
 from pcapkit.protocols.application.httpv2.schema import FrameType as Schema_HTTP_FrameType
@@ -37,6 +40,9 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.dhcp.protocol import \
         OptionConstructor as DHCP_OptionConstructor
     from pcapkit.protocols.application.dhcp.protocol import OptionParser as DHCP_OptionParser
+    from pcapkit.protocols.application.dhcpv6.protocol import \
+        OptionConstructor as DHCPv6_OptionConstructor
+    from pcapkit.protocols.application.dhcpv6.protocol import OptionParser as DHCPv6_OptionParser
     from pcapkit.protocols.application.dns.protocol import \
         OptionConstructor as DNS_OptionConstructor
     from pcapkit.protocols.application.dns.protocol import OptionParser as DNS_OptionParser
@@ -48,12 +54,16 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.ssl.protocol import \
         ExtensionConstructor as TLS_ExtensionConstructor
     from pcapkit.protocols.application.ssl.protocol import ExtensionParser as TLS_ExtensionParser
+    from pcapkit.protocols.application.ssl.protocol import \
+        HandshakeConstructor as TLS_HandshakeConstructor
+    from pcapkit.protocols.application.ssl.protocol import HandshakeParser as TLS_HandshakeParser
 
 __all__ = [
     'register_dhcp_option',
+    'register_dhcpv6_option',
     'register_dns_rdata', 'register_dns_option',
     'register_http_frame',
-    'register_tls_extension',
+    'register_tls_extension', 'register_tls_handshake',
 ]
 
 #: logging.Logger: Module-level logger, a child of the package-wide
@@ -99,6 +109,42 @@ def register_dhcp_option(code: 'DHCP_Option', meth: 'str | tuple[DHCP_OptionPars
 
     DHCP.register_option(code, meth)
     logger.debug('registered DHCP option parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.application.dhcpv6.protocol.DHCPv6.__option__
+def register_dhcpv6_option(code: 'DHCPv6_Option',
+                           meth: 'str | tuple[DHCPv6_OptionParser, DHCPv6_OptionConstructor]') -> 'None':
+    """Register an option parser.
+
+    The function will register the given option parser to the
+    :data:`pcapkit.protocols.application.dhcpv6.protocol.DHCPv6.__option__`
+    registry.
+
+    Args:
+        code: Option code as in :class:`~pcapkit.const.dhcpv6.option.Option`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the option's data. A name names the
+            ``_read_opt_*`` and ``_make_opt_*`` methods, and has to name an
+            existing ``_read_opt_*`` one of DHCPv6's, not a DHCPv4 one it
+            inherits from :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`.
+
+    Raises:
+        RegistryError: If ``code`` is not an
+            :class:`~pcapkit.const.dhcpv6.option.Option` member, e.g. a member of
+            another enum, or ``meth`` is a name with no matching
+            ``_read_opt_*`` method of DHCPv6's, or neither a name
+            nor a pair of two callables.
+
+    .. versionadded:: 1.11.0
+
+    """
+    _check_code(code, DHCPv6_Option, DHCPv6)
+    _check_meth(meth, DHCPv6)
+    if isinstance(meth, str) and not hasattr(DHCPv6, f'_read_opt_{meth}'):
+        raise RegistryError('method must be a valid DHCPv6 option parser function')
+
+    DHCPv6.register_option(code, meth)
+    logger.debug('registered DHCPv6 option parser: %s', code.name)
 
 
 # NOTE: pcapkit.protocols.application.dns.protocol.DNS.__rdata__
@@ -251,3 +297,42 @@ def register_tls_extension(code: 'TLS_ExtensionType',
     if schema is not None:
         Schema_TLS_Extension.register(code, schema)
     logger.debug('registered TLS extension parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.application.ssl.protocol.SSL.__handshake__
+def register_tls_handshake(code: 'TLS_HandshakeType',
+                           meth: 'str | tuple[TLS_HandshakeParser, TLS_HandshakeConstructor]') -> 'None':
+    """Register a handshake message parser.
+
+    The function will register the given handshake message parser to the
+    :data:`pcapkit.protocols.application.ssl.protocol.SSL.__handshake__` registry, which
+    :class:`~pcapkit.protocols.application.tls.protocol.TLS` and
+    :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` share. A message's body
+    is read by hand rather than by a schema, as its structure may depend on the
+    version it is read under, so the function takes no ``schema``.
+
+    Args:
+        code: TLS/DTLS handshake message type as in
+            :class:`~pcapkit.const.tls.handshake_type.HandshakeType`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the message body. A name names the
+            ``_read_hnd_*`` and ``_make_hnd_*`` methods, and has to name an
+            existing ``_read_hnd_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is not a
+            :class:`~pcapkit.const.tls.handshake_type.HandshakeType` member,
+            e.g. a member of another enum, or ``meth`` is a name with no
+            matching ``_read_hnd_*`` method, or neither a name
+            nor a pair of two callables.
+
+    .. versionadded:: 1.11.0
+
+    """
+    _check_code(code, TLS_HandshakeType, SSL)  # type: ignore[type-abstract]
+    _check_meth(meth, SSL)  # type: ignore[type-abstract]
+    if isinstance(meth, str) and not hasattr(SSL, f'_read_hnd_{meth}'):
+        raise RegistryError('method must be a valid TLS handshake message parser function')
+
+    SSL.register_handshake(code, meth)
+    logger.debug('registered TLS handshake message parser: %s', code.name)

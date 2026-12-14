@@ -388,7 +388,7 @@ class ExtensionTests(_Case):
         from pcapkit.const.tls.handshake_type import HandshakeType
         from pcapkit.utilities.warnings import ProtocolWarning
 
-        # NOTE: no Certificate body decodes (#2437), so its extensions are read by hand.
+        # NOTE: the extensions are read by hand, outside a Certificate.
         proto = self.silent(self.klass('TLS'), tls(b'\x01\x00', 21))
         for (response, pattern) in ((b'', 'invalid OCSPResponse: empty'), (b'\x30', None)):
             extension = ext(5, b'\x01' + len(response).to_bytes(3, 'big') + response)
@@ -417,8 +417,8 @@ class ExtensionTests(_Case):
 
         shipped = dict(SSL.__extension__)
         try:
-            SSL.__extension__[ExtensionType.heartbeat] = (parser, constructor)
-            parsed = self.silent(self.klass('TLS'), extension_record(ext(15, b'\x01'), 1))
+            SSL.__extension__[ExtensionType.connection_id_deprecated] = (parser, constructor)
+            parsed = self.silent(self.klass('TLS'), extension_record(ext(53, b'\x01'), 1))
             self.assertEqual(parsed.info.content[0].body.extensions[0].data, Padding(padding=b'\x01'))
         finally:
             SSL.__extension__.clear()

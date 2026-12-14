@@ -24,7 +24,7 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.fields.numbers import EnumField
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.enum import EnumRegistry
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.link.linux_sll1.data import LinuxSLL1 as Data_LinuxSLL1
     from pcapkit.protocols.link.linux_sll1.protocol import LinuxSLL1
     from pcapkit.protocols.link.linux_sll2.data import LinuxSLL2 as Data_LinuxSLL2
@@ -267,13 +268,9 @@ class LinuxSLL(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             return cast('Self', _LINUX_SLL2.klass.from_data(data, **kwargs))
         raise ProtocolError('LinuxSLL: invalid data: must be a LinuxSLL1 or LinuxSLL2 data model')
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'NoReturn':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
 
         Raises:
             UnsupportedCall: The family base has no registry entry; nothing
@@ -281,6 +278,10 @@ class LinuxSLL(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         """
         raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
 
     if not TYPE_CHECKING:
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract
@@ -331,11 +332,12 @@ class LinuxSLL(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
            :meth:`from_fields` checks it, rather than handed on (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             if version is not None:
                 fields['version'] = version
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         if version is not None:
             type(self)._construction_member({'version': version})
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
@@ -367,7 +369,7 @@ class LinuxSLL(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         """
         if cls is not LinuxSLL:
             return super().__new__(cls, file, length, **kwargs)
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)
         if file is None:

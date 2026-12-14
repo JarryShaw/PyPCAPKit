@@ -47,6 +47,9 @@ __tier__ = 'LATEST'
 LISTS = {
     'application.httpv2:SettingsFrame.settings': 'application.httpv2:SettingPair',
     'application.mstp:MSTP.msti': 'application.mstp:MSTIMessage',
+    'application.ssl:AvailableTrustAnchorList.trust_anchors': 'application.ssl:Opaque8',
+    'application.ssl:CachedInformationClient.cached_info': 'application.ssl:CachedObject',
+    'application.ssl:CertificateAuthorities.authorities': 'application.ssl:Opaque16',
     'application.ssl:CertificateStatusRequestListV2.certificate_status_req_list':
         'application.ssl:CertificateStatusRequestItemV2',
     'application.ssl:ECHConfigContents.cipher_suites': 'application.ssl:HpkeSymmetricCipherSuite',
@@ -55,11 +58,19 @@ LISTS = {
     'application.ssl:KeyShareClientHello.client_shares': 'application.ssl:KeyShareEntry',
     'application.ssl:OCSPResponseList.ocsp_response_list': 'application.ssl:Opaque24',
     'application.ssl:OCSPStatusRequest.responder_id_list': 'application.ssl:Opaque16',
+    'application.ssl:OIDFilterExtension.filters': 'application.ssl:OIDFilter',
     'application.ssl:OfferedPsks.binders': 'application.ssl:Opaque8',
     'application.ssl:OfferedPsks.identities': 'application.ssl:PskIdentity',
+    'application.ssl:PinningTicketClient.ticket': 'application.ssl:Opaque16',
+    'application.ssl:PinningTicketServer.proof': 'application.ssl:Opaque8',
+    'application.ssl:PinningTicketServer.ticket': 'application.ssl:Opaque16',
     'application.ssl:ProtocolNameList.protocol_name_list': 'application.ssl:Opaque8',
+    'application.ssl:RequestedTrustAnchorList.trust_anchors': 'application.ssl:Opaque8',
     'application.ssl:ServerNameList.server_name_list': 'application.ssl:ServerName',
     'application.ssl:SignedCertificateTimestampList.sct_list': 'application.ssl:Opaque16',
+    'application.ssl:TLMSPMiddleboxInfo.contexts': 'application.ssl:TLMSPContextAccess',
+    'application.ssl:TransItemList.trans_item_list': 'application.ssl:Opaque16',
+    'application.ssl:TrustedAuthorities.trusted_authorities_list': 'application.ssl:TrustedAuthority',
     'internet.hip:LocatorSetParameter.locators': 'internet.hip:Locator',
     'internet.icmpv6:MLDv2Report.records': 'internet.icmpv6:MulticastAddressRecord',
     'internet.igmpv3:Report.records': 'internet.igmpv3:GroupRecord',
@@ -76,10 +87,12 @@ REFUSED = {
                                 'public key, rather than read on past the option (#2684)',
 }
 
-#: Items read with a body in place of the minimal one, a lone length octet with no
-#: cut inside it, as ``(octets, why)``.
+#: Items read with a body in place of the minimal one, a lone octet with no cut inside
+#: it, as ``(octets, why)``.
 BODIED = {
     'application.ssl:Opaque8': (b'\x02ab', 'its minimal item is the one-octet length of an empty vector'),
+    'application.ssl:TrustedAuthority': (b'\x02\x00\x02\x30\x00', 'its minimal item is the one-octet '
+                                         'identifier_type of a pre_agreed authority'),
 }
 
 #: The message every negative length warns with.

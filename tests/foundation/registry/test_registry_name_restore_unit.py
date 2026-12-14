@@ -213,7 +213,7 @@ class TestRegistryNameRestore(unittest.TestCase):
         defined = type('Defined', (Protocol,), {
             '__module__': __name__, 'name': 'Defined', 'length': 0,
             'read': lambda self, length=None, **kwargs: None, 'make': lambda self, **kwargs: None,
-            '__index__': classmethod(lambda cls: None)})
+            'index_member': classmethod(lambda cls: None)})
         explicit = self._custom('Explicit')
         register_protocol(explicit)
         self.before = dict(self.names)

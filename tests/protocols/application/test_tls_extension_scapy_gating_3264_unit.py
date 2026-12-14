@@ -12,8 +12,10 @@ and ``extensions.py``; ``key_share`` reads ``pkt.random_bytes`` first, for a
 either field fails the lookup, and Scapy keeps it as ``Raw``. Each is a placement TLS 1.3 does not
 list (RFC 9846 section 4.3), which pcapkit refuses (#3528).
 
-``server_name``'s and ``status_request``'s ``MayEnd`` length reads a body of no octets as empty
-in every message. A DTLS record keeps #2853's RFC gating, as Scapy dissects no DTLS. Each case
+``server_name``'s, ``trusted_ca_keys``'s and ``status_request``'s ``MayEnd`` length reads a body of
+no octets as empty in every message. ``cert_type``'s ``_TLS_Ext_CertTypeDispatcher`` picks
+``TLS_Ext_ServerCertType`` for a body of one octet and ``TLS_Ext_ClientCertType`` otherwise
+(#2966). A DTLS record keeps #2853's RFC gating, as Scapy dissects no DTLS. Each case
 builds its octets in memory and reads no capture; :class:`ScapySourceTests` checks the table
 against an installed Scapy.
 
@@ -53,18 +55,46 @@ UNREAD = (16, 20, 15)  # client_key_exchange, finished, certificate_verify
 #: ``TLS_Ext_Unknown`` or a failed lookup.
 SCAPY = {
     0: ('TLS_Ext_ServerName', {}),
+    1: ('TLS_Ext_MaxFragLen', {}),
+    2: ('TLS_Ext_ClientCertURL', {}),
+    3: ('TLS_Ext_TrustedCAInd', {}),
+    4: ('TLS_Ext_TruncatedHMAC', {}),
     5: ('TLS_Ext_CSR', {}),
+    6: ('TLS_Ext_UserMapping', {}),
+    7: ('TLS_Ext_ClientAuthz', {}),
+    8: ('TLS_Ext_ServerAuthz', {}),
+    # _TLS_Ext_CertTypeDispatcher, for a body of other than one octet.
+    9: ('TLS_Ext_ClientCertType', {}),
     10: ('TLS_Ext_SupportedGroups', {}),
     11: ('TLS_Ext_SupportedPointFormat', {}),
+    12: (None, {}),  # srp: no class
     13: ('TLS_Ext_SignatureAlgorithms', {}),
+    14: (None, {}),  # use_srtp: no class
+    15: ('TLS_Ext_Heartbeat', {}),
     16: ('TLS_Ext_ALPN', {}),
     17: (None, {}),  # status_request_v2: no class
     18: (None, {}),  # signed_certificate_timestamp: no class
+    19: (None, {}),  # client_certificate_type: no class
+    20: (None, {}),  # server_certificate_type: no class
     21: ('TLS_Ext_Padding', {}),
+    22: ('TLS_Ext_EncryptThenMAC', {}),
     23: ('TLS_Ext_ExtendedMasterSecret', {}),
+    24: (None, {}),  # token_binding: no class
+    25: (None, {}),  # cached_info: no class
+    26: (None, {}),  # tls_lts: no class
     27: (None, {}),  # compress_certificate: no class
     28: ('TLS_Ext_RecordSizeLimit', {}),
+    29: (None, {}),  # pwd_protect: no class
+    30: (None, {}),  # pwd_clear: no class
+    31: (None, {}),  # password_salt: no class
+    32: (None, {}),  # ticket_pinning: no class
+    33: (None, {}),  # tls_cert_with_extern_psk: no class
+    34: (None, {}),  # delegated_credential: no class
     35: ('TLS_Ext_SessionTicket', {}),
+    36: (None, {}),  # TLMSP: no class
+    37: (None, {}),  # TLMSP_proxying: no class
+    38: (None, {}),  # TLMSP_delegate: no class
+    39: (None, {}),  # supported_ekt_ciphers: no class
     # _tls_ext_presharedkey_cls, by msgtype 1 and 2.
     41: (None, {CH: 'TLS_Ext_PreSharedKey_CH', SH: 'TLS_Ext_PreSharedKey_SH', HRR: 'TLS_Ext_PreSharedKey_SH'}),
     # _tls_ext_early_data_cls, by msgtype 1, 4 and 8.
@@ -75,22 +105,47 @@ SCAPY = {
                 HRR: 'TLS_Ext_SupportedVersion_SH'}),
     44: ('TLS_Ext_Cookie', {}),
     45: ('TLS_Ext_PSKKeyExchangeModes', {}),
+    47: (None, {}),  # certificate_authorities: no class
+    48: (None, {}),  # oid_filters: no class
     49: ('TLS_Ext_PostHandshakeAuth', {}),
+    50: ('TLS_Ext_SignatureAlgorithmsCert', {}),
     # _tls_ext_keyshare_cls by msgtype 1 and 2, _tls_ext_keyshare_hrr_cls for the HRR random.
     51: (None, {CH: 'TLS_Ext_KeyShare_CH', SH: 'TLS_Ext_KeyShare_SH', HRR: 'TLS_Ext_KeyShare_HRR'}),
+    52: (None, {}),  # transparency_info: no class
     54: (None, {}),  # connection_id: no class
+    55: (None, {}),  # external_id_hash: no class
+    56: (None, {}),  # external_session_id: no class
+    58: (None, {}),  # ticket_request: no class
+    59: (None, {}),  # dnssec_chain: no class
+    60: (None, {}),  # sequence_number_encryption_algorithms: no class
+    61: (None, {}),  # rrc: no class
+    62: (None, {}),  # tls_flags: no class
+    63: (None, {}),  # dane_clientid: no class
+    51764: (None, {}),  # trust_anchors: no class
+    0xFD00: (None, {}),  # ech_outer_extensions: no class
     0xFE0D: (None, {}),  # encrypted_client_hello: no class
     0xFF01: ('TLS_Ext_RenegotiationInfo', {}),
 }
 #: The structure pcapkit reads for each class of :data:`SCAPY`.
 STRUCTURE = {
     'TLS_Ext_ServerName': 'ServerNameList',
+    'TLS_Ext_MaxFragLen': 'MaxFragmentLength',
+    'TLS_Ext_ClientCertURL': 'Empty',
+    'TLS_Ext_TrustedCAInd': 'TrustedAuthorities',
+    'TLS_Ext_TruncatedHMAC': 'Empty',
     'TLS_Ext_CSR': 'CertificateStatusRequest',
+    'TLS_Ext_UserMapping': 'UserMappingTypeList',
+    'TLS_Ext_ClientAuthz': 'Empty',
+    'TLS_Ext_ServerAuthz': 'Empty',
+    'TLS_Ext_ClientCertType': 'ScapyCertificateTypeList',
+    'TLS_Ext_ServerCertType': 'CertificateTypeSelection',
     'TLS_Ext_SupportedGroups': 'NamedGroupList',
     'TLS_Ext_SupportedPointFormat': 'ECPointFormatList',
     'TLS_Ext_SignatureAlgorithms': 'SignatureSchemeList',
+    'TLS_Ext_Heartbeat': 'HeartbeatMode',
     'TLS_Ext_ALPN': 'ProtocolNameList',
     'TLS_Ext_Padding': 'Padding',
+    'TLS_Ext_EncryptThenMAC': 'Empty',
     'TLS_Ext_ExtendedMasterSecret': 'Empty',
     'TLS_Ext_RecordSizeLimit': 'RecordSizeLimit',
     'TLS_Ext_SessionTicket': 'SessionTicket',
@@ -103,6 +158,7 @@ STRUCTURE = {
     'TLS_Ext_Cookie': 'Cookie',
     'TLS_Ext_PSKKeyExchangeModes': 'PskKeyExchangeModes',
     'TLS_Ext_PostHandshakeAuth': 'Empty',
+    'TLS_Ext_SignatureAlgorithmsCert': 'SignatureSchemeList',
     'TLS_Ext_KeyShare_CH': 'KeyShareClientHello',
     'TLS_Ext_KeyShare_SH': 'KeyShareServerHello',
     'TLS_Ext_KeyShare_HRR': 'KeyShareHelloRetryRequest',
@@ -112,7 +168,7 @@ STRUCTURE = {
 #: ``Certificate``'s ``pre_shared_key``, ``early_data`` or ``supported_versions``.
 LOOKUP_FAILS = {(51, NST), (51, EE), (51, CT), (51, CR), (41, CT), (42, CT), (43, CT)}
 #: The types whose class reads a body of no octets as empty in every message, and pcapkit so.
-EMPTY = (0, 5)
+EMPTY = (0, 3, 5)
 
 
 #: A ``key_exchange`` for X25519 (RFC 7748 section 6.1), 32 octets.
@@ -122,10 +178,16 @@ SHARE = b'\x00\x1d' + _vec(bytes(range(32)))
 BODIES = {
     'Empty': b'',
     'ServerNameList': _vec(b'\x00' + _vec(b'example.com')),
+    'MaxFragmentLength': b'\x04',
+    'TrustedAuthorities': _vec(b'\x00'),
     'CertificateStatusRequest': b'\x01' + _vec(b'') + _vec(b''),
+    'UserMappingTypeList': _vec(b'\x40', 1),
+    'ScapyCertificateTypeList': _vec(b'\x00\x01'),
+    'CertificateTypeSelection': b'\x01',
     'NamedGroupList': _vec(b'\x00\x17'),
     'ECPointFormatList': _vec(b'\x00', 1),
     'SignatureSchemeList': _vec(b'\x04\x03'),
+    'HeartbeatMode': b'\x01',
     'ProtocolNameList': _vec(_vec(b'h2', 1)),
     'Padding': bytes(3),
     'RecordSizeLimit': b'\x40\x00',
@@ -144,10 +206,42 @@ BODIES = {
 }
 #: A body the RFC reads, for each type Scapy has no class for.
 RAW = {
+    12: _vec(b'user', 1),  # SRPExtension
+    14: _vec(b'\x00\x01') + _vec(b'', 1),  # UseSRTPData
     17: _vec(b'\x02' + _vec(_vec(b'') + _vec(b''))),  # CertificateStatusRequestListV2
     18: _vec(_vec(b'\xab')),  # SignedCertificateTimestampList
+    19: _vec(b'\x02\x00', 1),  # ClientCertTypeExtension
+    20: _vec(b'\x02\x00', 1),  # ServerCertTypeExtension
+    24: b'\x01\x00' + _vec(b'\x02', 1),  # TokenBindingParameters
+    25: _vec(b'\x01' + _vec(bytes(32), 1)),  # CachedObject list
+    26: b'',  # empty
     27: _vec(b'\x00\x01', 1),  # CertificateCompressionAlgorithms
+    29: _vec(bytes(32), 1),  # pwd_name, protected
+    30: _vec(b'fred', 1),  # pwd_name, clear
+    31: _vec(bytes(16)),  # pwd_salt
+    32: _vec(_vec(bytes(16))),  # PinningTicketClient
+    33: b'',  # empty
+    34: _vec(b'\x08\x04'),  # SignatureSchemeList
+    # TLMSP, a client's of IPv4 addresses and one context
+    36: b'\x01\x01' + _vec(b'\x13\x01') + bytes(5) + b'\x01\x00' + 2 * (b'\x02' + bytes(4) + b'\x01\xbb')
+        + b'\x00' + _vec(b'\x01\x00' + _vec(b'web', 1)) + _vec(b''),
+    37: bytes(4),  # HandshakeID
+    38: bytes(4) + _vec(bytes(32), 1),  # DelegateToken
+    39: _vec(b'\x01', 1),  # SupportedEKTCiphers
+    47: _vec(_vec(b'\x30\x00')),  # CertificateAuthoritiesExtension
+    48: _vec(_vec(b'\x55\x1d\x25', 1) + _vec(b'\x30\x00')),  # OIDFilterExtension
+    52: b'',  # empty, a client's
     54: _vec(b'\x01\x02', 1),  # ConnectionId
+    55: _vec(bytes(32), 1),  # ExternalIdentityHash
+    56: _vec(bytes(20), 1),  # ExternalSessionId
+    58: b'\x02\x01',  # ClientTicketRequest
+    59: b'\x01\xbb',  # DnssecChainExtension, a client's
+    60: _vec(b'\x00\x00\x01', 1),  # SupportedSeqNumEncAlgs
+    61: b'',  # empty
+    62: _vec(b'\x01', 1),  # FlagExtensions
+    63: _vec(b'', 1),  # ClientName, a CertificateRequest's
+    51764: _vec(_vec(b'\x01', 1)),  # RequestedTrustAnchorList
+    0xFD00: _vec(b'\x00\x0a', 1),  # OuterExtensions
     0xFE0D: b'\x01',  # ECHClientHello, inner
 }
 
@@ -160,10 +254,16 @@ def kwargs(name: str) -> 'dict[str, Any]':
     return {
         'Empty': {},
         'ServerNameList': {'server_name_list': (D.ServerName(name_type=0, name=b'example.com'),)},
+        'MaxFragmentLength': {'max_fragment_length': 4},
+        'TrustedAuthorities': {'trusted_authorities_list': (D.TrustedAuthority(identifier_type=0, identifier=None),)},
         'CertificateStatusRequest': {},
+        'UserMappingTypeList': {'user_mapping_types': (0x40,)},
+        'ScapyCertificateTypeList': {'certificate_types': (0, 1)},
+        'CertificateTypeSelection': {'certificate_type': 1},
         'NamedGroupList': {'named_group_list': (0x17,)},
         'ECPointFormatList': {'ec_point_format_list': (0,)},
         'SignatureSchemeList': {'supported_signature_algorithms': (0x0403,)},
+        'HeartbeatMode': {'mode': 1},
         'ProtocolNameList': {'protocol_name_list': (b'h2',)},
         'Padding': {'padding': bytes(3)},
         'RecordSizeLimit': {'record_size_limit': 0x4000},
@@ -285,7 +385,7 @@ class ScapyReadTests(unittest.TestCase):
                 self.assertEqual(ext.data, data)
                 self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
 
-    def test_server_name_and_status_request_read_no_octets_as_empty(self) -> None:
+    def test_server_name_trusted_ca_keys_and_status_request_read_no_octets_as_empty(self) -> None:
         """Their ``MayEnd`` length ends the class at an empty body, in every message."""
         from pcapkit.protocols.application.ssl.data import Empty
 
@@ -299,6 +399,24 @@ class ScapyReadTests(unittest.TestCase):
             with self.subTest(code=code, mimic=None):
                 ext, = proto._read_tls_extensions(_ext(code, b''), msg_type=CH)  # pylint: disable=protected-access
                 self.assertEqual(ext.data, b'')
+
+    def test_cert_type_of_one_octet_is_a_selection(self) -> None:
+        """``_TLS_Ext_CertTypeDispatcher`` reads one octet as ``TLS_Ext_ServerCertType``'s ``ctype``, in
+        every message; the RFC's client list, whose length is one octet, overruns ``ctypeslen``'s two."""
+        from pcapkit.protocols.application.ssl.data import CertificateTypeSelection
+
+        proto = _proto()
+        wire = _ext(9, BODIES['CertificateTypeSelection'])
+        rfc = _ext(9, _vec(b'\x00\x01', 1))
+        for msg_type in READ:
+            with self.subTest(message=msg_type), mimic('scapy'):
+                ext, = proto._read_tls_extensions(wire, msg_type=msg_type)  # pylint: disable=protected-access
+                self.assertEqual(ext.data, CertificateTypeSelection(certificate_type=1))
+                self.assertEqual(proto._make_tls_extensions([ext], msg_type=msg_type), wire)  # pylint: disable=protected-access
+                made = proto._make_tls_extensions([(9, kwargs('CertificateTypeSelection'))], msg_type=msg_type)  # pylint: disable=protected-access
+                self.assertEqual(made, wire)
+                ext, = proto._read_tls_extensions(rfc, msg_type=msg_type)  # pylint: disable=protected-access
+                self.assertEqual(ext.data, rfc[4:])
 
     def test_status_request_is_a_request_in_a_certificate(self) -> None:
         """``TLS_Ext_CSR`` reads a request in a ``Certificate`` too, so a ``CertificateStatus`` reads as
@@ -461,6 +579,17 @@ class ScapySourceTests(unittest.TestCase):
                 else:
                     klass = None if type(picked) is TLS_Ext_Unknown else type(picked).__name__
                 self.assertEqual(klass, scapy_class(code, msg_type))
+
+    def test_cert_type_dispatches_by_length(self) -> None:
+        from scapy.layers.tls.extensions import _ExtensionsField
+
+        field = _ExtensionsField('ext', None)
+        pkt = types.SimpleNamespace(tls_session=None, msgtype=1, random_bytes=bytes(32))
+        for octets, klass in ((BODIES['CertificateTypeSelection'], 'TLS_Ext_ServerCertType'),
+                              (BODIES['ScapyCertificateTypeList'], 'TLS_Ext_ClientCertType')):
+            with self.subTest(klass=klass):
+                picked, = field.m2i(pkt, _ext(9, octets))
+                self.assertEqual(type(picked).__name__, klass)
 
 
 if __name__ == '__main__':

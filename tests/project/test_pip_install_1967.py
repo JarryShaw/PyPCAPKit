@@ -48,7 +48,7 @@ MATRIX_LEG = "Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non
 MATRIX_LEVEL = "${{ matrix.ktlo && 'warning' || 'error' }}"
 #: Each covered step, as ``(job, step name)``, and the extras it installs.
 MATRIX_SITES = {
-    ('test', 'Install package and test dependencies'): 'test,DPKT,crypto,NGAP',
+    ('test', 'Install package and test dependencies'): 'test,DPKT,crypto,asn1',
     ('integration', 'Install package, test and generator dependencies'): 'test,Scapy,DPKT,cli',
     ('pypcap-parity', 'Install package, test and generator dependencies'):
         'test,Scapy,DPKT,cli,PyShark,PyPCAP,PyPCAPFile',
@@ -57,9 +57,9 @@ MATRIX_SITES = {
 MATRIX_CAPS = {'test': '${{ matrix.ktlo && 3 || 45 }}'}
 #: The jobs on ``latest`` alone, which have no KTLO leg; each step sets ``error``.
 LATEST_SITES = {
-    ('unittest-ordering', 'Install package and test dependencies'): 'test,DPKT,crypto,NGAP',
-    ('project-tests', 'Install package and test dependencies'): 'test,Scapy,DPKT,crypto,cli,NGAP,vendor,docs,PyShark',
-    ('gate', 'Install package, test and generator dependencies'): 'test,Scapy,DPKT,crypto,cli,NGAP,vendor,docs,PyShark',
+    ('unittest-ordering', 'Install package and test dependencies'): 'test,DPKT,crypto,asn1',
+    ('project-tests', 'Install package and test dependencies'): 'test,Scapy,DPKT,crypto,cli,asn1,vendor,docs,PyShark',
+    ('gate', 'Install package, test and generator dependencies'): 'test,Scapy,DPKT,crypto,cli,asn1,vendor,docs,PyShark',
 }
 #: The ``pip install`` steps that keep their shell: the ``latest`` leg's addition, which
 #: upgrades nothing and annotates nothing, coverage, which is not the package, and
@@ -91,7 +91,7 @@ ELSEWHERE = {
         'timeout-minutes': 10,
         'shell': 'bash',
         'env': {'LEG': 'Python ${{ matrix.python-version }} (experimental, non-blocking)'},
-        'run': "python util/pip_install.py -e '.[test,DPKT,crypto,NGAP]'",
+        'run': "python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'",
     }, 'warning'),
     # #2060: the Windows leg's, the same install on `latest`.
     ('experimental.yml', 'windows'): ({
@@ -102,7 +102,7 @@ ELSEWHERE = {
         'timeout-minutes': 10,
         'shell': 'bash',
         'env': {'LEG': 'Python ${{ needs.python-versions.outputs.latest }} on Windows (experimental, non-blocking)'},
-        'run': "python util/pip_install.py -e '.[test,DPKT,crypto,NGAP]'",
+        'run': "python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'",
     }, 'warning'),
     ('python-compatibility.yml', 'compatibility'): ({
         'name': 'Install package',

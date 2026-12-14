@@ -88,6 +88,16 @@ class Application(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable
         """
         return replay_short_read(super().from_data(data, **kwargs), data)
 
+    @classmethod
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
+
+        Raises:
+            IntError: This protocol has no registry entry.
+
+        """
+        raise IntError(f'{cls.__name__!r} object cannot be interpreted as an integer')
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -125,16 +135,6 @@ class Application(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable
             self._next = NoPayload.from_fields()
             #: pcapkit.corekit.protochain.ProtoChain: Protocol chain of current instance.
             self._protos = ProtoChain(self.__class__, self.alias)
-
-    @classmethod
-    def __index__(cls) -> 'NoReturn':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Raises:
-            IntError: This protocol doesn't support :meth:`__index__`.
-
-        """
-        raise IntError(f'{cls.__name__!r} object cannot be interpreted as an integer')
 
     ##########################################################################
     # Utilities.

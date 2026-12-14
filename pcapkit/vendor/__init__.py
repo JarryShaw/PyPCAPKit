@@ -107,6 +107,7 @@ else:
     from pcapkit.vendor.arp import *
     from pcapkit.vendor.dccp import *
     from pcapkit.vendor.dhcp import *
+    from pcapkit.vendor.dhcpv6 import *
     from pcapkit.vendor.dns import *
     from pcapkit.vendor.esp import *
     from pcapkit.vendor.ftp import *
@@ -116,6 +117,7 @@ else:
     from pcapkit.vendor.icmpv6 import *
     from pcapkit.vendor.ieee802_11 import *
     from pcapkit.vendor.igmp import *
+    from pcapkit.vendor.imap import *
     from pcapkit.vendor.ipv4 import *
     from pcapkit.vendor.ipv6 import *
     from pcapkit.vendor.ipx import *
@@ -124,6 +126,7 @@ else:
     from pcapkit.vendor.llc import *
     from pcapkit.vendor.mh import *
     from pcapkit.vendor.ngap import *
+    from pcapkit.vendor.ntp import *
     from pcapkit.vendor.ospf import *
     from pcapkit.vendor.ospfv1 import *
     from pcapkit.vendor.pop3 import *
@@ -132,6 +135,7 @@ else:
     from pcapkit.vendor.radiotap import *
     from pcapkit.vendor.sctp import *
     from pcapkit.vendor.smtp import *
+    from pcapkit.vendor.ssh import *
     from pcapkit.vendor.sslv2 import *
     from pcapkit.vendor.stp import *
     from pcapkit.vendor.tcp import *
@@ -153,6 +157,10 @@ __all__ = [
     'DCCP_AckVectorState', 'DCCP_DropCode',
     # DHCP
     'DHCP_Opcode', 'DHCP_Option', 'DHCP_MessageType', 'DHCP_RelayAgentSubOption',
+    # DHCPv6
+    'DHCPv6_MessageType', 'DHCPv6_Option', 'DHCPv6_StatusCode', 'DHCPv6_DUIDType',
+    'DHCPv6_AuthProtocol', 'DHCPv6_QueryType', 'DHCPv6_NTPSuboption', 'DHCPv6_BindingStatus',
+    'DHCPv6_ServerState',
     # DNS
     'DNS_RRClass', 'DNS_RRType', 'DNS_Opcode', 'DNS_RCode', 'DNS_Option',
     # ESP
@@ -176,6 +184,8 @@ __all__ = [
     'IEEE802_11_DataSubtype', 'IEEE802_11_ExtensionSubtype',
     # IGMP
     'IGMP_Type', 'IGMP_RecordType',
+    # IMAP
+    'IMAP_Command', 'IMAP_ResponseCode',
     # IPv4
     'IPv4_ClassificationLevel', 'IPv4_OptionClass', 'IPv4_OptionNumber', 'IPv4_ProtectionAuthority',
     'IPv4_QSFunction', 'IPv4_RouterAlert', 'IPv4_ToSDelay', 'IPv4_ToSECN', 'IPv4_ToSPrecedence',
@@ -208,6 +218,9 @@ __all__ = [
     'MH_CGAExtension', 'MH_CGASec', 'MH_BindingError',
     # NGAP
     'NGAP_ProcedureCode', 'NGAP_ProtocolIE',
+    # NTP
+    'NTP_LeapIndicator', 'NTP_Mode', 'NTP_ReferenceID', 'NTP_KissCode', 'NTP_ExtensionField',
+    'NTP_ControlOpcode',
     # OSPF
     'OSPF_Authentication', 'OSPF_Packet',
     # OSPFv1
@@ -230,6 +243,8 @@ __all__ = [
     'SCTP_PayloadProtocolIdentifier',
     # SMTP
     'SMTP_Command', 'SMTP_ReplyCode',
+    # SSH
+    'SSH_MessageNumber',
     # SSLv2
     'SSLv2_HandshakeType', 'SSLv2_Version',
     # STP
@@ -239,7 +254,7 @@ __all__ = [
     # TLS
     'TLS_ContentType', 'TLS_HandshakeType', 'TLS_ExtensionType',
     'TLS_ECPointFormat', 'TLS_CertificateStatusType', 'TLS_PskKeyExchangeMode', 'TLS_CertificateCompressionAlgorithm',
-    'TLS_HpkeKemId', 'TLS_HpkeKdfId', 'TLS_HpkeAeadId',
+    'TLS_HpkeKemId', 'TLS_HpkeKdfId', 'TLS_HpkeAeadId', 'TLS_SupplementalDataType',
     # VLAN
     'VLAN_PriorityLevel',
     # PCAPNG

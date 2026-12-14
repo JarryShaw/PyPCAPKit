@@ -1204,7 +1204,7 @@ class ProcessConventionTests(unittest.TestCase):
 
         Two halves, because either can rot without the other. The tree half asks
         :file:`pyproject.toml` whether ``all`` is the union of ``cli``,
-        ``crypto`` and ``NGAP`` and nothing else -- the shape GitHub issue #910's
+        ``crypto`` and ``asn1`` and nothing else -- the shape GitHub issue #910's
         ruling produced, narrowed to the core addons. The page half asks whether
         the ``toml`` block on the page shows that same list, since a page that
         prints a stale ``all =`` line is worse than one that prints none.
@@ -1212,11 +1212,11 @@ class ProcessConventionTests(unittest.TestCase):
         """
         extras = _optional_dependencies()
 
-        core = [requirement for extra in ('cli', 'crypto', 'NGAP')
+        core = [requirement for extra in ('cli', 'crypto', 'asn1')
                 for requirement in extras[extra]]
         self.assertEqual(sorted(extras['all']), sorted(core),
                          f"all is {extras['all']!r}, which is not the union of "
-                         f'cli/crypto/NGAP {core!r} -- #910 narrowed it to the core '
+                         f'cli/crypto/asn1 {core!r} -- #910 narrowed it to the core '
                          'addons, so a change here is a change to that ruling')
 
         # The page prints the literal list, so the literal list is what is checked.

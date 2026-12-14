@@ -308,6 +308,16 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
             ipv4_len=upper_length,
         )
 
+    @classmethod
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
+
+        Raises:
+            UnsupportedCall: This protocol has no registry entry.
+
+        """
+        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -369,16 +379,6 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
     def __length_hint__(self) -> 'Literal[12]':
         """Return an estimated length for the object."""
         return IPV4_PSEUDO_LEN  # type: ignore[return-value]
-
-    @classmethod
-    def __index__(cls) -> 'NoReturn':
-        """Numeral registry index of the protocol.
-
-        Raises:
-            UnsupportedCall: This protocol has no registry entry.
-
-        """
-        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
 
     ##########################################################################
     # Utilities.

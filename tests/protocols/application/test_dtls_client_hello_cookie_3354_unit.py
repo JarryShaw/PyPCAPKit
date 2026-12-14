@@ -16,16 +16,14 @@ dissect no DTLS, so theirs is as unset. Every case builds its octets in memory.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic
+from tests._support import collect_protocol_warnings, mimic
 from tests.protocols.application._tls import vec
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Optional
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
@@ -34,18 +32,6 @@ __tier__ = 'LATEST'
 DTLS10, DTLS12 = b'\xfe\xff', b'\xfe\xfd'
 #: The warning a cookie over 32 octets raises.
 PATTERN = r': invalid client_hello\.cookie: longer than 32 octets$'
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def hello(cookie: bytes, *, version: bytes = DTLS10, record: 'Optional[bytes]' = None, dtls13: bool = False) -> bytes:
@@ -75,12 +61,12 @@ class _Case(unittest.TestCase):
         from pcapkit.protocols.application.dtls.protocol import DTLS
         from pcapkit.utilities.exceptions import ProtocolError
 
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = DTLS(wire, len(wire))
         self.assertEqual(len(messages), 1, messages)
         self.assertRegex(messages[0], PATTERN)
         self.assertEqual((parsed.data, parsed.info.content[0].body.cookie), (wire, wire[61:61 + wire[60]]))
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             self.assertEqual(DTLS.from_data(parsed.info).data, wire)
         self.assertEqual(len(messages), 1, messages)
         with self.assertRaisesRegex(ProtocolError, PATTERN):
@@ -90,7 +76,7 @@ class _Case(unittest.TestCase):
         """Parse ``wire``, rebuild it and construct it again, all exactly and with no warning."""
         from pcapkit.protocols.application.dtls.protocol import DTLS
 
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = DTLS(wire, len(wire))
             self.assertEqual(DTLS.from_data(parsed.info).data, wire)
             self.assertEqual(DTLS.from_fields(**self.fields(parsed.info)).data, wire)
@@ -159,7 +145,7 @@ class WiresharkTests(_Case):
         )
         for (name, wire) in cases:
             with self.subTest(case=name), mimic('wireshark'):
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     parsed = DTLS(wire, len(wire))
                     rebuilt = DTLS.from_data(parsed.info)
                     built = DTLS.from_fields(**self.fields(parsed.info))

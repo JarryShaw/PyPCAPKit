@@ -485,7 +485,8 @@ ZERO_PAD_BUDGET_RATIO = read_limit('ZERO_PAD_BUDGET_RATIO', 0x10, risk=(
 ###############################################################################
 
 #: bool: Whether parsing verifies the one's-complement checksums, of the IPv4
-#: header, TCP, UDP, DCCP, ICMP, ICMPv6, IGMP, GRE, OSPF, MH and HIP,
+#: header, TCP, UDP, DCCP, ICMP, ICMPv6, IGMP, GRE, OSPF, MH and HIP, and the
+#: CRC-16 of the CALIPSO option of HOPOPT and IPv6-Opts,
 #: :envvar:`PCAPKIT_CHECKSUM_VERIFY`.
 #:
 #: Off by default, since checksumming every packet costs time on a large
@@ -495,6 +496,10 @@ ZERO_PAD_BUDGET_RATIO = read_limit('ZERO_PAD_BUDGET_RATIO', 0x10, risk=(
 #: :exc:`~pcapkit.utilities.warnings.ChecksumWarning` rather than raising.
 #:
 #: .. versionadded:: 1.6.0
+#:
+#: .. versionchanged:: 1.11.0
+#:
+#:    The CALIPSO option's CRC-16 is verified too (:issue:`2970`).
 CHECKSUM_VERIFY = read_flag('CHECKSUM_VERIFY', False)
 
 #: bool: Whether construction computes a checksum the caller leaves out, for

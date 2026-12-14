@@ -154,7 +154,8 @@ class HTTPv2PriorityDependencyTests(unittest.TestCase):
                          {'excl_dependency': 'excl_dep', 'stream_dependency': 'sid_dep'})
         self.assertEqual(dict(HTTPv2._make_http_headers.__keyword_aliases__),  # pylint: disable=protected-access
                          {'excl_dependency': 'excl_dep', 'stream_dependency': 'sid_dep',
-                          'flags': {'PRIORITY': 'priority'}})
+                          'flags': {'END_STREAM': 'end_stream', 'END_HEADERS': 'end_headers',
+                                    'PADDED': 'padded', 'PRIORITY': 'priority'}})
 
 
 if __name__ == '__main__':

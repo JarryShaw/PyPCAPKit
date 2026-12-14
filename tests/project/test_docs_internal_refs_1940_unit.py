@@ -74,7 +74,6 @@ HELPERS = (
     ('pcapkit/protocols/application/ngap.rst', 'pcapkit.protocols.application.ngap.protocol._PYCRATE'),
     ('pcapkit/protocols/application/ngap.rst', 'pcapkit.protocols.application.ngap.protocol._PDU_LOCK'),
     ('pcapkit/protocols/application/ospfv2.rst', 'pcapkit.protocols.application.ospfv2.protocol.OSPFv2._make_id_numbers'),
-    ('pcapkit/protocols/internet/esp.rst', 'pcapkit.protocols.internet.esp.protocol._resolve'),
     ('pcapkit/protocols/internet/esp.rst', 'pcapkit.protocols.internet.esp.protocol._CRYPTO'),
     ('pcapkit/protocols/internet/ipv6.rst', 'pcapkit.protocols.internet.ipv6.protocol.IPv6._read_ip_hextet'),
     ('pcapkit/protocols/link/arp.rst', 'pcapkit.protocols.link.arp.protocol.ARP._make_addr_resolve'),

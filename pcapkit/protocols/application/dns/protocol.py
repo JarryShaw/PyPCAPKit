@@ -53,7 +53,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, read_compressed_name,
                                                 read_name, text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.dns.const import HEADER_LENGTH
 from pcapkit.protocols.application.dns.data import AAAA as Data_AAAA
@@ -93,6 +93,7 @@ if TYPE_CHECKING:
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.application.dns.data import OptionData as Data_OptionData
     from pcapkit.protocols.application.dns.data import RData as Data_RData
     from pcapkit.protocols.protocol import ProtocolBase
@@ -537,16 +538,21 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                 field is a name or a :obj:`bool` for a field wider than a bit,
                 a name is malformed, or ``rdata`` is a mapping for a type with
                 no constructor.
+            UnexpectedKeyword: If a question entry, a record or an EDNS(0)
+                option holds a key that is no field of its data model
+                (:issue:`3600`).
 
         """
         table = {} if compress else None  # type: Optional[dict[tuple[bytes, ...], int]]
         sections = (tuple(question), tuple(answer), tuple(authority), tuple(additional))
         body = bytearray()
-        for entry in sections[0]:
-            body += self._make_dns_question(entry, offset=HEADER_LENGTH + len(body), table=table)
-        for section in sections[1:]:
-            for record in section:
-                body += self._make_dns_record(record, offset=HEADER_LENGTH + len(body), table=table)
+        for index, entry in enumerate(sections[0]):
+            with self._read_fields(entry, self._make_dns_question, name=f'[Question {index}]') as fields:
+                body += self._make_dns_question(fields, offset=HEADER_LENGTH + len(body), table=table)
+        for label, section in zip(('Answer', 'Authority', 'Additional'), sections[1:]):
+            for index, record in enumerate(section):
+                with self._read_fields(record, self._make_dns_record, name=f'[{label} {index}]') as fields:
+                    body += self._make_dns_record(fields, offset=HEADER_LENGTH + len(body), table=table)
         if not isinstance(trailer, (bytes, bytearray)):
             raise ProtocolError(f'{self.alias}: invalid trailer: {trailer!r}')
         body += trailer
@@ -629,23 +635,14 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             warn(f'DNS: [RR {code}] RDATA already registered, overwriting', RegistryWarning)
         cls.__rdata__[code] = meth
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
-    def __length_hint__(self) -> 'int':
-        """Return an estimated length for the object."""
-        return HEADER_LENGTH
-
     @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'AppType_UDP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: port 53, the port of
-            :attr:`UDP.domain <pcapkit.const.reg.apptype.udp.UDP.domain>` as an
-            :class:`int`, at which :attr:`UDP.__proto__
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`UDP.domain <pcapkit.const.reg.apptype.udp.UDP.domain>`,
+            port 53, at which :attr:`UDP.__proto__
             <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>` and
             :attr:`TCP.__proto__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto__>`
             dispatch here (:ref:`registry-protocol-index`).
@@ -653,7 +650,15 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
 
         """
-        return int(_UDP.klass.domain)  # type: ignore[call-overload]
+        return _UDP.klass.domain  # type: ignore[return-value]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    def __length_hint__(self) -> 'int':
+        """Return an estimated length for the object."""
+        return HEADER_LENGTH
 
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
@@ -699,11 +704,12 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
            the context (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             if framed is not None:
                 fields['framed'] = framed
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         # NOTE: ``_parse``, inline, so a parse adds no frame per layer (#1610).
         keywords = self._start_parse(file, layer, protocol, context, {'framed': framed}, fields)
         self.__post_init__(file, length, **keywords)
@@ -926,6 +932,11 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         Returns:
             The record's octets.
 
+        Raises:
+            ProtocolError: If the record is malformed.
+            UnexpectedKeyword: If the fields of the record's data hold one
+                its builder never reads (:issue:`3572`).
+
         """
         if not isinstance(record, collections.abc.Mapping):
             raise ProtocolError(f'{self.alias}: invalid resource record: {record!r}')
@@ -948,7 +959,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                     maker = cast('RDataConstructor', getattr(self, f'_make_rdata_{meth}', self._make_rdata_unknown))
                 else:
                     maker = meth[1]
-                rdata = maker(rr_type, {} if value is None else value, offset=start, table=table)
+                with self._read_fields({} if value is None else value, maker, name=f'[RR {rr_type}]') as fields:
+                    rdata = maker(rr_type, fields, offset=start, table=table)
 
         rdlength = record.get('rdlength')
         size = len(rdata) if rdlength is None else self._make_uint(rdlength, bits=16, name='record data length')
@@ -1650,11 +1662,14 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
 
         Raises:
             ProtocolError: If ``name`` is none of those, or is malformed.
+            UnexpectedKeyword: If ``name`` is a :obj:`dict` holding a key that
+                is no field of its data model (:issue:`3600`).
 
         """
         if isinstance(name, collections.abc.Mapping):
-            labels = tuple(name.get('labels', ()))
-            literal, pointer = name.get('literal'), name.get('pointer')
+            with self._read_fields(name, self._make_dns_name, name='[Name]', model=Data_Name) as fields:
+                labels = tuple(fields.get('labels', ()))
+                literal, pointer = fields.get('literal'), fields.get('pointer')
             if table is not None:
                 record_name(labels, len(labels) if literal is None else literal, table, offset)
         else:
@@ -1846,6 +1861,12 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         Returns:
             The options' octets.
 
+        Raises:
+            ProtocolError: If an option is malformed.
+            UnexpectedKeyword: If the fields of an option's data hold one
+                its builder never reads (:issue:`3572`), or an option holds a
+                key besides ``code``, ``length`` and ``data`` (:issue:`3600`).
+
         """
         out = bytearray()
         for option in options:
@@ -1853,17 +1874,19 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                 raise ProtocolError(f'{self.alias}: invalid EDNS(0) option: {option!r}')
             code = self._make_index(option.get('code', Enum_Option.Padding), Enum_Option, bits=16,
                                     name='option code')
-            value = option.get('data')
-            if isinstance(value, (bytes, bytearray)):
-                body = bytes(value)
-            else:
-                meth = self._lookup_registry(self.__option__, code)
-                if isinstance(meth, str):
-                    maker = cast('OptionConstructor', getattr(self, f'_make_opt_{meth}', self._make_opt_unknown))
+            with self._read_fields(option, self._make_dns_options, name=f'[Option {code}]') as entry:
+                value = entry.get('data')
+                if isinstance(value, (bytes, bytearray)):
+                    body = bytes(value)
                 else:
-                    maker = meth[1]
-                body = maker(code, {} if value is None else value)
-            length = option.get('length')
+                    meth = self._lookup_registry(self.__option__, code)
+                    if isinstance(meth, str):
+                        maker = cast('OptionConstructor', getattr(self, f'_make_opt_{meth}', self._make_opt_unknown))
+                    else:
+                        maker = meth[1]
+                    with self._read_fields({} if value is None else value, maker, name=f'[Option {code}]') as fields:
+                        body = maker(code, fields)
+                length = entry.get('length')
             size = len(body) if length is None else self._make_uint(length, bits=16, name='option length')
             out += self._make_pack(int(code), size=2) + self._make_pack(size, size=2) + body
         return bytes(out)

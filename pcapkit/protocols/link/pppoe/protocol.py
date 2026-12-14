@@ -250,20 +250,12 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
             trailer=trailer,
         )
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
-    def __length_hint__(self) -> 'Literal[6]':
-        """Return an estimated length for the object."""
-        return 6
-
     @classmethod
-    def __index__(cls) -> 'Enum_LinkType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'Enum_LinkType':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `tcpdump`_ link-layer
+            Registry member of the protocol in `tcpdump`_ link-layer
             header types. EtherTypes ``0x8863`` and ``0x8864`` are dispatched
             here as well.
 
@@ -271,6 +263,14 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
 
         """
         return Enum_LinkType.PPP_ETHER  # type: ignore[return-value]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    def __length_hint__(self) -> 'Literal[6]':
+        """Return an estimated length for the object."""
+        return 6
 
     ##########################################################################
     # Utilities.

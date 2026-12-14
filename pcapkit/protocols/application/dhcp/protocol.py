@@ -6,8 +6,9 @@
 
 :mod:`pcapkit.protocols.application.dhcp.protocol` holds
 :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, the abstract base of
-the Bootstrap Protocol (BOOTP) [:rfc:`951`, :rfc:`1542`] and the Dynamic Host
-Configuration Protocol (DHCP) [:rfc:`2131`], whose messages share one layout:
+the Bootstrap Protocol (BOOTP) [:rfc:`951`, :rfc:`1542`], the Dynamic Host
+Configuration Protocol (DHCP) [:rfc:`2131`] and DHCP for IPv6 (DHCPv6)
+[:rfc:`9915`]. A BOOTP and a DHCP message share one layout:
 
 .. table::
 
@@ -60,12 +61,18 @@ Each is a member of its own:
    * - DHCP
      - :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`
      - :rfc:`2131`, and the options of :rfc:`2132` and its successors
+   * - DHCPv6
+     - :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`
+     - :rfc:`9915`, and the options of its successors
 
 A DHCP message is the one whose options carry the DHCP Message Type option
 (:rfc:`2131#section-3`, :rfc:`1534#section-2`); no field gives a version. UDP
 ports 67 and 68 carry either, so :attr:`UDP.__proto__
 <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>` binds this base and it
-picks the member, by :meth:`_classify`.
+picks the member, by :meth:`_classify`. DHCPv6 joins the family by name, as
+ICMPv6 joins ICMP (:issue:`3624`). Its layout is its own, and UDP ports 546 and
+547 bind it; nothing in a message tells it from the other two, so no octets
+through this base give it.
 
 .. versionadded:: 1.10.0
 
@@ -85,7 +92,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text,
                                                 read_compressed_name, text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.dhcp.const import (CHADDR_LENGTH, HEADER_LENGTH, MAGIC_COOKIE,
                                                       MINIMUMS)
@@ -109,6 +116,7 @@ from pcapkit.protocols.application.dhcp.data import MessageType as Data_MessageT
 from pcapkit.protocols.application.dhcp.data import NodeType as Data_NodeType
 from pcapkit.protocols.application.dhcp.data import Number as Data_Number
 from pcapkit.protocols.application.dhcp.data import Option as Data_Option
+from pcapkit.protocols.application.dhcp.data import OptionData as Data_OptionData
 from pcapkit.protocols.application.dhcp.data import Overload as Data_Overload
 from pcapkit.protocols.application.dhcp.data import ParameterList as Data_ParameterList
 from pcapkit.protocols.application.dhcp.data import PolicyFilter as Data_PolicyFilter
@@ -141,7 +149,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.protocols.application.dhcp.data import OptionData as Data_OptionData
+    from pcapkit.corekit.sentinels import NoValueType
 
     #: Parser of an option's data, given its code and octets.
     OptionParser = Callable[[Enum_Option, bytes], Union[Data_OptionData, bytes]]
@@ -158,37 +166,43 @@ __all__ = ['DHCP']
 #: import it.
 _UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
-#: tuple[ModuleDescriptor[DHCP], ModuleDescriptor[DHCP]]: The BOOTP and DHCP members,
-#: resolved in :meth:`DHCP._classify` rather than imported, so that their first
-#: import holds :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
+#: tuple[ModuleDescriptor[DHCP], ...]: The BOOTP, DHCP and DHCPv6 members,
+#: resolved in :meth:`DHCP._classify`, which picks one of the first two, rather
+#: than imported, so that their first import holds
+#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
 _MEMBERS = (
     ModuleDescriptor('pcapkit.protocols.application.bootp.protocol', 'BOOTP'),
     ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4'),
-)  # type: tuple[ModuleDescriptor[DHCP], ModuleDescriptor[DHCP]]
+    ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
+)  # type: tuple[ModuleDescriptor[DHCP], ...]
 
-#: tuple[ModuleDescriptor[Any], ModuleDescriptor[Any]]: The members' data models,
-#: by which :meth:`DHCP.from_data` picks the member, in the order of :data:`_MEMBERS`.
+#: tuple[ModuleDescriptor[Any], ...]: The members' data models, by which
+#: :meth:`DHCP.from_data` picks the member, in the order of :data:`_MEMBERS`.
 _DATA = (
     ModuleDescriptor('pcapkit.protocols.application.bootp.data', 'BOOTP'),
     ModuleDescriptor('pcapkit.protocols.application.dhcpv4.data', 'DHCPv4'),
-)  # type: tuple[ModuleDescriptor[Any], ModuleDescriptor[Any]]
+    ModuleDescriptor('pcapkit.protocols.application.dhcpv6.data', 'DHCPv6'),
+)  # type: tuple[ModuleDescriptor[Any], ...]
 
 
 class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
-    """This class implements the BOOTP and DHCP family.
+    """This class implements the DHCP family.
 
     - Bootstrap Protocol
       (:class:`~pcapkit.protocols.application.bootp.protocol.BOOTP`) [:rfc:`951`]
     - Dynamic Host Configuration Protocol
       (:class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`) [:rfc:`2131`]
+    - Dynamic Host Configuration Protocol for IPv6
+      (:class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`) [:rfc:`9915`]
 
     It is abstract, as :class:`~pcapkit.protocols.application.stp.protocol.STP`
     is, and never gives an instance of this class. Octets give the member
-    :meth:`_classify` picks; no field names a member, since the family has no
-    version, so fields are refused here and a member builds itself;
-    :meth:`from_data` reads the data model's class. See :meth:`__new__`.
+    :meth:`_classify` picks, BOOTP or DHCPv4; no field names a member, since the
+    family has no version, so fields are refused here and a member builds itself;
+    :meth:`from_data` reads the data model's class, DHCPv6's too. See
+    :meth:`__new__`.
 
-    The options either member decodes are those :attr:`__option__` registers,
+    The options BOOTP and DHCPv4 decode are those :attr:`__option__` registers,
     each exactly as its specification defines it; a BOOTP message decodes the
     vendor extensions alone (:data:`~pcapkit.protocols.application.bootp.const.VENDOR_EXTENSIONS`).
     An option whose data its decoder refuses keeps its octets, as does each
@@ -261,9 +275,14 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     Note:
         The subpackage does not track the dispatch tier. The family is dispatched
         from :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
-        at ports 67 and 68; it configures a host rather than relaying its
-        packets, so it is a *user* of the stack, as :rfc:`1122#section-1.1.3`
-        places booting.
+        at ports 67 and 68, and DHCPv6 at 546 and 547; it configures a host
+        rather than relaying its packets, so it is a *user* of the stack, as
+        :rfc:`1122#section-1.1.3` places booting.
+
+    .. versionchanged:: 1.11.0
+
+       :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` is a member
+       (:issue:`3624`).
 
     """
     #: Octets of the message, as :meth:`read` measures them; :attr:`length`
@@ -274,7 +293,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     # Defaults.
     ##########################################################################
 
-    #: Option code to method mapping, which both members read through. A
+    #: Option code to method mapping, which BOOTP and DHCPv4 read through. A
     #: :obj:`str` value names the methods ``_read_opt_${name}`` and
     #: ``_make_opt_${name}``, falling back to :meth:`_read_opt_unknown` and
     #: :meth:`_make_opt_unknown`; any other value is a ``(parser,
@@ -387,8 +406,8 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         """Acronym of current protocol, ``'BOOTP'`` or ``'DHCP'``."""
         return self.id()[0]
 
-    #: NOTE: On the base, as STP's is, so a consumer finds ``dhcp`` whichever
-    #: member read the message.
+    #: NOTE: On the base, as STP's is, so a consumer finds ``dhcp`` whichever of
+    #: BOOTP and DHCPv4 read the message.
     @property
     def info_name(self) -> 'Literal["dhcp"]':
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
@@ -399,7 +418,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["DHCP"], Literal["BOOTP"]]':
+    def id(cls) -> 'tuple[Literal["DHCP"], Literal["BOOTP"], Literal["DHCPv6"]]':
         """Index ID of the protocol.
 
         :rfc:`2131` names its protocol plain ``DHCP``, so the family's own name
@@ -408,11 +427,11 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         :meth:`ICMP.id <pcapkit.protocols.internet.icmp.protocol.ICMP.id>` takes.
 
         Returns:
-            Index ID of the protocol, the family name and BOOTP's; each member
-            narrows it to its own canonical name.
+            Index ID of the protocol, the family name, BOOTP's and DHCPv6's; each
+            member narrows it to its own canonical name.
 
         """
-        return ('DHCP', 'BOOTP')
+        return ('DHCP', 'BOOTP', 'DHCPv6')
 
     @classmethod
     def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
@@ -429,15 +448,20 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
         Raises:
             ProtocolError: If ``data`` is no member's data model, on this class. A
-                :obj:`dict` is refused, since no key picks the member.
+                :obj:`dict` is refused, since no key picks the member. On a
+                member, if ``data`` is the data model of another
+                (:issue:`3624`).
 
         """
         if cls is not DHCP:
+            for member, model in zip(_MEMBERS, _DATA):
+                if isinstance(data, model.klass) and not issubclass(cls, member.klass):
+                    raise ProtocolError(f'{cls.id()[0]}: invalid data: a {member.name} data model')
             return super().from_data(data, **kwargs)
         for member, model in zip(_MEMBERS, _DATA):
             if isinstance(data, model.klass):
                 return cast('Self', member.klass.from_data(data, **kwargs))
-        raise ProtocolError('DHCP: invalid data: must be a BOOTP or DHCPv4 data model')
+        raise ProtocolError('DHCP: invalid data: must be a BOOTP, DHCPv4 or DHCPv6 data model')
 
     @classmethod
     def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
@@ -462,25 +486,24 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             warn(f'DHCP: [Option {code}] option already registered, overwriting', RegistryWarning)
         cls.__option__[code] = meth
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'AppType_UDP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: port 67, the port of
-            :attr:`UDP.bootps <pcapkit.const.reg.apptype.udp.UDP.bootps>` as an
-            :class:`int`, which every member inherits
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`UDP.bootps <pcapkit.const.reg.apptype.udp.UDP.bootps>`,
+            port 67, which every member inherits
             (:ref:`registry-protocol-index`).
 
         .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
 
         """
-        return int(_UDP.klass.bootps)
+        return _UDP.klass.bootps  # type: ignore[return-value]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
 
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object, the header and the magic cookie."""
@@ -510,9 +533,10 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         """
         if cls is not DHCP:
             return super().__new__(cls, file, length, **kwargs)
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)  # pragma: no cover
+        file = cast('Optional[IO[bytes] | bytes]', file)
         if file is None:
             raise _nothing_to_parse(DHCP)
         if isinstance(file, bytes):
@@ -1228,7 +1252,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             Option data.
 
         """
-        return self._make_dhcp_pairs(code, data.get('filters', ()), ('address', 'mask'))
+        return self._make_dhcp_pairs(code, data.get('filters', ()), ('address', 'mask'), Data_AddressMask)
 
     def _make_opt_uint8(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make an option carrying an 8-bit unsigned integer.
@@ -1289,7 +1313,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             Option data.
 
         """
-        return self._make_dhcp_pairs(code, data.get('routes', ()), ('destination', 'router'))
+        return self._make_dhcp_pairs(code, data.get('routes', ()), ('destination', 'router'), Data_Route)
 
     def _make_opt_node_type(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the NetBIOS over TCP/IP Node Type option.
@@ -1434,12 +1458,14 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         """
         flags = data.get('flags', {'e': True})
         if isinstance(flags, collections.abc.Mapping):
-            encoded = bool(flags.get('e', False))
-            value = (self._make_uint(flags.get('s', False), bits=1, name=f'[Option {code}] S flag')
-                     | self._make_uint(flags.get('o', False), bits=1, name=f'[Option {code}] O flag') << 1
-                     | self._make_uint(encoded, bits=1, name=f'[Option {code}] E flag') << 2
-                     | self._make_uint(flags.get('n', False), bits=1, name=f'[Option {code}] N flag') << 3
-                     | self._make_uint(flags.get('mbz', 0), bits=4, name=f'[Option {code}] MBZ bits') << 4)
+            with self._read_fields(flags, self._make_opt_client_fqdn, name=f'[Option {code}] flags',
+                                   model=Data_FQDNFlags) as bits:
+                encoded = bool(bits.get('e', False))
+                value = (self._make_uint(bits.get('s', False), bits=1, name=f'[Option {code}] S flag')
+                         | self._make_uint(bits.get('o', False), bits=1, name=f'[Option {code}] O flag') << 1
+                         | self._make_uint(encoded, bits=1, name=f'[Option {code}] E flag') << 2
+                         | self._make_uint(bits.get('n', False), bits=1, name=f'[Option {code}] N flag') << 3
+                         | self._make_uint(bits.get('mbz', 0), bits=4, name=f'[Option {code}] MBZ bits') << 4)
         else:
             value = self._make_uint(flags, bits=8, name=f'[Option {code}] flags')
             encoded = bool(value & 0x04)
@@ -1475,12 +1501,13 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         for suboption in suboptions:
             if not isinstance(suboption, collections.abc.Mapping):
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid sub-option: {suboption!r}')
-            subcode = self._make_index(suboption.get('code', Enum_RelayAgentSubOption.Agent_Circuit_ID_Sub_option),
-                                       Enum_RelayAgentSubOption, bits=8, name=f'[Option {code}] sub-option code')
-            value = suboption.get('data', b'')
+            with self._read_fields(suboption, self._make_opt_relay_agent, name=f'[Option {code}] sub-option',
+                                   model=Data_RelayAgentSubOption) as fields:
+                subcode = self._make_index(fields.get('code', Enum_RelayAgentSubOption.Agent_Circuit_ID_Sub_option),
+                                           Enum_RelayAgentSubOption, bits=8, name=f'[Option {code}] sub-option code')
+                value, size = fields.get('data', b''), fields.get('length')
             if not isinstance(value, (bytes, bytearray)):
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid sub-option data: {value!r}')
-            size = suboption.get('length')
             size = len(value) if size is None else size
             out += self._make_pack(int(subcode), size=1)
             out += self._make_pack(self._make_uint(size, bits=8, name=f'[Option {code}] sub-option length'), size=1)
@@ -1559,8 +1586,10 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         out = bytearray()
         for name in names:
             if isinstance(name, collections.abc.Mapping):
-                out += make_name(tuple(name['labels']), literal=name.get('literal'), pointer=name.get('pointer'),
-                                 alias=self.alias)
+                with self._read_fields(name, self._make_opt_domain_search, name=f'[Option {code}] name',
+                                       model=Data_DomainName) as fields:
+                    out += make_name(tuple(fields['labels']), literal=fields.get('literal'),
+                                     pointer=fields.get('pointer'), alias=self.alias)
             elif isinstance(name, str):
                 out += make_name(text_to_labels(name, alias=self.alias), alias=self.alias)
             else:
@@ -1590,13 +1619,17 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         for route in routes:
             if not isinstance(route, collections.abc.Mapping):
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid route: {route!r}')
+            with self._read_fields(route, self._make_opt_classless_route, name=f'[Option {code}] route',
+                                   model=Data_ClasslessRoute) as fields:
+                destination = fields.get('destination', '0.0.0.0/0')  # nosec: B104
+                router = fields.get('router', '0.0.0.0')  # nosec: B104
             try:
-                network = ipaddress.IPv4Network(route.get('destination', '0.0.0.0/0'))  # nosec: B104
+                network = ipaddress.IPv4Network(destination)
             except (TypeError, ValueError) as error:
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid destination: {error}') from None
             size = (network.prefixlen + 7) // 8
             out += self._make_pack(network.prefixlen, size=1) + network.network_address.packed[:size]
-            out += self._make_dhcp_address(code, route.get('router', '0.0.0.0'))  # nosec: B104
+            out += self._make_dhcp_address(code, router)
         return bytes(out)
 
     def _make_opt_vendor_class(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
@@ -1611,8 +1644,10 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             Option data.
 
         """
-        return self._make_dhcp_vendors(code, data.get('vendors', ()),
-                                       lambda vendor: self._make_dhcp_vectors(code, tuple(vendor.get('classes', ()))))
+        def classes(vendor: 'Mapping[str, Any]') -> 'bytes':
+            return self._make_dhcp_vectors(code, tuple(vendor.get('classes', ())))
+
+        return self._make_dhcp_vendors(code, data.get('vendors', ()), classes, Data_VendorClassEntry)
 
     def _make_opt_vendor_specific(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
         """Make the Vendor-Identifying Vendor-Specific Information option.
@@ -1631,15 +1666,17 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             for option in vendor.get('options', ()):
                 if not isinstance(option, collections.abc.Mapping):
                     raise ProtocolError(f'{self.alias}: [Option {code}] invalid sub-option: {option!r}')
-                value = option.get('data', b'')
+                with self._read_fields(option, self._make_opt_vendor_specific, name=f'[Option {code}] sub-option',
+                                       model=Data_VendorOption) as fields:
+                    subcode, value = fields.get('code', 0), fields.get('data', b'')
                 if not isinstance(value, (bytes, bytearray)) or len(value) > 255:
                     raise ProtocolError(f'{self.alias}: [Option {code}] invalid sub-option data: {value!r}')
-                out += self._make_pack(self._make_uint(option.get('code', 0), bits=8,
-                                                       name=f'[Option {code}] sub-option code'), size=1)
+                out += self._make_pack(self._make_uint(subcode, bits=8, name=f'[Option {code}] sub-option code'),
+                                       size=1)
                 out += self._make_vector(bytes(value), size=1)
             return bytes(out)
 
-        return self._make_dhcp_vendors(code, data.get('vendors', ()), options)
+        return self._make_dhcp_vendors(code, data.get('vendors', ()), options, Data_VendorOptions)
 
     @classmethod
     def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
@@ -1656,7 +1693,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
         """
         if cls is DHCP:
-            raise ProtocolError('DHCP: no member to build with; build BOOTP or DHCPv4')
+            raise ProtocolError('DHCP: no member to build with; build BOOTP, DHCPv4 or DHCPv6')
         return cls
 
     @classmethod
@@ -1954,6 +1991,9 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         Raises:
             ProtocolError: If a field does not fit its width, or the address and
                 its padding are not 16 octets.
+            UnexpectedKeyword: If ``flags`` is a mapping naming a key
+                :class:`~pcapkit.protocols.application.dhcp.data.Flags` lacks
+                (:issue:`3648`).
 
         """
         code = self._make_index(htype, Enum_Hardware, bits=8, name='hardware type')
@@ -1965,10 +2005,11 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         field = self._make_octets(address + bytes(chaddr_padding), size=CHADDR_LENGTH,
                                   name='client hardware address and its padding')
         if isinstance(flags, collections.abc.Mapping):
-            bits = {
-                'broadcast': self._make_uint(flags.get('broadcast', False), bits=1, name='broadcast flag'),
-                'reserved': self._make_uint(flags.get('reserved', 0), bits=15, name='reserved flags'),
-            }
+            with self._read_fields(flags, self._make_dhcp_header, name='flags', model=Data_Flags) as given:
+                bits = {
+                    'broadcast': self._make_uint(given.get('broadcast', False), bits=1, name='broadcast flag'),
+                    'reserved': self._make_uint(given.get('reserved', 0), bits=15, name='reserved flags'),
+                }
         else:
             value = self._make_uint(flags, bits=16, name='flags')
             bits = {'broadcast': value >> 15, 'reserved': value & 0x7FFF}
@@ -2037,6 +2078,12 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
                 option yet is no option the area ends inside, which for
                 ``size`` has to run to its end; or if the area does not fit
                 ``size``.
+            UnexpectedKeyword: If the fields of an option's data hold one
+                its builder never reads (:issue:`3572`), if an option holds a
+                key besides ``code``, ``length`` and ``data``, or if an entry
+                nested in an option's data, as a Relay Agent Information
+                sub-option, holds a key that is no field of its data model
+                (:issue:`3600`).
 
         """
         options = tuple(options)
@@ -2053,9 +2100,10 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             if ended:
                 raise ProtocolError(f'{self.alias}: invalid options: an option follows the End option')
             code = self._make_index(option.get('code', Enum_Option.Pad), Enum_Option, bits=8, name='option code')
-            value = option.get('data')
+            with self._read_fields(option, self._make_dhcp_options, name=f'[Option {code}]') as entry:
+                value, length = entry.get('data'), entry.get('length')
             if code in (Enum_Option.Pad, Enum_Option.End):
-                if value is not None or option.get('length') is not None:
+                if value is not None or length is not None:
                     raise ProtocolError(f'{self.alias}: invalid {code!r} option: it carries no length or data')
                 out.append(int(code))
                 ended = code == Enum_Option.End
@@ -2070,8 +2118,8 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
                     maker = cast('OptionConstructor', getattr(self, f'_make_opt_{meth}', self._make_opt_unknown))
                 else:
                     maker = meth[1]
-                body = maker(code, {} if value is None else value)
-            length = option.get('length')
+                with self._read_fields({} if value is None else value, maker, name=f'[Option {code}]') as fields:
+                    body = maker(code, fields)
             length = len(body) if length is None else length
             if len(body) > 255:
                 raise ProtocolError(f'{self.alias}: invalid option {code!r}: {len(body)} octets of data '
@@ -2322,19 +2370,23 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         return self._make_pack(number, size=size)
 
     def _make_dhcp_pairs(self, code: 'Enum_Option', pairs: 'Iterable[Mapping[str, Any]]',
-                         keys: 'tuple[str, str]') -> 'bytes':
+                         keys: 'tuple[str, str]',
+                         model: 'Union[Type[Data_AddressMask], Type[Data_Route]]') -> 'bytes':
         """Make a run of IPv4 address pairs.
 
         Args:
             code: Option code.
             pairs: The pairs, each a mapping of ``keys``.
             keys: The keys of a pair's two addresses.
+            model: Data model of a pair.
 
         Returns:
             The pairs' octets.
 
         Raises:
             ProtocolError: If ``pairs`` is empty or a pair is no mapping.
+            UnexpectedKeyword: If a pair holds a key that is no field of ``model``
+                (:issue:`3600`).
 
         """
         pairs = tuple(pairs)
@@ -2344,8 +2396,9 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         for pair in pairs:
             if not isinstance(pair, collections.abc.Mapping):
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid pair: {pair!r}')
-            for key in keys:
-                out += self._make_dhcp_address(code, pair.get(key, '0.0.0.0'))  # nosec: B104
+            with self._read_fields(pair, self._make_dhcp_pairs, name=f'[Option {code}] pair', model=model) as fields:
+                for key in keys:
+                    out += self._make_dhcp_address(code, fields.get(key, '0.0.0.0'))  # nosec: B104
         return bytes(out)
 
     def _make_hardware_address(self, htype: 'Enum_Hardware | int', value: 'Any', *, name: 'str') -> 'bytes':
@@ -2416,13 +2469,15 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         return octets[:-1]
 
     def _make_dhcp_vendors(self, code: 'Enum_Option', vendors: 'Iterable[Mapping[str, Any]]',
-                           body: 'Callable[[Mapping[str, Any]], bytes]') -> 'bytes':
+                           body: 'Callable[[Mapping[str, Any]], bytes]',
+                           model: 'Union[Type[Data_VendorClassEntry], Type[Data_VendorOptions]]') -> 'bytes':
         """Make the per-vendor data of a Vendor-Identifying option (:rfc:`3925`).
 
         Args:
             code: Option code.
             vendors: Each vendor, a mapping of its ``enterprise`` number and its data.
             body: Makes a vendor's data from its mapping.
+            model: Data model of a vendor's data.
 
         Returns:
             Option data.
@@ -2430,6 +2485,8 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         Raises:
             ProtocolError: If ``vendors`` is empty, a vendor is no mapping, or its
                 data is longer than 255 octets.
+            UnexpectedKeyword: If a vendor holds a key that is no field of ``model``
+                (:issue:`3600`).
 
         """
         vendors = tuple(vendors)
@@ -2439,11 +2496,13 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         for vendor in vendors:
             if not isinstance(vendor, collections.abc.Mapping):
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid vendor: {vendor!r}')
-            value = body(vendor)
+            with self._read_fields(vendor, self._make_dhcp_vendors, name=f'[Option {code}] vendor',
+                                   model=model) as fields:
+                value, enterprise = body(fields), fields.get('enterprise', 0)
             if len(value) > 255:
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid vendor data: {len(value)} octets')
-            out += self._make_pack(self._make_uint(vendor.get('enterprise', 0), bits=32,
-                                                   name=f'[Option {code}] enterprise number'), size=4)
+            out += self._make_pack(self._make_uint(enterprise, bits=32, name=f'[Option {code}] enterprise number'),
+                                   size=4)
             out += self._make_vector(value, size=1)
         return bytes(out)
 

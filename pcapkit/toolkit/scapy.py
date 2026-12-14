@@ -27,6 +27,7 @@ cannot be used for it.
 """
 import decimal
 import ipaddress
+import struct
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
@@ -45,6 +46,7 @@ from pcapkit.foundation.reassembly.sctp.data import Packet as SCTP_Packet
 from pcapkit.foundation.reassembly.tcp.data import Packet as TCP_Packet
 from pcapkit.foundation.traceflow.data import FrameRecord
 from pcapkit.foundation.traceflow.ip.data import Packet as TF_IP_Packet
+from pcapkit.foundation.traceflow.sctp.data import Packet as TF_SCTP_Packet
 from pcapkit.foundation.traceflow.tcp.data import Packet as TF_TCP_Packet
 from pcapkit.foundation.traceflow.udp.data import Packet as TF_UDP_Packet
 from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
@@ -84,7 +86,7 @@ if TYPE_CHECKING:
 __all__ = [
     'attach_linktype', 'attach_resolution', 'packet2chain', 'packet2dict', 'packet2frame',
     'ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'sctp_reassembly', 'tls_reassembly',
-    'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
+    'tcp_traceflow', 'udp_traceflow', 'ip_traceflow', 'sctp_traceflow',
 ]
 
 
@@ -756,6 +758,69 @@ def _sctp_chunks(sctp: 'SCTP') -> 'Iterator[Packet]':
         layer = layer.payload
 
 
+def _sctp_fragment(chunk: 'Packet', *, bufid: 'tuple[int, int, int]', src: 'IPv4Address | IPv6Address',
+                   dst: 'IPv4Address | IPv6Address', num: 'int', timestamp: 'float',
+                   whole: 'bool' = False) -> 'Optional[SCTP_Packet]':
+    """Make data for SCTP user-message reassembly from a Scapy SCTP chunk.
+
+    Args:
+        chunk: Scapy SCTP chunk, as :func:`_sctp_chunks` walks it.
+        bufid: Buffer ID: the SCTP ports and verification tag.
+        src: Source address of the IP layer carrying the chunk.
+        dst: Destination address of the IP layer carrying the chunk.
+        num: Original packet range number.
+        timestamp: Capture timestamp, in seconds since the Unix epoch.
+        whole: Whether a chunk carrying a whole message makes a record too, as
+            SCTP flow tracing feeds its reassembler (see :func:`sctp_traceflow`).
+
+    Returns:
+        Data for SCTP reassembly (:term:`reasm.sctp.packet`) if ``chunk`` is a DATA
+        chunk (:class:`scapy.layers.sctp.SCTPChunkData`) or an I-DATA chunk
+        (:class:`scapy.layers.sctp.SCTPChunkIData`) captured as far as its Length,
+        which leaves room for its fields, and is a fragment, its ``B`` and ``E``
+        bits not both set unless ``whole``, even with no user data
+        (:rfc:`9260#section-6.9`, :rfc:`8260#section-2.2.3`); otherwise
+        :data:`None`.
+
+    .. versionadded:: 1.11.0
+
+    """
+    from scapy.layers.sctp import SCTPChunkData, SCTPChunkIData
+
+    if not isinstance(chunk, (SCTPChunkData, SCTPChunkIData)) or (chunk.beginning and chunk.ending and not whole):
+        return None
+    # NOTE: Scapy reads the user data the Length leaves, as far as captured, so the Length its
+    # field computes back from it differs for a cut chunk or one too short for its fields.
+    if chunk.get_field('len').i2m(chunk, None) != chunk.len:
+        return None
+    # NOTE: Scapy 2.8 holds a DATA chunk's user data as a packet, and as None where it is empty.
+    payload = b'' if chunk.data is None else bytes(chunk.data)
+    if isinstance(chunk, SCTPChunkData):
+        ssn, mid, fsn, ppid = chunk.stream_seq, None, None, chunk.proto_id
+    else:
+        # NOTE: the first fragment carries the PPID, its FSN being 0 (RFC 8260 2.1).
+        ssn, mid = None, chunk.message_id
+        ppid, fsn = (chunk.ppid_fsn, 0) if chunk.beginning else (None, chunk.ppid_fsn)
+    return SCTP_Packet(
+        bufid=bufid,                                # buffer identifier
+        src=src,                                    # source IP address
+        dst=dst,                                    # destination IP address
+        num=num,                                    # original packet range number
+        chunk=Enum_Chunk.get(chunk.type),           # chunk type
+        tsn=chunk.tsn,                              # transmission sequence number
+        stream_id=chunk.stream_id,                  # stream identifier
+        unordered=bool(chunk.unordered),            # unordered bit
+        beginning=bool(chunk.beginning),            # beginning fragment bit
+        ending=bool(chunk.ending),                  # ending fragment bit
+        ssn=ssn,                                    # stream sequence number, DATA only
+        mid=mid,                                    # message identifier, I-DATA only
+        fsn=fsn,                                    # fragment sequence number, I-DATA only
+        ppid=None if ppid is None else Enum_PayloadProtocolIdentifier.get(ppid),  # payload protocol identifier
+        payload=payload,                            # raw bytes type user data
+        timestamp=timestamp,                        # capture timestamp
+    )
+
+
 def sctp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'Optional[tuple[SCTP_Packet, ...]]':
     """Make data for SCTP user-message reassembly.
 
@@ -787,49 +852,21 @@ def sctp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'Optional[tuple[S
     .. versionadded:: 1.10.0
 
     """
-    from scapy.layers.sctp import SCTP, SCTPChunkData, SCTPChunkIData
+    from scapy.layers.sctp import SCTP
 
     if (found := _carrier(packet, SCTP)) is None:
         return None
     ip, sctp = found
 
     bufid = (sctp.sport, sctp.dport, sctp.tag)
+    src, dst = ipaddress.ip_address(ip.src), ipaddress.ip_address(ip.dst)
     packets = []  # type: list[SCTP_Packet]
     for chunk in _sctp_chunks(sctp):
         if _sctp_stops(chunk.type):
             break
-        if not isinstance(chunk, (SCTPChunkData, SCTPChunkIData)) or (chunk.beginning and chunk.ending):
-            continue
-        # NOTE: Scapy reads the user data the Length leaves, as far as captured, so the Length its
-        # field computes back from it differs for a cut chunk or one too short for its fields.
-        if chunk.get_field('len').i2m(chunk, None) != chunk.len:
-            continue
-        # NOTE: Scapy 2.8 holds a DATA chunk's user data as a packet, and as None where it is empty.
-        payload = b'' if chunk.data is None else bytes(chunk.data)
-        if isinstance(chunk, SCTPChunkData):
-            ssn, mid, fsn, ppid = chunk.stream_seq, None, None, chunk.proto_id
-        else:
-            # NOTE: the first fragment carries the PPID, its FSN being 0 (RFC 8260 2.1).
-            ssn, mid = None, chunk.message_id
-            ppid, fsn = (chunk.ppid_fsn, 0) if chunk.beginning else (None, chunk.ppid_fsn)
-        packets.append(SCTP_Packet(
-            bufid=bufid,                                # buffer identifier
-            src=ipaddress.ip_address(ip.src),           # source IP address
-            dst=ipaddress.ip_address(ip.dst),           # destination IP address
-            num=count,                                  # original packet range number
-            chunk=Enum_Chunk.get(chunk.type),           # chunk type
-            tsn=chunk.tsn,                              # transmission sequence number
-            stream_id=chunk.stream_id,                  # stream identifier
-            unordered=bool(chunk.unordered),            # unordered bit
-            beginning=bool(chunk.beginning),            # beginning fragment bit
-            ending=bool(chunk.ending),                  # ending fragment bit
-            ssn=ssn,                                    # stream sequence number, DATA only
-            mid=mid,                                    # message identifier, I-DATA only
-            fsn=fsn,                                    # fragment sequence number, I-DATA only
-            ppid=None if ppid is None else Enum_PayloadProtocolIdentifier.get(ppid),  # payload protocol identifier
-            payload=payload,                            # raw bytes type user data
-            timestamp=float(packet.time),               # capture timestamp
-        ))
+        record = _sctp_fragment(chunk, bufid=bufid, src=src, dst=dst, num=count, timestamp=float(packet.time))
+        if record is not None:
+            packets.append(record)
     return tuple(packets) or None
 
 
@@ -1016,6 +1053,81 @@ def udp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_UDP_Packet | No
         dstport=udp.dport,                                   # UDP destination port
         timestamp=float(packet.time),                        # capture timestamp
         payload=_within_datagrams(udp.payload),              # raw bytes type payload
+    )
+
+
+def sctp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_SCTP_Packet | None':
+    """Trace packet flow for SCTP associations.
+
+    A packet can be traced if it contains an SCTP layer
+    (:class:`scapy.layers.sctp.SCTP`) with an IP layer above it (see
+    :func:`_carrier`). The chunks are those :func:`_sctp_chunks` walks, up to one
+    whose type stops the processing of the packet (see
+    :func:`pcapkit.toolkit.pcap._sctp_stops`).
+
+    Args:
+        packet: Scapy packet.
+        count: Packet index. If not provided, defaults to ``-1``.
+
+    Returns:
+        Data for SCTP flow tracing (:term:`trace.sctp.packet`) if the ``packet`` can
+        be traced; otherwise :data:`None`. An INIT or INIT ACK chunk gives its
+        Initiate Tag where its Length leaves room for its fixed fields
+        (:rfc:`9260#section-3.3.2`), and the T bit of an ABORT or SHUTDOWN
+        COMPLETE chunk is the field `Scapy`_ names ``TCB``.
+
+    Raises:
+        MissingKeyError: If the packet's link type cannot be read (see
+            :func:`_linktype`).
+
+    See Also:
+        :class:`pcapkit.foundation.traceflow.sctp.traceflow.SCTP`
+
+    .. versionadded:: 1.11.0
+
+    """
+    from scapy.layers.sctp import (SCTP, SCTPChunkAbort, SCTPChunkInit, SCTPChunkInitAck,
+                                   SCTPChunkShutdownComplete)
+
+    if (found := _carrier(packet, SCTP)) is None:
+        return None
+    ip, sctp = found
+
+    bufid = (sctp.sport, sctp.dport, sctp.tag)
+    src, dst = ipaddress.ip_address(ip.src), ipaddress.ip_address(ip.dst)
+    timestamp = float(packet.time)
+    kinds = []  # type: list[Enum_Chunk]
+    user_data = []  # type: list[SCTP_Packet]
+    init_tag = None  # type: Optional[int]
+    initiated = reflected = False
+    for chunk in _sctp_chunks(sctp):
+        if _sctp_stops(chunk.type):
+            break
+        kinds.append(Enum_Chunk.get(chunk.type))
+        if isinstance(chunk, (SCTPChunkInit, SCTPChunkInitAck)) and not initiated:
+            initiated = True
+            # NOTE: Scapy reads the fixed fields whatever the Length (RFC 9260 3.3.2).
+            if chunk.len >= struct.calcsize('!BBHIIHHI'):
+                init_tag = chunk.init_tag
+        elif isinstance(chunk, (SCTPChunkAbort, SCTPChunkShutdownComplete)) and chunk.TCB:
+            reflected = True
+        record = _sctp_fragment(chunk, bufid=bufid, src=src, dst=dst, num=count, timestamp=timestamp, whole=True)
+        if record is not None:
+            user_data.append(record)
+    return TF_SCTP_Packet(
+        protocol=_linktype(packet),                          # data link type
+        index=count,                                         # frame number
+        frame=packet2frame(packet),                          # extracted packet
+        src=src,                                             # source IP
+        dst=dst,                                             # destination IP
+        srcport=sctp.sport,                                  # SCTP source port
+        dstport=sctp.dport,                                  # SCTP destination port
+        vtag=sctp.tag,                                       # verification tag
+        timestamp=timestamp,                                 # capture timestamp
+        chunks=tuple(kinds),                                 # chunk types
+        init_tag=init_tag,                                   # initiate tag of an INIT or INIT ACK
+        reflected=reflected,                                 # T bit of an ABORT or SHUTDOWN COMPLETE
+        user_data=tuple(user_data),                          # DATA and I-DATA chunks
     )
 
 

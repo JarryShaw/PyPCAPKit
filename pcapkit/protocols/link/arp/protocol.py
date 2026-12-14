@@ -311,6 +311,18 @@ class ARP(Link[Data_ARP, Schema_ARP],
             payload=payload,
         )
 
+    @classmethod
+    def index_member(cls) -> 'Enum_EtherType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml
+
+        """
+        return Enum_EtherType.Address_Resolution_Protocol  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -318,18 +330,6 @@ class ARP(Link[Data_ARP, Schema_ARP],
     def __length_hint__(self) -> 'Literal[28]':
         """Return an estimated length for the object."""
         return 28
-
-    @classmethod
-    def __index__(cls) -> 'Enum_EtherType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml
-
-        """
-        return Enum_EtherType.Address_Resolution_Protocol  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

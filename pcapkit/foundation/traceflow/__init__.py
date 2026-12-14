@@ -26,8 +26,11 @@ from pcapkit.foundation.traceflow.udp.traceflow import UDP as UDP_TraceFlow
 # IP Flow Tracing
 from pcapkit.foundation.traceflow.ip.traceflow import IP as IP_TraceFlow
 
+# SCTP Flow Tracing
+from pcapkit.foundation.traceflow.sctp.traceflow import SCTP as SCTP_TraceFlow
+
 __all__ = [
-    'TCP_TraceFlow', 'UDP_TraceFlow', 'IP_TraceFlow',
+    'TCP_TraceFlow', 'UDP_TraceFlow', 'IP_TraceFlow', 'SCTP_TraceFlow',
     'TraceFlowManager',                     # TraceFlow Manager, defined below
 ]
 

@@ -172,7 +172,7 @@ class NGAPVendorCrawlerMissingDependencyTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, {'pycrate_asn1dir.NGAP': None}):
             with self.assertRaises(ImportError) as caught:
                 crawler._request()
-        self.assertIn('pypcapkit[NGAP]', str(caught.exception))
+        self.assertIn('pypcapkit[asn1]', str(caught.exception))
         self.assertIn('#880', str(caught.exception))
         self.assertIsInstance(caught.exception.__cause__, ImportError)
 
@@ -183,7 +183,7 @@ class NGAPVendorCrawlerMissingDependencyTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, {'pycrate_asn1dir.NGAP': None}):
             with self.assertRaises(ImportError) as caught:
                 crawler._request()
-        self.assertIn('pypcapkit[NGAP]', str(caught.exception))
+        self.assertIn('pypcapkit[asn1]', str(caught.exception))
         self.assertIn('#880', str(caught.exception))
         self.assertIsInstance(caught.exception.__cause__, ImportError)
 

@@ -31,6 +31,8 @@ Shared by the record-layer implementations under
      - HPKE KDF Identifiers [*]_
    * - :class:`TLS_HpkeAeadId <pcapkit.const.tls.hpke_aead_id.HpkeAeadId>`
      - HPKE AEAD Identifiers [*]_
+   * - :class:`TLS_SupplementalDataType <pcapkit.const.tls.supplemental_data_type.SupplementalDataType>`
+     - TLS Supplemental Data Formats [*]_
 
 .. versionadded:: 1.6.0
 
@@ -155,6 +157,20 @@ Generated from :class:`pcapkit.vendor.tls.hpke_aead_id.HpkeAeadId`.
    :undoc-members:
    :show-inheritance:
 
+TLS Supplemental Data Formats
+=============================
+
+.. module:: pcapkit.const.tls.supplemental_data_type
+
+.. versionadded:: 1.11.0
+
+Generated from :class:`pcapkit.vendor.tls.supplemental_data_type.SupplementalDataType`.
+
+.. autoclass:: pcapkit.const.tls.supplemental_data_type.SupplementalDataType
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-parameters-5
@@ -167,3 +183,4 @@ Generated from :class:`pcapkit.vendor.tls.hpke_aead_id.HpkeAeadId`.
 .. [*] https://www.iana.org/assignments/hpke/hpke.xhtml#hpke-kem-ids
 .. [*] https://www.iana.org/assignments/hpke/hpke.xhtml#hpke-kdf-ids
 .. [*] https://www.iana.org/assignments/hpke/hpke.xhtml#hpke-aead-ids
+.. [*] https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-parameters-12

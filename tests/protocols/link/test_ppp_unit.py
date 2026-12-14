@@ -290,7 +290,7 @@ class TestPPP(unittest.TestCase):
                 with self.subTest(table=cls.__name__, code=code.name):
                     self.assertIs(cls._lookup_next_layer(cls.__proto__, code), PPP)
         self.assertIs(Link._lookup_next_layer(Link.__proto__, EtherType.Point_to_Point_Protocol), PPP)
-        self.assertIs(PPP.__index__(), LinkType.PPP)
+        self.assertIs(PPP.index_member(), LinkType.PPP)
         self.assertEqual(int(PPP.__index__()), 9)
 
     def test_pcap_and_pcapng_captures(self) -> None:

@@ -3,7 +3,8 @@
 
 The module docstring of :mod:`pcapkit.protocols.internet.esp.protocol` and its API
 page each claim that the rows of their support tables marked ✅ are exactly the
-keys of ``CIPHER_SUITES`` and ``INTEGRITY_SUITES``. This pins both claims against the
+keys of ``CIPHER_SUITES`` and of ``INTEGRITY_SUITES``, which
+:mod:`pcapkit.corekit.ipsec` holds (#2965). This pins both claims against the
 tables in the source, read with :mod:`ast` rather than imported, so a suite added or
 dropped without its row, or a row without its suite, goes red.
 
@@ -18,8 +19,11 @@ import unittest
 #: Repository root.
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-#: The module defining the suites.
+#: The module defining the cipher suites, whose docstring holds the tables.
 MODULE = ROOT / 'pcapkit' / 'protocols' / 'internet' / 'esp' / 'protocol.py'
+
+#: The module defining the integrity suites, which AH shares (#2965).
+INTEGRITY_MODULE = ROOT / 'pcapkit' / 'corekit' / 'ipsec.py'
 
 #: The module's API page.
 PAGE = ROOT / 'docs' / 'source' / 'pcapkit' / 'protocols' / 'internet' / 'esp.rst'
@@ -76,7 +80,7 @@ def suite_keys(tree: 'ast.Module', name: str) -> 'set[str]':
             if not isinstance(node.value, ast.Dict):
                 break
             return {key.attr for key in node.value.keys if isinstance(key, ast.Attribute)}
-    raise AssertionError(f'{name} is no dict literal in {MODULE.relative_to(ROOT)}')
+    raise AssertionError(f'{name} is no dict literal')
 
 
 class SupportTableTests(unittest.TestCase):
@@ -84,7 +88,8 @@ class SupportTableTests(unittest.TestCase):
 
     def test_rows_are_the_suites(self) -> None:
         tree = ast.parse(MODULE.read_text(encoding='utf-8'))
-        suites = suite_keys(tree, 'CIPHER_SUITES') | suite_keys(tree, 'INTEGRITY_SUITES')
+        integrity = ast.parse(INTEGRITY_MODULE.read_text(encoding='utf-8'))
+        suites = suite_keys(tree, 'CIPHER_SUITES') | suite_keys(integrity, 'INTEGRITY_SUITES')
         self.assertIn('ENCR_AES_CTR', suites)
         self.assertIn('AUTH_AES_CMAC_96', suites)
         for where, text in (('module docstring', ast.get_docstring(tree, clean=False) or ''),

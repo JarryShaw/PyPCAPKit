@@ -117,49 +117,51 @@ class ExtensionSchemaTests(unittest.TestCase):
         from pcapkit.utilities.exceptions import StructError
 
         @schema_final
-        class Heartbeat(Extension):
-            """``extension_data`` of ``heartbeat``: a one-octet ``HeartbeatMode`` (RFC 6520 section 2)."""
+        class Stub(Extension):
+            """A stand-in ``extension_data`` of ``connection_id_deprecated``, which RFC 9146 section
+            10.2 deprecates with no format: one octet."""
 
-            mode: 'int' = UInt8Field()
+            octet: 'int' = UInt8Field()
 
         seen = []
 
         def parser(ext_type: object, schema: object, *, msg_type: object) -> object:  # pylint: disable=unused-argument
             seen.append(type(schema))
-            return Padding(padding=bytes([schema.mode]))  # type: ignore[attr-defined]
+            return Padding(padding=bytes([schema.octet]))  # type: ignore[attr-defined]
 
         def constructor(ext_type: object, data: object = None, *, msg_type: object,  # pylint: disable=unused-argument
-                        mode: int = 1, **kwargs: object) -> object:
-            return Heartbeat(mode=data.padding[0] if data is not None else mode)  # type: ignore[attr-defined]
+                        octet: int = 1, **kwargs: object) -> object:
+            return Stub(octet=data.padding[0] if data is not None else octet)  # type: ignore[attr-defined]
 
-        good, cut = _ext(15, b'\x02'), _ext(15, b'')
+        good, cut = _ext(53, b'\x02'), _ext(53, b'')
         shipped = dict(SSL.__extension__)
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter('error')
-                register_tls_extension(ExtensionType.heartbeat, (parser, constructor), schema=Heartbeat)
-            self.assertIs(Extension.registry[ExtensionType.heartbeat], Heartbeat)
+                register_tls_extension(ExtensionType.connection_id_deprecated, (parser, constructor), schema=Stub)
+            self.assertIs(Extension.registry[ExtensionType.connection_id_deprecated], Stub)
 
             wire = _client_hello(good, cut)
             parsed = TLS(wire, len(wire))
             decoded, raw = parsed.info.content[0].body.extensions
             self.assertEqual(decoded.data, Padding(padding=b'\x02'))
             self.assertEqual(raw.data, b'')
-            self.assertEqual(set(seen), {Heartbeat})
+            self.assertEqual(set(seen), {Stub})
             self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
 
             proto = TLS(wire, len(wire))
             msg_type = parsed.info.content[0].msg_type
             self.assertEqual(proto._make_tls_extensions(  # pylint: disable=protected-access
-                [(ExtensionType.heartbeat, {'mode': 3})], msg_type=msg_type).hex(), _ext(15, b'\x03').hex())
+                [(ExtensionType.connection_id_deprecated, {'octet': 3})], msg_type=msg_type).hex(),
+                _ext(53, b'\x03').hex())
             with self.assertRaisesRegex(StructError, r'^TLS: pack failed$'):
                 proto._make_tls_extensions(  # pylint: disable=protected-access
-                    [(ExtensionType.heartbeat, {'mode': 0x100})], msg_type=msg_type)
+                    [(ExtensionType.connection_id_deprecated, {'octet': 0x100})], msg_type=msg_type)
         finally:
             SSL.__extension__.clear()
             SSL.__extension__.update(shipped)
-            Extension.__enum__.pop(ExtensionType.heartbeat, None)
-        self.assertIs(Extension.registry[ExtensionType.heartbeat], UnknownExtension)
+            Extension.__enum__.pop(ExtensionType.connection_id_deprecated, None)
+        self.assertIs(Extension.registry[ExtensionType.connection_id_deprecated], UnknownExtension)
 
     def test_a_constructor_returning_octets_is_refused(self) -> None:
         """A constructor written for 1.6.x returns ``bytes``, which no longer packs."""
@@ -183,9 +185,9 @@ class ExtensionSchemaTests(unittest.TestCase):
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter('error')
-                register_tls_extension(ExtensionType.heartbeat, (parser, constructor))
+                register_tls_extension(ExtensionType.connection_id_deprecated, (parser, constructor))
             with self.assertRaisesRegex(ProtocolError, r'constructor must return a Schema, not bytes$'):
-                proto._make_tls_extensions([(ExtensionType.heartbeat, {})], msg_type=msg_type)  # pylint: disable=protected-access
+                proto._make_tls_extensions([(ExtensionType.connection_id_deprecated, {})], msg_type=msg_type)  # pylint: disable=protected-access
         finally:
             SSL.__extension__.clear()
             SSL.__extension__.update(shipped)

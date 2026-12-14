@@ -49,6 +49,14 @@ HTTP/2 share :class:`~pcapkit.protocols.application.http.protocol.HTTP`, IPv4 an
 :class:`~pcapkit.protocols.application.ssl.protocol.SSL` (:ref:`below <protocol-family-ssl>`).
 Ruled in review of :pr:`2441`; no issue holds the ruling.
 
+**So a protocol class named** ``<X>v<N>``, ``<X>ng`` **or** ``<X><N>`` **subclasses**
+``<X>`` **where a protocol class** ``<X>`` **exists**, as
+:class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` subclasses
+:class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, ruled on :issue:`3601`.
+:file:`tests/project/test_protocol_family_names_3624_unit.py` fails on one that does
+not (:issue:`3624`). :class:`~pcapkit.protocols.application.pop3.protocol.POP3` passes,
+as no ``POP`` class exists.
+
 .. _protocol-family-ssl:
 
 The SSL Family
@@ -70,7 +78,8 @@ dispatches to it: an SSLv3 record on TCP port 443 parses as TLS with alias ``SSL
 :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` ``('DTLS',)`` reads DTLS 1.0, 1.2 and
 1.3 the same way.
 
-TCP port 443 binds TLS and UDP port 5684 binds DTLS.
+TCP port 443 binds TLS, and UDP port 5684 and SCTP's over-DTLS payload protocol
+identifiers (:rfc:`6083`) bind DTLS.
 :class:`~pcapkit.protocols.application.sslv2.protocol.SSLv2` ``('SSLv2',)`` is bound to no port:
 on 443, TLS offers SSLv2 a segment whose first record it rejects, and a record SSLv2
 takes stays a TLS layer with alias ``SSLv2``. So ``'SSL' in`` selects both TLS and
@@ -144,10 +153,10 @@ The member a call through a family's dispatching base gives, as a decision:
        VER -->|"no: fields"| ERR["ProtocolError"]
        VER -->|"no: octets"| OCT{"does the format carry a version?"}
        OCT -->|"no: ICMP, LinuxSLL"| ERR
-       OCT -->|"no, but a discriminator:<br/>DHCP's option 53"| MEM
+       OCT -->|"no, but a discriminator:<br/>DHCP's option 53, NTP's Mode"| MEM
        OCT -->|"yes: HTTP, IGMP, IP, L2TP, OSPF, STP"| HAS
        FD -->|"IGMP, IP, L2TP, OSPF:<br/>the data's version"| HAS
-       FD -->|"DHCP, HTTP, ICMP, LinuxSLL, STP"| DM{"a member's data model?"}
+       FD -->|"DHCP, HTTP, ICMP, LinuxSLL, NTP, STP"| DM{"a member's data model?"}
        DM -->|"no, e.g. a dict"| ERR
        DM -->|yes| MEM
        HAS{"a member for that version?"}
@@ -165,7 +174,8 @@ The member a call through a family's dispatching base gives, as a decision:
    * - :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`
      - none, below
      - :meth:`~pcapkit.protocols.application.dhcp.protocol.DHCP._classify`: the DHCP
-       Message Type option, whole before any option runs past its field
+       Message Type option, whole before any option runs past its field, gives BOOTP or
+       DHCPv4, never DHCPv6
      - the data model; a :obj:`dict` is refused
    * - :class:`~pcapkit.protocols.application.http.protocol.HTTP`
      - ``1``, ``2``
@@ -194,6 +204,11 @@ The member a call through a family's dispatching base gives, as a decision:
    * - :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL`
      - ``1``, ``2``
      - refused, below
+     - the data model; a :obj:`dict` is refused
+   * - :class:`~pcapkit.protocols.application.ntp.protocol.NTP`
+     - none, below
+     - :meth:`~pcapkit.protocols.application.ntp.protocol.NTP._member_of_mode`: the
+       Mode, the low three bits of the first octet; Mode 7 is refused
      - the data model; a :obj:`dict` is refused
    * - :class:`~pcapkit.protocols.application.ospf.protocol.OSPF`
      - ``1``, ``2``, ``3``
@@ -239,7 +254,24 @@ option runs past its field (:rfc:`2131#section-3`), which :meth:`DHCP._classify
 <pcapkit.protocols.application.dhcp.protocol.DHCP._classify>` reads. Its
 ``from_data`` reads the data model's class, fields through the base raise
 :exc:`~pcapkit.utilities.exceptions.ProtocolError`, since nothing names a member, and
-each member builds itself and refuses the other's octets and fields.
+each member builds itself and refuses the other's octets, fields and data model.
+:class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` joins the family by
+`Grouping by Name`_ instead, with UDP ports 546 and 547 its own: no octets through the
+base give it, since nothing in a message tells it from the other two, and
+``from_data`` gives it from its data model (:issue:`3624`).
+
+**NTP's base takes the same shape**, though its messages carry a Version Number, since
+its members split on the Mode rather than the version (:issue:`2968`):
+:class:`~pcapkit.protocols.application.ntp_message.protocol.NTPMessage` reads NTPv2,
+NTPv3 and NTPv4, whose header is the same (`Member Shapes`_), and
+:class:`~pcapkit.protocols.application.ntp_control.protocol.NTPControl` the control
+messages of Mode 6 (:rfc:`9327#section-2`). So it takes no ``version``, which stays the
+members' Version Number field. Its octets give the member their Mode names, which
+:meth:`NTP._member_of_mode <pcapkit.protocols.application.ntp.protocol.NTP._member_of_mode>`
+reads, refusing Mode 7, reserved for private use; its ``from_data`` reads the data
+model's class; and fields through the base raise
+:exc:`~pcapkit.utilities.exceptions.ProtocolError`, as no field picks a member, not even
+the ``mode`` both members take.
 
 **Octets neither version takes**, a frameless HTTP/2 connection preface among them,
 are :class:`~pcapkit.protocols.misc.raw.protocol.Raw` with no ``error`` on the transport path,
@@ -359,9 +391,14 @@ parsing and for construction alike. Ruled in review of :pr:`3107` (:issue:`3105`
        ``('RSTP',)`` and :class:`~pcapkit.protocols.application.mstp.protocol.MSTP`
        ``('MSTP',)`` -- :class:`~pcapkit.protocols.application.stpv0.protocol.STPv0`
        narrows to ``('STP',)``, as IGMPv1 does (:ref:`protocol-family-canonical-names`);
-       :class:`~pcapkit.protocols.application.bootp.protocol.BOOTP` ``('BOOTP',)`` --
+       :class:`~pcapkit.protocols.application.bootp.protocol.BOOTP` ``('BOOTP',)`` and
+       :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` ``('DHCPv6',)`` --
        :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4` narrows to
-       ``('DHCP',)``, as ICMPv4 does
+       ``('DHCP',)``, as ICMPv4 does;
+       :class:`~pcapkit.protocols.application.ntp_control.protocol.NTPControl`
+       ``('NTPControl',)`` --
+       :class:`~pcapkit.protocols.application.ntp_message.protocol.NTPMessage` narrows to
+       ``('NTP',)``, as DHCPv4 does
    * - Family-inclusive
      - the member's label plus the family name
      - :class:`~pcapkit.protocols.link.c_tag.protocol.C_Tag` ``('C_Tag', 'VLAN')``,
@@ -374,7 +411,9 @@ parsing and for construction alike. Ruled in review of :pr:`3107` (:issue:`3105`
        :attr:`~pcapkit.protocols.protocol.Protocol.alias`;
        :class:`~pcapkit.protocols.application.tls.protocol.TLS` ``('TLS',)`` reports SSLv3 or a
        TLS version, and :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`
-       ``('DTLS',)`` a DTLS version (:ref:`protocol-family-ssl`)
+       ``('DTLS',)`` a DTLS version (:ref:`protocol-family-ssl`);
+       :class:`~pcapkit.protocols.application.ntp_message.protocol.NTPMessage`
+       ``('NTP',)`` reports NTPv2, NTPv3 or NTPv4
 
 Nothing dispatches to :class:`~pcapkit.protocols.link.inarp.protocol.InARP` ``('InARP',)``:
 under EtherType ``0x0806``, operation 8 parses as ARP with alias ``InARP``.
@@ -383,7 +422,7 @@ to EtherType ``0x8035``
 (:attr:`~pcapkit.const.reg.ethertype.EtherType.Reverse_Address_Resolution_Protocol`).
 A parsed RARP takes ``DRARP`` as its alias for operation 5, and
 :class:`~pcapkit.protocols.application.drarp.protocol.DRARP` ``('DRARP',)`` inherits the
-``__index__`` of RARP.
+``index_member()`` of RARP.
 
 A family-inclusive member is selected by any sibling's registry key (a key of
 :attr:`ProtocolBase.__registry__ <pcapkit.protocols.protocol.ProtocolBase.__registry__>`),
@@ -437,8 +476,18 @@ names its protocol plain ``DHCP`` and :rfc:`3396` calls it DHCPv4, so the member
 :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`, whose ``id()`` is
 ``('DHCP',)``, and the base holds the family name:
 :meth:`DHCP.id() <pcapkit.protocols.application.dhcp.protocol.DHCP.id>` is
-``('DHCP', 'BOOTP')``. So ``'DHCP' in`` selects both members' layers and ``'BOOTP' in``
-only BOOTP's.
+``('DHCP', 'BOOTP', 'DHCPv6')``. So ``'DHCP' in`` selects every member's layers, and
+``'BOOTP' in`` and ``'DHCPv6' in`` only their own.
+
+**NTP takes DHCPv4's shape**, an application of it (:issue:`2968`). :rfc:`5905` names
+its protocol plain ``NTP``, so
+:meth:`NTPMessage.id() <pcapkit.protocols.application.ntp_message.protocol.NTPMessage.id>`
+is ``('NTP',)`` and its ``alias`` names the version read, as ``NTPv4``, while
+:meth:`NTPControl.id() <pcapkit.protocols.application.ntp_control.protocol.NTPControl.id>`
+is ``('NTPControl',)``, and
+:meth:`NTP.id() <pcapkit.protocols.application.ntp.protocol.NTP.id>` is
+``('NTP', 'NTPControl')``. So ``'NTP' in`` selects both members' layers and
+``'NTPControl' in`` only the control message's.
 
 **IGMPv1 follows the same shape**, ruled in review of :pr:`2506`; no issue holds the
 ruling.

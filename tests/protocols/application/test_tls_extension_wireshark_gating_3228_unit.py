@@ -9,7 +9,9 @@ reads each type by a ``case`` of its own. A ``case`` reads its structure whateve
 message, or in some messages only; where it reads nothing, ``ssl_end_vector`` flags any
 octet left as trailing, so the extension is empty there. ``connection_id``'s
 ``ssl_dissect_hnd_hello_ext_connection_id`` reads the length octet before it looks at the
-message, past the end of an empty body, and #3224 keeps its octets outside the hellos.
+message, past the end of an empty body, and #3224 keeps its octets outside the hellos. A type
+with no ``case`` falls to the ``default``, which reads its octets as ``hs_ext_data``, so they
+stay raw in every message and nothing is flagged (#2966).
 
 A type TLS 1.3 does not list in a message extensions carry only in TLS 1.3 reports that (#3528):
 under ``wireshark`` where its ``case`` reads nothing there, so that any octet is flagged, and under
@@ -53,25 +55,47 @@ READ = (CH, SH, HRR, NST, EE, CT, CR)
 UNREAD = (16, 20, 15)  # client_key_exchange, finished, certificate_verify
 #: The ``(type, message)`` pairs whose RFC defines the body empty, so that one holding octets
 #: warns (#3357, #3395): RFC 6962 section 3.3.1, RFC 7627 section 5.1, RFC 9846 sections 4.3.10,
-#: 4.3.6 and 4.5.1.1, and RFC 6066 sections 3 and 8.
-RFC_EMPTY = {(0, SH), (0, EE), (5, SH), (5, CR), (18, CH), (18, CR), (23, CH), (23, SH), (42, CH), (42, EE),
-             (49, CH)}
+#: 4.3.6 and 4.5.1.1, RFC 6066 sections 3 and 8, and RFC 7366 section 2.
+RFC_EMPTY = {(0, SH), (0, EE), (5, SH), (5, CR), (18, CH), (18, CR), (22, CH), (22, SH), (23, CH), (23, SH),
+             (42, CH), (42, EE), (49, CH)}
 
 #: The structure each type's ``case`` in ``ssl_dissect_hnd_extension`` reads: ``other`` in
 #: every message of :data:`READ` that ``by`` leaves out, by ``by`` where it names one;
-#: :data:`None` where the octets stay raw.
+#: :data:`None` where the octets stay raw, as for each type with no ``case``.
 WIRESHARK = {
     # SSL_HND_HELLO_EXT_SERVER_NAME: ssl_dissect_hnd_hello_ext_server_name under hnd_type == CLIENT_HELLO.
     0: ('Empty', {CH: 'ServerNameList'}),
+    # SSL_HND_HELLO_EXT_MAX_FRAGMENT_LENGTH: hs_ext_max_fragment_length, one octet.
+    1: ('MaxFragmentLength', {}),
+    # client_certificate_url: no case.
+    2: (None, {}),
+    # SSL_HND_HELLO_EXT_TRUSTED_CA_KEYS: ssl_dissect_hnd_hello_ext_trusted_ca_keys whatever the message.
+    3: ('TrustedAuthorities', {}),
+    # truncated_hmac: no case.
+    4: (None, {}),
     # SSL_HND_HELLO_EXT_STATUS_REQUEST: ..._status_request for CLIENT_HELLO, and
     # tls_dissect_hnd_certificate_status for a TLS 1.3 CERTIFICATE (#3254), each reading ocsp_multi too (#3274).
     5: ('Empty', {CH: 'WiresharkCertificateStatusRequest', CT: 'WiresharkCertificateStatus'}),
+    # user_mapping, client_authz and server_authz: no case.
+    6: (None, {}),
+    7: (None, {}),
+    8: (None, {}),
+    # SSL_HND_HELLO_EXT_CERT_TYPE: ssl_dissect_hnd_hello_ext_cert_type, a list for CLIENT_HELLO and one
+    # type for SERVER_HELLO, ENCRYPTED_EXTENSIONS and CERTIFICATE.
+    9: ('Empty', {CH: 'CertificateTypeList', SH: 'CertificateTypeSelection', EE: 'CertificateTypeSelection',
+                  CT: 'CertificateTypeSelection'}),
     # SSL_HND_HELLO_EXT_SUPPORTED_GROUPS: ..._supported_groups in either branch.
     10: ('NamedGroupList', {}),
     # SSL_HND_HELLO_EXT_EC_POINT_FORMATS: ..._ec_point_formats in either branch.
     11: ('ECPointFormatList', {}),
+    # SSL_HND_HELLO_EXT_SRP: ssl_dissect_hnd_hello_ext_srp.
+    12: ('SRPIdentity', {}),
     # SSL_HND_HELLO_EXT_SIGNATURE_ALGORITHMS: ssl_dissect_hnd_hello_ext_sig_hash_algs.
     13: ('SignatureSchemeList', {}),
+    # SSL_HND_HELLO_EXT_USE_SRTP: dtls_dissect_hnd_hello_ext_use_srtp in DTLS alone.
+    14: ('Empty', {}),
+    # SSL_HND_HELLO_EXT_HEARTBEAT: hs_ext_heartbeat_mode, one octet.
+    15: ('HeartbeatMode', {}),
     # SSL_HND_HELLO_EXT_ALPN: ssl_dissect_hnd_hello_ext_alpn, hnd_type only naming the session's protocol.
     16: ('ProtocolNameList', {}),
     # SSL_HND_HELLO_EXT_STATUS_REQUEST_V2: ..._status_request_v2 for CLIENT_HELLO (#3309).
@@ -80,16 +104,42 @@ WIRESHARK = {
     # ENCRYPTED_EXTENSIONS and CERTIFICATE.
     18: ('Empty', {SH: 'SignedCertificateTimestampList', EE: 'SignedCertificateTimestampList',
                    CT: 'SignedCertificateTimestampList'}),
+    # SSL_HND_HELLO_EXT_CLIENT_CERT_TYPE and SSL_HND_HELLO_EXT_SERVER_CERT_TYPE: as for cert_type.
+    19: ('Empty', {CH: 'ClientCertificateTypeList', SH: 'ClientCertificateTypeSelection',
+                   EE: 'ClientCertificateTypeSelection', CT: 'ClientCertificateTypeSelection'}),
+    20: ('Empty', {CH: 'ServerCertificateTypeList', SH: 'ServerCertificateTypeSelection',
+                   EE: 'ServerCertificateTypeSelection', CT: 'ServerCertificateTypeSelection'}),
     # SSL_HND_HELLO_EXT_PADDING: hs_ext_padding_data over the whole body.
     21: ('Padding', {}),
+    # SSL_HND_HELLO_EXT_ENCRYPT_THEN_MAC: session state alone.
+    22: ('Empty', {}),
     # SSL_HND_HELLO_EXT_EXTENDED_MASTER_SECRET: session state alone.
     23: ('Empty', {}),
+    # SSL_HND_HELLO_EXT_TOKEN_BINDING: ..._token_binding for CLIENT_HELLO and SERVER_HELLO.
+    24: ('Empty', {CH: 'TokenBindingParameters', SH: 'TokenBindingParameters'}),
+    # cached_info and tls_lts: no case.
+    25: (None, {}),
+    26: (None, {}),
     # SSL_HND_HELLO_EXT_COMPRESS_CERTIFICATE: ..._compress_certificate for CLIENT_HELLO and CERT_REQUEST.
     27: ('Empty', {CH: 'CertificateCompressionAlgorithms', CR: 'CertificateCompressionAlgorithms'}),
     # SSL_HND_HELLO_EXT_RECORD_SIZE_LIMIT: hs_ext_record_size_limit, two octets.
     28: ('RecordSizeLimit', {}),
+    # pwd_protect, pwd_clear, password_salt, ticket_pinning and tls_cert_with_extern_psk: no case.
+    29: (None, {}),
+    30: (None, {}),
+    31: (None, {}),
+    32: (None, {}),
+    33: (None, {}),
+    # SSL_HND_HELLO_EXT_DELEGATED_CREDENTIALS: ..._delegated_credentials, a SignatureSchemeList for
+    # CLIENT_HELLO and CERT_REQUEST.
+    34: ('DelegatedCredential', {CH: 'SignatureSchemeList', CR: 'SignatureSchemeList'}),
     # SSL_HND_HELLO_EXT_SESSION_TICKET_TLS: ..._session_ticket, hs_ext_session_ticket over the body.
     35: ('SessionTicket', {}),
+    # TLMSP, TLMSP_proxying, TLMSP_delegate and supported_ekt_ciphers: no case.
+    36: (None, {}),
+    37: (None, {}),
+    38: (None, {}),
+    39: (None, {}),
     # SSL_HND_HELLO_EXT_PRE_SHARED_KEY: ..._pre_shared_key for CLIENT_HELLO and SERVER_HELLO.
     41: ('Empty', {CH: 'OfferedPsks', SH: 'PreSharedKeyServerHello'}),
     # SSL_HND_HELLO_EXT_EARLY_DATA: ..._early_data, max_early_data_size for NEWSESSION_TICKET (#3254).
@@ -101,12 +151,33 @@ WIRESHARK = {
     44: ('Cookie', {}),
     # SSL_HND_HELLO_EXT_PSK_KEY_EXCHANGE_MODES: ..._psk_key_exchange_modes.
     45: ('PskKeyExchangeModes', {}),
+    # SSL_HND_HELLO_EXT_CERTIFICATE_AUTHORITIES: ..._certificate_authorities.
+    47: ('CertificateAuthorities', {}),
+    # SSL_HND_HELLO_EXT_OID_FILTERS: ..._oid_filters.
+    48: ('OIDFilterExtension', {}),
     # SSL_HND_HELLO_EXT_POST_HANDSHAKE_AUTH: a bare break.
     49: ('Empty', {}),
+    # SSL_HND_HELLO_EXT_SIGNATURE_ALGORITHMS_CERT: ssl_dissect_hnd_hello_ext_sig_hash_algs.
+    50: ('SignatureSchemeList', {}),
     # SSL_HND_HELLO_EXT_KEY_SHARE: ..._key_share for CLIENT_HELLO, SERVER_HELLO and HELLO_RETRY_REQUEST.
     51: ('Empty', {CH: 'KeyShareClientHello', SH: 'KeyShareServerHello', HRR: 'KeyShareHelloRetryRequest'}),
+    # transparency_info: no case.
+    52: (None, {}),
     # SSL_HND_HELLO_EXT_CONNECTION_ID: ..._connection_id for CLIENT_HELLO and SERVER_HELLO (#3224).
     54: (None, {CH: 'ConnectionId', SH: 'ConnectionId'}),
+    # external_id_hash, external_session_id, ticket_request, dnssec_chain,
+    # sequence_number_encryption_algorithms, rrc, tls_flags, dane_clientid and trust_anchors: no case.
+    55: (None, {}),
+    56: (None, {}),
+    58: (None, {}),
+    59: (None, {}),
+    60: (None, {}),
+    61: (None, {}),
+    62: (None, {}),
+    63: (None, {}),
+    51764: (None, {}),
+    # SSL_HND_HELLO_EXT_ECH_OUTER_EXTENSIONS: ssl_dissect_hnd_ech_outer_ext.
+    0xFD00: ('OuterExtensions', {}),
     # SSL_HND_HELLO_EXT_ENCRYPTED_CLIENT_HELLO: ..._ech for CLIENT_HELLO, ENCRYPTED_EXTENSIONS and
     # HELLO_RETRY_REQUEST.
     0xFE0D: ('Empty', {CH: 'ECHClientHello', EE: 'ECHEncryptedExtensions', HRR: 'ECHHelloRetryRequest'}),
@@ -117,6 +188,10 @@ WIRESHARK = {
 
 #: A ``key_exchange`` for X25519 (RFC 7748 section 6.1), 32 octets.
 SHARE = b'\x00\x1d' + _vec(bytes(range(32)))
+
+#: A TLMSP client's and server's ``Address`` of IPv4, with port 443 (ETSI TS 103 523-2 V1.2.1
+#: clause 4.3.5), and a ``ContextDescription`` of context 1.
+TLMSP_ADDRESSES, TLMSP_CONTEXT = 2 * (b'\x02' + bytes(4) + b'\x01\xbb'), b'\x01\x00' + _vec(b'web', 1)
 
 #: A body of each structure, as its RFC lays it out.
 BODIES = {
@@ -152,6 +227,85 @@ BODIES = {
     'ECHEncryptedExtensions': _vec(b'\x00\x01' + _vec(b'\xaa')),
     'ECHHelloRetryRequest': bytes(8),
     'RenegotiationInfo': _vec(b'', 1),
+    'MaxFragmentLength': b'\x04',
+    'TrustedAuthorities': _vec(b'\x00'),
+    'UserMappingTypeList': _vec(b'\x40', 1),
+    'AuthzDataFormats': _vec(b'\x00', 1),
+    'CertificateTypeList': _vec(b'\x00\x01', 1),
+    'ScapyCertificateTypeList': _vec(b'\x00\x01'),
+    'CertificateTypeSelection': b'\x01',
+    'SRPIdentity': _vec(b'user', 1),
+    'UseSRTPData': _vec(b'\x00\x01') + _vec(b'', 1),
+    'HeartbeatMode': b'\x01',
+    'ClientCertificateTypeList': _vec(b'\x02\x00', 1),
+    'ClientCertificateTypeSelection': b'\x02',
+    'ServerCertificateTypeList': _vec(b'\x02\x00', 1),
+    'ServerCertificateTypeSelection': b'\x02',
+    'TokenBindingParameters': b'\x00\x10' + _vec(b'\x02', 1),
+    'CachedInformationClient': _vec(b'\x01' + _vec(bytes(32), 1)),
+    'CachedInformationServer': _vec(b'\x01'),
+    'PwdName': _vec(b'fred', 1),
+    'PasswordSalt': _vec(bytes(16)),
+    'PinningTicketClient': _vec(_vec(bytes(16))),
+    'PinningTicketServer': _vec(_vec(bytes(4), 1), 1) + _vec(_vec(bytes(16))) + b'\x00\x00\x0e\x10',
+    'DelegatedCredential': b'\x00\x00\x0e\x10\x04\x03' + _vec(b'\x30\x00', 3) + b'\x08\x04' + _vec(b'\xab'),
+    'SupportedEKTCiphers': _vec(b'\x01', 1),
+    'SelectedEKTCipher': b'\x01',
+    'CertificateAuthorities': _vec(_vec(b'\x30\x00')),
+    'OIDFilterExtension': _vec(_vec(b'\x55\x1d\x25', 1) + _vec(b'\x30\x00')),
+    'TransItemList': _vec(_vec(b'\xab')),
+    'ExternalIdentityHash': _vec(bytes(32), 1),
+    'ExternalSessionId': _vec(bytes(20), 1),
+    'ClientTicketRequest': b'\x02\x01',
+    'ServerTicketRequestHint': b'\x02',
+    'DnssecChainClient': b'\x01\xbb',
+    'DnssecChainServer': b'\x00\x18' + _vec(b'\xab'),
+    'OuterExtensions': _vec(b'\x00\x0a', 1),
+    'TLMSPClient': b'\x01\x01' + _vec(b'\x13\x01') + bytes(5) + b'\x01\x00' + TLMSP_ADDRESSES + b'\x00'
+                   + _vec(TLMSP_CONTEXT) + _vec(b''),
+    'TLMSPServer': b'\x01\x01' + _vec(b'\x13\x01') + bytes(9) + _vec(b'\x04\x03') + TLMSP_ADDRESSES + b'\x00'
+                   + _vec(TLMSP_CONTEXT) + _vec(b''),
+    'TLMSPHandshakeID': bytes(4),
+    'TLMSPDelegateToken': bytes(4) + _vec(bytes(32), 1),
+    'SupportedSeqNumEncAlgs': _vec(b'\x00\x00\x01', 1),
+    'SelectedSeqNumEncAlg': b'\x00\x00\x01',
+    'FlagExtensions': _vec(b'\x01', 1),
+    'ClientName': _vec(b'', 1),
+    'RequestedTrustAnchorList': _vec(_vec(b'\x01', 1)),
+    'AvailableTrustAnchorList': _vec(_vec(b'\x01', 1)),
+}
+#: The body and keyword arguments of a structure whose rules differ by message, by ``(name,
+#: message)``: a ``Certificate``'s ``ClientName`` names the client, a ``CertificateRequest``'s is
+#: empty (draft-ietf-dance-client-auth-18 section 7).
+BY_MESSAGE = {('ClientName', CT): (_vec(b'client.example.com', 1), {'client_name': b'client.example.com'})}
+#: A body the RFC lays out, for each type with no ``case``.
+RAW = {
+    2: b'',  # empty
+    4: b'',  # empty
+    6: BODIES['UserMappingTypeList'],
+    7: BODIES['AuthzDataFormats'],
+    8: BODIES['AuthzDataFormats'],
+    25: BODIES['CachedInformationClient'],
+    26: b'',  # empty
+    29: _vec(bytes(32), 1),  # pwd_name, protected
+    30: BODIES['PwdName'],
+    31: BODIES['PasswordSalt'],
+    32: BODIES['PinningTicketClient'],
+    33: b'',  # empty
+    36: BODIES['TLMSPClient'],
+    37: BODIES['TLMSPHandshakeID'],
+    38: BODIES['TLMSPDelegateToken'],
+    39: BODIES['SupportedEKTCiphers'],
+    52: b'',  # empty, a client's
+    55: BODIES['ExternalIdentityHash'],
+    56: BODIES['ExternalSessionId'],
+    58: BODIES['ClientTicketRequest'],
+    59: BODIES['DnssecChainClient'],
+    60: BODIES['SupportedSeqNumEncAlgs'],
+    61: b'',  # empty
+    62: BODIES['FlagExtensions'],
+    63: BODIES['ClientName'],
+    51764: BODIES['RequestedTrustAnchorList'],
 }
 
 
@@ -160,6 +314,8 @@ def kwargs(name: str) -> 'dict[str, Any]':
     from pcapkit.protocols.application.ssl import data as D
 
     entry = D.KeyShareEntry(group=0x1D, key_exchange=bytes(range(32)))
+    address = D.TLMSPAddress(type=2, primary=bytes(4), secondary=b'\x01\xbb')
+    context = D.TLMSPContextDescription(context_id=1, audit=0, purpose=b'web')
     return {
         'Empty': {},
         'ServerNameList': {'server_name_list': (D.ServerName(name_type=0, name=b'example.com'),)},
@@ -196,6 +352,55 @@ def kwargs(name: str) -> 'dict[str, Any]':
         'ECHEncryptedExtensions': {'retry_configs': (D.ECHConfig(version=1, contents=b'\xaa'),)},
         'ECHHelloRetryRequest': {'confirmation': bytes(8)},
         'RenegotiationInfo': {'renegotiated_connection': b''},
+        'MaxFragmentLength': {'max_fragment_length': 4},
+        'TrustedAuthorities': {'trusted_authorities_list': (D.TrustedAuthority(identifier_type=0, identifier=None),)},
+        'UserMappingTypeList': {'user_mapping_types': (0x40,)},
+        'AuthzDataFormats': {'authz_format_list': (0,)},
+        'CertificateTypeList': {'certificate_types': (0, 1)},
+        'ScapyCertificateTypeList': {'certificate_types': (0, 1)},
+        'CertificateTypeSelection': {'certificate_type': 1},
+        'SRPIdentity': {'identity': b'user'},
+        'UseSRTPData': {'protection_profiles': (1,), 'srtp_mki': b''},
+        'HeartbeatMode': {'mode': 1},
+        'ClientCertificateTypeList': {'client_certificate_types': (2, 0)},
+        'ClientCertificateTypeSelection': {'client_certificate_type': 2},
+        'ServerCertificateTypeList': {'server_certificate_types': (2, 0)},
+        'ServerCertificateTypeSelection': {'server_certificate_type': 2},
+        'TokenBindingParameters': {'major': 0, 'minor': 16, 'key_parameters_list': (2,)},
+        'CachedInformationClient': {'cached_info': (D.CachedObject(type=1, hash_value=bytes(32)),)},
+        'CachedInformationServer': {'cached_info': (1,)},
+        'PwdName': {'pwd_name': b'fred'},
+        'PasswordSalt': {'pwd_salt': bytes(16)},
+        'PinningTicketClient': {'ticket': (bytes(16),)},
+        'PinningTicketServer': {'proof': (bytes(4),), 'ticket': (bytes(16),), 'lifetime': 3600},
+        'DelegatedCredential': {'cred': D.Credential(valid_time=3600, dc_cert_verify_algorithm=0x0403,
+                                                     asn1_subject_public_key_info=b'\x30\x00'),
+                                'algorithm': 0x0804, 'signature': b'\xab'},
+        'SupportedEKTCiphers': {'supported_ciphers': (1,)},
+        'SelectedEKTCipher': {'selected_cipher': 1},
+        'CertificateAuthorities': {'authorities': (b'\x30\x00',)},
+        'OIDFilterExtension': {'filters': (D.OIDFilter(certificate_extension_oid=b'\x55\x1d\x25',
+                                                       certificate_extension_values=b'\x30\x00'),)},
+        'TransItemList': {'trans_item_list': (b'\xab',)},
+        'ExternalIdentityHash': {'binding_hash': bytes(32)},
+        'ExternalSessionId': {'session_id': bytes(20)},
+        'ClientTicketRequest': {'new_session_count': 2, 'resumption_count': 1},
+        'ServerTicketRequestHint': {'expected_count': 2},
+        'DnssecChainClient': {'port_number': 443},
+        'DnssecChainServer': {'ext_support_lifetime': 24, 'authentication_chain': b'\xab'},
+        'OuterExtensions': {'outer_extensions': (10,)},
+        'TLMSPClient': {'tlmsp_cipher_suites': (0x1301,), 'client_address': address, 'server_address': address,
+                        'context_list': (context,)},
+        'TLMSPServer': {'tlmsp_cipher_suites': (0x1301,), 'hs_id': bytes(4), 'supported_sig_algs': (0x0403,),
+                        'client_address': address, 'server_address': address, 'context_list': (context,)},
+        'TLMSPHandshakeID': {'hs_id': bytes(4)},
+        'TLMSPDelegateToken': {'hs_id': bytes(4), 'token_value': bytes(32)},
+        'SupportedSeqNumEncAlgs': {'supported_algs': (1,)},
+        'SelectedSeqNumEncAlg': {'selected_alg': 1},
+        'FlagExtensions': {'flags': b'\x01'},
+        'ClientName': {'client_name': b''},
+        'RequestedTrustAnchorList': {'trust_anchors': (b'\x01',)},
+        'AvailableTrustAnchorList': {'trust_anchors': (b'\x01',)},
     }[name]
 
 
@@ -222,6 +427,13 @@ def expected(code: int, msg_type: int) -> 'Optional[str]':
         return None
     other, by = WIRESHARK[code]
     return by.get(msg_type, other)
+
+
+def raw(code: int) -> bytes:
+    """A body of ``code`` for where its octets stay raw: the one a ``ClientHello`` decodes, or
+    :data:`RAW`'s for a type with no ``case``."""
+    name = expected(code, CH)
+    return BODIES[name] if name is not None else RAW[code]
 
 
 def _proto(*, dtls: bool = False) -> 'Any':
@@ -275,8 +487,7 @@ class WiresharkReadTests(unittest.TestCase):
         with mimic('wireshark'):
             for code, msg_type in itertools.product(WIRESHARK, READ + UNREAD):
                 name = expected(code, msg_type)
-                # NOTE: where the octets stay raw, the body a ``ClientHello`` would decode.
-                body = BODIES[name if name is not None else expected(code, CH)]
+                body = BODIES[name] if name is not None else raw(code)
                 with self.subTest(code=code, message=msg_type, structure=name):
                     ext, = proto._read_tls_extensions(_ext(code, body), msg_type=msg_type)  # pylint: disable=protected-access
                     if name is None:
@@ -409,9 +620,9 @@ class ReadMakeAgreementTests(unittest.TestCase):
                     layout = structures.layout(msg_type, dtls=dtls)
                     if layout is None:
                         # NOTE: a body the type has a structure for somewhere, kept raw here;
-                        # Wireshark's ClientHello one for a type no RFC structure reads.
+                        # Wireshark's ClientHello one, or RAW's, for a type no RFC structure reads.
                         somewhere = structures.layout(CH, dtls=True)
-                        body = BODIES[somewhere.__name__ if somewhere is not None else expected(code, CH)]
+                        body = BODIES[somewhere.__name__] if somewhere is not None else raw(code)
                         # NOTE: Scapy's lookup fails on the message, which #3528 refuses.
                         if value == 'scapy' and not dtls and unlisted(code, msg_type) and (
                                 code == 51 or msg_type == CT and code in (41, 42, 43)):
@@ -424,10 +635,12 @@ class ReadMakeAgreementTests(unittest.TestCase):
                         with self.assertRaises(ProtocolError):
                             proto._make_tls_extensions([(code, {})], msg_type=msg_type)  # pylint: disable=protected-access
                         continue
-                    wire = _ext(code, BODIES[layout.__name__])
+                    name = layout.__name__
+                    octets, fields = BY_MESSAGE.get((name, msg_type), (BODIES[name], kwargs(name)))
+                    wire = _ext(code, octets)
                     ext, = proto._read_tls_extensions(wire, msg_type=msg_type)  # pylint: disable=protected-access
                     self.assertIsInstance(ext.data, ExtensionData)
-                    made = proto._make_tls_extensions([(code, kwargs(layout.__name__))], msg_type=msg_type)  # pylint: disable=protected-access
+                    made = proto._make_tls_extensions([(code, fields)], msg_type=msg_type)  # pylint: disable=protected-access
                     self.assertEqual(made.hex(), wire.hex())
 
 

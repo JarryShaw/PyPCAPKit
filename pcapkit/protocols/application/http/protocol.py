@@ -35,7 +35,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.protochain import ProtoChain
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.http.const import (_HTTP2_FRAME_RULES, _HTTP2_PREFACE,
                                                       _HTTP2_PREFACE_HEADER, _RE_METHOD, _RE_STATUS,
@@ -53,6 +53,7 @@ if TYPE_CHECKING:
 
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.application.httpv1.data import HTTPv1 as Data_HTTPv1
     from pcapkit.protocols.application.httpv1.protocol import HTTPv1
     from pcapkit.protocols.application.httpv2.data import HTTPv2 as Data_HTTPv2
@@ -64,7 +65,7 @@ if TYPE_CHECKING:
 
 __all__ = ['HTTP', 'test_start_line']
 
-#: The TCP port registry :meth:`HTTP.__index__` reads its port from, resolved
+#: The TCP port registry :meth:`HTTP.index_member` reads its member from, resolved
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -419,30 +420,30 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
             return cast('Self', HTTPv2.from_data(data, **kwargs))
         raise ProtocolError('HTTP: invalid data: must be an HTTPv1 or HTTPv2 data model')
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
     @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'AppType_TCP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: TCP port 80, i.e.
-            :attr:`TCP.http <pcapkit.const.reg.apptype.tcp.TCP.http>` as an
-            :class:`int` (:ref:`registry-protocol-index`). The versioned classes
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`TCP.http <pcapkit.const.reg.apptype.tcp.TCP.http>`,
+            TCP port 80 (:ref:`registry-protocol-index`). The versioned classes
             inherit it.
 
         .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
 
         .. versionchanged:: 1.6.0
 
-           Returns TCP port 80, where it raised
+           :meth:`~pcapkit.protocols.protocol.Protocol.__index__` returns TCP
+           port 80, where it raised
            :exc:`~pcapkit.utilities.exceptions.IntError` (:issue:`2627`).
 
         """
-        return int(_TCP.klass.http)  # type: ignore[call-overload]
+        return _TCP.klass.http  # type: ignore[return-value]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
 
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
@@ -491,11 +492,12 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
            :meth:`from_fields` checks it, rather than handed on (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             if version is not None:
                 fields['version'] = version
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         if version is not None:
             type(self)._construction_member({'version': version})
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
@@ -530,9 +532,10 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
         """
         if cls is not HTTP:
             return super().__new__(cls, file, length, **kwargs)  # type: ignore[call-arg]
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)
+        file = cast('Optional[IO[bytes] | bytes]', file)
         if file is None:
             raise _nothing_to_parse(HTTP)
         if kwargs.get('version') is not None:

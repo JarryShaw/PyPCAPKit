@@ -527,6 +527,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
                 :obj:`dict` of frame arguments, an
                 :class:`~pcapkit.protocols.application.httpv2.data.HTTPv2` data
                 model or a :class:`~pcapkit.protocols.schema.Schema`.
+            UnexpectedKeyword: If ``frame`` is a :obj:`dict` holding a key that
+                the frame type's builder does not take (:issue:`3600`).
 
         .. versionchanged:: 1.5.0
 
@@ -559,6 +561,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
                 meth = name[1]
 
             if isinstance(frame, dict):
+                self._check_builder(meth, frame, name=f'[Type {type_val}]', positional=0)
                 frame_val, frame_flags = meth(**frame)
             else:
                 frame_val, frame_flags = meth(frame)
@@ -1346,6 +1349,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             data=data,
         ), cast('Flags', 0)
 
+    @keyword_aliases({'flags': {'END_STREAM': 'end_stream', 'PADDED': 'padded'}})
     def _make_http_data(self, frame: 'Optional[Data_DataFrame]' = None, *,
                         end_stream: 'bool' = False,
                         padded: 'bool' = False,
@@ -1367,6 +1371,13 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         Returns:
             Constructed frame schema and updated flags.
+
+        .. versionchanged:: 1.11.0
+
+           Takes the flags of the frame's ``to_dict()``, a mapping under
+           ``flags``, as ``end_stream`` and ``padded``; a flag given under both
+           names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+           (:issue:`3628`).
 
         """
         if frame is not None:
@@ -1390,7 +1401,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         ), flags), flags
 
     @keyword_aliases({'excl_dependency': 'excl_dep', 'stream_dependency': 'sid_dep',
-                      'flags': {'PRIORITY': 'priority'}})
+                      'flags': {'END_STREAM': 'end_stream', 'END_HEADERS': 'end_headers',
+                                'PADDED': 'padded', 'PRIORITY': 'priority'}})
     def _make_http_headers(self, frame: 'Optional[Data_HeadersFrame]' = None, *,
                            end_stream: 'bool' = False,
                            end_headers: 'bool' = False,
@@ -1433,6 +1445,13 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
            new ``priority`` as the ``PRIORITY`` of a ``flags`` mapping, so a rebuild
            from its fields keeps them; a value given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3636`).
+
+        .. versionchanged:: 1.11.0
+
+           Takes the flags of the frame's ``to_dict()``, a mapping under
+           ``flags``, as ``end_stream``, ``end_headers`` and ``padded``; a flag
+           given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3628`).
 
         """
         if frame is not None:
@@ -1545,6 +1564,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             error=error_val,
         ), 0, 4), cast('Flags', 0)
 
+    @keyword_aliases({'flags': {'ACK': 'ack'}})
     def _make_http_settings(self, frame: 'Optional[Data_SettingsFrame]' = None, *,
                             ack: 'bool' = False,
                             settings: 'Optional[OrderedMultiDict[Enum_Setting | int, int] | dict[Enum_Setting | int, int] | bytes | list[Schema_SettingPair | tuple[Enum_Setting | int, int]]]' = None,  # pylint: disable=line-too-long
@@ -1591,6 +1611,12 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
            A ``frame`` holding a ``__remainder__``, the octets of a Length no
            multiple of 6 past its whole settings, packs it after them
            (:issue:`3273`).
+
+        .. versionchanged:: 1.11.0
+
+           Takes the flags of the frame's ``to_dict()``, a mapping under
+           ``flags``, as ``ack``; a flag given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3628`).
 
         """
         if frame is not None:
@@ -1651,6 +1677,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             settings=settings_val,
         ), flags
 
+    @keyword_aliases({'flags': {'END_HEADERS': 'end_headers', 'PADDED': 'padded'}})
     def _make_http_push_promise(self, frame: 'Optional[Data_PushPromiseFrame]' = None, *,
                                 end_headers: 'bool' = False,
                                 padded: 'bool' = False,
@@ -1683,6 +1710,13 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
            ``promised_sid`` defaults to 2, where it was 0, which no server
            promises (:issue:`3273`).
 
+        .. versionchanged:: 1.11.0
+
+           Takes the flags of the frame's ``to_dict()``, a mapping under
+           ``flags``, as ``end_headers`` and ``padded``; a flag given under both
+           names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+           (:issue:`3628`).
+
         """
         if frame is not None:
             end_headers = frame.flags.END_HEADERS
@@ -1709,6 +1743,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             padding=padding,
         ), flags), flags
 
+    @keyword_aliases({'data': 'opaque_data', 'flags': {'ACK': 'ack'}})
     def _make_http_ping(self, frame: 'Optional[Data_PingFrame]' = None, *,
                         ack: 'bool' = False,
                         opaque_data: 'bytes' = bytes(8),
@@ -1726,6 +1761,13 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         Raises:
             ProtocolError: If ``opaque_data`` is not 8 octets long.
+
+        .. versionchanged:: 1.11.0
+
+           Takes the fields of the frame's ``to_dict()``: ``data``, the data
+           model's name for ``opaque_data``, and the ``ACK`` of its ``flags``
+           mapping as ``ack``; a value given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3628`).
 
         """
         if frame is not None:
@@ -1824,6 +1866,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             }
         ), 0, 4), cast('Flags', 0)
 
+    @keyword_aliases({'flags': {'END_HEADERS': 'end_headers'}})
     def _make_http_continuation(self, frame: 'Optional[Data_ContinuationFrame]' = None, *,
                                 end_headers: 'bool' = False,
                                 fragment: 'bytes' = b'',
@@ -1838,6 +1881,12 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         Returns:
             Constructed frame schema and updated flags.
+
+        .. versionchanged:: 1.11.0
+
+           Takes the flags of the frame's ``to_dict()``, a mapping under
+           ``flags``, as ``end_headers``; a flag given under both names raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3628`).
 
         """
         if frame is not None:

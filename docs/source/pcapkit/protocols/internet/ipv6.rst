@@ -55,10 +55,10 @@ Octets      Bits        Name                    Description
    .. automethod:: make
    .. automethod:: unpack
    .. automethod:: id
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
-   .. automethod:: __index__
    .. automethod:: __post_init__
 
    .. rubric:: Utilities
@@ -67,6 +67,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _decode_next_layer
    .. automethod:: _read_ip_hextet
    .. automethod:: _import_next_layer
+   .. automethod:: _ah_input
 
 .. _mimic-mode-ipv6:
 

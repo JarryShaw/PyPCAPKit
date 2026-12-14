@@ -15,17 +15,15 @@ the unit tier.
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, collect_warnings, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): one rule of one protocol, case by case.
 __tier__ = 'LATEST'
@@ -74,21 +72,11 @@ def srh(hdr_ext_len: int, last_entry: int, body: bytes) -> bytes:
     return bytes([6, hdr_ext_len, 4, 0, last_entry, 0, 0, 0]) + body
 
 
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect what the block warns of."""
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        messages = []  # type: list[str]
-        yield messages
-    messages.extend(str(item.message) for item in caught)
-
-
 def read(cls: 'Any', data: bytes) -> 'tuple[Any, list[str], bytes, list[str]]':
     """Parse ``data`` as ``cls`` and rebuild it, each with what it warned of."""
-    with reported() as parsed:
+    with collect_warnings() as parsed:
         proto = cls(data)
-    with reported() as rebuilt:
+    with collect_warnings() as rebuilt:
         octets = cls.from_data(proto.info).data
     return proto, parsed, octets, rebuilt
 
@@ -97,7 +85,7 @@ def construct(route: bytes) -> 'tuple[Any, list[str]]':
     """Construct ``route`` from its fields and octets, with what it warned of."""
     from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
-    with reported() as made:
+    with collect_warnings() as made:
         built = IPv6_Route.from_fields(next=6, type=route[2], seg_left=route[3], data=route[4:], payload=TCP)
     return built, made
 
@@ -115,7 +103,7 @@ class ScapyOddHdrExtLenTests(unittest.TestCase):
                 self.assertEqual((parsed, rebuilt, octets.hex()), ([], [], data.hex()))
                 self.assertEqual((proto.length, proto.info.length), (len(route) - 8, len(route)))
                 self.assertEqual(proto.payload.data.hex(), (route[-8:] + TCP).hex())
-                with reported():
+                with collect_warnings():
                     self.assertEqual(IPv6_Route.from_data(proto.info).info, proto.info)
 
     def test_under_ipv6_it_reads_on(self) -> None:
@@ -145,10 +133,10 @@ class ScapyOddHdrExtLenTests(unittest.TestCase):
             {'type': 3, 'dst': '2001:db8::1', 'data': {'ip': ['2001:db8::2']}},
         )
         for kwargs in cases:
-            with self.subTest(type=kwargs['type'], data='fields'), mimic('scapy'), reported() as made:
+            with self.subTest(type=kwargs['type'], data='fields'), mimic('scapy'), collect_warnings() as made:
                 built = IPv6_Route.from_fields(next=6, payload=TCP, **kwargs)
             self.assertEqual((made, built.data[1] % 2, built.length), ([], 1, len(built.data) - len(TCP)))
-        with self.assertRaisesRegex(ProtocolError, 'Hdr Ext Len 3, not 2$'), reported():
+        with self.assertRaisesRegex(ProtocolError, 'Hdr Ext Len 3, not 2$'), collect_warnings():
             IPv6_Route.from_fields(next=6, payload=TCP, **cases[0])  # type: ignore[arg-type]
 
     def test_type_2_of_hdr_ext_len_1_holds_no_home_address(self) -> None:
@@ -174,7 +162,7 @@ class ScapyOddHdrExtLenTests(unittest.TestCase):
             data = route + TCP
             pad = route[5] >> 4
             with self.subTest(case=label):
-                with mimic(None), reported():
+                with mimic(None), collect_warnings():
                     unset = IPv6_Route(data).info
                 with mimic('scapy'):
                     ours = IPv6_Route(data).info
@@ -195,7 +183,7 @@ class ScapyOddHdrExtLenTests(unittest.TestCase):
             for pad in (8, 12):
                 word = data[:5] + bytes([pad << 4]) + data[6:8]
                 expected = word + data[8:] if value == 'scapy' else word + data[8:28] + bytes(pad)
-                with self.subTest(mimic=value, pad=pad), mimic(value), reported():
+                with self.subTest(mimic=value, pad=pad), mimic(value), collect_warnings():
                     info = IPv6_Route(data).info
                     edited = type(info).from_dict({**info, 'pad': pad})
                     self.assertEqual(IPv6_Route.from_data(edited).data.hex(), expected.hex())
@@ -248,7 +236,7 @@ class TheInstalledScapyTests(unittest.TestCase):
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
         packet = wire.ipv6(route + TCP, nxt=43)
-        with mimic('scapy'), reported():
+        with mimic('scapy'), collect_warnings():
             ours, = (ext for _, ext in IPv6(packet).extension_headers.items(multi=True))
         return Scapy_IPv6(packet).payload, ours
 

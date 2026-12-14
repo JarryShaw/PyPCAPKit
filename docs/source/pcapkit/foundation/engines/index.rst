@@ -101,7 +101,8 @@ nothing:
        :class:`~pcapkit.utilities.warnings.AttributeWarning`
    * -
      - :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`
-     - no IPv6 or SCTP decoder, hence no IPv6 or SCTP reassembly
+     - no IPv6 or SCTP decoder, hence no IPv6 or SCTP reassembly and no SCTP
+       flow tracing
      - each disabled with an
        :class:`~pcapkit.utilities.warnings.AttributeWarning`, and
        :func:`~pcapkit.toolkit.pypcapfile.ipv6_reassembly` raises
@@ -131,7 +132,7 @@ nothing:
        tracing, and IPv4 carried in IPv6, or IPv6 in IPv4, out of IP reassembly,
        and, behind some stacks of VLAN tags whose layers `DPKT`_'s own lengths
        misplace (:issue:`1646`), the SCTP chunks after a non-DATA chunk whose
-       Length is no multiple of four out of SCTP reassembly
+       Length is no multiple of four out of SCTP reassembly and flow tracing
      - nothing
    * -
      -
@@ -207,7 +208,8 @@ for each value, unset first:
    * - Reassembly
      - :ref:`IP datagrams <mimic-mode-reassembly-ip>`
    * - Internet
-     - :ref:`ESP <mimic-mode-esp>`, :ref:`HIP <mimic-mode-hip>`,
+     - :ref:`AH <mimic-mode-ah>`, :ref:`ESP <mimic-mode-esp>`,
+       :ref:`HIP <mimic-mode-hip>`,
        :ref:`ICMPv6 <mimic-mode-icmpv6>`, :ref:`IGMPv3 <mimic-mode-igmpv3>`,
        :ref:`IPv4 <mimic-mode-ipv4>`,
        :ref:`IPv6 <mimic-mode-ipv6>`,
@@ -217,14 +219,16 @@ for each value, unset first:
      - :ref:`DCCP <mimic-mode-dccp>`, :ref:`SCTP <mimic-mode-sctp>`,
        :ref:`TCP <mimic-mode-tcp>`
    * - Application
-     - :ref:`DHCP <mimic-mode-dhcp>`, :ref:`DNS <mimic-mode-dns>`,
-       :ref:`DTLS <mimic-mode-dtls>`, :ref:`HTTP/1 <mimic-mode-httpv1>`,
-       :ref:`HTTP/2 <mimic-mode-httpv2>`, :ref:`POP3 <mimic-mode-pop3>`,
-       :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`
+     - :ref:`DHCP <mimic-mode-dhcp>`, :ref:`DHCPv6 <mimic-mode-dhcpv6>`,
+       :ref:`DNS <mimic-mode-dns>`, :ref:`DTLS <mimic-mode-dtls>`,
+       :ref:`HTTP/1 <mimic-mode-httpv1>`, :ref:`HTTP/2 <mimic-mode-httpv2>`,
+       :ref:`IMAP <mimic-mode-imap>`,
+       :ref:`NTP <mimic-mode-ntp>`, :ref:`POP3 <mimic-mode-pop3>`,
+       :ref:`SSH <mimic-mode-ssh>`, :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`
    * - Misc
      - :ref:`PCAP-NG <mimic-mode-pcapng>`
    * - Toolkit
-     - :ref:`PCAP tools (SCTP reassembly) <mimic-mode-toolkit-pcap>`
+     - :ref:`PCAP tools (SCTP reassembly and flow tracing) <mimic-mode-toolkit-pcap>`
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and
 TCP flow tracing opens a new flow on a SYN that reuses a flow's endpoints, as

@@ -179,7 +179,7 @@ class ProtocolRegistryTests(unittest.TestCase):
                     return None
 
                 @classmethod
-                def __index__(cls):  # type: ignore[no-untyped-def]
+                def index_member(cls):  # type: ignore[no-untyped-def]
                     return None
 
         self.assertIs(protocol_registry['HTTP'], incumbent)

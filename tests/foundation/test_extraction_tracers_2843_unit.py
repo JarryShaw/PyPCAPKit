@@ -132,8 +132,8 @@ class EndToEndTests(TracerCase):
         self.assertEqual(extractor.traceflow.counter,
                          ('frame 1 on ETHERNET', 'frame 2 on ETHERNET', 'frame 3 on ETHERNET'))
         self.assertEqual([flow.index for flow in extractor.traceflow.tcp], [(1, 2, 3)])
-        # the built-ins lead, each None when off (#2956)
-        self.assertEqual(list(extractor.traceflow), ['tcp', 'udp', 'ip', 'counter'])
+        # the built-ins lead, each None when off (#2956, #3198)
+        self.assertEqual(list(extractor.traceflow), ['tcp', 'udp', 'ip', 'sctp', 'counter'])
         # the end of the capture finished it, as it finished TCP's
         self.assertEqual(self.Counter.finished, [extractor._trace['counter']])
 
@@ -170,7 +170,7 @@ class EndToEndTests(TracerCase):
         self.assertIn("'Extractor(engine=default)' object does not support Counter flow tracing; "
                       "so 'counter' will be ignored", messages)
         self.assertEqual(list(extractor._trace), ['tcp'])
-        self.assertEqual(list(extractor.traceflow), ['tcp', 'udp', 'ip'])
+        self.assertEqual(list(extractor.traceflow), ['tcp', 'udp', 'ip', 'sctp'])
         self.assertEqual(self.Counter.finished, [])
 
     def test_tracing_off_holds_no_tracer(self) -> None:
@@ -327,7 +327,7 @@ class TraceFlowDataTests(unittest.TestCase):
         for extra in ({}, {'late': (), 'early': ('e',)}, {'early': ('e',), 'late': ()}):
             with self.subTest(list(extra)):
                 data = TraceFlowData(**extra)
-                self.assertEqual(list(data.items()), [('tcp', None), ('udp', None), ('ip', None),
+                self.assertEqual(list(data.items()), [('tcp', None), ('udp', None), ('ip', None), ('sctp', None),
                                                       *extra.items()])
         self.assertEqual(TraceFlowData(('t',)).tcp, ('t',))
 
@@ -340,7 +340,7 @@ class TraceFlowDataTests(unittest.TestCase):
             with self.subTest(clone=type(clone).__name__):
                 self.assertIs(type(clone), TraceFlowData)
                 self.assertEqual(list(clone.items()), [('tcp', ('t',)), ('udp', None), ('ip', None),
-                                                       ('counter', ('c',))])
+                                                       ('sctp', None), ('counter', ('c',))])
 
 
 if __name__ == '__main__':

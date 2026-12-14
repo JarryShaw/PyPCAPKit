@@ -262,6 +262,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                 :obj:`bytes` that do not parse as the message body of
                 ``type``, or is of none of the accepted types; or if
                 ``checksum`` is not two octets.
+            UnexpectedKeyword: If ``body`` is a :obj:`dict` holding a key that
+                the type's builder does not take (:issue:`3600`).
 
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
@@ -283,6 +285,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                 meth = name[1]
 
             if isinstance(body, dict):
+                self._check_builder(meth, body, name=f'[TypeNo {type_val}]')
                 data_val = meth(type_val, **body)
             else:
                 data_val = meth(type_val, body)
@@ -325,6 +328,18 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             warn(f'type {code} already registered, overwriting', RegistryWarning)
         cls.__type__[code] = meth
 
+    @classmethod
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return Enum_TransType.ICMP  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -332,18 +347,6 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
-
-    @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return Enum_TransType.ICMP  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

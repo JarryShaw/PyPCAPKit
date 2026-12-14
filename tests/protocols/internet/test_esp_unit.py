@@ -161,8 +161,11 @@ class ESPRegistryTests(unittest.TestCase):
             Cipher.ENCR_NULL, Cipher.ENCR_AES_CBC, Cipher.ENCR_AES_CTR, Cipher.ENCR_AES_CCM_8,
             Cipher.ENCR_AES_CCM_12, Cipher.ENCR_AES_CCM_16, Cipher.ENCR_AES_GCM_8,
             Cipher.ENCR_AES_GCM_12, Cipher.ENCR_AES_GCM_16, Cipher.ENCR_NULL_AUTH_AES_GMAC,
-            Cipher.ENCR_CAMELLIA_CBC, Cipher.ENCR_CHACHA20_POLY1305, Cipher.ENCR_AES_CCM_8_IIV,
-            Cipher.ENCR_AES_GCM_16_IIV, Cipher.ENCR_CHACHA20_POLY1305_IIV,
+            Cipher.ENCR_CAMELLIA_CBC, Cipher.ENCR_CAMELLIA_CTR, Cipher.ENCR_CAMELLIA_CCM_8,
+            Cipher.ENCR_CAMELLIA_CCM_12, Cipher.ENCR_CAMELLIA_CCM_16, Cipher.ENCR_CHACHA20_POLY1305,
+            Cipher.ENCR_AES_CCM_8_IIV, Cipher.ENCR_AES_GCM_16_IIV, Cipher.ENCR_CHACHA20_POLY1305_IIV,
+            Cipher.ENCR_KUZNYECHIK_MGM_KTREE, Cipher.ENCR_MAGMA_MGM_KTREE,
+            Cipher.ENCR_KUZNYECHIK_MGM_MAC_KTREE, Cipher.ENCR_MAGMA_MGM_MAC_KTREE,
         })
 
         null = CIPHER_SUITES[Cipher.ENCR_NULL]
@@ -190,12 +193,12 @@ class ESPRegistryTests(unittest.TestCase):
         # them -- and its own permissive ``get`` answers only "did IANA
         # register this" -- while the suite lookup refuses them
         self.assertEqual(Cipher.ENCR_3DES, 3)
-        self.assertEqual(Cipher.ENCR_CAMELLIA_CTR, 24)
+        self.assertEqual(Cipher.ENCR_BLOWFISH, 7)
         self.assertIs(Cipher.get('ENCR_3DES'), Cipher.ENCR_3DES)
         with self.assertRaises(ProtocolError):
             CipherSuite.get('3DES')
         with self.assertRaises(ProtocolError):
-            CipherSuite.get('CAMELLIA_CTR')
+            CipherSuite.get('BLOWFISH')
         with self.assertRaises(ProtocolError):
             CipherSuite.get(3)
         # and a name that is in no registry at all
@@ -204,7 +207,8 @@ class ESPRegistryTests(unittest.TestCase):
 
     def test_integrity_registry(self) -> None:
         from pcapkit.const.esp.integrity import Integrity as Const_Integrity
-        from pcapkit.protocols.internet.esp.protocol import INTEGRITY_SUITES, Integrity, IntegritySuite
+        from pcapkit.corekit.ipsec import INTEGRITY_SUITES, IntegritySuite
+        from pcapkit.protocols.internet.esp.protocol import Integrity
         from pcapkit.utilities.exceptions import ProtocolError
 
         self.assertIs(Integrity, Const_Integrity)
@@ -225,12 +229,12 @@ class ESPRegistryTests(unittest.TestCase):
         for spelling in ('HMAC-SHA2-256-128', 'AUTH_HMAC_SHA2_256_128',
                          'hmac_sha_256_128', 12):
             with self.subTest(spelling=spelling):
-                self.assertIs(IntegritySuite.get(spelling).integrity,
+                self.assertIs(IntegritySuite.get(spelling, alias='ESP').integrity,
                               Integrity.AUTH_HMAC_SHA2_256_128)
 
         self.assertEqual(set(INTEGRITY_SUITES), {
-            Integrity.NONE, Integrity.AUTH_HMAC_SHA1_96, Integrity.AUTH_AES_CMAC_96,
-            Integrity.AUTH_HMAC_SHA2_256_128, Integrity.AUTH_HMAC_SHA2_384_192,
+            Integrity.NONE, Integrity.AUTH_HMAC_SHA1_96, Integrity.AUTH_AES_XCBC_96,
+            Integrity.AUTH_AES_CMAC_96, Integrity.AUTH_HMAC_SHA2_256_128, Integrity.AUTH_HMAC_SHA2_384_192,
             Integrity.AUTH_HMAC_SHA2_512_256,
         })
 
@@ -246,13 +250,13 @@ class ESPRegistryTests(unittest.TestCase):
 
         # registered but unimplemented, as above
         self.assertEqual(Integrity.AUTH_HMAC_MD5_96, 1)
-        self.assertEqual(Integrity.AUTH_AES_XCBC_96, 5)
+        self.assertEqual(Integrity.AUTH_DES_MAC, 3)
         with self.assertRaises(ProtocolError):
-            IntegritySuite.get('HMAC_MD5_96')
+            IntegritySuite.get('HMAC_MD5_96', alias='ESP')
         with self.assertRaises(ProtocolError):
-            IntegritySuite.get('AES_XCBC_96')
+            IntegritySuite.get('DES_MAC', alias='ESP')
         with self.assertRaises(ProtocolError):
-            IntegritySuite.get('HMAC_SHA3_256')
+            IntegritySuite.get('HMAC_SHA3_256', alias='ESP')
 
     def test_security_association_validation(self) -> None:
         from pcapkit.protocols.internet.esp.protocol import Cipher, Integrity, SecurityAssociation
@@ -1042,7 +1046,7 @@ class ESPProtocolTests(unittest.TestCase):
         self.assertEqual(esp.plaintext, INNER_TCP[20:])
         # ESP terminates the IPv6 header chain, so it is recorded as an
         # extension header and carries the inner layer itself
-        self.assertIn(str(ESP.__index__()), [str(key) for key in ipv6.extension_headers])
+        self.assertIn(str(ESP.index_member()), [str(key) for key in ipv6.extension_headers])
         self.assertIn('ESP', str(ipv6.protochain))
 
     def test_docstring_cites_the_extension_header_registry(self) -> None:
@@ -1106,19 +1110,19 @@ class ESPErrorMessageTests(unittest.TestCase):
         self.assertEqual(str(ctx.exception), expected)
 
     def test_algorithm_lookup(self) -> None:
-        from pcapkit.protocols.internet.esp.protocol import (CIPHER_SUITES, INTEGRITY_SUITES, CipherSuite,
-                                                    IntegritySuite)
+        from pcapkit.corekit.ipsec import INTEGRITY_SUITES, IntegritySuite
+        from pcapkit.protocols.internet.esp.protocol import CIPHER_SUITES, CipherSuite
 
         ciphers = ', '.join(key.name for key in CIPHER_SUITES)
         integrities = ', '.join(key.name for key in INTEGRITY_SUITES)
         self.assertMessage(f"ESP: unsupported encryption algorithm: 'ENCR_3DES'; "
                            f"pcapkit implements {ciphers}", CipherSuite.get, 'ENCR_3DES')
         self.assertMessage(f"ESP: unsupported integrity algorithm: 'AUTH_HMAC_MD5_96'; "
-                           f"pcapkit implements {integrities}", IntegritySuite.get, 'HMAC_MD5_96')
+                           f"pcapkit implements {integrities}", IntegritySuite.get, 'HMAC_MD5_96', alias='ESP')
         self.assertMessage("ESP: unknown encryption algorithm: 'ROT13'", CipherSuite.get, 'ROT13')
         self.assertMessage('ESP: unknown encryption algorithm: -1', CipherSuite.get, -1)
         self.assertMessage("ESP: unknown integrity algorithm: 'HMAC_SHA3_256'",
-                           IntegritySuite.get, 'HMAC_SHA3_256')
+                           IntegritySuite.get, 'HMAC_SHA3_256', alias='ESP')
 
     def test_security_association(self) -> None:
         from pcapkit.protocols.internet.esp.protocol import (Cipher, ESPContext, Integrity,

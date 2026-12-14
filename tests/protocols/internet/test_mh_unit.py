@@ -483,6 +483,7 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.const.mh.mn_id_subtype import MNIDSubtype
         from pcapkit.const.mh.option import Option
         from pcapkit.corekit.multidict import OrderedMultiDict
+        from pcapkit.corekit.ntp_timestamp import NTPTimestamp
         from pcapkit.protocols.internet.mh import data
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.internet.mh import schema
@@ -496,7 +497,7 @@ class MHUnitTests(unittest.TestCase):
                                                                     data=b'yy')).data, b'yy')
         with mock.patch('pcapkit.protocols.internet.mh.protocol.warn') as warn:
             self.assertEqual(proto._make_opt_pad(Option.Pad1, length=2).type, Option.PadN)
-            self.assertEqual(proto._make_opt_pad(Option.PadN, length=0).type, Option.PadN)
+            self.assertEqual(proto._make_opt_pad(Option.PadN, length=2).type, Option.PadN)
         self.assertEqual(warn.call_count, 1)
 
         self.assertEqual(proto._make_opt_bra(Option.Binding_Refresh_Advice, interval=9).interval, 9)
@@ -531,7 +532,7 @@ class MHUnitTests(unittest.TestCase):
             proto._make_opt_auth(Option.AUTH_OPTION_TYPE, data=bytes(251))
         self.assertEqual(proto._make_opt_mesg_id(
             Option.MESG_ID_OPTION_TYPE,
-            timestamp=data.NTPTimestamp(seconds=1, fraction=2),
+            timestamp=NTPTimestamp(seconds=1, fraction=2),
         ).seconds, 1)
         self.assertGreater(proto._make_opt_mesg_id(
             Option.MESG_ID_OPTION_TYPE,
@@ -611,6 +612,7 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.const.mh.status_code import StatusCode
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.corekit.multidict import OrderedMultiDict
+        from pcapkit.corekit.ntp_timestamp import NTPTimestamp
         from pcapkit.protocols.internet.mh import data
         from pcapkit.protocols.internet.internet import Internet
         from pcapkit.protocols.internet.mh.protocol import MH
@@ -819,7 +821,7 @@ class MHUnitTests(unittest.TestCase):
                                   length=8,
                                   timestamp=datetime.datetime(2026, 1, 1,
                                                               tzinfo=datetime.timezone.utc),
-                                  ntp_timestamp=data.NTPTimestamp(seconds=1, fraction=2)),
+                                  ntp_timestamp=NTPTimestamp(seconds=1, fraction=2)),
             ).fraction, 2)
             self.assertEqual(proto._make_opt_signature(
                 Option.Signature,
@@ -2000,9 +2002,9 @@ class MHUnitTests(unittest.TestCase):
         cases = (
             # 2 octets of reserved + a 6-octet PadN = 8, so 6 + 8 = 14 needs 2
             # more, which are one PadN of Option Length 0 (#1793)
-            ('padn then a two-octet padn', [(Option.PadN, {'length': 4})], 16),
+            ('padn then a two-octet padn', [(Option.PadN, {'length': 6})], 16),
             # 2 + 8 = 10, and 6 + 10 = 16 is already aligned
-            ('padn, already aligned', [(Option.PadN, {'length': 6})], 16),
+            ('padn, already aligned', [(Option.PadN, {'length': 8})], 16),
             # 2 + 4 = 6, and 6 + 6 = 12 needs 4 more octets
             ('real option then padn', [(Option.Binding_Refresh_Advice, {'interval': 10})], 16),
             # no options at all: 6 + 2 = 8 is aligned, so MH needs no padding here
@@ -2439,8 +2441,8 @@ class MHUnitTests(unittest.TestCase):
         v4 = '198.51.100.7'
 
         cases = {
-            Option.Pad1: {'length': 0},
-            Option.PadN: {'length': 4},
+            Option.Pad1: {},
+            Option.PadN: {'length': 6},
             Option.Binding_Refresh_Advice: {'interval': 300},
             Option.Alternate_Care_of_Address: {'address': v6},
             Option.Nonce_Indices: {'home': 1, 'careof': 2},

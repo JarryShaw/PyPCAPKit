@@ -39,9 +39,9 @@ fails on 1 to 3 octets (``scapy/fields.py``), so ``TLS13NewSessionTicket`` is ``
 refuses them. A DTLS record under ``dpkt`` or ``scapy`` reads as unset, as neither dissects DTLS.
 Where Scapy is installed, it reads each case as the mimic does, on the release CI pins alone (#3404).
 
-A record keeps a ``NewSessionTicket``'s and a ``Certificate``'s body undecoded (#2437), so their
-cases call the extension-list reader with the message, as the #3254 module does. Every octet
-string is built here.
+The cases call the extension-list reader with the message, as the #3254 module does, so each
+reads a list alone, outside its ``NewSessionTicket`` or ``Certificate``. Every octet string is
+built here.
 
 """
 from __future__ import annotations
@@ -54,9 +54,9 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import HAS_SCAPY, mimic, skip_unless_pinned
+from tests._support import HAS_SCAPY, collect_protocol_warnings, mimic, skip_unless_pinned
 from tests.protocols._rebuild import reported
-from tests.protocols.application._tls import ext, handshake, vec
+from tests.protocols.application._tls import Collect, ext, handshake, vec
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -178,18 +178,6 @@ def built(how: 'Optional[str]') -> 'Iterator[None]':
         constructing.reset(token)
 
 
-@contextlib.contextmanager
-def warned() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
 class _Case(unittest.TestCase):
     """Shared checks."""
 
@@ -211,24 +199,24 @@ class _Case(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         if act == 'refuse':
-            with warned() as messages, self.assertRaisesRegex(ProtocolError, pattern):
+            with collect_protocol_warnings() as messages, self.assertRaisesRegex(ProtocolError, pattern):
                 proto(wire, len(wire))
             self.assertEqual(messages, [])
             with mimic(None), warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 parsed = proto(wire, len(wire))
-            with warned() as messages:
+            with collect_protocol_warnings() as messages:
                 self.assertEqual(proto.from_data(parsed.info).data, wire)
             self.assertEqual(len(messages), 1, messages)
             self.assertRegex(messages[0], pattern)
             with self.assertRaisesRegex(ProtocolError, pattern):
                 proto.from_fields(**self.fields(parsed.info))
             return
-        with warned() as messages:
+        with collect_protocol_warnings() as messages:
             parsed = proto(wire, len(wire))
         self.assertEqual(self.data(parsed.info, code), Empty() if act == 'empty' else body)
         self.assertEqual(len(messages), act == 'warn', messages)
-        with warned() as rebuilt:
+        with collect_protocol_warnings() as rebuilt:
             self.assertEqual(proto.from_data(parsed.info).data, wire)
         self.assertEqual(rebuilt, messages)
         if act == 'warn':
@@ -355,8 +343,8 @@ def _read_cases() -> 'Iterator[tuple[str, int, int, bytes, bytes, str]]':
     yield 'empty status_request', CT, 5, b'', SCT, 'invalid status_type: shorter than 1 octet'
 
 
-#: Each body the extension-list reader is called with, as a record keeps the message undecoded
-#: (#2437): its name, the message, the type, the body, an extension after it, and the report.
+#: Each body the extension-list reader is called with: its name, the message, the type, the body,
+#: an extension after it, and the report.
 READ_CASES = list(_read_cases())
 
 
@@ -393,16 +381,17 @@ class ListReaderTests(unittest.TestCase):
                         act = self.act(value, msg_type, body, last, dtls=dtls)
                         with self.subTest(case=name, last=last, dtls=dtls, mimic=value, act=act), mimic(value):
                             if act == 'refuse':
-                                with warned() as messages, self.assertRaisesRegex(ProtocolError, pattern(code, report)):
+                                with collect_protocol_warnings() as messages, \
+                                        self.assertRaisesRegex(ProtocolError, pattern(code, report)):
                                     read(octets, msg_type=msg_type)
                                 self.assertEqual(messages, [])
-                            with warned() as messages, built('data' if act == 'refuse' else None):
+                            with collect_protocol_warnings() as messages, built('data' if act == 'refuse' else None):
                                 found = read(octets, msg_type=msg_type)
                             self.assertEqual(found[0].data, Empty() if act == 'empty' else body)
                             self.assertEqual(make(found, msg_type=msg_type), octets)
                             self.assertEqual(len(messages), act in ('warn', 'refuse'), messages)
                             if act in (None, 'empty'):
-                                with warned() as messages, built('fields'):
+                                with collect_protocol_warnings() as messages, built('fields'):
                                     read(octets, msg_type=msg_type)
                                 self.assertEqual(messages, [])
                                 continue
@@ -415,7 +404,7 @@ class ListReaderTests(unittest.TestCase):
 
         proto = _proto(dtls=False)
         for value in (None, 'wireshark', 'dpkt', 'scapy'):
-            with self.subTest(mimic=value), mimic(value), warned() as messages:
+            with self.subTest(mimic=value), mimic(value), collect_protocol_warnings() as messages:
                 found, = proto._read_tls_extensions(  # pylint: disable=protected-access
                     ext(42, MAX_EARLY), msg_type=NST)
                 self.assertEqual(found.data, EarlyDataNewSessionTicket(max_early_data_size=0x4000))
@@ -496,17 +485,6 @@ class VectorTests(unittest.TestCase):
                 self.assertEqual(found, [] if report is None else [report])
 
 
-class _Collect(logging.Handler):
-    """Collect the records of any level."""
-
-    def __init__(self) -> None:
-        super().__init__(logging.DEBUG)
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
-
-
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
 class TheInstalledScapyTests(unittest.TestCase):
     """Scapy itself reads each case as the mimic does, and logs nothing of it."""
@@ -518,7 +496,7 @@ class TheInstalledScapyTests(unittest.TestCase):
             from scapy.layers.tls import record  # pylint: disable=unused-import  # noqa: F401
 
         skip_unless_pinned(self, 'scapy', VERSION)
-        self.handler = _Collect()
+        self.handler = Collect()
         logger = logging.getLogger('scapy')
         logger.addHandler(self.handler)
         self.addCleanup(logger.removeHandler, self.handler)

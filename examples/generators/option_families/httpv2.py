@@ -32,6 +32,10 @@ def _httpv2_overrides() -> 'dict[Any, dict[str, Any]]':
         # ``settings=None``, the default, matches none of the accepted forms.
         Enum_Frame.SETTINGS: {'settings': [(Enum_Setting.HEADER_TABLE_SIZE, 4096)]},
         Enum_Frame.GOAWAY: {'debug_data': b'\xde\xad'},
+        # Not a failing default: zero opaque data and a clear ACK rebuild as such
+        # even where they are dropped, so they cannot show a to_dict() rebuild
+        # losing them (#3628).
+        Enum_Frame.PING: {'ack': True, 'opaque_data': bytes(range(1, 9))},
         # A server-initiated stream is even and non-zero (RFC 9113 Section 5.1.1).
         Enum_Frame.PUSH_PROMISE: {'promised_sid': 2},
     }

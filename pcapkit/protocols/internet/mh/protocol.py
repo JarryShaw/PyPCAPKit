@@ -26,17 +26,26 @@ Octets      Bits        Name                    Description
 .. versionremoved:: 1.5.0
 
    ``pcapkit.protocols.internet.mh.NTPTimestamp``, with no alias; use
-   :class:`pcapkit.protocols.internet.mh.data.NTPTimestamp` instead
+   :class:`pcapkit.corekit.ntp_timestamp.NTPTimestamp` instead
    (:issue:`1886`).
+
+.. versionremoved:: 1.11.0
+
+   ``pcapkit.protocols.internet.mh.data.NTPTimestamp`` and
+   ``pcapkit.protocols.internet.mh.Data_NTPTimestamp``, with no alias; use
+   :class:`pcapkit.corekit.ntp_timestamp.NTPTimestamp` instead, which the
+   Network Time Protocol reads too (:issue:`2968`).
 
 """
 import collections
 import collections.abc
 import datetime
 import functools
+import inspect
 import ipaddress
 import math
-from typing import TYPE_CHECKING, cast, overload
+import types
+from typing import TYPE_CHECKING, TypeVar, cast, overload
 
 from aenum import IntEnum
 
@@ -91,6 +100,7 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.ntp_timestamp import NTPTimestamp as Data_NTPTimestamp
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
@@ -247,7 +257,6 @@ from pcapkit.protocols.internet.mh.data import \
 from pcapkit.protocols.internet.mh.data import MultiPrefixExtension as Data_MultiPrefixExtension
 from pcapkit.protocols.internet.mh.data import NATDetectionOption as Data_NATDetectionOption
 from pcapkit.protocols.internet.mh.data import NonceIndicesOption as Data_NonceIndicesOption
-from pcapkit.protocols.internet.mh.data import NTPTimestamp as Data_NTPTimestamp
 from pcapkit.protocols.internet.mh.data import \
     PadFlowIdentificationSuboption as Data_PadFlowIdentificationSuboption
 from pcapkit.protocols.internet.mh.data import PadOption as Data_PadOption
@@ -521,7 +530,7 @@ if TYPE_CHECKING:
     from datetime import datetime as dt_type
     from datetime import timedelta
     from ipaddress import IPv4Address, IPv6Address, IPv6Network
-    from typing import IO, Any, Callable, DefaultDict, NoReturn, Optional, Type
+    from typing import IO, Any, Callable, DefaultDict, Mapping, NoReturn, Optional, Type
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal
@@ -558,6 +567,8 @@ if TYPE_CHECKING:
 
 __all__ = ['MH']
 
+_T = TypeVar('_T')
+
 #: The pseudo-header a checksum is computed and verified over in :class:`MH`,
 #: resolved there rather than imported, so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -567,6 +578,37 @@ _PSEUDO_HEADER: 'ModuleDescriptor[Any]' = \
 #: The class an option payload is parsed as where :attr:`MH.__selector__` or
 #: :attr:`MH.__multicast__` holds no dissector for its format.
 _RAW: 'ModuleDescriptor[ProtocolBase]' = ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw')
+
+
+def _reads_fields(where: 'str') -> 'Callable[[Callable[..., _T]], Callable[..., _T]]':
+    """Have a sub-option maker refuse a field it never reads.
+
+    The maker reads the fields of its sub-option's type out of a mapping, which
+    the decorated maker takes as ``**kwargs``, so a field it never asks for is
+    refused rather than dropped (:issue:`3572`).
+
+    Args:
+        where: The sub-option, for the error message, as ``FID SubOpt``.
+
+    Returns:
+        A decorator over a maker taking the type, the data model and the fields,
+        which gives the decorated maker the signature it is called with.
+
+    """
+    def decorator(func: 'Callable[..., _T]') -> 'Callable[..., _T]':
+        @functools.wraps(func)
+        def maker(self: 'MH', code: 'Any', option: 'Any' = None, **kwargs: 'Any') -> '_T':
+            with self._read_fields(kwargs, types.MethodType(func, self),  # pylint: disable=protected-access
+                                   name=f'[{where} {code}]') as fields:
+                return func(self, code, option, fields)
+
+        signature = inspect.signature(func)
+        *head, fields = signature.parameters.values()
+        maker.__signature__ = signature.replace(parameters=[  # type: ignore[attr-defined]
+            *head, fields.replace(kind=inspect.Parameter.VAR_KEYWORD, default=inspect.Parameter.empty,
+                                  annotation='Any')])
+        return maker
+    return decorator
 
 
 class FastBindingAcknowledgmentStatus(EnumLookup, IntEnum):
@@ -1614,6 +1656,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 not fit in one octet; if ``checksum`` is not two octets; or if
                 ``next`` or ``type`` is a name, a :obj:`bool` or a code its
                 field cannot carry.
+            UnexpectedKeyword: If ``data`` is a :obj:`dict` holding a key that
+                the message type's builder does not take (:issue:`3600`).
 
         .. versionchanged:: 1.5.0
 
@@ -1643,6 +1687,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 meth = name[1]
 
             if isinstance(data, dict):
+                self._check_builder(meth, data, name=f'[Type {type_val}]', positional=0)
                 data_val = meth(**data)
             else:
                 data_val = meth(data)
@@ -1828,6 +1873,18 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         """
         return ('MH',)
 
+    @classmethod
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return Enum_TransType.Mobility_Header  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -1867,18 +1924,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         """
         return 8
-
-    @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return Enum_TransType.Mobility_Header  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.
@@ -7557,7 +7602,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     def _make_opt_pad(self, type: 'Enum_Option', option: 'Optional[Data_PadOption]' = None, /, *,
-                      length: 'int' = 0,
+                      length: 'Optional[int]' = None,
                       data: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_PadOption':
         """Make MH pad option.
@@ -7565,54 +7610,69 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Args:
             type: Option type.
             option: Option data model.
-            length: Value of the ``Option Length`` field, i.e. the number of
-                padding octets *after* the two octets of the option header.
-            data: The ``PadN`` option data, truncated or zero-filled to
-                ``length`` octets.
+            length: Octets of the whole option, as its data model's ``length``
+                counts them: ``1`` for a ``Pad1``, and the ``N`` of a ``PadN``
+                of ``N`` octets [:rfc:`6275#section-6.2.3`]; :obj:`None`, the
+                default, sizes a ``PadN`` from ``data``.
+            data: The ``PadN`` option data, truncated or zero-filled to the
+                ``length - 2`` octets after the option's type and length.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
             Constructed option schema.
 
         Raises:
-            ProtocolError: If ``length`` does not fit the one-octet
-                ``Option Length``.
+            ProtocolError: If ``length`` is neither a ``Pad1``'s ``1`` nor a
+                ``PadN``'s ``2`` to the ``257`` its one-octet ``Option Length``
+                carries.
 
         Warns:
-            ProtocolWarning: If ``length`` is non-zero for a ``Pad1``, which
-                has no ``Option Length`` field to carry it; the option is made
-                as a ``PadN`` instead.
+            ProtocolWarning: If a ``Pad1``'s ``length`` is not ``1`` but one a
+                ``PadN`` can have: a ``Pad1`` has no ``Option Length`` field to
+                carry it, so the option is made as a ``PadN`` instead.
 
         Note:
-            :attr:`Data_PadOption.length
-            <pcapkit.protocols.internet.mh.data.Option.length>` counts the
-            *whole* option, whereas :attr:`Schema_PadOption.length
+            :attr:`Schema_PadOption.length
             <pcapkit.protocols.internet.mh.schema.Option.length>` is the
-            ``Option Length`` field -- two octets fewer, and absent altogether
-            for a ``Pad1``. Copying one into the other unconverted would make a
-            re-made parsed ``PadN`` come back two octets too long.
-
-            A ``PadN`` with ``length`` ``0`` is a valid two-octet option
-            [:rfc:`6275#section-6.2.3`] and is kept as one.
+            ``Option Length`` field: two octets fewer than ``length``, and absent
+            altogether for a ``Pad1``. A ``PadN`` of ``length`` ``2`` is a valid
+            two-octet option [:rfc:`6275#section-6.2.3`] and is kept as one.
 
         .. versionchanged:: 1.10.1
 
            ``type`` is positional-only, so the data model's own ``type`` among the
            fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
+        .. versionchanged:: 1.11.0
+
+           ``length`` counts the whole option, as the data model's ``length`` does,
+           rather than being the ``Option Length``, and defaults to the size of
+           ``data``, so a rebuild from the model's fields, or its ``to_dict()``,
+           gives the octets parsed (:issue:`3608`). A ``length`` that forms no pad
+           option, such as ``0``, or ``1`` for a ``PadN``, raises
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError`; a ``Pad1`` warns of
+           being made a ``PadN`` only for a ``length`` a ``PadN`` can have.
+
         """
         if option is not None:
-            length = 0 if option.type == Enum_Option.Pad1 else option.length - 2
+            length = 1 if option.type == Enum_Option.Pad1 else option.length
             data = getattr(option, 'data', b'')
+        if length is None:
+            length = 1 if type == Enum_Option.Pad1 else len(data) + 2
 
-        if type == Enum_Option.Pad1 and length != 0:
-            warn(f'{self.alias}: [OptNo {type}] invalid length: must be 0 for a Pad1 option, '
+        if type == Enum_Option.Pad1 and length == 1 and not isinstance(length, bool):
+            return Schema_PadOption(type=type, length=0, data=b'')
+        # Refused before a Pad1 warns of being made a PadN, which no such length forms.
+        if isinstance(length, bool) or not isinstance(length, int) or not 2 <= length <= 257:
+            raise ProtocolError(f'{self.alias}: invalid Option Length: {length!r}')
+
+        if type == Enum_Option.Pad1:
+            warn(f'{self.alias}: [OptNo {type}] invalid length: must be 1 for a Pad1 option, '
                  f'not {length!r}; making a PadN', ProtocolWarning)
             type = Enum_Option.PadN  # type: ignore[assignment]
-
         return Schema_PadOption(
             type=type,
-            length=self._make_uint(length, bits=8, name='Option Length'),
+            length=length - 2,
             data=data,
         )
 
@@ -11734,8 +11794,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         if pad_len == 0:
             return [], 0
         if pad_len == 1:
-            return [self._make_opt_pad(Enum_Option.Pad1, length=0)], pad_len  # type: ignore[arg-type]
-        return [self._make_opt_pad(Enum_Option.PadN, length=pad_len - 2)], pad_len  # type: ignore[arg-type]
+            return [self._make_opt_pad(Enum_Option.Pad1)], pad_len  # type: ignore[arg-type]
+        return [self._make_opt_pad(Enum_Option.PadN, length=pad_len)], pad_len  # type: ignore[arg-type]
 
     def _make_mh_options(self, options: 'Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]') -> 'list[Schema_Option | bytes]':  # pylint: disable=line-too-long
         """Make options for MH.
@@ -11751,6 +11811,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an option
                 given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If a keyword given for an option is none its
+                builder declares (:issue:`3572`).
 
         """
         if isinstance(options, list):
@@ -11774,6 +11836,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                                     getattr(self, meth_name, self._make_opt_none))
                     else:
                         meth = name[1]
+                    self._check_builder(meth, args, name=f'[OptNo {code}]')
                     data = meth(code, **args)
 
                 options_list.append(data)
@@ -11854,6 +11917,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if a
                 sub-option given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If the fields of a sub-option hold one
+                its builder never reads (:issue:`3572`).
 
         """
         if isinstance(suboptions, list):
@@ -11879,15 +11944,22 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             entries.append(self._make_fid_suboption(code, option) if declared is None else declared)
         return entries
 
-    def _make_fid_suboption(self, code: 'Enum_FlowIDSuboption',
-                            option: 'Optional[Data_FlowIdentificationSuboption]' = None,
-                            **kwargs: 'Any') -> 'Schema_FlowIdentificationSuboption':
+    @_reads_fields('FID SubOpt')
+    def _make_fid_suboption(
+        self,
+        code: 'Enum_FlowIDSuboption',
+        option: 'Optional[Data_FlowIdentificationSuboption]' = None,
+        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
+    ) -> 'Schema_FlowIdentificationSuboption':
         """Make one MH flow identification sub-option.
 
         Args:
             code: Sub-option type.
             option: Sub-option data model.
-            **kwargs: Sub-option fields, when no data model is given.
+            **kwargs: Sub-option fields, when no data model is given; one
+                its type does not read raises
+                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+                (:issue:`3572`).
 
         Returns:
             Constructed sub-option schema.
@@ -12007,6 +12079,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if a
                 sub-option given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If the fields of a sub-option hold one
+                its builder never reads (:issue:`3572`).
 
         """
         if isinstance(suboptions, list):
@@ -12032,15 +12106,22 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             entries.append(self._make_ani_suboption(code, option) if declared is None else declared)
         return entries
 
-    def _make_ani_suboption(self, code: 'Enum_ANISuboption',
-                            option: 'Optional[Data_ANISuboption]' = None,
-                            **kwargs: 'Any') -> 'Schema_ANISuboption':
+    @_reads_fields('ANI SubOpt')
+    def _make_ani_suboption(
+        self,
+        code: 'Enum_ANISuboption',
+        option: 'Optional[Data_ANISuboption]' = None,
+        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
+    ) -> 'Schema_ANISuboption':
         """Make one MH access network identifier sub-option.
 
         Args:
             code: Sub-option type.
             option: Sub-option data model.
-            **kwargs: Sub-option fields, when no data model is given.
+            **kwargs: Sub-option fields, when no data model is given; one
+                its type does not read raises
+                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+                (:issue:`3572`).
 
         Returns:
             Constructed sub-option schema.
@@ -12168,6 +12249,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an
                 attribute given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If the fields of an attribute hold one
+                its builder never reads (:issue:`3572`).
 
         """
         if isinstance(attributes, list):
@@ -12193,15 +12276,22 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             entries.append(self._make_qos_attribute(code, option) if declared is None else declared)
         return entries
 
-    def _make_qos_attribute(self, code: 'Enum_QoSAttribute',
-                            option: 'Optional[Data_QoSAttribute]' = None,
-                            **kwargs: 'Any') -> 'Schema_QoSAttribute':
+    @_reads_fields('QoS Attr')
+    def _make_qos_attribute(
+        self,
+        code: 'Enum_QoSAttribute',
+        option: 'Optional[Data_QoSAttribute]' = None,
+        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
+    ) -> 'Schema_QoSAttribute':
         """Make one MH quality-of-service attribute.
 
         Args:
             code: Attribute type.
             option: Attribute data model.
-            **kwargs: Attribute fields, when no data model is given.
+            **kwargs: Attribute fields, when no data model is given; one
+                its type does not read raises
+                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+                (:issue:`3572`).
 
         Returns:
             Constructed attribute schema.
@@ -12336,6 +12426,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if a
                 sub-option given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If the fields of a sub-option hold one
+                its builder never reads (:issue:`3572`).
 
         """
         if isinstance(suboptions, list):
@@ -12380,15 +12472,22 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             return value
         return math.ceil(value.total_seconds() / unit)
 
-    def _make_lcmp_suboption(self, code: 'Enum_LMAControlledMAGSuboption',
-                             option: 'Optional[Data_LMAControlledMAGSuboption]' = None,
-                             **kwargs: 'Any') -> 'Schema_LMAControlledMAGSuboption':
+    @_reads_fields('LCMP SubOpt')
+    def _make_lcmp_suboption(
+        self,
+        code: 'Enum_LMAControlledMAGSuboption',
+        option: 'Optional[Data_LMAControlledMAGSuboption]' = None,
+        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
+    ) -> 'Schema_LMAControlledMAGSuboption':
         """Make one MH LMA-controlled MAG parameters sub-option.
 
         Args:
             code: Sub-option type.
             option: Sub-option data model.
-            **kwargs: Sub-option fields, when no data model is given.
+            **kwargs: Sub-option fields, when no data model is given; one
+                its type does not read raises
+                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+                (:issue:`3572`).
 
         Returns:
             Constructed sub-option schema.
@@ -12459,6 +12558,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 kwargs)`` pair or as the key of parsed data, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an
                 extension given as raw octets is empty (:issue:`2723`).
+            UnexpectedKeyword: If a keyword given for an extension is none its
+                builder declares (:issue:`3572`).
 
         """
         total_length = 0
@@ -12487,6 +12588,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     else:
                         meth = name[1]
 
+                    self._check_builder(meth, args, name=f'[CGA Ext {code}]')
                     data = meth(code, **args)
                     data_len = len(data.pack())
 

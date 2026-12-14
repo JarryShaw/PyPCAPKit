@@ -35,8 +35,8 @@ class TestMHPadNContents(unittest.TestCase):
         from pcapkit.protocols.internet.mh.protocol import MH
 
         proto = object.__new__(MH)
-        self.assertEqual(bytes(proto._make_opt_pad(Option.PadN, length=2)).hex(), '01020000')
-        self.assertEqual(bytes(proto._make_opt_pad(Option.PadN, length=2, data=b'\xaa\xbb')).hex(),
+        self.assertEqual(bytes(proto._make_opt_pad(Option.PadN, length=4)).hex(), '01020000')
+        self.assertEqual(bytes(proto._make_opt_pad(Option.PadN, length=4, data=b'\xaa\xbb')).hex(),
                          '0102aabb')
 
     def test_padn_suboption_contents_round_trip(self) -> None:

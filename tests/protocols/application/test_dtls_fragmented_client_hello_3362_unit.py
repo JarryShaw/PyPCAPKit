@@ -11,21 +11,22 @@ suites and ``legacy_compression_methods<1..2^8-1>``, RFC 4347, section 4.2.1's D
 1.3, and its extensions' rules, as a body its RFC defines empty (#3357). Each value of
 ``PCAPKIT_MIMIC`` treats the fragment as it treats the whole hello: Wireshark 4.6.10's
 ``ssl_dissect_hnd_cli_hello`` reads a session ID of any length and bounds the cookie by 32 octets
-whatever the version, and DPKT and Scapy dissect no DTLS. Every case builds its octets in memory.
+whatever the version, ``ssl_dissect_hnd_extension``'s ``default`` reads the octets of a type it has no
+``case`` for silently (#2966), and DPKT and Scapy dissect no DTLS. Every case builds its octets in
+memory.
 
 """
 from __future__ import annotations
 
-import contextlib
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import mimic
+from tests._support import collect_protocol_warnings, mimic
 from tests.protocols.application._tls import vec
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Iterator, Optional
+    from typing import Any, Callable, Optional
 
 #: Test tier (#1958): pure-Python handshake checks under a process variable.
 __tier__ = 'LATEST'
@@ -37,18 +38,6 @@ DTLS13_VERSIONS = b'\x00\x2b\x00\x03\x02\xfe\xfc'
 #: The ``(fragment_offset, fragment_length)`` of a first, a middle and a last fragment, the last
 #: taking the rest of the message.
 RANGES = ((0, 20), (10, 10), (20, None))
-
-
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
 
 
 def empty_types() -> 'list[int]':
@@ -82,6 +71,8 @@ def cases() -> 'list[tuple[str, bytes, str, dict[Optional[str], str]]]':
     ``refuse`` refuses a construction, ``warn`` warns of it once and builds, and ``silent`` builds.
 
     """
+    from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+
     unset = {None: 'refuse', 'wireshark': 'refuse', 'dpkt': 'refuse', 'scapy': 'refuse'}
     found = [
         ('session_id over 32 octets', hello(session_id=bytes(40)),
@@ -101,7 +92,8 @@ def cases() -> 'list[tuple[str, bytes, str, dict[Optional[str], str]]]':
     ]
     for code in empty_types():
         found.append((f'extension {code} holding octets', hello(extensions=code.to_bytes(2, 'big') + vec(b'\x00', 2)),
-                      rf'\[Extension {code}\] invalid extension_data: not empty', unset))
+                      rf'\[Extension {code}\] invalid extension_data: not empty',
+                      {**unset, 'wireshark': 'silent'} if code in _WIRESHARK_DEFAULT else unset))
     return found
 
 
@@ -132,7 +124,7 @@ class _Case(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         refusal = data = None
-        with reported() as messages:
+        with collect_protocol_warnings() as messages:
             try:
                 data = build()
             except ProtocolError as error:
@@ -181,7 +173,7 @@ class _Case(unittest.TestCase):
             for (offset, size) in RANGES:
                 wire = record(body, offset, size)
                 with self.subTest(case=name, mimic=value, fragment=(offset, size)), mimic(value):
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         parsed = DTLS(wire, len(wire))
                         rebuilt = DTLS.from_data(parsed.info).data
                         built = self.construct(parsed.info.content[0])()

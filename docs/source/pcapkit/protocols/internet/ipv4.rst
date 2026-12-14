@@ -57,10 +57,10 @@ Octets      Bits        Name                    Description
    .. automethod:: unpack
    .. automethod:: id
    .. automethod:: register_option
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
-   .. automethod:: __index__
    .. automethod:: __post_init__
 
    .. rubric:: Utilities
@@ -98,6 +98,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_opt_sid
    .. automethod:: _make_opt_ssr
    .. automethod:: _make_opt_rtralt
+   .. automethod:: _ah_input
 
 .. _mimic-mode-ipv4:
 

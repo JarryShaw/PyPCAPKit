@@ -75,11 +75,11 @@ problem solved the same way for ``LINKTYPE_NULL``.
 """
 import collections
 import sys
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING, cast, overload
 
 from pcapkit.const.linux.arphrd import ARPHRD as Enum_ARPHRD
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.netlink.data import Netlink as Data_Netlink
 from pcapkit.protocols.link.netlink.schema import Netlink as Schema_Netlink
@@ -92,6 +92,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
@@ -345,6 +346,19 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
                  f'{incumbent!r} with {entry!r}', RegistryWarning)
         cls.__proto__[code] = entry
 
+    @classmethod
+    def index_member(cls) -> 'Enum_ARPHRD':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in Linux ARP hardware
+            types, the ``arphrd_type`` that
+            :attr:`LinuxSLL.__proto__ <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__>`
+            dispatches here.
+
+        """
+        return Enum_ARPHRD.NETLINK  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -352,19 +366,6 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
     def __length_hint__(self) -> 'Literal[16]':
         """Return an estimated length for the object."""
         return 16
-
-    @classmethod
-    def __index__(cls) -> 'Enum_ARPHRD':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in Linux ARP hardware
-            types, the ``arphrd_type`` that
-            :attr:`LinuxSLL.__proto__ <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__>`
-            dispatches here.
-
-        """
-        return Enum_ARPHRD.NETLINK  # type: ignore[return-value]
 
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
@@ -408,11 +409,12 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
            and the context (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             if byteorder is not None:
                 fields['byteorder'] = byteorder
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         # NOTE: ``_parse``, inline, so a parse adds no frame per layer (#1610).
         keywords = self._start_parse(file, layer, protocol, context, {'byteorder': byteorder}, fields)
         self.__post_init__(file, length, **keywords)

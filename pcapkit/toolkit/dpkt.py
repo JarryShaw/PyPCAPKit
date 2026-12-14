@@ -27,6 +27,7 @@ from pcapkit.foundation.reassembly.sctp.data import Packet as SCTP_Packet
 from pcapkit.foundation.reassembly.tcp.data import Packet as TCP_Packet
 from pcapkit.foundation.traceflow.data import FrameRecord
 from pcapkit.foundation.traceflow.ip.data import Packet as TF_IP_Packet
+from pcapkit.foundation.traceflow.sctp.data import Packet as TF_SCTP_Packet
 from pcapkit.foundation.traceflow.tcp.data import Packet as TF_TCP_Packet
 from pcapkit.foundation.traceflow.udp.data import Packet as TF_UDP_Packet
 from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
@@ -51,7 +52,7 @@ __all__ = [
     'RecordTimestamp', 'Timestamp', 'DecimalTimestamp', 'ipv6_hdr_len', 'attach_timestamp', 'packet2timestamp', 'attach_buffer', 'packet2bytes',
     'packet2frame', 'packet2chain', 'packet2dict',
     'ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'sctp_reassembly', 'tls_reassembly',
-    'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
+    'tcp_traceflow', 'udp_traceflow', 'ip_traceflow', 'sctp_traceflow',
 ]
 
 #: Attribute a frame's capture timestamp is stashed under.
@@ -1037,7 +1038,8 @@ def _sctp_chunks(packet: 'Packet', ip: 'IP | IP6',
 
 
 def _sctp_fragment(chunk: 'Chunk', *, bufid: 'tuple[int, int, int]', src: 'IPv4Address | IPv6Address',
-                   dst: 'IPv4Address | IPv6Address', num: 'int', timestamp: 'float') -> 'Optional[SCTP_Packet]':
+                   dst: 'IPv4Address | IPv6Address', num: 'int', timestamp: 'float',
+                   whole: 'bool' = False) -> 'Optional[SCTP_Packet]':
     """Make data for SCTP user-message reassembly from a DPKT SCTP chunk.
 
     Args:
@@ -1047,13 +1049,16 @@ def _sctp_fragment(chunk: 'Chunk', *, bufid: 'tuple[int, int, int]', src: 'IPv4A
         dst: Destination address of the IP layer carrying the chunk.
         num: Original packet range number.
         timestamp: Capture timestamp, in seconds since the Unix epoch.
+        whole: Whether a chunk carrying a whole message makes a record too, as
+            SCTP flow tracing feeds its reassembler (see :func:`sctp_traceflow`).
 
     Returns:
         Data for SCTP reassembly (:term:`reasm.sctp.packet`) if ``chunk`` is a DATA
         chunk (:rfc:`9260#section-3.3.1`) or an I-DATA chunk
         (:rfc:`8260#section-2.1`) captured as far as its Length, which leaves room
-        for its fields, and is a fragment, its ``B`` and ``E`` bits not both set,
-        even with no user data (:rfc:`9260#section-6.9`); otherwise :data:`None`.
+        for its fields, and is a fragment, its ``B`` and ``E`` bits not both set
+        unless ``whole``, even with no user data (:rfc:`9260#section-6.9`);
+        otherwise :data:`None`.
 
     Note:
         `DPKT`_ decodes a chunk's header alone, so the fields after it are read off
@@ -1063,6 +1068,10 @@ def _sctp_fragment(chunk: 'Chunk', *, bufid: 'tuple[int, int, int]', src: 'IPv4A
         first fragment, whose FSN is ``0``, or the FSN on any later one.
 
     .. versionadded:: 1.10.0
+
+    .. versionchanged:: 1.11.0
+
+       Takes ``whole`` (:issue:`3198`).
 
     """
     if chunk.type == Enum_Chunk.Payload_Data:
@@ -1076,7 +1085,7 @@ def _sctp_fragment(chunk: 'Chunk', *, bufid: 'tuple[int, int, int]', src: 'IPv4A
     size = struct.calcsize(layout)
     unordered, beginning, ending = bool(chunk.flags & 0x04), bool(chunk.flags & 0x02), bool(chunk.flags & 0x01)
     # NOTE: dpkt cuts the value to the Length, so a shorter one ran past the octets captured.
-    if chunk.__hdr_len__ + len(value) != chunk.len or len(value) < size or (beginning and ending):
+    if chunk.__hdr_len__ + len(value) != chunk.len or len(value) < size or (beginning and ending and not whole):
         return None
 
     if chunk.type == Enum_Chunk.Payload_Data:
@@ -1335,4 +1344,85 @@ def ip_traceflow(packet: 'Packet', timestamp: 'float', *,
         src=ipaddress.ip_address(ip.src),                           # source IP
         dst=ipaddress.ip_address(ip.dst),                           # destination IP
         timestamp=_capture_time(timestamp),                         # timestamp
+    )
+
+
+def sctp_traceflow(packet: 'Packet', timestamp: 'float', *,
+                   data_link: 'Enum_LinkType', count: 'int' = -1) -> 'TF_SCTP_Packet | None':
+    """Trace packet flow for SCTP associations.
+
+    A packet can be traced if an IPv4 or IPv6 layer carries an SCTP packet (see
+    :func:`_sctp_carrier`). The chunks are those :func:`_sctp_chunks` walks, up to
+    one whose type stops the processing of the packet (see
+    :func:`pcapkit.toolkit.pcap._sctp_stops`).
+
+    Args:
+        packet: DPKT packet.
+        timestamp: Timestamp of the packet, as for :func:`tcp_traceflow`.
+        data_link: Data link layer protocol: the global header's for PCAP, and
+            that of the interface the packet was captured on for PCAP-NG.
+        count: Packet index. If not provided, defaults to ``-1``.
+
+    Returns:
+        Data for SCTP flow tracing (:term:`trace.sctp.packet`) if the ``packet`` can
+        be traced; otherwise :data:`None`.
+
+    Note:
+        `DPKT`_ decodes a chunk's header alone, so an INIT or INIT ACK chunk's
+        Initiate Tag is read off its value, where its Length leaves room for its
+        fixed fields and they are captured (:rfc:`9260#section-3.3.2`), and the T
+        bit of an ABORT or SHUTDOWN COMPLETE chunk off its flags
+        (:rfc:`9260#section-3.3.7`).
+
+    See Also:
+        :class:`pcapkit.foundation.traceflow.sctp.traceflow.SCTP`
+
+    .. versionadded:: 1.11.0
+
+    """
+    found = _sctp_carrier(packet)
+    if found is None:
+        return None
+    ip, sctp = found
+    walked = _sctp_chunks(packet, ip, sctp)
+    if walked is None:
+        return None
+    bufid, chunks = walked
+
+    src, dst = ipaddress.ip_address(ip.src), ipaddress.ip_address(ip.dst)
+    stamp = _capture_time(timestamp)
+    kinds = []  # type: list[Enum_Chunk]
+    user_data = []  # type: list[SCTP_Packet]
+    init_tag = None  # type: Optional[int]
+    initiated = reflected = False
+    for chunk in chunks:
+        if _sctp_stops(chunk.type):
+            break
+        kinds.append(Enum_Chunk.get(chunk.type))
+        if chunk.type in (Enum_Chunk.Initiation, Enum_Chunk.Initiation_Acknowledgement) and not initiated:
+            initiated = True
+            value = bytes(chunk.data)
+            # NOTE: the fixed fields after the chunk header (RFC 9260 3.3.2, 3.3.3).
+            fixed = struct.calcsize('!IIHHI')
+            if chunk.len >= chunk.__hdr_len__ + fixed and len(value) >= fixed:
+                init_tag = int.from_bytes(value[:4], 'big')
+        elif chunk.type in (Enum_Chunk.Abort, Enum_Chunk.Shutdown_Complete) and chunk.flags & 0x01:
+            reflected = True
+        record = _sctp_fragment(chunk, bufid=bufid, src=src, dst=dst, num=count, timestamp=stamp, whole=True)
+        if record is not None:
+            user_data.append(record)
+    return TF_SCTP_Packet(
+        protocol=data_link,                                         # data link type
+        index=count,                                                # frame number
+        frame=packet2frame(packet, timestamp, data_link=data_link),  # extracted packet
+        src=src,                                                    # source IP
+        dst=dst,                                                    # destination IP
+        srcport=bufid[0],                                           # SCTP source port
+        dstport=bufid[1],                                           # SCTP destination port
+        vtag=bufid[2],                                              # verification tag
+        timestamp=stamp,                                            # timestamp
+        chunks=tuple(kinds),                                        # chunk types
+        init_tag=init_tag,                                          # initiate tag of an INIT or INIT ACK
+        reflected=reflected,                                        # T bit of an ABORT or SHUTDOWN COMPLETE
+        user_data=tuple(user_data),                                 # DATA and I-DATA chunks
     )

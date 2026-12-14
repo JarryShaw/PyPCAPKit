@@ -267,13 +267,22 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
                 if ``sname`` or ``file`` holds options where the Option Overload
                 option does not say so, or text where it does; or if the
                 options carry no DHCP Message Type option.
+            UnexpectedKeyword: If an option holds a key its builder does not
+                take (:issue:`3572`, :issue:`3600`), or ``sname`` or ``file`` is
+                a mapping holding a key besides ``options`` and ``padding``
+                (:issue:`3600`).
 
         """
         header = self._make_dhcp_header(op=op, htype=htype, hlen=hlen, hops=hops, xid=xid, secs=secs, flags=flags,
                                         ciaddr=ciaddr, yiaddr=yiaddr, siaddr=siaddr, giaddr=giaddr,
                                         chaddr=chaddr, chaddr_padding=chaddr_padding)
-        held = {name: tuple(value.get('options', ())) for name, value in (('sname', sname), ('file', file))
-                if isinstance(value, collections.abc.Mapping)}
+        areas = {}  # type: dict[str, tuple[tuple[Any, ...], Any]]
+        for name, value in zip(('sname', 'file'), (sname, file)):
+            if isinstance(value, collections.abc.Mapping):
+                with self._read_fields(value, self._make_dhcp_options, name=f'[{name}]',
+                                       model=Data_OverloadedField) as fields:
+                    areas[name] = tuple(fields.get('options', ())), fields.get('padding', b'')
+        held = {name: area[0] for name, area in areas.items()}
         options = tuple(options)
         aggregate = options + tuple(item for items in held.values() for item in items)
         area = MAGIC_COOKIE + self._make_dhcp_options(options, padding, aggregate=aggregate)
@@ -287,8 +296,7 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
                 raise ProtocolError(f'{self.alias}: invalid {name}: it holds options exactly where '
                                     'the Option Overload option says so')
             if isinstance(value, collections.abc.Mapping):
-                made[name] = self._make_dhcp_options(held[name], value.get('padding', b''), size=size,
-                                                     aggregate=aggregate)
+                made[name] = self._make_dhcp_options(held[name], areas[name][1], size=size, aggregate=aggregate)
             else:
                 made[name] = self._make_dhcp_field(value, size=size, name=text)
 

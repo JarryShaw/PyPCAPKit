@@ -20,7 +20,8 @@ Decoded Fields
 --------------
 
 * The record header, always: it is never encrypted.
-* A **cleartext** ``handshake``, ``alert`` or ``change_cipher_spec`` record
+* A **cleartext** ``handshake``, ``alert``, ``change_cipher_spec`` or ``heartbeat``
+  record
   (:meth:`SSL._tls_content_is_cleartext <pcapkit.protocols.application.ssl.protocol.SSL._tls_content_is_cleartext>`
   decides which are):
 
@@ -29,8 +30,13 @@ Decoded Fields
     extensions; an extension's body decodes where
     :attr:`SSL.__extension__ <pcapkit.protocols.application.ssl.protocol.SSL.__extension__>`
     registers a decoder for its type.
-  * Every other handshake message at type and length only.
-  * ``Alert`` and ``ChangeCipherSpec`` in full.
+  * Every other handshake message an RFC defines for the version it is read
+    under, as
+    :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
+    registers it; ``ServerKeyExchange`` and ``ClientKeyExchange``, whose
+    structure the cipher suite selects, and the types no parser is registered
+    for, at type and length only.
+  * ``Alert``, ``ChangeCipherSpec`` and ``HeartbeatMessage`` in full.
 
 * Everything else -- the same types once encrypted, ``application_data``
   and every other content type -- as opaque :obj:`bytes`.
@@ -41,7 +47,7 @@ a ``length`` past ``2 ** 14 + 2048`` (:rfc:`5246#section-6.2.3`), or past
 ``2 ** 14 + 256`` in a TLS 1.3 record (:rfc:`9846#section-5.2`), a
 ``handshake``, ``alert`` or ``change_cipher_spec`` record of no octets
 (:rfc:`5246#section-6.2.1`), a ``change_cipher_spec`` other than 1, and a vector
-of a hello or of its extensions past its bound
+of a handshake message or of its extensions past its bound
 (:meth:`SSL._conform <pcapkit.protocols.application.ssl.protocol.SSL._conform>`).
 Where octets are sniffed for a record, as by :meth:`TLS.record_header` and for a
 further record below, a header past ``2 ** 14 + 2048`` opens none.
@@ -85,6 +91,12 @@ it with :meth:`TLS.record_header`, and
    and a construction refuses it; one past ``2 ** 14 + 2048`` was refused, and
    the others were read silently (:issue:`3272`).
 
+.. versionchanged:: 1.11.0
+
+   The handshake messages after the hellos and ``EncryptedExtensions``, and a
+   ``heartbeat`` record, decode; they were kept at type and length, and as
+   octets (:issue:`2969`).
+
 """
 from typing import TYPE_CHECKING
 
@@ -117,7 +129,7 @@ if TYPE_CHECKING:
 
 __all__ = ['TLS']
 
-#: The TCP port registry :meth:`TLS.__index__` reads its port from, resolved
+#: The TCP port registry :meth:`TLS.index_member` reads its member from, resolved
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
@@ -282,7 +294,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         """
         content_type_ = self._make_index(content_type, Enum_ContentType, bits=8, name='content type')
 
-        fragment = data if data is not None else self._make_tls_content(content_type_, content, dtls=False)
+        fragment = data if data is not None else self._make_tls_content(content_type_, content,
+                                                                        dtls=False, version=version)
         # NOTE: the schema masks a field to its width, so each is packed here first, to
         # refuse a wider value with the StructError the content makers raise.
         for value, size in ((version, 2), (len(fragment), 2)):
@@ -431,7 +444,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
             The record, as an instance of this class. A record that fails to
             decode is kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`,
             as :meth:`Protocol.analyze <pcapkit.protocols.protocol.Protocol.analyze>`
-            keeps a payload, its ``protocol`` this class's :meth:`__index__`.
+            keeps a payload, its ``protocol`` this class's
+            :meth:`~pcapkit.protocols.protocol.Protocol.__index__`.
 
         .. versionadded:: 1.9.0
 
@@ -441,23 +455,14 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
                   + len(fragment).to_bytes(2, 'big') + fragment)
         return cls._analyze_next_layer(cls, record, cls.__index__(), chained=True)
 
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
-    def __length_hint__(self) -> 'Literal[5]':
-        """Return an estimated length for the object."""
-        return _RECORD_HEADER_LENGTH  # type: ignore[return-value]
-
     @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
+    def index_member(cls) -> 'AppType_TCP':
+        """Registry member of the protocol.
 
         Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: TCP port 443, the port of
-            :attr:`TCP.https_443 <pcapkit.const.reg.apptype.tcp.TCP.https_443>`
-            as an :class:`int`, which
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`TCP.https_443 <pcapkit.const.reg.apptype.tcp.TCP.https_443>`,
+            TCP port 443, which
             :attr:`TCP.__proto__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto__>`
             dispatches here (:ref:`registry-protocol-index`).
             :class:`~pcapkit.protocols.application.sslv3.protocol.SSLv3` inherits it.
@@ -465,7 +470,15 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
 
         """
-        return int(_TCP.klass.https_443)  # type: ignore[call-overload]
+        return _TCP.klass.https_443  # type: ignore[return-value]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    def __length_hint__(self) -> 'Literal[5]':
+        """Return an estimated length for the object."""
+        return _RECORD_HEADER_LENGTH  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.
@@ -530,7 +543,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
                 reports through :meth:`~pcapkit.protocols.application.ssl.protocol.SSL._conform`,
                 once per rule: a ``length`` past its bound, a record of no
                 octets, a ``change_cipher_spec`` other than 1, or a vector of a
-                hello or its extensions past its bound.
+                handshake message or its extensions past its bound.
 
         """
         schema = self.__header__
@@ -552,7 +565,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
 
         self._check_tls_record(schema, tls13=tls13,
                                trailing=available > self.length + schema.length)
-        content = self._read_tls_content(schema.content_type, schema.fragment, dtls=False)
+        content = self._read_tls_content(schema.content_type, schema.fragment,
+                                         dtls=False, version=schema.version)
         tls = Data_TLS(
             content_type=schema.content_type,
             version=schema.version,

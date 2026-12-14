@@ -15,17 +15,15 @@ has it.
 """
 from __future__ import annotations
 
-import contextlib
 import re
 import unittest
-import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import VALUES, mimic
+from tests._support import VALUES, collect_protocol_warnings, mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator
+    from typing import Any
 
 #: Test tier (#1958): one header's value rule under a process variable, pure Python.
 __tier__ = 'LATEST'
@@ -50,18 +48,6 @@ PAD = 'IPv6-Route: [TypeNo 3] invalid format: Pad {} with CmprI and CmprE both 0
 COUNT = 'IPv6-Route: [TypeNo 3] invalid format: Hdr Ext Len {} gives no whole number of addresses'
 
 
-@contextlib.contextmanager
-def reported() -> 'Iterator[list[str]]':
-    """Collect the :class:`~pcapkit.utilities.warnings.ProtocolWarning` messages the block issues."""
-    from pcapkit.utilities.warnings import ProtocolWarning
-
-    messages = []  # type: list[str]
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        yield messages
-    messages.extend(str(item.message) for item in caught if issubclass(item.category, ProtocolWarning))
-
-
 class RPLPadTests(unittest.TestCase):
     """Parse, rebuild and construction of such a header, under each value."""
 
@@ -79,14 +65,15 @@ class RPLPadTests(unittest.TestCase):
             for (route, expected) in ((WHOLE, [PAD.format(8)]),
                                       (SHORT, [PAD.format(4)] + ([COUNT.format(2)] if value is None else []))):
                 with self.subTest(mimic=value, route=route.hex()), mimic(value):
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         proto = IPv6_Route(route + TCP)
                     self.assertEqual((messages, str(proto.protochain)), (expected, 'IPv6-Route:TCP'))
                     self.assertEqual((proto.info.pad, proto.info.cmpr_i, proto.info.cmpr_e), (route[5] >> 4, 0, 0))
-                    with reported() as messages:
+                    with collect_protocol_warnings() as messages:
                         self.assertEqual(IPv6_Route.from_data(proto.info).data.hex(), (route + TCP).hex())
                     self.assertEqual(messages, expected)
-                    with reported(), self.assertRaisesRegex(ProtocolError, re.escape(PAD.format(route[5] >> 4)) + '$'):
+                    with collect_protocol_warnings(), \
+                            self.assertRaisesRegex(ProtocolError, re.escape(PAD.format(route[5] >> 4)) + '$'):
                         self.construct(route)
 
     def test_under_ipv6_the_chain_reads_on(self) -> None:
@@ -95,10 +82,10 @@ class RPLPadTests(unittest.TestCase):
         data = wire.ipv6(WHOLE + TCP, nxt=43)
         for value in VALUES[:2]:
             with self.subTest(mimic=value), mimic(value):
-                with reported() as messages:
+                with collect_protocol_warnings() as messages:
                     proto = IPv6(data)
                 self.assertEqual((str(proto.protochain), messages), ('IPv6:IPv6-Route:TCP', [PAD.format(8)]))
-                with reported():
+                with collect_protocol_warnings():
                     self.assertEqual(IPv6.from_data(proto.info).data.hex(), data.hex())
 
     def test_dpkt_and_scapy_read_the_word_silently(self) -> None:
@@ -107,7 +94,8 @@ class RPLPadTests(unittest.TestCase):
         # an odd Hdr Ext Len's Pad octets go to the next layer under Scapy (#3405)
         for value in ('dpkt', 'scapy'):
             for route in (WHOLE, SHORT):
-                with self.subTest(mimic=value, route=route.hex()), mimic(value), reported() as messages:
+                with self.subTest(mimic=value, route=route.hex()), mimic(value), \
+                        collect_protocol_warnings() as messages:
                     proto = IPv6_Route(route + TCP)
                     self.assertEqual(IPv6_Route.from_data(proto.info).data.hex(), (route + TCP).hex())
                     self.assertEqual(self.construct(route).data.hex(), (route + TCP).hex())
@@ -118,7 +106,8 @@ class RPLPadTests(unittest.TestCase):
 
         for route in (rpl(4, 0, 0, 0), rpl(2, 0, 1, 4)):
             for value in VALUES:
-                with self.subTest(mimic=value, route=route.hex()), mimic(value), reported() as messages:
+                with self.subTest(mimic=value, route=route.hex()), mimic(value), \
+                        collect_protocol_warnings() as messages:
                     proto = IPv6_Route(route + TCP)
                 self.assertNotIn(PAD.format(route[5] >> 4), messages)
                 self.assertEqual(proto.data.hex(), (route + TCP).hex())

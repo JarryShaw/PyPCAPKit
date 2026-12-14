@@ -133,7 +133,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_ExtensionHeader
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.internet.ipv6_ext.data import IPv6_Ext as Data_IPv6_Ext
 from pcapkit.protocols.internet.ipv6_ext.schema import IPv6_Ext as Schema_IPv6_Ext
@@ -150,6 +150,7 @@ if TYPE_CHECKING:
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.protochain import ProtoChain
+    from pcapkit.corekit.sentinels import NoValueType
 
     class _NextHeaderData(Protocol):
         """The one field every IPv6 extension header's data model carries.
@@ -213,12 +214,12 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
 
     Warning:
         A subclass **must** define :attr:`name`, :attr:`alias`,
-        :attr:`protocol`, :attr:`length`, :meth:`__index__` and :meth:`id`
+        :attr:`protocol`, :attr:`length`, :meth:`index_member` and :meth:`id`
         itself. Each carries this class's *fallback-role* answer, which is
         wrong for a header with an identity of its own: it would report itself
         as ``IPv6 Extension Header`` / ``IPv6-Ext``, read its length off a data
-        model that is not its own, :meth:`__index__` would raise rather than
-        return its IANA number, and :meth:`id` would match every member's name
+        model that is not its own, :meth:`index_member` would raise rather than
+        return its IANA member, and :meth:`id` would match every member's name
         rather than narrow to its own class name. The language cannot enforce
         the override, so ``tests/protocols/internet/test_ipv6_ext_unit.py``
         does, over every subclass discovered at runtime.
@@ -327,7 +328,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         The identity is resolved per instance from the numeric code handed to
         the constructor (``alias``), which
         :meth:`pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer` already
-        holds before it dispatches. See :meth:`__index__` for why the
+        holds before it dispatches. See :meth:`index_member` for why the
         *class-level* identity cannot work the same way. It is deliberately
         *not* ``_extf``-guarded in this role: that same call passes
         ``extension=True`` for every extension header in a chain, so guarding
@@ -575,6 +576,26 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
             payload=payload,
         ))
 
+    @classmethod
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
+
+        Raises:
+            UnsupportedCall: This protocol has no *class-level* registry
+                entry. Unlike :meth:`Raw.index_member
+                <pcapkit.protocols.misc.raw.protocol.Raw.index_member>`, which raises
+                because :class:`~pcapkit.protocols.misc.raw.protocol.Raw` has no
+                identity to report at all, this class *does* have one --
+                see :attr:`protocol` -- but it is resolved per instance,
+                not per class: one :class:`IPv6_Ext` parses
+                :attr:`~pcapkit.const.ipv6.extension_header.ExtensionHeader.Shim6`
+                (and any other RFC 6564-format code registered to it), while
+                :meth:`index_member` is a ``@classmethod`` with nowhere to put
+                a value that differs per instance.
+
+        """
+        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -622,10 +643,11 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
            carrying it alone (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             fields['extension'] = extension
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         # NOTE: ``_parse``, inline, so a parse adds no frame per layer (#1610).
         keywords = self._start_parse(file, layer, protocol, context, {'extension': extension}, fields)
         self.__post_init__(file, length, **keywords)
@@ -708,26 +730,6 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
 
         """
         return 8
-
-    @classmethod
-    def __index__(cls) -> 'NoReturn':
-        """Numeral registry index of the protocol.
-
-        Raises:
-            UnsupportedCall: This protocol has no *class-level* registry
-                entry. Unlike :meth:`Raw.__index__
-                <pcapkit.protocols.misc.raw.protocol.Raw.__index__>`, which raises
-                because :class:`~pcapkit.protocols.misc.raw.protocol.Raw` has no
-                identity to report at all, this class *does* have one --
-                see :attr:`protocol` -- but it is resolved per instance,
-                not per class: one :class:`IPv6_Ext` parses
-                :attr:`~pcapkit.const.ipv6.extension_header.ExtensionHeader.Shim6`
-                (and any other RFC 6564-format code registered to it), while
-                :meth:`__index__` is a ``@classmethod`` with nowhere to put
-                a value that differs per instance.
-
-        """
-        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
 
     ##########################################################################
     # Utilities.

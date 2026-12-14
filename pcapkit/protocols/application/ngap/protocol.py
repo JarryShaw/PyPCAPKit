@@ -15,9 +15,7 @@ It runs over SCTP and is named by the DATA or I-DATA chunk's *payload
 protocol identifier* rather than by a port, so :class:`NGAP` is registered on
 :attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>` under
 PPID 60
-(:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol`)
-and PPID 66
-(:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP`);
+(:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol`);
 see
 :func:`pcapkit.foundation.registry.protocols.transport.register_sctp`.
 
@@ -27,7 +25,7 @@ whole payload is the encoding, with no header or framing of its own, so none of
 its structure is visible until an ASN.1 decoder has run over it.
 
 Decoding therefore needs the optional |pycrate|_ dependency
-(``pip install pypcapkit[NGAP]``). Without it an NGAP payload degrades as an
+(``pip install pypcapkit[asn1]``). Without it an NGAP payload degrades as an
 unregistered PPID would, because
 :meth:`~pcapkit.protocols.protocol.Protocol._import_next_layer`, which
 :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` inherits, is wrapped in
@@ -71,14 +69,12 @@ regardless.
 Known Limitations
 -----------------
 
-* **PPID 66 payloads are not decoded.** NGAP over DTLS over SCTP wraps the
-  ``NGAP-PDU`` in a DTLS record, and :attr:`SCTP.__proto__
-  <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>` maps PPID 66 to
-  :class:`~pcapkit.protocols.application.ngap.protocol.NGAP` rather than
-  through :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`, so the bytes
-  reaching :meth:`NGAP.read` are not an APER encoding. The PPID is
-  registered so that it is *named* rather than anonymous; the payload itself
-  degrades to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+* **NGAP over DTLS over SCTP is not decoded as NGAP.** :attr:`SCTP.__proto__
+  <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>` dispatches PPID 66
+  (:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP`)
+  to :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`, which decodes the
+  handshake and keeps the ``application_data`` record carrying the ``NGAP-PDU`` as
+  ciphertext.
 * **The specification version is that of the installed decoder, not this
   package's.** :class:`~pcapkit.const.ngap.procedure_code.ProcedureCode` and
   :class:`~pcapkit.const.ngap.protocol_ie.ProtocolIE` were generated from
@@ -97,6 +93,13 @@ Known Limitations
 * **Private IEs** (``PrivateMessage``) **carry no schema.** Their contents are
   vendor defined, so the generic conversion reports whatever ASN.1 shape the
   encoding declares and cannot name the fields.
+
+.. versionchanged:: 1.11.0
+
+   PPID 66, whose payload is a DTLS record, dispatches to
+   :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`, where it was
+   registered to :class:`NGAP` and fell back to
+   :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`2971`).
 
 .. [*] https://en.wikipedia.org/wiki/NG_Application_Protocol
 
@@ -120,6 +123,7 @@ from pcapkit.protocols.application.ngap.data import Sequence as Data_Sequence
 from pcapkit.protocols.application.ngap.schema import NGAP as Schema_NGAP
 from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.utilities.warnings import warn_missing_extra
 
 if TYPE_CHECKING:
     from typing import Any, NoReturn, Optional
@@ -348,6 +352,12 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
        where a name resolved to its member and a :obj:`bool` was taken as a
        code (:issue:`2594`).
 
+    .. versionchanged:: 1.11.0
+
+       Without |pycrate|_, :meth:`read` and :meth:`make` warn a
+       :exc:`~pcapkit.utilities.warnings.MissingExtraWarning` naming
+       ``pip install pypcapkit[asn1]`` before raising (:issue:`3659`).
+
     """
 
     ##########################################################################
@@ -392,6 +402,10 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
                 SCTP DATA chunk holds one whole message (RFC 9260 §1.3, §3.3.1),
                 and APER pads to the octet (X.691 (02/2021) §11.1.4-5).
 
+        Warns:
+            MissingExtraWarning: If |pycrate|_ is not installed, the first time
+                the ``asn1`` extra is needed (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).
+
         """
         if length is None:
             length = len(self)
@@ -399,8 +413,10 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
 
         pdu = load_pycrate()
         if pdu is None:
+            warn_missing_extra('asn1', 'decoding NGAP needs the optional "pycrate" dependency, '
+                                       'which is not installed')
             raise ProtocolError('NGAP: decoding needs the optional "pycrate" dependency, '
-                                'which is not installed; pip install pypcapkit[NGAP]')
+                                'which is not installed; pip install pypcapkit[asn1]')
 
         with _PDU_LOCK:
             try:
@@ -486,6 +502,10 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
                 installed, or if the arguments do not describe a message the
                 specification can encode.
 
+        Warns:
+            MissingExtraWarning: If |pycrate|_ is not installed, the first time
+                the ``asn1`` extra is needed (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).
+
         """
         if data is not None:
             return Schema_NGAP(data=bytes(data))
@@ -500,8 +520,10 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
 
         pdu = load_pycrate()
         if pdu is None:
+            warn_missing_extra('asn1', 'encoding NGAP needs the optional "pycrate" dependency, '
+                                       'which is not installed')
             raise ProtocolError('NGAP: encoding needs the optional "pycrate" dependency, '
-                                'which is not installed; pip install pypcapkit[NGAP]')
+                                'which is not installed; pip install pypcapkit[asn1]')
 
         with _PDU_LOCK:
             try:
@@ -516,6 +538,29 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
                 # raises from its own hierarchies, none of them pcapkit's.
                 raise ProtocolError(f'NGAP: cannot encode NGAP-PDU: {exc}') from exc
         return Schema_NGAP(data=encoded)
+
+    @classmethod
+    def index_member(cls) -> 'Enum_SCTP':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`SCTP.ng_control <pcapkit.const.reg.apptype.sctp.SCTP.ng_control>`,
+            SCTP port 38412.
+            :attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`
+            dispatches by payload protocol identifier rather than by port, so
+            this value keys no dispatch (:ref:`registry-protocol-index`).
+
+        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
+
+        .. versionchanged:: 1.6.0
+
+           :meth:`~pcapkit.protocols.protocol.Protocol.__index__` returns SCTP
+           port 38412, where it raised
+           :exc:`~pcapkit.utilities.exceptions.IntError` (:issue:`2627`).
+
+        """
+        return Enum_SCTP.ng_control  # type: ignore[return-value]
 
     ##########################################################################
     # Data models.
@@ -533,29 +578,6 @@ class NGAP(Application[Data_NGAP, Schema_NGAP],
 
         """
         return 4
-
-    @classmethod
-    def __index__(cls) -> 'int':  # type: ignore[override]
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_ service names and
-            port numbers: SCTP port 38412, the port of
-            :attr:`SCTP.ng_control <pcapkit.const.reg.apptype.sctp.SCTP.ng_control>`
-            as an :class:`int`.
-            :attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`
-            dispatches by payload protocol identifier rather than by port, so
-            this value keys no dispatch (:ref:`registry-protocol-index`).
-
-        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
-
-        .. versionchanged:: 1.6.0
-
-           Returns SCTP port 38412, where it raised
-           :exc:`~pcapkit.utilities.exceptions.IntError` (:issue:`2627`).
-
-        """
-        return int(Enum_SCTP.ng_control)  # type: ignore[call-overload]
 
     ##########################################################################
     # Utilities.

@@ -199,10 +199,10 @@ class UnknownExtensionTests(unittest.TestCase):
         from pcapkit.protocols.application.tls.protocol import TLS
 
         cases = (
-            (15, b'\x01', 'heartbeat'),
+            (53, b'\x01', 'connection_id_deprecated'),
             (0x0A0A, b'', 'Reserved_2570'),           # GREASE (RFC 8701)
             (0x1234, b'\x01\x02', 'Unassigned'),
-            (1, b'\x01', 'max_fragment_length'),
+            (57, b'\x01', 'quic_transport_parameters'),
             (0xFF05, b'\xde\xad', 'Reserved_for_Private_Use'),
         )
         wire = _client_hello(*(_ext(code, data) for code, data, _ in cases))
@@ -360,7 +360,8 @@ class ExtensionConstructionTests(unittest.TestCase):
                 ('selected_version missing', ((ExtensionType.supported_versions, {}),), True),
                 ('server_share missing', ((ExtensionType.key_share, {}),), True),
                 ('a model under a type with no constructor', (
-                    Extension(type=ExtensionType.heartbeat, data=NamedGroupList(named_group_list=())),), False),
+                    Extension(type=ExtensionType.connection_id_deprecated,
+                              data=NamedGroupList(named_group_list=())),), False),
         ):
             with self.subTest(case=name), self.assertRaises(ProtocolError):
                 self._hello(extensions, server=server)
@@ -535,7 +536,8 @@ class ExtensionRegistryTests(unittest.TestCase):
             SSL.__extension__.update(shipped)
 
     def test_a_type_with_no_shipped_entry(self) -> None:
-        """``heartbeat`` (RFC 6520 section 2) has no decoder until one is registered, silently."""
+        """``connection_id_deprecated``, which RFC 9146 section 10.2 deprecates with no format, has no
+        decoder until one is registered, silently."""
         from pcapkit.const.tls.extension_type import ExtensionType
         from pcapkit.const.tls.handshake_type import HandshakeType
         from pcapkit.corekit.infoclass import info_final
@@ -547,44 +549,45 @@ class ExtensionRegistryTests(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         @info_final
-        class Heartbeat(ExtensionData):
-            """``extension_data`` of ``heartbeat``: a one-octet ``HeartbeatMode``."""
+        class Stub(ExtensionData):
+            """A stand-in ``extension_data`` of ``connection_id_deprecated``: one octet."""
 
-            mode: 'int'
+            octet: 'int'
 
         def parser(ext_type: object, schema: object, *, msg_type: object) -> object:  # pylint: disable=unused-argument
             # No schema is registered, so the octets come as ``UnknownExtension`` (#2833).
             self.assertIsInstance(schema, UnknownExtension)
             data = schema.data  # type: ignore[attr-defined]
             if len(data) != 1:
-                raise ProtocolError('heartbeat: not one octet')
-            return Heartbeat(mode=data[0])
+                raise ProtocolError('connection_id_deprecated: not one octet')
+            return Stub(octet=data[0])
 
         def constructor(ext_type: object, data: object = None, *, msg_type: object,
-                        mode: int = 1, **kwargs: object) -> object:  # pylint: disable=unused-argument
+                        octet: int = 1, **kwargs: object) -> object:  # pylint: disable=unused-argument
             self.assertEqual(msg_type, HandshakeType.client_hello)
-            return UnknownExtension(data=bytes([data.mode if data is not None else mode]))  # type: ignore[attr-defined]
+            return UnknownExtension(data=bytes([data.octet if data is not None else octet]))  # type: ignore[attr-defined]
 
-        wire = _client_hello(_ext(15, b'\x01'), _ext(15, b'\x00\x01'), VERSIONS)
-        self.assertNotIn(ExtensionType.heartbeat, SSL.__extension__)
+        wire = _client_hello(_ext(53, b'\x01'), _ext(53, b'\x00\x01'), VERSIONS)
+        self.assertNotIn(ExtensionType.connection_id_deprecated, SSL.__extension__)
         shipped = dict(SSL.__extension__)
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter('error')
-                register_tls_extension(ExtensionType.heartbeat, (parser, constructor))
+                register_tls_extension(ExtensionType.connection_id_deprecated, (parser, constructor))
             parsed = TLS(wire, len(wire))
-            heartbeat, rejected, versions = parsed.info.content[0].body.extensions
-            self.assertEqual(heartbeat.data, Heartbeat(mode=1))
+            decoded, rejected, versions = parsed.info.content[0].body.extensions
+            self.assertEqual(decoded.data, Stub(octet=1))
             self.assertEqual(rejected.data, b'\x00\x01')
             self.assertEqual(versions.data.versions, (0x0304, 0x0303))
             self.assertEqual(bytes(TLS.from_data(parsed.info)).hex(), wire.hex())
-            self.assertEqual(ExtensionConstructionTests._hello(((ExtensionType.heartbeat, {'mode': 2}),)).hex(),
-                             _client_hello(_ext(15, b'\x02')).hex())
+            self.assertEqual(ExtensionConstructionTests._hello(((ExtensionType.connection_id_deprecated,
+                                                                 {'octet': 2}),)).hex(),
+                             _client_hello(_ext(53, b'\x02')).hex())
         finally:
             SSL.__extension__.clear()
             SSL.__extension__.update(shipped)
-        heartbeat, _, _ = TLS(wire, len(wire)).info.content[0].body.extensions
-        self.assertEqual(heartbeat.data, b'\x01')
+        decoded, _, _ = TLS(wire, len(wire)).info.content[0].body.extensions
+        self.assertEqual(decoded.data, b'\x01')
 
     def test_handing_back_the_shipped_entry_is_a_silent_no_op(self) -> None:
         from pcapkit.const.tls.extension_type import ExtensionType

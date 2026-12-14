@@ -77,6 +77,17 @@ specification rather than a suggestion; see the "pinned by" notes.
     indexes frames 114, 117, 393, 556, 587, 629 and 1113 directly -- hence
     the ``_HTTPBuilder.fill`` calls that pace the surrounding traffic.
 
+``sctp.pcap`` (16 frames)
+    Three SCTP associations between the same two ports of two hosts, the
+    server multi-homed. The first is set up by INIT, INIT ACK, COOKIE ECHO and
+    COOKIE ACK, carries a whole user message and one in two fragments, the
+    second fragment to the server's other address, and is shut down. The second
+    reuses the ports with a new Verification Tag and is refused by an ABORT; the
+    third is a stale DATA chunk, which the server answers with an ABORT whose T
+    bit reflects its tag. Exercises SCTP flow tracing by Verification Tag rather
+    than by address (#3198).
+    Pinned by ``tests/foundation/traceflow/test_sctp_traceflow_runtime.py``.
+
 These details are worth flagging, because each looks like sleight of hand and
 none is:
 
@@ -108,6 +119,10 @@ from scapy.all import (ARP, DNS, DNSQR, IP, TCP, UDP, Ether,  # pylint: disable=
                        ICMPv6EchoReply, ICMPv6EchoRequest, ICMPv6ND_NA, ICMPv6ND_NS,
                        ICMPv6NDOptDstLLAddr, ICMPv6NDOptSrcLLAddr, IPv6, IPv6ExtHdrFragment,
                        Padding, Raw, wrpcap)
+from scapy.layers.sctp import (SCTP, SCTPChunkAbort, SCTPChunkCookieAck, SCTPChunkCookieEcho,
+                               SCTPChunkData, SCTPChunkInit, SCTPChunkInitAck,
+                               SCTPChunkParamStateCookie, SCTPChunkSACK, SCTPChunkShutdown,
+                               SCTPChunkShutdownAck, SCTPChunkShutdownComplete)
 
 if TYPE_CHECKING:
     from typing import Callable, Iterator, Optional
@@ -1175,6 +1190,76 @@ def _write_http(dest: 'pathlib.Path') -> 'pathlib.Path':
 
 
 ###############################################################################
+# examples/captures/sctp.pcap
+###############################################################################
+
+
+def _write_sctp(dest: 'pathlib.Path') -> 'pathlib.Path':
+    """Write ``sctp.pcap``.
+
+    Every packet sent to an endpoint carries the Initiate Tag that endpoint
+    sent, but an INIT, which carries ``0``, and an ABORT with its T bit set,
+    which reflects the tag of the packet it answers (RFC 9260, section 8.5.1).
+
+    Args:
+        dest: Destination directory.
+
+    Returns:
+        The path written.
+
+    """
+    client = _Endpoint('00:0c:29:6d:41:a2', '192.0.2.10')
+    server = _Endpoint('00:0c:29:e3:90:5b', '198.51.100.20')
+    # the server's second address, on another interface (RFC 9260, section 6.4)
+    alternate = _Endpoint('00:0c:29:e3:90:5c', '198.51.100.21')
+    cport, sport = 49152, 7777
+    ctag, stag, retry, stale = 0x1A2B3C4D, 0x5E6F7081, 0x2B3C4D5E, 0x0BADCAFE
+    cookie = _filler(32, b'sctp-cookie')
+    capture = _Capture(step=0.000613)
+
+    def send(src: '_Endpoint', dst: '_Endpoint', vtag: 'int', *chunks: 'Packet') -> 'None':
+        forward = src.ip == client.ip
+        packet = SCTP(sport=cport if forward else sport, dport=sport if forward else cport, tag=vtag)
+        for chunk in chunks:
+            packet = packet / chunk
+        capture.add(Ether(src=src.mac, dst=dst.mac) / IP(src=src.ip, dst=dst.ip, ttl=64) / packet)
+
+    def data(tsn: 'int', ssn: 'int', payload: 'bytes', *, beginning: 'bool' = True,
+             ending: 'bool' = True) -> 'Packet':
+        return SCTPChunkData(tsn=tsn, stream_id=1, stream_seq=ssn, proto_id=0, beginning=int(beginning),
+                             ending=int(ending), data=payload)
+
+    # 0-3: the four-way handshake (RFC 9260, section 5.1)
+    send(client, server, 0, SCTPChunkInit(init_tag=ctag, a_rwnd=65535, n_out_streams=2, n_in_streams=2,
+                                          init_tsn=100))
+    send(server, client, ctag, SCTPChunkInitAck(init_tag=stag, a_rwnd=65535, n_out_streams=2,
+                                                n_in_streams=2, init_tsn=900,
+                                                params=[SCTPChunkParamStateCookie(cookie=cookie)]))
+    send(client, server, stag, SCTPChunkCookieEcho(cookie=cookie))
+    send(server, client, ctag, SCTPChunkCookieAck())
+    # 4-5: a whole user message and its acknowledgement
+    send(client, server, stag, data(100, 0, b'association up'))
+    send(server, client, ctag, SCTPChunkSACK(cumul_tsn_ack=100, a_rwnd=65535))
+    # 6-8: a message in two fragments, the second to the server's other address
+    send(client, server, stag, data(101, 1, b'first half, ', ending=False))
+    send(client, alternate, stag, data(102, 1, b'second half', beginning=False))
+    send(alternate, client, ctag, SCTPChunkSACK(cumul_tsn_ack=102, a_rwnd=65535))
+    # 9-11: the graceful shutdown (RFC 9260, section 9.2)
+    send(client, server, stag, SCTPChunkShutdown(cumul_tsn_ack=900))
+    send(server, client, ctag, SCTPChunkShutdownAck())
+    send(client, server, stag, SCTPChunkShutdownComplete(TCB=0))
+    # 12-13: a new association on the same ports, refused (RFC 9260, section 5.1)
+    send(client, server, 0, SCTPChunkInit(init_tag=retry, a_rwnd=65535, n_out_streams=2, n_in_streams=2,
+                                          init_tsn=200))
+    send(server, client, retry, SCTPChunkAbort(TCB=0))
+    # 14-15: a stale association's DATA, out of the blue, answered with its tag reflected (section 8.4)
+    send(client, server, stale, data(300, 0, b'stale'))
+    send(server, client, stale, SCTPChunkAbort(TCB=1))
+
+    return capture.write(dest / 'sctp.pcap')
+
+
+###############################################################################
 # Entry point
 ###############################################################################
 
@@ -1201,6 +1286,7 @@ def generate(dest: 'pathlib.Path | None' = None) -> 'list[pathlib.Path]':
         _write_tcp(dest),
         _write_stream(dest),
         _write_http(dest),
+        _write_sctp(dest),
     ]
 
 

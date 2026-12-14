@@ -98,7 +98,7 @@ class QuietRejectionTests(unittest.TestCase):
         from pcapkit.utilities.logging import logger
 
         def parser(ext_type: object, schema: object, *, msg_type: object) -> bytes:  # pylint: disable=unused-argument
-            raise ProtocolError('heartbeat: rejected')
+            raise ProtocolError('connection_id_deprecated: rejected')
 
         def constructor(ext_type: object, data: object = None, *, msg_type: object,  # pylint: disable=unused-argument
                         **kwargs: object) -> object:
@@ -106,16 +106,17 @@ class QuietRejectionTests(unittest.TestCase):
 
         # The same error, constructed outside the parse, is loud.
         with capture(logger) as package, capture(exceptions.logger) as module:
-            ProtocolError('heartbeat: rejected')
-        self.assertIn(('CRITICAL', 'ProtocolError: heartbeat: rejected'), package.messages + module.messages)
+            ProtocolError('connection_id_deprecated: rejected')
+        self.assertIn(('CRITICAL', 'ProtocolError: connection_id_deprecated: rejected'),
+                      package.messages + module.messages)
         sys.excepthook, threading.excepthook = self.sys_sentinel, self.threading_sentinel
 
         shipped = dict(SSL.__extension__)
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter('error')
-                register_tls_extension(ExtensionType.heartbeat, (parser, constructor))
-            ext, = self._parse_quietly(_client_hello(_ext(15, b'\x01')))
+                register_tls_extension(ExtensionType.connection_id_deprecated, (parser, constructor))
+            ext, = self._parse_quietly(_client_hello(_ext(53, b'\x01')))
             self.assertEqual(ext.data, b'\x01')
         finally:
             SSL.__extension__.clear()

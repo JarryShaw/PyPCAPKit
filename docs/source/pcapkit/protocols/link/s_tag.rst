@@ -34,10 +34,7 @@ reached through different registry indices, ``0x88A8`` against ``0x8100``.
    .. rubric:: Methods
 
    .. automethod:: id
-
-   .. rubric:: Data Models
-
-   .. automethod:: __index__
+   .. automethod:: index_member
 
 .. rubric:: Footnotes
 

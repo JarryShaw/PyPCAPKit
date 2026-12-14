@@ -360,7 +360,7 @@ class ColdImportTests(unittest.TestCase):
                         return None
 
                     @classmethod
-                    def __index__(cls):
+                    def index_member(cls):
                         return None
 
             during = loaded('pcapkit.protocols.link.ethernet')

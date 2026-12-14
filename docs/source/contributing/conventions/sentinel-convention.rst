@@ -61,7 +61,7 @@ What reaches users is the **object only**. The owner ruled on :issue:`911`
 that the objects alone -- ``NULL`` and its siblings -- are exported to users, so a
 public sentinel names its instance in :mod:`pcapkit.corekit.sentinels`'s ``__all__`` and
 leaves the type out of it. The type stays importable by its dotted path there, for an
-annotation or an ``is`` guard; it is only ``import *`` that does not offer it. The
+annotation; it is only ``import *`` that does not offer it. The
 ``__all__`` there does name :class:`~pcapkit.corekit.sentinels.Sentinel`, the abstract
 base every sentinel type shares, since that is no sentinel's own type. The private
 sentinels, ``ABSENT`` and ``MISSING``, are in neither, which is what private means
@@ -170,4 +170,44 @@ Where the sentinels differ, the differences are **needs, not inconsistencies**:
    The owner asked for this in review of the change for :issue:`1842`: a sentinel's repr
    and its other behaviour follow Python's own singletons, :obj:`None`, :obj:`Ellipsis`
    and :obj:`NotImplemented`.
+
+.. _sentinel-matching:
+
+Matching a Sentinel
+~~~~~~~~~~~~~~~~~~~
+
+**A match against a sentinel is** ``x is SENTINEL`` **or** ``x is not SENTINEL``, as
+the owner ruled on :issue:`3663`. The other spellings each accept an object that is
+not the sentinel:
+
+*  ``==``, ``!=`` and ``in``. No sentinel defines ``__eq__``, so they add nothing to
+   identity but a call to the other operand's ``__eq__``, and one that answers yes
+   to anything, as :data:`unittest.mock.ANY`'s does, matches.
+*  :func:`isinstance`, :func:`issubclass` or ``type(x) is`` against a concrete sentinel
+   type. Each accepts a second instance, such as an old protocol 0 or 1 pickle loads
+   through ``copyreg._reconstructor``, past the guarded ``__new__``. The first two
+   also accept a class registered by calling :meth:`abc.ABCMeta.register` directly,
+   past the type's own refusal, and its instances.
+
+mypy does not narrow a union on ``is`` against a sentinel, as it does on
+:func:`isinstance`. Where the code after a guard needs the narrower type, a
+:func:`~typing.cast` follows the guard, as in :attr:`ModuleDescriptor.klass
+<pcapkit.corekit.module.ModuleDescriptor.klass>`:
+
+.. code-block:: python
+
+   if file is NO_VALUE:
+       ...
+       return
+   file = cast('IO[bytes] | bytes', file)
+
+Two forms stay allowed:
+
+*  **Truthiness**, for the falsy sentinels, as ``__bool__`` above sets out.
+*  :func:`isinstance` **against** :class:`~pcapkit.corekit.sentinels.Sentinel`, the
+   abstract base, to ask whether a value is any sentinel at all; and against a
+   concrete type in the tests of the sentinel types themselves.
+
+:file:`tests/project/test_sentinel_identity_3663_unit.py` fails on any other match in
+:mod:`pcapkit`.
 

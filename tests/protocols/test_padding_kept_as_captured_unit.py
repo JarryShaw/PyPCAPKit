@@ -180,8 +180,8 @@ class TestPaddingKeptAsCaptured(unittest.TestCase):
         from pcapkit.protocols.internet.ipv6_frag.protocol import IPv6_Frag
 
         proto = object.__new__(HOPOPT)
-        self.assertEqual(bytes(proto._make_opt_pad(Option.PadN, length=4)).hex(), '010400000000')
-        self.assertEqual(bytes(proto._make_opt_pad(Option.PadN, length=4, pad=b'\xaa' * 4)).hex(),
+        self.assertEqual(bytes(proto._make_opt_pad(Option.PadN, length=6)).hex(), '010400000000')
+        self.assertEqual(bytes(proto._make_opt_pad(Option.PadN, length=6, pad=b'\xaa' * 4)).hex(),
                          '0104aaaaaaaa')
         self.assertEqual(IPv6_Frag.from_fields(next=59, id=1, extension=True).data.hex(), '3b00000000000001')
         self.assertEqual(IPv6_Frag.from_fields(next=59, id=1, reserved_octet=b'\xaa', extension=True).data.hex(),

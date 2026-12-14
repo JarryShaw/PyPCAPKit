@@ -74,7 +74,7 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.byteorder import packet_byteorder
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.corekit.version import VersionInfo
 from pcapkit.protocols.data import Packet as Data_Packet
 from pcapkit.protocols.misc.pcapng.data import PCAPNG as Data_PCAPNG
@@ -232,13 +232,14 @@ if TYPE_CHECKING:
     from decimal import Decimal
     from ipaddress import IPv4Address, IPv4Interface, IPv6Address, IPv6Interface
     from typing import (IO, Any, Callable, ClassVar, Counter, DefaultDict, Iterable, Mapping,
-                        Optional, Tuple, Type, TypeVar, Union)
+                        NoReturn, Optional, Tuple, Type, TypeVar, Union)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.enum import EnumRegistry
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.foundation.engines.pcapng import Context
     from pcapkit.protocols.misc.pcapng.schema import Option as Schema_Option
     from pcapkit.protocols.schema import Schema
@@ -1567,6 +1568,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 :obj:`bytes`, a :obj:`dict` of block arguments, a
                 :class:`~pcapkit.protocols.misc.pcapng.data.PCAPNG` data model
                 or a :class:`~pcapkit.protocols.schema.Schema`.
+            UnexpectedKeyword: If ``block`` is a :obj:`dict` holding a key that
+                the block type's builder does not take (:issue:`3600`).
 
         """
         type_val = self._make_index(type, Enum_BlockType, bits=32, name='block type', alias='PCAP-NG')
@@ -1591,6 +1594,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 meth = name[1]
 
             if isinstance(block, dict):
+                self._check_builder(meth, block, name=f'[Type {type_val}]', positional=0, alias='PCAP-NG')
                 block_val = meth(**block)
             else:
                 block_val = meth(block)
@@ -1604,6 +1608,17 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             type=type_val,
             block=block_val,
         )
+
+    @classmethod
+    def index_member(cls) -> 'NoReturn':
+        """Registry member of the protocol.
+
+        Raises:
+            UnsupportedCall: This protocol has no registry entry; a packet
+                block's :meth:`__index__` is its block number instead.
+
+        """
+        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
 
     ##########################################################################
     # Data models.
@@ -1653,10 +1668,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            only parse keywords besides the stops and the context (:issue:`2840`).
 
         """
-        if isinstance(file, NoValueType):
+        if file is NO_VALUE:
             fields = {'num': num, 'sct': sct, 'ctx': ctx, **fields}
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
+        file = cast('IO[bytes] | bytes', file)
         # NOTE: ``_parse``, inline, so a parse adds no frame per layer (#1610).
         keywords = self._start_parse(file, layer, protocol, context, {'num': num, 'sct': sct, 'ctx': ctx}, fields)
         self.__post_init__(file, length, **keywords)
@@ -4367,6 +4383,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 raw :obj:`bytes`, a :obj:`dict` of secrets arguments, a
                 :class:`~pcapkit.protocols.misc.pcapng.data.DSBSecrets` data
                 model or a :class:`~pcapkit.protocols.schema.Schema`.
+            UnexpectedKeyword: If ``secrets_data`` is a :obj:`dict` holding a
+                key the builder of ``secrets_type`` declares none of
+                (:issue:`3572`).
 
         """
         declared = None  # type: Optional[int]
@@ -4399,6 +4418,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 meth = name[1]
 
             if isinstance(secrets_data, dict):
+                self._check_builder(meth, secrets_data, name=f'[Secrets {secrets_type_val}]', alias='PCAP-NG')
                 secrets_data_val = meth(secrets_type_val, **secrets_data)
             else:
                 secrets_data_val = meth(secrets_type_val, secrets_data)
@@ -7347,6 +7367,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 construction, if an option's ``__declared__`` octets read as
                 other fields than its own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            UnexpectedKeyword: If a keyword given for an option is none its
+                builder declares (:issue:`3572`).
 
         """
         # an option area kept as captured is written back verbatim
@@ -7385,9 +7407,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                     # resolved in the block's namespace, as a raw option's is.
                     code = kind if isinstance(kind, Enum_OptionType) else Enum_OptionType.get(
                         self._make_uint(kind, bits=16, name='option code', alias='PCAP-NG'), namespace=namespace)
-                    if code == Enum_OptionType.opt_endofopt:  # moved to the end, written once
-                        has_endofopt = True
-                        continue
 
                     name = self._lookup_registry(self.__option__, _option_key(code))
                     if isinstance(name, str):
@@ -7396,6 +7415,13 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                                     getattr(self, meth_name, self._make_option_unknown))
                     else:
                         meth = name[1]
+
+                    self._check_builder(meth, args, name=f'[Option {code}]', extra=('padding',),
+                                        alias='PCAP-NG')
+                    # NOTE: Checked before it is skipped, so that it refuses a misspelt keyword too (#3572).
+                    if code == Enum_OptionType.opt_endofopt:  # moved to the end, written once
+                        has_endofopt = True
+                        continue
 
                     data = self._make_padding(meth(code, **args), args)
                     data_len = len(data.pack())
@@ -7468,6 +7494,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 record's ``__declared__`` octets read as other fields than its
                 own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            UnexpectedKeyword: If a keyword given for a record is none its
+                builder declares (:issue:`3572`).
 
         """
         # a record area kept as captured is written back verbatim
@@ -7502,9 +7530,6 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 else:
                     kind, args = cast('tuple[Enum_RecordType | int, dict[str, Any]]', schema)
                     code = self._make_index(kind, Enum_RecordType, bits=16, name='record type', alias='PCAP-NG')
-                    if code == Enum_RecordType.nrb_record_end:  # moved to the end, written once
-                        has_record_end = True
-                        continue
 
                     name = self._lookup_registry(self.__record__, code)
                     if isinstance(name, str):
@@ -7513,6 +7538,13 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                                     getattr(self, meth_name, self._make_record_unknown))
                     else:
                         meth = name[1]
+
+                    self._check_builder(meth, args, name=f'[Record {code}]', extra=('padding',),
+                                        alias='PCAP-NG')
+                    # NOTE: Checked before it is skipped, so that it refuses a misspelt keyword too (#3572).
+                    if code == Enum_RecordType.nrb_record_end:  # moved to the end, written once
+                        has_record_end = True
+                        continue
 
                     data = self._make_padding(meth(code, **args), args)
                     data_len = len(data.pack())

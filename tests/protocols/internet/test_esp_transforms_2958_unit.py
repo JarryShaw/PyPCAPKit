@@ -255,10 +255,10 @@ class SuiteTableTests(unittest.TestCase):
         self.assertEqual(list(CIPHER_SUITES), sorted(CIPHER_SUITES, key=int))
 
     def test_integrity_suites(self) -> None:
-        from pcapkit.protocols.internet.esp.protocol import (INTEGRITY_SUITES, Integrity,
-                                                             IntegritySuite)
+        from pcapkit.corekit.ipsec import INTEGRITY_SUITES, IntegritySuite
+        from pcapkit.protocols.internet.esp.protocol import Integrity
 
-        cmac = IntegritySuite.get('AES-CMAC-96')
+        cmac = IntegritySuite.get('AES-CMAC-96', alias='ESP')
         self.assertIs(cmac, INTEGRITY_SUITES[Integrity.AUTH_AES_CMAC_96])
         # RFC 4494 s2 and s4: a 128-bit key, the MAC truncated to 96 bits
         self.assertEqual((cmac.mac, cmac.digest, cmac.icv_length, cmac.key_size), ('cmac', None, 12, 16))
@@ -279,25 +279,15 @@ class SuiteTableTests(unittest.TestCase):
         self.assertEqual(list(INTEGRITY_SUITES), sorted(INTEGRITY_SUITES, key=int))
 
     def test_gaps_are_refused(self) -> None:
-        """What cryptography cannot apply, and what is ESP's to refuse, stays out."""
-        from pcapkit.protocols.internet.esp.protocol import CipherSuite, IntegritySuite
+        """What is ESP's to refuse stays out."""
+        from pcapkit.corekit.ipsec import IntegritySuite
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for name in ('ENCR_CAMELLIA_CTR', 'ENCR_CAMELLIA_CCM_8', 'ENCR_CAMELLIA_CCM_12',
-                     'ENCR_CAMELLIA_CCM_16', 'ENCR_KUZNYECHIK_MGM_KTREE',
-                     'ENCR_MAGMA_MGM_KTREE', 'ENCR_KUZNYECHIK_MGM_MAC_KTREE',
-                     'ENCR_MAGMA_MGM_MAC_KTREE'):
-            with self.subTest(name=name):
-                with self.assertRaisesRegex(ProtocolError, f"^ESP: unsupported encryption algorithm: '{name}'"):
-                    CipherSuite.get(name)
-
-        # AES-XCBC-MAC has no cryptography primitive, and RFC 4543 s5.3 keeps the
-        # AUTH_AES_*_GMAC transforms off ESP
-        for name in ('AUTH_AES_XCBC_96', 'AUTH_AES_128_GMAC', 'AUTH_AES_192_GMAC',
-                     'AUTH_AES_256_GMAC'):
+        # RFC 4543 s5.3 keeps the AUTH_AES_*_GMAC transforms off ESP
+        for name in ('AUTH_AES_128_GMAC', 'AUTH_AES_192_GMAC', 'AUTH_AES_256_GMAC'):
             with self.subTest(name=name):
                 with self.assertRaisesRegex(ProtocolError, f"^ESP: unsupported integrity algorithm: '{name}'"):
-                    IntegritySuite.get(name)
+                    IntegritySuite.get(name, alias='ESP')
 
     def test_salt_split(self) -> None:
         """Each suite takes its salt from the end of the IKEv2 KEYMAT."""
@@ -530,10 +520,13 @@ class KnownAnswerTests(unittest.TestCase):
             with self.subTest(name=name, key=len(key) // 2):
                 sa = SecurityAssociation(spi=1, encryption=name, encryption_key=hx(key) + bytes(3))
                 ciphertext, tag = hx(sealed)[:-sa.icv_length], hx(sealed)[-sa.icv_length:]
-                self.assertEqual(sa._seal(crypto, hx(nonce), hx(aad), hx(payload)), (ciphertext, tag))
-                self.assertEqual(sa._open(crypto, hx(nonce), hx(aad), ciphertext, tag), hx(payload))
+                self.assertEqual(sa._seal(crypto, hx(nonce), hx(aad), hx(payload), iv=b''),
+                                 (ciphertext, tag))
+                self.assertEqual(sa._open(crypto, hx(nonce), hx(aad), ciphertext, tag, iv=b''),
+                                 hx(payload))
                 with self.assertRaises(InvalidTag):
-                    sa._open(crypto, hx(nonce), hx(aad), ciphertext, xor(tag, b'\x01'.ljust(len(tag), b'\0')))
+                    sa._open(crypto, hx(nonce), hx(aad), ciphertext,
+                             xor(tag, b'\x01'.ljust(len(tag), b'\0')), iv=b'')
 
     def test_aes_ccm_rfc4309_framing(self) -> None:
         """RFC 4309 s4 and s5: an 11-octet nonce of salt and IV, and the SPI and sequence number as AAD."""
@@ -591,10 +584,10 @@ class KnownAnswerTests(unittest.TestCase):
             with self.subTest(key=len(key) // 2):
                 sa = SecurityAssociation(spi=1, encryption='NULL_AUTH_AES_GMAC',
                                          encryption_key=hx(key) + bytes(4))
-                self.assertEqual(sa._seal(crypto, hx(iv), hx(aad), b''), (b'', hx(tag)))
-                self.assertEqual(sa._open(crypto, hx(iv), hx(aad), b'', hx(tag)), b'')
+                self.assertEqual(sa._seal(crypto, hx(iv), hx(aad), b'', iv=b''), (b'', hx(tag)))
+                self.assertEqual(sa._open(crypto, hx(iv), hx(aad), b'', hx(tag), iv=b''), b'')
                 with self.assertRaises(InvalidTag):
-                    sa._open(crypto, hx(iv), xor(hx(aad), b'\x01'), b'', hx(tag))
+                    sa._open(crypto, hx(iv), xor(hx(aad), b'\x01'), b'', hx(tag), iv=b'')
 
     def test_aes_gmac_mcgrew_packet(self) -> None:
         """RFC 4543 Figure 4, as erratum 62 confirms: the IV and payload are associated data."""

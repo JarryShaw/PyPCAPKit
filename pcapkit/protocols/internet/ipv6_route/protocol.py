@@ -432,6 +432,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 construction, if the ``__declared__`` routing data of ``data``
                 reads, in the header they make, as other fields than its own,
                 through :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            UnexpectedKeyword: If ``data`` is a :obj:`dict` holding a key
+                the builder of its routing type declares none of, the keys a
+                parsed header's ``to_dict()`` holds aside (:issue:`3572`).
 
         .. versionchanged:: 1.5.0
 
@@ -448,6 +451,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         else:
             meth = name[1]
 
+        # NOTE: The keys of a parsed header's ``to_dict()`` that its routing data does not hold: the
+        # header's own fields and the octets it was read from (#3572).
+        header_keys = ('next', 'length', 'type', 'seg_left', 'packet')
         routed = None  # type: Optional[dict[str, Any] | Data_IPv6_Route]
         if isinstance(data, bytes):
             # ``data`` here *is* the type-specific data (no per-type
@@ -479,6 +485,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             dst_val = cast('IPv6Address', parse_ip_address(
                 dst, f'{self.alias}: invalid destination address', version=6)) if dst is not None else None
             if isinstance(data, dict):
+                # NOTE: A parsed header's ``to_dict()`` given as ``data`` holds the header's keys beside the
+                # routing data, and its payload's, which the check takes as it takes any next layer (#3600).
+                self._check_builder(meth, data, name=f'[TypeNo {type_val}]', extra=header_keys)
                 data_val = meth(type_val, dst=dst_val, **data)
             else:
                 data_val = meth(type_val, data, dst=dst_val)
@@ -501,7 +510,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             check_declared(routed, f'{self.alias}: [TypeNo {type_val}]', functools.partial(
                 self._reread_route, header=(next_val, length, type_val, seg_left)),
                 lambda read: meth(type_val, read, dst=None).pack(),
-                outside=('next', 'length', 'type', 'seg_left', 'packet'))
+                outside=header_keys)
 
         return Schema_IPv6_Route(
             next=next_val,
@@ -546,6 +555,18 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
         """
         return ('IPv6_Route',)
+
+    @classmethod
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return Enum_TransType.IPv6_Route  # type: ignore[return-value]
 
     ##########################################################################
     # Data models.
@@ -599,18 +620,6 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
         """
         return 8
-
-    @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return Enum_TransType.IPv6_Route  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.

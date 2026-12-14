@@ -379,7 +379,7 @@ class TestRadiotap(unittest.TestCase):
                 self.assertEqual(dict(Radiotap.__proto__), before)
 
     def test_id_and_index(self) -> None:
-        """``__index__`` is ``LINKTYPE_IEEE802_11_RADIOTAP`` (#2627); LinuxSLL
+        """``index_member()`` is ``LINKTYPE_IEEE802_11_RADIOTAP`` (#2627); LinuxSLL
         dispatches here under ``ARPHRD_IEEE80211_RADIOTAP``, a key it names
         itself (#2510).
         """
@@ -389,7 +389,7 @@ class TestRadiotap(unittest.TestCase):
         from pcapkit.protocols.link.radiotap.protocol import Radiotap
 
         self.assertEqual(Radiotap.id(), ('Radiotap',))
-        self.assertIs(Radiotap.__index__(), LinkType.IEEE802_11_RADIOTAP)
+        self.assertIs(Radiotap.index_member(), LinkType.IEEE802_11_RADIOTAP)
         self.assertEqual(Radiotap.__index__(), 127)
         self.assertIs(LinuxSLL._lookup_next_layer(LinuxSLL.__proto__, ARPHRD.IEEE80211_RADIOTAP),
                       Radiotap)

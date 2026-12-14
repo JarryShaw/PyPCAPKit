@@ -42,6 +42,7 @@ from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.sctp.const import CRC32C_TABLE
 from pcapkit.protocols.transport.sctp.data import SCTP as Data_SCTP
 from pcapkit.protocols.transport.sctp.data import AbortChunk as Data_AbortChunk
+from pcapkit.protocols.transport.sctp.data import Chunk as Data_Chunk
 from pcapkit.protocols.transport.sctp.data import CookieACKChunk as Data_CookieACKChunk
 from pcapkit.protocols.transport.sctp.data import CookieEchoChunk as Data_CookieEchoChunk
 from pcapkit.protocols.transport.sctp.data import \
@@ -50,6 +51,7 @@ from pcapkit.protocols.transport.sctp.data import \
     CookieReceivedWhileShuttingDownCause as Data_CookieReceivedWhileShuttingDownCause
 from pcapkit.protocols.transport.sctp.data import DATAChunk as Data_DATAChunk
 from pcapkit.protocols.transport.sctp.data import DATAChunkFlags as Data_DATAChunkFlags
+from pcapkit.protocols.transport.sctp.data import ErrorCause as Data_ErrorCause
 from pcapkit.protocols.transport.sctp.data import ErrorChunk as Data_ErrorChunk
 from pcapkit.protocols.transport.sctp.data import ForwardTSNChunk as Data_ForwardTSNChunk
 from pcapkit.protocols.transport.sctp.data import ForwardTSNStream as Data_ForwardTSNStream
@@ -79,6 +81,7 @@ from pcapkit.protocols.transport.sctp.data import NoUserDataCause as Data_NoUser
 from pcapkit.protocols.transport.sctp.data import OutOfResourceCause as Data_OutOfResourceCause
 from pcapkit.protocols.transport.sctp.data import PaddingChunk as Data_PaddingChunk
 from pcapkit.protocols.transport.sctp.data import PaddingParameter as Data_PaddingParameter
+from pcapkit.protocols.transport.sctp.data import Parameter as Data_Parameter
 from pcapkit.protocols.transport.sctp.data import \
     ProtocolViolationCause as Data_ProtocolViolationCause
 from pcapkit.protocols.transport.sctp.data import \
@@ -197,9 +200,6 @@ if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.data import Data
     from pcapkit.protocols.protocol import ProtocolBase
-    from pcapkit.protocols.transport.sctp.data import Chunk as Data_Chunk
-    from pcapkit.protocols.transport.sctp.data import ErrorCause as Data_ErrorCause
-    from pcapkit.protocols.transport.sctp.data import Parameter as Data_Parameter
     from pcapkit.protocols.transport.sctp.schema import Chunk as Schema_Chunk
     from pcapkit.protocols.transport.sctp.schema import ErrorCause as Schema_ErrorCause
     from pcapkit.protocols.transport.sctp.schema import Parameter as Schema_Parameter
@@ -401,17 +401,20 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
        >>> SCTP.register(PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol, NGAP)
        >>> SCTP.register(60, NGAP)  # equivalent, PPID given as a plain integer
 
-    By default, PPIDs 60 (``PayloadProtocolIdentifier_3GPP_NG_Application_Protocol``)
-    and 66 (``PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP``) are
-    registered to
-    :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, and every other PPID
-    resolves to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+    By default, PPID 60 (``PayloadProtocolIdentifier_3GPP_NG_Application_Protocol``)
+    is registered to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, the
+    PPIDs IANA registers for a protocol over DTLS over SCTP (:rfc:`6083`) to
+    :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` -- 47, Diameter
+    (:rfc:`6733#section-2.1.1`), and 66 to 69, NGAP, XnAP, F1AP and E1AP -- and every
+    other PPID resolves to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 
-    Only PPID 60 decodes. A PPID 66 payload is an NGAP PDU in a DTLS record,
-    mapped straight to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`
-    rather than through :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`,
-    so it always degrades to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`; it
-    is registered so that the protochain names the PPID.
+    The user message of an over-DTLS PPID is a DTLS record (:rfc:`6083#section-4.1`).
+    A cleartext one, a handshake included, decodes as it does over UDP, and a
+    protected one, ``application_data`` included, keeps its content as ciphertext, so
+    no PPID 66 payload is read as NGAP. A record SCTP fragments across DATA or I-DATA
+    chunks stays :class:`~pcapkit.protocols.misc.raw.protocol.Raw` in the frame:
+    ``Extractor(fin, reassembly=['sctp'])`` reassembles it, and
+    :func:`~pcapkit.foundation.analysis.sctp.sctp_message` decodes it.
 
     The SCTP chunks it parses, by :class:`pcapkit.const.sctp.chunk.Chunk` type:
 
@@ -579,6 +582,14 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
          :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised
          a :exc:`~pcapkit.utilities.exceptions.FieldValueError` (:issue:`3225`).
 
+    .. versionchanged:: 1.11.0
+
+       PPIDs 47 and 66 to 69 dispatch to
+       :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`. PPID 66 was
+       registered to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, and
+       every one of them fell back to
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`2971`).
+
     """
 
     ##########################################################################
@@ -607,10 +618,14 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     __proto__ = collections.defaultdict(
         lambda: ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw'),
         {
-            # PPID 66 is NGAP in a DTLS record, mapped to NGAP only so the PPID
-            # is named: NGAP's decoder fails and `beholder` degrades it to Raw.
+            # An over-DTLS PPID names the protocol a DTLS record protects (RFC 6083,
+            # section 4.3), so DTLS parses the record and keeps that PDU as ciphertext.
+            Enum_PayloadProtocolIdentifier.Diameter_in_a_DTLS_SCTP_DATA_chunk: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # Diameter over DTLS
             Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol: ModuleDescriptor('pcapkit.protocols.application.ngap.protocol', 'NGAP'),  # NGAP
-            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.ngap.protocol', 'NGAP'),  # NGAP over DTLS
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # NGAP over DTLS
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_XnAP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # XnAP over DTLS
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_F1AP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # F1AP over DTLS
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_E1AP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # E1AP over DTLS
         },
     )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 
@@ -883,7 +898,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Args:
             ppid: Payload protocol identifier of the DATA or I-DATA chunk
                 carrying ``payload``, as :attr:`ppid` reads it off a parsed
-                packet.
+                packet. An :obj:`int` is resolved to that member, as a frame
+                resolves the field; one that is no PPID, a :obj:`bool` or a
+                code outside 32 bits, is looked up as given.
             payload: Packet payload, that chunk's user data.
             layer: As :meth:`Protocol.analyze
                 <pcapkit.protocols.protocol.Protocol.analyze>`.
@@ -897,8 +914,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             instance, looked up by ``ppid`` as :meth:`_decode_next_layer` looks a
             frame's next layer up. A payload that fails to parse is kept as
             :meth:`Protocol.analyze <pcapkit.protocols.protocol.Protocol.analyze>`
-            keeps one, its ``protocol`` ``ppid``, as a frame's fallback records the
-            PPID it arrived with. An empty payload is
+            keeps one, its ``protocol`` the PPID looked up, as a frame's fallback
+            records the PPID it arrived with. An empty payload is
             :class:`~pcapkit.protocols.misc.no_payload.protocol.NoPayload`, and one
             past a stop this class meets is ``Raw``, as in a frame.
 
@@ -921,7 +938,21 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            ``context``, as for :meth:`Protocol.analyze
            <pcapkit.protocols.protocol.Protocol.analyze>` (:issue:`2840`).
 
+        .. versionchanged:: 1.11.0
+
+           An :obj:`int` ``ppid`` is resolved to its
+           :class:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier`
+           member, as a frame's is, so a payload that fails to parse records the
+           member and DTLS reads the user message as an SCTP frame's; the
+           :obj:`int` was handed on as given (:issue:`3581`).
+
         """
+        # NOTE: A frame hands on its PPID as a member, which is how DTLS knows its carrier (#3581).
+        if isinstance(ppid, int) and not isinstance(ppid, (bool, Enum_PayloadProtocolIdentifier)):
+            try:
+                ppid = Enum_PayloadProtocolIdentifier.get(ppid)
+            except ValueError:  # outside 32 bits, so no PPID a frame carries: looked up as given
+                pass
         klass = (cls._analyze_stop(layer, protocol)
                  or cls._dispatch_family(cls._lookup_next_layer(cls.__proto__, ppid),  # type: ignore[arg-type]
                                          payload, len(payload)))
@@ -1116,6 +1147,18 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         """
         return cls.calculate_checksum(packet) == packet[8:12]
 
+    @classmethod
+    def index_member(cls) -> 'Enum_TransType':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_.
+
+        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
+
+        """
+        return Enum_TransType.SCTP  # type: ignore[return-value]
+
     ##########################################################################
     # Data models.
     ##########################################################################
@@ -1123,18 +1166,6 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     def __length_hint__(self) -> 'Literal[12]':
         """Return an estimated length for the object."""
         return 12
-
-    @classmethod
-    def __index__(cls) -> 'Enum_TransType':  # pylint: disable=invalid-index-returned
-        """Numeral registry index of the protocol.
-
-        Returns:
-            Numeral registry index of the protocol in `IANA`_.
-
-        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml
-
-        """
-        return Enum_TransType.SCTP  # type: ignore[return-value]
 
     ##########################################################################
     # Utilities.
@@ -2913,9 +2944,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    @keyword_aliases({'flags': {'reserved': 'reserved', 'I': 'I', 'U': 'U', 'B': 'B', 'E': 'E'}})
+    @keyword_aliases({'flags': {'reserved': 'flags_reserved', 'I': 'I', 'U': 'U', 'B': 'B', 'E': 'E'}})
     def _make_chunk_data(self, code: 'Enum_Chunk', chunk: 'Optional[Data_DATAChunk]' = None, *,
-                         reserved: 'int' = 0,
+                         flags_reserved: 'int' = 0,
                          I: 'bool' = False,  # noqa: E741
                          U: 'bool' = False,
                          B: 'bool' = True,
@@ -2931,7 +2962,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Args:
             code: chunk type
             chunk: chunk data
-            reserved: reserved flag bits
+            flags_reserved: reserved bits of the chunk flags
             I: immediate bit
             U: unordered bit
             B: beginning fragment bit
@@ -2954,7 +2985,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                 name, a :obj:`bool` or a code the field cannot carry.
 
         Note:
-            A parsed ``chunk`` with no user data rebuilds as received
+            ``flags_reserved`` defaults to zero, the value :rfc:`9260#section-3.3.1`
+            has a sender write in the chunk flags' reserved bits; a parsed chunk's
+            are kept as received, and so is a parsed chunk with no user data
             (:meth:`_read_chunk_data`).
 
         .. versionchanged:: 1.10.1
@@ -2964,9 +2997,16 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            keeps them; a value given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.11.0
+
+           The flags' reserved bits are ``flags_reserved``, taken from a ``flags``
+           mapping's ``reserved`` as well, as the I-DATA chunk's are
+           (:issue:`3609`). ``reserved``, which names no field of the chunk, is
+           refused as any other unknown keyword of a chunk is.
+
         """
         if chunk is not None:
-            reserved = chunk.flags.reserved
+            flags_reserved = chunk.flags.reserved
             I = chunk.flags.I  # noqa: E741
             U = chunk.flags.U
             B = chunk.flags.B
@@ -2985,7 +3025,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         return Schema_DATAChunk(
             type=code,
             flags={
-                'reserved': self._make_uint(reserved, bits=4, name=f'[Chunk {code}] reserved'),
+                'reserved': self._make_uint(flags_reserved, bits=4, name=f'[Chunk {code}] flags_reserved'),
                 'I': int(I),
                 'U': int(U),
                 'B': int(B),
@@ -3279,9 +3319,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters=parameters_value,
         )
 
-    @keyword_aliases({'flags': {'reserved': 'reserved', 'T': 'T'}})
+    @keyword_aliases({'flags': {'reserved': 'flags_reserved', 'T': 'T'}})
     def _make_chunk_abort(self, code: 'Enum_Chunk', chunk: 'Optional[Data_AbortChunk]' = None, *,
-                          reserved: 'int' = 0,
+                          flags_reserved: 'int' = 0,
                           T: 'bool' = False,
                           error: 'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes]' = None,  # pylint: disable=line-too-long
                           **kwargs: 'Any') -> 'Schema_AbortChunk':
@@ -3290,7 +3330,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Args:
             code: chunk type
             chunk: chunk data
-            reserved: reserved flag bits
+            flags_reserved: reserved bits of the chunk flags
             T: whether the verification tag has been reflected
             error: zero or more error causes, or the octets of a cause area
                 kept raw
@@ -3300,7 +3340,12 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             Constructed chunk schema.
 
         Raises:
-            ProtocolError: If ``reserved`` does not fit 7 bits.
+            ProtocolError: If ``flags_reserved`` does not fit 7 bits.
+
+        Note:
+            ``flags_reserved`` defaults to zero, the value
+            :rfc:`9260#section-3.3.7` has a sender write in the chunk flags'
+            reserved bits; a parsed chunk's are kept as received.
 
         .. versionchanged:: 1.10.1
 
@@ -3309,9 +3354,16 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.11.0
+
+           The flags' reserved bits are ``flags_reserved``, taken from a ``flags``
+           mapping's ``reserved`` as well, as the DATA and I-DATA chunks' are
+           (:issue:`3609`). ``reserved``, which names no field of the chunk, is
+           refused as any other unknown keyword of a chunk is.
+
         """
         if chunk is not None:
-            reserved = chunk.flags.reserved
+            flags_reserved = chunk.flags.reserved
             T = chunk.flags.T
             error = chunk.error
 
@@ -3325,7 +3377,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         return Schema_AbortChunk(
             type=code,
             flags={
-                'reserved': self._make_uint(reserved, bits=7, name=f'[Chunk {code}] reserved'),
+                'reserved': self._make_uint(flags_reserved, bits=7, name=f'[Chunk {code}] flags_reserved'),
                 'T': int(T),
             },
             length=self._make_uint(length, bits=16, name=f'[Chunk {code}] length'),
@@ -3499,9 +3551,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=4,
         )
 
-    @keyword_aliases({'flags': {'reserved': 'reserved', 'T': 'T'}})
+    @keyword_aliases({'flags': {'reserved': 'flags_reserved', 'T': 'T'}})
     def _make_chunk_shutdown_complete(self, code: 'Enum_Chunk', chunk: 'Optional[Data_ShutdownCompleteChunk]' = None, *,
-                                      reserved: 'int' = 0,
+                                      flags_reserved: 'int' = 0,
                                       T: 'bool' = False,
                                       **kwargs: 'Any') -> 'Schema_ShutdownCompleteChunk':
         """Make SCTP SHUTDOWN COMPLETE chunk.
@@ -3509,7 +3561,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Args:
             code: chunk type
             chunk: chunk data
-            reserved: reserved flag bits
+            flags_reserved: reserved bits of the chunk flags
             T: whether the verification tag has been reflected
             **kwargs: arbitrary keyword arguments
 
@@ -3517,7 +3569,12 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             Constructed chunk schema.
 
         Raises:
-            ProtocolError: If ``reserved`` does not fit 7 bits.
+            ProtocolError: If ``flags_reserved`` does not fit 7 bits.
+
+        Note:
+            ``flags_reserved`` defaults to zero, the value
+            :rfc:`9260#section-3.3.13` has a sender write in the chunk flags'
+            reserved bits; a parsed chunk's are kept as received.
 
         .. versionchanged:: 1.10.1
 
@@ -3526,29 +3583,37 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.11.0
+
+           The flags' reserved bits are ``flags_reserved``, taken from a ``flags``
+           mapping's ``reserved`` as well, as the DATA and I-DATA chunks' are
+           (:issue:`3609`). ``reserved``, which names no field of the chunk, is
+           refused as any other unknown keyword of a chunk is.
+
         """
         if chunk is not None:
-            reserved = chunk.flags.reserved
+            flags_reserved = chunk.flags.reserved
             T = chunk.flags.T
 
         return Schema_ShutdownCompleteChunk(
             type=code,
             flags={
-                'reserved': self._make_uint(reserved, bits=7, name=f'[Chunk {code}] reserved'),
+                'reserved': self._make_uint(flags_reserved, bits=7, name=f'[Chunk {code}] flags_reserved'),
                 'T': int(T),
             },
             length=4,
         )
 
-    @keyword_aliases({'flags': {'I': 'I', 'U': 'U', 'B': 'B', 'E': 'E'}})
+    @keyword_aliases({'flags': {'reserved': 'flags_reserved', 'I': 'I', 'U': 'U', 'B': 'B', 'E': 'E'}})
     def _make_chunk_i_data(self, code: 'Enum_Chunk', chunk: 'Optional[Data_IDATAChunk]' = None, *,
-                           reserved: 'int' = 0,
+                           flags_reserved: 'int' = 0,
                            I: 'bool' = False,  # noqa: E741
                            U: 'bool' = False,
                            B: 'bool' = True,
                            E: 'bool' = True,
                            tsn: 'int' = 0,
                            stream_id: 'int' = 0,
+                           reserved: 'int' = 0,
                            mid: 'int' = 0,
                            ppid: 'Optional[Enum_PayloadProtocolIdentifier | int]' = None,
                            fsn: 'int' = 0,
@@ -3559,13 +3624,14 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Args:
             code: chunk type
             chunk: chunk data
-            reserved: reserved flag bits
+            flags_reserved: reserved bits of the chunk flags
             I: immediate bit
             U: unordered bit
             B: beginning fragment bit
             E: ending fragment bit
             tsn: transmission sequence number
             stream_id: stream identifier
+            reserved: reserved field after the stream identifier
             mid: message identifier
             ppid: payload protocol identifier of a first fragment, as a member
                 or an :obj:`int` code; :obj:`None` writes ``0`` there
@@ -3586,9 +3652,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                 with ``B`` clear (:rfc:`8260#section-2.1`).
 
         Note:
-            The reserved field after the stream identifier is written as zero,
-            as :rfc:`8260#section-2.1` has the sender do; a parsed chunk's is
-            kept as received, and so is a parsed chunk with no user data
+            ``flags_reserved`` and ``reserved`` default to zero, as
+            :rfc:`8260#section-2.1` has the sender write both; a parsed chunk's
+            are kept as received, and so is a parsed chunk with no user data
             (:meth:`_read_chunk_i_data`).
 
         .. versionchanged:: 1.10.1
@@ -3599,17 +3665,23 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            shadows; a value given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.11.0
+
+           The flags' reserved bits are ``flags_reserved``, taken from a ``flags``
+           mapping's ``reserved`` as well, and ``reserved`` is the reserved field after
+           the stream identifier, as the data model names both, so a rebuild from its
+           fields keeps them (:issue:`3609`).
+
         """
-        field = 0
         if chunk is not None:
-            reserved = chunk.flags.reserved
+            flags_reserved = chunk.flags.reserved
             I = chunk.flags.I  # noqa: E741
             U = chunk.flags.U
             B = chunk.flags.B
             E = chunk.flags.E
             tsn = chunk.tsn
             stream_id = chunk.stream_id
-            field = chunk.reserved
+            reserved = chunk.reserved
             mid = chunk.mid
             ppid = chunk.ppid
             fsn = chunk.fsn
@@ -3631,7 +3703,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         return Schema_IDATAChunk(
             type=code,
             flags={
-                'reserved': self._make_uint(reserved, bits=4, name=f'[Chunk {code}] reserved'),
+                'reserved': self._make_uint(flags_reserved, bits=4, name=f'[Chunk {code}] flags_reserved'),
                 'I': int(I),
                 'U': int(U),
                 'B': int(B),
@@ -3640,7 +3712,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=self._make_uint(len(data) + 20, bits=16, name=f'[Chunk {code}] length'),
             tsn=self._make_uint(tsn, bits=32, name=f'[Chunk {code}] tsn'),
             stream_id=self._make_uint(stream_id, bits=16, name=f'[Chunk {code}] stream_id'),
-            reserved=self._make_uint(field, bits=16, name=f'[Chunk {code}] reserved field'),
+            reserved=self._make_uint(reserved, bits=16, name=f'[Chunk {code}] reserved'),
             mid=self._make_uint(mid, bits=32, name=f'[Chunk {code}] mid'),
             ppid=self._make_index(0 if ppid is None else ppid, Enum_PayloadProtocolIdentifier,
                                   bits=32, name=f'[Chunk {code}] ppid') if B else None,
@@ -4559,6 +4631,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed chunk schema.
 
+        Raises:
+            UnexpectedKeyword: If a keyword is none the ``_make_chunk_*``
+                method for ``code`` declares (:issue:`3572`).
+
         """
         name = self._lookup_registry(self.__chunk__, code)
         if isinstance(name, str):
@@ -4567,6 +4643,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                         getattr(self, meth_name, self._make_chunk_donone))
         else:
             meth = name[1]
+        self._check_builder(meth, kwargs, name=f'[Chunk {code}]', positional=2)
         return _restore_padding(chunk, meth(code, chunk, **kwargs))
 
     def _read_sctp_parameters(self, schemas: 'list[Schema_Parameter]') -> 'Parameters':
@@ -4661,6 +4738,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed parameter schema.
 
+        Raises:
+            UnexpectedKeyword: If a keyword is none the ``_make_param_*``
+                method for ``code`` declares (:issue:`3572`).
+
         """
         name = self._lookup_registry(self.__parameter__, code)
         if isinstance(name, str):
@@ -4669,6 +4750,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                         getattr(self, meth_name, self._make_param_donone))
         else:
             meth = name[1]
+        self._check_builder(meth, kwargs, name=f'[Param {code}]', positional=2)
         return _restore_padding(parameter, meth(code, parameter, **kwargs))
 
     def _read_sctp_causes(self, schemas: 'list[Schema_ErrorCause]') -> 'Causes':
@@ -4763,6 +4845,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Constructed error cause schema.
 
+        Raises:
+            UnexpectedKeyword: If a keyword is none the ``_make_cause_*``
+                method for ``code`` declares (:issue:`3572`).
+
         """
         name = self._lookup_registry(self.__cause__, code)
         if isinstance(name, str):
@@ -4771,6 +4857,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                         getattr(self, meth_name, self._make_cause_donone))
         else:
             meth = name[1]
+        self._check_builder(meth, kwargs, name=f'[Cause {code}]', positional=2)
         return _restore_padding(cause, meth(code, cause, **kwargs))
 
     def _make_nested_length(self, base: 'int', items: 'Sequence[Schema_Parameter | Schema_ErrorCause | bytes]',  # pylint: disable=line-too-long

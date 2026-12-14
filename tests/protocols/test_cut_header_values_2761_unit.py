@@ -49,17 +49,42 @@ MAKE = {
 #: Whole packets cut at every octet besides those ``make()`` builds, for a class whose
 #: defaults build nothing, or leave empty the fields a cut reads short.
 OCTETS = {
+    # a Relay-forward carrying a Solicit, and a DHCPv4-query with its Unicast flag
+    'pcapkit.protocols.application.dhcpv6.protocol.DHCPv6': (
+        bytes.fromhex('0c01' '20010db8000000000000000000000001' 'fe800000000000000000000000000002'
+                      '0009000a' '0100a1b2' '000800020000'),
+        bytes.fromhex('14800000' '00570004' '01020304'),
+        bytes.fromhex('18000001' '2a7b3c4d' '000800020000'),),
     'pcapkit.protocols.application.ftp.protocol.FTP': (b'XYZW arg\r\n',),
     'pcapkit.protocols.application.httpv1.protocol.HTTPv1': (b'GET / HTTP/1.1\r\n\r\n',),
+    # a command with a literal, server data with one then a status response, and a continuation
+    # request, which a cut inside a literal leaves refused
+    'pcapkit.protocols.application.imap.protocol.IMAP': (
+        b'a1 LOGIN {3+}\r\nabc x\r\n', b'* 2 FETCH (BODY[] {3}\r\nabc)\r\na2 OK [ALERT] done\r\n', b'+ go\r\n'),
     # an NGSetupRequest in aligned PER, which no cut of leaves decodable
     'pcapkit.protocols.application.ngap.protocol.NGAP': (
         bytes.fromhex('00150036000004001b00080002f839100001020052400d0500706361706b69742d676e62')
         + bytes.fromhex('0066000d00000000010002f839000000080015400140'),),
+    # a control message with data, padding and an authenticator
+    'pcapkit.protocols.application.ntp_control.protocol.NTPControl': (
+        bytes.fromhex('16020001' '00000000' '00000005') + b'hello' + bytes(3) + bytes.fromhex('00000001')
+        + bytes(16),),
+    # an NTPv4 message with an extension field and a MAC, and an NTPv3 message with
+    # an authenticator
+    'pcapkit.protocols.application.ntp_message.protocol.NTPMessage': (
+        bytes.fromhex('24020aec' '00000100' '00000200' '0a000001') + bytes(32)
+        + bytes.fromhex('01040010') + bytes(12) + bytes.fromhex('00000001') + bytes(16),
+        bytes.fromhex('1c020aec' '00000100' '00000200' '0a000001') + bytes(32)
+        + bytes.fromhex('00000001') + bytes(8)),
     # a response, a command and the end of a multi-line response
     'pcapkit.protocols.application.pop3.protocol.POP3': (b'+OK 1 2\r\n', b'TOP 1 0\r\n', b'x\r\n.\r\n'),
     # a command, a reply and mail data
     'pcapkit.protocols.application.smtp.protocol.SMTP': (b'EHLO a.example\r\n', b'250-a\r\n250 b\r\n',
                                                           b'x\r\n.\r\n'),
+    # a version exchange and a KEXINIT packet, each followed by a packet, which a cut leaves raw
+    'pcapkit.protocols.application.ssh.protocol.SSH': (
+        b'x\r\nSSH-2.0-a b\r\n' + bytes.fromhex('0000000c08146162') + bytes(8),
+        (bytes.fromhex('0000000c08146162') + bytes(8)) * 2),
     # Hop-by-Hop and Destination Options: Router Alert, then a PadN of eight
     'pcapkit.protocols.internet.hopopt.protocol.HOPOPT': (bytes([17, 1, 5, 2, 0, 0, 1, 8]) + bytes(8),),
     'pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts': (bytes([17, 1, 5, 2, 0, 0, 1, 8]) + bytes(8),),
