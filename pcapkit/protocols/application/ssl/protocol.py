@@ -57,6 +57,7 @@ from pcapkit.const.tls.hpke_kem_id import HpkeKemId as Enum_HpkeKemId
 from pcapkit.const.tls.psk_key_exchange_mode import PskKeyExchangeMode as Enum_PskKeyExchangeMode
 from pcapkit.const.tls.supplemental_data_type import \
     SupplementalDataType as Enum_SupplementalDataType
+from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.fields.misc import ConditionalField, SchemaField
 from pcapkit.corekit.fields.numbers import NumberField
@@ -566,7 +567,7 @@ if TYPE_CHECKING:
     HandshakeConstructor = Callable[[Enum_HandshakeType, Data_HandshakeBody, NamedArg(bool, 'dtls'),
                                      NamedArg(int, 'version')], bytes]
 
-__all__ = ['SSL']
+__all__ = ['SSL', 'TLSContext']
 
 
 def _negotiated_versions(message: 'Any') -> 'tuple[int, ...]':
@@ -2452,6 +2453,76 @@ def _scapy_rejoin(proto: 'SSL', messages: 'Iterable[Any]') -> 'list[Any]':
     return joined
 
 
+class TLSContext(ProtocolContext):
+    """The cipher suite one TLS or DTLS connection negotiated, which selects the structure
+    of its ``ServerKeyExchange`` and ``ClientKeyExchange`` (:rfc:`5246#section-7.4.3`,
+    :rfc:`5246#section-7.4.7`).
+
+    The client sends a ``ClientKeyExchange`` and the server the ``ServerHello``, so no
+    record carries both (:issue:`3679`). Given this context, a parse sets
+    :attr:`cipher_suite` from each ``ServerHello`` that is no ``HelloRetryRequest``, and
+    reads both messages by it where no ``ServerHello`` comes before them in their record,
+    so a record of either direction reads the suite of an earlier one.
+    :class:`~pcapkit.protocols.application.tls.protocol.TLS` and
+    :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` look it up as ``TLS``, as
+    :class:`~pcapkit.protocols.application.dtls.protocol.DTLSContext` holds ``DTLS``.
+
+    The layers under TLS and DTLS hand them no endpoints to tell connections apart by, so
+    an instance stands for one connection: an extraction given one reads every frame as
+    of it. A parse given none creates none.
+
+    Args:
+        cipher_suite: Cipher suite known out of band.
+
+    Raises:
+        ProtocolError: If ``cipher_suite`` is not an :class:`int` from 0 to 65535.
+
+    .. versionadded:: 1.12.0
+
+    """
+
+    ##########################################################################
+    # Properties.
+    ##########################################################################
+
+    @property
+    def cipher_suite(self) -> 'Optional[int]':
+        """Cipher suite the connection negotiated, or :data:`None` before one is known."""
+        return self.__cipher_suite__
+
+    ##########################################################################
+    # Methods.
+    ##########################################################################
+
+    @classmethod
+    def protocol(cls) -> 'tuple[Literal["TLS"]]':
+        """Index ID of the protocol this context applies to."""
+        return ('TLS',)
+
+    def negotiate(self, cipher_suite: 'int') -> 'None':
+        """Set :attr:`cipher_suite`, as a ``ServerHello`` selects it.
+
+        Args:
+            cipher_suite: The selected cipher suite.
+
+        Raises:
+            ProtocolError: If ``cipher_suite`` is not an :class:`int` from 0 to 65535.
+
+        """
+        if isinstance(cipher_suite, bool) or not isinstance(cipher_suite, int) or not 0 <= cipher_suite <= 0xFFFF:
+            raise ProtocolError(f'TLS: invalid cipher suite: {cipher_suite!r}')
+        self.__cipher_suite__ = int(cipher_suite)  # type: Optional[int]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    def __init__(self, cipher_suite: 'Optional[int]' = None) -> 'None':
+        self.__cipher_suite__ = None
+        if cipher_suite is not None:
+            self.negotiate(cipher_suite)
+
+
 class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """Umbrella base class for the SSL protocol family: the SSL versions, TLS and DTLS.
 
@@ -2902,9 +2973,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     #: it reports what the record breaks (:meth:`_conform`).
     _peeking = False  # type: bool
     #: The ``cipher_suite`` of the ``ServerHello`` before the handshake message
-    #: :meth:`_read_tls_handshake_body` reads in its record, whose key exchange
-    #: selects a ``ServerKeyExchange``'s and a ``ClientKeyExchange``'s structure
-    #: (:meth:`_key_exchange`); :data:`None` where there is none.
+    #: :meth:`_read_tls_handshake_body` reads in its record, or else the one the
+    #: parse's :class:`TLSContext` holds, whose key exchange selects a
+    #: ``ServerKeyExchange``'s and a ``ClientKeyExchange``'s structure
+    #: (:meth:`_key_exchange`); :data:`None` where neither names one.
     #:
     #: .. versionadded:: 1.12.0
     _cipher_suite = None  # type: Optional[int]
@@ -6230,13 +6302,13 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         It is read by the key exchange :meth:`_key_exchange` gives, and stays its
         octets where that gives none. The client sends it and the server the
         ``ServerHello``, so no record on the wire carries both, and one from a
-        capture always stays its octets; it decodes only in a record built with a
-        ``ServerHello`` before it. ``pre_master_secret`` is an
-        ``opaque<0..2^16-1>`` from TLS 1.0 on (:rfc:`2246#section-4.7`), and in
-        SSL 3.0 the rest of the body, as many SSL 3.0 implementations encode it
-        with no length bytes, the specification being unclear
-        (:rfc:`5246#section-7.4.7.1`). ``dh_public`` is implicit where no octets
-        are left for it (:rfc:`5246#section-7.4.7.2`), but stays its octets with
+        capture decodes only by the suite a :class:`TLSContext` holds.
+        ``pre_master_secret`` is an ``opaque<0..2^16-1>`` from TLS 1.0 on
+        (:rfc:`2246#section-4.7`), and in SSL 3.0 the rest of the body, as many
+        SSL 3.0 implementations encode it with no length bytes, the
+        specification being unclear (:rfc:`5246#section-7.4.7.1`).
+        ``dh_public`` is implicit where no octets are left for it
+        (:rfc:`5246#section-7.4.7.2`), but stays its octets with
         :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, as
         ``dissect_ssl3_hnd_cli_keyex_dhe`` reads an explicit
         ``dh_Yc`` alone. An empty ``dh_Yc`` or ``ecdh_Yc`` is reported by
@@ -10039,9 +10111,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """The key exchange a ``ServerKeyExchange`` or ``ClientKeyExchange`` is read by.
 
         It is that of :attr:`_cipher_suite`, the cipher suite a ``ServerHello``
-        before the message in its record selects, as :data:`_KEY_EXCHANGE_SUITES`
-        names it. SSL 3.0 defines the ``rsa`` and finite-field Diffie-Hellman ones
-        alone (:rfc:`6101#section-5.6.3`), the others extend TLS from TLS 1.0 on,
+        before the message in its record selects, or else the parse's
+        :class:`TLSContext` holds, as :data:`_KEY_EXCHANGE_SUITES` names it. SSL
+        3.0 defines the ``rsa`` and finite-field Diffie-Hellman ones alone
+        (:rfc:`6101#section-5.6.3`), the others extend TLS from TLS 1.0 on,
         and TLS 1.3 and DTLS 1.3 reserve both types (:rfc:`9846#appendix-B.3`).
         With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, an ARIA
         suite gives none (:data:`_ARIA_SUITES`), and at ``'scapy'``, in a TLS
@@ -10052,7 +10125,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             dtls: Whether this is a DTLS message.
 
         Returns:
-            The key exchange, or :data:`None` where no ``ServerHello`` is seen, its
+            The key exchange, or :data:`None` where neither names a suite, the
             suite is none of :data:`_KEY_EXCHANGE_SUITES` or one the engine reads
             neither message of, or ``version`` defines no such key exchange.
 
@@ -10071,6 +10144,36 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if suite not in _SCAPY_KEY_EXCHANGE_SUITES and self._mimic(('scapy',)) == 'refuse':
             return None
         return kind
+
+    def _tls_context(self) -> 'Optional[TLSContext]':
+        """The parse's :class:`TLSContext`, looked up as ``TLS`` from a TLS and a DTLS record alike.
+
+        Returns:
+            The context, or :data:`None` where the parse was given none.
+
+        .. versionadded:: 1.12.0
+
+        """
+        registry = self._exctx
+        return None if registry is None else registry.match(TLSContext.protocol(), TLSContext)
+
+    def _learn_cipher_suite(self, content: 'Any') -> 'None':
+        """Set the parse's :class:`TLSContext` to the suite of the last ``ServerHello``
+        in ``content`` that is no ``HelloRetryRequest``, before the next record is read.
+
+        Args:
+            content: Decoded record content.
+
+        .. versionadded:: 1.12.0
+
+        """
+        context = self._tls_context()
+        if context is None or not isinstance(content, tuple):
+            return
+        for message in content:
+            body = getattr(message, 'body', None)
+            if isinstance(body, Data_ServerHello) and _hello_type(body.random) == Enum_HandshakeType.server_hello:
+                context.negotiate(body.cipher_suite)
 
     def _read_tls_dh_params(self, body: 'bytes', pos: 'int') -> 'tuple[Data_ServerDHParams, int]':
         """Read the ``ServerDHParams`` of a ``ServerKeyExchange``
@@ -10445,7 +10548,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 message after it of a type only they define its octets, whatever
                 parser :attr:`__handshake__` registers for it. Its ``cipher_suite``
                 selects the structure of a ``ServerKeyExchange`` or
-                ``ClientKeyExchange`` after it (:meth:`_key_exchange`).
+                ``ClientKeyExchange`` after it, and the parse's
+                :class:`TLSContext` that of one before any (:meth:`_key_exchange`).
 
         Returns:
             The decoded handshake messages, in order. With
@@ -10464,13 +10568,13 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             (:meth:`_read_tls_handshake_body`). A fragmented DTLS message is
             decoded once reassembled, by
             :func:`~pcapkit.foundation.analysis.dtls.dtls_handshake` (:issue:`2440`).
-            No state is kept between records, so a message is read under the
+            No version is kept between records, so a message is read under the
             version of its own record and of any ``ServerHello`` before it in the
-            record, rather than the one its session negotiated, and a
+            record, rather than the one its session negotiated. A
             ``ServerKeyExchange`` or ``ClientKeyExchange`` with no ``ServerHello``
-            before it in the record stays its octets, as a captured
-            ``ClientKeyExchange`` always does, the client sending it and the
-            server the ``ServerHello``.
+            before it in the record, as a captured ``ClientKeyExchange`` is, the
+            client sending it and the server the ``ServerHello``, stays its octets
+            unless the parse is given a :class:`TLSContext`.
 
         .. versionchanged:: 1.11.0
 
@@ -10479,7 +10583,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         .. versionchanged:: 1.12.0
 
            A ``ServerHello``'s ``cipher_suite`` selects the structure of a
-           ``ServerKeyExchange`` or ``ClientKeyExchange`` after it (:issue:`3653`).
+           ``ServerKeyExchange`` or ``ClientKeyExchange`` after it (:issue:`3653`),
+           and a :class:`TLSContext` that of one before any (:issue:`3679`).
 
         """
         from pcapkit.protocols.application.dtls.data import \
@@ -10487,7 +10592,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         messages = []  # type: list[Any]
         negotiated = False
-        suite = None  # type: Optional[int]
+        context = self._tls_context()
+        suite = None if context is None else context.cipher_suite
         pos = 0
         total = len(fragment)
         while pos < total:
@@ -10594,7 +10700,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         out = bytearray()
-        suite = None  # type: Optional[int]
+        context = self._tls_context()
+        suite = None if context is None else context.cipher_suite
         if not dtls:
             messages = tuple(_scapy_rejoin(self, messages))
         for message in messages:
@@ -10677,7 +10784,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             version: The version the message is read under
                 (:meth:`_read_tls_handshake_messages`).
             cipher_suite: The ``cipher_suite`` of the ``ServerHello`` before the
-                message in its record, or :data:`None` where there is none, which
+                message in its record, or else of the parse's :class:`TLSContext`,
+                or :data:`None` where neither names one, which
                 :attr:`_cipher_suite` holds while the parser reads.
 
         Returns:

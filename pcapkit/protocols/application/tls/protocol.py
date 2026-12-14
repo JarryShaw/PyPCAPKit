@@ -35,10 +35,11 @@ Decoded Fields
     :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
     registers it, a ``ServerKeyExchange`` and a ``ClientKeyExchange`` by the
     key exchange of the cipher suite a ``ServerHello`` before them in their
-    record selects; those with no such ``ServerHello``, every captured
-    ``ClientKeyExchange`` among them, as the client sends it and the server the
-    ``ServerHello``, and the types no parser is registered for, at type and
-    length only.
+    record selects, or else a
+    :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext` holds,
+    as no record carries a ``ClientKeyExchange`` with the ``ServerHello``;
+    those with neither, and the types no parser is registered for, at type
+    and length only.
   * ``Alert``, ``ChangeCipherSpec`` and ``HeartbeatMessage`` in full.
 
 * Everything else -- the same types once encrypted, ``application_data``
@@ -86,6 +87,11 @@ it with :meth:`TLS.record_header`, and
 :func:`~pcapkit.foundation.analysis.tls.tls_record` decodes it with
 :meth:`TLS.analyze_record`.
 
+A record so decoded is read with no
+:class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`, so a
+``ServerKeyExchange`` or ``ClientKeyExchange`` in it reads the suite of a
+``ServerHello`` before it in the record alone.
+
 .. versionadded:: 1.6.0
 
 .. versionchanged:: 1.10.0
@@ -102,10 +108,10 @@ it with :meth:`TLS.record_header`, and
 
 .. versionchanged:: 1.12.0
 
-   A ``ServerKeyExchange`` decodes by the cipher suite a ``ServerHello`` before
-   it in its record selects, and a ``ClientKeyExchange`` in a record built with
-   one, as no captured record carries both; they were kept at type and length
-   (:issue:`3653`).
+   A ``ServerKeyExchange`` and a ``ClientKeyExchange`` decode by the cipher
+   suite a ``ServerHello`` before them in their record selects (:issue:`3653`),
+   or else a :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`
+   holds (:issue:`3679`); they were kept at type and length.
 
 """
 from typing import TYPE_CHECKING
@@ -577,6 +583,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
                                trailing=available > self.length + schema.length)
         content = self._read_tls_content(schema.content_type, schema.fragment,
                                          dtls=False, version=schema.version)
+        self._learn_cipher_suite(content)
         tls = Data_TLS(
             content_type=schema.content_type,
             version=schema.version,

@@ -2356,9 +2356,10 @@ class Handshake(Data):
     registers for :attr:`msg_type` decodes, and the raw message body for any other
     :class:`~pcapkit.const.tls.handshake_type.HandshakeType`, for a type the
     record's version defines no structure of, for a ``ServerKeyExchange`` or
-    ``ClientKeyExchange`` whose key exchange no ``ServerHello`` before it in its
-    record selects, as for every captured ``ClientKeyExchange``, and for a body
-    its parser rejects.
+    ``ClientKeyExchange`` whose key exchange neither a ``ServerHello`` before it in
+    its record nor the parse's
+    :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext` selects, and
+    for a body its parser rejects.
 
     .. versionchanged:: 1.11.0
 
@@ -2369,10 +2370,11 @@ class Handshake(Data):
 
     .. versionchanged:: 1.12.0
 
-       A ``ServerKeyExchange`` decodes by the key exchange of the cipher suite a
-       ``ServerHello`` before it in its record selects, and a
-       ``ClientKeyExchange`` in a record built with one, as no captured record
-       carries both (:issue:`3653`).
+       A ``ServerKeyExchange`` and a ``ClientKeyExchange`` decode by the key
+       exchange of the cipher suite a ``ServerHello`` before them in their record
+       selects (:issue:`3653`), or else a
+       :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext` holds
+       (:issue:`3679`).
 
     """
 
