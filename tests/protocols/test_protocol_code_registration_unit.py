@@ -576,6 +576,7 @@ class RegisterProtocolCodeKeyCheckTests(unittest.TestCase):
         :func:`~pcapkit.foundation.registry.protocols.register_protocol_code`
         reads it: an inherited one would not be its own declaration.
         """
+        from pcapkit.const.eapol.packet_type import PacketType
         from pcapkit.const.ipx.packet import Packet
         from pcapkit.const.linux.arphrd import ARPHRD
         from pcapkit.const.llc.lsap import LSAP
@@ -588,6 +589,7 @@ class RegisterProtocolCodeKeyCheckTests(unittest.TestCase):
         from pcapkit.foundation.registry.protocols import register_protocol_code
         from pcapkit.protocols.internet.internet import Internet
         from pcapkit.protocols.internet.ipx.protocol import IPX
+        from pcapkit.protocols.link.eapol.protocol import EAPOL
         from pcapkit.protocols.link.link import Link
         from pcapkit.protocols.link.linux_sll.protocol import LinuxSLL
         from pcapkit.protocols.link.llc.protocol import LLC
@@ -614,6 +616,9 @@ class RegisterProtocolCodeKeyCheckTests(unittest.TestCase):
             # 0xAA is LSAP.SNAP, where LLC ships SNAP, and TransType(0xAA)
             # compares equal to it (#2936).
             LLC: (LSAP, False, TransType(0xAA), 0xAA),
+            # 0 is PacketType.EAPOL_EAP, where EAPOL ships EAP, and TransType.HOPOPT
+            # compares equal to it (#2974).
+            EAPOL: (PacketType, False, TransType.HOPOPT, 0x00),
             # 105 is LinkType.IEEE802_11, where Radiotap ships IEEE802_11, and
             # TransType(105) compares equal to it (#2575).
             Radiotap: (LinkType, False, TransType(105), 105),
@@ -772,6 +777,8 @@ class ProtoDestDeclarationTests(unittest.TestCase):
          (('pcapkit.protocols.link.ppp.protocol', 'PPP'),)),
         ('pcapkit.const.llc.lsap', 'LSAP',
          (('pcapkit.protocols.link.llc.protocol', 'LLC'),)),
+        ('pcapkit.const.eapol.packet_type', 'PacketType',
+         (('pcapkit.protocols.link.eapol.protocol', 'EAPOL'),)),
     )
 
     def test_each_registry_declares_the_destinations_it_keys(self) -> None:

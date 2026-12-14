@@ -188,6 +188,7 @@ IEEE_STANDARDS = {
     '802.1Q-2014': 'https://standards.ieee.org/ieee/802.1Q/5801/',
     '802.1Q-2018': 'https://standards.ieee.org/ieee/802.1Q/6844/',
     '802.1Q-2022': 'https://standards.ieee.org/ieee/802.1Q/10323/',
+    '802.1X-2020': 'https://standards.ieee.org/ieee/802.1X/7345/',
     '802.3-2022': 'https://standards.ieee.org/ieee/802.3/10422/',
     '802.11-2020': 'https://standards.ieee.org/ieee/802.11/7028/',
     '802.11ax-2021': 'https://standards.ieee.org/ieee/802.11ax/7180/',

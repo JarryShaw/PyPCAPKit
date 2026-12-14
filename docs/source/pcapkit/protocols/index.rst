@@ -84,7 +84,7 @@ parsing a packet from its octets or building one from field values:
        end
 
        subgraph link [Link Layer]
-           Link --> Ethernet & FRAD & GRE & IEEE802_11 & L2TP & LinuxSLL & LLC & Loopback & Netlink & PPP & PPPoE & Radiotap & SNAP & VLAN & ARP
+           Link --> EAP & EAPOL & Ethernet & FRAD & GRE & IEEE802_11 & L2TP & LinuxSLL & LLC & Loopback & Netlink & PPP & PPPoE & Radiotap & SNAP & VLAN & ARP
 
            subgraph arp [ARP Family]
                ARP --> InARP
@@ -147,6 +147,8 @@ parsing a packet from its octets or building one from field values:
        click D "../../ext.html#customising-protocols"
 
        click Link "link/link.html#pcapkit.protocols.link.link.Link"
+       click EAP "link/eap.html#pcapkit.protocols.link.eap.protocol.EAP"
+       click EAPOL "link/eapol.html#pcapkit.protocols.link.eapol.protocol.EAPOL"
        click Ethernet "link/ethernet.html#pcapkit.protocols.link.ethernet.protocol.Ethernet"
        click FRAD "link/frad.html#pcapkit.protocols.link.frad.protocol.FRAD"
        click GRE "link/gre.html#pcapkit.protocols.link.gre.protocol.GRE"

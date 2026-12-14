@@ -83,6 +83,8 @@ __tier__ = 'ALL'
 #: ``StatusCode`` left the set with GitHub issue #1443: their wire fields are
 #: three digits, so ``000`` resolves to an ``Unknown`` pseudo-member.
 EXPECTED_TO_REJECT_ZERO = frozenset({
+    # IANA's EAP Packet Codes registry lists no Code 0, nor a band holding it (#2974).
+    'pcapkit.const.eap.code.Code',
     'pcapkit.const.ftp.command.ConformanceRequirement',
     'pcapkit.const.sctp.cause_code.CauseCode',
     'pcapkit.const.sctp.parameter.Parameter',

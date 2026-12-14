@@ -66,6 +66,8 @@ Link Layer
    :maxdepth: 2
 
    arp
+   eap
+   eapol
    ieee802_11
    l2tp
    linux

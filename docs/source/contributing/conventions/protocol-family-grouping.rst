@@ -58,6 +58,11 @@ Ruled in review of :pr:`2441`; no issue holds the ruling.
 not (:issue:`3624`). :class:`~pcapkit.protocols.application.pop3.protocol.POP3` passes,
 as no ``POP`` class exists.
 
+**A carrier is not in its payload's family**:
+:class:`~pcapkit.protocols.link.eapol.protocol.EAPOL` (:ieee:`802.1X-2020` clause 11) carries
+:class:`~pcapkit.protocols.link.eap.protocol.EAP` (:rfc:`3748`) as a layer, not as an alternative
+at one position. Ruled in review of :pr:`3674` (:issue:`2974`).
+
 .. _protocol-family-ssl:
 
 The SSL Family

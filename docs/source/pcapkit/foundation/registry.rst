@@ -128,6 +128,10 @@ Link Layer Registries
 
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_arphrd
 
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_eap_type
+
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_eapol
+
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_frad
 
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_ieee802_11_management

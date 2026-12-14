@@ -23,7 +23,11 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  + ARP Family     +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.link.inarp.protocol.InARP`                                       |
 + Link Layer                                                       +----------------+-----------------------+--------------------------------------------------------------------+
-| (:class:`~pcapkit.protocols.link.link.Link` subclasses)          | :class:`pcapkit.protocols.link.ethernet.protocol.Ethernet`                                                  |
+| (:class:`~pcapkit.protocols.link.link.Link` subclasses)          | :class:`pcapkit.protocols.link.eap.protocol.EAP`                                                            |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.link.eapol.protocol.EAPOL`                                                        |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.link.ethernet.protocol.Ethernet`                                                  |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.link.frad.protocol.FRAD`                                                          |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
