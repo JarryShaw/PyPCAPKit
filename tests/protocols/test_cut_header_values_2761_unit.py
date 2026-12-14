@@ -51,12 +51,32 @@ MAKE = {
 #: Whole packets cut at every octet besides those ``make()`` builds, for a class whose
 #: defaults build nothing, or leave empty the fields a cut reads short.
 OCTETS = {
+    # an ASAP_REGISTRATION of a Pool Handle and a Pool Element, and an ASAP_ENDPOINT_KEEP_ALIVE
+    'pcapkit.protocols.application.asap.protocol.ASAP': (
+        bytes.fromhex('010000440009000761626300000a00380000000100000000ffffffff000400100f170000'
+                      '000100080a0000010008000800000001000400100f170001000100080a000001'),
+        bytes.fromhex('0701000e123456780009000661620000'),),
+    # an RDMA Write, a Send and a Terminate carrying the DDP header it terminates
+    'pcapkit.protocols.application.ddp.protocol.DDP': (
+        bytes.fromhex('0007c1400000123400000000000000107061796c6f6164'),
+        bytes.fromhex('000841430000000000000000000000010000000068656c6c6f'),
+        bytes.fromhex('000a414700000000000000020000000100000000001360000012414300000000000000000000'
+                      '000100000000000102030405060708090a0b0c0d0e0f101112131415161718191a1b'),),
     # a Relay-forward carrying a Solicit, and a DHCPv4-query with its Unicast flag
     'pcapkit.protocols.application.dhcpv6.protocol.DHCPv6': (
         bytes.fromhex('0c01' '20010db8000000000000000000000001' 'fe800000000000000000000000000002'
                       '0009000a' '0100a1b2' '000800020000'),
         bytes.fromhex('14800000' '00570004' '01020304'),
         bytes.fromhex('18000001' '2a7b3c4d' '000800020000'),),
+    # an ENRP_HANDLE_UPDATE of a Pool Element, and an ENRP_LIST_REQUEST
+    'pcapkit.protocols.application.enrp.protocol.ENRP': (
+        bytes.fromhex('040000500000000100000002000000000009000570000000000a00380000000100000000ffffffff'
+                      '000400100f170000000100080a0000010008000800000001000400100f170001000100080a000001'),
+        bytes.fromhex('0500000c0000000100000000'),),
+    # a Config of an LFBselect-TLV carrying an OPER-TLV
+    'pcapkit.protocols.application.forces.protocol.ForCES': (
+        bytes.fromhex('1003000c40000001000000020000000000000007600000001000001800000001000000010001000a'
+                      '6162636465660000'),),
     'pcapkit.protocols.application.ftp.protocol.FTP': (b'XYZW arg\r\n',),
     'pcapkit.protocols.application.httpv1.protocol.HTTPv1': (b'GET / HTTP/1.1\r\n\r\n',),
     # a command with a literal, server data with one then a status response, and a continuation
@@ -91,6 +111,11 @@ OCTETS = {
         + bytes.fromhex('00000001') + bytes(8)),
     # a response, a command and the end of a multi-line response
     'pcapkit.protocols.application.pop3.protocol.POP3': (b'+OK 1 2\r\n', b'TOP 1 0\r\n', b'x\r\n.\r\n'),
+    # a SIMCO positive reply of every attribute format
+    'pcapkit.protocols.application.simco.protocol.SIMCO': (
+        bytes.fromhex('0211004edeadbeef0001000403000000000200046368616c00040008d1f500000000003c00050004'
+                      '00000007000800066f776e6572210009000c0120110113c400020a000001000a000465110002000b'
+                      '000403030000'),),
     # a command, a reply and mail data
     'pcapkit.protocols.application.smtp.protocol.SMTP': (b'EHLO a.example\r\n', b'250-a\r\n250 b\r\n',
                                                           b'x\r\n.\r\n'),
@@ -98,6 +123,13 @@ OCTETS = {
     'pcapkit.protocols.application.ssh.protocol.SSH': (
         b'x\r\nSSH-2.0-a b\r\n' + bytes.fromhex('0000000c08146162') + bytes(8),
         (bytes.fromhex('0000000c08146162') + bytes(8)) * 2),
+    # a TALI sccp message of version 1.0, and of version 2.0 an sccp message and an mgmt
+    # message of a primitive and an operation
+    'pcapkit.protocols.application.taliv1.protocol.TALIv1': (
+        bytes.fromhex('54414c49736363700c00000102030405060708090a0b'),),
+    'pcapkit.protocols.application.taliv2.protocol.TALIv2': (
+        bytes.fromhex('54414c49736363700900000102030405060708'),
+        bytes.fromhex('54414c496d676d740a0061626364070000007879'),),
     # Hop-by-Hop and Destination Options: Router Alert, then a PadN of eight
     'pcapkit.protocols.internet.hopopt.protocol.HOPOPT': (bytes([17, 1, 5, 2, 0, 0, 1, 8]) + bytes(8),),
     'pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts': (bytes([17, 1, 5, 2, 0, 0, 1, 8]) + bytes(8),),

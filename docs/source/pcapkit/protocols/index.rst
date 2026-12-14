@@ -43,7 +43,7 @@ parsing a packet from its octets or building one from field values:
        end
 
        subgraph application [Application Layer]
-           Application --> DHCP & DNS & HTTP & FTP & FTP_DATA & IMAP & MQTT & NGAP & NTP & OSPF & POP3 & RARP & SMTP & SSH & SSL & STP
+           Application --> DDP & DHCP & DNS & ForCES & HTTP & FTP & FTP_DATA & IMAP & MQTT & NGAP & NTP & OSPF & POP3 & RARP & RSerPool & SIMCO & SMTP & SSH & SSL & STP & TALI
 
            subgraph dhcp [DHCP Family]
                DHCP --> BOOTP & DHCPv4 & DHCPv6
@@ -73,6 +73,10 @@ parsing a packet from its octets or building one from field values:
                RARP --> DRARP
            end
 
+           subgraph rserpool [RSerPool Family]
+               RSerPool --> ASAP & ENRP
+           end
+
            subgraph ssl [SSL Family]
                SSL --> TLS & DTLS & SSLv2
                TLS --> SSLv3
@@ -80,6 +84,10 @@ parsing a packet from its octets or building one from field values:
 
            subgraph stp [STP Family]
                STP --> STPv0 & RSTP & MSTP
+           end
+
+           subgraph tali [TALI Family]
+               TALI --> TALIv1 & TALIv2
            end
        end
 
@@ -203,11 +211,13 @@ parsing a packet from its octets or building one from field values:
        click DCCP "transport/dccp.html#pcapkit.protocols.transport.dccp.protocol.DCCP"
 
        click Application "application/application.html#pcapkit.protocols.application.application.Application"
+       click DDP "application/ddp.html#pcapkit.protocols.application.ddp.protocol.DDP"
        click DHCP "application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP"
        click BOOTP "application/bootp.html#pcapkit.protocols.application.bootp.protocol.BOOTP"
        click DHCPv4 "application/dhcpv4.html#pcapkit.protocols.application.dhcpv4.protocol.DHCPv4"
        click DHCPv6 "application/dhcpv6.html#pcapkit.protocols.application.dhcpv6.protocol.DHCPv6"
        click DNS "application/dns.html#pcapkit.protocols.application.dns.protocol.DNS"
+       click ForCES "application/forces.html#pcapkit.protocols.application.forces.protocol.ForCES"
        click HTTP "application/http.html#pcapkit.protocols.application.http.protocol.HTTP"
        click h1 "application/httpv1.html#pcapkit.protocols.application.httpv1.protocol.HTTPv1"
        click h2 "application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2"
@@ -228,6 +238,10 @@ parsing a packet from its octets or building one from field values:
        click POP3 "application/pop3.html#pcapkit.protocols.application.pop3.protocol.POP3"
        click RARP "application/rarp.html#pcapkit.protocols.application.rarp.protocol.RARP"
        click DRARP "application/drarp.html#pcapkit.protocols.application.drarp.protocol.DRARP"
+       click RSerPool "application/rserpool.html#pcapkit.protocols.application.rserpool.protocol.RSerPool"
+       click ASAP "application/asap.html#pcapkit.protocols.application.asap.protocol.ASAP"
+       click ENRP "application/enrp.html#pcapkit.protocols.application.enrp.protocol.ENRP"
+       click SIMCO "application/simco.html#pcapkit.protocols.application.simco.protocol.SIMCO"
        click SMTP "application/smtp.html#pcapkit.protocols.application.smtp.protocol.SMTP"
        click SSH "application/ssh.html#pcapkit.protocols.application.ssh.protocol.SSH"
        click SSL "application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL"
@@ -239,6 +253,9 @@ parsing a packet from its octets or building one from field values:
        click STPv0 "application/stpv0.html#pcapkit.protocols.application.stpv0.protocol.STPv0"
        click RSTP "application/rstp.html#pcapkit.protocols.application.rstp.protocol.RSTP"
        click MSTP "application/mstp.html#pcapkit.protocols.application.mstp.protocol.MSTP"
+       click TALI "application/tali.html#pcapkit.protocols.application.tali.protocol.TALI"
+       click TALIv1 "application/taliv1.html#pcapkit.protocols.application.taliv1.protocol.TALIv1"
+       click TALIv2 "application/taliv2.html#pcapkit.protocols.application.taliv2.protocol.TALIv2"
 
        click Raw "misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw"
        click NoPayload "misc/no_payload.html#pcapkit.protocols.misc.no_payload.protocol.NoPayload"

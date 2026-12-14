@@ -53,9 +53,16 @@ MAKE = {
 #: Whole packets cut besides the ``make()`` header, for a class whose defaults build
 #: nothing, or declare no header length past the fixed one.
 OCTETS = {
+    # an ASAP_ENDPOINT_KEEP_ALIVE, whose Message Length a cut runs short of (RFC 5352)
+    'ASAP': (bytes.fromhex('0701000e123456780009000661620000'),),
     # a Data packet without extended sequence numbers, shorter than the DCCP-Request a
     # Type the cut left as zero reads as (RFC 4340, section 5.1)
     'DCCP': (bytes.fromhex('12345678' '0300abcd' '04000001'),),
+    # a Send, whose untagged DDP header a cut runs short of (RFC 5041, section 4)
+    'DDP': (bytes.fromhex('000841430000000000000000000000010000000068656c6c6f'),),
+    # an ENRP_LIST_REQUEST, and a ForCES Heartbeat with no TLV (RFC 5353, RFC 5810)
+    'ENRP': (bytes.fromhex('0500000c0000000100000000'),),
+    'FORCES': (bytes.fromhex('100f0006' '40000001' '00000002' '0000000000000000' '00000000'),),
     # an L2TPv3 control message, Ns 2 and Nr 3 (RFC 3931, section 3.2.1)
     'L2TPV3': (bytes.fromhex('c803000c' '00000001' '00020003'),),
     # an IHL of 7 over a Router Alert, three NOPs and an End of Option List (RFC 791)
@@ -67,6 +74,12 @@ OCTETS = {
     'NGAP': (bytes.fromhex('00150036000004001b00080002f839100001020052400d0500706361706b69742d676e62'
                            '0066000d00000000010002f839000000080015400140'),),
     # a Data Offset of 8 over MSS, SACK-Permitted, two NOPs, Window Scale and an EOOL (RFC 9293)
+    # a SIMCO request with no attributes (RFC 4540, section 4.1)
+    'SIMCO': (bytes.fromhex('0101000000000001'),),
+    # a TALI test message, of no data payload, and an xsrv message of a PRIMITIVE alone
+    # (RFC 3094, sections 3.1 and 4.4)
+    'TALIV1': (bytes.fromhex('54414c4974657374' '0000'),),
+    'TALIV2': (bytes.fromhex('54414c4978737276' '0400' '61626364'),),
     'TCP': (bytes.fromhex('12340050' '01020304' '05060708' '8012ffff' 'abcd0000'
                           '020405b4' '04020101' '03030700'),),
 }
@@ -81,6 +94,11 @@ NOT_CUT = {
 #: The refusals a protocol's own checks keep making of a cut on its own, since the cut
 #: leaves nothing to decide them by: the method, the messages, and why.
 REFUSED = {
+    'ASAP': ('RSerPool._read_header', (r'^ASAP: invalid format: \d+ octet\(s\) for the message header$',),
+             'reads its message by the Message Length the cut leaves out'),
+    'DDP': ('DDP.read', (r'^DDP: invalid format: \d+ octet\(s\) for the DDP-SSN$',
+                         r'^DDP: invalid format: \d+ octet\(s\) for the DDP header$'),
+            'reads its segment by the DDP header the cut leaves short, whose ULP Payload has no length'),
     'DTLS': ('SSL._validate_tls_record', (r'^DTLS: invalid format: unrecognised content type 0$',
                                           r'^DTLS: invalid format: legacy record version 0x0000 ',
                                           r'^DTLS: invalid format: record length 0 runs past '),
@@ -89,6 +107,11 @@ REFUSED = {
                'tells a DHCP message from a BOOTP one by its options, which the cut leaves out'),
     'DHCPV6': ('DHCPv6._read_dhcpv6_type', (r'^DHCPv6: invalid message type: 0, which names no format$',),
                'reads its layout by its message type, which the cut leaves as the Reserved zero'),
+    'ENRP': ('RSerPool._read_header', (r'^ENRP: invalid format: \d+ octet\(s\) for the message header$',
+                                       r'^ENRP: invalid message length: 12 of \d+ octet\(s\)$'),
+             'reads its message by the Message Length the cut leaves out, or runs short of'),
+    'FORCES': ('ForCES.read', (r'^ForCES: invalid format: \d+ octet\(s\) for the common header$',),
+               'reads its message by the length in 32-bit words the cut leaves out, or runs short of'),
     'HEADER': ('magic_number_callback', (r'^PCAP: invalid magic number: ',),
                'cannot tell the byte order of every later field from a cut magic number'),
     'HTTPV2': ('HTTPv2.unpack', (r'^HTTP/2: invalid format, packet \(\d+ octet\(s\)\) shorter than ',),
@@ -112,10 +135,16 @@ REFUSED = {
                    'reads its layout by its Version Number, which the cut leaves as zero'),
     'NTPMESSAGE': ('NTPMessage.read', (r'^NTP: unsupported version: 0$',),
                    'reads its layout by its Version Number, which the cut leaves as zero'),
+    'SIMCO': ('SIMCO.read', (r'^SIMCO: invalid format: \d+ octet\(s\) for the header$',),
+              'reads its message by the Message Length the cut leaves out'),
     'SSLV3': ('SSL._validate_tls_record', (r'^TLS: invalid format: unrecognised content type 0$',
                                            r'^TLS: invalid format: legacy record version 0x0000 ',
                                            r'^TLS: invalid format: record length 0 runs past '),
               'checks the framing that tells a record from octets that are none'),
+    'TALIV1': ('TALI.read', (r'^TALI: invalid format: \d+ octet\(s\) for the header$',),
+               'reads its message by the SYNC, OPCODE and LENGTH the cut leaves out'),
+    'TALIV2': ('TALI.read', (r'^TALI: invalid format: \d+ octet\(s\) for the header$',),
+               'reads its message by the SYNC, OPCODE and LENGTH the cut leaves out'),
     'TLS': ('SSL._validate_tls_record', (r'^TLS: invalid format: unrecognised content type 0$',
                                          r'^TLS: invalid format: legacy record version 0x0000 ',
                                          r'^TLS: invalid format: record length 0 runs past '),

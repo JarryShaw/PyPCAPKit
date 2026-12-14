@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from pcapkit.const.eap import *
     from pcapkit.const.eapol import *
     from pcapkit.const.esp import *
+    from pcapkit.const.forces import *
     from pcapkit.const.ftp import *
     from pcapkit.const.hip import *
     from pcapkit.const.http import *
@@ -57,6 +58,7 @@ if TYPE_CHECKING:
     from pcapkit.const.ppp import *
     from pcapkit.const.pppoe import *
     from pcapkit.const.radiotap import *
+    from pcapkit.const.rserpool import *
     from pcapkit.const.sctp import *
     from pcapkit.const.smtp import *
     from pcapkit.const.ssh import *
@@ -88,6 +90,8 @@ __all__ = [
     'EAPOL_PacketType',
     # ESP
     'ESP_Cipher', 'ESP_Integrity',
+    # ForCES
+    'ForCES_MessageType', 'ForCES_TLVType', 'ForCES_OperTLVType',
     # FTP
     'FTP_Command', 'FTP_ReturnCode',
     # HIP
@@ -165,6 +169,9 @@ __all__ = [
     'Radiotap_HEData2Known', 'Radiotap_HEMUFlags1Known', 'Radiotap_HEMUFlags2Known',
     'Radiotap_HEMUOtherUserKnown', 'Radiotap_LSIGData1', 'Radiotap_S1GKnown',
     'Radiotap_USIGCommonKnown', 'Radiotap_EHTKnown',
+    # RSerPool
+    'RSerPool_ASAPMessageType', 'RSerPool_ENRPMessageType', 'RSerPool_UpdateAction',
+    'RSerPool_ParameterType', 'RSerPool_ErrorCause', 'RSerPool_PolicyType',
     # SCTP
     'SCTP_Chunk', 'SCTP_Parameter', 'SCTP_CauseCode', 'SCTP_PayloadProtocolIdentifier',
     # SMTP
@@ -192,8 +199,8 @@ __all__ = [
 # NOTE: the subpackages whose ``__all__`` this package re-exports, which the
 # type checkers star-import above.
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
-    'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'eap', 'eapol', 'esp', 'ftp', 'hip',
-    'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap', 'ipv4', 'ipv6', 'ipx', 'l2tp', 'linux',
-    'llc', 'mh', 'mqtt', 'ngap', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'sctp',
-    'smtp', 'ssh', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
+    'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'eap', 'eapol', 'esp', 'forces', 'ftp',
+    'hip', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap', 'ipv4', 'ipv6', 'ipx', 'l2tp',
+    'linux', 'llc', 'mh', 'mqtt', 'ngap', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe',
+    'radiotap', 'rserpool', 'sctp', 'smtp', 'ssh', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
 ))

@@ -405,8 +405,16 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     is registered to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, the
     PPIDs IANA registers for a protocol over DTLS over SCTP (:rfc:`6083`) to
     :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` -- 47, Diameter
-    (:rfc:`6733#section-2.1.1`), and 66 to 69, NGAP, XnAP, F1AP and E1AP -- and every
-    other PPID resolves to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+    (:rfc:`6733#section-2.1.1`), and 66 to 69, NGAP, XnAP, F1AP and E1AP -- and
+    those of the RFC-specified payload protocols to their dissectors: 9 to
+    :class:`~pcapkit.protocols.application.tali.protocol.TALI`, 11 and 12 to
+    :class:`~pcapkit.protocols.application.asap.protocol.ASAP` and
+    :class:`~pcapkit.protocols.application.enrp.protocol.ENRP`, 15 to
+    :class:`~pcapkit.protocols.application.simco.protocol.SIMCO`, 16 and 17 to
+    :class:`~pcapkit.protocols.application.ddp.protocol.DDP`, 21 to 23 to
+    :class:`~pcapkit.protocols.application.forces.protocol.ForCES`, and 63 to
+    :class:`~pcapkit.protocols.application.http.protocol.HTTP`. Every other PPID
+    resolves to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 
     The user message of an over-DTLS PPID is a DTLS record (:rfc:`6083#section-4.1`).
     A cleartext one, a handshake included, decodes as it does over UDP, and a
@@ -590,6 +598,21 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
        every one of them fell back to
        :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`2971`).
 
+    .. versionchanged:: 1.12.0
+
+       PPID 9 dispatches to :class:`~pcapkit.protocols.application.tali.protocol.TALI`,
+       which picks :class:`~pcapkit.protocols.application.taliv1.protocol.TALIv1` or
+       :class:`~pcapkit.protocols.application.taliv2.protocol.TALIv2`, 11 and 12 to
+       :class:`~pcapkit.protocols.application.asap.protocol.ASAP` and
+       :class:`~pcapkit.protocols.application.enrp.protocol.ENRP`, 15 to
+       :class:`~pcapkit.protocols.application.simco.protocol.SIMCO`, 16 and 17 to
+       :class:`~pcapkit.protocols.application.ddp.protocol.DDP`, 21 to 23 to
+       :class:`~pcapkit.protocols.application.forces.protocol.ForCES`, and 63, which
+       IANA registers as HTTP/SCTP with Michael Tuexen as its reference, to
+       :class:`~pcapkit.protocols.application.http.protocol.HTTP`, whose base picks
+       HTTP/1.* or HTTP/2 by content as it does at TCP port 80, where each fell
+       back to :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3010`).
+
     """
 
     ##########################################################################
@@ -618,10 +641,22 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     __proto__ = collections.defaultdict(
         lambda: ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw'),
         {
+            Enum_PayloadProtocolIdentifier.TALI: ModuleDescriptor('pcapkit.protocols.application.tali.protocol', 'TALI'),  # TALI
+            Enum_PayloadProtocolIdentifier.ASAP: ModuleDescriptor('pcapkit.protocols.application.asap.protocol', 'ASAP'),  # ASAP
+            Enum_PayloadProtocolIdentifier.ENRP: ModuleDescriptor('pcapkit.protocols.application.enrp.protocol', 'ENRP'),  # ENRP
+            Enum_PayloadProtocolIdentifier.SIMCO_draft_kiesel_midcom_simco_sctp_00_txt: ModuleDescriptor('pcapkit.protocols.application.simco.protocol', 'SIMCO'),  # SIMCO
+            Enum_PayloadProtocolIdentifier.DDP_Segment_Chunk: ModuleDescriptor('pcapkit.protocols.application.ddp.protocol', 'DDP'),  # DDP Segment Chunk
+            Enum_PayloadProtocolIdentifier.DDP_Stream_Session_Control: ModuleDescriptor('pcapkit.protocols.application.ddp.protocol', 'DDP'),  # DDP Stream Session Control
+            Enum_PayloadProtocolIdentifier.ForCES_HP: ModuleDescriptor('pcapkit.protocols.application.forces.protocol', 'ForCES'),  # ForCES-HP
+            Enum_PayloadProtocolIdentifier.ForCES_MP: ModuleDescriptor('pcapkit.protocols.application.forces.protocol', 'ForCES'),  # ForCES-MP
+            Enum_PayloadProtocolIdentifier.ForCES_LP: ModuleDescriptor('pcapkit.protocols.application.forces.protocol', 'ForCES'),  # ForCES-LP
             # An over-DTLS PPID names the protocol a DTLS record protects (RFC 6083,
             # section 4.3), so DTLS parses the record and keeps that PDU as ciphertext.
             Enum_PayloadProtocolIdentifier.Diameter_in_a_DTLS_SCTP_DATA_chunk: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # Diameter over DTLS
             Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol: ModuleDescriptor('pcapkit.protocols.application.ngap.protocol', 'NGAP'),  # NGAP
+            # IANA registers PPID 63 as HTTP/SCTP, its reference Michael Tuexen; the HTTP
+            # base picks HTTP/1.* or HTTP/2 by content, as it serves TCP port 80 alike.
+            Enum_PayloadProtocolIdentifier.HTTP_SCTP: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),  # HTTP/SCTP
             Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # NGAP over DTLS
             Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_XnAP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # XnAP over DTLS
             Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_F1AP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # F1AP over DTLS

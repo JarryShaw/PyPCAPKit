@@ -62,6 +62,13 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.stpv0 import STPv0
     from pcapkit.protocols.application.rstp import RSTP
     from pcapkit.protocols.application.mstp import MSTP
+    from pcapkit.protocols.application.taliv1 import TALIv1
+    from pcapkit.protocols.application.taliv2 import TALIv2
+    from pcapkit.protocols.application.asap import ASAP
+    from pcapkit.protocols.application.enrp import ENRP
+    from pcapkit.protocols.application.simco import SIMCO
+    from pcapkit.protocols.application.ddp import DDP
+    from pcapkit.protocols.application.forces import ForCES
 
     # Base Classes
     from pcapkit.protocols.application.dhcp import DHCP
@@ -69,14 +76,18 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.mqtt import MQTT
     from pcapkit.protocols.application.ntp import NTP
     from pcapkit.protocols.application.ospf import OSPF
+    from pcapkit.protocols.application.rserpool import RSerPool
     from pcapkit.protocols.application.ssl import SSL
     from pcapkit.protocols.application.stp import STP
+    from pcapkit.protocols.application.tali import TALI
 
 __all__ = [
     'APPTYPE',
+    'DDP',
     'DHCP', 'BOOTP', 'DHCPv4',
     'DHCPv6',
     'DNS',
+    'ForCES',
     'FTP', 'FTP_DATA',
     'HTTP', 'HTTPv1', 'HTTPv2',
     'IMAP',
@@ -86,19 +97,24 @@ __all__ = [
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
     'POP3',
     'RARP', 'DRARP',
+    'RSerPool', 'ASAP', 'ENRP',
+    'SIMCO',
     'SMTP',
     'SSH',
     'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS',
     'STP', 'STPv0', 'RSTP', 'MSTP',
+    'TALI', 'TALIv1', 'TALIv2',
 ]
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'Application': ('application', 'Application'),
+    'DDP': ('ddp', 'DDP'),
     'DHCP': ('dhcp', 'DHCP'),
     'BOOTP': ('bootp', 'BOOTP'),
     'DHCPv4': ('dhcpv4', 'DHCPv4'),
     'DHCPv6': ('dhcpv6', 'DHCPv6'),
     'DNS': ('dns', 'DNS'),
+    'ForCES': ('forces', 'ForCES'),
     'FTP': ('ftp', 'FTP'),
     'FTP_DATA': ('ftp_data', 'FTP_DATA'),
     'HTTP': ('http', 'HTTP'),
@@ -119,6 +135,10 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'POP3': ('pop3', 'POP3'),
     'RARP': ('rarp', 'RARP'),
     'DRARP': ('drarp', 'DRARP'),
+    'RSerPool': ('rserpool', 'RSerPool'),
+    'ASAP': ('asap', 'ASAP'),
+    'ENRP': ('enrp', 'ENRP'),
+    'SIMCO': ('simco', 'SIMCO'),
     'SMTP': ('smtp', 'SMTP'),
     'SSH': ('ssh', 'SSH'),
     'SSL': ('ssl', 'SSL'),
@@ -130,4 +150,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'STPv0': ('stpv0', 'STPv0'),
     'RSTP': ('rstp', 'RSTP'),
     'MSTP': ('mstp', 'MSTP'),
+    'TALI': ('tali', 'TALI'),
+    'TALIv1': ('taliv1', 'TALIv1'),
+    'TALIv2': ('taliv2', 'TALIv2'),
 })

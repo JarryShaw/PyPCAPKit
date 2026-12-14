@@ -55,6 +55,7 @@ APPTYPES = (APP_TCP, APP_UDP, APP_SCTP)
 #: number)``: tcpdump.org's LINKTYPE value, IEEE's EtherType, IANA's protocol
 #: number, or the IANA port the class is bound at.
 EXPECTED = {
+    'pcapkit.protocols.application.asap.protocol.ASAP': (APP_SCTP, 3863),
     'pcapkit.protocols.application.bootp.protocol.BOOTP': (APP_UDP, 67),
     'pcapkit.protocols.application.dhcp.protocol.DHCP': (APP_UDP, 67),
     'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': (APP_UDP, 67),
@@ -62,6 +63,8 @@ EXPECTED = {
     'pcapkit.protocols.application.dns.protocol.DNS': (APP_UDP, 53),
     'pcapkit.protocols.application.drarp.protocol.DRARP': (ETHERTYPE, 0x8035),
     'pcapkit.protocols.application.dtls.protocol.DTLS': (APP_UDP, 5684),
+    'pcapkit.protocols.application.enrp.protocol.ENRP': (APP_SCTP, 9901),
+    'pcapkit.protocols.application.forces.protocol.ForCES': (APP_SCTP, 6704),
     'pcapkit.protocols.application.ftp.protocol.FTP': (APP_TCP, 21),
     'pcapkit.protocols.application.ftp_data.protocol.FTP_DATA': (APP_TCP, 20),
     'pcapkit.protocols.application.http.protocol.HTTP': (APP_TCP, 80),
@@ -81,6 +84,7 @@ EXPECTED = {
     'pcapkit.protocols.application.ospfv3.protocol.OSPFv3': (TRANSTYPE, 89),
     'pcapkit.protocols.application.pop3.protocol.POP3': (APP_TCP, 110),
     'pcapkit.protocols.application.rarp.protocol.RARP': (ETHERTYPE, 0x8035),
+    'pcapkit.protocols.application.simco.protocol.SIMCO': (APP_SCTP, 7626),
     'pcapkit.protocols.application.smtp.protocol.SMTP': (APP_TCP, 25),
     'pcapkit.protocols.application.ssh.protocol.SSH': (APP_TCP, 22),
     'pcapkit.protocols.application.sslv3.protocol.SSLv3': (APP_TCP, 443),
@@ -194,12 +198,15 @@ def _member(cls: 'Any') -> 'Any':
 def _instances() -> 'dict[str, Any]':
     """An instance of each AppType-valued class in :data:`EXPECTED`, by its path."""
     from pcapkit.const.http.frame import Frame
+    from pcapkit.protocols.application.asap.protocol import ASAP
     from pcapkit.protocols.application.bootp.protocol import BOOTP
     from pcapkit.protocols.application.dhcp.protocol import DHCP
     from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
     from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
     from pcapkit.protocols.application.dns.protocol import DNS
     from pcapkit.protocols.application.dtls.protocol import DTLS
+    from pcapkit.protocols.application.enrp.protocol import ENRP
+    from pcapkit.protocols.application.forces.protocol import ForCES
     from pcapkit.protocols.application.ftp.protocol import FTP
     from pcapkit.protocols.application.ftp_data.protocol import FTP_DATA
     from pcapkit.protocols.application.http.protocol import HTTP
@@ -214,6 +221,7 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.ntp_control.protocol import NTPControl
     from pcapkit.protocols.application.ntp_message.protocol import NTPMessage
     from pcapkit.protocols.application.pop3.protocol import POP3
+    from pcapkit.protocols.application.simco.protocol import SIMCO
     from pcapkit.protocols.application.smtp.protocol import SMTP
     from pcapkit.protocols.application.ssh.protocol import SSH
     from pcapkit.protocols.application.sslv3.protocol import SSLv3
@@ -225,16 +233,22 @@ def _instances() -> 'dict[str, Any]':
     tls, sslv3 = b'\x14\x03\x03\x00\x01\x01', b'\x14\x03\x00\x00\x01\x01'
     dtls = b'\x14\xfe\xfd\x00\x00' + (1).to_bytes(6, 'big') + b'\x00\x01\x01'
 
+    # a SIMCO session establishment request, of the protocol version attribute it must hold
+    simco = bytes.fromhex('0101' '0008' '00000001' '0001' '0004' '03000000')
+
     # a DHCPDISCOVER carrying its DHCP Message Type option alone
     discover = DHCPv4.from_fields(options=({'code': 53, 'data': {'type': 1}},))
 
     return {
+        'pcapkit.protocols.application.asap.protocol.ASAP': ASAP.from_fields(type=8),
         'pcapkit.protocols.application.bootp.protocol.BOOTP': BOOTP.from_fields(),
         'pcapkit.protocols.application.dhcp.protocol.DHCP': DHCP(discover.data),
         'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': discover,
         'pcapkit.protocols.application.dhcpv6.protocol.DHCPv6': DHCPv6.from_fields(),
         'pcapkit.protocols.application.dns.protocol.DNS': DNS.from_fields(id=1),
         'pcapkit.protocols.application.dtls.protocol.DTLS': DTLS(dtls),
+        'pcapkit.protocols.application.enrp.protocol.ENRP': ENRP.from_fields(type=5, sender=1),
+        'pcapkit.protocols.application.forces.protocol.ForCES': ForCES.from_fields(type=0x0F, source=0x40000001, destination=2),
         'pcapkit.protocols.application.ftp.protocol.FTP': FTP(b'USER anonymous\r\n'),
         'pcapkit.protocols.application.ftp_data.protocol.FTP_DATA': FTP_DATA(b'abc'),
         'pcapkit.protocols.application.http.protocol.HTTP': HTTP(b'GET / HTTP/1.1\r\n\r\n'),
@@ -253,6 +267,7 @@ def _instances() -> 'dict[str, Any]':
         'pcapkit.protocols.application.ntp_control.protocol.NTPControl': NTPControl.from_fields(),
         'pcapkit.protocols.application.ntp_message.protocol.NTPMessage': NTPMessage.from_fields(),
         'pcapkit.protocols.application.pop3.protocol.POP3': POP3(b'QUIT\r\n'),
+        'pcapkit.protocols.application.simco.protocol.SIMCO': SIMCO(simco, len(simco)),
         'pcapkit.protocols.application.smtp.protocol.SMTP': SMTP(b'QUIT\r\n'),
         'pcapkit.protocols.application.ssh.protocol.SSH': SSH(b'SSH-2.0-pcapkit\r\n'),
         'pcapkit.protocols.application.sslv3.protocol.SSLv3': SSLv3(sslv3),
