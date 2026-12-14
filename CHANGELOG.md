@@ -1,4 +1,4 @@
-## 1.11.1 -- unreleased
+## 1.11.1 -- 2026-12-14
 
 A bug-fix release: an SSL 3.0 `CertificateVerify` reads and builds its `signature` behind the 2-octet length OpenSSL sends, and AH and ESP refuse an `icv_length` longer than their transform gives. The first is a breaking change, marked **a breaking change to** and ending with how to migrate.
 
