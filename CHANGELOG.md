@@ -1,4 +1,4 @@
-## 1.11.0 -- unreleased
+## 1.11.0 -- 2026-12-14
 
 1.11.0 adds dissectors for SSH, NTP, IMAP and DHCPv6, verifies AH's ICV and the CALIPSO option's CRC-16, decodes the remaining specified TLS extensions and the TLS and DTLS handshake messages after the hellos, with heartbeat and ACK records, reads SCTP's over-DTLS payloads, NGAP's PPID 66 among them, as DTLS records, traces SCTP associations as flows, decrypts and verifies ESP's GOST MGM, Camellia-CTR, Camellia-CCM and AES-XCBC transforms, and warns, with the command that installs it, where an optional extra is missing. Its breaking changes, each marked **a breaking change to** and ending with how to migrate, are to where ESP's integrity suites and `NTPTimestamp` live, to what `__index__` returns, to the keys a builder takes, to the keywords of the pad options and of SCTP's DATA, I-DATA, ABORT and SHUTDOWN COMPLETE chunks, to the CALIPSO option a construction builds, to a TLS or DTLS record's decoded content, to an ESP cipher suite built by hand, and to the name of the extra that installs `pycrate`.
 

@@ -1,4 +1,4 @@
-1.11.0 -- unreleased
+1.11.0 -- 2026-12-14
 ====================
 
 1.11.0 adds dissectors for SSH, NTP, IMAP and DHCPv6, verifies AH's ICV and the
