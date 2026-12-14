@@ -87,10 +87,11 @@ Decoded Fields
     :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
     registers it, a ``ServerKeyExchange`` and a ``ClientKeyExchange`` by the
     key exchange of the cipher suite a ``ServerHello`` before them in their
-    record selects; those with no such ``ServerHello``, every captured
-    ``ClientKeyExchange`` among them, as the client sends it and the server the
-    ``ServerHello``, and the types no parser is registered for, at type and
-    length only.
+    record selects, or else a
+    :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext` holds,
+    as no record carries a ``ClientKeyExchange`` with the ``ServerHello``;
+    those with neither, and the types no parser is registered for, at type
+    and length only.
   * ``Alert``, ``ChangeCipherSpec`` and ``HeartbeatMessage`` in full.
 
 * Everything else -- the same types once encrypted, ``application_data``
@@ -140,6 +141,11 @@ the stream (:class:`~pcapkit.foundation.reassembly.tls.reassembly.TLS`), framing
 :meth:`~pcapkit.protocols.application.tls.protocol.TLS.analyze_record`, as a segment's
 first record is decoded.
 
+A record so decoded is read with no
+:class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`, so a
+``ServerKeyExchange`` or ``ClientKeyExchange`` in it reads the suite of a
+``ServerHello`` before it in the record alone.
+
 .. versionadded:: 1.6.0
 
 .. versionchanged:: 1.10.0
@@ -156,10 +162,10 @@ first record is decoded.
 
 .. versionchanged:: 1.12.0
 
-   A ``ServerKeyExchange`` decodes by the cipher suite a ``ServerHello`` before
-   it in its record selects, and a ``ClientKeyExchange`` in a record built with
-   one, as no captured record carries both; they were kept at type and length
-   (:issue:`3653`).
+   A ``ServerKeyExchange`` and a ``ClientKeyExchange`` decode by the cipher
+   suite a ``ServerHello`` before them in their record selects (:issue:`3653`),
+   or else a :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`
+   holds (:issue:`3679`); they were kept at type and length.
 
 .. raw:: html
 

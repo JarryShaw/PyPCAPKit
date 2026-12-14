@@ -302,6 +302,8 @@ NOT_A_COPY = {
     ('pcapkit/protocols/application/ssl/const.py', 'frozenset(32)'):
         "a SHA-256 external_id_hash binding_hash (:rfc:`8844#section-3.2`), not an Enhanced "
         'Packet Block minimum',
+    ('pcapkit/protocols/application/ssl/protocol.py', '0 <= cipher_suite <= 65535'):
+        "a CipherSuite's two octets (:rfc:`5246#section-7.4.1.2`), not an IP total length",
     ('pcapkit/protocols/application/ssl/protocol.py', '6 + len(item.identity)'):
         "a PskIdentity's identity length and obfuscated_ticket_age octets "
         '(:rfc:`9846#section-4.3.11`), not the IPv6 Next Header offset',

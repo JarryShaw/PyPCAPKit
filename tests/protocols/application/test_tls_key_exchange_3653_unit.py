@@ -8,10 +8,8 @@ the PSK ones. SSL 3.0 defines the RSA and finite-field exchanges alone (RFC 6101
 signature has the 2-octet length OpenSSL 1.0.2's ``ssl3_get_key_exchange`` reads (#3675), and many
 SSL 3.0 implementations write an encrypted pre-master secret with no length bytes (RFC 5246, section
 7.4.7.1); a version before TLS 1.2 signs with no algorithm (RFC 4346, section 4.7). A message stays
-its octets with no such ``ServerHello``,
-as a captured ``ClientKeyExchange`` always does, no record carrying it with the ``ServerHello``,
-under a suite of no exchange here or a version that defines none, and where its structure does not
-tile it.
+its octets with no such ``ServerHello`` and no ``TLSContext`` (#3679), under a suite of no exchange
+here or a version that defines none, and where its structure does not tile it.
 
 The engine cases follow ``epan/dissectors/packet-tls-utils.c`` of Wireshark, Scapy 2.8.0's
 ``scapy/layers/tls`` and dpkt 1.9.8's ``dpkt/ssl.py``: Wireshark lists no ARIA suite and reads an
@@ -29,7 +27,7 @@ import warnings
 from typing import TYPE_CHECKING
 
 from tests._support import HAS_SCAPY, collect_protocol_warnings, mimic, skip_unless_pinned
-from tests.protocols.application._tls import HRR_RANDOM, ext, handshake, vec
+from tests.protocols.application._tls import HRR_RANDOM, record, server_hello, vec
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -83,32 +81,6 @@ SIGNED = b'\x04\x01' + vec(SIG)
 EPMS = b'e' * 16
 #: What Scapy does with a point it imports no key from: ``Raw`` with |cryptography|, else nothing.
 NO_KEY = 'raw' if HAS_CRYPTOGRAPHY else 'silent'
-
-
-def server_hello(suite: int, *, legacy: int = TLS12, selected: 'Optional[int]' = None,
-                 random: bytes = b'\x11' * 32) -> bytes:
-    """A ``ServerHello`` body of ``legacy`` version selecting ``suite``, and ``selected`` where given."""
-    extensions = b'' if selected is None else ext(43, selected.to_bytes(2, 'big'))
-    return legacy.to_bytes(2, 'big') + random + vec(b'', 1) + suite.to_bytes(2, 'big') + b'\x00' + vec(extensions)
-
-
-def dtls_message(msg_type: int, body: bytes, seq: int = 0) -> bytes:
-    """An unfragmented DTLS handshake message of ``msg_type`` carrying ``body``."""
-    length = len(body).to_bytes(3, 'big')
-    return bytes([msg_type]) + length + seq.to_bytes(2, 'big') + bytes(3) + length + body
-
-
-def record(msg_type: int, body: bytes, suite: 'Optional[int]' = None, *, version: int = TLS12, dtls: bool = False,
-           selected: 'Optional[int]' = None, random: bytes = b'\x11' * 32) -> bytes:
-    """A record of ``version`` carrying one message, after a ``ServerHello`` selecting ``suite`` where given."""
-    fragment = b''
-    if suite is not None:
-        hello = server_hello(suite, legacy=version, selected=selected, random=random)
-        fragment = dtls_message(SH, hello) if dtls else handshake(SH, hello)
-    fragment += dtls_message(msg_type, body, 1) if dtls else handshake(msg_type, body)
-    if dtls:
-        return bytes([HANDSHAKE]) + version.to_bytes(2, 'big') + bytes(2) + (1).to_bytes(6, 'big') + vec(fragment)
-    return bytes([HANDSHAKE]) + version.to_bytes(2, 'big') + vec(fragment)
 
 
 def ske(hint: 'Optional[bytes]' = None, params: 'Any' = None, algorithm: 'Optional[int]' = None,
@@ -276,7 +248,7 @@ class RawTests(_Case):
                 self.assertIsInstance(body, bytes)
                 self.assertTrue(wire.endswith(body))
 
-    def test_the_suite_does_not_carry_to_the_next_record(self) -> None:
+    def test_with_no_context_the_suite_does_not_carry_to_the_next_record(self) -> None:
         from pcapkit.protocols.application.tls.protocol import TLS
 
         wire = record(SH, server_hello(ECDHE_RSA)) + record(SKE, ECP + SIGNED)

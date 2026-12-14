@@ -151,8 +151,10 @@ message, and :func:`~pcapkit.foundation.analysis.dtls.dtls_handshake` decodes it
 with :meth:`~pcapkit.protocols.application.dtls.protocol.DTLS.analyze_handshake`, which
 reads it with :meth:`~pcapkit.protocols.application.dtls.protocol.DTLS.read_handshake`.
 
-**A connection ID negotiated in a fragmented hello is not learned**: the
-message is not decoded here, so its ``connection_id`` extension is not read.
+**A connection ID or cipher suite negotiated in a fragmented hello is not
+learned**: the message is not decoded here, so neither its ``connection_id``
+extension nor its ``cipher_suite`` is read, and a reassembled message is read
+with no :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`.
 
 **A connection ID a DTLS 1.3** ``NewConnectionId`` **issues is not learned**
 (:rfc:`9147#section-9`, :issue:`2625`): the message is encrypted, so only the
@@ -183,10 +185,10 @@ ones on the wire.
 
 .. versionchanged:: 1.12.0
 
-   A ``ServerKeyExchange`` decodes by the cipher suite a ``ServerHello`` before
-   it in its record selects, and a ``ClientKeyExchange`` in a record built with
-   one, as no captured record carries both; they were kept as octets
-   (:issue:`3653`).
+   A ``ServerKeyExchange`` and a ``ClientKeyExchange`` decode by the cipher
+   suite a ``ServerHello`` before them in their record selects (:issue:`3653`),
+   or else a :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`
+   holds (:issue:`3679`); they were kept as octets.
 
 .. raw:: html
 
