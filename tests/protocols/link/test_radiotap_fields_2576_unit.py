@@ -714,7 +714,9 @@ class TestRadiotapFields(unittest.TestCase):
         raw = (struct.pack('>HHH', 0, ARPHRD.IEEE80211_RADIOTAP, 0) + bytes(8) + struct.pack('>H', 0)
                + radiotap + ACK)
         parsed = LinuxSLL1(raw, len(raw))
-        self.assertEqual(parsed.protochain.chain, 'LINUX_SLL1:Radiotap:802.11:Raw')
+        # Its Flags field sets FCS at end, so the Ack's last four octets are its FCS (#2975).
+        self.assertEqual(parsed.protochain.chain, 'LINUX_SLL1:Radiotap:802.11')
+        self.assertEqual(parsed.payload.payload.info.fcs, 0x44332211)
         self.assertEqual(parsed.payload.info.decoded[19].mcs, 7)
         self.assertEqual(parsed.data, raw)
         self.assertEqual(type(parsed).from_data(parsed.info).data, raw)

@@ -4,8 +4,8 @@
 ``_parse_next_layer``, ``beholder`` and ``analyze``'s fallback build a layer with
 ``ProtocolBase._from_parent``. Its public ``__init__`` gets the stops and the context
 alone, and each key of ``_NEXT_LAYER_KEYWORDS`` reaches the hook that reads it, from
-``__post_init__`` on, checked on the path that hands it on: ``framed`` and ``chained``
-included, and the ``EXTENSION_HEADER_LIMIT`` error.
+``__post_init__`` on, checked on the path that hands it on: ``framed``, ``chained``
+and ``fcs`` included, and the ``EXTENSION_HEADER_LIMIT`` error.
 
 Every packet is built in memory; no sample capture is read.
 
@@ -130,6 +130,19 @@ class NextLayerChannelTests(unittest.TestCase):
         self.assertIs(unpack[1][1]['chained'], True)
         self.assertStopsAlone(init[1:])
         self.assertEqual(str(parsed.protochain), 'TLS 1.2:TLS 1.2')
+
+    def test_fcs_reaches_the_802_11_frame_behind_radiotap(self) -> None:
+        from pcapkit.protocols.link.ieee802_11.protocol import IEEE802_11
+        from pcapkit.protocols.link.radiotap.protocol import Radiotap
+
+        # A radiotap header whose Flags field sets FCS at end (0x10), then an Ack and its FCS.
+        octets = bytes.fromhex('000009000200000010') + bytes.fromhex('d4000000') + bytes(6) + b'fcs!'
+        with spy(IEEE802_11, '__init__') as init, spy(IEEE802_11, '__post_init__') as post:
+            parsed = Radiotap(octets, len(octets))
+
+        self.assertIs(post[0][1]['fcs'], True)
+        self.assertStopsAlone(init)
+        self.assertEqual(parsed.payload.info.fcs, int.from_bytes(b'fcs!', 'little'))
 
     def test_the_sslv2_trial_shares_the_tls_parse_s_packet(self) -> None:
         """A re-dispatch of the same octets hands on the copy of ``packet`` its schema writes."""
