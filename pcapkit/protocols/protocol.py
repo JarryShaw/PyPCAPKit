@@ -1146,6 +1146,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'MQTTV5': ModuleDescriptor('pcapkit.protocols.application.mqttv5.protocol', 'MQTTv5'),
         'MSTP': ModuleDescriptor('pcapkit.protocols.application.mstp.protocol', 'MSTP'),
         'NGAP': ModuleDescriptor('pcapkit.protocols.application.ngap.protocol', 'NGAP'),
+        'NNTP': ModuleDescriptor('pcapkit.protocols.application.nntp.protocol', 'NNTP'),
         'NTP': ModuleDescriptor('pcapkit.protocols.application.ntp.protocol', 'NTP'),
         'NTPCONTROL': ModuleDescriptor('pcapkit.protocols.application.ntp_control.protocol', 'NTPControl'),
         'NTPMESSAGE': ModuleDescriptor('pcapkit.protocols.application.ntp_message.protocol', 'NTPMessage'),

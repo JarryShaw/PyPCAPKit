@@ -28,6 +28,7 @@ protocol's layer is decided by function rather than encapsulation; see
    mqttv311
    mqttv5
    ngap
+   nntp
    ntp
    ntp_message
    ntp_control
@@ -60,8 +61,8 @@ protocol's layer is decided by function rather than encapsulation; see
 .. todo::
 
    Implement BFD, BGP, IKE, Kerberos, LACP, LDAP, LLDP,
-   mDNS and LLMNR, NetBIOS, NNTP, ONC/RPC, RADIUS, RIP, RSVP, RTP,
-   SIP, SMB, SNMP, SSDP, syslog, Telnet, VRRP and XMPP, and
+   mDNS and LLMNR, NetBIOS, ONC/RPC, RADIUS, RIP, RSVP, RTP, SIP,
+   SMB, SNMP, SSDP, syslog, Telnet, VRRP and XMPP, and
    decode OSPF's packet bodies; :doc:`/contributing/pep` gives each its issue.
 
 Protocol Registry

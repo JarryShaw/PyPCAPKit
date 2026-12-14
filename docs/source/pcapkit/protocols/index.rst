@@ -43,7 +43,7 @@ parsing a packet from its octets or building one from field values:
        end
 
        subgraph application [Application Layer]
-           Application --> DDP & DHCP & DNS & ForCES & HTTP & FTP & FTP_DATA & IMAP & MQTT & NGAP & NTP & OSPF & POP3 & RARP & RSerPool & SIMCO & SMTP & SSH & SSL & STP & TALI
+           Application --> DDP & DHCP & DNS & ForCES & HTTP & FTP & FTP_DATA & IMAP & MQTT & NGAP & NNTP & NTP & OSPF & POP3 & RARP & RSerPool & SIMCO & SMTP & SSH & SSL & STP & TALI
 
            subgraph dhcp [DHCP Family]
                DHCP --> BOOTP & DHCPv4 & DHCPv6
@@ -228,6 +228,7 @@ parsing a packet from its octets or building one from field values:
        click MQTTv311 "application/mqttv311.html#pcapkit.protocols.application.mqttv311.protocol.MQTTv311"
        click MQTTv5 "application/mqttv5.html#pcapkit.protocols.application.mqttv5.protocol.MQTTv5"
        click NGAP "application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP"
+       click NNTP "application/nntp.html#pcapkit.protocols.application.nntp.protocol.NNTP"
        click NTP "application/ntp.html#pcapkit.protocols.application.ntp.protocol.NTP"
        click NTPMessage "application/ntp_message.html#pcapkit.protocols.application.ntp_message.protocol.NTPMessage"
        click NTPControl "application/ntp_control.html#pcapkit.protocols.application.ntp_control.protocol.NTPControl"

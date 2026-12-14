@@ -16,7 +16,7 @@
 
 """
 # TODO: Implements BGP, LDAP,
-#       NNTP, ONC:RPC, RIP, RTP, SIP, SNMP,
+#       ONC:RPC, RIP, RTP, SIP, SNMP,
 #       TELNET, XMPP.
 #
 # NB: NGAP's decoder, ``pycrate``, is an optional dependency imported only
@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.mqttv311 import MQTTv311
     from pcapkit.protocols.application.mqttv5 import MQTTv5
     from pcapkit.protocols.application.ngap import NGAP
+    from pcapkit.protocols.application.nntp import NNTP
     from pcapkit.protocols.application.ntp_message import NTPMessage
     from pcapkit.protocols.application.ntp_control import NTPControl
     from pcapkit.protocols.application.ospfv1 import OSPFv1
@@ -93,6 +94,7 @@ __all__ = [
     'IMAP',
     'MQTT', 'MQTTv311', 'MQTTv5',
     'NGAP',
+    'NNTP',
     'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
     'POP3',
@@ -125,6 +127,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'MQTTv311': ('mqttv311', 'MQTTv311'),
     'MQTTv5': ('mqttv5', 'MQTTv5'),
     'NGAP': ('ngap', 'NGAP'),
+    'NNTP': ('nntp', 'NNTP'),
     'NTP': ('ntp', 'NTP'),
     'NTPMessage': ('ntp_message', 'NTPMessage'),
     'NTPControl': ('ntp_control', 'NTPControl'),

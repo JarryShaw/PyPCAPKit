@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from pcapkit.const.mh import *
     from pcapkit.const.mqtt import *
     from pcapkit.const.ngap import *
+    from pcapkit.const.nntp import *
     from pcapkit.const.ntp import *
     from pcapkit.const.ospf import *
     from pcapkit.const.ospfv1 import *
@@ -149,6 +150,8 @@ __all__ = [
     'MQTT_ReasonCode', 'MQTT_PropertyIdentifier', 'MQTT_RetainHandling',
     # NGAP
     'NGAP_ProcedureCode', 'NGAP_ProtocolIE',
+    # NNTP
+    'NNTP_Command', 'NNTP_ResponseCode',
     # NTP
     'NTP_LeapIndicator', 'NTP_Mode', 'NTP_ReferenceID', 'NTP_KissCode',
     'NTP_ExtensionField', 'NTP_ControlOpcode',
@@ -201,6 +204,6 @@ __all__ = [
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
     'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'eap', 'eapol', 'esp', 'forces', 'ftp',
     'hip', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap', 'ipv4', 'ipv6', 'ipx', 'l2tp',
-    'linux', 'llc', 'mh', 'mqtt', 'ngap', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe',
+    'linux', 'llc', 'mh', 'mqtt', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe',
     'radiotap', 'rserpool', 'sctp', 'smtp', 'ssh', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
 ))
