@@ -185,6 +185,24 @@ class IntegritySuite(Info):
     #: Whether the algorithm needs the optional |cryptography|_ dependency.
     requires_cryptography: 'bool'
 
+    @property
+    def mac_length(self) -> 'int':
+        """Length of the MAC's output, in octets, which :attr:`icv_length` truncates.
+
+        An HMAC outputs its hash's digest [:rfc:`2104` §2], and every other
+        :attr:`mac` is an AES MAC, which outputs one 128-bit block
+        [:rfc:`4493` §2.4, :rfc:`3566` §4.3]. 0 when the algorithm computes no
+        ICV of its own.
+
+        .. versionadded:: 1.11.1
+
+        """
+        if self.mac is None:
+            return 0
+        if self.digest is not None:
+            return getattr(hashlib, self.digest)().digest_size
+        return 16
+
     @classmethod
     def get(cls, value: 'Integrity | str | int', *, alias: 'str') -> 'IntegritySuite':
         """Look up how to apply an integrity algorithm.
