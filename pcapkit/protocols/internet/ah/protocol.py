@@ -153,8 +153,11 @@ class AHAssociation:
             not implement, ``integrity_key`` is of the wrong length for an AES MAC,
             ``icv_length`` is not positive, ``spi`` or ``seq`` does not fit,
             ``window`` is outside ``1`` to ``2**31``, ``seqh`` does not fit in
-            32 bits, or is not 0 without ``esn``, or ``destination`` is a
-            :obj:`bool`.
+            32 bits, or is not 0 without ``esn``, ``destination`` is a
+            :obj:`bool`, or ``icv_length`` is longer than the MAC's output,
+            :attr:`IntegritySuite.mac_length
+            <pcapkit.corekit.ipsec.IntegritySuite.mac_length>`, since the
+            algorithm sets the ICV's length (:rfc:`4302#section-2.6`).
 
     Important:
         The integrity key is held in a *private* attribute, exposed only
@@ -167,6 +170,11 @@ class AHAssociation:
         same SA share it.
 
     .. versionadded:: 1.11.0
+
+    .. versionchanged:: 1.11.1
+
+       ``icv_length`` longer than the MAC's output raises
+       :exc:`~pcapkit.utilities.exceptions.ProtocolError` (:issue:`3670`).
 
     """
 
@@ -359,6 +367,11 @@ class AHAssociation:
 
         if icv_length is not None and icv_length < 1:
             raise ProtocolError(f'AH: invalid ICV length: {icv_length!r}')
+        # NOTE: RFC 4302 s2.6: the algorithm sets the ICV's length, which its MAC's output caps.
+        if icv_length is not None and icv_length > self.integrity_suite.mac_length:
+            raise ProtocolError(f'AH: invalid ICV length: {icv_length!r} octets is longer than the '
+                                f'{self.integrity_suite.mac_length}-octet MAC of {self.integrity.name} '
+                                f'(RFC 4302 s2.6)')
         self.__icv_length__ = icv_length
 
         unavailable = self.unavailable()
