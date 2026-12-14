@@ -9,6 +9,8 @@
 :class:`~pcapkit.protocols.link.link.Link`,
 which is a base class for link layer protocols, e.g.
 :class:`~pcapkit.protocols.link.arp.protocol.ARP`/:class:`~pcapkit.protocols.link.inarp.protocol.InARP`,
+:class:`~pcapkit.protocols.link.eap.protocol.EAP`,
+:class:`~pcapkit.protocols.link.eapol.protocol.EAPOL`,
 :class:`~pcapkit.protocols.link.ethernet.protocol.Ethernet`,
 :class:`~pcapkit.protocols.link.frad.protocol.FRAD`,
 :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`,
@@ -73,6 +75,8 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
          - :class:`pcapkit.protocols.link.pppoe.protocol.PPPoE`
        * - :attr:`~pcapkit.const.reg.ethertype.EtherType.PPP_over_Ethernet_Session_Stage`
          - :class:`pcapkit.protocols.link.pppoe.protocol.PPPoE`
+       * - :attr:`~pcapkit.const.reg.ethertype.EtherType.IEEE_Std_802_1X_Port_based_network_access_control`
+         - :class:`pcapkit.protocols.link.eapol.protocol.EAPOL`
 
     """
 
@@ -108,6 +112,8 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
             Enum_EtherType.Point_to_Point_Protocol:             ModuleDescriptor('pcapkit.protocols.link.ppp.protocol',      'PPP'),
             Enum_EtherType.PPP_over_Ethernet_Discovery_Stage:   ModuleDescriptor('pcapkit.protocols.link.pppoe.protocol',    'PPPoE'),
             Enum_EtherType.PPP_over_Ethernet_Session_Stage:     ModuleDescriptor('pcapkit.protocols.link.pppoe.protocol',    'PPPoE'),
+            Enum_EtherType.IEEE_Std_802_1X_Port_based_network_access_control:
+                ModuleDescriptor('pcapkit.protocols.link.eapol.protocol', 'EAPOL'),
             Enum_EtherType.IEEE_Std_802_1Q_Service_VLAN_tag_identifier:
                 ModuleDescriptor('pcapkit.protocols.link.s_tag.protocol', 'S_Tag'),
         },

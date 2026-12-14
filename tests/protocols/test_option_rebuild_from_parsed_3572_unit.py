@@ -64,6 +64,11 @@ def _from_ppp(options: 'Any', family: 'Any', parsed: 'Any') -> 'Any':
     return family.rebuild((protocol, packet.to_dict()))
 
 
+def _from_eap(options: 'Any', family: 'Any', info: 'Any') -> 'Any':
+    return family.rebuild(types.SimpleNamespace(code=info.code, identifier=info.identifier,
+                                                type=info.type, data=info.data.to_dict()))
+
+
 def _from_ipv6_route(options: 'Any', family: 'Any', info: 'Any') -> 'Any':
     from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
@@ -121,6 +126,7 @@ TO_DICT_FORMS = {
     'dhcpv6-option': _from_records,
     'dns-option': _from_records,
     'dns-rdata': _from_records,
+    'eap-type': _from_eap,
     'hip-parameter': _from_pairs,
     'hopopt-option': _from_pairs,
     'httpv2-frame': _from_httpv2,

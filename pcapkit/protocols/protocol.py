@@ -1074,6 +1074,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         # Link Layer
         'ARP': ModuleDescriptor('pcapkit.protocols.link.arp.protocol', 'ARP'),
         'C_TAG': ModuleDescriptor('pcapkit.protocols.link.c_tag.protocol', 'C_Tag'),
+        'EAP': ModuleDescriptor('pcapkit.protocols.link.eap.protocol', 'EAP'),
+        'EAPOL': ModuleDescriptor('pcapkit.protocols.link.eapol.protocol', 'EAPOL'),
         'ETHERNET': ModuleDescriptor('pcapkit.protocols.link.ethernet.protocol', 'Ethernet'),
         'FRAD': ModuleDescriptor('pcapkit.protocols.link.frad.protocol', 'FRAD'),
         'GRE': ModuleDescriptor('pcapkit.protocols.link.gre.protocol', 'GRE'),

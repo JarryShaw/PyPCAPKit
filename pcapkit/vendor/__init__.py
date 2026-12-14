@@ -109,6 +109,8 @@ else:
     from pcapkit.vendor.dhcp import *
     from pcapkit.vendor.dhcpv6 import *
     from pcapkit.vendor.dns import *
+    from pcapkit.vendor.eap import *
+    from pcapkit.vendor.eapol import *
     from pcapkit.vendor.esp import *
     from pcapkit.vendor.ftp import *
     from pcapkit.vendor.hip import *
@@ -164,6 +166,10 @@ __all__ = [
     'DHCPv6_ServerState',
     # DNS
     'DNS_RRClass', 'DNS_RRType', 'DNS_Opcode', 'DNS_RCode', 'DNS_Option',
+    # EAP
+    'EAP_Code', 'EAP_MethodType',
+    # EAPOL
+    'EAPOL_PacketType',
     # ESP
     'ESP_Cipher', 'ESP_Integrity',
     # FTP

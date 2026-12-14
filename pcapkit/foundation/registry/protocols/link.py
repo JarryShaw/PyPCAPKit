@@ -16,6 +16,8 @@ This module provides the registries of the link layer protocols in
 """
 from typing import TYPE_CHECKING
 
+from pcapkit.const.eap.method_type import MethodType as Enum_EAP_MethodType
+from pcapkit.const.eapol.packet_type import PacketType as Enum_EAPOL_PacketType
 from pcapkit.const.ieee802_11.element_id import ElementID as IEEE802_11_ElementID
 from pcapkit.const.ieee802_11.element_id_extension import \
     ElementIDExtension as IEEE802_11_ElementIDExtension
@@ -29,6 +31,8 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth, _register_name
+from pcapkit.protocols.link.eap.protocol import EAP
+from pcapkit.protocols.link.eapol.protocol import EAPOL
 from pcapkit.protocols.link.frad.protocol import FRAD
 from pcapkit.protocols.link.ieee802_11.protocol import IEEE802_11
 from pcapkit.protocols.link.link import Link
@@ -47,6 +51,8 @@ if TYPE_CHECKING:
     from typing import Optional, Type
 
     from pcapkit.const.reg.ethertype import EtherType
+    from pcapkit.protocols.link.eap.protocol import TypeConstructor as EAP_TypeConstructor
+    from pcapkit.protocols.link.eap.protocol import TypeParser as EAP_TypeParser
     from pcapkit.protocols.link.ieee802_11.protocol import \
         ElementConstructor as IEEE802_11_ElementConstructor
     from pcapkit.protocols.link.ieee802_11.protocol import ElementParser as IEEE802_11_ElementParser
@@ -68,7 +74,7 @@ if TYPE_CHECKING:
 __all__ = [
     'register_ethertype',
     'register_loopback',
-    'register_arphrd', 'register_frad',
+    'register_arphrd', 'register_eap_type', 'register_eapol', 'register_frad',
     'register_ieee802_11_management', 'register_ieee802_11_element', 'register_ieee802_11_extension',
     'register_lsap', 'register_netlink', 'register_ppp',
     'register_ppp_control', 'register_radiotap', 'register_radiotap_field',
@@ -181,6 +187,70 @@ def register_arphrd(code: 'Enum_ARPHRD', protocol: 'ModuleDescriptor[ProtocolBas
     if isinstance(protocol, ModuleDescriptor):
         protocol = protocol.klass
     _register_name(protocol, (LinuxSLL, code))
+
+
+# NOTE: pcapkit.protocols.link.eap.protocol.EAP.__type__
+def register_eap_type(code: 'Enum_EAP_MethodType', meth: 'str | tuple[EAP_TypeParser, EAP_TypeConstructor]') -> 'None':
+    """Register an EAP Type-Data parser.
+
+    The function will register the given parser to the
+    :data:`pcapkit.protocols.link.eap.protocol.EAP.__type__` registry, which
+    decodes the Type-Data of a Request or a Response of that method type.
+
+    Args:
+        code: EAP method type as in :class:`~pcapkit.const.eap.method_type.MethodType`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the Type-Data. A name names the
+            ``_read_type_*`` and ``_make_type_*`` methods, and has to name an
+            existing ``_read_type_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is not a :class:`~pcapkit.const.eap.method_type.MethodType`
+            member, or ``meth`` is a name with no matching ``_read_type_*``
+            method, or neither a name nor a pair of two callables.
+
+    .. versionadded:: 1.12.0
+
+    """
+    _check_code(code, Enum_EAP_MethodType, EAP)
+    _check_meth(meth, EAP)
+    if isinstance(meth, str) and not hasattr(EAP, f'_read_type_{meth}'):
+        raise RegistryError('method must be an EAP Type-Data parser function')
+
+    EAP.register_type(code, meth)
+    logger.debug('registered EAP Type-Data parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.link.eapol.protocol.EAPOL.__proto__
+def register_eapol(code: 'Enum_EAPOL_PacketType',
+                   protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    r"""Register a new protocol class.
+
+    The function will register the given protocol class to the
+    :data:`pcapkit.protocols.link.eapol.protocol.EAPOL.__proto__` registry.
+
+    Arguments:
+        code: EAPOL Packet Type as in :class:`~pcapkit.const.eapol.packet_type.PacketType`
+        protocol: module descriptor or a
+            :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass
+
+    Raises:
+        RegistryError: If ``code`` is not a :class:`~pcapkit.const.eapol.packet_type.PacketType`
+            member, e.g. a member of another enum, or ``protocol`` is not a
+            :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass.
+
+    .. versionadded:: 1.12.0
+
+    """
+    _check_code(code, Enum_EAPOL_PacketType, EAPOL)
+
+    EAPOL.register(code, protocol)
+    logger.debug('registered EAPOL packet type: %s', code.name)
+
+    # register protocol to protocol registry
+    if isinstance(protocol, ModuleDescriptor):
+        protocol = protocol.klass
+    _register_name(protocol, (EAPOL, code))
 
 
 # NOTE: pcapkit.protocols.link.frad.protocol.FRAD.__proto__

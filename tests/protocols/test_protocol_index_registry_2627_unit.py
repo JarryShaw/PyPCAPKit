@@ -46,6 +46,7 @@ APP_UDP = 'pcapkit.const.reg.apptype.udp.UDP'
 APP_SCTP = 'pcapkit.const.reg.apptype.sctp.SCTP'
 ARPHRD = 'pcapkit.const.linux.arphrd.ARPHRD'
 LSAP = 'pcapkit.const.llc.lsap.LSAP'
+PACKETTYPE = 'pcapkit.const.eapol.packet_type.PacketType'
 
 #: The AppType registries, whose member a class's index gives as its port.
 APPTYPES = (APP_TCP, APP_UDP, APP_SCTP)
@@ -103,6 +104,7 @@ EXPECTED = {
     'pcapkit.protocols.internet.mh.protocol.MH': (TRANSTYPE, 135),
     'pcapkit.protocols.link.arp.protocol.ARP': (ETHERTYPE, 0x0806),
     'pcapkit.protocols.link.c_tag.protocol.C_Tag': (ETHERTYPE, 0x8100),
+    'pcapkit.protocols.link.eapol.protocol.EAPOL': (ETHERTYPE, 0x888E),
     'pcapkit.protocols.link.ethernet.protocol.Ethernet': (LINKTYPE, 1),
     'pcapkit.protocols.link.frad.protocol.FRAD': (LINKTYPE, 107),
     'pcapkit.protocols.link.gre.protocol.GRE': (TRANSTYPE, 47),
@@ -128,12 +130,14 @@ EXPECTED = {
 #: Classes that keep another registry's code, in the same form. Netlink keeps
 #: ARPHRD_NETLINK, as LINKTYPE_NETLINK (253) names the SLL-framed form (#2627).
 #: SNAP keeps its LSAP, as none of the four registries names it (#2936), and so does
-#: the STP family, at LSAP 0x42 (#3115).
+#: the STP family, at LSAP 0x42 (#3115). EAP keeps its EAPOL Packet Type, for the
+#: same reason (#2974).
 EXCEPTIONS = {
     'pcapkit.protocols.application.mstp.protocol.MSTP': (LSAP, 0x42),
     'pcapkit.protocols.application.rstp.protocol.RSTP': (LSAP, 0x42),
     'pcapkit.protocols.application.stp.protocol.STP': (LSAP, 0x42),
     'pcapkit.protocols.application.stpv0.protocol.STPv0': (LSAP, 0x42),
+    'pcapkit.protocols.link.eap.protocol.EAP': (PACKETTYPE, 0x00),
     'pcapkit.protocols.link.netlink.protocol.Netlink': (ARPHRD, 824),
     'pcapkit.protocols.link.snap.protocol.SNAP': (LSAP, 0xAA),
 }

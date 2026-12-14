@@ -12,7 +12,7 @@ is imported the first time it is reached rather than with this package, through
 :func:`~pcapkit.utilities.importlib.lazy_exports` (:issue:`2730`).
 
 """
-# TODO: Implement EAPOL, FDDI.
+# TODO: Implement FDDI.
 
 from typing import TYPE_CHECKING
 
@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     # Link Layer Protocols
     from pcapkit.protocols.link.arp import ARP
     from pcapkit.protocols.link.inarp import InARP
+    from pcapkit.protocols.link.eap import EAP
+    from pcapkit.protocols.link.eapol import EAPOL
     from pcapkit.protocols.link.ethernet import Ethernet
     from pcapkit.protocols.link.frad import FRAD
     from pcapkit.protocols.link.gre import GRE
@@ -59,15 +61,17 @@ __all__ = [
     'LINKTYPE',
 
     # Link Layer Protocols
-    'ARP', 'C_Tag', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP', 'L2TP', 'L2TPv2',
-    'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink', 'PPP', 'PPPoE',
-    'Radiotap', 'S_Tag', 'SNAP', 'VLAN',
+    'ARP', 'C_Tag', 'EAP', 'EAPOL', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP', 'L2TP',
+    'L2TPv2', 'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink', 'PPP',
+    'PPPoE', 'Radiotap', 'S_Tag', 'SNAP', 'VLAN',
 ]
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'Link': ('link', 'Link'),
     'ARP': ('arp', 'ARP'),
     'C_Tag': ('c_tag', 'C_Tag'),
+    'EAP': ('eap', 'EAP'),
+    'EAPOL': ('eapol', 'EAPOL'),
     'Ethernet': ('ethernet', 'Ethernet'),
     'FRAD': ('frad', 'FRAD'),
     'GRE': ('gre', 'GRE'),

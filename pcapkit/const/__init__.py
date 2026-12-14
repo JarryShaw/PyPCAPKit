@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from pcapkit.const.dhcp import *
     from pcapkit.const.dhcpv6 import *
     from pcapkit.const.dns import *
+    from pcapkit.const.eap import *
+    from pcapkit.const.eapol import *
     from pcapkit.const.esp import *
     from pcapkit.const.ftp import *
     from pcapkit.const.hip import *
@@ -80,6 +82,10 @@ __all__ = [
     'DHCPv6_ServerState',
     # DNS
     'DNS_RRClass', 'DNS_RRType', 'DNS_Opcode', 'DNS_RCode', 'DNS_Option',
+    # EAP
+    'EAP_Code', 'EAP_MethodType',
+    # EAPOL
+    'EAPOL_PacketType',
     # ESP
     'ESP_Cipher', 'ESP_Integrity',
     # FTP
@@ -186,8 +192,8 @@ __all__ = [
 # NOTE: the subpackages whose ``__all__`` this package re-exports, which the
 # type checkers star-import above.
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
-    'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'esp', 'ftp', 'hip', 'http', 'icmp',
-    'icmpv6', 'ieee802_11', 'igmp', 'imap', 'ipv4', 'ipv6', 'ipx', 'l2tp', 'linux', 'llc', 'mh',
-    'mqtt', 'ngap', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'sctp', 'smtp',
-    'ssh', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
+    'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'eap', 'eapol', 'esp', 'ftp', 'hip',
+    'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap', 'ipv4', 'ipv6', 'ipx', 'l2tp', 'linux',
+    'llc', 'mh', 'mqtt', 'ngap', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'sctp',
+    'smtp', 'ssh', 'sslv2', 'stp', 'tcp', 'tls', 'vlan',
 ))

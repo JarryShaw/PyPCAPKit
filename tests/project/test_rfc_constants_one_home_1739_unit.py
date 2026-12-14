@@ -623,6 +623,8 @@ UNRELATED = {
                                                 'Mobility Header option fields, sizes and bit-fields'),
     'pcapkit/protocols/link/arp/protocol.py': ((6, 9, 16, 28), 'address sizes, InARP operation codes, '
                                       'and the 28-octet IPv4 ARP length'),
+    'pcapkit/protocols/link/eap/protocol.py': ((32,), 'the space opening the printable ASCII '
+                                              'Wireshark holds an Identity to'),
     'pcapkit/protocols/link/ethernet/schema.py': ((6,), 'a MAC address is 6 octets'),
     'pcapkit/protocols/link/ieee802_11/protocol.py': ((6, 9, 12, 16, 32), 'a 6-octet MAC address, '
                                                      'Frame Control bit offsets, a 16-octet PMKID or '
