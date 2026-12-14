@@ -600,16 +600,29 @@ conservative:
 Remote Branch Cleanup
 ~~~~~~~~~~~~~~~~~~~~~
 
-*  **A pull request's branch is deleted once it merges or closes.** The repository does
-   not delete it on merge.
-*  **One branch per call, through the REST API**:
+As ruled on :issue:`3693`:
+
+*  **A pull request's branch is deleted when it merges**: the repository deletes head
+   branches automatically.
+*  **The sweep deletes the branch of a pull request closed unmerged**, one branch per
+   call, through the REST API:
    ``gh api -X DELETE repos/JarryShaw/PyPCAPKit/git/refs/heads/<branch>``. A
    ``git push --delete`` naming more than five refs is refused: a repository rule
    caps a push at five branch or tag updates (``GH013``).
-*  **Branches under** ``test/`` **are kept**, and so is ``sync/main``, which Sync
-   Develop owns: deleting it closes the pull request open from it (:pr:`3075`). So is
-   ``stable``, which Stable Branch owns and Read the Docs builds ``stable`` from
-   (:issue:`3077`).
+*  ``sync/main`` **is never deleted while its pull request is open**, which deleting
+   it closes (:pr:`3075`). Its deletion on merge is harmless: Sync Develop's
+   ``mirror()`` in :file:`util/sync_develop.py` re-creates it at the next conflict.
+*  **Kept**:
+
+   *  ``stable``, which Stable Branch owns and Read the Docs builds ``stable`` from
+      (:issue:`3077`), and which is never a pull request head;
+   *  ``release``, a 2019 distribution branch whose own commits are on no tag or
+      other branch;
+   *  every ``rtd/*`` branch: Read the Docs builds each hosted version from its
+      branch (:issue:`3077`), and one whose version never built stays so the build
+      can be retried (:issue:`3144`);
+   *  the legacy experiments ``test/rc/*``, ``test/mp/*`` and ``test/ce/*`` -- not a
+      ``test/NNNN-*`` pull request branch, which is deleted like any other.
 
 Briefs
 ------
