@@ -53,6 +53,7 @@ if TYPE_CHECKING:
 
     # L2TP Family
     from pcapkit.protocols.link.l2tp import L2TP
+    from pcapkit.protocols.link.l2f import L2F
     from pcapkit.protocols.link.l2tpv2 import L2TPv2
     from pcapkit.protocols.link.l2tpv3 import L2TPv3
 
@@ -61,9 +62,9 @@ __all__ = [
     'LINKTYPE',
 
     # Link Layer Protocols
-    'ARP', 'C_Tag', 'EAP', 'EAPOL', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP', 'L2TP',
-    'L2TPv2', 'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink', 'PPP',
-    'PPPoE', 'Radiotap', 'S_Tag', 'SNAP', 'VLAN',
+    'ARP', 'C_Tag', 'EAP', 'EAPOL', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP', 'L2F',
+    'L2TP', 'L2TPv2', 'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink',
+    'PPP', 'PPPoE', 'Radiotap', 'S_Tag', 'SNAP', 'VLAN',
 ]
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
@@ -77,6 +78,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'GRE': ('gre', 'GRE'),
     'IEEE802_11': ('ieee802_11', 'IEEE802_11'),
     'InARP': ('inarp', 'InARP'),
+    'L2F': ('l2f', 'L2F'),
     'L2TP': ('l2tp', 'L2TP'),
     'L2TPv2': ('l2tpv2', 'L2TPv2'),
     'L2TPv3': ('l2tpv3', 'L2TPv3'),

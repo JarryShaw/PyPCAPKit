@@ -1081,6 +1081,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'GRE': ModuleDescriptor('pcapkit.protocols.link.gre.protocol', 'GRE'),
         'IEEE802_11': ModuleDescriptor('pcapkit.protocols.link.ieee802_11.protocol', 'IEEE802_11'),
         'INARP': ModuleDescriptor('pcapkit.protocols.link.inarp.protocol', 'InARP'),
+        'L2F': ModuleDescriptor('pcapkit.protocols.link.l2f.protocol', 'L2F'),
         'L2TP': ModuleDescriptor('pcapkit.protocols.link.l2tp.protocol', 'L2TP'),
         'L2TPV2': ModuleDescriptor('pcapkit.protocols.link.l2tpv2.protocol', 'L2TPv2'),
         'L2TPV3': ModuleDescriptor('pcapkit.protocols.link.l2tpv3.protocol', 'L2TPv3'),

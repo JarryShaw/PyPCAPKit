@@ -63,6 +63,8 @@ OCTETS = {
     # an ENRP_LIST_REQUEST, and a ForCES Heartbeat with no TLV (RFC 5353, RFC 5810)
     'ENRP': (bytes.fromhex('0500000c0000000100000000'),),
     'FORCES': (bytes.fromhex('100f0006' '40000001' '00000002' '0000000000000000' '00000000'),),
+    # an L2F_CONF with its three sub-options (RFC 2341, section 4.4.2)
+    'L2F': (bytes.fromhex('1001' '01' '00' '0000' '0000' '0019' '01' '02046e617331' '030163' '0400001234'),),
     # an L2TPv3 control message, Ns 2 and Nr 3 (RFC 3931, section 3.2.1)
     'L2TPV3': (bytes.fromhex('c803000c' '00000001' '00020003'),),
     # an IHL of 7 over a Router Alert, three NOPs and an End of Option List (RFC 791)

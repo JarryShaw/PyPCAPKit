@@ -115,6 +115,7 @@ EXPECTED = {
     'pcapkit.protocols.link.gre.protocol.GRE': (TRANSTYPE, 47),
     'pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11': (LINKTYPE, 105),
     'pcapkit.protocols.link.inarp.protocol.InARP': (ETHERTYPE, 0x0806),
+    'pcapkit.protocols.link.l2f.protocol.L2F': (APP_UDP, 1701),
     'pcapkit.protocols.link.l2tp.protocol.L2TP': (APP_UDP, 1701),
     'pcapkit.protocols.link.l2tpv2.protocol.L2TPv2': (APP_UDP, 1701),
     'pcapkit.protocols.link.l2tpv3.protocol.L2TPv3': (TRANSTYPE, 115),
@@ -228,6 +229,7 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.ssh.protocol import SSH
     from pcapkit.protocols.application.sslv3.protocol import SSLv3
     from pcapkit.protocols.application.tls.protocol import TLS
+    from pcapkit.protocols.link.l2f.protocol import L2F
     from pcapkit.protocols.link.l2tp.protocol import L2TP
     from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2
 
@@ -275,6 +277,7 @@ def _instances() -> 'dict[str, Any]':
         'pcapkit.protocols.application.ssh.protocol.SSH': SSH(b'SSH-2.0-pcapkit\r\n'),
         'pcapkit.protocols.application.sslv3.protocol.SSLv3': SSLv3(sslv3),
         'pcapkit.protocols.application.tls.protocol.TLS': TLS(tls),
+        'pcapkit.protocols.link.l2f.protocol.L2F': L2F.from_fields(),
         'pcapkit.protocols.link.l2tp.protocol.L2TP': L2TP(L2TPv2.from_fields().data),
         'pcapkit.protocols.link.l2tpv2.protocol.L2TPv2': L2TPv2.from_fields(version=2, tunnel_id=1, session_id=2),
     }

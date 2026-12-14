@@ -124,6 +124,7 @@ else:
     from pcapkit.vendor.ipv4 import *
     from pcapkit.vendor.ipv6 import *
     from pcapkit.vendor.ipx import *
+    from pcapkit.vendor.l2f import *
     from pcapkit.vendor.l2tp import *
     from pcapkit.vendor.linux import *
     from pcapkit.vendor.llc import *
@@ -208,6 +209,9 @@ __all__ = [
     'IPv6_SeedID', 'IPv6_SMFDPDMode', 'IPv6_TaggerID', 'IPv6_OptionAction',
     # IPX
     'IPX_Packet', 'IPX_Socket',
+    # L2F
+    'L2F_Protocol', 'L2F_MessageType', 'L2F_ConfSuboption', 'L2F_OpenSuboption',
+    'L2F_CloseSuboption', 'L2F_AuthType', 'L2F_CloseReason',
     # L2TP
     'L2TP_SublayerType', 'L2TP_Type',
     # Linux

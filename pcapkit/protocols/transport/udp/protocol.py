@@ -89,6 +89,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         payload through
         :meth:`~pcapkit.protocols.application.http.protocol.HTTP._dispatch_version`.
         :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP` picks
+        :class:`~pcapkit.protocols.link.l2f.protocol.L2F`,
         :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` or
         :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` by its version nibble.
 

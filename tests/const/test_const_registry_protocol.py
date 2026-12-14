@@ -83,6 +83,7 @@ CONVERTED = (
     ('pcapkit.const.radiotap.he_mu_flags1_known', 'HEMUFlags1Known', 'pcapkit/const/radiotap/he_mu_flags1_known.py'),
     ('pcapkit.const.radiotap.he_mu_flags2_known', 'HEMUFlags2Known', 'pcapkit/const/radiotap/he_mu_flags2_known.py'),
     ('pcapkit.const.radiotap.usig_common_known', 'USIGCommonKnown', 'pcapkit/const/radiotap/usig_common_known.py'),
+    ('pcapkit.const.l2f.close_reason', 'CloseReason', 'pcapkit/const/l2f/close_reason.py'),
 )
 
 #: The crawlers whose bespoke templates are converted, and which must therefore
@@ -95,6 +96,7 @@ CONVERTED_VENDORS = (
     'pcapkit/vendor/ipv6/extension_header.py',
     'pcapkit/vendor/tcp/flags.py',
     'pcapkit/vendor/radiotap/flags.py',
+    'pcapkit/vendor/l2f/close_reason.py',
 )
 
 #: Every method of the protocol the ruling says must always exist.

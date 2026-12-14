@@ -699,6 +699,15 @@ UNRELATED = {
                                                      '(IEEE 802.11-2020 section 9.4.2)'),
     'pcapkit/protocols/link/ieee802_11/schema.py': ((6, 9), 'a MAC address is 6 octets, and '
                                                     'the From DS bit offset of Frame Control'),
+    'pcapkit/protocols/link/l2f/const.py': ((16,), 'the MD5 digest an L2F_OPEN on MID 0 carries '
+                                           '(RFC 2341 Section 4.4.3)'),
+    'pcapkit/protocols/link/l2f/protocol.py': ((9, 16), 'the 9-octet L2F header without its '
+                                              'optional fields, its 16-octet longest, and the '
+                                              '16-bit CLID'),
+    'pcapkit/protocols/link/l2f/schema.py': ((9, 12), 'the 9-octet L2F header without its '
+                                            'optional fields, and the C bit offset'),
+    'pcapkit/protocols/link/l2tp/protocol.py': ((9,), 'the version nibble of a checksummed '
+                                               'L2F packet (RFC 2341 Section 4.2.2)'),
     'pcapkit/protocols/link/l2tp/schema.py': ((6, 12), 'an L2TP header field offset, and the '
                                              'version bit-field'),
     'pcapkit/protocols/link/l2tpv2/protocol.py': ((6, 12, 16), 'L2TPv2 header flags, widths and length'),
