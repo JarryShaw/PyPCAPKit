@@ -25,10 +25,13 @@ In order, the first that applies:
    that on purpose (owner ruling, 2026-10-30) -- never the #888 shape.
 6. Each publisher reconciled against its own evidence -- succeeded, or skipped
    with its evidence saying done: a notice if all reconciled, a warning if one
-   failed or was cancelled, and otherwise the ``::error``.
+   failed or was cancelled or ``conda``'s build or supported install legs held
+   it back (#3133), and otherwise the ``::error``.
 
 Before any of them, a notice reports ``pypi``'s KTLO legs where any recorded
-an outcome (#1633), since none reaches ``needs.pypi.result``.
+an outcome (#1633), since none reaches ``needs.pypi.result``, and a warning
+``conda-test-ktlo``'s result where ``conda-build`` succeeded and it did not,
+since ``conda`` does not need it (#3689).
 
 It prints its annotations unescaped, as a shell step's ``echo`` writes them. A
 variable the step's ``env:`` names that is unset, which Actions never leaves
@@ -122,10 +125,28 @@ def skipped_version_check() -> 'None':
             'condition.')
 
 
+def install_legs_failed() -> 'bool':
+    """#3689: whether ``conda-build`` succeeded and ``conda-test``, its supported legs, did not.
+
+    Not read as ``failure`` or ``cancelled``: legs that never get a runner leave it neither.
+
+    """
+    return var('PCAPKIT_CONDA_BUILD_JOB') == 'success' and var('PCAPKIT_CONDA_TEST_JOB') != 'success'
+
+
+def conda_held_back() -> 'bool':
+    """#3133: whether ``conda-build`` failed or was cancelled, or the supported install legs did not pass."""
+    return var('PCAPKIT_CONDA_BUILD_JOB') in ('failure', 'cancelled') or install_legs_failed()
+
+
+def every_publisher_skipped() -> 'bool':
+    """Whether every publisher skipped, and not because ``conda``'s build or install legs held it back."""
+    return all(var(job) == 'skipped' for job, _ in TARGETS) and not conda_held_back()
+
+
 def released_elsewhere() -> 'bool':
     """#1748: whether the version is another commit's, with every publisher skipped for it."""
-    return (os.environ.get('PCAPKIT_RELEASED_ELSEWHERE', '') == 'true'
-            and all(var(job) == 'skipped' for job, _ in TARGETS))
+    return os.environ.get('PCAPKIT_RELEASED_ELSEWHERE', '') == 'true' and every_publisher_skipped()
 
 
 def report_elsewhere() -> 'None':
@@ -168,8 +189,7 @@ def dev_release_skipped() -> 'bool':
     through :func:`var`, unlike the evidence outputs in :data:`TARGETS`.
 
     """
-    return (os.environ.get('PCAPKIT_DEV_RELEASE', '') == 'true'
-            and all(var(job) == 'skipped' for job, _ in TARGETS))
+    return os.environ.get('PCAPKIT_DEV_RELEASE', '') == 'true' and every_publisher_skipped()
 
 
 def report_dev_release() -> 'None':
@@ -180,8 +200,9 @@ def report_dev_release() -> 'None':
 
 
 def jobs() -> 'str':
-    """``github=... tag=... pypi=... conda=...``, each publisher's result."""
+    """``github=... tag=... pypi=... conda-build=... conda-test=... conda=...``, each job's result."""
     return (f"github={var('PCAPKIT_GITHUB_JOB')} tag={var('PCAPKIT_TAG_JOB')} pypi={var('PCAPKIT_PYPI_JOB')} "
+            f"conda-build={var('PCAPKIT_CONDA_BUILD_JOB')} conda-test={var('PCAPKIT_CONDA_TEST_JOB')} "
             f"conda={var('PCAPKIT_CONDA_JOB')}")
 
 
@@ -195,6 +216,12 @@ def report() -> 'int':
             f"pypi 3.10={ktlo_310 or 'not run'} pypy3.10={ktlo_pypy310 or 'not run'} "
             f"pypy3.11={ktlo_pypy311 or 'not run'}. End-of-life Python, built and published but never blocking "
             "(#1633); no result changes this run's verdict.")
+
+    if var('PCAPKIT_CONDA_BUILD_JOB') == 'success' and var('PCAPKIT_CONDA_KTLO_JOB') != 'success':
+        say('warning', 'Conda KTLO install legs did not pass',
+            f"conda-test-ktlo concluded '{var('PCAPKIT_CONDA_KTLO_JOB')}', so a leg failed outside its steps, was "
+            'cancelled or never got a runner. End-of-life Python, which conda does not wait on (#1633, #3689); no '
+            "result changes this run's verdict.")
 
     if var('PCAPKIT_VERSION_CHECK') == 'skipped':
         skipped_version_check()
@@ -228,7 +255,9 @@ def report() -> 'int':
     all_reconciled = all([reconciled(job, evidence) for job, evidence in TARGETS])  # pylint: disable=use-a-generator
     results = [var(job) for job, _ in TARGETS]
     all_skipped = all(result == 'skipped' for result in results)
-    any_broken = any(result in ('failure', 'cancelled') for result in results)
+    held = conda_held_back()
+    all_reconciled = all_reconciled and not held
+    any_broken = held or any(result in ('failure', 'cancelled') for result in results)
 
     if all_reconciled and all_skipped:
         say('notice', 'Nothing to release',
@@ -241,6 +270,13 @@ def report() -> 'int':
         say('notice', 'Release complete',
             f"pypcapkit {var('PCAPKIT_VERSION')} is now fully released -- {jobs()}. A 'skipped' entry there "
             "means that target's own artefact already existed before this run, not that anything was missed.")
+        return 0
+
+    if install_legs_failed():
+        say('warning', 'Conda install legs did not pass',
+            f"{jobs()} for {var('PCAPKIT_VERSION')}. conda uploads once every supported conda-test leg installed "
+            "the package (#3133), so see conda-test's legs for one that failed, was cancelled or never got a "
+            'runner (#3689).')
         return 0
 
     if any_broken:
