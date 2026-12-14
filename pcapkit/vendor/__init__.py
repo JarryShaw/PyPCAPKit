@@ -112,6 +112,7 @@ else:
     from pcapkit.vendor.eap import *
     from pcapkit.vendor.eapol import *
     from pcapkit.vendor.esp import *
+    from pcapkit.vendor.forces import *
     from pcapkit.vendor.ftp import *
     from pcapkit.vendor.hip import *
     from pcapkit.vendor.http import *
@@ -136,6 +137,7 @@ else:
     from pcapkit.vendor.ppp import *
     from pcapkit.vendor.pppoe import *
     from pcapkit.vendor.radiotap import *
+    from pcapkit.vendor.rserpool import *
     from pcapkit.vendor.sctp import *
     from pcapkit.vendor.smtp import *
     from pcapkit.vendor.ssh import *
@@ -172,6 +174,8 @@ __all__ = [
     'EAPOL_PacketType',
     # ESP
     'ESP_Cipher', 'ESP_Integrity',
+    # ForCES
+    'ForCES_MessageType', 'ForCES_TLVType', 'ForCES_OperTLVType',
     # FTP
     'FTP_Command', 'FTP_ReturnCode',
     # HIP
@@ -249,6 +253,9 @@ __all__ = [
     'Radiotap_HEData2Known', 'Radiotap_HEMUFlags1Known', 'Radiotap_HEMUFlags2Known',
     'Radiotap_HEMUOtherUserKnown', 'Radiotap_LSIGData1', 'Radiotap_S1GKnown',
     'Radiotap_USIGCommonKnown', 'Radiotap_EHTKnown',
+    # RSerPool
+    'RSerPool_ASAPMessageType', 'RSerPool_ENRPMessageType', 'RSerPool_UpdateAction',
+    'RSerPool_ParameterType', 'RSerPool_ErrorCause', 'RSerPool_PolicyType',
     # SCTP
     'SCTP_Chunk', 'SCTP_Parameter', 'SCTP_CauseCode',
     'SCTP_PayloadProtocolIdentifier',

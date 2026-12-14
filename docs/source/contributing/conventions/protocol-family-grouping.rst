@@ -153,15 +153,18 @@ The member a call through a family's dispatching base gives, as a decision:
        IN["octets, fields or from\_data<br/>through a family's dispatching base"] --> SUB
        SUB{"called on a subclass of the base?"}
        SUB -->|yes| SELF["constructed as itself"]
-       SUB -->|"no: octets or fields"| VER{"version= given?"}
+       SUB -->|"no: octets or fields"| VER{"version= given?<br/>TALI: a TALIContext?"}
        SUB -->|"no: from\_data"| FD{"which base?"}
        VER -->|"yes: unchecked against the octets"| HAS
-       VER -->|"no: fields"| ERR["ProtocolError"]
+       VER -->|"no: fields (other than TALI's<br/>of a defined OPCODE)"| ERR["ProtocolError"]
+       VER -->|"no: TALI's fields,<br/>their OPCODE and LENGTH"| MEM
        VER -->|"no: octets"| OCT{"does the format carry a version?"}
        OCT -->|"no: ICMP, LinuxSLL"| ERR
-       OCT -->|"no, but a discriminator:<br/>DHCP's option 53, NTP's Mode"| MEM
+       OCT -->|"no, but a discriminator:<br/>DHCP's option 53, NTP's Mode,<br/>TALI's OPCODE and LENGTH"| MEM
        OCT -->|"yes: HTTP, IGMP, IP, L2TP, MQTT, OSPF, STP"| HAS
        FD -->|"IGMP, IP, L2TP, MQTT, OSPF:<br/>the data's version"| HAS
+       FD -->|"TALI: the TALIContext's version"| HAS
+       FD -->|"TALI, without one:<br/>the data's OPCODE and LENGTH"| MEM
        FD -->|"DHCP, HTTP, ICMP, LinuxSLL, NTP, STP"| DM{"a member's data model?"}
        DM -->|"no, e.g. a dict"| ERR
        DM -->|yes| MEM
@@ -233,6 +236,15 @@ The member a call through a family's dispatching base gives, as a decision:
        BPDU Type, the Protocol Version Identifier and the length, as
        :ieee:`802.1Q-2022` clause 14.4 validates a BPDU
      - the data model; a :obj:`dict` is refused
+   * - :class:`~pcapkit.protocols.application.tali.protocol.TALI`
+     - none; a :class:`~pcapkit.protocols.application.tali.protocol.TALIContext`,
+       below
+     - :meth:`~pcapkit.protocols.application.tali.protocol.TALI._member_of`: the
+       first member whose LENGTH values take the OPCODE and LENGTH, else the first
+       whose OPCODEs hold the OPCODE, else ``TALIv1``, whose parse refuses the
+       octets; version 1.0 first (:rfc:`3094#section-4.3`)
+     - the ``TALIContext``, else the data's OPCODE and LENGTH, as for octets; a
+       :obj:`dict` is probed too, and data of no defined OPCODE is refused
 
 HTTP octets carry their version, but the HTTP data models have no top-level
 ``version`` field, only HTTP/1's ``receipt.version`` string, so
@@ -294,6 +306,25 @@ reads, refusing Mode 7, reserved for private use; its ``from_data`` reads the da
 model's class; and fields through the base raise
 :exc:`~pcapkit.utilities.exceptions.ProtocolError`, as no field picks a member, not even
 the ``mode`` both members take.
+
+**TALI's base takes a** ``TALIContext`` **in place of** ``version``, ruled in review
+of :pr:`3678` (:issue:`3010`). A TALI message carries no version, though
+:class:`~pcapkit.protocols.application.taliv1.protocol.TALIv1` and
+:class:`~pcapkit.protocols.application.taliv2.protocol.TALIv2` take other LENGTH values
+for some OPCODEs (:rfc:`3094#section-4.5`), so a
+:class:`~pcapkit.protocols.application.tali.protocol.TALIContext` names the member on
+every path. Without one, the base probes the OPCODE and LENGTH, of the octets on a
+parse and of the fields or the data on a construction, rather than refusing as
+:issue:`2574` requires of a family whose octets carry no version.
+:meth:`TALI._member_of <pcapkit.protocols.application.tali.protocol.TALI._member_of>`
+gives the first member whose LENGTH values take them; else the first whose OPCODEs
+hold the OPCODE, as only version 2.0 has ``mgmt``, ``xsrv`` and ``spcl``, the member
+then warning of or refusing the LENGTH; else ``TALIv1``, whose parse refuses
+octets of no OPCODE :rfc:`3094` defines. Each step tries version 1.0 first,
+as each end assumes it until a ``moni`` announces 2.0 (:rfc:`3094#section-4.3`).
+Fields and data of no such OPCODE are refused, as no member has a format for them. A
+member refuses a ``TALIContext`` naming another version, as an OSPF member refuses
+another's ``version``.
 
 **Octets neither version takes**, a frameless HTTP/2 connection preface among them,
 are :class:`~pcapkit.protocols.misc.raw.protocol.Raw` with no ``error`` on the transport path,

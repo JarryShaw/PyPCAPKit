@@ -480,6 +480,21 @@ NOT_A_COPY = {
 UNRELATED = {
     'pcapkit/foundation/engines/pypcapfile.py': ((12,), 'the Python 3.12 version ceiling of '
                                                  'PyPCAPFile, not a length'),
+    'pcapkit/protocols/application/asap/const.py': ((6,), 'the ASAP_HANDLE_RESOLUTION_RESPONSE '
+                                                    'message type (RFC 5352 section 2.2.6)'),
+    'pcapkit/protocols/application/ddp/const.py': ((6, 9, 28, 32), 'the RDMAP OpCode 6, Send with '
+                                                   'Solicited Event and Invalidate (RFC 5040 '
+                                                   'section 4.1), the 28-octet RDMA Read '
+                                                   'Request Header and its 32-bit fields (RFC 5040 '
+                                                   'section 4.4), and the Terminate Error Codes '
+                                                   '0x06 and 0x09 of Figure 9 (RFC 5040 section '
+                                                   '4.8)'),
+    'pcapkit/protocols/application/ddp/protocol.py': ((6, 12, 16, 20, 24, 28),
+                                                      'the shifts of the DDP and RDMAP control '
+                                                      'bits and of the Terminate Control fields '
+                                                      '(RFC 5040 section 4.8), and the octet '
+                                                      'offsets of the tagged and untagged DDP '
+                                                      'header fields (RFC 5041 section 4)'),
     'pcapkit/protocols/application/dhcp/const.py': ((16,), 'the length of the chaddr field '
                                                    '(RFC 2131 section 2)'),
     'pcapkit/protocols/application/dhcp/protocol.py': ((6, 16, 32),
@@ -508,6 +523,26 @@ UNRELATED = {
                                                      'sizes, offsets and shifts'),
     'pcapkit/protocols/application/dns/schema.py': ((6, 9, 12), 'a label type shift and header '
                                                    'flag bit positions'),
+    'pcapkit/protocols/application/enrp/const.py': ((6, 9, 12), 'the ENRP_LIST_RESPONSE and '
+                                                    'ENRP_TAKEOVER_SERVER message types, and the '
+                                                    '12 octets of an ENRP_HANDLE_TABLE_REQUEST and '
+                                                    'an ENRP_LIST_REQUEST (RFC 5353 section 2)'),
+    'pcapkit/protocols/application/enrp/protocol.py': ((12, 16), 'the 12 octets of an ENRP message '
+                                                       'header with its sender and receiver IDs, '
+                                                       'the 16 with an update action or a target '
+                                                       'ID (RFC 5353 section 2), and the offsets '
+                                                       'of those fields'),
+    'pcapkit/protocols/application/forces/const.py': ((6, 16, 20, 24), 'the PacketRedirect and '
+                                                      'QueryResponse message types, the '
+                                                      'ASResult-TLV type (RFC 5810 appendix A.4), '
+                                                      'the 24-octet common header (RFC 5810 '
+                                                      "section 6.1), and the shift of its flags' "
+                                                      'reserved bits'),
+    'pcapkit/protocols/application/forces/protocol.py': ((12, 20, 24, 65535),
+                                                         "the octet offsets of the common header's "
+                                                         'correlator and flags (RFC 5810 section '
+                                                         '6.1), and the most a 16-bit length field '
+                                                         'holds'),
     'pcapkit/protocols/application/http/const.py': ((6, 9, 12), 'HTTP/2 frame types and flag masks'),
     'pcapkit/protocols/application/http/protocol.py': ((9,), 'the length of an HTTP/2 frame header'),
     'pcapkit/protocols/application/httpv2/protocol.py': ((6, 9), 'HTTP/2 frame header and setting sizes'),
@@ -554,6 +589,31 @@ UNRELATED = {
                                                         'appendix A.3.1), not a PCAP record header'),
     'pcapkit/protocols/application/ospfv3/schema.py': ((16,), 'the OSPFv3 header length, not a PCAP '
                                                       'record header'),
+    'pcapkit/protocols/application/rserpool/const.py': ((6, 16), 'the UDP Transport and Opaque '
+                                                        'Transport parameter types (RFC 5354 '
+                                                        'section 3), and a 16-octet IPv6 address'),
+    'pcapkit/protocols/application/rserpool/protocol.py': ((6, 12, 32, 65535),
+                                                           'the IP version of an IPv6 address '
+                                                           'parameter, the 12 octets a Pool '
+                                                           'Element parameter fixes and its 32-bit '
+                                                           'signed Registration Life (RFC 5354 '
+                                                           'section 3), and the most a 16-bit '
+                                                           'length field holds'),
+    'pcapkit/protocols/application/simco/const.py': ((6, 9, 12, 16, 20, 24, 32),
+                                                     'the attribute types 0x0006 and 0x0009 and '
+                                                     'the bound past the last (RFC 4540 section '
+                                                     '4.3), the sub-types 0x10, 0x14 and 0x20 (RFC '
+                                                     '4540 section 4.2), and the 12 and 24 octets '
+                                                     'of a full IPv4 and IPv6 address tuple (RFC '
+                                                     '4540 section 4.3.8)'),
+    'pcapkit/protocols/application/simco/protocol.py': ((6, 9, 16, 32, 65535),
+                                                        'the shifts of the capabilities and '
+                                                        'parameter set bits, the address tuple '
+                                                        'attribute type, the MB type bits 0x10 and '
+                                                        '0x20 (RFC 4540 section 4.3.3), the prefix '
+                                                        'of a full IPv4 address, the offsets of an '
+                                                        "address tuple's port fields, and the most "
+                                                        'a 16-bit length field holds'),
     'pcapkit/protocols/application/ssh/protocol.py': ((6,), "the octets before a binary packet's "
                                                      'payload after its message number (RFC 4253 '
                                                      'section 6)'),
@@ -563,6 +623,11 @@ UNRELATED = {
                                                      'Configuration Message length and the Learning '
                                                      'and Forwarding flag masks of a BPDU (IEEE '
                                                      '802.1Q-2022 clause 14)'),
+    'pcapkit/protocols/application/tali/const.py': ((9, 12), 'the least LENGTH of an sccp message '
+                                                    'in version 2.0 and in version 1.0 (RFC 3094 '
+                                                    'sections 4.5 and 3.1)'),
+    'pcapkit/protocols/application/tali/protocol.py': ((65535,), "the most TALI's own 16-bit "
+                                                       'LENGTH field holds, not an IP total length'),
     'pcapkit/protocols/internet/ah/protocol.py': ((6, 20, 32), 'the IP version number the ICV is padded '
                                          "for (#2886), AH's length estimate, its 12-octet "
                                          'fixed part plus a minimal ICV, not the fixed part itself, '

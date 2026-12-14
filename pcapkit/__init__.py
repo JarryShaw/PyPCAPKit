@@ -98,7 +98,7 @@ __all__ = [
     'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'MQTT', 'MQTTv311', 'MQTTv5', 'NGAP', 'NTP',
     'NTPMessage', 'NTPControl', 'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3',
     'RARP', 'DRARP', 'SMTP', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS', 'STP', 'STPv0', 'RSTP',
-    'MSTP',
+    'MSTP', 'TALI', 'TALIv1', 'TALIv2', 'RSerPool', 'ASAP', 'ENRP', 'SIMCO', 'DDP', 'ForCES',
 
     'Data',                                                 # Protocol Data
     'Schema',                                               # Protocol Schema

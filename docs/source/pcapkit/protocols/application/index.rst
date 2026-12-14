@@ -11,11 +11,13 @@ protocol's layer is decided by function rather than encapsulation; see
    :maxdepth: 1
 
    application
+   ddp
    dhcp
    bootp
    dhcpv4
    dhcpv6
    dns
+   forces
    http
    httpv1
    httpv2
@@ -36,6 +38,10 @@ protocol's layer is decided by function rather than encapsulation; see
    pop3
    rarp
    drarp
+   rserpool
+   asap
+   enrp
+   simco
    smtp
    ssh
    ssl
@@ -47,6 +53,9 @@ protocol's layer is decided by function rather than encapsulation; see
    stpv0
    rstp
    mstp
+   tali
+   taliv1
+   taliv2
 
 .. todo::
 

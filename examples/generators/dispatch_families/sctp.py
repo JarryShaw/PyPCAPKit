@@ -20,11 +20,29 @@ generator = globals()['generator']  # type: Any
 #: legacy version 0xFEFD, epoch 0, sequence number 1, zero-length fragment.
 _DTLS_RECORD = b'\x17\xfe\xfd\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00'
 
+#: A ForCES Heartbeat from CE 1 to FE 2: version 1, 24 octets, no TLV.
+_FORCES_HEARTBEAT = b'\x10\x0f\x00\x06\x40\x00\x00\x01\x00\x00\x00\x02' + bytes(12)
+
 #: The user data each registered PPID is probed with. NGAP's is a placeholder rather
 #: than an aligned PER ``NGAP-PDU``, as its ``KNOWN_DEGRADED`` entry records.
 _PPID_PAYLOAD = {
+    # TALI ``test``, of no data payload.
+    9: b'TALItest\x00\x00',
+    # ASAP_ENDPOINT_KEEP_ALIVE_ACK, and ENRP_LIST_REQUEST from server 1 to 0.
+    11: b'\x08\x00\x00\x04',
+    12: b'\x05\x00\x00\x0c\x00\x00\x00\x01\x00\x00\x00\x00',
+    # A SIMCO session establishment request, of its protocol version attribute.
+    15: b'\x01\x01\x00\x08\x00\x00\x00\x01\x00\x01\x00\x04\x03\x00\x00\x00',
+    # An RDMA Write, last, to STag 0x1234, and a DDP Stream Session Initiate.
+    16: b'\x00\x07\xc1\x40\x00\x00\x12\x34' + bytes(8) + b'payload',
+    17: b'\x00\x01\x00\x01',
+    # A ForCES Heartbeat on each channel.
+    21: _FORCES_HEARTBEAT,
+    22: _FORCES_HEARTBEAT,
+    23: _FORCES_HEARTBEAT,
     47: _DTLS_RECORD,
     60: b'ngap-pdu',
+    63: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
     66: _DTLS_RECORD,
     67: _DTLS_RECORD,
     68: _DTLS_RECORD,
@@ -70,4 +88,16 @@ PINNED_TARGETS = {
         ('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
     'sctp/PayloadProtocolIdentifier_3GPP_E1AP_over_DTLS_over_SCTP':
         ('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
+    'sctp/TALI': ('pcapkit.protocols.application.tali.protocol', 'TALI'),
+    'sctp/ASAP': ('pcapkit.protocols.application.asap.protocol', 'ASAP'),
+    'sctp/ENRP': ('pcapkit.protocols.application.enrp.protocol', 'ENRP'),
+    'sctp/SIMCO_draft_kiesel_midcom_simco_sctp_00_txt':
+        ('pcapkit.protocols.application.simco.protocol', 'SIMCO'),
+    'sctp/DDP_Segment_Chunk': ('pcapkit.protocols.application.ddp.protocol', 'DDP'),
+    'sctp/DDP_Stream_Session_Control': ('pcapkit.protocols.application.ddp.protocol', 'DDP'),
+    'sctp/ForCES_HP': ('pcapkit.protocols.application.forces.protocol', 'ForCES'),
+    'sctp/ForCES_MP': ('pcapkit.protocols.application.forces.protocol', 'ForCES'),
+    'sctp/ForCES_LP': ('pcapkit.protocols.application.forces.protocol', 'ForCES'),
+    # The version-identifying proxy, as for ``tcp/80``.
+    'sctp/HTTP_SCTP': ('pcapkit.protocols.application.http.protocol', 'HTTP'),
 }

@@ -73,9 +73,11 @@ __all__ = [
     'DCCP', 'TCP', 'UDP', 'SCTP',
 
     # Application Layer
+    'DDP',
     'DHCP', 'BOOTP', 'DHCPv4',
     'DHCPv6',
     'DNS',
+    'ForCES',
     'FTP', 'FTP_DATA',
     'HTTP', 'HTTPv1', 'HTTPv2',
     'IMAP',
@@ -85,10 +87,13 @@ __all__ = [
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
     'POP3',
     'RARP', 'DRARP',
+    'RSerPool', 'ASAP', 'ENRP',
+    'SIMCO',
     'SMTP',
     'SSH',
     'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS',
     'STP', 'STPv0', 'RSTP', 'MSTP',
+    'TALI', 'TALIv1', 'TALIv2',
 
     # Protocol Numbers
     'LINKTYPE', 'ETHERTYPE', 'TRANSTYPE', 'APPTYPE',

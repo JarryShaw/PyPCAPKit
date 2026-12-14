@@ -221,12 +221,16 @@ for each value, unset first:
      - :ref:`DCCP <mimic-mode-dccp>`, :ref:`SCTP <mimic-mode-sctp>`,
        :ref:`TCP <mimic-mode-tcp>`
    * - Application
-     - :ref:`DHCP <mimic-mode-dhcp>`, :ref:`DHCPv6 <mimic-mode-dhcpv6>`,
+     - :ref:`ASAP <mimic-mode-asap>`, :ref:`DDP <mimic-mode-ddp>`,
+       :ref:`DHCP <mimic-mode-dhcp>`, :ref:`DHCPv6 <mimic-mode-dhcpv6>`,
        :ref:`DNS <mimic-mode-dns>`, :ref:`DTLS <mimic-mode-dtls>`,
+       :ref:`ENRP <mimic-mode-enrp>`, :ref:`ForCES <mimic-mode-forces>`,
        :ref:`HTTP/1 <mimic-mode-httpv1>`, :ref:`HTTP/2 <mimic-mode-httpv2>`,
        :ref:`IMAP <mimic-mode-imap>`, :ref:`MQTT 3.1.1 <mimic-mode-mqttv311>`,
        :ref:`MQTT 5.0 <mimic-mode-mqttv5>`, :ref:`NTP <mimic-mode-ntp>`, :ref:`POP3 <mimic-mode-pop3>`,
-       :ref:`SSH <mimic-mode-ssh>`, :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`
+       :ref:`RSerPool <mimic-mode-rserpool>`, :ref:`SIMCO <mimic-mode-simco>`,
+       :ref:`SSH <mimic-mode-ssh>`, :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`,
+       :ref:`TALI <mimic-mode-tali>`
    * - Misc
      - :ref:`PCAP-NG <mimic-mode-pcapng>`
    * - Toolkit
