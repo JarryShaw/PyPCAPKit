@@ -815,7 +815,12 @@ class SecurityAssociation:
         icv_length: Override for the ICV length, in octets. Needed for the
             long standing implementation bug noted in :rfc:`8221` §6, where
             ``AUTH_HMAC_SHA2_256_128`` is truncated to 96 rather than 128
-            bits.
+            bits. It is at most the MAC's output,
+            :attr:`IntegritySuite.mac_length
+            <pcapkit.corekit.ipsec.IntegritySuite.mac_length>`, or an AEAD
+            suite's own :attr:`~CipherSuite.icv_length`, which its transform
+            fixes [:rfc:`4106` §8.3]; an SA with neither verifies no ICV, so
+            takes any length.
         destination: Outer destination address the SA applies to. IPsec keys
             an SA by ``(SPI, destination, protocol)``, and supplying the
             address is what lets several tunnels sharing an SPI be told
@@ -850,7 +855,8 @@ class SecurityAssociation:
 
     Raises:
         ProtocolError: If the algorithms or key lengths are inconsistent,
-            ``seq`` does not fit in 32 bits, or in 64 with ``esn``,
+            ``icv_length`` is negative or longer than the algorithm gives, as
+            above, ``seq`` does not fit in 32 bits, or in 64 with ``esn``,
             ``seqh`` does not fit in 32 bits, or is not 0 without ``esn``,
             ``window`` is outside ``1`` to ``2**31``, or
             ``destination`` is a :obj:`bool` -- :obj:`bool` is an
@@ -879,6 +885,12 @@ class SecurityAssociation:
        :meth:`compute_icv`, :meth:`decrypt` and :meth:`encrypt` is the full
        sequence number, 64 bits with ``esn`` (:issue:`2963`). New argument
        ``seqh`` (:issue:`3229`).
+
+    .. versionchanged:: 1.11.1
+
+       ``icv_length`` longer than the MAC's output, or than an AEAD suite's
+       own ICV, raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`
+       (:issue:`3670`).
 
     """
 
@@ -1311,6 +1323,15 @@ class SecurityAssociation:
 
         if icv_length is not None and icv_length < 0:
             raise ProtocolError(f'ESP: invalid ICV length: {icv_length!r}')
+        aead = self.cipher_suite.is_aead
+        if icv_length is not None and (aead or self.integrity is not Integrity.NONE):
+            # NOTE: RFC 4303 s2.8: the algorithm sets the ICV's length. An AEAD transform fixes its
+            # own (RFC 4106 s8.3) and a MAC's output caps it; an SA with neither verifies none.
+            output = self.cipher_suite.icv_length if aead else self.integrity_suite.mac_length
+            if icv_length > output:
+                kind = f'ICV of {self.encryption.name}' if aead else f'MAC of {self.integrity.name}'
+                raise ProtocolError(f'ESP: invalid ICV length: {icv_length!r} octets is longer than '
+                                    f'the {output}-octet {kind} (RFC 4303 s2.8)')
         self.__icv_length__ = icv_length
 
         unavailable = self.unavailable()
