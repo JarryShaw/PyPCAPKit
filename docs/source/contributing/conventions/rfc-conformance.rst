@@ -17,6 +17,9 @@ with no superset decoding for convenience. Where an engine such as Wireshark dep
 from the RFC, :mod:`pcapkit` still follows the RFC unless `Engine Mimicry`_ says
 otherwise.
 
+**Where the SSL and TLS RFCs leave a question open, OpenSSL is the reference
+implementation**, ruled by the owner on :issue:`3675`.
+
 Refusals
 ~~~~~~~~
 

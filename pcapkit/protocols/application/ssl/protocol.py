@@ -5969,7 +5969,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                opaque signature<0..2^16-1>;
            } CertificateVerify;
 
-        SSL 3.0's ``signature`` is the whole body (:meth:`_bare_signature`).
+        SSL 3.0's ``signature`` (:rfc:`6101#section-5.6.8`) has the length too, as
+        OpenSSL 1.0.2's ``ssl3_get_cert_verify`` (:file:`ssl/s3_srvr.c`) reads one:
+        the RFC gives a ``digitally-signed`` element no encoding.
 
         Args:
             msg_type: Handshake message type.
@@ -5986,9 +5988,13 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         .. versionadded:: 1.11.0
 
+        .. versionchanged:: 1.11.1
+
+           Reads an SSL 3.0 ``signature``'s length with
+           :data:`~pcapkit.utilities.config.MIMIC` unset or ``'dpkt'`` too
+           (:issue:`3675`).
+
         """
-        if self._bare_signature(version, dtls=dtls):
-            return Data_CertificateVerify(algorithm=None, signature=body)
         pos = 0
         algorithm = None  # type: Optional[int]
         if _tls_version(version, dtls=dtls) >= _TLSV1_2_VERSION:
@@ -9317,8 +9323,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         Args:
             msg_type: Handshake message type.
             data: Decoded ``CertificateVerify``, whose ``algorithm`` of
-                :data:`None` is not written, nor its ``signature``'s length where
-                :meth:`_bare_signature` says.
+                :data:`None` is not written.
             dtls: Whether this is a DTLS message.
             version: The version the message is made under
                 (:meth:`_make_tls_handshake_messages`).
@@ -9331,11 +9336,15 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         .. versionadded:: 1.11.0
 
+        .. versionchanged:: 1.11.1
+
+           Writes an SSL 3.0 ``signature``'s length with
+           :data:`~pcapkit.utilities.config.MIMIC` unset or ``'dpkt'`` too
+           (:issue:`3675`).
+
         """
         self._check_hnd_body(msg_type, data, Data_CertificateVerify)
         algorithm = b'' if data.algorithm is None else self._make_pack(int(data.algorithm), size=2)
-        if self._bare_signature(version, dtls=dtls):
-            return algorithm + bytes(data.signature)
         return algorithm + self._make_vector(data.signature, size=2)
 
     def _make_hnd_client_certificate_request(self, msg_type: 'Enum_HandshakeType',  # pylint: disable=unused-argument
@@ -9682,30 +9691,6 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         return _TLSV1_0_VERSION <= _tls_version(version, dtls=dtls) < _TLS13_VERSION
-
-    def _bare_signature(self, version: 'int', *, dtls: 'bool') -> 'bool':
-        """Whether a ``CertificateVerify``'s ``signature`` has no length.
-
-        SSL 3.0's ``Signature`` is a ``digitally-signed`` structure
-        (:rfc:`6101#section-5.6.8`), encoded with no length
-        (:rfc:`6101#section-4.7`), which TLS 1.0 first encodes as an ``opaque``
-        vector (:rfc:`2246#section-4.7`). With
-        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or ``'scapy'``,
-        it has a 2-octet length, as ``ssl_dissect_digitally_signed`` and
-        ``SigLenField`` read one from SSL 3.0 on.
-
-        Args:
-            version: The version the message is read or made under.
-            dtls: Whether this is a DTLS message.
-
-        Returns:
-            Whether ``version`` is SSL 3.0's and the engine reads no length.
-
-        .. versionadded:: 1.11.0
-
-        """
-        return (_tls_version(version, dtls=dtls) < _TLSV1_0_VERSION
-                and self._mimic(_WIRESHARK + ('scapy',)) != 'refuse')
 
     def _adopt_dispatched(self, obj: 'Any') -> 'Any':
         """Adopt the parse of a sibling tier this dispatcher delegated to.

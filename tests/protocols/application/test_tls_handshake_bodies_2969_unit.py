@@ -20,8 +20,8 @@ The engine cases follow ``epan/dissectors/packet-tls-utils.c``, ``packet-tls.c``
 refuses it (#3316) and warns and is built where its RFC allows it (#3359); Scapy keeps a
 ``KeyUpdate``, an ``EndOfEarlyData`` and a heartbeat record as ``Raw`` outside a TLS 1.3 session;
 Wireshark has no ``case`` for ``RequestConnectionId``, ``NewConnectionId``, ``EKTKey`` or
-``ClientCertificateRequest``, nor Scapy for the last; both read an SSL 3.0 ``CertificateVerify``'s
-signature with a length. Neither dpkt nor Scapy dissects DTLS. Every case builds its octets in memory.
+``ClientCertificateRequest``, nor Scapy for the last. Neither dpkt nor Scapy dissects DTLS. Every case
+builds its octets in memory.
 
 """
 from __future__ import annotations
@@ -683,18 +683,6 @@ class CompanionBodyTests(_Case):
                     continue
                 self.assertIsInstance(content.response, OCSPResponseList)
                 self.assertEqual(content.response.ocsp_response_list, (DER, b'\x30\x00'))
-
-    def test_an_ssl_3_0_signature_has_no_length(self) -> None:
-        bare, counted = record(False, SSL30, CV, b'sig-octets'), record(False, SSL30, CV, vec(b'sig'))
-        for engine in ENGINES:
-            with self.subTest(engine=engine), mimic(engine):
-                if engine in ('wireshark', 'scapy'):
-                    self.assertEqual(self.round_trip(False, bare), b'sig-octets')
-                    self.assertEqual(self.round_trip(False, counted).signature, b'sig')
-                    continue
-                self.assertEqual(self.round_trip(False, bare).signature, b'sig-octets')
-                self.assertEqual(self.round_trip(False, counted).signature, vec(b'sig'))
-                self.assertIsNone(self.round_trip(False, counted).algorithm)
 
     def test_each_enum_field_makes_from_an_enum_or_its_code(self) -> None:
         from pcapkit.const.tls.certificate_compression_algorithm import \
