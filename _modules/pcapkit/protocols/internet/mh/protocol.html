@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.10.2 (stable)</strong></p>
+  <p>Version <strong>1.11.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/mh/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.2/_modules/pcapkit/protocols/internet/mh/protocol.html">v1.10.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.0/_modules/pcapkit/protocols/internet/mh/protocol.html">v1.11.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -253,6 +253,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/sctp.html">Follow SCTP Associations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -324,13 +325,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospf.html">OSPF - Open Shortest Path First</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
@@ -339,6 +345,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -390,6 +397,7 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/index.html">Checksums</a><input aria-label="Toggle navigation of Checksums" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/internet.html">Internet Checksum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/crc.html">Cyclic Redundancy Checks</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/const/index.html">Shared Format Constants</a><input aria-label="Toggle navigation of Shared Format Constants" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -404,8 +412,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/enum.html">Enumeration Base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/infoclass.html">Info Class</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/io.html">I/O Objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ipsec.html">IPsec Algorithms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/module.html">Module Descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/multidict.html">Multi-Mapping Dictionary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ntp_timestamp.html">NTP Timestamp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/packet.html">Deferred Packet</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/protochain.html">Protocol Chain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
@@ -461,14 +471,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -500,14 +514,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -524,6 +542,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
@@ -662,17 +681,26 @@
 <span class="sd">.. versionremoved:: 1.5.0</span>
 
 <span class="sd">   ``pcapkit.protocols.internet.mh.NTPTimestamp``, with no alias; use</span>
-<span class="sd">   :class:`pcapkit.protocols.internet.mh.data.NTPTimestamp` instead</span>
+<span class="sd">   :class:`pcapkit.corekit.ntp_timestamp.NTPTimestamp` instead</span>
 <span class="sd">   (:issue:`1886`).</span>
+
+<span class="sd">.. versionremoved:: 1.11.0</span>
+
+<span class="sd">   ``pcapkit.protocols.internet.mh.data.NTPTimestamp`` and</span>
+<span class="sd">   ``pcapkit.protocols.internet.mh.Data_NTPTimestamp``, with no alias; use</span>
+<span class="sd">   :class:`pcapkit.corekit.ntp_timestamp.NTPTimestamp` instead, which the</span>
+<span class="sd">   Network Time Protocol reads too (:issue:`2968`).</span>
 
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">collections.abc</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">ipaddress</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span><span class="p">,</span> <span class="n">overload</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">types</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">cast</span><span class="p">,</span> <span class="n">overload</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">aenum</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntEnum</span>
 
@@ -727,6 +755,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumLookup</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.module</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModuleDescriptor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.multidict</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedMultiDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.ntp_timestamp</span><span class="w"> </span><span class="kn">import</span> <span class="n">NTPTimestamp</span> <span class="k">as</span> <span class="n">Data_NTPTimestamp</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_declared</span><span class="p">,</span> <span class="n">declared_octets</span><span class="p">,</span> <span class="n">keep_declared</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ext_len</span><span class="w"> </span><span class="kn">import</span> <span class="n">ext_len_to_octets</span><span class="p">,</span> <span class="n">octets_to_ext_len</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_ip_address</span>
@@ -883,7 +912,6 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.mh.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiPrefixExtension</span> <span class="k">as</span> <span class="n">Data_MultiPrefixExtension</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.mh.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">NATDetectionOption</span> <span class="k">as</span> <span class="n">Data_NATDetectionOption</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.mh.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">NonceIndicesOption</span> <span class="k">as</span> <span class="n">Data_NonceIndicesOption</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.mh.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">NTPTimestamp</span> <span class="k">as</span> <span class="n">Data_NTPTimestamp</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.mh.data</span><span class="w"> </span><span class="kn">import</span> \
     <span class="n">PadFlowIdentificationSuboption</span> <span class="k">as</span> <span class="n">Data_PadFlowIdentificationSuboption</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.mh.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">PadOption</span> <span class="k">as</span> <span class="n">Data_PadOption</span>
@@ -1157,7 +1185,7 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span> <span class="k">as</span> <span class="n">dt_type</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv4Address</span><span class="p">,</span> <span class="n">IPv6Address</span><span class="p">,</span> <span class="n">IPv6Network</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IO</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">DefaultDict</span><span class="p">,</span> <span class="n">NoReturn</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Type</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IO</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">DefaultDict</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">NoReturn</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Type</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">mypy_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefaultArg</span><span class="p">,</span> <span class="n">KwArg</span><span class="p">,</span> <span class="n">NamedArg</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
@@ -1194,6 +1222,8 @@
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'MH'</span><span class="p">]</span>
 
+<span class="n">_T</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s1">'_T'</span><span class="p">)</span>
+
 <span class="c1">#: The pseudo-header a checksum is computed and verified over in :class:`MH`,</span>
 <span class="c1">#: resolved there rather than imported, so its first import holds</span>
 <span class="c1">#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).</span>
@@ -1203,6 +1233,37 @@
 <span class="c1">#: The class an option payload is parsed as where :attr:`MH.__selector__` or</span>
 <span class="c1">#: :attr:`MH.__multicast__` holds no dissector for its format.</span>
 <span class="n">_RAW</span><span class="p">:</span> <span class="s1">'ModuleDescriptor[ProtocolBase]'</span> <span class="o">=</span> <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.misc.raw.protocol'</span><span class="p">,</span> <span class="s1">'Raw'</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_reads_fields</span><span class="p">(</span><span class="n">where</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Callable[[Callable[..., _T]], Callable[..., _T]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Have a sub-option maker refuse a field it never reads.</span>
+
+<span class="sd">    The maker reads the fields of its sub-option's type out of a mapping, which</span>
+<span class="sd">    the decorated maker takes as ``**kwargs``, so a field it never asks for is</span>
+<span class="sd">    refused rather than dropped (:issue:`3572`).</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        where: The sub-option, for the error message, as ``FID SubOpt``.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A decorator over a maker taking the type, the data model and the fields,</span>
+<span class="sd">        which gives the decorated maker the signature it is called with.</span>
+
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decorator</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="s1">'Callable[..., _T]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Callable[..., _T]'</span><span class="p">:</span>
+        <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">func</span><span class="p">)</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">maker</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="s1">'MH'</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Any'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'_T'</span><span class="p">:</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">types</span><span class="o">.</span><span class="n">MethodType</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="bp">self</span><span class="p">),</span>  <span class="c1"># pylint: disable=protected-access</span>
+                                   <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fields</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">func</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">fields</span><span class="p">)</span>
+
+        <span class="n">signature</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">func</span><span class="p">)</span>
+        <span class="o">*</span><span class="n">head</span><span class="p">,</span> <span class="n">fields</span> <span class="o">=</span> <span class="n">signature</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+        <span class="n">maker</span><span class="o">.</span><span class="n">__signature__</span> <span class="o">=</span> <span class="n">signature</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">parameters</span><span class="o">=</span><span class="p">[</span>  <span class="c1"># type: ignore[attr-defined]</span>
+            <span class="o">*</span><span class="n">head</span><span class="p">,</span> <span class="n">fields</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">VAR_KEYWORD</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">empty</span><span class="p">,</span>
+                                  <span class="n">annotation</span><span class="o">=</span><span class="s1">'Any'</span><span class="p">)])</span>
+        <span class="k">return</span> <span class="n">maker</span>
+    <span class="k">return</span> <span class="n">decorator</span>
 
 
 <div class="viewcode-block" id="FastBindingAcknowledgmentStatus">
@@ -2281,6 +2342,8 @@
 <span class="sd">                not fit in one octet; if ``checksum`` is not two octets; or if</span>
 <span class="sd">                ``next`` or ``type`` is a name, a :obj:`bool` or a code its</span>
 <span class="sd">                field cannot carry.</span>
+<span class="sd">            UnexpectedKeyword: If ``data`` is a :obj:`dict` holding a key that</span>
+<span class="sd">                the message type's builder does not take (:issue:`3600`).</span>
 
 <span class="sd">        .. versionchanged:: 1.5.0</span>
 
@@ -2310,6 +2373,7 @@
                 <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_check_builder</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Type </span><span class="si">{</span><span class="n">type_val</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="n">positional</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
                 <span class="n">data_val</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="o">**</span><span class="n">data</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">data_val</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
@@ -2514,6 +2578,21 @@
         <span class="k">return</span> <span class="p">(</span><span class="s1">'MH'</span><span class="p">,)</span></div>
 
 
+<div class="viewcode-block" id="MH.index_member">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.MH.index_member">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">index_member</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_TransType'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Registry member of the protocol.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Registry member of the protocol in `IANA`_.</span>
+
+<span class="sd">        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">Mobility_Header</span>  <span class="c1"># type: ignore[return-value]</span></div>
+
+
     <span class="c1">##########################################################################</span>
     <span class="c1"># Data models.</span>
     <span class="c1">##########################################################################</span>
@@ -2556,21 +2635,6 @@
 
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="mi">8</span>
-
-<div class="viewcode-block" id="MH.__index__">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.MH.__index__">[docs]</a>
-    <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__index__</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_TransType'</span><span class="p">:</span>  <span class="c1"># pylint: disable=invalid-index-returned</span>
-<span class="w">        </span><span class="sd">"""Numeral registry index of the protocol.</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            Numeral registry index of the protocol in `IANA`_.</span>
-
-<span class="sd">        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">Mobility_Header</span>  <span class="c1"># type: ignore[return-value]</span></div>
-
 
     <span class="c1">##########################################################################</span>
     <span class="c1"># Utilities.</span>
@@ -8629,7 +8693,7 @@
 <div class="viewcode-block" id="MH._make_opt_pad">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.MH._make_opt_pad">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_opt_pad</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_PadOption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
-                      <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                      <span class="n">length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                       <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span>
                       <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_PadOption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make MH pad option.</span>
@@ -8637,54 +8701,69 @@
 <span class="sd">        Args:</span>
 <span class="sd">            type: Option type.</span>
 <span class="sd">            option: Option data model.</span>
-<span class="sd">            length: Value of the ``Option Length`` field, i.e. the number of</span>
-<span class="sd">                padding octets *after* the two octets of the option header.</span>
-<span class="sd">            data: The ``PadN`` option data, truncated or zero-filled to</span>
-<span class="sd">                ``length`` octets.</span>
+<span class="sd">            length: Octets of the whole option, as its data model's ``length``</span>
+<span class="sd">                counts them: ``1`` for a ``Pad1``, and the ``N`` of a ``PadN``</span>
+<span class="sd">                of ``N`` octets [:rfc:`6275#section-6.2.3`]; :obj:`None`, the</span>
+<span class="sd">                default, sizes a ``PadN`` from ``data``.</span>
+<span class="sd">            data: The ``PadN`` option data, truncated or zero-filled to the</span>
+<span class="sd">                ``length - 2`` octets after the option's type and length.</span>
 <span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed option schema.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``length`` does not fit the one-octet</span>
-<span class="sd">                ``Option Length``.</span>
+<span class="sd">            ProtocolError: If ``length`` is neither a ``Pad1``'s ``1`` nor a</span>
+<span class="sd">                ``PadN``'s ``2`` to the ``257`` its one-octet ``Option Length``</span>
+<span class="sd">                carries.</span>
 
 <span class="sd">        Warns:</span>
-<span class="sd">            ProtocolWarning: If ``length`` is non-zero for a ``Pad1``, which</span>
-<span class="sd">                has no ``Option Length`` field to carry it; the option is made</span>
-<span class="sd">                as a ``PadN`` instead.</span>
+<span class="sd">            ProtocolWarning: If a ``Pad1``'s ``length`` is not ``1`` but one a</span>
+<span class="sd">                ``PadN`` can have: a ``Pad1`` has no ``Option Length`` field to</span>
+<span class="sd">                carry it, so the option is made as a ``PadN`` instead.</span>
 
 <span class="sd">        Note:</span>
-<span class="sd">            :attr:`Data_PadOption.length</span>
-<span class="sd">            &lt;pcapkit.protocols.internet.mh.data.Option.length&gt;` counts the</span>
-<span class="sd">            *whole* option, whereas :attr:`Schema_PadOption.length</span>
+<span class="sd">            :attr:`Schema_PadOption.length</span>
 <span class="sd">            &lt;pcapkit.protocols.internet.mh.schema.Option.length&gt;` is the</span>
-<span class="sd">            ``Option Length`` field -- two octets fewer, and absent altogether</span>
-<span class="sd">            for a ``Pad1``. Copying one into the other unconverted would make a</span>
-<span class="sd">            re-made parsed ``PadN`` come back two octets too long.</span>
-
-<span class="sd">            A ``PadN`` with ``length`` ``0`` is a valid two-octet option</span>
-<span class="sd">            [:rfc:`6275#section-6.2.3`] and is kept as one.</span>
+<span class="sd">            ``Option Length`` field: two octets fewer than ``length``, and absent</span>
+<span class="sd">            altogether for a ``Pad1``. A ``PadN`` of ``length`` ``2`` is a valid</span>
+<span class="sd">            two-octet option [:rfc:`6275#section-6.2.3`] and is kept as one.</span>
 
 <span class="sd">        .. versionchanged:: 1.10.1</span>
 
 <span class="sd">           ``type`` is positional-only, so the data model's own ``type`` among the</span>
 <span class="sd">           fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).</span>
 
+<span class="sd">        .. versionchanged:: 1.11.0</span>
+
+<span class="sd">           ``length`` counts the whole option, as the data model's ``length`` does,</span>
+<span class="sd">           rather than being the ``Option Length``, and defaults to the size of</span>
+<span class="sd">           ``data``, so a rebuild from the model's fields, or its ``to_dict()``,</span>
+<span class="sd">           gives the octets parsed (:issue:`3608`). A ``length`` that forms no pad</span>
+<span class="sd">           option, such as ``0``, or ``1`` for a ``PadN``, raises</span>
+<span class="sd">           :exc:`~pcapkit.utilities.exceptions.ProtocolError`; a ``Pad1`` warns of</span>
+<span class="sd">           being made a ``PadN`` only for a ``length`` a ``PadN`` can have.</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">length</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">option</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span> <span class="k">else</span> <span class="n">option</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">2</span>
+            <span class="n">length</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">option</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span> <span class="k">else</span> <span class="n">option</span><span class="o">.</span><span class="n">length</span>
             <span class="n">data</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="s1">'data'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">length</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="nb">type</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">+</span> <span class="mi">2</span>
 
-        <span class="k">if</span> <span class="nb">type</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span> <span class="ow">and</span> <span class="n">length</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="nb">type</span><span class="si">}</span><span class="s1">] invalid length: must be 0 for a Pad1 option, '</span>
+        <span class="k">if</span> <span class="nb">type</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span> <span class="ow">and</span> <span class="n">length</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">Schema_PadOption</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
+        <span class="c1"># Refused before a Pad1 warns of being made a PadN, which no such length forms.</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">2</span> <span class="o">&lt;=</span> <span class="n">length</span> <span class="o">&lt;=</span> <span class="mi">257</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid Option Length: </span><span class="si">{</span><span class="n">length</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="nb">type</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span><span class="p">:</span>
+            <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="nb">type</span><span class="si">}</span><span class="s1">] invalid length: must be 1 for a Pad1 option, '</span>
                  <span class="sa">f</span><span class="s1">'not </span><span class="si">{</span><span class="n">length</span><span class="si">!r}</span><span class="s1">; making a PadN'</span><span class="p">,</span> <span class="n">ProtocolWarning</span><span class="p">)</span>
             <span class="nb">type</span> <span class="o">=</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">PadN</span>  <span class="c1"># type: ignore[assignment]</span>
-
         <span class="k">return</span> <span class="n">Schema_PadOption</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span>
-            <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'Option Length'</span><span class="p">),</span>
+            <span class="n">length</span><span class="o">=</span><span class="n">length</span> <span class="o">-</span> <span class="mi">2</span><span class="p">,</span>
             <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
         <span class="p">)</span></div>
 
@@ -13047,8 +13126,8 @@
         <span class="k">if</span> <span class="n">pad_len</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">[],</span> <span class="mi">0</span>
         <span class="k">if</span> <span class="n">pad_len</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_pad</span><span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="mi">0</span><span class="p">)],</span> <span class="n">pad_len</span>  <span class="c1"># type: ignore[arg-type]</span>
-        <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_pad</span><span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">PadN</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">pad_len</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)],</span> <span class="n">pad_len</span>  <span class="c1"># type: ignore[arg-type]</span>
+            <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_pad</span><span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span><span class="p">)],</span> <span class="n">pad_len</span>  <span class="c1"># type: ignore[arg-type]</span>
+        <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_pad</span><span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">PadN</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">pad_len</span><span class="p">)],</span> <span class="n">pad_len</span>  <span class="c1"># type: ignore[arg-type]</span>
 
 <div class="viewcode-block" id="MH._make_mh_options">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.MH._make_mh_options">[docs]</a>
@@ -13066,6 +13145,8 @@
 <span class="sd">                kwargs)`` pair or as the key of parsed data, is a name, a</span>
 <span class="sd">                :obj:`bool` or a code its field cannot carry, or if an option</span>
 <span class="sd">                given as raw octets is empty (:issue:`2723`).</span>
+<span class="sd">            UnexpectedKeyword: If a keyword given for an option is none its</span>
+<span class="sd">                builder declares (:issue:`3572`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
@@ -13089,6 +13170,7 @@
                                     <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">meth_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_none</span><span class="p">))</span>
                     <span class="k">else</span><span class="p">:</span>
                         <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_check_builder</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[OptNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">)</span>
                     <span class="n">data</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>
 
                 <span class="n">options_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
@@ -13172,6 +13254,8 @@
 <span class="sd">                kwargs)`` pair or as the key of parsed data, is a name, a</span>
 <span class="sd">                :obj:`bool` or a code its field cannot carry, or if a</span>
 <span class="sd">                sub-option given as raw octets is empty (:issue:`2723`).</span>
+<span class="sd">            UnexpectedKeyword: If the fields of a sub-option hold one</span>
+<span class="sd">                its builder never reads (:issue:`3572`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">suboptions</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
@@ -13200,15 +13284,22 @@
 
 <div class="viewcode-block" id="MH._make_fid_suboption">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.MH._make_fid_suboption">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_fid_suboption</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_FlowIDSuboption'</span><span class="p">,</span>
-                            <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_FlowIdentificationSuboption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                            <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_FlowIdentificationSuboption'</span><span class="p">:</span>
+    <span class="nd">@_reads_fields</span><span class="p">(</span><span class="s1">'FID SubOpt'</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_fid_suboption</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_FlowIDSuboption'</span><span class="p">,</span>
+        <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_FlowIdentificationSuboption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Mapping[str, Any]'</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">MappingProxyType</span><span class="p">({}),</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_FlowIdentificationSuboption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make one MH flow identification sub-option.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            code: Sub-option type.</span>
 <span class="sd">            option: Sub-option data model.</span>
-<span class="sd">            **kwargs: Sub-option fields, when no data model is given.</span>
+<span class="sd">            **kwargs: Sub-option fields, when no data model is given; one</span>
+<span class="sd">                its type does not read raises</span>
+<span class="sd">                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`</span>
+<span class="sd">                (:issue:`3572`).</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed sub-option schema.</span>
@@ -13331,6 +13422,8 @@
 <span class="sd">                kwargs)`` pair or as the key of parsed data, is a name, a</span>
 <span class="sd">                :obj:`bool` or a code its field cannot carry, or if a</span>
 <span class="sd">                sub-option given as raw octets is empty (:issue:`2723`).</span>
+<span class="sd">            UnexpectedKeyword: If the fields of a sub-option hold one</span>
+<span class="sd">                its builder never reads (:issue:`3572`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">suboptions</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
@@ -13359,15 +13452,22 @@
 
 <div class="viewcode-block" id="MH._make_ani_suboption">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.MH._make_ani_suboption">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_ani_suboption</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_ANISuboption'</span><span class="p">,</span>
-                            <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ANISuboption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                            <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ANISuboption'</span><span class="p">:</span>
+    <span class="nd">@_reads_fields</span><span class="p">(</span><span class="s1">'ANI SubOpt'</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_ani_suboption</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_ANISuboption'</span><span class="p">,</span>
+        <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_ANISuboption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Mapping[str, Any]'</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">MappingProxyType</span><span class="p">({}),</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ANISuboption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make one MH access network identifier sub-option.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            code: Sub-option type.</span>
 <span class="sd">            option: Sub-option data model.</span>
-<span class="sd">            **kwargs: Sub-option fields, when no data model is given.</span>
+<span class="sd">            **kwargs: Sub-option fields, when no data model is given; one</span>
+<span class="sd">                its type does not read raises</span>
+<span class="sd">                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`</span>
+<span class="sd">                (:issue:`3572`).</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed sub-option schema.</span>
@@ -13498,6 +13598,8 @@
 <span class="sd">                kwargs)`` pair or as the key of parsed data, is a name, a</span>
 <span class="sd">                :obj:`bool` or a code its field cannot carry, or if an</span>
 <span class="sd">                attribute given as raw octets is empty (:issue:`2723`).</span>
+<span class="sd">            UnexpectedKeyword: If the fields of an attribute hold one</span>
+<span class="sd">                its builder never reads (:issue:`3572`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">attributes</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
@@ -13526,15 +13628,22 @@
 
 <div class="viewcode-block" id="MH._make_qos_attribute">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.MH._make_qos_attribute">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_qos_attribute</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_QoSAttribute'</span><span class="p">,</span>
-                            <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_QoSAttribute]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                            <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_QoSAttribute'</span><span class="p">:</span>
+    <span class="nd">@_reads_fields</span><span class="p">(</span><span class="s1">'QoS Attr'</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_qos_attribute</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_QoSAttribute'</span><span class="p">,</span>
+        <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_QoSAttribute]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Mapping[str, Any]'</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">MappingProxyType</span><span class="p">({}),</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_QoSAttribute'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make one MH quality-of-service attribute.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            code: Attribute type.</span>
 <span class="sd">            option: Attribute data model.</span>
-<span class="sd">            **kwargs: Attribute fields, when no data model is given.</span>
+<span class="sd">            **kwargs: Attribute fields, when no data model is given; one</span>
+<span class="sd">                its type does not read raises</span>
+<span class="sd">                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`</span>
+<span class="sd">                (:issue:`3572`).</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed attribute schema.</span>
@@ -13672,6 +13781,8 @@
 <span class="sd">                kwargs)`` pair or as the key of parsed data, is a name, a</span>
 <span class="sd">                :obj:`bool` or a code its field cannot carry, or if a</span>
 <span class="sd">                sub-option given as raw octets is empty (:issue:`2723`).</span>
+<span class="sd">            UnexpectedKeyword: If the fields of a sub-option hold one</span>
+<span class="sd">                its builder never reads (:issue:`3572`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">suboptions</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
@@ -13722,15 +13833,22 @@
 
 <div class="viewcode-block" id="MH._make_lcmp_suboption">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.MH._make_lcmp_suboption">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_lcmp_suboption</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_LMAControlledMAGSuboption'</span><span class="p">,</span>
-                             <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_LMAControlledMAGSuboption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                             <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_LMAControlledMAGSuboption'</span><span class="p">:</span>
+    <span class="nd">@_reads_fields</span><span class="p">(</span><span class="s1">'LCMP SubOpt'</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_lcmp_suboption</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_LMAControlledMAGSuboption'</span><span class="p">,</span>
+        <span class="n">option</span><span class="p">:</span> <span class="s1">'Optional[Data_LMAControlledMAGSuboption]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Mapping[str, Any]'</span> <span class="o">=</span> <span class="n">types</span><span class="o">.</span><span class="n">MappingProxyType</span><span class="p">({}),</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_LMAControlledMAGSuboption'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make one MH LMA-controlled MAG parameters sub-option.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            code: Sub-option type.</span>
 <span class="sd">            option: Sub-option data model.</span>
-<span class="sd">            **kwargs: Sub-option fields, when no data model is given.</span>
+<span class="sd">            **kwargs: Sub-option fields, when no data model is given; one</span>
+<span class="sd">                its type does not read raises</span>
+<span class="sd">                :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`</span>
+<span class="sd">                (:issue:`3572`).</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed sub-option schema.</span>
@@ -13804,6 +13922,8 @@
 <span class="sd">                kwargs)`` pair or as the key of parsed data, is a name, a</span>
 <span class="sd">                :obj:`bool` or a code its field cannot carry, or if an</span>
 <span class="sd">                extension given as raw octets is empty (:issue:`2723`).</span>
+<span class="sd">            UnexpectedKeyword: If a keyword given for an extension is none its</span>
+<span class="sd">                builder declares (:issue:`3572`).</span>
 
 <span class="sd">        """</span>
         <span class="n">total_length</span> <span class="o">=</span> <span class="mi">0</span>
@@ -13832,6 +13952,7 @@
                     <span class="k">else</span><span class="p">:</span>
                         <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_check_builder</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[CGA Ext </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">)</span>
                     <span class="n">data</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>
                     <span class="n">data_len</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
 
@@ -14081,7 +14202,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

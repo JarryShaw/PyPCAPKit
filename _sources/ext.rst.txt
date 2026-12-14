@@ -116,6 +116,8 @@ The protocol classes :mod:`pcapkit` ships:
 |                                                                  | DHCP Family    | :class:`pcapkit.protocols.application.bootp.protocol.BOOTP`                                |
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`                              |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`                              |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.dns.protocol.DNS`                                                     |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
@@ -129,7 +131,15 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.httpv2.protocol.HTTPv2`                              |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.application.imap.protocol.IMAP`                                                   |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.ngap.protocol.NGAP`                                                   |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ntp.protocol.NTP`                                    |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  | NTP Family     | :class:`pcapkit.protocols.application.ntp_message.protocol.NTPMessage`                     |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ntp_control.protocol.NTPControl`                     |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.ospf.protocol.OSPF`                                                   |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
@@ -140,6 +150,8 @@ The protocol classes :mod:`pcapkit` ships:
 |                                                                  |                | :class:`pcapkit.protocols.application.drarp.protocol.DRARP`                                |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.smtp.protocol.SMTP`                                                   |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.application.ssh.protocol.SSH`                                                     |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.ssl.protocol.SSL`                                    |
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
@@ -348,19 +360,25 @@ implementation is :mod:`pcapkit.protocols.internet.ipv4.protocol`:
    :meth:`DNS.__init__ <pcapkit.protocols.application.dns.protocol.DNS.__init__>`
    declares ``framed``. Given a file, the override parses through
    :meth:`Protocol._parse <pcapkit.protocols.protocol.Protocol._parse>`, which
-   refuses the fields; given none, it constructs (:issue:`3081`):
+   refuses the fields; given none, it constructs (:issue:`3081`). It matches
+   ``NO_VALUE`` by identity and casts ``file`` for mypy, as
+   :ref:`sentinel-matching` has it:
 
    .. code-block:: python
 
+      from typing import IO, cast
+
       from pcapkit.corekit.sentinels import NO_VALUE, NoValueType
 
-      def __init__(self, file=NO_VALUE, length=None, /, *, framed=None,
+      def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,
+                   length=None, /, *, framed=None,
                    layer=None, protocol=None, context=None, **fields):
-          if isinstance(file, NoValueType):
+          if file is NO_VALUE:
               if framed is not None:  # a field of ``make`` too
                   fields['framed'] = framed
               self._construct(context, self._call_fields(length, layer, protocol, fields))
           else:
+              file = cast('IO[bytes] | bytes', file)
               self._parse(file, length, fields, layer=layer, protocol=protocol,
                           context=context, framed=framed)
 
@@ -468,13 +486,17 @@ The extension points, with the registry function that writes each:
 +-------------------+---------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
 |                   | :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`          | :attr:`DHCP.__option__ <pcapkit.protocols.application.dhcp.protocol.DHCP.__option__>`                  | :func:`~pcapkit.foundation.registry.protocols.application.register_dhcp_option`     |
 +                   +---------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
+|                   | :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`      | :attr:`DHCPv6.__option__ <pcapkit.protocols.application.dhcpv6.protocol.DHCPv6.__option__>`            | :func:`~pcapkit.foundation.registry.protocols.application.register_dhcpv6_option`   |
++                   +---------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
 |                   |                                                                     | :attr:`DNS.__rdata__ <pcapkit.protocols.application.dns.protocol.DNS.__rdata__>`                       | :func:`~pcapkit.foundation.registry.protocols.application.register_dns_rdata`       |
 +                   + :class:`~pcapkit.protocols.application.dns.protocol.DNS`            +--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
 |                   |                                                                     | :attr:`DNS.__option__ <pcapkit.protocols.application.dns.protocol.DNS.__option__>`                     | :func:`~pcapkit.foundation.registry.protocols.application.register_dns_option`      |
 +                   +---------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
 |                   | :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2`      | :attr:`HTTPv2.__frame__ <pcapkit.protocols.application.httpv2.protocol.HTTPv2.__frame__>`              | :func:`~pcapkit.foundation.registry.protocols.application.register_http_frame`      |
 + Application Layer +---------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
-|                   | :class:`~pcapkit.protocols.application.ssl.protocol.SSL`            | :attr:`SSL.__extension__ <pcapkit.protocols.application.ssl.protocol.SSL.__extension__>`               | :func:`~pcapkit.foundation.registry.protocols.application.register_tls_extension`   |
+|                   |                                                                     | :attr:`SSL.__extension__ <pcapkit.protocols.application.ssl.protocol.SSL.__extension__>`               | :func:`~pcapkit.foundation.registry.protocols.application.register_tls_extension`   |
++                   + :class:`~pcapkit.protocols.application.ssl.protocol.SSL`            +--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
+|                   |                                                                     | :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`               | :func:`~pcapkit.foundation.registry.protocols.application.register_tls_handshake`   |
 +-------------------+---------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
 |                   |                                                                     | :attr:`PCAPNG.__block__ <pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__block__>`                     | :func:`~pcapkit.foundation.registry.protocols.misc.register_pcapng_block`           |
 +                   +                                                                     +--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
@@ -534,16 +556,17 @@ The engines and the file formats they read:
    offers. `PyPCAP`_ and `pcap-ct`_ dissect no protocol, so they support
    reassembly and flow tracing only once an adapter is registered on them;
    `PyPCAPFile`_ has no IPv6 or SCTP decoder, so it reassembles IPv4, TCP and
-   TLS but not IPv6 or SCTP, and traces TCP, UDP and IP flows. Each engine warns,
-   or raises, for a capability it cannot provide rather than silently producing
-   an empty result. The exceptions pass without a warning: `PyPCAPFile`_ and
+   TLS but not IPv6 or SCTP, and traces TCP, UDP and IP flows but not SCTP
+   associations. Each engine warns, or raises, for a capability it cannot
+   provide rather than silently producing an empty result. The exceptions pass
+   without a warning: `PyPCAPFile`_ and
    `DPKT`_ leave TCP behind some tags, tunnels and extension headers out of TCP
    reassembly and flow tracing, and UDP there out of UDP flow tracing,
    `PyPCAPFile`_ leaves IPv6 out of UDP and IP flow tracing, and IPv4 behind a
    VLAN tag out of IPv4 reassembly and IP flow tracing, `DPKT`_ also leaves
    IPv4 in IPv6, and IPv6 in IPv4, out of IP reassembly, `DPKT`_ and `Scapy`_
-   leave some SCTP chunks out of SCTP reassembly, and the `Scapy`_ engine reads
-   IPv6 only as far as `Scapy`_ dissects it. See :ref:`engine-gaps` for the full
+   leave some SCTP chunks out of SCTP reassembly and flow tracing, and the
+   `Scapy`_ engine reads IPv6 only as far as `Scapy`_ dissects it. See :ref:`engine-gaps` for the full
    table, which names each case.
 
 .. note::
@@ -778,23 +801,23 @@ classes derive from
 
 The reassembly and flow tracing classes, per protocol:
 
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| Protocol                                                   | Reassembly Class                                            | Flow Tracing Class                                      |
-+============================================================+=============================================================+=========================================================+
-| :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`    | :class:`pcapkit.foundation.reassembly.ipv4.reassembly.IPv4` | :class:`pcapkit.foundation.traceflow.ip.traceflow.IP`   |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`    | :class:`pcapkit.foundation.reassembly.ipv6.reassembly.IPv6` | :class:`pcapkit.foundation.traceflow.ip.traceflow.IP`   |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.transport.tcp.protocol.TCP`     | :class:`pcapkit.foundation.reassembly.tcp.reassembly.TCP`   | :class:`pcapkit.foundation.traceflow.tcp.traceflow.TCP` |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.transport.udp.protocol.UDP`     |                                                             | :class:`pcapkit.foundation.traceflow.udp.traceflow.UDP` |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` | :class:`pcapkit.foundation.reassembly.dtls.reassembly.DTLS` |                                                         |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`   | :class:`pcapkit.foundation.reassembly.sctp.reassembly.SCTP` |                                                         |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
-| :class:`~pcapkit.protocols.application.tls.protocol.TLS`   | :class:`pcapkit.foundation.reassembly.tls.reassembly.TLS`   |                                                         |
-+------------------------------------------------------------+-------------------------------------------------------------+---------------------------------------------------------+
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| Protocol                                                   | Reassembly Class                                            | Flow Tracing Class                                        |
++============================================================+=============================================================+===========================================================+
+| :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`    | :class:`pcapkit.foundation.reassembly.ipv4.reassembly.IPv4` | :class:`pcapkit.foundation.traceflow.ip.traceflow.IP`     |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`    | :class:`pcapkit.foundation.reassembly.ipv6.reassembly.IPv6` | :class:`pcapkit.foundation.traceflow.ip.traceflow.IP`     |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.transport.tcp.protocol.TCP`     | :class:`pcapkit.foundation.reassembly.tcp.reassembly.TCP`   | :class:`pcapkit.foundation.traceflow.tcp.traceflow.TCP`   |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.transport.udp.protocol.UDP`     |                                                             | :class:`pcapkit.foundation.traceflow.udp.traceflow.UDP`   |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` | :class:`pcapkit.foundation.reassembly.dtls.reassembly.DTLS` |                                                           |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`   | :class:`pcapkit.foundation.reassembly.sctp.reassembly.SCTP` | :class:`pcapkit.foundation.traceflow.sctp.traceflow.SCTP` |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
+| :class:`~pcapkit.protocols.application.tls.protocol.TLS`   | :class:`pcapkit.foundation.reassembly.tls.reassembly.TLS`   |                                                           |
++------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
 
 .. seealso::
 

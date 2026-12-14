@@ -46,11 +46,11 @@ Octets      Bits        Name                    Description
    .. automethod:: make
    .. automethod:: register_type
    .. automethod:: register_option
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __length_hint__
-   .. automethod:: __index__
 
    .. rubric:: Utilities
 

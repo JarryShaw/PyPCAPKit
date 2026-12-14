@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.10.2 (stable)</strong></p>
+  <p>Version <strong>1.11.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/application/ssl/data.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.2/_modules/pcapkit/protocols/application/ssl/data.html">v1.10.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.0/_modules/pcapkit/protocols/application/ssl/data.html">v1.11.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -253,6 +253,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/sctp.html">Follow SCTP Associations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -324,13 +325,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospf.html">OSPF - Open Shortest Path First</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
@@ -339,6 +345,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -390,6 +397,7 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/index.html">Checksums</a><input aria-label="Toggle navigation of Checksums" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/internet.html">Internet Checksum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/crc.html">Cyclic Redundancy Checks</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/const/index.html">Shared Format Constants</a><input aria-label="Toggle navigation of Shared Format Constants" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -404,8 +412,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/enum.html">Enumeration Base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/infoclass.html">Info Class</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/io.html">I/O Objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ipsec.html">IPsec Algorithms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/module.html">Module Descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/multidict.html">Multi-Mapping Dictionary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ntp_timestamp.html">NTP Timestamp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/packet.html">Deferred Packet</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/protochain.html">Protocol Chain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
@@ -461,14 +471,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -500,14 +514,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -524,6 +542,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
@@ -663,9 +682,16 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.tls.hpke_kem_id</span><span class="w"> </span><span class="kn">import</span> <span class="n">HpkeKemId</span> <span class="k">as</span> <span class="n">Enum_HpkeKemId</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.tls.psk_key_exchange_mode</span><span class="w"> </span><span class="kn">import</span> \
         <span class="n">PskKeyExchangeMode</span> <span class="k">as</span> <span class="n">Enum_PskKeyExchangeMode</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.tls.supplemental_data_type</span><span class="w"> </span><span class="kn">import</span> \
+        <span class="n">SupplementalDataType</span> <span class="k">as</span> <span class="n">Enum_SupplementalDataType</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="s1">'Handshake'</span><span class="p">,</span> <span class="s1">'ClientHello'</span><span class="p">,</span> <span class="s1">'ServerHello'</span><span class="p">,</span> <span class="s1">'EncryptedExtensions'</span><span class="p">,</span> <span class="s1">'Extension'</span><span class="p">,</span> <span class="s1">'ExtensionData'</span><span class="p">,</span>
+    <span class="s1">'Handshake'</span><span class="p">,</span> <span class="s1">'HandshakeBody'</span><span class="p">,</span> <span class="s1">'ClientHello'</span><span class="p">,</span> <span class="s1">'ServerHello'</span><span class="p">,</span> <span class="s1">'EncryptedExtensions'</span><span class="p">,</span>
+    <span class="s1">'HelloRequest'</span><span class="p">,</span> <span class="s1">'HelloVerifyRequest'</span><span class="p">,</span> <span class="s1">'NewSessionTicket'</span><span class="p">,</span> <span class="s1">'NewSessionTicket13'</span><span class="p">,</span> <span class="s1">'EndOfEarlyData'</span><span class="p">,</span>
+    <span class="s1">'RequestConnectionId'</span><span class="p">,</span> <span class="s1">'NewConnectionId'</span><span class="p">,</span> <span class="s1">'Certificate'</span><span class="p">,</span> <span class="s1">'CertificateEntry'</span><span class="p">,</span> <span class="s1">'Certificate13'</span><span class="p">,</span>
+    <span class="s1">'CertificateRequest'</span><span class="p">,</span> <span class="s1">'CertificateRequest13'</span><span class="p">,</span> <span class="s1">'ServerHelloDone'</span><span class="p">,</span> <span class="s1">'CertificateVerify'</span><span class="p">,</span> <span class="s1">'Finished'</span><span class="p">,</span>
+    <span class="s1">'KeyUpdate'</span><span class="p">,</span> <span class="s1">'ClientCertificateRequest'</span><span class="p">,</span> <span class="s1">'URLAndHash'</span><span class="p">,</span> <span class="s1">'CertificateURL'</span><span class="p">,</span> <span class="s1">'SupplementalDataEntry'</span><span class="p">,</span>
+    <span class="s1">'SupplementalData'</span><span class="p">,</span> <span class="s1">'CompressedCertificate'</span><span class="p">,</span> <span class="s1">'EKTKey'</span><span class="p">,</span> <span class="s1">'Extension'</span><span class="p">,</span> <span class="s1">'ExtensionData'</span><span class="p">,</span>
     <span class="s1">'ServerName'</span><span class="p">,</span> <span class="s1">'ServerNameList'</span><span class="p">,</span> <span class="s1">'NamedGroupList'</span><span class="p">,</span> <span class="s1">'SignatureSchemeList'</span><span class="p">,</span> <span class="s1">'ProtocolNameList'</span><span class="p">,</span>
     <span class="s1">'SupportedVersionsClientHello'</span><span class="p">,</span> <span class="s1">'SupportedVersionsServerHello'</span><span class="p">,</span> <span class="s1">'KeyShareEntry'</span><span class="p">,</span>
     <span class="s1">'KeyShareClientHello'</span><span class="p">,</span> <span class="s1">'KeyShareHelloRetryRequest'</span><span class="p">,</span> <span class="s1">'KeyShareServerHello'</span><span class="p">,</span> <span class="s1">'ConnectionId'</span><span class="p">,</span>
@@ -677,7 +703,20 @@
     <span class="s1">'PskKeyExchangeModes'</span><span class="p">,</span> <span class="s1">'ECHClientHelloOuter'</span><span class="p">,</span> <span class="s1">'ECHClientHelloInner'</span><span class="p">,</span> <span class="s1">'ECHHelloRetryRequest'</span><span class="p">,</span>
     <span class="s1">'ECHEncryptedExtensions'</span><span class="p">,</span> <span class="s1">'ECHConfig'</span><span class="p">,</span> <span class="s1">'ECHConfigContents'</span><span class="p">,</span> <span class="s1">'HpkeKeyConfig'</span><span class="p">,</span>
     <span class="s1">'HpkeSymmetricCipherSuite'</span><span class="p">,</span> <span class="s1">'ECHConfigExtension'</span><span class="p">,</span> <span class="s1">'RenegotiationInfo'</span><span class="p">,</span>
-    <span class="s1">'ServerShareTail'</span><span class="p">,</span> <span class="s1">'Alert'</span><span class="p">,</span> <span class="s1">'ChangeCipherSpec'</span><span class="p">,</span>
+    <span class="s1">'MaxFragmentLength'</span><span class="p">,</span> <span class="s1">'TrustedAuthority'</span><span class="p">,</span> <span class="s1">'TrustedAuthorities'</span><span class="p">,</span> <span class="s1">'UserMappingTypeList'</span><span class="p">,</span> <span class="s1">'AuthzDataFormats'</span><span class="p">,</span>
+    <span class="s1">'CertificateTypeList'</span><span class="p">,</span> <span class="s1">'CertificateTypeSelection'</span><span class="p">,</span> <span class="s1">'ScapyCertificateTypeList'</span><span class="p">,</span> <span class="s1">'SRPIdentity'</span><span class="p">,</span> <span class="s1">'UseSRTPData'</span><span class="p">,</span>
+    <span class="s1">'HeartbeatMode'</span><span class="p">,</span>
+    <span class="s1">'ClientCertificateTypeList'</span><span class="p">,</span> <span class="s1">'ClientCertificateTypeSelection'</span><span class="p">,</span> <span class="s1">'ServerCertificateTypeList'</span><span class="p">,</span>
+    <span class="s1">'ServerCertificateTypeSelection'</span><span class="p">,</span> <span class="s1">'TokenBindingParameters'</span><span class="p">,</span> <span class="s1">'CachedObject'</span><span class="p">,</span> <span class="s1">'CachedInformationClient'</span><span class="p">,</span>
+    <span class="s1">'CachedInformationServer'</span><span class="p">,</span> <span class="s1">'PwdName'</span><span class="p">,</span> <span class="s1">'PasswordSalt'</span><span class="p">,</span> <span class="s1">'PinningTicketClient'</span><span class="p">,</span> <span class="s1">'PinningTicketServer'</span><span class="p">,</span>
+    <span class="s1">'Credential'</span><span class="p">,</span> <span class="s1">'DelegatedCredential'</span><span class="p">,</span> <span class="s1">'TLMSPAddress'</span><span class="p">,</span> <span class="s1">'TLMSPContextAccess'</span><span class="p">,</span> <span class="s1">'TLMSPMboxAlternativeCipherSuite'</span><span class="p">,</span>
+    <span class="s1">'TLMSPMiddleboxInfo'</span><span class="p">,</span> <span class="s1">'TLMSPContextDescription'</span><span class="p">,</span> <span class="s1">'TLMSPClient'</span><span class="p">,</span> <span class="s1">'TLMSPServer'</span><span class="p">,</span> <span class="s1">'TLMSPHandshakeID'</span><span class="p">,</span>
+    <span class="s1">'TLMSPDelegateToken'</span><span class="p">,</span> <span class="s1">'SupportedEKTCiphers'</span><span class="p">,</span> <span class="s1">'SelectedEKTCipher'</span><span class="p">,</span> <span class="s1">'CertificateAuthorities'</span><span class="p">,</span>
+    <span class="s1">'OIDFilter'</span><span class="p">,</span> <span class="s1">'OIDFilterExtension'</span><span class="p">,</span> <span class="s1">'TransItemList'</span><span class="p">,</span> <span class="s1">'ExternalIdentityHash'</span><span class="p">,</span> <span class="s1">'ExternalSessionId'</span><span class="p">,</span>
+    <span class="s1">'ClientTicketRequest'</span><span class="p">,</span> <span class="s1">'ServerTicketRequestHint'</span><span class="p">,</span> <span class="s1">'DnssecChainClient'</span><span class="p">,</span> <span class="s1">'DnssecChainServer'</span><span class="p">,</span>
+    <span class="s1">'SupportedSeqNumEncAlgs'</span><span class="p">,</span> <span class="s1">'SelectedSeqNumEncAlg'</span><span class="p">,</span> <span class="s1">'FlagExtensions'</span><span class="p">,</span> <span class="s1">'ClientName'</span><span class="p">,</span> <span class="s1">'RequestedTrustAnchorList'</span><span class="p">,</span>
+    <span class="s1">'AvailableTrustAnchorList'</span><span class="p">,</span> <span class="s1">'OuterExtensions'</span><span class="p">,</span>
+    <span class="s1">'ServerShareTail'</span><span class="p">,</span> <span class="s1">'Alert'</span><span class="p">,</span> <span class="s1">'ChangeCipherSpec'</span><span class="p">,</span> <span class="s1">'HeartbeatMessage'</span><span class="p">,</span> <span class="s1">'RecordNumber'</span><span class="p">,</span> <span class="s1">'ACK'</span><span class="p">,</span>
 <span class="p">]</span>
 
 
@@ -690,6 +729,22 @@
 <span class="sd">    :class:`~pcapkit.const.tls.extension_type.ExtensionType` carries, named</span>
 <span class="sd">    as its specification names it; :class:`Empty` serves every type whose</span>
 <span class="sd">    ``extension_data`` is empty.</span>
+
+<span class="sd">    """</span></div>
+
+
+
+<div class="viewcode-block" id="HandshakeBody">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.HandshakeBody">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">HandshakeBody</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a decoded TLS/DTLS handshake message body.</span>
+
+<span class="sd">    Each subclass is a structure a</span>
+<span class="sd">    :class:`~pcapkit.const.tls.handshake_type.HandshakeType` carries, named as its</span>
+<span class="sd">    specification names it. A message whose structure TLS 1.3 and DTLS 1.3 change</span>
+<span class="sd">    has a subclass for each, the later one's name ending in ``13``.</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
 
 <span class="sd">    """</span></div>
 
@@ -931,10 +986,15 @@
 <span class="sd">    and ``EncryptedExtensions`` (:rfc:`9846#section-4.3.10`),</span>
 <span class="sd">    ``signed_certificate_timestamp`` in a ``ClientHello`` (:rfc:`6962#section-3.3.1`)</span>
 <span class="sd">    or ``CertificateRequest``, and ``status_request`` in a ``ServerHello``</span>
-<span class="sd">    (:rfc:`6066#section-8`) or ``CertificateRequest`` (:rfc:`9846#section-4.5.1.1`). With</span>
-<span class="sd">    :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, so is an extension</span>
-<span class="sd">    in a message where Wireshark reads nothing of it</span>
-<span class="sd">    (:class:`~pcapkit.protocols.application.ssl.protocol.SSL`).</span>
+<span class="sd">    (:rfc:`6066#section-8`) or ``CertificateRequest`` (:rfc:`9846#section-4.5.1.1`).</span>
+<span class="sd">    ``client_certificate_url``, ``truncated_hmac`` (:rfc:`6066`), ``encrypt_then_mac``</span>
+<span class="sd">    (:rfc:`7366#section-2`), ``tls_cert_with_extern_psk`` (:rfc:`9973#section-5`) and</span>
+<span class="sd">    ``rrc`` (:rfc:`9853#section-3`) are always empty too, ``trusted_ca_keys`` in a</span>
+<span class="sd">    ``ServerHello`` (:rfc:`6066#section-6`), and ``transparency_info`` in a</span>
+<span class="sd">    ``ClientHello``, or in a server's message omitting its list</span>
+<span class="sd">    (:rfc:`9162#section-6.5`). With :data:`~pcapkit.utilities.config.MIMIC` at</span>
+<span class="sd">    ``'wireshark'``, so is an extension in a message where Wireshark reads nothing of</span>
+<span class="sd">    it (:class:`~pcapkit.protocols.application.ssl.protocol.SSL`).</span>
 
 <span class="sd">    .. versionadded:: 1.7.0</span>
 
@@ -1016,9 +1076,10 @@
 <div class="viewcode-block" id="CertificateStatus">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateStatus">[docs]</a>
 <span class="nd">@info_final</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">CertificateStatus</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Data model for a ``Certificate``'s ``status_request`` extension, a ``CertificateStatus``</span>
-<span class="sd">    (:rfc:`6066#section-8`, :rfc:`9846#section-4.5.1.1`).</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateStatus</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">,</span> <span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``CertificateStatus`` (:rfc:`6066#section-8`): a ``Certificate``'s</span>
+<span class="sd">    ``status_request`` extension (:rfc:`9846#section-4.5.1.1`), and a</span>
+<span class="sd">    ``certificate_status`` handshake message body.</span>
 
 <span class="sd">    Only ``ocsp`` has a ``response`` structure, so a body naming another</span>
 <span class="sd">    :attr:`status_type` stays raw octets on read, and building this model with</span>
@@ -1027,6 +1088,10 @@
 <span class="sd">    is an :class:`OCSPResponseList` (:rfc:`6961#section-2.2`), as Wireshark reads it.</span>
 
 <span class="sd">    .. versionadded:: 1.10.0</span>
+
+<span class="sd">    .. versionchanged:: 1.11.0</span>
+
+<span class="sd">       A :class:`HandshakeBody` too (:issue:`2969`).</span>
 
 <span class="sd">    """</span>
 
@@ -1532,10 +1597,1129 @@
 
 
 
+<div class="viewcode-block" id="MaxFragmentLength">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.MaxFragmentLength">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MaxFragmentLength</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``max_fragment_length`` extension (:rfc:`6066#section-4`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``MaxFragmentLength`` code, ``1`` to ``4`` for 2^9 to 2^12 octets.</span>
+    <span class="n">max_fragment_length</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">max_fragment_length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TrustedAuthority">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TrustedAuthority">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TrustedAuthority</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``TrustedAuthority`` of a ``trusted_ca_keys`` extension</span>
+<span class="sd">    (:rfc:`6066#section-6`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``IdentifierType``.</span>
+    <span class="n">identifier_type</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: The ``SHA1Hash`` or ``DistinguishedName``; :data:`None` for</span>
+    <span class="c1">#: ``pre_agreed``, and for a type :rfc:`6066#section-6` does not define.</span>
+    <span class="n">identifier</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">identifier_type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">identifier</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TrustedAuthorities">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TrustedAuthorities">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TrustedAuthorities</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``trusted_ca_keys`` extension</span>
+<span class="sd">    (:rfc:`6066#section-6`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The authorities the client trusts.</span>
+    <span class="n">trusted_authorities_list</span><span class="p">:</span> <span class="s1">'tuple[TrustedAuthority, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">trusted_authorities_list</span><span class="p">:</span> <span class="s1">'tuple[TrustedAuthority, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="UserMappingTypeList">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.UserMappingTypeList">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">UserMappingTypeList</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``user_mapping`` extension (:rfc:`4681#section-2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``UserMappingType`` values.</span>
+    <span class="n">user_mapping_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">user_mapping_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="AuthzDataFormats">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.AuthzDataFormats">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AuthzDataFormats</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``client_authz`` and ``server_authz`` extensions</span>
+<span class="sd">    (:rfc:`5878#section-2.3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``AuthzDataFormat`` values.</span>
+    <span class="n">authz_format_list</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">authz_format_list</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateTypeList">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateTypeList">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateTypeList</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``cert_type`` extension (:rfc:`6091#section-3.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``CertificateType`` values, most preferred first.</span>
+    <span class="n">certificate_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">certificate_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateTypeSelection">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateTypeSelection">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateTypeSelection</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ServerHello``'s ``cert_type`` extension</span>
+<span class="sd">    (:rfc:`6091#section-3.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``CertificateType`` selected.</span>
+    <span class="n">certificate_type</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">certificate_type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ScapyCertificateTypeList">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ScapyCertificateTypeList">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ScapyCertificateTypeList</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``cert_type`` extension as Scapy's ``TLS_Ext_ClientCertType`` reads it,</span>
+<span class="sd">    with :envvar:`PCAPKIT_MIMIC` at ``scapy`` (:rfc:`6091#section-3.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``CertificateType`` values, behind a two-octet length.</span>
+    <span class="n">certificate_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">certificate_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="SRPIdentity">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.SRPIdentity">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SRPIdentity</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``srp`` extension (:rfc:`5054#section-2.8.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``srp_I``, the user name.</span>
+    <span class="n">identity</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">identity</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="UseSRTPData">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.UseSRTPData">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">UseSRTPData</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``use_srtp`` extension (:rfc:`5764#section-4.1.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``SRTPProtectionProfile`` values, each its two octets as an</span>
+    <span class="c1">#: integer.</span>
+    <span class="n">protection_profiles</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+    <span class="c1">#: ``srtp_mki``, empty for no MKI.</span>
+    <span class="n">srtp_mki</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">protection_profiles</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">,</span> <span class="n">srtp_mki</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="HeartbeatMode">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.HeartbeatMode">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HeartbeatMode</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``heartbeat`` extension (:rfc:`6520#section-2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``HeartbeatMode``; ``1`` is ``peer_allowed_to_send``, ``2``</span>
+    <span class="c1">#: ``peer_not_allowed_to_send``.</span>
+    <span class="n">mode</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mode</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ClientCertificateTypeList">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ClientCertificateTypeList">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ClientCertificateTypeList</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``client_certificate_type`` extension</span>
+<span class="sd">    (:rfc:`7250#section-3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``CertificateType`` values, most preferred first.</span>
+    <span class="n">client_certificate_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client_certificate_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ClientCertificateTypeSelection">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ClientCertificateTypeSelection">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ClientCertificateTypeSelection</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a server's ``client_certificate_type`` extension</span>
+<span class="sd">    (:rfc:`7250#section-3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``CertificateType`` selected.</span>
+    <span class="n">client_certificate_type</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client_certificate_type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ServerCertificateTypeList">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ServerCertificateTypeList">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ServerCertificateTypeList</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``server_certificate_type`` extension</span>
+<span class="sd">    (:rfc:`7250#section-3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``CertificateType`` values, most preferred first.</span>
+    <span class="n">server_certificate_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">server_certificate_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ServerCertificateTypeSelection">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ServerCertificateTypeSelection">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ServerCertificateTypeSelection</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a server's ``server_certificate_type`` extension</span>
+<span class="sd">    (:rfc:`7250#section-3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``CertificateType`` selected.</span>
+    <span class="n">server_certificate_type</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">server_certificate_type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TokenBindingParameters">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TokenBindingParameters">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TokenBindingParameters</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``token_binding`` extension (:rfc:`8472#section-2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``major`` of the ``token_binding_version``.</span>
+    <span class="n">major</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: ``minor`` of the ``token_binding_version``.</span>
+    <span class="n">minor</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: ``TokenBindingKeyParameters`` values, most preferred first.</span>
+    <span class="n">key_parameters_list</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">major</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">minor</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">key_parameters_list</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CachedObject">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CachedObject">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CachedObject</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a client's ``CachedObject`` (:rfc:`7924#section-3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``CachedInformationType``; ``1`` is ``cert``, ``2`` ``cert_req``.</span>
+    <span class="nb">type</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Fingerprint of the cached message.</span>
+    <span class="n">hash_value</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">hash_value</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CachedInformationClient">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CachedInformationClient">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CachedInformationClient</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``cached_info`` extension</span>
+<span class="sd">    (:rfc:`7924#section-3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The objects the client has cached.</span>
+    <span class="n">cached_info</span><span class="p">:</span> <span class="s1">'tuple[CachedObject, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cached_info</span><span class="p">:</span> <span class="s1">'tuple[CachedObject, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CachedInformationServer">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CachedInformationServer">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CachedInformationServer</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a server's ``cached_info`` extension (:rfc:`7924#section-3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``CachedInformationType`` values the server will replace by</span>
+    <span class="c1">#: fingerprint.</span>
+    <span class="n">cached_info</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cached_info</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="PwdName">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.PwdName">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PwdName</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``pwd_protect`` and ``pwd_clear`` extensions</span>
+<span class="sd">    (:rfc:`8492#section-4.4.3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The name of the password; protected for ``pwd_protect``</span>
+    <span class="c1">#: (:rfc:`8492#section-4.3.1`), a UTF-8 string for ``pwd_clear``.</span>
+    <span class="n">pwd_name</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pwd_name</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="PasswordSalt">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.PasswordSalt">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PasswordSalt</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``password_salt`` extension (:rfc:`8492#section-4.5.2.4`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The salt of the password.</span>
+    <span class="n">pwd_salt</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pwd_salt</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="PinningTicketClient">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.PinningTicketClient">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PinningTicketClient</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``ticket_pinning`` extension</span>
+<span class="sd">    (:rfc:`8672#section-3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``pinning_ticket`` values, none on the first connection.</span>
+    <span class="n">ticket</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ticket</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="PinningTicketServer">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.PinningTicketServer">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PinningTicketServer</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for an ``EncryptedExtensions``' ``ticket_pinning`` extension</span>
+<span class="sd">    (:rfc:`8672#section-3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``pinning_proof`` values, none on the first connection.</span>
+    <span class="n">proof</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+    <span class="c1">#: ``pinning_ticket`` values, none on ramp-down.</span>
+    <span class="n">ticket</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+    <span class="c1">#: Seconds the server commits to accept the ticket for.</span>
+    <span class="n">lifetime</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">proof</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">,</span> <span class="n">ticket</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">,</span> <span class="n">lifetime</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="Credential">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.Credential">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Credential</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``Credential`` of a ``DelegatedCredential``</span>
+<span class="sd">    (:rfc:`9345#section-4`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Seconds from the certificate's ``notBefore`` the credential is valid for.</span>
+    <span class="n">valid_time</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: ``SignatureScheme`` of the ``CertificateVerify`` it signs.</span>
+    <span class="n">dc_cert_verify_algorithm</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: DER-encoded ``SubjectPublicKeyInfo``.</span>
+    <span class="n">asn1_subject_public_key_info</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">valid_time</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">dc_cert_verify_algorithm</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">asn1_subject_public_key_info</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="DelegatedCredential">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.DelegatedCredential">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DelegatedCredential</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``Certificate``'s ``delegated_credential`` extension</span>
+<span class="sd">    (:rfc:`9345#section-4`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The credential.</span>
+    <span class="n">cred</span><span class="p">:</span> <span class="s1">'Credential'</span>
+    <span class="c1">#: ``SignatureScheme`` of :attr:`signature`.</span>
+    <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: The delegation signature.</span>
+    <span class="n">signature</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cred</span><span class="p">:</span> <span class="s1">'Credential'</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">signature</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TLMSPAddress">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TLMSPAddress">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TLMSPAddress</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLMSP ``Address`` over TCP</span>
+<span class="sd">    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Address type, ``uri`` (0), ``fqdn`` (1), ``ipv4_adr`` (2), ``ipv6_adr`` (3)</span>
+    <span class="c1">#: or ``mac_adr`` (4).</span>
+    <span class="nb">type</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: The address.</span>
+    <span class="n">primary</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: The TCP port, for ``fqdn``, ``ipv4_adr`` and ``ipv6_adr``;</span>
+    <span class="c1">#: :data:`None` for the others.</span>
+    <span class="n">secondary</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">primary</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">secondary</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TLMSPContextAccess">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TLMSPContextAccess">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TLMSPContextAccess</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLMSP ``ContextAccess``</span>
+<span class="sd">    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ID of the context.</span>
+    <span class="n">context_id</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Privilege level, ``none`` (0), ``read`` (1), ``delete`` (2) or</span>
+    <span class="c1">#: ``write`` (3).</span>
+    <span class="n">authorization</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context_id</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">authorization</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TLMSPMboxAlternativeCipherSuite">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TLMSPMboxAlternativeCipherSuite">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TLMSPMboxAlternativeCipherSuite</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLMSP ``MboxAlternativeCipherSuite``</span>
+<span class="sd">    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Key exchange method, ``anon`` (0), ``psk`` (1) or ``gba`` (2).</span>
+    <span class="n">method_id</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Hint to the credential to use.</span>
+    <span class="n">credential_hint</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Whether the middlebox authenticates itself with a certificate.</span>
+    <span class="n">use_certificate</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method_id</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">credential_hint</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">use_certificate</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TLMSPMiddleboxInfo">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TLMSPMiddleboxInfo">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TLMSPMiddleboxInfo</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLMSP ``MiddleboxInfo``, its ``Middlebox`` inline</span>
+<span class="sd">    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``entity_id`` of the ``Middlebox``.</span>
+    <span class="n">entity_id</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: ``address`` of the ``Middlebox``.</span>
+    <span class="n">address</span><span class="p">:</span> <span class="s1">'TLMSPAddress'</span>
+    <span class="c1">#: How the middlebox was added, ``static`` (0), ``dynamic`` (1) or</span>
+    <span class="c1">#: ``forbidden`` (2).</span>
+    <span class="n">inserted</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Whether the middlebox is transparent.</span>
+    <span class="n">transparency</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Session ticket, for resumption.</span>
+    <span class="n">ticket</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: The contexts for the middlebox; :data:`None` in a list whose</span>
+    <span class="c1">#: ``is_client_resumption_req`` is true.</span>
+    <span class="n">contexts</span><span class="p">:</span> <span class="s1">'Optional[tuple[TLMSPContextAccess, ...]]'</span>
+    <span class="c1">#: Cipher suites, ``standard`` (0) or ``alternative`` (1); :data:`None`</span>
+    <span class="c1">#: as :attr:`contexts` is.</span>
+    <span class="n">cipher_suite_options</span><span class="p">:</span> <span class="s1">'Optional[int]'</span>
+    <span class="c1">#: The alternative cipher suite, for ``alternative``.</span>
+    <span class="n">alt_cs</span><span class="p">:</span> <span class="s1">'Optional[TLMSPMboxAlternativeCipherSuite]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity_id</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">address</span><span class="p">:</span> <span class="s1">'TLMSPAddress'</span><span class="p">,</span> <span class="n">inserted</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">transparency</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">ticket</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">contexts</span><span class="p">:</span> <span class="s1">'Optional[tuple[TLMSPContextAccess, ...]]'</span><span class="p">,</span> <span class="n">cipher_suite_options</span><span class="p">:</span> <span class="s1">'Optional[int]'</span><span class="p">,</span> <span class="n">alt_cs</span><span class="p">:</span> <span class="s1">'Optional[TLMSPMboxAlternativeCipherSuite]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TLMSPContextDescription">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TLMSPContextDescription">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TLMSPContextDescription</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLMSP ``ContextDescription``</span>
+<span class="sd">    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ID of the context.</span>
+    <span class="n">context_id</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Audit, ``unconfirmed`` (0), ``audit_info`` (1) or ``audit_trail`` (2).</span>
+    <span class="n">audit</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Purpose string, meaningful only to the application.</span>
+    <span class="n">purpose</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context_id</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">audit</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">purpose</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TLMSPClient">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TLMSPClient">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TLMSPClient</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``TLMSP`` extension</span>
+<span class="sd">    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``tlmsp_version``, its ``major`` and ``minor``.</span>
+    <span class="n">tlmsp_version</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: TLMSP ``CipherSuite`` values.</span>
+    <span class="n">tlmsp_cipher_suites</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+    <span class="c1">#: Whether the client accepts a server that does not authenticate.</span>
+    <span class="n">server_anon</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: ``HopID``.</span>
+    <span class="n">hbh_id</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: The entity forwarding the ``ClientHello``.</span>
+    <span class="n">previous_entity_id</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Whether the hello follows a dynamic discovery of middleboxes.</span>
+    <span class="n">discovery_ack</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: ``HandshakeID``, where :attr:`discovery_ack` is true.</span>
+    <span class="n">hs_id</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span>
+    <span class="c1">#: Hash of the messages before the hello, where :attr:`discovery_ack`</span>
+    <span class="c1">#: is true.</span>
+    <span class="n">pre_discovery</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span>
+    <span class="c1">#: The middleboxes authorized, where :attr:`discovery_ack` is true.</span>
+    <span class="n">ml_d</span><span class="p">:</span> <span class="s1">'Optional[tuple[TLMSPMiddleboxInfo, ...]]'</span>
+    <span class="c1">#: The client's ``Address``.</span>
+    <span class="n">client_address</span><span class="p">:</span> <span class="s1">'TLMSPAddress'</span>
+    <span class="c1">#: The server's ``Address``.</span>
+    <span class="n">server_address</span><span class="p">:</span> <span class="s1">'TLMSPAddress'</span>
+    <span class="c1">#: Whether the client requests a resumption.</span>
+    <span class="n">is_client_resumption_req</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: ``HandshakeID`` of the session resumed, where</span>
+    <span class="c1">#: :attr:`is_client_resumption_req` is true.</span>
+    <span class="n">resumption_hs_id</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span>
+    <span class="c1">#: ``ContextList``, where :attr:`is_client_resumption_req` is false.</span>
+    <span class="n">context_list</span><span class="p">:</span> <span class="s1">'Optional[tuple[TLMSPContextDescription, ...]]'</span>
+    <span class="c1">#: The middleboxes known.</span>
+    <span class="n">ml_i</span><span class="p">:</span> <span class="s1">'tuple[TLMSPMiddleboxInfo, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tlmsp_version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">tlmsp_cipher_suites</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">,</span> <span class="n">server_anon</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">hbh_id</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">previous_entity_id</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">discovery_ack</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">hs_id</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">,</span> <span class="n">pre_discovery</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">,</span> <span class="n">ml_d</span><span class="p">:</span> <span class="s1">'Optional[tuple[TLMSPMiddleboxInfo, ...]]'</span><span class="p">,</span> <span class="n">client_address</span><span class="p">:</span> <span class="s1">'TLMSPAddress'</span><span class="p">,</span> <span class="n">server_address</span><span class="p">:</span> <span class="s1">'TLMSPAddress'</span><span class="p">,</span> <span class="n">is_client_resumption_req</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">resumption_hs_id</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">,</span> <span class="n">context_list</span><span class="p">:</span> <span class="s1">'Optional[tuple[TLMSPContextDescription, ...]]'</span><span class="p">,</span> <span class="n">ml_i</span><span class="p">:</span> <span class="s1">'tuple[TLMSPMiddleboxInfo, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TLMSPServer">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TLMSPServer">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TLMSPServer</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ServerHello``'s ``TLMSP`` extension</span>
+<span class="sd">    (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``tlmsp_version``, its ``major`` and ``minor``.</span>
+    <span class="n">tlmsp_version</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: TLMSP ``CipherSuite`` selected.</span>
+    <span class="n">tlmsp_cipher_suites</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+    <span class="c1">#: Whether the server does not authenticate.</span>
+    <span class="n">server_anon</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: ``HopID``.</span>
+    <span class="n">hbh_id</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: ``HandshakeID`` the server assigns.</span>
+    <span class="n">hs_id</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: ``SignatureAndHashAlgorithm`` values the server supports.</span>
+    <span class="n">supported_sig_algs</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+    <span class="c1">#: The client's ``Address``.</span>
+    <span class="n">client_address</span><span class="p">:</span> <span class="s1">'TLMSPAddress'</span>
+    <span class="c1">#: The server's ``Address``.</span>
+    <span class="n">server_address</span><span class="p">:</span> <span class="s1">'TLMSPAddress'</span>
+    <span class="c1">#: Whether the session resumes.</span>
+    <span class="n">is_client_resumption_req</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: ``HandshakeID`` of the session resumed, where</span>
+    <span class="c1">#: :attr:`is_client_resumption_req` is true.</span>
+    <span class="n">resumption_hs_id</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span>
+    <span class="c1">#: ``ContextList``, where :attr:`is_client_resumption_req` is false.</span>
+    <span class="n">context_list</span><span class="p">:</span> <span class="s1">'Optional[tuple[TLMSPContextDescription, ...]]'</span>
+    <span class="c1">#: The middleboxes.</span>
+    <span class="n">ml_i</span><span class="p">:</span> <span class="s1">'tuple[TLMSPMiddleboxInfo, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tlmsp_version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">tlmsp_cipher_suites</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">,</span> <span class="n">server_anon</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">hbh_id</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">hs_id</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">supported_sig_algs</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">,</span> <span class="n">client_address</span><span class="p">:</span> <span class="s1">'TLMSPAddress'</span><span class="p">,</span> <span class="n">server_address</span><span class="p">:</span> <span class="s1">'TLMSPAddress'</span><span class="p">,</span> <span class="n">is_client_resumption_req</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">resumption_hs_id</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">,</span> <span class="n">context_list</span><span class="p">:</span> <span class="s1">'Optional[tuple[TLMSPContextDescription, ...]]'</span><span class="p">,</span> <span class="n">ml_i</span><span class="p">:</span> <span class="s1">'tuple[TLMSPMiddleboxInfo, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TLMSPHandshakeID">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TLMSPHandshakeID">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TLMSPHandshakeID</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``TLMSP_proxying`` extension</span>
+<span class="sd">    (ETSI TS 103 523-2 V1.2.1 clause C.2.3.1).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The ``HandshakeID``.</span>
+    <span class="n">hs_id</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hs_id</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TLMSPDelegateToken">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TLMSPDelegateToken">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TLMSPDelegateToken</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``TLMSP_delegate`` extension, a ``DelegateToken``</span>
+<span class="sd">    (ETSI TS 103 523-2 V1.2.1 clause C.2.3.1).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``HandshakeID``.</span>
+    <span class="n">hs_id</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: The token.</span>
+    <span class="n">token_value</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hs_id</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">token_value</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="SupportedEKTCiphers">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.SupportedEKTCiphers">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SupportedEKTCiphers</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``supported_ekt_ciphers`` extension</span>
+<span class="sd">    (:rfc:`8870#section-5.2.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``EKTCipherType`` values.</span>
+    <span class="n">supported_ciphers</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">supported_ciphers</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="SelectedEKTCipher">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.SelectedEKTCipher">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SelectedEKTCipher</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a server's ``supported_ekt_ciphers`` extension</span>
+<span class="sd">    (:rfc:`8870#section-5.2.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``EKTCipherType`` selected.</span>
+    <span class="n">selected_cipher</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">selected_cipher</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateAuthorities">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateAuthorities">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateAuthorities</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``certificate_authorities`` extension</span>
+<span class="sd">    (:rfc:`9846#section-4.3.4`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: DER-encoded ``DistinguishedName`` values.</span>
+    <span class="n">authorities</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">authorities</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="OIDFilter">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.OIDFilter">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OIDFilter</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for an ``OIDFilter`` of an ``oid_filters`` extension</span>
+<span class="sd">    (:rfc:`9846#section-4.3.5`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: DER-encoded certificate extension OID.</span>
+    <span class="n">certificate_extension_oid</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: DER-encoded values the extension is allowed.</span>
+    <span class="n">certificate_extension_values</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">certificate_extension_oid</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">certificate_extension_values</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="OIDFilterExtension">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.OIDFilterExtension">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OIDFilterExtension</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``oid_filters`` extension (:rfc:`9846#section-4.3.5`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The filters.</span>
+    <span class="n">filters</span><span class="p">:</span> <span class="s1">'tuple[OIDFilter, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filters</span><span class="p">:</span> <span class="s1">'tuple[OIDFilter, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="TransItemList">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.TransItemList">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TransItemList</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a server's ``transparency_info`` extension (:rfc:`9162#section-6.3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``SerializedTransItem`` octet strings.</span>
+    <span class="n">trans_item_list</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">trans_item_list</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ExternalIdentityHash">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ExternalIdentityHash">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ExternalIdentityHash</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``external_id_hash`` extension (:rfc:`8844#section-3.2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: SHA-256 hash of the identity assertion; empty for none.</span>
+    <span class="n">binding_hash</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">binding_hash</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ExternalSessionId">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ExternalSessionId">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ExternalSessionId</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``external_session_id`` extension (:rfc:`8844#section-4.3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The ``tls-id`` of the session description.</span>
+    <span class="n">session_id</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ClientTicketRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ClientTicketRequest">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ClientTicketRequest</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``ticket_request`` extension</span>
+<span class="sd">    (:rfc:`9149#section-3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Tickets the client wants for a new connection.</span>
+    <span class="n">new_session_count</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Tickets the client wants for a resumed connection.</span>
+    <span class="n">resumption_count</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">new_session_count</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">resumption_count</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ServerTicketRequestHint">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ServerTicketRequestHint">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ServerTicketRequestHint</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for an ``EncryptedExtensions``' ``ticket_request`` extension</span>
+<span class="sd">    (:rfc:`9149#section-3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Tickets the server expects to send.</span>
+    <span class="n">expected_count</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">expected_count</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="DnssecChainClient">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.DnssecChainClient">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DnssecChainClient</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``dnssec_chain`` extension</span>
+<span class="sd">    (:rfc:`9102#section-2.3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``PortNumber`` the client connects to.</span>
+    <span class="n">port_number</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">port_number</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="DnssecChainServer">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.DnssecChainServer">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DnssecChainServer</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a server's ``dnssec_chain`` extension (:rfc:`9102#section-2.3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``ExtSupportLifetime``, in hours.</span>
+    <span class="n">ext_support_lifetime</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: ``AuthenticationChain``, the DNSSEC records.</span>
+    <span class="n">authentication_chain</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Whether :attr:`authentication_chain` is led by the two-octet length</span>
+    <span class="c1">#: :rfc:`9102#section-2.3` gives it, rather than bare, as in the vector of</span>
+    <span class="c1">#: :rfc:`9102#appendix-A.1`.</span>
+    <span class="n">prefixed</span><span class="p">:</span> <span class="s1">'bool'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ext_support_lifetime</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">authentication_chain</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">prefixed</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="SupportedSeqNumEncAlgs">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.SupportedSeqNumEncAlgs">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SupportedSeqNumEncAlgs</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s ``sequence_number_encryption_algorithms``</span>
+<span class="sd">    extension (draft-pismenny-tls-dtls-plaintext-sequence-number-02 section 3).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``SeqNumEncAlgs`` values, most preferred first.</span>
+    <span class="n">supported_algs</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">supported_algs</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="SelectedSeqNumEncAlg">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.SelectedSeqNumEncAlg">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SelectedSeqNumEncAlg</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a server's ``sequence_number_encryption_algorithms`` extension</span>
+<span class="sd">    (draft-pismenny-tls-dtls-plaintext-sequence-number-02 section 3).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``SeqNumEncAlgs`` selected.</span>
+    <span class="n">selected_alg</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">selected_alg</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="FlagExtensions">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.FlagExtensions">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">FlagExtensions</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``tls_flags`` extension (draft-ietf-tls-tlsflags-18 section 2).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The flags, 8 in each octet, the first the least significant bit of</span>
+    <span class="c1">#: the first octet.</span>
+    <span class="n">flags</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">flags</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ClientName">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ClientName">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ClientName</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``dane_clientid`` extension (draft-ietf-dance-client-auth-18</span>
+<span class="sd">    section 7).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Owner name of the client's TLSA record, without the trailing dot;</span>
+    <span class="c1">#: empty in a ``CertificateRequest``.</span>
+    <span class="n">client_name</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client_name</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="RequestedTrustAnchorList">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.RequestedTrustAnchorList">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RequestedTrustAnchorList</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientHello``'s or ``CertificateRequest``'s ``trust_anchors``</span>
+<span class="sd">    extension (draft-ietf-tls-trust-anchor-ids-08 section 5.1).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``TrustAnchorID`` values.</span>
+    <span class="n">trust_anchors</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">trust_anchors</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="AvailableTrustAnchorList">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.AvailableTrustAnchorList">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AvailableTrustAnchorList</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for an ``EncryptedExtensions``' ``trust_anchors`` extension</span>
+<span class="sd">    (draft-ietf-tls-trust-anchor-ids-08 section 5.1).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``TrustAnchorID`` values, most preferred first.</span>
+    <span class="n">trust_anchors</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">trust_anchors</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="OuterExtensions">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.OuterExtensions">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OuterExtensions</span><span class="p">(</span><span class="n">ExtensionData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the ``ech_outer_extensions`` extension (:rfc:`9849#section-5.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Types of the extensions copied from the</span>
+    <span class="c1">#: ``ClientHelloOuter``.</span>
+    <span class="n">outer_extensions</span><span class="p">:</span> <span class="s1">'tuple[Enum_ExtensionType, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">outer_extensions</span><span class="p">:</span> <span class="s1">'tuple[Enum_ExtensionType, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
 <div class="viewcode-block" id="ClientHello">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ClientHello">[docs]</a>
 <span class="nd">@info_final</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">ClientHello</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ClientHello</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Data model for a TLS/DTLS ``ClientHello`` handshake message body."""</span>
 
     <span class="c1">#: Client (legacy) version.</span>
@@ -1571,7 +2755,7 @@
 <div class="viewcode-block" id="ServerHello">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ServerHello">[docs]</a>
 <span class="nd">@info_final</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">ServerHello</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ServerHello</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Data model for a TLS/DTLS ``ServerHello`` handshake message body.</span>
 
 <span class="sd">    A ``HelloRetryRequest`` shares the structure and is told apart by its</span>
@@ -1603,7 +2787,7 @@
 <div class="viewcode-block" id="EncryptedExtensions">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.EncryptedExtensions">[docs]</a>
 <span class="nd">@info_final</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">EncryptedExtensions</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EncryptedExtensions</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Data model for a TLS/DTLS ``EncryptedExtensions`` handshake message body</span>
 <span class="sd">    (:rfc:`9846#section-4.4.1`)."""</span>
 
@@ -1615,16 +2799,503 @@
 
 
 
+<div class="viewcode-block" id="HelloRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.HelloRequest">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HelloRequest</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``HelloRequest`` handshake message body, which is empty</span>
+<span class="sd">    (:rfc:`5246#section-7.4.1.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="HelloVerifyRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.HelloVerifyRequest">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HelloVerifyRequest</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a DTLS ``HelloVerifyRequest`` handshake message body</span>
+<span class="sd">    (:rfc:`6347#section-4.2.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Server version.</span>
+    <span class="n">server_version</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Cookie the client echoes in its next ``ClientHello``.</span>
+    <span class="n">cookie</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">server_version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">cookie</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="NewSessionTicket">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.NewSessionTicket">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NewSessionTicket</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``NewSessionTicket`` handshake message body before TLS 1.3 and</span>
+<span class="sd">    DTLS 1.3 (:rfc:`5077#section-3.3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Lifetime hint of the ticket, in seconds; 0 for none.</span>
+    <span class="n">ticket_lifetime_hint</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Ticket.</span>
+    <span class="n">ticket</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ticket_lifetime_hint</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">ticket</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="NewSessionTicket13">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.NewSessionTicket13">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NewSessionTicket13</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLS 1.3 or DTLS 1.3 ``NewSessionTicket`` handshake message body</span>
+<span class="sd">    (:rfc:`9846#section-4.7.1`, :rfc:`9147#section-5.2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Lifetime of the ticket, in seconds.</span>
+    <span class="n">ticket_lifetime</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Value obscuring the age of the ticket.</span>
+    <span class="n">ticket_age_add</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Nonce of the ticket, unique on its connection.</span>
+    <span class="n">ticket_nonce</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Ticket, the PSK identity.</span>
+    <span class="n">ticket</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Extensions.</span>
+    <span class="n">extensions</span><span class="p">:</span> <span class="s1">'tuple[Extension, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ticket_lifetime</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">ticket_age_add</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">ticket_nonce</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">ticket</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">extensions</span><span class="p">:</span> <span class="s1">'tuple[Extension, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="EndOfEarlyData">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.EndOfEarlyData">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EndOfEarlyData</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLS 1.3 ``EndOfEarlyData`` handshake message body, which is empty</span>
+<span class="sd">    (:rfc:`9846#section-4.6`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="RequestConnectionId">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.RequestConnectionId">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RequestConnectionId</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a DTLS 1.3 ``RequestConnectionId`` handshake message body</span>
+<span class="sd">    (:rfc:`9147#section-9`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Number of connection IDs desired.</span>
+    <span class="n">num_cids</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">num_cids</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="NewConnectionId">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.NewConnectionId">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NewConnectionId</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a DTLS 1.3 ``NewConnectionId`` handshake message body</span>
+<span class="sd">    (:rfc:`9147#section-9`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Connection IDs the sender wishes its peer to use.</span>
+    <span class="n">cids</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+    <span class="c1">#: How the connection IDs are used, a ``ConnectionIdUsage`` value, ``cid_immediate`` (0) or</span>
+    <span class="c1">#: ``cid_spare`` (1).</span>
+    <span class="n">usage</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cids</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">,</span> <span class="n">usage</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="Certificate">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.Certificate">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Certificate</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``Certificate`` handshake message body before TLS 1.3 and</span>
+<span class="sd">    DTLS 1.3 (:rfc:`5246#section-7.4.2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Certificates, each the DER octets of an X.509 certificate, the sender's</span>
+    <span class="c1">#: first.</span>
+    <span class="n">certificate_list</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">certificate_list</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateEntry">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateEntry">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateEntry</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for one ``CertificateEntry`` of a TLS 1.3 or DTLS 1.3 ``Certificate``</span>
+<span class="sd">    (:rfc:`9846#section-4.5.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The DER octets of an X.509 certificate, or of a raw public key's</span>
+    <span class="c1">#: ``subjectPublicKeyInfo`` (:rfc:`7250#section-3`).</span>
+    <span class="n">cert_data</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Extensions.</span>
+    <span class="n">extensions</span><span class="p">:</span> <span class="s1">'tuple[Extension, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cert_data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">extensions</span><span class="p">:</span> <span class="s1">'tuple[Extension, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="Certificate13">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.Certificate13">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Certificate13</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLS 1.3 or DTLS 1.3 ``Certificate`` handshake message body</span>
+<span class="sd">    (:rfc:`9846#section-4.5.1`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Context of the ``CertificateRequest`` answered; empty for a server's.</span>
+    <span class="n">certificate_request_context</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Certificate entries, the sender's first.</span>
+    <span class="n">certificate_list</span><span class="p">:</span> <span class="s1">'tuple[CertificateEntry, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">certificate_request_context</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">certificate_list</span><span class="p">:</span> <span class="s1">'tuple[CertificateEntry, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateRequest">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateRequest</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``CertificateRequest`` handshake message body before TLS 1.3 and</span>
+<span class="sd">    DTLS 1.3 (:rfc:`5246#section-7.4.4`, :rfc:`4346#section-7.4.4`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``ClientCertificateType`` values.</span>
+    <span class="n">certificate_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span>
+    <span class="c1">#: ``SignatureAndHashAlgorithm`` values, or :data:`None` before TLS 1.2 and</span>
+    <span class="c1">#: DTLS 1.2, whose message has no such field.</span>
+    <span class="n">supported_signature_algorithms</span><span class="p">:</span> <span class="s1">'Optional[tuple[int, ...]]'</span>
+    <span class="c1">#: Distinguished names of the acceptable certificate authorities, each its</span>
+    <span class="c1">#: DER octets.</span>
+    <span class="n">certificate_authorities</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">certificate_types</span><span class="p">:</span> <span class="s1">'tuple[int, ...]'</span><span class="p">,</span> <span class="n">supported_signature_algorithms</span><span class="p">:</span> <span class="s1">'Optional[tuple[int, ...]]'</span><span class="p">,</span> <span class="n">certificate_authorities</span><span class="p">:</span> <span class="s1">'tuple[bytes, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateRequest13">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateRequest13">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateRequest13</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLS 1.3 or DTLS 1.3 ``CertificateRequest`` handshake message body</span>
+<span class="sd">    (:rfc:`9846#section-4.4.2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Context the client echoes in its ``Certificate``.</span>
+    <span class="n">certificate_request_context</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Extensions.</span>
+    <span class="n">extensions</span><span class="p">:</span> <span class="s1">'tuple[Extension, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">certificate_request_context</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">extensions</span><span class="p">:</span> <span class="s1">'tuple[Extension, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ServerHelloDone">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ServerHelloDone">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ServerHelloDone</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ServerHelloDone`` handshake message body, which is empty</span>
+<span class="sd">    (:rfc:`5246#section-7.4.5`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateVerify">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateVerify">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateVerify</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``CertificateVerify`` handshake message body</span>
+<span class="sd">    (:rfc:`5246#section-7.4.8`, :rfc:`9846#section-4.5.2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``SignatureAndHashAlgorithm`` or ``SignatureScheme``, or :data:`None` before</span>
+    <span class="c1">#: TLS 1.2 and DTLS 1.2, whose ``digitally-signed`` element names none</span>
+    <span class="c1">#: (:rfc:`4346#section-4.7`).</span>
+    <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'Optional[int]'</span>
+    <span class="c1">#: Signature.</span>
+    <span class="n">signature</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'Optional[int]'</span><span class="p">,</span> <span class="n">signature</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="Finished">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.Finished">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Finished</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``Finished`` handshake message body</span>
+<span class="sd">    (:rfc:`5246#section-7.4.9`, :rfc:`9846#section-4.5.3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: ``verify_data``, as long as the message.</span>
+    <span class="n">verify_data</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">verify_data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="KeyUpdate">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.KeyUpdate">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">KeyUpdate</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLS 1.3 or DTLS 1.3 ``KeyUpdate`` handshake message body</span>
+<span class="sd">    (:rfc:`9846#section-4.7.3`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Whether the peer is to update its keys too, a ``KeyUpdateRequest`` value,</span>
+    <span class="c1">#: ``update_not_requested`` (0) or ``update_requested`` (1).</span>
+    <span class="n">request_update</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request_update</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ClientCertificateRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ClientCertificateRequest">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ClientCertificateRequest</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``ClientCertificateRequest`` handshake message body, an exported</span>
+<span class="sd">    authenticator request a client generates (:rfc:`9261#section-4`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Context the authenticator echoes.</span>
+    <span class="n">certificate_request_context</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Extensions, as a TLS 1.3 ``CertificateRequest`` carries, and ``server_name``.</span>
+    <span class="n">extensions</span><span class="p">:</span> <span class="s1">'tuple[Extension, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">certificate_request_context</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">extensions</span><span class="p">:</span> <span class="s1">'tuple[Extension, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="URLAndHash">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.URLAndHash">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">URLAndHash</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for one ``URLAndHash`` of a ``CertificateURL`` (:rfc:`6066#section-5`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Absolute URI reference of a certificate or certificate chain.</span>
+    <span class="n">url</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: ``padding``, which is 1.</span>
+    <span class="n">padding</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: SHA-1 hash of the certificate or chain the URL refers to.</span>
+    <span class="n">sha1_hash</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">padding</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">sha1_hash</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CertificateURL">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CertificateURL">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CertificateURL</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``CertificateURL`` handshake message body, which a client sends in</span>
+<span class="sd">    place of its ``Certificate`` (:rfc:`6066#section-5`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Kind of the URLs, a ``CertChainType`` value, ``individual_certs`` (0) or</span>
+    <span class="c1">#: ``pkipath`` (1).</span>
+    <span class="nb">type</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: URLs and hashes.</span>
+    <span class="n">url_and_hash_list</span><span class="p">:</span> <span class="s1">'tuple[URLAndHash, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">url_and_hash_list</span><span class="p">:</span> <span class="s1">'tuple[URLAndHash, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin</span></div>
+
+
+
+<div class="viewcode-block" id="SupplementalDataEntry">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.SupplementalDataEntry">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SupplementalDataEntry</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for one ``SupplementalDataEntry`` of a ``SupplementalData``</span>
+<span class="sd">    (:rfc:`4680#section-2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Kind of the data.</span>
+    <span class="n">supp_data_type</span><span class="p">:</span> <span class="s1">'Enum_SupplementalDataType'</span>
+    <span class="c1">#: Data, of the structure :attr:`supp_data_type` names, as its octets.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">supp_data_type</span><span class="p">:</span> <span class="s1">'Enum_SupplementalDataType'</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="SupplementalData">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.SupplementalData">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SupplementalData</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a ``SupplementalData`` handshake message body (:rfc:`4680#section-2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Entries.</span>
+    <span class="n">supp_data</span><span class="p">:</span> <span class="s1">'tuple[SupplementalDataEntry, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">supp_data</span><span class="p">:</span> <span class="s1">'tuple[SupplementalDataEntry, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="CompressedCertificate">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.CompressedCertificate">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CompressedCertificate</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLS 1.3 or DTLS 1.3 ``CompressedCertificate`` handshake message body,</span>
+<span class="sd">    which replaces a ``Certificate`` (:rfc:`8879#section-4`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Compression algorithm.</span>
+    <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'Enum_CertificateCompressionAlgorithm'</span>
+    <span class="c1">#: Length of the ``Certificate`` once decompressed.</span>
+    <span class="n">uncompressed_length</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: The ``Certificate`` compressed, as its octets.</span>
+    <span class="n">compressed_certificate_message</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'Enum_CertificateCompressionAlgorithm'</span><span class="p">,</span> <span class="n">uncompressed_length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">compressed_certificate_message</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="EKTKey">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.EKTKey">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EKTKey</span><span class="p">(</span><span class="n">HandshakeBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a DTLS ``EKTKey`` handshake message body (:rfc:`8870#section-5.2.2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Key the recipient generates ``EKTCiphertext`` values with.</span>
+    <span class="n">ekt_key_value</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: SRTP master salt of any master key the key encrypts.</span>
+    <span class="n">srtp_master_salt</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: SPI the EKT tags reference the key and salt by.</span>
+    <span class="n">ekt_spi</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Longest time, in seconds, the key may be used for.</span>
+    <span class="n">ekt_ttl</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ekt_key_value</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">srtp_master_salt</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">ekt_spi</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">ekt_ttl</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
 <div class="viewcode-block" id="Handshake">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.Handshake">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Handshake</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Data model for a TLS/DTLS handshake message.</span>
 
-<span class="sd">    :attr:`body` holds a :class:`ClientHello`, :class:`ServerHello` or</span>
-<span class="sd">    :class:`EncryptedExtensions` for those message types, and the raw,</span>
-<span class="sd">    undecoded message body for every other</span>
-<span class="sd">    :class:`~pcapkit.const.tls.handshake_type.HandshakeType` --</span>
-<span class="sd">    message-TYPE-level framing only (:issue:`2437`).</span>
+<span class="sd">    :attr:`body` holds the :class:`HandshakeBody` the parser</span>
+<span class="sd">    :attr:`SSL.__handshake__ &lt;pcapkit.protocols.application.ssl.protocol.SSL.__handshake__&gt;`</span>
+<span class="sd">    registers for :attr:`msg_type` decodes, and the raw message body for any other</span>
+<span class="sd">    :class:`~pcapkit.const.tls.handshake_type.HandshakeType`, for a type the</span>
+<span class="sd">    record's version defines no structure of, and for a body its parser rejects.</span>
+
+<span class="sd">    .. versionchanged:: 1.11.0</span>
+
+<span class="sd">       Every handshake message an RFC defines decodes, but for</span>
+<span class="sd">       ``ServerKeyExchange`` and ``ClientKeyExchange``, whose structure the cipher</span>
+<span class="sd">       suite selects, and ``message_hash``, which is never sent; only the hellos</span>
+<span class="sd">       and ``EncryptedExtensions`` did (:issue:`2969`).</span>
 
 <span class="sd">    """</span>
 
@@ -1633,10 +3304,10 @@
     <span class="c1">#: Message length (24-bit), the 4-octet handshake header excluded.</span>
     <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span>
     <span class="c1">#: Message body.</span>
-    <span class="n">body</span><span class="p">:</span> <span class="s1">'Union[ClientHello, ServerHello, EncryptedExtensions, bytes]'</span>
+    <span class="n">body</span><span class="p">:</span> <span class="s1">'Union[HandshakeBody, bytes]'</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="s1">'Union[ClientHello, ServerHello, EncryptedExtensions, bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="s1">'Union[HandshakeBody, bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
 
 
 
@@ -1693,6 +3364,67 @@
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msg</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
 
+
+
+<div class="viewcode-block" id="HeartbeatMessage">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.HeartbeatMessage">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HeartbeatMessage</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a TLS/DTLS ``heartbeat`` record (:rfc:`6520#section-4`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Message type, a ``HeartbeatMessageType`` value, ``heartbeat_request`` (1) or</span>
+    <span class="c1">#: ``heartbeat_response`` (2).</span>
+    <span class="nb">type</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Payload, which a response echoes.</span>
+    <span class="n">payload</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Padding after the payload.</span>
+    <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">padding</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="RecordNumber">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.RecordNumber">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RecordNumber</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for one ``RecordNumber`` of a DTLS ``ACK`` (:rfc:`9147#section-4`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Epoch.</span>
+    <span class="n">epoch</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Sequence number within :attr:`epoch`.</span>
+    <span class="n">sequence_number</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">epoch</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">sequence_number</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
+
+
+<div class="viewcode-block" id="ACK">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.data.ACK">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ACK</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a DTLS ``ack`` record (:rfc:`9147#section-7`, :rfc:`8870#section-5.2.2`).</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Records holding the handshake messages received.</span>
+    <span class="n">record_numbers</span><span class="p">:</span> <span class="s1">'tuple[RecordNumber, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">record_numbers</span><span class="p">:</span> <span class="s1">'tuple[RecordNumber, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long</span></div>
+
 </pre></div>
         </article>
       </div>
@@ -1725,7 +3457,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

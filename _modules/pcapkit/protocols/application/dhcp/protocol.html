@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.10.2 (stable)</strong></p>
+  <p>Version <strong>1.11.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/application/dhcp/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.2/_modules/pcapkit/protocols/application/dhcp/protocol.html">v1.10.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.0/_modules/pcapkit/protocols/application/dhcp/protocol.html">v1.11.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -253,6 +253,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/sctp.html">Follow SCTP Associations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -324,13 +325,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospf.html">OSPF - Open Shortest Path First</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
@@ -339,6 +345,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -390,6 +397,7 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/index.html">Checksums</a><input aria-label="Toggle navigation of Checksums" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/internet.html">Internet Checksum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/crc.html">Cyclic Redundancy Checks</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/const/index.html">Shared Format Constants</a><input aria-label="Toggle navigation of Shared Format Constants" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -404,8 +412,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/enum.html">Enumeration Base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/infoclass.html">Info Class</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/io.html">I/O Objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ipsec.html">IPsec Algorithms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/module.html">Module Descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/multidict.html">Multi-Mapping Dictionary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ntp_timestamp.html">NTP Timestamp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/packet.html">Deferred Packet</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/protochain.html">Protocol Chain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
@@ -461,14 +471,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -500,14 +514,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -524,6 +542,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
@@ -642,8 +661,9 @@
 
 <span class="sd">:mod:`pcapkit.protocols.application.dhcp.protocol` holds</span>
 <span class="sd">:class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`, the abstract base of</span>
-<span class="sd">the Bootstrap Protocol (BOOTP) [:rfc:`951`, :rfc:`1542`] and the Dynamic Host</span>
-<span class="sd">Configuration Protocol (DHCP) [:rfc:`2131`], whose messages share one layout:</span>
+<span class="sd">the Bootstrap Protocol (BOOTP) [:rfc:`951`, :rfc:`1542`], the Dynamic Host</span>
+<span class="sd">Configuration Protocol (DHCP) [:rfc:`2131`] and DHCP for IPv6 (DHCPv6)</span>
+<span class="sd">[:rfc:`9915`]. A BOOTP and a DHCP message share one layout:</span>
 
 <span class="sd">.. table::</span>
 
@@ -696,12 +716,18 @@
 <span class="sd">   * - DHCP</span>
 <span class="sd">     - :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`</span>
 <span class="sd">     - :rfc:`2131`, and the options of :rfc:`2132` and its successors</span>
+<span class="sd">   * - DHCPv6</span>
+<span class="sd">     - :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`</span>
+<span class="sd">     - :rfc:`9915`, and the options of its successors</span>
 
 <span class="sd">A DHCP message is the one whose options carry the DHCP Message Type option</span>
 <span class="sd">(:rfc:`2131#section-3`, :rfc:`1534#section-2`); no field gives a version. UDP</span>
 <span class="sd">ports 67 and 68 carry either, so :attr:`UDP.__proto__</span>
 <span class="sd">&lt;pcapkit.protocols.transport.udp.protocol.UDP.__proto__&gt;` binds this base and it</span>
-<span class="sd">picks the member, by :meth:`_classify`.</span>
+<span class="sd">picks the member, by :meth:`_classify`. DHCPv6 joins the family by name, as</span>
+<span class="sd">ICMPv6 joins ICMP (:issue:`3624`). Its layout is its own, and UDP ports 546 and</span>
+<span class="sd">547 bind it; nothing in a message tells it from the other two, so no octets</span>
+<span class="sd">through this base give it.</span>
 
 <span class="sd">.. versionadded:: 1.10.0</span>
 
@@ -721,7 +747,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.domain_name</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">make_name</span><span class="p">,</span> <span class="n">name_length</span><span class="p">,</span> <span class="n">name_to_text</span><span class="p">,</span>
                                                 <span class="n">read_compressed_name</span><span class="p">,</span> <span class="n">text_to_labels</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_ip_address</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.sentinels</span><span class="w"> </span><span class="kn">import</span> <span class="n">NO_VALUE</span><span class="p">,</span> <span class="n">NoValueType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.sentinels</span><span class="w"> </span><span class="kn">import</span> <span class="n">NO_VALUE</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.application</span><span class="w"> </span><span class="kn">import</span> <span class="n">Application</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dhcp.const</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">CHADDR_LENGTH</span><span class="p">,</span> <span class="n">HEADER_LENGTH</span><span class="p">,</span> <span class="n">MAGIC_COOKIE</span><span class="p">,</span>
                                                       <span class="n">MINIMUMS</span><span class="p">)</span>
@@ -745,6 +771,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dhcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">NodeType</span> <span class="k">as</span> <span class="n">Data_NodeType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dhcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Number</span> <span class="k">as</span> <span class="n">Data_Number</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dhcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Option</span> <span class="k">as</span> <span class="n">Data_Option</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dhcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptionData</span> <span class="k">as</span> <span class="n">Data_OptionData</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dhcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Overload</span> <span class="k">as</span> <span class="n">Data_Overload</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dhcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ParameterList</span> <span class="k">as</span> <span class="n">Data_ParameterList</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dhcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">PolicyFilter</span> <span class="k">as</span> <span class="n">Data_PolicyFilter</span>
@@ -777,7 +804,7 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">Self</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.apptype.udp</span><span class="w"> </span><span class="kn">import</span> <span class="n">UDP</span> <span class="k">as</span> <span class="n">AppType_UDP</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dhcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">OptionData</span> <span class="k">as</span> <span class="n">Data_OptionData</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.sentinels</span><span class="w"> </span><span class="kn">import</span> <span class="n">NoValueType</span>
 
     <span class="c1">#: Parser of an option's data, given its code and octets.</span>
     <span class="n">OptionParser</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Enum_Option</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">],</span> <span class="n">Union</span><span class="p">[</span><span class="n">Data_OptionData</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]]</span>
@@ -794,39 +821,45 @@
 <span class="c1">#: import it.</span>
 <span class="n">_UDP</span><span class="p">:</span> <span class="s1">'ModuleDescriptor[AppType_UDP]'</span> <span class="o">=</span> <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.const.reg.apptype.udp'</span><span class="p">,</span> <span class="s1">'UDP'</span><span class="p">)</span>
 
-<span class="c1">#: tuple[ModuleDescriptor[DHCP], ModuleDescriptor[DHCP]]: The BOOTP and DHCP members,</span>
-<span class="c1">#: resolved in :meth:`DHCP._classify` rather than imported, so that their first</span>
-<span class="c1">#: import holds :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).</span>
+<span class="c1">#: tuple[ModuleDescriptor[DHCP], ...]: The BOOTP, DHCP and DHCPv6 members,</span>
+<span class="c1">#: resolved in :meth:`DHCP._classify`, which picks one of the first two, rather</span>
+<span class="c1">#: than imported, so that their first import holds</span>
+<span class="c1">#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).</span>
 <span class="n">_MEMBERS</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.bootp.protocol'</span><span class="p">,</span> <span class="s1">'BOOTP'</span><span class="p">),</span>
     <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.dhcpv4.protocol'</span><span class="p">,</span> <span class="s1">'DHCPv4'</span><span class="p">),</span>
-<span class="p">)</span>  <span class="c1"># type: tuple[ModuleDescriptor[DHCP], ModuleDescriptor[DHCP]]</span>
+    <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.dhcpv6.protocol'</span><span class="p">,</span> <span class="s1">'DHCPv6'</span><span class="p">),</span>
+<span class="p">)</span>  <span class="c1"># type: tuple[ModuleDescriptor[DHCP], ...]</span>
 
-<span class="c1">#: tuple[ModuleDescriptor[Any], ModuleDescriptor[Any]]: The members' data models,</span>
-<span class="c1">#: by which :meth:`DHCP.from_data` picks the member, in the order of :data:`_MEMBERS`.</span>
+<span class="c1">#: tuple[ModuleDescriptor[Any], ...]: The members' data models, by which</span>
+<span class="c1">#: :meth:`DHCP.from_data` picks the member, in the order of :data:`_MEMBERS`.</span>
 <span class="n">_DATA</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.bootp.data'</span><span class="p">,</span> <span class="s1">'BOOTP'</span><span class="p">),</span>
     <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.dhcpv4.data'</span><span class="p">,</span> <span class="s1">'DHCPv4'</span><span class="p">),</span>
-<span class="p">)</span>  <span class="c1"># type: tuple[ModuleDescriptor[Any], ModuleDescriptor[Any]]</span>
+    <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.dhcpv6.data'</span><span class="p">,</span> <span class="s1">'DHCPv6'</span><span class="p">),</span>
+<span class="p">)</span>  <span class="c1"># type: tuple[ModuleDescriptor[Any], ...]</span>
 
 
 <div class="viewcode-block" id="DHCP">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DHCP</span><span class="p">(</span><span class="n">Application</span><span class="p">[</span><span class="n">_PT</span><span class="p">,</span> <span class="n">_ST</span><span class="p">],</span> <span class="n">Generic</span><span class="p">[</span><span class="n">_PT</span><span class="p">,</span> <span class="n">_ST</span><span class="p">]):</span>  <span class="c1"># pylint: disable=abstract-method</span>
-<span class="w">    </span><span class="sd">"""This class implements the BOOTP and DHCP family.</span>
+<span class="w">    </span><span class="sd">"""This class implements the DHCP family.</span>
 
 <span class="sd">    - Bootstrap Protocol</span>
 <span class="sd">      (:class:`~pcapkit.protocols.application.bootp.protocol.BOOTP`) [:rfc:`951`]</span>
 <span class="sd">    - Dynamic Host Configuration Protocol</span>
 <span class="sd">      (:class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`) [:rfc:`2131`]</span>
+<span class="sd">    - Dynamic Host Configuration Protocol for IPv6</span>
+<span class="sd">      (:class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`) [:rfc:`9915`]</span>
 
 <span class="sd">    It is abstract, as :class:`~pcapkit.protocols.application.stp.protocol.STP`</span>
 <span class="sd">    is, and never gives an instance of this class. Octets give the member</span>
-<span class="sd">    :meth:`_classify` picks; no field names a member, since the family has no</span>
-<span class="sd">    version, so fields are refused here and a member builds itself;</span>
-<span class="sd">    :meth:`from_data` reads the data model's class. See :meth:`__new__`.</span>
+<span class="sd">    :meth:`_classify` picks, BOOTP or DHCPv4; no field names a member, since the</span>
+<span class="sd">    family has no version, so fields are refused here and a member builds itself;</span>
+<span class="sd">    :meth:`from_data` reads the data model's class, DHCPv6's too. See</span>
+<span class="sd">    :meth:`__new__`.</span>
 
-<span class="sd">    The options either member decodes are those :attr:`__option__` registers,</span>
+<span class="sd">    The options BOOTP and DHCPv4 decode are those :attr:`__option__` registers,</span>
 <span class="sd">    each exactly as its specification defines it; a BOOTP message decodes the</span>
 <span class="sd">    vendor extensions alone (:data:`~pcapkit.protocols.application.bootp.const.VENDOR_EXTENSIONS`).</span>
 <span class="sd">    An option whose data its decoder refuses keeps its octets, as does each</span>
@@ -899,9 +932,14 @@
 <span class="sd">    Note:</span>
 <span class="sd">        The subpackage does not track the dispatch tier. The family is dispatched</span>
 <span class="sd">        from :attr:`UDP.__proto__ &lt;pcapkit.protocols.transport.udp.protocol.UDP.__proto__&gt;`</span>
-<span class="sd">        at ports 67 and 68; it configures a host rather than relaying its</span>
-<span class="sd">        packets, so it is a *user* of the stack, as :rfc:`1122#section-1.1.3`</span>
-<span class="sd">        places booting.</span>
+<span class="sd">        at ports 67 and 68, and DHCPv6 at 546 and 547; it configures a host</span>
+<span class="sd">        rather than relaying its packets, so it is a *user* of the stack, as</span>
+<span class="sd">        :rfc:`1122#section-1.1.3` places booting.</span>
+
+<span class="sd">    .. versionchanged:: 1.11.0</span>
+
+<span class="sd">       :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` is a member</span>
+<span class="sd">       (:issue:`3624`).</span>
 
 <span class="sd">    """</span>
     <span class="c1">#: Octets of the message, as :meth:`read` measures them; :attr:`length`</span>
@@ -912,7 +950,7 @@
     <span class="c1"># Defaults.</span>
     <span class="c1">##########################################################################</span>
 
-    <span class="c1">#: Option code to method mapping, which both members read through. A</span>
+    <span class="c1">#: Option code to method mapping, which BOOTP and DHCPv4 read through. A</span>
     <span class="c1">#: :obj:`str` value names the methods ``_read_opt_${name}`` and</span>
     <span class="c1">#: ``_make_opt_${name}``, falling back to :meth:`_read_opt_unknown` and</span>
     <span class="c1">#: :meth:`_make_opt_unknown`; any other value is a ``(parser,</span>
@@ -1025,8 +1063,8 @@
 <span class="w">        </span><span class="sd">"""Acronym of current protocol, ``'BOOTP'`` or ``'DHCP'``."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">id</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
 
-    <span class="c1">#: NOTE: On the base, as STP's is, so a consumer finds ``dhcp`` whichever</span>
-    <span class="c1">#: member read the message.</span>
+    <span class="c1">#: NOTE: On the base, as STP's is, so a consumer finds ``dhcp`` whichever of</span>
+    <span class="c1">#: BOOTP and DHCPv4 read the message.</span>
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">info_name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Literal["dhcp"]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""</span>
@@ -1039,7 +1077,7 @@
 <div class="viewcode-block" id="DHCP.id">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP.id">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">id</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Literal["DHCP"], Literal["BOOTP"]]'</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">id</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Literal["DHCP"], Literal["BOOTP"], Literal["DHCPv6"]]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Index ID of the protocol.</span>
 
 <span class="sd">        :rfc:`2131` names its protocol plain ``DHCP``, so the family's own name</span>
@@ -1048,11 +1086,11 @@
 <span class="sd">        :meth:`ICMP.id &lt;pcapkit.protocols.internet.icmp.protocol.ICMP.id&gt;` takes.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Index ID of the protocol, the family name and BOOTP's; each member</span>
-<span class="sd">            narrows it to its own canonical name.</span>
+<span class="sd">            Index ID of the protocol, the family name, BOOTP's and DHCPv6's; each</span>
+<span class="sd">            member narrows it to its own canonical name.</span>
 
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="p">(</span><span class="s1">'DHCP'</span><span class="p">,</span> <span class="s1">'BOOTP'</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="p">(</span><span class="s1">'DHCP'</span><span class="p">,</span> <span class="s1">'BOOTP'</span><span class="p">,</span> <span class="s1">'DHCPv6'</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="DHCP.from_data">
@@ -1072,15 +1110,20 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``data`` is no member's data model, on this class. A</span>
-<span class="sd">                :obj:`dict` is refused, since no key picks the member.</span>
+<span class="sd">                :obj:`dict` is refused, since no key picks the member. On a</span>
+<span class="sd">                member, if ``data`` is the data model of another</span>
+<span class="sd">                (:issue:`3624`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">cls</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">DHCP</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">member</span><span class="p">,</span> <span class="n">model</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">_MEMBERS</span><span class="p">,</span> <span class="n">_DATA</span><span class="p">):</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">klass</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">issubclass</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">member</span><span class="o">.</span><span class="n">klass</span><span class="p">):</span>
+                    <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="n">id</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1">: invalid data: a </span><span class="si">{</span><span class="n">member</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> data model'</span><span class="p">)</span>
             <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">from_data</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">member</span><span class="p">,</span> <span class="n">model</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">_MEMBERS</span><span class="p">,</span> <span class="n">_DATA</span><span class="p">):</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">klass</span><span class="p">):</span>
                 <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Self'</span><span class="p">,</span> <span class="n">member</span><span class="o">.</span><span class="n">klass</span><span class="o">.</span><span class="n">from_data</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">))</span>
-        <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s1">'DHCP: invalid data: must be a BOOTP or DHCPv4 data model'</span><span class="p">)</span></div>
+        <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s1">'DHCP: invalid data: must be a BOOTP, DHCPv4 or DHCPv6 data model'</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="DHCP.register_option">
@@ -1109,28 +1152,27 @@
         <span class="bp">cls</span><span class="o">.</span><span class="n">__option__</span><span class="p">[</span><span class="n">code</span><span class="p">]</span> <span class="o">=</span> <span class="n">meth</span></div>
 
 
-    <span class="c1">##########################################################################</span>
-    <span class="c1"># Data models.</span>
-    <span class="c1">##########################################################################</span>
-
-<div class="viewcode-block" id="DHCP.__index__">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP.__index__">[docs]</a>
+<div class="viewcode-block" id="DHCP.index_member">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP.index_member">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__index__</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>  <span class="c1"># type: ignore[override]</span>
-<span class="w">        </span><span class="sd">"""Numeral registry index of the protocol.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">index_member</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'AppType_UDP'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Registry member of the protocol.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Numeral registry index of the protocol in `IANA`_ service names and</span>
-<span class="sd">            port numbers: port 67, the port of</span>
-<span class="sd">            :attr:`UDP.bootps &lt;pcapkit.const.reg.apptype.udp.UDP.bootps&gt;` as an</span>
-<span class="sd">            :class:`int`, which every member inherits</span>
+<span class="sd">            Registry member of the protocol in `IANA`_ service names and</span>
+<span class="sd">            port numbers: :attr:`UDP.bootps &lt;pcapkit.const.reg.apptype.udp.UDP.bootps&gt;`,</span>
+<span class="sd">            port 67, which every member inherits</span>
 <span class="sd">            (:ref:`registry-protocol-index`).</span>
 
 <span class="sd">        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml</span>
 
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">_UDP</span><span class="o">.</span><span class="n">klass</span><span class="o">.</span><span class="n">bootps</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">_UDP</span><span class="o">.</span><span class="n">klass</span><span class="o">.</span><span class="n">bootps</span>  <span class="c1"># type: ignore[return-value]</span></div>
 
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Data models.</span>
+    <span class="c1">##########################################################################</span>
 
 <div class="viewcode-block" id="DHCP.__length_hint__">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP.__length_hint__">[docs]</a>
@@ -1165,9 +1207,10 @@
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">cls</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">DHCP</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">file</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">NoValueType</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">file</span> <span class="ow">is</span> <span class="n">NO_VALUE</span><span class="p">:</span>
             <span class="n">member</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_construction_member</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">member</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="n">member</span><span class="p">)</span>  <span class="c1"># pragma: no cover</span>
+        <span class="n">file</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Optional[IO[bytes] | bytes]'</span><span class="p">,</span> <span class="n">file</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">file</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">_nothing_to_parse</span><span class="p">(</span><span class="n">DHCP</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
@@ -1991,7 +2034,7 @@
 <span class="sd">            Option data.</span>
 
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_pairs</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'filters'</span><span class="p">,</span> <span class="p">()),</span> <span class="p">(</span><span class="s1">'address'</span><span class="p">,</span> <span class="s1">'mask'</span><span class="p">))</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_pairs</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'filters'</span><span class="p">,</span> <span class="p">()),</span> <span class="p">(</span><span class="s1">'address'</span><span class="p">,</span> <span class="s1">'mask'</span><span class="p">),</span> <span class="n">Data_AddressMask</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="DHCP._make_opt_uint8">
@@ -2064,7 +2107,7 @@
 <span class="sd">            Option data.</span>
 
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_pairs</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'routes'</span><span class="p">,</span> <span class="p">()),</span> <span class="p">(</span><span class="s1">'destination'</span><span class="p">,</span> <span class="s1">'router'</span><span class="p">))</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_pairs</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'routes'</span><span class="p">,</span> <span class="p">()),</span> <span class="p">(</span><span class="s1">'destination'</span><span class="p">,</span> <span class="s1">'router'</span><span class="p">),</span> <span class="n">Data_Route</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="DHCP._make_opt_node_type">
@@ -2233,12 +2276,14 @@
 <span class="sd">        """</span>
         <span class="n">flags</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'flags'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'e'</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">flags</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">):</span>
-            <span class="n">encoded</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">flags</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'e'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'s'</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] S flag'</span><span class="p">)</span>
-                     <span class="o">|</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'o'</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] O flag'</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="mi">1</span>
-                     <span class="o">|</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">encoded</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] E flag'</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="mi">2</span>
-                     <span class="o">|</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'n'</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] N flag'</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="mi">3</span>
-                     <span class="o">|</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'mbz'</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] MBZ bits'</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="mi">4</span><span class="p">)</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">flags</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_client_fqdn</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] flags'</span><span class="p">,</span>
+                                   <span class="n">model</span><span class="o">=</span><span class="n">Data_FQDNFlags</span><span class="p">)</span> <span class="k">as</span> <span class="n">bits</span><span class="p">:</span>
+                <span class="n">encoded</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">bits</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'e'</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">bits</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'s'</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] S flag'</span><span class="p">)</span>
+                         <span class="o">|</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">bits</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'o'</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] O flag'</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="mi">1</span>
+                         <span class="o">|</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">encoded</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] E flag'</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="mi">2</span>
+                         <span class="o">|</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">bits</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'n'</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] N flag'</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="mi">3</span>
+                         <span class="o">|</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">bits</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'mbz'</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] MBZ bits'</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="mi">4</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] flags'</span><span class="p">)</span>
             <span class="n">encoded</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span> <span class="o">&amp;</span> <span class="mh">0x04</span><span class="p">)</span>
@@ -2277,12 +2322,13 @@
         <span class="k">for</span> <span class="n">suboption</span> <span class="ow">in</span> <span class="n">suboptions</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">suboption</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid sub-option: </span><span class="si">{</span><span class="n">suboption</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
-            <span class="n">subcode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">suboption</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'code'</span><span class="p">,</span> <span class="n">Enum_RelayAgentSubOption</span><span class="o">.</span><span class="n">Agent_Circuit_ID_Sub_option</span><span class="p">),</span>
-                                       <span class="n">Enum_RelayAgentSubOption</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] sub-option code'</span><span class="p">)</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="n">suboption</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'data'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">suboption</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_relay_agent</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] sub-option'</span><span class="p">,</span>
+                                   <span class="n">model</span><span class="o">=</span><span class="n">Data_RelayAgentSubOption</span><span class="p">)</span> <span class="k">as</span> <span class="n">fields</span><span class="p">:</span>
+                <span class="n">subcode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">fields</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'code'</span><span class="p">,</span> <span class="n">Enum_RelayAgentSubOption</span><span class="o">.</span><span class="n">Agent_Circuit_ID_Sub_option</span><span class="p">),</span>
+                                           <span class="n">Enum_RelayAgentSubOption</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] sub-option code'</span><span class="p">)</span>
+                <span class="n">value</span><span class="p">,</span> <span class="n">size</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'data'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">),</span> <span class="n">fields</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'length'</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">)):</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid sub-option data: </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
-            <span class="n">size</span> <span class="o">=</span> <span class="n">suboption</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'length'</span><span class="p">)</span>
             <span class="n">size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="n">size</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">size</span>
             <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">subcode</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
             <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] sub-option length'</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
@@ -2373,8 +2419,10 @@
         <span class="n">out</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">):</span>
-                <span class="n">out</span> <span class="o">+=</span> <span class="n">make_name</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">name</span><span class="p">[</span><span class="s1">'labels'</span><span class="p">]),</span> <span class="n">literal</span><span class="o">=</span><span class="n">name</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'literal'</span><span class="p">),</span> <span class="n">pointer</span><span class="o">=</span><span class="n">name</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'pointer'</span><span class="p">),</span>
-                                 <span class="n">alias</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="p">)</span>
+                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_domain_search</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] name'</span><span class="p">,</span>
+                                       <span class="n">model</span><span class="o">=</span><span class="n">Data_DomainName</span><span class="p">)</span> <span class="k">as</span> <span class="n">fields</span><span class="p">:</span>
+                    <span class="n">out</span> <span class="o">+=</span> <span class="n">make_name</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">fields</span><span class="p">[</span><span class="s1">'labels'</span><span class="p">]),</span> <span class="n">literal</span><span class="o">=</span><span class="n">fields</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'literal'</span><span class="p">),</span>
+                                     <span class="n">pointer</span><span class="o">=</span><span class="n">fields</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'pointer'</span><span class="p">),</span> <span class="n">alias</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="p">)</span>
             <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
                 <span class="n">out</span> <span class="o">+=</span> <span class="n">make_name</span><span class="p">(</span><span class="n">text_to_labels</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="p">),</span> <span class="n">alias</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
@@ -2407,13 +2455,17 @@
         <span class="k">for</span> <span class="n">route</span> <span class="ow">in</span> <span class="n">routes</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">route</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid route: </span><span class="si">{</span><span class="n">route</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">route</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_classless_route</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] route'</span><span class="p">,</span>
+                                   <span class="n">model</span><span class="o">=</span><span class="n">Data_ClasslessRoute</span><span class="p">)</span> <span class="k">as</span> <span class="n">fields</span><span class="p">:</span>
+                <span class="n">destination</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'destination'</span><span class="p">,</span> <span class="s1">'0.0.0.0/0'</span><span class="p">)</span>  <span class="c1"># nosec: B104</span>
+                <span class="n">router</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'router'</span><span class="p">,</span> <span class="s1">'0.0.0.0'</span><span class="p">)</span>  <span class="c1"># nosec: B104</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="n">network</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">IPv4Network</span><span class="p">(</span><span class="n">route</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'destination'</span><span class="p">,</span> <span class="s1">'0.0.0.0/0'</span><span class="p">))</span>  <span class="c1"># nosec: B104</span>
+                <span class="n">network</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">IPv4Network</span><span class="p">(</span><span class="n">destination</span><span class="p">)</span>
             <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid destination: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
             <span class="n">size</span> <span class="o">=</span> <span class="p">(</span><span class="n">network</span><span class="o">.</span><span class="n">prefixlen</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span>
             <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="n">network</span><span class="o">.</span><span class="n">prefixlen</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">network</span><span class="o">.</span><span class="n">network_address</span><span class="o">.</span><span class="n">packed</span><span class="p">[:</span><span class="n">size</span><span class="p">]</span>
-            <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_address</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">route</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'router'</span><span class="p">,</span> <span class="s1">'0.0.0.0'</span><span class="p">))</span>  <span class="c1"># nosec: B104</span>
+            <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_address</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">router</span><span class="p">)</span>
         <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">out</span><span class="p">)</span></div>
 
 
@@ -2431,8 +2483,10 @@
 <span class="sd">            Option data.</span>
 
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_vendors</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'vendors'</span><span class="p">,</span> <span class="p">()),</span>
-                                       <span class="k">lambda</span> <span class="n">vendor</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_vectors</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">vendor</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'classes'</span><span class="p">,</span> <span class="p">()))))</span></div>
+        <span class="k">def</span><span class="w"> </span><span class="nf">classes</span><span class="p">(</span><span class="n">vendor</span><span class="p">:</span> <span class="s1">'Mapping[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_vectors</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">vendor</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'classes'</span><span class="p">,</span> <span class="p">())))</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_vendors</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'vendors'</span><span class="p">,</span> <span class="p">()),</span> <span class="n">classes</span><span class="p">,</span> <span class="n">Data_VendorClassEntry</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="DHCP._make_opt_vendor_specific">
@@ -2454,15 +2508,17 @@
             <span class="k">for</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">vendor</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'options'</span><span class="p">,</span> <span class="p">()):</span>
                 <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">):</span>
                     <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid sub-option: </span><span class="si">{</span><span class="n">option</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
-                <span class="n">value</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'data'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
+                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_vendor_specific</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] sub-option'</span><span class="p">,</span>
+                                       <span class="n">model</span><span class="o">=</span><span class="n">Data_VendorOption</span><span class="p">)</span> <span class="k">as</span> <span class="n">fields</span><span class="p">:</span>
+                    <span class="n">subcode</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'code'</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">fields</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'data'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
                 <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">))</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">255</span><span class="p">:</span>
                     <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid sub-option data: </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
-                <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">option</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'code'</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
-                                                       <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] sub-option code'</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+                <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">subcode</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] sub-option code'</span><span class="p">),</span>
+                                       <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
                 <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="nb">bytes</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
             <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
 
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_vendors</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'vendors'</span><span class="p">,</span> <span class="p">()),</span> <span class="n">options</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_vendors</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'vendors'</span><span class="p">,</span> <span class="p">()),</span> <span class="n">options</span><span class="p">,</span> <span class="n">Data_VendorOptions</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="DHCP._construction_member">
@@ -2482,7 +2538,7 @@
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">cls</span> <span class="ow">is</span> <span class="n">DHCP</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s1">'DHCP: no member to build with; build BOOTP or DHCPv4'</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s1">'DHCP: no member to build with; build BOOTP, DHCPv4 or DHCPv6'</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">cls</span></div>
 
 
@@ -2810,6 +2866,9 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If a field does not fit its width, or the address and</span>
 <span class="sd">                its padding are not 16 octets.</span>
+<span class="sd">            UnexpectedKeyword: If ``flags`` is a mapping naming a key</span>
+<span class="sd">                :class:`~pcapkit.protocols.application.dhcp.data.Flags` lacks</span>
+<span class="sd">                (:issue:`3648`).</span>
 
 <span class="sd">        """</span>
         <span class="n">code</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">htype</span><span class="p">,</span> <span class="n">Enum_Hardware</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'hardware type'</span><span class="p">)</span>
@@ -2821,10 +2880,11 @@
         <span class="n">field</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_octets</span><span class="p">(</span><span class="n">address</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">chaddr_padding</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="n">CHADDR_LENGTH</span><span class="p">,</span>
                                   <span class="n">name</span><span class="o">=</span><span class="s1">'client hardware address and its padding'</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">flags</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">):</span>
-            <span class="n">bits</span> <span class="o">=</span> <span class="p">{</span>
-                <span class="s1">'broadcast'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'broadcast'</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'broadcast flag'</span><span class="p">),</span>
-                <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'reserved'</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'reserved flags'</span><span class="p">),</span>
-            <span class="p">}</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">flags</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_header</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'flags'</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">Data_Flags</span><span class="p">)</span> <span class="k">as</span> <span class="n">given</span><span class="p">:</span>
+                <span class="n">bits</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="s1">'broadcast'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">given</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'broadcast'</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'broadcast flag'</span><span class="p">),</span>
+                    <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">given</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'reserved'</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'reserved flags'</span><span class="p">),</span>
+                <span class="p">}</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'flags'</span><span class="p">)</span>
             <span class="n">bits</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'broadcast'</span><span class="p">:</span> <span class="n">value</span> <span class="o">&gt;&gt;</span> <span class="mi">15</span><span class="p">,</span> <span class="s1">'reserved'</span><span class="p">:</span> <span class="n">value</span> <span class="o">&amp;</span> <span class="mh">0x7FFF</span><span class="p">}</span>
@@ -2899,6 +2959,12 @@
 <span class="sd">                option yet is no option the area ends inside, which for</span>
 <span class="sd">                ``size`` has to run to its end; or if the area does not fit</span>
 <span class="sd">                ``size``.</span>
+<span class="sd">            UnexpectedKeyword: If the fields of an option's data hold one</span>
+<span class="sd">                its builder never reads (:issue:`3572`), if an option holds a</span>
+<span class="sd">                key besides ``code``, ``length`` and ``data``, or if an entry</span>
+<span class="sd">                nested in an option's data, as a Relay Agent Information</span>
+<span class="sd">                sub-option, holds a key that is no field of its data model</span>
+<span class="sd">                (:issue:`3600`).</span>
 
 <span class="sd">        """</span>
         <span class="n">options</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">options</span><span class="p">)</span>
@@ -2915,9 +2981,10 @@
             <span class="k">if</span> <span class="n">ended</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid options: an option follows the End option'</span><span class="p">)</span>
             <span class="n">code</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">option</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'code'</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad</span><span class="p">),</span> <span class="n">Enum_Option</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'option code'</span><span class="p">)</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'data'</span><span class="p">)</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_options</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">)</span> <span class="k">as</span> <span class="n">entry</span><span class="p">:</span>
+                <span class="n">value</span><span class="p">,</span> <span class="n">length</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'data'</span><span class="p">),</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'length'</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">code</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">End</span><span class="p">):</span>
-                <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">option</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'length'</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">length</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid </span><span class="si">{</span><span class="n">code</span><span class="si">!r}</span><span class="s1"> option: it carries no length or data'</span><span class="p">)</span>
                 <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">code</span><span class="p">))</span>
                 <span class="n">ended</span> <span class="o">=</span> <span class="n">code</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">End</span>
@@ -2932,8 +2999,8 @@
                     <span class="n">maker</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'OptionConstructor'</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'_make_opt_</span><span class="si">{</span><span class="n">meth</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_unknown</span><span class="p">))</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">maker</span> <span class="o">=</span> <span class="n">meth</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-                <span class="n">body</span> <span class="o">=</span> <span class="n">maker</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="p">{}</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">value</span><span class="p">)</span>
-            <span class="n">length</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'length'</span><span class="p">)</span>
+                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">({}</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">value</span><span class="p">,</span> <span class="n">maker</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fields</span><span class="p">:</span>
+                    <span class="n">body</span> <span class="o">=</span> <span class="n">maker</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">fields</span><span class="p">)</span>
             <span class="n">length</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">body</span><span class="p">)</span> <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">length</span>
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">body</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">255</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid option </span><span class="si">{</span><span class="n">code</span><span class="si">!r}</span><span class="s1">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">body</span><span class="p">)</span><span class="si">}</span><span class="s1"> octets of data '</span>
@@ -3220,19 +3287,23 @@
 <div class="viewcode-block" id="DHCP._make_dhcp_pairs">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP._make_dhcp_pairs">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_dhcp_pairs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">pairs</span><span class="p">:</span> <span class="s1">'Iterable[Mapping[str, Any]]'</span><span class="p">,</span>
-                         <span class="n">keys</span><span class="p">:</span> <span class="s1">'tuple[str, str]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+                         <span class="n">keys</span><span class="p">:</span> <span class="s1">'tuple[str, str]'</span><span class="p">,</span>
+                         <span class="n">model</span><span class="p">:</span> <span class="s1">'Union[Type[Data_AddressMask], Type[Data_Route]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make a run of IPv4 address pairs.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            code: Option code.</span>
 <span class="sd">            pairs: The pairs, each a mapping of ``keys``.</span>
 <span class="sd">            keys: The keys of a pair's two addresses.</span>
+<span class="sd">            model: Data model of a pair.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            The pairs' octets.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``pairs`` is empty or a pair is no mapping.</span>
+<span class="sd">            UnexpectedKeyword: If a pair holds a key that is no field of ``model``</span>
+<span class="sd">                (:issue:`3600`).</span>
 
 <span class="sd">        """</span>
         <span class="n">pairs</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">pairs</span><span class="p">)</span>
@@ -3242,8 +3313,9 @@
         <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pair</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid pair: </span><span class="si">{</span><span class="n">pair</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
-            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
-                <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_address</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">pair</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s1">'0.0.0.0'</span><span class="p">))</span>  <span class="c1"># nosec: B104</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">pair</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_pairs</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] pair'</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span> <span class="k">as</span> <span class="n">fields</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
+                    <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_address</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">fields</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s1">'0.0.0.0'</span><span class="p">))</span>  <span class="c1"># nosec: B104</span>
         <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">out</span><span class="p">)</span></div>
 
 
@@ -3326,13 +3398,15 @@
 <div class="viewcode-block" id="DHCP._make_dhcp_vendors">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP._make_dhcp_vendors">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_dhcp_vendors</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">vendors</span><span class="p">:</span> <span class="s1">'Iterable[Mapping[str, Any]]'</span><span class="p">,</span>
-                           <span class="n">body</span><span class="p">:</span> <span class="s1">'Callable[[Mapping[str, Any]], bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+                           <span class="n">body</span><span class="p">:</span> <span class="s1">'Callable[[Mapping[str, Any]], bytes]'</span><span class="p">,</span>
+                           <span class="n">model</span><span class="p">:</span> <span class="s1">'Union[Type[Data_VendorClassEntry], Type[Data_VendorOptions]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make the per-vendor data of a Vendor-Identifying option (:rfc:`3925`).</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            code: Option code.</span>
 <span class="sd">            vendors: Each vendor, a mapping of its ``enterprise`` number and its data.</span>
 <span class="sd">            body: Makes a vendor's data from its mapping.</span>
+<span class="sd">            model: Data model of a vendor's data.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Option data.</span>
@@ -3340,6 +3414,8 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``vendors`` is empty, a vendor is no mapping, or its</span>
 <span class="sd">                data is longer than 255 octets.</span>
+<span class="sd">            UnexpectedKeyword: If a vendor holds a key that is no field of ``model``</span>
+<span class="sd">                (:issue:`3600`).</span>
 
 <span class="sd">        """</span>
         <span class="n">vendors</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">vendors</span><span class="p">)</span>
@@ -3349,11 +3425,13 @@
         <span class="k">for</span> <span class="n">vendor</span> <span class="ow">in</span> <span class="n">vendors</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">vendor</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid vendor: </span><span class="si">{</span><span class="n">vendor</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="n">body</span><span class="p">(</span><span class="n">vendor</span><span class="p">)</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">vendor</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_dhcp_vendors</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] vendor'</span><span class="p">,</span>
+                                   <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span> <span class="k">as</span> <span class="n">fields</span><span class="p">:</span>
+                <span class="n">value</span><span class="p">,</span> <span class="n">enterprise</span> <span class="o">=</span> <span class="n">body</span><span class="p">(</span><span class="n">fields</span><span class="p">),</span> <span class="n">fields</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'enterprise'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">255</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid vendor data: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="si">}</span><span class="s1"> octets'</span><span class="p">)</span>
-            <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">vendor</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'enterprise'</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
-                                                   <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] enterprise number'</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+            <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">enterprise</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Option </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] enterprise number'</span><span class="p">),</span>
+                                   <span class="n">size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
             <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
         <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">out</span><span class="p">)</span></div>
 
@@ -3438,7 +3516,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

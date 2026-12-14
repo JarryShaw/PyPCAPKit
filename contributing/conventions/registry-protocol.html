@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.10.2 (stable)</strong></p>
+  <p>Version <strong>1.11.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/contributing/conventions/registry-protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.2/contributing/conventions/registry-protocol.html">v1.10.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.0/contributing/conventions/registry-protocol.html">v1.11.0</a></li>
     <li><a href="../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -260,6 +260,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/foundation/traceflow/sctp.html">Follow SCTP Associations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -331,13 +332,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ospf.html">OSPF - Open Shortest Path First</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
@@ -346,6 +352,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -397,6 +404,7 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../pcapkit/corekit/checksum/index.html">Checksums</a><input aria-label="Toggle navigation of Checksums" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/corekit/checksum/internet.html">Internet Checksum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/corekit/checksum/crc.html">Cyclic Redundancy Checks</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../pcapkit/corekit/const/index.html">Shared Format Constants</a><input aria-label="Toggle navigation of Shared Format Constants" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -411,8 +419,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/corekit/enum.html">Enumeration Base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/corekit/infoclass.html">Info Class</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/corekit/io.html">I/O Objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/corekit/ipsec.html">IPsec Algorithms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/corekit/module.html">Module Descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/corekit/multidict.html">Multi-Mapping Dictionary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/corekit/ntp_timestamp.html">NTP Timestamp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/corekit/packet.html">Deferred Packet</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/corekit/protochain.html">Protocol Chain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
@@ -468,14 +478,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -507,14 +521,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -531,6 +549,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
@@ -1286,10 +1305,10 @@ one this audit settles.</p></li>
 <p>Some case folds live <strong>outside</strong> any registry’s <code class="docutils literal notranslate"><span class="pre">get</span></code>, and so escape this convention.
 Each is recorded here with its basis, or the lack of one:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="../../pcapkit/protocols/internet/esp.html#pcapkit.protocols.internet.esp.protocol._resolve" title="pcapkit.protocols.internet.esp.protocol._resolve"><code class="xref py py-func docutils literal notranslate"><span class="pre">_resolve()</span></code></a> upper-cases its <code class="docutils literal notranslate"><span class="pre">value</span></code> before
+<li><p><a class="reference internal" href="../../pcapkit/corekit/ipsec.html#pcapkit.corekit.ipsec.resolve_transform" title="pcapkit.corekit.ipsec.resolve_transform"><code class="xref py py-func docutils literal notranslate"><span class="pre">resolve_transform()</span></code></a> upper-cases its <code class="docutils literal notranslate"><span class="pre">value</span></code> before
 matching it against <a class="reference internal" href="../../pcapkit/const/esp.html#pcapkit.const.esp.cipher.Cipher" title="pcapkit.const.esp.cipher.Cipher"><code class="xref py py-class docutils literal notranslate"><span class="pre">Cipher</span></code></a> and
 <a class="reference internal" href="../../pcapkit/const/esp.html#pcapkit.const.esp.integrity.Integrity" title="pcapkit.const.esp.integrity.Integrity"><code class="xref py py-class docutils literal notranslate"><span class="pre">Integrity</span></code></a> member names, and
-<a class="reference internal" href="../../pcapkit/protocols/internet/esp.html#pcapkit.protocols.internet.esp.protocol.IntegritySuite.get" title="pcapkit.protocols.internet.esp.protocol.IntegritySuite.get"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IntegritySuite.get</span></code></a>
+<a class="reference internal" href="../../pcapkit/corekit/ipsec.html#pcapkit.corekit.ipsec.IntegritySuite.get" title="pcapkit.corekit.ipsec.IntegritySuite.get"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IntegritySuite.get</span></code></a>
 upper-cases a name before handing it on. <span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7296.html"><strong>RFC 7296</strong></a> states no comparison rule for
 IKEv2 transform names – checked, it does not discuss case at all – so these are
 conveniences with no citation behind them.</p></li>
@@ -1585,24 +1604,29 @@ call without the field’s width, and on the resolver reaching a frame.</p>
 </section>
 <section id="the-registry-index">
 <span id="registry-protocol-index"></span><h2>The Registry Index<a class="headerlink" href="#the-registry-index" title="Link to this heading">¶</a></h2>
-<p><strong>A protocol’s</strong> <a class="reference internal" href="../../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol.__index__" title="pcapkit.protocols.protocol.Protocol.__index__"><code class="xref py py-meth docutils literal notranslate"><span class="pre">__index__()</span></code></a> <strong>returns its</strong>
+<p><strong>A protocol’s</strong> <a class="reference internal" href="../../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol.index_member" title="pcapkit.protocols.protocol.Protocol.index_member"><code class="xref py py-meth docutils literal notranslate"><span class="pre">index_member()</span></code></a> <strong>returns its</strong>
 <a class="reference internal" href="../../pcapkit/const/reg.html#pcapkit.const.reg.linktype.LinkType" title="pcapkit.const.reg.linktype.LinkType"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkType</span></code></a>, <a class="reference internal" href="../../pcapkit/const/reg.html#pcapkit.const.reg.ethertype.EtherType" title="pcapkit.const.reg.ethertype.EtherType"><code class="xref py py-class docutils literal notranslate"><span class="pre">EtherType</span></code></a>,
 <a class="reference internal" href="../../pcapkit/const/reg.html#pcapkit.const.reg.transtype.TransType" title="pcapkit.const.reg.transtype.TransType"><code class="xref py py-class docutils literal notranslate"><span class="pre">TransType</span></code></a> <strong>or</strong>
 <a class="reference internal" href="../../pcapkit/const/reg.html#pcapkit.const.reg.apptype.apptype.AppType" title="pcapkit.const.reg.apptype.apptype.AppType"><code class="xref py py-class docutils literal notranslate"><span class="pre">AppType</span></code></a> <strong>member wherever one names it</strong>, ahead of
 any other registry’s code, such as an <a class="reference internal" href="../../pcapkit/const/linux.html#pcapkit.const.linux.arphrd.ARPHRD" title="pcapkit.const.linux.arphrd.ARPHRD"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARPHRD</span></code></a> type or an
 NLPID. Ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2627">#2627</a>. So <a class="reference internal" href="../../pcapkit/protocols/link/radiotap.html#pcapkit.protocols.link.radiotap.protocol.Radiotap" title="pcapkit.protocols.link.radiotap.protocol.Radiotap"><code class="xref py py-class docutils literal notranslate"><span class="pre">Radiotap</span></code></a> returns
 <code class="docutils literal notranslate"><span class="pre">LinkType.IEEE802_11_RADIOTAP</span></code> rather than <code class="docutils literal notranslate"><span class="pre">ARPHRD.IEEE80211_RADIOTAP</span></code>.</p>
+<p><strong>Its</strong> <a class="reference internal" href="../../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol.__index__" title="pcapkit.protocols.protocol.Protocol.__index__"><code class="xref py py-meth docutils literal notranslate"><span class="pre">__index__()</span></code></a> <strong>is that member as a plain</strong>
+<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3588">#3588</a>: Python deprecates an <code class="docutils literal notranslate"><span class="pre">__index__</span></code> returning a subclass
+of <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, which an enumeration member is. <a class="reference internal" href="../../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.ProtocolBase" title="pcapkit.protocols.protocol.ProtocolBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProtocolBase</span></code></a>
+defines <code class="docutils literal notranslate"><span class="pre">__index__</span></code> once, as <code class="docutils literal notranslate"><span class="pre">int(cls.index_member())</span></code>. A subclass implements the
+abstract <code class="docutils literal notranslate"><span class="pre">index_member()</span></code> rather than overriding <code class="docutils literal notranslate"><span class="pre">__index__</span></code>, as one overriding only
+<code class="docutils literal notranslate"><span class="pre">__index__</span></code> raises <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">TypeError</span></code></a> when instantiated.</p>
 <ul>
-<li><p><strong>An AppType value is returned as its port.</strong> An
-<a class="reference internal" href="../../pcapkit/const/reg.html#pcapkit.const.reg.apptype.apptype.AppType" title="pcapkit.const.reg.apptype.apptype.AppType"><code class="xref py py-class docutils literal notranslate"><span class="pre">AppType</span></code></a> member is a <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, and
-<code class="xref py py-func docutils literal notranslate"><span class="pre">int()</span></code> and <a class="reference external" href="https://docs.python.org/3/library/operator.html#operator.index" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">operator.index()</span></code></a> raise <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">TypeError</span></code></a> when <code class="docutils literal notranslate"><span class="pre">__index__</span></code> returns
-anything but an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, so a class an AppType member names returns that member’s
-port: <a class="reference internal" href="../../pcapkit/protocols/link/l2tpv2.html#pcapkit.protocols.link.l2tpv2.protocol.L2TPv2" title="pcapkit.protocols.link.l2tpv2.protocol.L2TPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TPv2</span></code></a> returns 1701, <code class="docutils literal notranslate"><span class="pre">int(UDP.l2tp)</span></code>.
+<li><p><strong>An AppType member’s index is its port.</strong> An
+<a class="reference internal" href="../../pcapkit/const/reg.html#pcapkit.const.reg.apptype.apptype.AppType" title="pcapkit.const.reg.apptype.apptype.AppType"><code class="xref py py-class docutils literal notranslate"><span class="pre">AppType</span></code></a> member is a <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, whose
+<code class="xref py py-func docutils literal notranslate"><span class="pre">int()</span></code> is its port: <a class="reference internal" href="../../pcapkit/protocols/link/l2tpv2.html#pcapkit.protocols.link.l2tpv2.protocol.L2TPv2" title="pcapkit.protocols.link.l2tpv2.protocol.L2TPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TPv2</span></code></a> returns
+<code class="docutils literal notranslate"><span class="pre">UDP.l2tp</span></code>, so its index is 1701.
 <a class="reference internal" href="../../pcapkit/protocols/application/tls.html#pcapkit.protocols.application.tls.protocol.TLS" title="pcapkit.protocols.application.tls.protocol.TLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">TLS</span></code></a>, which
 <a class="reference internal" href="../../pcapkit/protocols/application/sslv3.html#pcapkit.protocols.application.sslv3.protocol.SSLv3" title="pcapkit.protocols.application.sslv3.protocol.SSLv3"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv3</span></code></a> inherits, and
-<a class="reference internal" href="../../pcapkit/protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a> return the ports TCP and UDP dispatch
-them at, 443 and 5684, although IANA registers those ports as <code class="docutils literal notranslate"><span class="pre">https</span></code> and <code class="docutils literal notranslate"><span class="pre">coaps</span></code>,
-the protocols carried over them. Ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2627">#2627</a>.</p></li>
+<a class="reference internal" href="../../pcapkit/protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a> return the members of the ports TCP
+and UDP dispatch them at, 443 and 5684, although IANA registers those ports as <code class="docutils literal notranslate"><span class="pre">https</span></code> and
+<code class="docutils literal notranslate"><span class="pre">coaps</span></code>, the protocols carried over them. Ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2627">#2627</a>.</p></li>
 <li><p><strong>Netlink keeps</strong> <code class="docutils literal notranslate"><span class="pre">ARPHRD.NETLINK</span></code>: <code class="docutils literal notranslate"><span class="pre">LINKTYPE_NETLINK</span></code> (253) names the SLL-framed
 form, not the <code class="docutils literal notranslate"><span class="pre">nlmsghdr</span></code> <a class="reference internal" href="../../pcapkit/protocols/link/netlink.html#pcapkit.protocols.link.netlink.protocol.Netlink" title="pcapkit.protocols.link.netlink.protocol.Netlink"><code class="xref py py-class docutils literal notranslate"><span class="pre">Netlink</span></code></a> reads. Ruled
 on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2627">#2627</a>.</p></li>
@@ -1618,18 +1642,19 @@ EtherType 0x0800 and 0x86DD, and TransType 4 and 41, and
 keep the TransType value they returned in 1.5.x, so no shipped value changes.
 <a class="reference internal" href="../../pcapkit/protocols/link/loopback.html#pcapkit.protocols.link.loopback.protocol.Loopback" title="pcapkit.protocols.link.loopback.protocol.Loopback"><code class="xref py py-class docutils literal notranslate"><span class="pre">Loopback</span></code></a>, at LinkType 0 and 108, returns
 <code class="docutils literal notranslate"><span class="pre">LinkType.NULL</span></code>, 0, and <a class="reference internal" href="../../pcapkit/protocols/application/http.html#pcapkit.protocols.application.http.protocol.HTTP" title="pcapkit.protocols.application.http.protocol.HTTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code></a>, at TCP and
-UDP ports 80 and 8080, returns 80.</p></li>
-<li><p><strong>An index is a reachability claim</strong> wherever its enum declares <code class="docutils literal notranslate"><span class="pre">__proto_dest__</span></code>.
+UDP ports 80 and 8080, returns <code class="docutils literal notranslate"><span class="pre">TCP.http</span></code>, 80.</p></li>
+<li><p><strong>A member is a reachability claim</strong> wherever its enum declares <code class="docutils literal notranslate"><span class="pre">__proto_dest__</span></code>.
 <code class="file docutils literal notranslate"><span class="pre">tests/protocols/test_dispatch_reachability_unit.py</span></code> requires the class in the
 registry that enum keys, or an entry in its <code class="docutils literal notranslate"><span class="pre">UNBOUND</span></code> table giving the reason nothing
-dispatches it there, which the binding deletes. A port, being an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, makes no
-such claim.</p></li>
+dispatches it there, which the binding deletes. An AppType member makes no such claim,
+since AppType declares no <code class="docutils literal notranslate"><span class="pre">__proto_dest__</span></code>.</p></li>
 <li><p><strong>No value, no index.</strong> <a class="reference internal" href="../../pcapkit/protocols/link/link.html#pcapkit.protocols.link.link.Link" title="pcapkit.protocols.link.link.Link"><code class="xref py py-class docutils literal notranslate"><span class="pre">Link</span></code></a>,
 <a class="reference internal" href="../../pcapkit/protocols/internet/internet.html#pcapkit.protocols.internet.internet.Internet" title="pcapkit.protocols.internet.internet.Internet"><code class="xref py py-class docutils literal notranslate"><span class="pre">Internet</span></code></a> and
 <a class="reference internal" href="../../pcapkit/protocols/transport/transport.html#pcapkit.protocols.transport.transport.Transport" title="pcapkit.protocols.transport.transport.Transport"><code class="xref py py-class docutils literal notranslate"><span class="pre">Transport</span></code></a>, and the
 <a class="reference internal" href="../../pcapkit/protocols/internet/ip.html#pcapkit.protocols.internet.ip.protocol.IP" title="pcapkit.protocols.internet.ip.protocol.IP"><code class="xref py py-class docutils literal notranslate"><span class="pre">IP</span></code></a>, <a class="reference internal" href="../../pcapkit/protocols/internet/ipsec.html#pcapkit.protocols.internet.ipsec.protocol.IPsec" title="pcapkit.protocols.internet.ipsec.protocol.IPsec"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPsec</span></code></a>
 and <a class="reference internal" href="../../pcapkit/protocols/internet/icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP" title="pcapkit.protocols.internet.icmp.protocol.ICMP"><code class="xref py py-class docutils literal notranslate"><span class="pre">ICMP</span></code></a> family bases, leave the abstract method
-unimplemented and return <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a>. These raise:</p>
+unimplemented, so <code class="docutils literal notranslate"><span class="pre">index_member()</span></code> returns <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a> and <code class="docutils literal notranslate"><span class="pre">__index__</span></code> raises
+<a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">TypeError</span></code></a>. The <code class="docutils literal notranslate"><span class="pre">index_member()</span></code> of these raises, and so does their <code class="docutils literal notranslate"><span class="pre">__index__</span></code>:</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="../../pcapkit/protocols/link/vlan.html#pcapkit.protocols.link.vlan.protocol.VLAN" title="pcapkit.protocols.link.vlan.protocol.VLAN"><code class="xref py py-class docutils literal notranslate"><span class="pre">VLAN</span></code></a>,
 <a class="reference internal" href="../../pcapkit/protocols/link/linux_sll.html#pcapkit.protocols.link.linux_sll.protocol.LinuxSLL" title="pcapkit.protocols.link.linux_sll.protocol.LinuxSLL"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinuxSLL</span></code></a> and
@@ -1639,12 +1664,12 @@ to, whose members each carry a value of their own;</p></li>
 <a class="reference internal" href="../../pcapkit/protocols/internet/internet.html#pcapkit.protocols.internet.internet.Internet.__proto__" title="pcapkit.protocols.internet.internet.Internet.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Internet.__proto__</span></code></a>
 dispatches it at TransType 140, Shim6: one class parses Shim6 and any other
 <span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6564.html"><strong>RFC 6564</strong></a>-format header registered to it, so its value differs per instance, and
-<code class="docutils literal notranslate"><span class="pre">__index__</span></code> is a class method;</p></li>
+<code class="docutils literal notranslate"><span class="pre">index_member()</span></code> is a class method;</p></li>
 <li><p><a class="reference internal" href="../../pcapkit/protocols/application/application.html#pcapkit.protocols.application.application.Application" title="pcapkit.protocols.application.application.Application"><code class="xref py py-class docutils literal notranslate"><span class="pre">Application</span></code></a>, and the
 <a class="reference internal" href="../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL" title="pcapkit.protocols.application.ssl.protocol.SSL"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code></a> family base and
-<a class="reference internal" href="../../pcapkit/protocols/application/sslv2.html#pcapkit.protocols.application.sslv2.protocol.SSLv2" title="pcapkit.protocols.application.sslv2.protocol.SSLv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code></a>, which define no <code class="docutils literal notranslate"><span class="pre">__index__</span></code> and
-inherit its raise. Nothing dispatches to SSLv2: an SSLv2 record on TCP port 443 parses
-as a TLS layer adopting SSLv2’s data;</p></li>
+<a class="reference internal" href="../../pcapkit/protocols/application/sslv2.html#pcapkit.protocols.application.sslv2.protocol.SSLv2" title="pcapkit.protocols.application.sslv2.protocol.SSLv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code></a>, which define no
+<code class="docutils literal notranslate"><span class="pre">index_member()</span></code> and inherit its raise. Nothing dispatches to SSLv2: an SSLv2 record on
+TCP port 443 parses as a TLS layer adopting SSLv2’s data;</p></li>
 <li><p><a class="reference internal" href="../../pcapkit/protocols/misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a> and
 <a class="reference internal" href="../../pcapkit/protocols/misc/no_payload.html#pcapkit.protocols.misc.no_payload.protocol.NoPayload" title="pcapkit.protocols.misc.no_payload.protocol.NoPayload"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoPayload</span></code></a>, the undissected octets and the
 empty payload, and <a class="reference internal" href="../../pcapkit/protocols/misc/checksum.html#pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo" title="pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo"><code class="xref py py-class docutils literal notranslate"><span class="pre">IP_Pseudo</span></code></a>, the
@@ -1653,16 +1678,19 @@ checksum pseudo-header, which no registry value names. TransType 59, under which
 dispatches Raw, is IPv6-NoNxt, no next header;</p></li>
 <li><p>the PCAP <a class="reference internal" href="../../pcapkit/protocols/misc/pcap.html#pcapkit.protocols.misc.pcap.header.protocol.Header" title="pcapkit.protocols.misc.pcap.header.protocol.Header"><code class="xref py py-class docutils literal notranslate"><span class="pre">Header</span></code></a> and
 <a class="reference internal" href="../../pcapkit/protocols/misc/pcap.html#pcapkit.protocols.misc.pcap.frame.protocol.Frame" title="pcapkit.protocols.misc.pcap.frame.protocol.Frame"><code class="xref py py-class docutils literal notranslate"><span class="pre">Frame</span></code></a>, and
-<a class="reference internal" href="../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code></a>, the capture file’s own records. A PCAP
-frame or PCAP-NG packet block instance returns its index number, an ordinal outside
-the rule.</p></li>
+<a class="reference internal" href="../../pcapkit/protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code></a>, the capture file’s own records.
+Frame and PCAPNG are the classes that override <code class="docutils literal notranslate"><span class="pre">__index__</span></code>: a PCAP frame or PCAP-NG
+packet block instance returns its frame or block number, an ordinal outside the rule,
+which the class-level <code class="docutils literal notranslate"><span class="pre">index_member()</span></code> cannot see.</p></li>
 </ul>
-<p>A member sharing its family base’s value inherits the base’s <code class="docutils literal notranslate"><span class="pre">__index__</span></code> rather than
+<p>A member sharing its family base’s value inherits the base’s <code class="docutils literal notranslate"><span class="pre">index_member()</span></code> rather than
 overriding it.</p>
 </li>
 </ul>
 <p><code class="file docutils literal notranslate"><span class="pre">tests/protocols/test_protocol_index_registry_2627_unit.py</span></code> holds every protocol
-class to the rule, with each value derived from the registry and the number it assigns.</p>
+class to the rule, with each member derived from the registry and the number it assigns,
+and each <code class="docutils literal notranslate"><span class="pre">__index__</span></code> to an exact <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> that <a class="reference external" href="https://docs.python.org/3/library/operator.html#operator.index" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">operator.index()</span></code></a> reads without a
+<a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#DeprecationWarning" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">DeprecationWarning</span></code></a>.</p>
 </section>
 </section>
 
@@ -1742,7 +1770,7 @@ class to the rule, with each value derived from the registry and the number it a
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -56,11 +56,11 @@ of PCAP, whose structure is:
 
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __post_init__
-   .. automethod:: __index__
 
    .. rubric:: Utilities
 
@@ -179,6 +179,7 @@ whose structure is:
    .. automethod:: unpack
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 

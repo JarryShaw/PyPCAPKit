@@ -106,10 +106,10 @@ own version there (:rfc:`1131` Section 8.2, :rfc:`2328#section-8.2`,
 
    .. automethod:: id
    .. automethod:: from_data
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
-   .. automethod:: __index__
    .. automethod:: __length_hint__
    .. automethod:: __init__
    .. automethod:: __new__

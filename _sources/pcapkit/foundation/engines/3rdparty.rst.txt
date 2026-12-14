@@ -447,8 +447,8 @@ The `PyPCAPFile`_ engine for :class:`~pcapkit.foundation.extraction.Extractor`.
 .. important::
 
    `PyPCAPFile`_ is a pure Python savefile reader that decodes Ethernet, IPv4,
-   TCP and UDP and nothing else. IPv6 and SCTP reassembly are therefore
-   unavailable and are disabled -- with an
+   TCP and UDP and nothing else. IPv6 and SCTP reassembly and SCTP flow tracing
+   are therefore unavailable and are disabled -- with an
    :class:`~pcapkit.utilities.warnings.AttributeWarning` -- when requested; IPv4,
    TCP and TLS reassembly and TCP, UDP and IP flow tracing remain available.
    PCAP-NG is rejected with a :exc:`~pcapkit.utilities.exceptions.FormatError`.

@@ -36,6 +36,12 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
+* **1.11.0** (2026-12-14) -- Dissectors for SSH, NTP, IMAP and DHCPv6, AH's ICV and
+  the CALIPSO option's Checksum verified, the remaining TLS extensions and handshake
+  messages decoded, SCTP's over-DTLS payloads read as DTLS records and its
+  associations traced as flows, and the GOST, Camellia and AES-XCBC transforms of
+  ESP decrypted and verified. :doc:`Full changelog <changelog/1.11.0>`.
+
 * **1.10.2** (2026-12-13) -- A bug-fix release: a HIP ``LOCATOR_SET`` whose Length is
   short of its locators reads them by their own lengths and warns, and an HTTP/2
   PRIORITY or HEADERS frame built from its model's names keeps its stream dependency.
@@ -222,6 +228,7 @@ carries only the version being released.
    :hidden:
    :maxdepth: 1
 
+   changelog/1.11.0
    changelog/1.10.2
    changelog/1.10.1
    changelog/1.10.0

@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.10.2 (stable)</strong></p>
+  <p>Version <strong>1.11.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/hip/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.2/_modules/pcapkit/protocols/internet/hip/protocol.html">v1.10.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.0/_modules/pcapkit/protocols/internet/hip/protocol.html">v1.11.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -253,6 +253,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/sctp.html">Follow SCTP Associations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -324,13 +325,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospf.html">OSPF - Open Shortest Path First</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
@@ -339,6 +345,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -390,6 +397,7 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/index.html">Checksums</a><input aria-label="Toggle navigation of Checksums" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/internet.html">Internet Checksum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/crc.html">Cyclic Redundancy Checks</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/const/index.html">Shared Format Constants</a><input aria-label="Toggle navigation of Shared Format Constants" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -404,8 +412,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/enum.html">Enumeration Base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/infoclass.html">Info Class</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/io.html">I/O Objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ipsec.html">IPsec Algorithms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/module.html">Module Descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/multidict.html">Multi-Mapping Dictionary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ntp_timestamp.html">NTP Timestamp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/packet.html">Deferred Packet</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/protochain.html">Protocol Chain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
@@ -461,14 +471,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -500,14 +514,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -524,6 +542,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
@@ -887,7 +906,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span><span class="p">,</span> <span class="n">UnsupportedCall</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">keyword_aliases</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPHINX_TYPE_CHECKING</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span><span class="p">,</span> <span class="n">warn_missing_extra</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
@@ -1119,6 +1138,11 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            The outcome, and why it is not :attr:`~HIPAuthStatus.VALID`, if it is not.</span>
 
+<span class="sd">        Warns:</span>
+<span class="sd">            MissingExtraWarning: If |cryptography|_ is not installed, the first time</span>
+<span class="sd">                the ``crypto`` extra is needed</span>
+<span class="sd">                (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).</span>
+
 <span class="sd">        """</span>
         <span class="n">expected</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__host_id__</span><span class="o">.</span><span class="n">algorithm</span>
         <span class="k">if</span> <span class="n">algorithm</span> <span class="o">!=</span> <span class="n">expected</span><span class="p">:</span>
@@ -1128,6 +1152,8 @@
 
         <span class="n">crypto</span> <span class="o">=</span> <span class="n">_load_cryptography</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">crypto</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">warn_missing_extra</span><span class="p">(</span><span class="s1">'crypto'</span><span class="p">,</span> <span class="s1">'verifying HIP signatures needs the optional '</span>
+                                         <span class="s1">'"cryptography" dependency, which is not installed'</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">HIPAuthStatus</span><span class="o">.</span><span class="n">UNSUPPORTED</span><span class="p">,</span> <span class="p">(</span><span class="s1">'verifying a signature needs the optional '</span>
                                                <span class="s1">'"cryptography" dependency, which is not '</span>
                                                <span class="s1">'installed (pip install pypcapkit[crypto])'</span><span class="p">)</span>
@@ -2179,6 +2205,12 @@
 <span class="sd">         a :exc:`~pcapkit.utilities.exceptions.FieldValueError`</span>
 <span class="sd">         (:issue:`3238`).</span>
 
+<span class="sd">    .. versionchanged:: 1.11.0</span>
+
+<span class="sd">       A signature left unverified because |cryptography|_ is not installed</span>
+<span class="sd">       warns a :exc:`~pcapkit.utilities.warnings.MissingExtraWarning` naming</span>
+<span class="sd">       ``pip install pypcapkit[crypto]`` (:issue:`3659`).</span>
+
 <span class="sd">    """</span>
 
     <span class="c1">##########################################################################</span>
@@ -2576,6 +2608,21 @@
         <span class="k">return</span> <span class="p">(</span><span class="s1">'HIP'</span><span class="p">,)</span></div>
 
 
+<div class="viewcode-block" id="HIP.index_member">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP.index_member">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">index_member</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_TransType'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Registry member of the protocol.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Registry member of the protocol in `IANA`_.</span>
+
+<span class="sd">        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">HIP</span>  <span class="c1"># type: ignore[return-value]</span></div>
+
+
     <span class="c1">##########################################################################</span>
     <span class="c1"># Data models.</span>
     <span class="c1">##########################################################################</span>
@@ -2627,21 +2674,6 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__length_hint__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Literal[40]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return an estimated length for the object."""</span>
         <span class="k">return</span> <span class="mi">40</span>
-
-<div class="viewcode-block" id="HIP.__index__">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP.__index__">[docs]</a>
-    <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__index__</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_TransType'</span><span class="p">:</span>  <span class="c1"># pylint: disable=invalid-index-returned</span>
-<span class="w">        </span><span class="sd">"""Numeral registry index of the protocol.</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            Numeral registry index of the protocol in `IANA`_.</span>
-
-<span class="sd">        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">HIP</span>  <span class="c1"># type: ignore[return-value]</span></div>
-
 
     <span class="c1">##########################################################################</span>
     <span class="c1"># Utilities.</span>
@@ -2763,6 +2795,8 @@
 <span class="sd">                parameter's ``__declared__`` octets read as other fields than</span>
 <span class="sd">                its own, through</span>
 <span class="sd">                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.</span>
+<span class="sd">            UnexpectedKeyword: If a keyword given for a parameter is none its</span>
+<span class="sd">                builder declares (:issue:`3572`).</span>
 
 <span class="sd">        """</span>
         <span class="n">total_length</span> <span class="o">=</span> <span class="mi">0</span>
@@ -2800,6 +2834,7 @@
                         <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_hip_param_data</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span>
                                                          <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span>  <span class="c1"># type: Schema_Parameter</span>
                     <span class="k">else</span><span class="p">:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_check_builder</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">args</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
                         <span class="n">data</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>
                     <span class="n">data_packed</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">pack</span><span class="p">()</span>
 
@@ -5276,123 +5311,34 @@
 <span class="sd">            code: parameter code</span>
 <span class="sd">            param: parameter data</span>
 <span class="sd">            version: HIP protocol version</span>
-<span class="sd">            locator_set: locators data</span>
+<span class="sd">            locator_set: locators, each a</span>
+<span class="sd">                :class:`~pcapkit.protocols.internet.hip.data.Locator` or a</span>
+<span class="sd">                mapping of ``traffic``, ``type``, ``preferred``, ``reserved``,</span>
+<span class="sd">                ``lifetime``, ``ip`` and ``spi``, or of the fields its</span>
+<span class="sd">                ``to_dict()`` holds</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            HIP parameter schema.</span>
 
+<span class="sd">        Raises:</span>
+<span class="sd">            UnexpectedKeyword: If a locator given as a mapping holds a key that</span>
+<span class="sd">                its builder does not take (:issue:`3600`), or its address as</span>
+<span class="sd">                both ``ip`` and ``locator`` (:issue:`3628`).</span>
+
 <span class="sd">        """</span>
-        <span class="k">def</span><span class="w"> </span><span class="nf">_make_locator</span><span class="p">(</span><span class="n">locator</span><span class="p">:</span> <span class="s1">'Optional[Data_Locator]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
-                          <span class="n">traffic</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-                          <span class="nb">type</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                          <span class="n">preferred</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-                          <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-                          <span class="n">lifetime</span><span class="p">:</span> <span class="s1">'timedelta | int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-                          <span class="n">ip</span><span class="p">:</span> <span class="s1">'IPv6Address | bytes | int | str'</span> <span class="o">=</span> <span class="s1">'::'</span><span class="p">,</span>
-                          <span class="n">spi</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-                          <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_Locator'</span><span class="p">:</span>
-<span class="w">            </span><span class="sd">"""Make locator data.</span>
-
-<span class="sd">            Args:</span>
-<span class="sd">                locator: locator data</span>
-<span class="sd">                traffic: traffic type</span>
-<span class="sd">                type: locator type; derived from ``spi`` when not given --</span>
-<span class="sd">                    ``1`` with an ``spi``, ``0`` without</span>
-<span class="sd">                preferred: preferred flag</span>
-<span class="sd">                reserved: the 7 reserved high-order bits of the flags octet</span>
-<span class="sd">                lifetime: lifetime</span>
-<span class="sd">                ip: IP address</span>
-<span class="sd">                spi: SPI</span>
-<span class="sd">                **kwargs: arbitrary keyword arguments</span>
-
-<span class="sd">            Returns:</span>
-<span class="sd">                HIP locator schema.</span>
-
-<span class="sd">            Raises:</span>
-<span class="sd">                ProtocolError: If ``locator`` holds neither an</span>
-<span class="sd">                    :class:`~ipaddress.IPv6Address` nor a</span>
-<span class="sd">                    :class:`~pcapkit.protocols.internet.hip.data.LocatorData`,</span>
-<span class="sd">                    or if an explicit ``type`` contradicts ``spi``, or</span>
-<span class="sd">                    ``traffic``, ``type``, ``reserved``, ``lifetime`` or</span>
-<span class="sd">                    ``spi`` does not fit its field.</span>
-
-<span class="sd">            """</span>
-            <span class="k">if</span> <span class="n">locator</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">value</span> <span class="o">=</span> <span class="n">locator</span><span class="o">.</span><span class="n">locator</span>
-                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">IPv6Address</span><span class="p">):</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">packed</span>  <span class="c1"># type: bytes | Schema_LocatorData</span>
-                <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Data_LocatorData</span><span class="p">):</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">Schema_LocatorData</span><span class="p">(</span>
-                        <span class="n">spi</span><span class="o">=</span><span class="n">value</span><span class="o">.</span><span class="n">spi</span><span class="p">,</span>
-                        <span class="n">ip</span><span class="o">=</span><span class="n">value</span><span class="o">.</span><span class="n">ip</span><span class="o">.</span><span class="n">packed</span><span class="p">,</span>
-                    <span class="p">)</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid locator: '</span>
-                                        <span class="sa">f</span><span class="s1">'must be an ipaddress.IPv6Address or a LocatorData, '</span>
-                                        <span class="sa">f</span><span class="s1">'not </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
-
-                <span class="n">traffic</span> <span class="o">=</span> <span class="n">locator</span><span class="o">.</span><span class="n">traffic</span>
-                <span class="nb">type</span> <span class="o">=</span> <span class="n">locator</span><span class="o">.</span><span class="n">type</span>
-                <span class="n">length</span> <span class="o">=</span> <span class="n">locator</span><span class="o">.</span><span class="n">length</span> <span class="o">//</span> <span class="mi">4</span>
-                <span class="n">preferred</span> <span class="o">=</span> <span class="n">locator</span><span class="o">.</span><span class="n">preferred</span>
-                <span class="n">reserved</span> <span class="o">=</span> <span class="n">locator</span><span class="o">.</span><span class="n">reserved</span>
-                <span class="n">lifetime</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">locator</span><span class="o">.</span><span class="n">lifetime</span><span class="o">.</span><span class="n">total_seconds</span><span class="p">())</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="c1"># NOTE: Packed here, ahead of the schema's guard, so ``parse_ip_address`` refuses a</span>
-                <span class="c1"># ``bool``; ``version=6`` is the IP version, reading ``0x102`` as ``::102``.</span>
-                <span class="n">ip_val</span> <span class="o">=</span> <span class="n">parse_ip_address</span><span class="p">(</span>
-                    <span class="n">ip</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid locator'</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
-
-                <span class="c1"># ``Locator Type`` and the presence of an SPI are one fact</span>
-                <span class="c1"># written twice: :rfc:`8046#section-4.2` makes Type 0 a bare</span>
-                <span class="c1"># IPv6 address and Type 1 "the concatenation of an ESP SPI</span>
-                <span class="c1"># (first 32 bits) followed by an IPv6 address". ``Locator</span>
-                <span class="c1"># Length`` follows from the choice, and ``locator_value_selector``</span>
-                <span class="c1"># accepts only the two consistent pairs, so leaving ``type`` at</span>
-                <span class="c1"># a default of 0 while an ``spi`` set the length to 5 made the</span>
-                <span class="c1"># public ``spi=`` path raise (#2276). Deriving it keeps</span>
-                <span class="c1"># the caller from restating what ``spi`` already says.</span>
-                <span class="k">if</span> <span class="nb">type</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="nb">type</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">spi</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">1</span>
-                <span class="k">elif</span> <span class="p">(</span><span class="nb">type</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="n">spi</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">):</span>
-                    <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid locator type: '</span>
-                                        <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">type</span><span class="si">!r}</span><span class="s1"> does not match spi </span><span class="si">{</span><span class="n">spi</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
-
-                <span class="k">if</span> <span class="n">spi</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="n">length</span> <span class="o">=</span> <span class="mi">4</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">ip_val</span><span class="o">.</span><span class="n">packed</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">length</span> <span class="o">=</span> <span class="mi">5</span>
-                    <span class="n">data</span> <span class="o">=</span> <span class="n">Schema_LocatorData</span><span class="p">(</span>
-                        <span class="n">spi</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">spi</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'SPI'</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
-                        <span class="n">ip</span><span class="o">=</span><span class="n">ip_val</span><span class="o">.</span><span class="n">packed</span><span class="p">,</span>
-                    <span class="p">)</span>
-
-                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lifetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">):</span>
-                    <span class="n">lifetime</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">lifetime</span><span class="o">.</span><span class="n">total_seconds</span><span class="p">())</span>
-
-            <span class="k">return</span> <span class="n">Schema_Locator</span><span class="p">(</span>
-                <span class="n">traffic</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">traffic</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'traffic type'</span><span class="p">,</span>
-                                        <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
-                <span class="nb">type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'locator type'</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
-                <span class="nb">len</span><span class="o">=</span><span class="n">length</span><span class="p">,</span>
-                <span class="n">flags</span><span class="o">=</span><span class="p">{</span>
-                    <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">reserved</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'reserved bits'</span><span class="p">,</span>
-                                                <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
-                    <span class="s1">'preferred'</span><span class="p">:</span> <span class="n">preferred</span><span class="p">,</span>
-                <span class="p">},</span>
-                <span class="n">lifetime</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">lifetime</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'locator lifetime'</span><span class="p">,</span>
-                                         <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
-                <span class="n">value</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
-            <span class="p">)</span>
-
         <span class="k">if</span> <span class="n">param</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">locators</span> <span class="o">=</span> <span class="p">[</span><span class="n">_make_locator</span><span class="p">(</span><span class="n">locator</span><span class="p">)</span> <span class="k">for</span> <span class="n">locator</span> <span class="ow">in</span> <span class="n">param</span><span class="o">.</span><span class="n">locator_set</span><span class="p">]</span>
+            <span class="n">locators</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_locator</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">version</span><span class="p">,</span> <span class="n">locator</span><span class="p">)</span> <span class="k">for</span> <span class="n">locator</span> <span class="ow">in</span> <span class="n">param</span><span class="o">.</span><span class="n">locator_set</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">locator_set</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">locator_set</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="n">locators</span> <span class="o">=</span> <span class="p">[</span><span class="n">_make_locator</span><span class="p">(</span><span class="o">**</span><span class="n">locator</span><span class="p">)</span> <span class="k">for</span> <span class="n">locator</span> <span class="ow">in</span> <span class="n">locator_set</span><span class="p">]</span>
+            <span class="n">locators</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">locator</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">locator_set</span> <span class="ow">or</span> <span class="p">()):</span>
+                <span class="c1"># NOTE: A parameter's ``to_dict()`` keeps its locators as data models.</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">locator</span><span class="p">,</span> <span class="n">Data_Locator</span><span class="p">):</span>
+                    <span class="n">locators</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_locator</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">version</span><span class="p">,</span> <span class="n">locator</span><span class="p">))</span>
+                    <span class="k">continue</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_check_builder</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_locator</span><span class="p">,</span> <span class="n">locator</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] [Locator </span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span>
+                                    <span class="n">positional</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+                <span class="n">locators</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_locator</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">version</span><span class="p">,</span> <span class="o">**</span><span class="n">locator</span><span class="p">))</span>
 
         <span class="k">return</span> <span class="n">Schema_LocatorSetParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">code</span><span class="p">,</span>
@@ -7977,6 +7923,122 @@
         <span class="k">return</span> <span class="p">(</span><span class="o">*</span><span class="n">ids</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">namespace</span><span class="p">(</span><span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">excess</span><span class="p">[</span><span class="n">index</span><span class="p">:</span><span class="n">index</span> <span class="o">+</span> <span class="mi">2</span><span class="p">],</span> <span class="s1">'big'</span><span class="p">))</span>
                         <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">excess</span><span class="p">),</span> <span class="mi">2</span><span class="p">)))</span>
 
+    <span class="c1"># NOTE: A locator's ``to_dict()`` holds its address as ``locator``, alone or with its SPI as a</span>
+    <span class="c1"># mapping, so the mapping is spread first and a bare address then taken as ``ip`` (#3628).</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'locator'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'spi'</span><span class="p">:</span> <span class="s1">'spi'</span><span class="p">,</span> <span class="s1">'ip'</span><span class="p">:</span> <span class="s1">'ip'</span><span class="p">}})</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'locator'</span><span class="p">:</span> <span class="s1">'ip'</span><span class="p">})</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_locator</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Parameter'</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
+                      <span class="n">entry</span><span class="p">:</span> <span class="s1">'Optional[Data_Locator]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                      <span class="n">traffic</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                      <span class="nb">type</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                      <span class="n">preferred</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                      <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                      <span class="n">lifetime</span><span class="p">:</span> <span class="s1">'timedelta | int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                      <span class="n">ip</span><span class="p">:</span> <span class="s1">'IPv6Address | bytes | int | str'</span> <span class="o">=</span> <span class="s1">'::'</span><span class="p">,</span>
+                      <span class="n">spi</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                      <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_Locator'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Make a locator of a HIP ``LOCATOR_SET`` parameter.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            code: parameter code</span>
+<span class="sd">            version: HIP protocol version</span>
+<span class="sd">            entry: locator data</span>
+<span class="sd">            traffic: traffic type</span>
+<span class="sd">            type: locator type; derived from ``spi`` when not given --</span>
+<span class="sd">                ``1`` with an ``spi``, ``0`` without</span>
+<span class="sd">            preferred: preferred flag</span>
+<span class="sd">            reserved: the 7 reserved high-order bits of the flags octet</span>
+<span class="sd">            lifetime: lifetime</span>
+<span class="sd">            ip: IP address</span>
+<span class="sd">            spi: SPI</span>
+<span class="sd">            **kwargs: arbitrary keyword arguments</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            HIP locator schema.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``entry`` holds neither an</span>
+<span class="sd">                :class:`~ipaddress.IPv6Address` nor a</span>
+<span class="sd">                :class:`~pcapkit.protocols.internet.hip.data.LocatorData`,</span>
+<span class="sd">                or if an explicit ``type`` contradicts ``spi``, or</span>
+<span class="sd">                ``traffic``, ``type``, ``reserved``, ``lifetime`` or</span>
+<span class="sd">                ``spi`` does not fit its field.</span>
+<span class="sd">            UnexpectedKeyword: If ``ip`` is given as ``locator`` as well.</span>
+
+<span class="sd">        .. versionchanged:: 1.11.0</span>
+
+<span class="sd">           A method of the class rather than one nested in</span>
+<span class="sd">           ``_make_param_locator_set``, it takes the fields of a locator's</span>
+<span class="sd">           ``to_dict()``: ``locator``, its address, as ``ip``, or, where it holds</span>
+<span class="sd">           an SPI too, as ``spi`` and ``ip`` (:issue:`3628`).</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">locator</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">IPv6Address</span><span class="p">):</span>
+                <span class="n">data</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">packed</span>  <span class="c1"># type: bytes | Schema_LocatorData</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Data_LocatorData</span><span class="p">):</span>
+                <span class="n">data</span> <span class="o">=</span> <span class="n">Schema_LocatorData</span><span class="p">(</span>
+                    <span class="n">spi</span><span class="o">=</span><span class="n">value</span><span class="o">.</span><span class="n">spi</span><span class="p">,</span>
+                    <span class="n">ip</span><span class="o">=</span><span class="n">value</span><span class="o">.</span><span class="n">ip</span><span class="o">.</span><span class="n">packed</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid locator: '</span>
+                                    <span class="sa">f</span><span class="s1">'must be an ipaddress.IPv6Address or a LocatorData, '</span>
+                                    <span class="sa">f</span><span class="s1">'not </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+
+            <span class="n">traffic</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">traffic</span>
+            <span class="nb">type</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">type</span>
+            <span class="n">length</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">length</span> <span class="o">//</span> <span class="mi">4</span>
+            <span class="n">preferred</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">preferred</span>
+            <span class="n">reserved</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">reserved</span>
+            <span class="n">lifetime</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">lifetime</span><span class="o">.</span><span class="n">total_seconds</span><span class="p">())</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># NOTE: Packed here, ahead of the schema's guard, so ``parse_ip_address`` refuses a</span>
+            <span class="c1"># ``bool``; ``version=6`` is the IP version, reading ``0x102`` as ``::102``.</span>
+            <span class="n">ip_val</span> <span class="o">=</span> <span class="n">parse_ip_address</span><span class="p">(</span>
+                <span class="n">ip</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid locator'</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+
+            <span class="c1"># ``Locator Type`` and the presence of an SPI are one fact written twice: RFC 8046</span>
+            <span class="c1"># Section 4.2 makes Type 0 a bare IPv6 address and Type 1 "the concatenation of an ESP</span>
+            <span class="c1"># SPI (first 32 bits) followed by an IPv6 address". ``Locator Length`` follows from the</span>
+            <span class="c1"># choice, and ``locator_value_selector`` accepts only the two consistent pairs, so a</span>
+            <span class="c1"># ``type`` left at 0 while an ``spi`` set the length to 5 made ``spi=`` raise (#2276).</span>
+            <span class="c1"># Deriving it keeps the caller from restating what ``spi`` already says.</span>
+            <span class="k">if</span> <span class="nb">type</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="nb">type</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">spi</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">1</span>
+            <span class="k">elif</span> <span class="p">(</span><span class="nb">type</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="n">spi</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: [ParamNo </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] invalid locator type: '</span>
+                                    <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">type</span><span class="si">!r}</span><span class="s1"> does not match spi </span><span class="si">{</span><span class="n">spi</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">spi</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">length</span> <span class="o">=</span> <span class="mi">4</span>
+                <span class="n">data</span> <span class="o">=</span> <span class="n">ip_val</span><span class="o">.</span><span class="n">packed</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">length</span> <span class="o">=</span> <span class="mi">5</span>
+                <span class="n">data</span> <span class="o">=</span> <span class="n">Schema_LocatorData</span><span class="p">(</span>
+                    <span class="n">spi</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">spi</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'SPI'</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
+                    <span class="n">ip</span><span class="o">=</span><span class="n">ip_val</span><span class="o">.</span><span class="n">packed</span><span class="p">,</span>
+                <span class="p">)</span>
+
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lifetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">):</span>
+                <span class="n">lifetime</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">lifetime</span><span class="o">.</span><span class="n">total_seconds</span><span class="p">())</span>
+
+        <span class="k">return</span> <span class="n">Schema_Locator</span><span class="p">(</span>
+            <span class="n">traffic</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">traffic</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'traffic type'</span><span class="p">,</span>
+                                    <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
+            <span class="nb">type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'locator type'</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
+            <span class="nb">len</span><span class="o">=</span><span class="n">length</span><span class="p">,</span>
+            <span class="n">flags</span><span class="o">=</span><span class="p">{</span>
+                <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">reserved</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'reserved bits'</span><span class="p">,</span>
+                                            <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
+                <span class="s1">'preferred'</span><span class="p">:</span> <span class="n">preferred</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="n">lifetime</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">lifetime</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'locator lifetime'</span><span class="p">,</span>
+                                     <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span>
+            <span class="n">value</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
+        <span class="p">)</span>
+
 <div class="viewcode-block" id="HIP._verify_hip_mac">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP._verify_hip_mac">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_verify_hip_mac</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hip</span><span class="p">:</span> <span class="s1">'Data_HIP'</span><span class="p">,</span>
@@ -8183,7 +8245,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

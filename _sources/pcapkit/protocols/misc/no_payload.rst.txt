@@ -35,11 +35,11 @@ object whose payload is recursively
 
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __post_init__
-   .. automethod:: __index__
 
 Header Schemas
 --------------

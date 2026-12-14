@@ -43,10 +43,10 @@ parsing a packet from its octets or building one from field values:
        end
 
        subgraph application [Application Layer]
-           Application --> DHCP & DNS & HTTP & FTP & FTP_DATA & NGAP & OSPF & POP3 & RARP & SMTP & SSL & STP
+           Application --> DHCP & DNS & HTTP & FTP & FTP_DATA & IMAP & NGAP & NTP & OSPF & POP3 & RARP & SMTP & SSH & SSL & STP
 
            subgraph dhcp [DHCP Family]
-               DHCP --> BOOTP & DHCPv4
+               DHCP --> BOOTP & DHCPv4 & DHCPv6
            end
 
            subgraph http [HTTP Family]
@@ -55,6 +55,10 @@ parsing a packet from its octets or building one from field values:
 
            subgraph ftp [FTP Family]
                FTP & FTP_DATA
+           end
+
+           subgraph ntp [NTP Family]
+               NTP --> NTPMessage & NTPControl
            end
 
            subgraph ospf [OSPF Family]
@@ -195,13 +199,18 @@ parsing a packet from its octets or building one from field values:
        click DHCP "application/dhcp.html#pcapkit.protocols.application.dhcp.protocol.DHCP"
        click BOOTP "application/bootp.html#pcapkit.protocols.application.bootp.protocol.BOOTP"
        click DHCPv4 "application/dhcpv4.html#pcapkit.protocols.application.dhcpv4.protocol.DHCPv4"
+       click DHCPv6 "application/dhcpv6.html#pcapkit.protocols.application.dhcpv6.protocol.DHCPv6"
        click DNS "application/dns.html#pcapkit.protocols.application.dns.protocol.DNS"
        click HTTP "application/http.html#pcapkit.protocols.application.http.protocol.HTTP"
        click h1 "application/httpv1.html#pcapkit.protocols.application.httpv1.protocol.HTTPv1"
        click h2 "application/httpv2.html#pcapkit.protocols.application.httpv2.protocol.HTTPv2"
        click FTP "application/ftp.html#pcapkit.protocols.application.ftp.protocol.FTP"
        click FTP_DATA "application/ftp_data.html#pcapkit.protocols.application.ftp_data.protocol.FTP_DATA"
+       click IMAP "application/imap.html#pcapkit.protocols.application.imap.protocol.IMAP"
        click NGAP "application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP"
+       click NTP "application/ntp.html#pcapkit.protocols.application.ntp.protocol.NTP"
+       click NTPMessage "application/ntp_message.html#pcapkit.protocols.application.ntp_message.protocol.NTPMessage"
+       click NTPControl "application/ntp_control.html#pcapkit.protocols.application.ntp_control.protocol.NTPControl"
        click OSPF "application/ospf.html#pcapkit.protocols.application.ospf.protocol.OSPF"
        click OSPFv1 "application/ospfv1.html#pcapkit.protocols.application.ospfv1.protocol.OSPFv1"
        click OSPFv2 "application/ospfv2.html#pcapkit.protocols.application.ospfv2.protocol.OSPFv2"
@@ -210,6 +219,7 @@ parsing a packet from its octets or building one from field values:
        click RARP "application/rarp.html#pcapkit.protocols.application.rarp.protocol.RARP"
        click DRARP "application/drarp.html#pcapkit.protocols.application.drarp.protocol.DRARP"
        click SMTP "application/smtp.html#pcapkit.protocols.application.smtp.protocol.SMTP"
+       click SSH "application/ssh.html#pcapkit.protocols.application.ssh.protocol.SSH"
        click SSL "application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL"
        click SSLv2 "application/sslv2.html#pcapkit.protocols.application.sslv2.protocol.SSLv2"
        click TLS "application/tls.html#pcapkit.protocols.application.tls.protocol.TLS"

@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.10.2 (stable)</strong></p>
+  <p>Version <strong>1.11.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/ah/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.2/_modules/pcapkit/protocols/internet/ah/protocol.html">v1.10.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.0/_modules/pcapkit/protocols/internet/ah/protocol.html">v1.11.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -253,6 +253,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/sctp.html">Follow SCTP Associations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -324,13 +325,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospf.html">OSPF - Open Shortest Path First</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
@@ -339,6 +345,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -390,6 +397,7 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/index.html">Checksums</a><input aria-label="Toggle navigation of Checksums" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/internet.html">Internet Checksum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/crc.html">Cyclic Redundancy Checks</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/const/index.html">Shared Format Constants</a><input aria-label="Toggle navigation of Shared Format Constants" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -404,8 +412,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/enum.html">Enumeration Base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/infoclass.html">Info Class</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/io.html">I/O Objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ipsec.html">IPsec Algorithms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/module.html">Module Descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/multidict.html">Multi-Mapping Dictionary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ntp_timestamp.html">NTP Timestamp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/packet.html">Deferred Packet</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/protochain.html">Protocol Chain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
@@ -461,14 +471,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -500,14 +514,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -524,6 +542,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
@@ -641,10 +660,11 @@
 <span class="sd">.. module:: pcapkit.protocols.internet.ah.protocol</span>
 
 <span class="sd">:mod:`pcapkit.protocols.internet.ah.protocol` contains</span>
-<span class="sd">:class:`~pcapkit.protocols.internet.ah.protocol.AH` only,</span>
+<span class="sd">:class:`~pcapkit.protocols.internet.ah.protocol.AH`,</span>
 <span class="sd">which implements the extractor for Authentication</span>
-<span class="sd">Header (AH) [*]_, whose structure is described</span>
-<span class="sd">as below:</span>
+<span class="sd">Header (AH) [*]_, and the security association and</span>
+<span class="sd">status types that verify its ICV. Its structure is</span>
+<span class="sd">described as below:</span>
 
 <span class="sd">======= ========= ======================= ===================================</span>
 <span class="sd">Octets      Bits        Name                    Description</span>
@@ -657,31 +677,477 @@
 <span class="sd">  12         96   ``ah.icv``                Integrity Check Value (ICV)</span>
 <span class="sd">======= ========= ======================= ===================================</span>
 
+<span class="sd">Integrity Verification</span>
+<span class="sd">----------------------</span>
+
+<span class="sd">Given an :class:`AHContext`, the ICV is verified over what</span>
+<span class="sd">:rfc:`4302#section-3.3.3` has it cover: the enclosing IP layer as the receiver</span>
+<span class="sd">sees it, this header with its ICV zeroed and any padding kept, everything after</span>
+<span class="sd">it, and the high-order bits of an Extended Sequence Number. The IP layer gives</span>
+<span class="sd">the first, as :meth:`IPv4._ah_input</span>
+<span class="sd">&lt;pcapkit.protocols.internet.ipv4.protocol.IPv4._ah_input&gt;` and</span>
+<span class="sd">:meth:`IPv6._ah_input &lt;pcapkit.protocols.internet.ipv6.protocol.IPv6._ah_input&gt;`</span>
+<span class="sd">describe, and verifies each Authentication Header it carries once parsed.</span>
+<span class="sd">The outcome is :attr:`ah.status &lt;pcapkit.protocols.internet.ah.data.AH.status&gt;`.</span>
+
 <span class="sd">.. [*] https://en.wikipedia.org/wiki/IPsec</span>
 
 <span class="sd">"""</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">overload</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">enum</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hmac</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">ipaddress</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span><span class="p">,</span> <span class="n">overload</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.esp.integrity</span><span class="w"> </span><span class="kn">import</span> <span class="n">Integrity</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.transtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransType</span> <span class="k">as</span> <span class="n">Enum_TransType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.const.ip_header</span><span class="w"> </span><span class="kn">import</span> <span class="n">AH_HEADER_LEN</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.context</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumLookup</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.ipsec</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntegritySuite</span><span class="p">,</span> <span class="n">extend_sequence</span><span class="p">,</span> <span class="n">split_sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.short_read</span><span class="w"> </span><span class="kn">import</span> <span class="n">cut_on_its_own</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ah.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">AH</span> <span class="k">as</span> <span class="n">Data_AH</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ah.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">AH</span> <span class="k">as</span> <span class="n">Schema_AH</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipsec.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPsec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv6_ext.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv6_Ext</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.misc.no_payload.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">NoPayload</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span><span class="p">,</span> <span class="n">UnsupportedCall</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">warn</span><span class="p">,</span> <span class="n">warn_missing_extra</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv4Address</span><span class="p">,</span> <span class="n">IPv6Address</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IO</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NoReturn</span><span class="p">,</span> <span class="n">Optional</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.protochain</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtoChain</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv4.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv4</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ipv6.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv6</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolBase</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
 
-<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'AH'</span><span class="p">]</span>
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'AH'</span><span class="p">,</span> <span class="s1">'AHStatus'</span><span class="p">,</span> <span class="s1">'AHAssociation'</span><span class="p">,</span> <span class="s1">'AHContext'</span><span class="p">]</span>
+
+
+<span class="c1">##############################################################################</span>
+<span class="c1"># Verification status.</span>
+<span class="c1">##############################################################################</span>
+
+
+<div class="viewcode-block" id="AHStatus">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHStatus">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">AHStatus</span><span class="p">(</span><span class="n">EnumLookup</span><span class="p">,</span> <span class="n">enum</span><span class="o">.</span><span class="n">IntEnum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Outcome of verifying the ICV of an Authentication Header.</span>
+
+<span class="sd">    ``get`` / ``get_all`` come from :class:`~pcapkit.corekit.enum.EnumLookup`;</span>
+<span class="sd">    the class defines no ``_missing_``, so an unknown value raises</span>
+<span class="sd">    :exc:`ValueError`.</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The ICV verifies.</span>
+    <span class="n">VERIFIED</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="c1">#: No Security Association matched the packet's SPI and destination. This</span>
+    <span class="c1">#: is the expected state for a capture taken without keys, and is **not**</span>
+    <span class="c1">#: an error.</span>
+    <span class="n">NO_SA</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="c1">#: A Security Association matched, but the ICV does not verify, which</span>
+    <span class="c1">#: warns with a :exc:`~pcapkit.utilities.warnings.ProtocolWarning`.</span>
+    <span class="n">AUTH_FAILED</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="c1">#: Fewer octets were captured than the ICV covers, or the ICV field is</span>
+    <span class="c1">#: shorter than the Security Association's ICV. Warns as</span>
+    <span class="c1">#: :attr:`AUTH_FAILED` does.</span>
+    <span class="n">TRUNCATED</span> <span class="o">=</span> <span class="mi">3</span>
+    <span class="c1">#: A Security Association matched but its algorithm cannot be applied,</span>
+    <span class="c1">#: as the optional |cryptography|_ dependency is missing. Warns as</span>
+    <span class="c1">#: :attr:`AUTH_FAILED` does.</span>
+    <span class="n">UNSUPPORTED</span> <span class="o">=</span> <span class="mi">4</span>
+    <span class="c1">#: The enclosing IP layer does not give what the ICV covers: there is</span>
+    <span class="c1">#: none, it is a fragment (:rfc:`4302#section-3.4.1`), or a header ahead</span>
+    <span class="c1">#: of this one has mutable fields :rfc:`4302` Appendix A does not define.</span>
+    <span class="n">NO_IP_HEADER</span> <span class="o">=</span> <span class="mi">5</span></div>
+
+
+
+<span class="c1">##############################################################################</span>
+<span class="c1"># Security Association.</span>
+<span class="c1">##############################################################################</span>
+
+
+<div class="viewcode-block" id="AHAssociation">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHAssociation">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">AHAssociation</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""An inbound AH Security Association, as far as verifying an ICV needs one.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        spi: Security Parameters Index the SA applies to; :data:`None`</span>
+<span class="sd">            matches any SPI.</span>
+<span class="sd">        integrity: Integrity algorithm, see :meth:`IntegritySuite.get</span>
+<span class="sd">            &lt;pcapkit.corekit.ipsec.IntegritySuite.get&gt;`. :attr:`Integrity.NONE</span>
+<span class="sd">            &lt;pcapkit.const.esp.integrity.Integrity.NONE&gt;` is refused, as AH</span>
+<span class="sd">            must have an integrity algorithm (:rfc:`7296#section-3.3.3`).</span>
+<span class="sd">        integrity_key: Integrity key, checked as :meth:`IntegritySuite.check_key</span>
+<span class="sd">            &lt;pcapkit.corekit.ipsec.IntegritySuite.check_key&gt;` checks it.</span>
+<span class="sd">        icv_length: Override for the ICV length, in octets, as for an ESP</span>
+<span class="sd">            :class:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation`.</span>
+<span class="sd">        destination: Destination address the SA applies to, matched against</span>
+<span class="sd">            the packet's final destination. Must not be a :obj:`bool`.</span>
+<span class="sd">        esn: Whether the SA uses Extended Sequence Numbers</span>
+<span class="sd">            (:rfc:`4302#section-2.5.1`), whose high-order 32 bits are not</span>
+<span class="sd">            transmitted; see :meth:`extend`.</span>
+<span class="sd">        seq: Highest sequence number the SA has authenticated, ``T`` of</span>
+<span class="sd">            :rfc:`4302` Appendix B2, from which :meth:`extend` infers the</span>
+<span class="sd">            high-order bits.</span>
+<span class="sd">        window: Size ``W`` of the anti-replay window, in packets, which</span>
+<span class="sd">            Appendix B2 bounds at ``2**31``. Only :meth:`extend` uses it.</span>
+<span class="sd">        seqh: High-order 32 bits of the SA's sequence numbers, which</span>
+<span class="sd">            :meth:`extend` takes, rather than inferring them, with</span>
+<span class="sd">            :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``: the ``esn``</span>
+<span class="sd">            of a ``SecurityAssociation`` in Scapy's :file:`scapy/layers/ipsec.py`.</span>
+<span class="sd">            0 is its default, and is the only value without ``esn``.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ProtocolError: If ``integrity`` is ``NONE`` or one :mod:`pcapkit` does</span>
+<span class="sd">            not implement, ``integrity_key`` is of the wrong length for an AES MAC,</span>
+<span class="sd">            ``icv_length`` is not positive, ``spi`` or ``seq`` does not fit,</span>
+<span class="sd">            ``window`` is outside ``1`` to ``2**31``, ``seqh`` does not fit in</span>
+<span class="sd">            32 bits, or is not 0 without ``esn``, or ``destination`` is a</span>
+<span class="sd">            :obj:`bool`.</span>
+
+<span class="sd">    Important:</span>
+<span class="sd">        The integrity key is held in a *private* attribute, exposed only</span>
+<span class="sd">        through :attr:`integrity_key`, and never copied into the AH data</span>
+<span class="sd">        model or :meth:`~object.__repr__`.</span>
+
+<span class="sd">    Note:</span>
+<span class="sd">        :attr:`seq` is state that every packet the SA authenticates advances.</span>
+<span class="sd">        A context holds its SAs by reference, so two extractions given the</span>
+<span class="sd">        same SA share it.</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Properties.</span>
+    <span class="c1">##########################################################################</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">integrity_key</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Integrity key."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__integrity_key__</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">icv_length</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Length of the ICV, in octets, short of any padding."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__icv_length__</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__icv_length__</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">integrity_suite</span><span class="o">.</span><span class="n">icv_length</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">seq</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Highest sequence number the SA has authenticated, ``T`` of :rfc:`4302` Appendix B2."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__seq__</span>
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Methods.</span>
+    <span class="c1">##########################################################################</span>
+
+<div class="viewcode-block" id="AHAssociation.matches">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHAssociation.matches">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">matches</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">spi</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
+                <span class="n">destination</span><span class="p">:</span> <span class="s1">'Optional[IPv4Address | IPv6Address]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Score how well the SA matches a packet.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            spi: SPI read from the packet.</span>
+<span class="sd">            destination: Final destination of the packet, if known.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            A non-negative score, where a higher score is a better match, or</span>
+<span class="sd">            ``-1`` when the SA does not apply at all. An SA pinned to this</span>
+<span class="sd">            exact SPI outranks a wildcard one, and an SA whose destination</span>
+<span class="sd">            was confirmed outranks one whose destination is unconstrained.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">spi</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">spi</span> <span class="o">!=</span> <span class="n">spi</span><span class="p">:</span>
+            <span class="k">return</span> <span class="o">-</span><span class="mi">1</span>
+
+        <span class="n">score</span> <span class="o">=</span> <span class="mi">2</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">spi</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">destination</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">destination</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">score</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">destination</span> <span class="o">!=</span> <span class="n">destination</span><span class="p">:</span>
+                <span class="k">return</span> <span class="o">-</span><span class="mi">1</span>
+            <span class="n">score</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">return</span> <span class="n">score</span></div>
+
+
+<div class="viewcode-block" id="AHAssociation.unavailable">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHAssociation.unavailable">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unavailable</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[str]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Say whether the SA's integrity algorithm can be applied at all.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            A reason the SA cannot be applied, or :data:`None` when it can.</span>
+
+<span class="sd">        """</span>
+        <span class="n">reason</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">integrity_suite</span><span class="o">.</span><span class="n">unavailable</span><span class="p">(</span><span class="n">alias</span><span class="o">=</span><span class="s1">'AH'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">reason</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s1"> (pip install pypcapkit[crypto])'</span></div>
+
+
+<div class="viewcode-block" id="AHAssociation.extend">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHAssociation.extend">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">extend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">seq</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Recover the full sequence number of a packet from its Sequence Number field.</span>
+
+<span class="sd">        Under Extended Sequence Numbers, the high-order 32 bits ``Seqh`` are</span>
+<span class="sd">        chosen by :rfc:`4302` Appendix B2.2 from :attr:`seq` and</span>
+<span class="sd">        :attr:`window`, see :func:`~pcapkit.corekit.ipsec.extend_sequence`;</span>
+<span class="sd">        without, the field is the whole number.</span>
+
+<span class="sd">        With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, they are</span>
+<span class="sd">        :attr:`seqh` as is, as ``AuthAlgo.verify`` in Scapy's</span>
+<span class="sd">        :file:`scapy/layers/ipsec.py` appends its SA's ``esn`` for every packet</span>
+<span class="sd">        (:ref:`mimic-mode-ah`).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            seq: Sequence Number field of the packet, ``Seql``.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The full sequence number.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``seq`` does not fit in 32 bits.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">seq</span> <span class="o">&lt;=</span> <span class="mh">0xFFFFFFFF</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'AH: invalid sequence number: </span><span class="si">{</span><span class="n">seq</span><span class="si">!r}</span><span class="s1"> does not fit in 32 bits'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">esn</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">seq</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">seqh</span> <span class="o">&lt;&lt;</span> <span class="mi">32</span><span class="p">)</span> <span class="o">|</span> <span class="n">seq</span>
+        <span class="k">return</span> <span class="n">extend_sequence</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">top</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__seq__</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="AHAssociation.advance">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHAssociation.advance">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">advance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">seq</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Record that a packet authenticated, moving :attr:`seq` up to it.</span>
+
+<span class="sd">        This is :rfc:`4302` Appendix B2.1's update of ``T``; the bitmap of</span>
+<span class="sd">        packets seen within the window is not kept, since anti-replay is not</span>
+<span class="sd">        performed.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            seq: Full sequence number of the packet, as :meth:`extend` gives it.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``seq`` does not fit in 32 bits, or in 64 with</span>
+<span class="sd">                :attr:`esn`.</span>
+
+<span class="sd">        """</span>
+        <span class="n">split_sequence</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">esn</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">esn</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s1">'AH'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__seq__</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__seq__</span><span class="p">,</span> <span class="n">seq</span><span class="p">)</span>  <span class="c1"># type: int</span></div>
+
+
+<div class="viewcode-block" id="AHAssociation.compute_icv">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHAssociation.compute_icv">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_icv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">seq</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Compute the ICV over the octets of a packet it covers.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            message: What :rfc:`4302#section-3.3.3` has the ICV cover, short of</span>
+<span class="sd">                the high-order 32 bits of an Extended Sequence Number, which</span>
+<span class="sd">                are appended to it (:rfc:`4302#section-3.3.3.2.2`).</span>
+<span class="sd">            seq: Full sequence number, see :meth:`extend`.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The truncated ICV.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``seq`` does not fit, or |cryptography|_ is</span>
+<span class="sd">                needed and unavailable.</span>
+
+<span class="sd">        """</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">split_sequence</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">esn</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">esn</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s1">'AH'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">integrity_suite</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">message</span> <span class="o">+</span> <span class="n">high</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__integrity_key__</span><span class="p">,</span>
+                                            <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">icv_length</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s1">'AH'</span><span class="p">)</span></div>
+
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Data models.</span>
+    <span class="c1">##########################################################################</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">spi</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                 <span class="n">integrity</span><span class="p">:</span> <span class="s1">'Integrity | str | int'</span><span class="p">,</span>
+                 <span class="n">integrity_key</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span>
+                 <span class="n">icv_length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">destination</span><span class="p">:</span> <span class="s1">'Optional[IPv4Address | IPv6Address | str | int | bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                 <span class="n">esn</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">seq</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                 <span class="n">window</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">64</span><span class="p">,</span>
+                 <span class="n">seqh</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">spi</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">spi</span> <span class="o">&lt;=</span> <span class="mh">0xFFFFFFFF</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'AH: invalid SPI: </span><span class="si">{</span><span class="n">spi</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">window</span> <span class="o">&lt;=</span> <span class="mh">0x80000000</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'AH: invalid window: </span><span class="si">{</span><span class="n">window</span><span class="si">!r}</span><span class="s1"> packets is outside 1 to 2**31 '</span>
+                                <span class="sa">f</span><span class="s1">'(RFC 4302 Appendix B2)'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">seqh</span> <span class="o">&lt;=</span> <span class="mh">0xFFFFFFFF</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'AH: invalid high-order sequence number: </span><span class="si">{</span><span class="n">seqh</span><span class="si">!r}</span><span class="s1"> does not fit '</span>
+                                <span class="sa">f</span><span class="s1">'in 32 bits'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">seqh</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">esn</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'AH: invalid high-order sequence number: </span><span class="si">{</span><span class="n">seqh</span><span class="si">!r}</span><span class="s1"> needs '</span>
+                                <span class="sa">f</span><span class="s1">'Extended Sequence Numbers'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">destination</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+            <span class="c1"># NOTE: As for ESP's, ``True`` would otherwise become ``IPv4Address('0.0.0.1')``.</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'AH: invalid destination: must not be a bool, not </span><span class="si">{</span><span class="n">destination</span><span class="si">!r}</span><span class="s1"> -- '</span>
+                <span class="sa">f</span><span class="s1">'pass int(</span><span class="si">{</span><span class="n">destination</span><span class="si">!r}</span><span class="s1">) if the numeric value is what is wanted'</span><span class="p">)</span>
+
+        <span class="c1">#: Optional[int]: Security Parameters Index, or :data:`None` for any.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">spi</span> <span class="o">=</span> <span class="n">spi</span>
+        <span class="c1">#: IntegritySuite: How to apply the integrity algorithm.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">integrity_suite</span> <span class="o">=</span> <span class="n">IntegritySuite</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">integrity</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s1">'AH'</span><span class="p">)</span>
+        <span class="c1">#: Integrity: Integrity algorithm, i.e. its IKEv2 transform.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">integrity</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">integrity_suite</span><span class="o">.</span><span class="n">integrity</span>
+        <span class="c1">#: Optional[IPv4Address | IPv6Address]: Final destination address.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">destination</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">destination</span><span class="p">)</span> <span class="k">if</span> <span class="n">destination</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="c1">#: bool: Whether the SA uses Extended Sequence Numbers.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">esn</span> <span class="o">=</span> <span class="n">esn</span>
+        <span class="c1">#: int: Size of the anti-replay window, in packets.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">window</span> <span class="o">=</span> <span class="n">window</span>
+        <span class="c1">#: int: High-order 32 bits of the sequence numbers, Scapy's ``esn``.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">seqh</span> <span class="o">=</span> <span class="n">seqh</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">integrity</span> <span class="ow">is</span> <span class="n">Integrity</span><span class="o">.</span><span class="n">NONE</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s2">"AH: invalid integrity algorithm: AH must be used with an "</span>
+                                <span class="s2">"integrity algorithm (RFC 7296 s3.3.3), not 'NONE'"</span><span class="p">)</span>
+
+        <span class="n">split_sequence</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">esn</span><span class="o">=</span><span class="n">esn</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s1">'AH'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__seq__</span> <span class="o">=</span> <span class="n">seq</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">__integrity_key__</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">integrity_key</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">integrity_suite</span><span class="o">.</span><span class="n">check_key</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__integrity_key__</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s1">'AH'</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">icv_length</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">icv_length</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'AH: invalid ICV length: </span><span class="si">{</span><span class="n">icv_length</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__icv_length__</span> <span class="o">=</span> <span class="n">icv_length</span>
+
+        <span class="n">unavailable</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">unavailable</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">unavailable</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">unavailable</span><span class="si">}</span><span class="s1">; AH ICVs for SPI '</span>
+                 <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="s2">"any"</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="bp">self</span><span class="o">.</span><span class="n">spi</span><span class="w"> </span><span class="ow">is</span><span class="w"> </span><span class="kc">None</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">spi</span><span class="si">:</span><span class="s2">#010x</span><span class="si">}</span><span class="s2">"</span><span class="si">}</span><span class="s1"> will be reported as '</span>
+                 <span class="sa">f</span><span class="s1">'unsupported'</span><span class="p">,</span> <span class="n">ProtocolWarning</span><span class="p">)</span>
+
+<div class="viewcode-block" id="AHAssociation.__repr__">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHAssociation.__repr__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'str'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Representation of the SA, free of any key material."""</span>
+        <span class="n">spi</span> <span class="o">=</span> <span class="s1">'any'</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">spi</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">spi</span><span class="si">:</span><span class="s1">#010x</span><span class="si">}</span><span class="s1">'</span>
+        <span class="n">dst</span> <span class="o">=</span> <span class="s1">''</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">destination</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s1">' dst=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">destination</span><span class="si">!s}</span><span class="s1">'</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'&lt;AHAssociation spi=</span><span class="si">{</span><span class="n">spi</span><span class="si">}</span><span class="s1"> integrity=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">integrity</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> icv=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">icv_length</span><span class="si">}{</span><span class="n">dst</span><span class="si">}</span><span class="s1">&gt;'</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="AHContext">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHContext">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">AHContext</span><span class="p">(</span><span class="n">ProtocolContext</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Caller supplied Security Association context for :class:`AH`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        *associations: Security Associations to make available to the</span>
+<span class="sd">            parser, in order of preference for otherwise equal matches.</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Properties.</span>
+    <span class="c1">##########################################################################</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">associations</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[AHAssociation, ...]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Registered Security Associations."""</span>
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__associations__</span><span class="p">)</span>
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Methods.</span>
+    <span class="c1">##########################################################################</span>
+
+<div class="viewcode-block" id="AHContext.protocol">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHContext.protocol">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">protocol</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Literal["AH"]]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Index ID of the protocol this context applies to."""</span>
+        <span class="k">return</span> <span class="p">(</span><span class="s1">'AH'</span><span class="p">,)</span></div>
+
+
+<div class="viewcode-block" id="AHContext.register">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHContext.register">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">association</span><span class="p">:</span> <span class="s1">'AHAssociation'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Add a Security Association to the context.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            association: Security Association to add.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``association`` is not an :class:`AHAssociation`.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">association</span><span class="p">,</span> <span class="n">AHAssociation</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'AH: not a security association: </span><span class="si">{</span><span class="n">association</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__associations__</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">association</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="AHContext.match">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHContext.match">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">match</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">spi</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
+              <span class="n">destination</span><span class="p">:</span> <span class="s1">'Optional[IPv4Address | IPv6Address]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[AHAssociation]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Find the Security Association that best fits a packet.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            spi: SPI read from the packet.</span>
+<span class="sd">            destination: Final destination of the packet, if known.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The best matching SA, or :data:`None` when none applies.</span>
+
+<span class="sd">        """</span>
+        <span class="n">best</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[AHAssociation]</span>
+        <span class="n">best_score</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="k">for</span> <span class="n">association</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__associations__</span><span class="p">:</span>
+            <span class="n">score</span> <span class="o">=</span> <span class="n">association</span><span class="o">.</span><span class="n">matches</span><span class="p">(</span><span class="n">spi</span><span class="p">,</span> <span class="n">destination</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">score</span> <span class="o">&gt;</span> <span class="n">best_score</span><span class="p">:</span>
+                <span class="n">best</span><span class="p">,</span> <span class="n">best_score</span> <span class="o">=</span> <span class="n">association</span><span class="p">,</span> <span class="n">score</span>
+        <span class="k">return</span> <span class="n">best</span></div>
+
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Data models.</span>
+    <span class="c1">##########################################################################</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">associations</span><span class="p">:</span> <span class="s1">'AHAssociation'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__associations__</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[AHAssociation]</span>
+        <span class="k">for</span> <span class="n">association</span> <span class="ow">in</span> <span class="n">associations</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">association</span><span class="p">)</span>
+
+<div class="viewcode-block" id="AHContext.__repr__">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHContext.__repr__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'str'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Representation of the context, free of any key material."""</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'&lt;AHContext associations=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__associations__</span><span class="p">)</span><span class="si">}</span><span class="s1">&gt;'</span></div>
+</div>
+
+
+
+<span class="c1">##############################################################################</span>
+<span class="c1"># Protocol.</span>
+<span class="c1">##############################################################################</span>
 
 
 <div class="viewcode-block" id="AH">
@@ -723,6 +1189,14 @@
 <span class="sd">       arguments of :meth:`make`; resolve a name with</span>
 <span class="sd">       :meth:`~pcapkit.protocols.protocol.Protocol.resolve_index` first</span>
 <span class="sd">       (:issue:`2594`).</span>
+
+<span class="sd">    .. versionchanged:: 1.11.0</span>
+
+<span class="sd">       Under an :class:`AHContext`, the ICV is verified and the outcome</span>
+<span class="sd">       recorded as ``status``, ``error`` and ``esn`` (:issue:`2965`). One left</span>
+<span class="sd">       unverified because |cryptography|_ is not installed warns a</span>
+<span class="sd">       :exc:`~pcapkit.utilities.warnings.MissingExtraWarning` naming</span>
+<span class="sd">       ``pip install pypcapkit[crypto]`` (:issue:`3659`).</span>
 
 <span class="sd">    """</span>
 
@@ -836,6 +1310,13 @@
 <span class="sd">                fixed fields (:rfc:`4302#section-2.2`). Parsed on its own, one</span>
 <span class="sd">                the cut left as zero is the short read's (:issue:`2880`).</span>
 
+<span class="sd">        Notes:</span>
+<span class="sd">            Under an :class:`AHContext`, ``status`` is</span>
+<span class="sd">            :attr:`~AHStatus.NO_SA` if no Security Association has the SPI,</span>
+<span class="sd">            and :attr:`~AHStatus.NO_IP_HEADER` otherwise, until the enclosing</span>
+<span class="sd">            IP layer verifies the ICV over its header once parsed, see</span>
+<span class="sd">            :meth:`_verify_icv`.</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">length</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
@@ -854,6 +1335,17 @@
             <span class="n">seq</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">seq</span><span class="p">,</span>
             <span class="n">icv</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">icv</span><span class="p">,</span>
         <span class="p">)</span>
+
+        <span class="n">context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_context</span><span class="p">(</span><span class="n">AHContext</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">context</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># NOTE: Provisional, as the ICV covers the enclosing IP layer's header, which</span>
+            <span class="c1"># verifies it once parsed (#2965).</span>
+            <span class="k">if</span> <span class="n">context</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">ah</span><span class="o">.</span><span class="n">spi</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_record_status</span><span class="p">(</span><span class="n">ah</span><span class="p">,</span> <span class="n">AHStatus</span><span class="o">.</span><span class="n">NO_SA</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: no security association '</span>
+                                                        <span class="sa">f</span><span class="s1">'for SPI </span><span class="si">{</span><span class="n">ah</span><span class="o">.</span><span class="n">spi</span><span class="si">:</span><span class="s1">#010x</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_record_status</span><span class="p">(</span><span class="n">ah</span><span class="p">,</span> <span class="n">AHStatus</span><span class="o">.</span><span class="n">NO_IP_HEADER</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: no enclosing IP '</span>
+                                                               <span class="sa">f</span><span class="s1">'layer, whose header the ICV covers'</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">extension</span><span class="p">:</span>
             <span class="c1"># NOTE: As an IPv6 extension header the upper layer belongs to the enclosing</span>
@@ -977,6 +1469,21 @@
         <span class="k">return</span> <span class="p">(</span><span class="s1">'AH'</span><span class="p">,)</span></div>
 
 
+<div class="viewcode-block" id="AH.index_member">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AH.index_member">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">index_member</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_TransType'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Registry member of the protocol.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Registry member of the protocol in `IANA`_.</span>
+
+<span class="sd">        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">AH</span>  <span class="c1"># type: ignore[return-value]</span></div>
+
+
     <span class="c1">##########################################################################</span>
     <span class="c1"># Data models.</span>
     <span class="c1">##########################################################################</span>
@@ -1017,21 +1524,6 @@
 <span class="w">        </span><span class="sd">"""Return an estimated length for the object."""</span>
         <span class="k">return</span> <span class="mi">20</span>
 
-<div class="viewcode-block" id="AH.__index__">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AH.__index__">[docs]</a>
-    <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__index__</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_TransType'</span><span class="p">:</span>  <span class="c1"># pylint: disable=invalid-index-returned</span>
-<span class="w">        </span><span class="sd">"""Numeral registry index of the protocol.</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            Numeral registry index of the protocol in `IANA`_.</span>
-
-<span class="sd">        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">AH</span>  <span class="c1"># type: ignore[return-value]</span></div>
-
-
     <span class="c1">##########################################################################</span>
     <span class="c1"># Utilities.</span>
     <span class="c1">##########################################################################</span>
@@ -1064,6 +1556,96 @@
             <span class="c1"># carrying it is not padded on a rebuild (#2886).</span>
             <span class="s1">'payload_length'</span><span class="p">:</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">cut</span> <span class="k">else</span> <span class="n">data</span><span class="o">.</span><span class="n">length</span> <span class="o">//</span> <span class="mi">4</span> <span class="o">-</span> <span class="mi">2</span><span class="p">,</span>
         <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="AH._record_status">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AH._record_status">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_record_status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ah</span><span class="p">:</span> <span class="s1">'Data_AH'</span><span class="p">,</span> <span class="n">status</span><span class="p">:</span> <span class="s1">'AHStatus'</span><span class="p">,</span> <span class="n">error</span><span class="p">:</span> <span class="s1">'Optional[str]'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                       <span class="n">esn</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Record the outcome of verifying the ICV in ``ah``.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            ah: Data model to record it in.</span>
+<span class="sd">            status: Outcome.</span>
+<span class="sd">            error: Why the ICV did not verify, or :data:`None` when it did.</span>
+<span class="sd">            esn: Full Extended Sequence Number, when the SA uses them.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">status</span> <span class="ow">in</span> <span class="p">(</span><span class="n">AHStatus</span><span class="o">.</span><span class="n">AUTH_FAILED</span><span class="p">,</span> <span class="n">AHStatus</span><span class="o">.</span><span class="n">TRUNCATED</span><span class="p">,</span> <span class="n">AHStatus</span><span class="o">.</span><span class="n">UNSUPPORTED</span><span class="p">):</span>
+            <span class="n">warn</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="s1">'str'</span><span class="p">,</span> <span class="n">error</span><span class="p">),</span> <span class="n">ProtocolWarning</span><span class="p">)</span>
+        <span class="n">ah</span><span class="o">.</span><span class="n">__update__</span><span class="p">(</span><span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="n">error</span><span class="p">,</span> <span class="n">esn</span><span class="o">=</span><span class="n">esn</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="AH._verify_icv">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AH._verify_icv">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_verify_icv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ip</span><span class="p">:</span> <span class="s1">'IPv4 | IPv6'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Verify the ICV over the IP layer ``ip`` that carries this header.</span>
+
+<span class="sd">        ``ip`` calls this once parsed, for each Authentication Header it</span>
+<span class="sd">        carries, and gives what :rfc:`4302#section-3.3.3` has the ICV cover</span>
+<span class="sd">        ahead of this header with ``_ah_input``. The outcome replaces the one</span>
+<span class="sd">        :meth:`read` recorded. Without an :class:`AHContext`, nothing is</span>
+<span class="sd">        verified.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            ip: IPv4 or IPv6 layer carrying this header.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            MissingExtraWarning: If the SA's integrity algorithm needs</span>
+<span class="sd">                |cryptography|_ and it is not installed, the first time the</span>
+<span class="sd">                ``crypto`` extra is needed</span>
+<span class="sd">                (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).</span>
+
+<span class="sd">        """</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_context</span><span class="p">(</span><span class="n">AHContext</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">context</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span>
+        <span class="n">spi</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">spi</span>
+
+        <span class="n">refused</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[str]</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">before</span><span class="p">,</span> <span class="n">rest</span><span class="p">,</span> <span class="n">destination</span> <span class="o">=</span> <span class="n">ip</span><span class="o">.</span><span class="n">_ah_input</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>  <span class="c1"># pylint: disable=protected-access</span>
+        <span class="k">except</span> <span class="n">ProtocolError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="n">before</span><span class="p">,</span> <span class="n">rest</span><span class="p">,</span> <span class="n">destination</span><span class="p">,</span> <span class="n">refused</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span>
+
+        <span class="n">association</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">spi</span><span class="p">,</span> <span class="n">destination</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">association</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_record_status</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="n">AHStatus</span><span class="o">.</span><span class="n">NO_SA</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: no security association for '</span>
+                                                      <span class="sa">f</span><span class="s1">'SPI </span><span class="si">{</span><span class="n">spi</span><span class="si">:</span><span class="s1">#010x</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="n">refused</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_record_status</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="n">AHStatus</span><span class="o">.</span><span class="n">NO_IP_HEADER</span><span class="p">,</span> <span class="n">refused</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="n">full</span> <span class="o">=</span> <span class="n">association</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">seq</span><span class="p">)</span>
+        <span class="n">esn</span> <span class="o">=</span> <span class="n">full</span> <span class="k">if</span> <span class="n">association</span><span class="o">.</span><span class="n">esn</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">icv_length</span> <span class="o">=</span> <span class="n">association</span><span class="o">.</span><span class="n">icv_length</span>
+        <span class="k">if</span> <span class="n">icv_length</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">icv</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_record_status</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="n">AHStatus</span><span class="o">.</span><span class="n">TRUNCATED</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: ICV too short: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">icv</span><span class="p">)</span><span class="si">}</span><span class="s1"> '</span>
+                                <span class="sa">f</span><span class="s1">'octets, shorter than the </span><span class="si">{</span><span class="n">icv_length</span><span class="si">}</span><span class="s1">-octet ICV the security '</span>
+                                <span class="sa">f</span><span class="s1">'association declares'</span><span class="p">,</span> <span class="n">esn</span><span class="o">=</span><span class="n">esn</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="n">rest</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">rest</span><span class="p">)</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_record_status</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="n">AHStatus</span><span class="o">.</span><span class="n">TRUNCATED</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: packet too short: fewer octets '</span>
+                                <span class="sa">f</span><span class="s1">'captured than the ICV covers'</span><span class="p">,</span> <span class="n">esn</span><span class="o">=</span><span class="n">esn</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">unavailable</span> <span class="o">=</span> <span class="n">association</span><span class="o">.</span><span class="n">unavailable</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">unavailable</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">warn_missing_extra</span><span class="p">(</span><span class="s1">'crypto'</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"AH's </span><span class="si">{</span><span class="n">association</span><span class="o">.</span><span class="n">integrity</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> needs the optional "</span>
+                                         <span class="s1">'"cryptography" dependency, which is not installed'</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_record_status</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="n">AHStatus</span><span class="o">.</span><span class="n">UNSUPPORTED</span><span class="p">,</span> <span class="n">unavailable</span><span class="p">,</span> <span class="n">esn</span><span class="o">=</span><span class="n">esn</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="c1"># NOTE: The ICV is zeroed and any padding after it kept (RFC 4302 s3.3.3).</span>
+        <span class="n">end</span> <span class="o">=</span> <span class="n">AH_HEADER_LEN</span> <span class="o">+</span> <span class="n">icv_length</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="n">before</span> <span class="o">+</span> <span class="n">rest</span><span class="p">[:</span><span class="n">AH_HEADER_LEN</span><span class="p">]</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">icv_length</span><span class="p">)</span> <span class="o">+</span> <span class="n">rest</span><span class="p">[</span><span class="n">end</span><span class="p">:]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">hmac</span><span class="o">.</span><span class="n">compare_digest</span><span class="p">(</span><span class="n">association</span><span class="o">.</span><span class="n">compute_icv</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">full</span><span class="p">),</span> <span class="n">info</span><span class="o">.</span><span class="n">icv</span><span class="p">[:</span><span class="n">icv_length</span><span class="p">]):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_record_status</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="n">AHStatus</span><span class="o">.</span><span class="n">AUTH_FAILED</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: integrity check value does '</span>
+                                <span class="sa">f</span><span class="s1">'not verify for SPI </span><span class="si">{</span><span class="n">spi</span><span class="si">:</span><span class="s1">#010x</span><span class="si">}</span><span class="s1"> sequence </span><span class="si">{</span><span class="n">full</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">esn</span><span class="o">=</span><span class="n">esn</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">association</span><span class="o">.</span><span class="n">advance</span><span class="p">(</span><span class="n">full</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_record_status</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="n">AHStatus</span><span class="o">.</span><span class="n">VERIFIED</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">esn</span><span class="o">=</span><span class="n">esn</span><span class="p">)</span></div>
 </div>
 
 </pre></div>
@@ -1098,7 +1680,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

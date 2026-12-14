@@ -167,8 +167,9 @@ alone; an extra, such as ``pypcapkit[crypto]``, also installs the vendored
 
 .. code-block:: shell
 
-   # NGAP decoding, ESP decryption, HIP signatures and the CLI display
-   pip install pycrate cryptography emoji
+   # NGAP and DHCPv6 Kerberos decoding, ESP decryption, AH's AES MACs, HIP
+   # signatures and the CLI display
+   pip install pycrate cryptography gostcrypto==1.2.5 emoji
    # an engine, such as DPKT
    pip install dpkt
 
@@ -197,15 +198,18 @@ once if needed:
      - emoji in the ``--verbose`` messages of
        :mod:`pcapkit-cli <pcapkit.__main__>`, which are plain text without it
    * - ``crypto``
-     - ``cryptography>=3.4``, capped ``<46`` on PyPy older than 3.11
+     - ``cryptography>=3.4``, capped ``<46`` on PyPy older than 3.11, and
+       ``gostcrypto==1.2.5``
      - decrypting :ref:`ESP <esp-algorithm-support>` payloads, and verifying
-       :doc:`HIP <pcapkit/protocols/internet/hip>` signatures
-   * - ``NGAP``
+       :doc:`AH <pcapkit/protocols/internet/ah>` AES-CMAC-96 and AES-XCBC-MAC-96
+       ICVs and :doc:`HIP <pcapkit/protocols/internet/hip>` signatures
+   * - ``asn1``
      - |pycrate|_
      - decoding and constructing :doc:`NGAP <pcapkit/protocols/application/ngap>`
-       messages
+       messages and :doc:`DHCPv6 <pcapkit/protocols/application/dhcpv6>`'s
+       Kerberos options
    * - ``all``
-     - the requirements of ``cli``, ``crypto`` and ``NGAP``
+     - the requirements of ``cli``, ``crypto`` and ``asn1``
      - those features together, without any engine
    * - ``DPKT``
      - |dpkt|_
@@ -248,6 +252,12 @@ once if needed:
    ``pycrate``. The engines and vendor-crawler dependencies it carried in 1.4
    -- ``dpkt``, ``scapy``, ``pyshark``, ``requests`` and ``beautifulsoup4`` --
    moved to the ``dev`` extra, alongside ``pypcapfile`` (:issue:`910`).
+
+.. versionremoved:: 1.11.0
+
+   The ``NGAP`` extra, renamed ``asn1`` as |pycrate|_ serves DHCPv6's Kerberos
+   options too, with no alias. ``pip`` only warns on an unknown extra, so
+   ``pypcapkit[NGAP]`` installs without |pycrate|_ (:issue:`3659`).
 
 .. warning::
 

@@ -53,6 +53,8 @@ accepting bytes that cannot be a genuine record.
 
    .. autoattribute:: __extension__
       :no-value:
+   .. autoattribute:: __handshake__
+      :no-value:
 
    .. autoattribute:: _dtls
    .. autoattribute:: _version13
@@ -62,57 +64,191 @@ accepting bytes that cannot be a genuine record.
 
    .. automethod:: id
    .. automethod:: register_extension
+   .. automethod:: register_handshake
 
    .. rubric:: Utilities
 
    .. automethod:: _read_ext_unknown
    .. automethod:: _read_ext_server_name
+   .. automethod:: _read_ext_max_fragment_length
+   .. automethod:: _read_ext_client_certificate_url
+   .. automethod:: _read_ext_trusted_ca_keys
+   .. automethod:: _read_ext_truncated_hmac
    .. automethod:: _read_ext_status_request
+   .. automethod:: _read_ext_user_mapping
+   .. automethod:: _read_ext_client_authz
+   .. automethod:: _read_ext_server_authz
+   .. automethod:: _read_ext_cert_type
    .. automethod:: _read_ext_supported_groups
    .. automethod:: _read_ext_ec_point_formats
+   .. automethod:: _read_ext_srp
    .. automethod:: _read_ext_signature_algorithms
+   .. automethod:: _read_ext_use_srtp
+   .. automethod:: _read_ext_heartbeat
    .. automethod:: _read_ext_alpn
    .. automethod:: _read_ext_status_request_v2
    .. automethod:: _read_ext_signed_certificate_timestamp
+   .. automethod:: _read_ext_client_certificate_type
+   .. automethod:: _read_ext_server_certificate_type
    .. automethod:: _read_ext_padding
+   .. automethod:: _read_ext_encrypt_then_mac
    .. automethod:: _read_ext_extended_main_secret
+   .. automethod:: _read_ext_token_binding
+   .. automethod:: _read_ext_cached_info
+   .. automethod:: _read_ext_tls_lts
    .. automethod:: _read_ext_compress_certificate
    .. automethod:: _read_ext_record_size_limit
+   .. automethod:: _read_ext_pwd_protect
+   .. automethod:: _read_ext_pwd_clear
+   .. automethod:: _read_ext_password_salt
+   .. automethod:: _read_ext_ticket_pinning
+   .. automethod:: _read_ext_tls_cert_with_extern_psk
+   .. automethod:: _read_ext_delegated_credential
    .. automethod:: _read_ext_session_ticket
+   .. automethod:: _read_ext_tlmsp
+   .. automethod:: _read_ext_tlmsp_proxying
+   .. automethod:: _read_ext_tlmsp_delegate
+   .. automethod:: _read_ext_supported_ekt_ciphers
    .. automethod:: _read_ext_pre_shared_key
    .. automethod:: _read_ext_early_data
    .. automethod:: _read_ext_supported_versions
    .. automethod:: _read_ext_cookie
    .. automethod:: _read_ext_psk_key_exchange_modes
+   .. automethod:: _read_ext_certificate_authorities
+   .. automethod:: _read_ext_oid_filters
    .. automethod:: _read_ext_post_handshake_auth
+   .. automethod:: _read_ext_signature_algorithms_cert
    .. automethod:: _read_ext_key_share
+   .. automethod:: _read_ext_transparency_info
    .. automethod:: _read_ext_connection_id
+   .. automethod:: _read_ext_external_id_hash
+   .. automethod:: _read_ext_external_session_id
+   .. automethod:: _read_ext_ticket_request
+   .. automethod:: _read_ext_dnssec_chain
+   .. automethod:: _read_ext_sequence_number_encryption_algorithms
+   .. automethod:: _read_ext_rrc
+   .. automethod:: _read_ext_tls_flags
+   .. automethod:: _read_ext_dane_clientid
+   .. automethod:: _read_ext_trust_anchors
+   .. automethod:: _read_ext_ech_outer_extensions
    .. automethod:: _read_ext_ech
    .. automethod:: _read_ext_renegotiation_info
+   .. automethod:: _read_hnd_unknown
+   .. automethod:: _read_hnd_hello_request
+   .. automethod:: _read_hnd_client_hello
+   .. automethod:: _read_hnd_server_hello
+   .. automethod:: _read_hnd_hello_verify_request
+   .. automethod:: _read_hnd_new_session_ticket
+   .. automethod:: _read_hnd_end_of_early_data
+   .. automethod:: _read_hnd_encrypted_extensions
+   .. automethod:: _read_hnd_request_connection_id
+   .. automethod:: _read_hnd_new_connection_id
+   .. automethod:: _read_hnd_certificate
+   .. automethod:: _read_hnd_certificate_request
+   .. automethod:: _read_hnd_server_hello_done
+   .. automethod:: _read_hnd_certificate_verify
+   .. automethod:: _read_hnd_client_certificate_request
+   .. automethod:: _read_hnd_finished
+   .. automethod:: _read_hnd_certificate_url
+   .. automethod:: _read_hnd_certificate_status
+   .. automethod:: _read_hnd_supplemental_data
+   .. automethod:: _read_hnd_key_update
+   .. automethod:: _read_hnd_compressed_certificate
+   .. automethod:: _read_hnd_ekt_key
    .. automethod:: _make_ext_unknown
    .. automethod:: _make_ext_server_name
+   .. automethod:: _make_ext_max_fragment_length
+   .. automethod:: _make_ext_client_certificate_url
+   .. automethod:: _make_ext_trusted_ca_keys
+   .. automethod:: _make_ext_truncated_hmac
    .. automethod:: _make_ext_status_request
+   .. automethod:: _make_ext_user_mapping
+   .. automethod:: _make_ext_client_authz
+   .. automethod:: _make_ext_server_authz
+   .. automethod:: _make_ext_cert_type
    .. automethod:: _make_ext_supported_groups
    .. automethod:: _make_ext_ec_point_formats
+   .. automethod:: _make_ext_srp
    .. automethod:: _make_ext_signature_algorithms
+   .. automethod:: _make_ext_use_srtp
+   .. automethod:: _make_ext_heartbeat
    .. automethod:: _make_ext_alpn
    .. automethod:: _make_ext_status_request_v2
    .. automethod:: _make_ext_signed_certificate_timestamp
+   .. automethod:: _make_ext_client_certificate_type
+   .. automethod:: _make_ext_server_certificate_type
    .. automethod:: _make_ext_padding
+   .. automethod:: _make_ext_encrypt_then_mac
    .. automethod:: _make_ext_extended_main_secret
+   .. automethod:: _make_ext_token_binding
+   .. automethod:: _make_ext_cached_info
+   .. automethod:: _make_ext_tls_lts
    .. automethod:: _make_ext_compress_certificate
    .. automethod:: _make_ext_record_size_limit
+   .. automethod:: _make_ext_pwd_protect
+   .. automethod:: _make_ext_pwd_clear
+   .. automethod:: _make_ext_password_salt
+   .. automethod:: _make_ext_ticket_pinning
+   .. automethod:: _make_ext_tls_cert_with_extern_psk
+   .. automethod:: _make_ext_delegated_credential
    .. automethod:: _make_ext_session_ticket
+   .. automethod:: _make_ext_tlmsp
+   .. automethod:: _make_ext_tlmsp_proxying
+   .. automethod:: _make_ext_tlmsp_delegate
+   .. automethod:: _make_ext_supported_ekt_ciphers
    .. automethod:: _make_ext_pre_shared_key
    .. automethod:: _make_ext_early_data
    .. automethod:: _make_ext_supported_versions
    .. automethod:: _make_ext_cookie
    .. automethod:: _make_ext_psk_key_exchange_modes
+   .. automethod:: _make_ext_certificate_authorities
+   .. automethod:: _make_ext_oid_filters
    .. automethod:: _make_ext_post_handshake_auth
+   .. automethod:: _make_ext_signature_algorithms_cert
    .. automethod:: _make_ext_key_share
+   .. automethod:: _make_ext_transparency_info
    .. automethod:: _make_ext_connection_id
+   .. automethod:: _make_ext_external_id_hash
+   .. automethod:: _make_ext_external_session_id
+   .. automethod:: _make_ext_ticket_request
+   .. automethod:: _make_ext_dnssec_chain
+   .. automethod:: _make_ext_sequence_number_encryption_algorithms
+   .. automethod:: _make_ext_rrc
+   .. automethod:: _make_ext_tls_flags
+   .. automethod:: _make_ext_dane_clientid
+   .. automethod:: _make_ext_trust_anchors
+   .. automethod:: _make_ext_ech_outer_extensions
    .. automethod:: _make_ext_ech
    .. automethod:: _make_ext_renegotiation_info
+   .. automethod:: _make_hnd_unknown
+   .. automethod:: _make_hnd_hello_request
+   .. automethod:: _make_hnd_client_hello
+   .. automethod:: _make_hnd_server_hello
+   .. automethod:: _make_hnd_hello_verify_request
+   .. automethod:: _make_hnd_new_session_ticket
+   .. automethod:: _make_hnd_end_of_early_data
+   .. automethod:: _make_hnd_encrypted_extensions
+   .. automethod:: _make_hnd_request_connection_id
+   .. automethod:: _make_hnd_new_connection_id
+   .. automethod:: _make_hnd_certificate
+   .. automethod:: _make_hnd_certificate_request
+   .. automethod:: _make_hnd_server_hello_done
+   .. automethod:: _make_hnd_certificate_verify
+   .. automethod:: _make_hnd_client_certificate_request
+   .. automethod:: _make_hnd_finished
+   .. automethod:: _make_hnd_certificate_url
+   .. automethod:: _make_hnd_certificate_status
+   .. automethod:: _make_hnd_supplemental_data
+   .. automethod:: _make_hnd_key_update
+   .. automethod:: _make_hnd_compressed_certificate
+   .. automethod:: _make_hnd_ekt_key
+   .. automethod:: _check_hnd_body
+   .. automethod:: _read_tls_vectors
+   .. automethod:: _make_tls_vectors
+   .. automethod:: _scapy_reads_raw
+   .. automethod:: _dtls13_reads
+   .. automethod:: _extension_negotiated
+   .. automethod:: _bare_signature
    .. automethod:: _validate_tls_record
    .. automethod:: _tls_negotiates
    .. automethod:: _tls_content_is_cleartext
@@ -120,15 +256,13 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _read_tls_handshake_messages
    .. automethod:: _make_tls_handshake_messages
    .. automethod:: _read_tls_handshake_body
-   .. automethod:: _read_tls_client_hello
-   .. automethod:: _read_tls_server_hello
-   .. automethod:: _read_tls_encrypted_extensions
+   .. automethod:: _read_tls_heartbeat
+   .. automethod:: _read_tls_ack
    .. automethod:: _read_tls_extensions
    .. automethod:: _read_ext_schema
    .. automethod:: _make_tls_content
-   .. automethod:: _make_tls_client_hello
-   .. automethod:: _make_tls_server_hello
-   .. automethod:: _make_tls_encrypted_extensions
+   .. automethod:: _make_tls_heartbeat
+   .. automethod:: _make_tls_ack
    .. automethod:: _make_tls_extensions
    .. automethod:: _make_ext_values
    .. automethod:: _make_ext_value
@@ -159,8 +293,12 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :mod:`pcapkit.protocols.application.ssl.schema`
      - unset
      - an extension decodes, and builds from keyword arguments, only in the
-       messages its RFC, or the IANA registry's TLS 1.3 column, defines it in
-       (:rfc:`9846#section-4.3`, :issue:`2853`)
+       messages its specification, or the IANA registry's TLS 1.3 column,
+       defines it in (:rfc:`9846#section-4.3`, :issue:`2853`), the TLMSP types
+       in a TLS record alone (ETSI TS 103 523-2 V1.2.1 clause 1) and
+       ``sequence_number_encryption_algorithms`` in a DTLS one alone
+       (draft-pismenny-tls-dtls-plaintext-sequence-number-02 section 5,
+       :issue:`2966`)
    * -
      - ``wireshark``
      - an extension decodes and builds in the messages
@@ -171,7 +309,12 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``connection_id``, and any other body stays raw, since
        ``ssl_end_vector`` flags leftover octets. A DTLS ``Certificate``'s
        ``status_request`` reads nothing, as its ``case`` tests ``is_tls13``,
-       which holds for a TLS 1.3 session alone.
+       which holds for a TLS 1.3 session alone, and ``use_srtp`` decodes in a
+       DTLS ``ClientHello`` or ``ServerHello`` alone, as its ``case`` tests
+       ``is_dtls``. A type the function has no ``case`` for, as ``cached_info``,
+       ``ticket_request`` or ``dnssec_chain`` (:file:`dissectors/packet-tls-utils.c`),
+       stays raw in every message, as its ``default`` reads the octets silently
+       (:issue:`2966`).
    * -
      - ``dpkt``
      - as unset: ``parse_extensions`` keeps every extension as its type and
@@ -180,12 +323,18 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - in a TLS record, an extension decodes and builds in each message whose
        Scapy class reads an extension list, as the class
-       ``_ExtensionsField.m2i`` picks reads it: by type alone, ``server_name``
-       and ``status_request`` empty for no octets, as their ``MayEnd`` length
-       reads them, ``status_request`` a request even in a ``Certificate``, and
+       ``_ExtensionsField.m2i`` picks reads it: by type alone, ``server_name``,
+       ``status_request`` and ``trusted_ca_keys`` empty for no octets, as their
+       ``MayEnd`` length reads them, ``status_request`` a request even in a
+       ``Certificate``, ``client_authz`` and ``server_authz`` empty, as their
+       classes read no field, ``cert_type`` as ``_TLS_Ext_CertTypeDispatcher``
+       picks its class by the body's length, ``TLS_Ext_ServerCertType``'s one
+       ``ctype`` for one octet and ``TLS_Ext_ClientCertType``'s list behind a
+       two-octet ``ctypeslen`` otherwise (:issue:`2966`), and
        raw where ``_tls_ext_cls`` has no class, as for
-       ``signed_certificate_timestamp``, ``compress_certificate`` and
-       ``encrypted_client_hello`` (:file:`scapy/layers/tls/extensions.py`).
+       ``signed_certificate_timestamp``, ``compress_certificate``,
+       ``encrypted_client_hello`` and ``dnssec_chain``
+       (:file:`scapy/layers/tls/extensions.py`).
        ``key_share``, ``pre_shared_key``, ``supported_versions`` and
        ``early_data`` follow its ``msgtype`` tables
        (:file:`scapy/layers/tls/extensions.py`,
@@ -362,6 +511,29 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        it with no request, as that reading holds none. ``_tls_ext_cls`` has no
        class for ``status_request_v2``, and a DTLS record's is as unset, as
        Scapy dissects no DTLS
+   * - TLS and DTLS, a ``trusted_ca_keys`` authority of an ``IdentifierType``
+       :rfc:`6066#section-6` does not define,
+       :meth:`SSL._read_ext_trusted_ca_keys
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_ext_trusted_ca_keys>`
+     - unset
+     - the extension keeps its octets, as such an authority has no identifier
+       whose length the decoder can find, and a construction from data
+       refuses one but in a rebuild of parsed data (:issue:`2966`)
+   * -
+     - ``wireshark``
+     - it decodes with no identifier, the octets after its type read as the
+       next authority, and builds so, as
+       ``ssl_dissect_hnd_hello_ext_trusted_ca_keys`` reads none for it
+       (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``parse_extensions`` keeps every extension as its type and
+       octets (:file:`dpkt/ssl.py`)
+   * -
+     - ``scapy``
+     - as unset, as ``_TAListField.m2i`` reads such an authority and the octets
+       after it as one ``Raw`` (:file:`scapy/layers/tls/extensions.py`); a
+       DTLS record's as unset, as Scapy dissects no DTLS
    * - TLS and DTLS records, :meth:`SSL._check_tls_record
        <pcapkit.protocols.application.ssl.protocol.SSL._check_tls_record>` and
        :meth:`SSL._read_tls_content
@@ -402,10 +574,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - a TLS record's is read and built, as ``TLS`` reads any length and
        ``TLSChangeCipherSpec`` any value (:file:`scapy/layers/tls/record.py`);
        a DTLS record's as unset, as Scapy dissects no DTLS
-   * - TLS and DTLS hellos, :meth:`SSL._read_tls_client_hello
-       <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_client_hello>`
-       and :meth:`SSL._read_tls_server_hello
-       <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_server_hello>`
+   * - TLS and DTLS hellos, :meth:`SSL._read_hnd_client_hello
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_client_hello>`
+       and :meth:`SSL._read_hnd_server_hello
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_server_hello>`
      - unset
      - a ``legacy_session_id`` over 32 octets, an empty or odd
        ``cipher_suites``, empty ``legacy_compression_methods``
@@ -458,11 +630,31 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - TLS and DTLS extensions, their content, :meth:`SSL._check_extension
        <pcapkit.protocols.application.ssl.protocol.SSL._check_extension>`
      - unset
-     - a vector under its RFC's bound, as an empty ``supported_groups`` list,
+     - a vector under its specification's bound, as an empty ``supported_groups`` list,
        ``HostName``, ``ProtocolName`` or ``key_exchange``, a
        ``server_name_list`` naming two host names (:rfc:`6066#section-3`),
        padding other than zeros (:rfc:`7685#section-3`), a
        ``record_size_limit`` below 64 (:rfc:`8449#section-4`), a
+       ``MaxFragmentLength`` or ``HeartbeatMode`` the RFC does not define
+       (:rfc:`6066#section-4`, :rfc:`6520#section-2`), a server's ``use_srtp``
+       or ``token_binding`` selecting more than one value
+       (:rfc:`5764#section-4.1.1`, :rfc:`8472#section-3`), a ``ticket_pinning``
+       of more than one ticket or proof (:rfc:`8672#section-3`), a
+       ``binding_hash`` of other than 0 or 32 octets
+       (:rfc:`8844#section-3.2`), a certificate's or request's ``cached_info``
+       ``hash_value`` of other than 32 octets (:rfc:`7924#section-5`), a
+       delegated credential's ``rsa_pss_rsae`` ``dc_cert_verify_algorithm``
+       (:rfc:`9345#section-4`), an ``oid_filters`` OID listed twice
+       (:rfc:`9846#section-4.3.5`), an ``ech_outer_extensions`` naming a type
+       twice or naming ``encrypted_client_hello`` (:rfc:`9849#section-5.1`), a
+       ``TLMSP`` address, context, ``entity_id`` or enum value ETSI TS 103 523-2
+       V1.2.1 clause 4.3.5 does not allow, a ``DelegateToken`` of other than 32
+       octets (ETSI TS 103 523-2 V1.2.1 clause C.2.3.2), a ``tls_flags``
+       ending in a zero octet (draft-ietf-tls-tlsflags-18 section 2), a
+       ``ClientName`` not empty in a ``CertificateRequest``, empty in a
+       ``Certificate``, or not of letter, digit, hyphen and underscore labels
+       (draft-ietf-dance-client-auth-18 section 7), a ``TrustAnchorID`` over
+       32 octets (draft-ietf-tls-trust-anchor-ids-08 section 4), a
        ``ClientHello``'s ``supported_versions``, a ``supported_groups`` or a
        ``signature_algorithms`` of an odd number of octets
        (:rfc:`9846#section-4.3.1`, :rfc:`9846#section-4.3.7`,
@@ -500,11 +692,16 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        kept as them,
        where its RFC defines it empty in the message carrying it -- a
        ``ClientHello``'s ``signed_certificate_timestamp``,
-       ``extended_main_secret``, ``early_data`` or ``post_handshake_auth``
-       (:rfc:`6962#section-3.3.1`, which says a client should,
-       :rfc:`7627#section-5.1`, :rfc:`9846#section-4.3.10`,
-       :rfc:`9846#section-4.3.6`), a ``ServerHello``'s ``server_name``,
-       ``status_request`` or ``extended_main_secret`` (:rfc:`6066#section-3`,
+       ``extended_main_secret``, ``early_data``, ``post_handshake_auth`` or
+       ``transparency_info`` (:rfc:`6962#section-3.3.1`, which says a client
+       should, :rfc:`7627#section-5.1`, :rfc:`9846#section-4.3.10`,
+       :rfc:`9846#section-4.3.6`, :rfc:`9162#section-6.5`), either hello's
+       ``client_certificate_url``, ``truncated_hmac``, ``encrypt_then_mac``,
+       ``tls_cert_with_extern_psk`` or, in a DTLS record, ``rrc``
+       (:rfc:`6066#section-5`, :rfc:`6066#section-7`, :rfc:`7366#section-2`,
+       :rfc:`9973#section-5`, :rfc:`9853#section-3`), a ``ServerHello``'s
+       ``server_name``, ``trusted_ca_keys``, ``status_request`` or
+       ``extended_main_secret`` (:rfc:`6066#section-3`, :rfc:`6066#section-6`,
        :rfc:`6066#section-8`), an ``EncryptedExtensions``' ``server_name`` or
        ``early_data`` (:rfc:`9846#section-4.3`), and a ``CertificateRequest``'s
        ``status_request`` (:rfc:`9846#section-4.5.1.1`) or
@@ -522,7 +719,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``ssl_add_vector`` flags, and a body its RFC defines empty holding
        octets, which ``ssl_end_vector`` flags with ``malformed_trailing_data``
        as the ``case`` for its type reads none in that message (:issue:`3357`,
-       :issue:`3395`). Such a body where the structure opens with a two-octet
+       :issue:`3395`); but a server's ``trusted_ca_keys`` is read as a client's
+       ``TrustedAuthorities``, as ``ssl_dissect_hnd_hello_ext_trusted_ca_keys``
+       reads one in each message, so an empty body warns as a short one
+       ``ssl_add_vector`` flags, and is built, as its RFC allows it
+       (:issue:`2966`). Such a body where the structure opens with a two-octet
        field instead, as ``record_size_limit``, a ``ServerHello``'s
        ``supported_versions``, ``pre_shared_key`` or ``key_share`` or a
        ``HelloRetryRequest``'s ``supported_versions`` or ``key_share``, is as
@@ -557,8 +758,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        Ending an entry's list before
        another ``CertificateEntry``, a ``status_request`` is refused, though
        Wireshark reads on into that entry, flagging it, which :mod:`pcapkit`
-       does not follow, as the list is all the reader is given, and a record
-       keeps a ``Certificate`` undecoded (:issue:`2437`). A body whose vectors'
+       does not follow, as the list of the entry is all the reader is given.
+       A body whose vectors'
        lengths, in turn, it cuts or runs past, which ``ssl_add_vector`` flags,
        or which holds octets after a vector ending its structure, which
        ``ssl_end_vector`` flags, is as unset too, a ``ServerHello``'s
@@ -587,8 +788,21 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``ResponderID``, as ``ssl_dissect_hnd_hello_ext_status_request`` leaves
        the ``responder_id_list`` undecoded, noting a non-empty one with
        ``hs_ext_cert_status_undecoded`` whatever it holds; and two host names,
-       padding other than zeros and a ``record_size_limit`` below 64, which
-       their dissectors check none of. ``tls_dissect_sct`` reads the fields of
+       padding other than zeros, a ``record_size_limit`` below 64, a
+       ``MaxFragmentLength`` or ``HeartbeatMode`` the RFC does not define, an
+       empty ``cert_type``, ``client_certificate_type`` or
+       ``server_certificate_type`` list, a ``ClientHello``'s empty ``use_srtp``
+       list, a server's ``token_binding`` of more than one key parameter,
+       ``certificate_authorities`` under 3 octets, a delegated credential's
+       ``rsa_pss_rsae`` ``dc_cert_verify_algorithm``, an OID listed twice and
+       an ``ech_outer_extensions`` naming a type twice or naming
+       ``encrypted_client_hello``, which their dissectors check none of; but
+       a server's ``use_srtp`` of other than one profile is as
+       unset, as ``dtls_dissect_hnd_hello_ext_use_srtp`` flags it
+       (:file:`dissectors/packet-dtls.c`, :issue:`2966`). A type
+       ``ssl_dissect_hnd_extension`` has no ``case`` for is read and built
+       silently, as its ``default`` reads the octets, a body its RFC defines
+       empty holding octets included. ``tls_dissect_sct`` reads the fields of
        an empty ``SerializedSCT`` from the octets after it, refusing where they
        run out, which :mod:`pcapkit` does not follow, as those octets are not
        the SCT's (:file:`dissectors/packet-tls-utils.c`)
@@ -612,17 +826,22 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - a TLS extension's is read and built, as its class checks none
        (:file:`scapy/layers/tls/extensions.py`): a body its RFC defines empty
-       holding octets is ``TLS_Ext_Unknown``'s ``val`` for
-       ``signed_certificate_timestamp``, a ``Raw`` payload after the ``MayEnd``
-       length of ``TLS_Ext_ExtendedMasterSecret``,
-       ``TLS_Ext_EarlyDataIndication`` and ``TLS_Ext_PostHandshakeAuth``, and
-       for ``server_name`` and ``status_request`` what ``TLS_Ext_ServerName``'s
-       list or ``TLS_Ext_CSR``'s request cannot read, kept as a ``Raw`` item by
+       holding octets is ``TLS_Ext_Unknown``'s ``val`` for a type Scapy has no
+       class for, as ``signed_certificate_timestamp``, a ``Raw`` payload after
+       the ``MayEnd`` length of ``TLS_Ext_ClientCertURL``,
+       ``TLS_Ext_TruncatedHMAC``, ``TLS_Ext_EncryptThenMAC``,
+       ``TLS_Ext_ExtendedMasterSecret``, ``TLS_Ext_EarlyDataIndication`` and
+       ``TLS_Ext_PostHandshakeAuth``, and for ``server_name``,
+       ``trusted_ca_keys`` and ``status_request`` what ``TLS_Ext_ServerName``'s
+       or ``TLS_Ext_TrustedCAInd``'s list or ``TLS_Ext_CSR``'s request cannot
+       read, kept as a ``Raw`` item by
        ``PacketListField.getfield`` (:file:`scapy/fields.py`) or, past
        ``servernameslen``, a ``Raw`` payload. But such a ``server_name`` of one
        octet and a ``ClientHello``'s or ``HelloRetryRequest``'s, which every
        other value keeps as its octet, as no ``ServerNameList`` reads from it
-       (:issue:`3425`, :issue:`3442`), any other body of one octet where the
+       (:issue:`3425`, :issue:`3442`), such a ``trusted_ca_keys`` of one octet,
+       as ``TLS_Ext_TrustedCAInd`` reads two for ``talen`` (:issue:`2966`), any
+       other body of one octet where the
        structure Scapy reads for its type in that message opens with a
        two-octet length or field, a ``NewSessionTicket``'s ``early_data`` of 1
        to 3 octets, whose 4-octet ``max_early_data_size``
@@ -683,7 +902,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - read and built silently where the type's ``case`` reads its structure
        in that message, as ``ssl_dissect_hnd_extension`` checks no placement;
        as unset where the ``case`` reads nothing and the body holds octets,
-       which ``ssl_end_vector`` flags; and refused for an empty
+       which ``ssl_end_vector`` flags, but for a type with no ``case``, whose
+       ``default`` reads them silently; and refused for an empty
        ``connection_id`` ending its list, whose length octet
        ``ssl_dissect_hnd_hello_ext_connection_id`` reads before it looks at the
        message, throwing (:file:`dissectors/packet-tls-utils.c`)
@@ -760,9 +980,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - DTLS handshake fragments, :meth:`SSL._make_tls_handshake_messages
        <pcapkit.protocols.application.ssl.protocol.SSL._make_tls_handshake_messages>`
      - unset
-     - a construction holds a fragment made from a decoded ``ClientHello``,
-       ``ServerHello`` or ``EncryptedExtensions`` to every rule a whole message
-       of its ``msg_type`` is held to, its extensions' included, though a parse
+     - a construction holds a fragment made from a decoded body to every rule
+       a whole message of its ``msg_type`` is held to, its extensions'
+       included, though a parse
        reads a fragment's body as its octets
        (:rfc:`6347#section-4.2.3`, :rfc:`9147#section-5.5`, :issue:`3362`,
        :issue:`3403`)
@@ -781,6 +1001,401 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - as unset, since Scapy has no DTLS layer: ``Packet.guess_payload_class``
        finds no binding for its port and reads the payload as ``Raw``
        (:file:`scapy/packet.py`)
+   * - TLS and DTLS handshake message bodies, :attr:`SSL.__handshake__
+       <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
+     - unset
+     - a body decodes under the version its record names, or the one a
+       ``ServerHello`` before it in the record selects
+       (:rfc:`9846#section-4.3.1`), a DTLS version read as the TLS version it
+       is defined from (:rfc:`6347#section-1`, :rfc:`9147#section-1`). A type
+       that version defines no structure for stays its octets: a
+       ``HelloRequest`` or ``ServerHelloDone`` under TLS 1.3 or DTLS 1.3
+       (:rfc:`9846#appendix-B.3`), a ``HelloVerifyRequest`` outside DTLS 1.0
+       and 1.2 (:rfc:`6347#section-4.2.1`, :rfc:`9147#section-5.2`), an
+       ``EndOfEarlyData`` outside TLS (:rfc:`9147#section-5.6`), a
+       ``RequestConnectionId`` or ``NewConnectionId`` outside DTLS 1.3
+       (:rfc:`9147#section-9`), and a ``KeyUpdate``, ``EndOfEarlyData``,
+       ``RequestConnectionId`` or ``NewConnectionId`` under a version before
+       TLS 1.2, whose legacy version TLS 1.3's and DTLS 1.3's records carry
+       (:rfc:`9846#section-5.1`, :rfc:`9147#section-4`). After a
+       ``ServerHello`` selecting a version before TLS 1.3 or DTLS 1.3, a type
+       only they define stays its octets whatever the record's version: a
+       ``KeyUpdate``, ``EndOfEarlyData``, ``EncryptedExtensions``,
+       ``RequestConnectionId``, ``NewConnectionId`` or
+       ``CompressedCertificate``. A body other than a hello's or an
+       ``EncryptedExtensions``' that its structure does not read stays its
+       octets silently, as an ``extension_data`` does
+   * -
+     - ``wireshark``
+     - as unset, but a ``RequestConnectionId`` or ``NewConnectionId`` stays
+       its octets, as ``dissect_dtls_handshake`` has no ``case`` for either
+       (:file:`dissectors/packet-dtls.c`). Wireshark reads a body under the
+       version its session negotiated, which :mod:`pcapkit` does not follow,
+       as it keeps no state between records
+       (:mod:`pcapkit.protocols.application.tls.protocol`), and a type only
+       TLS 1.3 defines under any version, which it does not follow either, as
+       no earlier version defines one
+   * -
+     - ``dpkt``
+     - in a TLS record, as unset, but each value the rows below report is
+       read and built silently, as ``TLSHandshake`` keeps a body other than a hello's or
+       a ``Certificate``'s as ``TLSUnknownHandshake``'s octets
+       (:file:`dpkt/ssl.py`). It raises ``SSL3Exception`` on a ``msg_type``
+       its ``HANDSHAKE_TYPES`` lacks, as a ``KeyUpdate``, and reads a TLS 1.3
+       ``Certificate`` with the structure before it, which :mod:`pcapkit`
+       does not follow, as ``TLSRecord``, which reads the record, keeps its
+       fragment as octets. A DTLS record's as unset, as DPKT dissects no DTLS
+   * -
+     - ``scapy``
+     - in a TLS record, as unset, but a ``KeyUpdate`` or ``EndOfEarlyData``
+       stays its octets unless a ``ServerHello`` before it in the record
+       selects TLS 1.3, as ``_TLSMsgListField.m2i`` reads a message by
+       ``_tls13_handshake_cls`` only for a TLS 1.3 session and otherwise by
+       ``_tls_handshake_cls``, which lists neither
+       (:file:`scapy/layers/tls/record.py`). Scapy reads the messages after
+       such a one as ``Raw`` with it, reads a ``HelloVerifyRequest`` in a TLS
+       record, and reads the ``supported_signature_algorithms`` of a
+       ``CertificateRequest`` and the ``algorithm`` of a ``CertificateVerify``
+       where its session knows no version, which :mod:`pcapkit` does not
+       follow, as each message's ``length`` delimits it, only DTLS defines a
+       ``HelloVerifyRequest`` (:rfc:`6347#section-4.2.1`), and a record's
+       version is the one its messages are read under. A DTLS record's as
+       unset, as Scapy dissects no DTLS
+   * - DTLS ``HelloVerifyRequest``, :meth:`SSL._read_hnd_hello_verify_request
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_hello_verify_request>`
+     - unset
+     - a ``cookie`` up to 255 octets is read and built silently, as a DTLS 1.2
+       server sends DTLS 1.0's ``server_version`` too, so the message does not
+       say whether DTLS 1.0's bound of 32 holds (:rfc:`6347#section-4.2.1`,
+       :rfc:`4347#section-4.2.1`)
+   * -
+     - ``wireshark``
+     - a ``cookie`` over 32 octets warns on a parse and a construction but is
+       built, as ``dissect_dtls_hnd_hello_verify_request`` bounds it by 32
+       through ``ssl_add_vector``, which flags it
+       (:file:`dissectors/packet-dtls.c`, :pr:`3359`)
+   * -
+     - ``dpkt``
+     - as unset, as DPKT dissects no DTLS
+   * -
+     - ``scapy``
+     - as unset, as Scapy dissects no DTLS
+   * - TLS and DTLS ``NewSessionTicket``, :meth:`SSL._read_hnd_new_session_ticket
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_new_session_ticket>`
+     - unset
+     - in TLS 1.3 or DTLS 1.3, an empty ``ticket`` and a ``ticket_lifetime``
+       past 604800 seconds warn on a parse and are refused on a construction
+       (:rfc:`9846#section-4.7.1`)
+   * -
+     - ``wireshark``
+     - the empty ``ticket`` as unset, as ``ssl_dissect_hnd_new_ses_ticket``
+       reads it through ``ssl_add_vector`` bounded by 1, which flags it
+       (:issue:`3316`); the ``ticket_lifetime`` read and built silently, as it
+       checks none (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - in a TLS record, read and built silently, as ``TLSNewSessionTicket``
+       keeps the body as octets (:file:`dpkt/ssl.py`); a DTLS record's as
+       unset
+   * -
+     - ``scapy``
+     - in a TLS record, read and built silently, as ``TLS13NewSessionTicket``
+       checks neither (:file:`scapy/layers/tls/handshake.py`); a DTLS record's
+       as unset
+   * - TLS and DTLS ``Certificate``, :meth:`SSL._read_hnd_certificate
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_certificate>`
+     - unset
+     - an empty certificate, and SSL 3.0's empty ``certificate_list``, warn on
+       a parse and are refused on a construction (:rfc:`5246#section-7.4.2`,
+       :rfc:`9846#section-4.5.1`, :rfc:`6101#section-5.6.2`); each certificate
+       is kept as its DER octets
+   * -
+     - ``wireshark``
+     - the empty certificate as unset, as ``ssl_dissect_hnd_cert`` reads each
+       through ``ssl_add_vector`` bounded by 1, which flags it
+       (:issue:`3316`); SSL 3.0's empty list read and built silently, as it
+       bounds the list ``<0..2^24-1>`` in every version
+       (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - in a TLS record, read and built silently, as ``TLSCertificate`` checks
+       no bound (:file:`dpkt/ssl.py`); a DTLS record's as unset
+   * -
+     - ``scapy``
+     - in a TLS record, read and built silently. Scapy parses each certificate
+       as X.509 through ``Cert``, reading the record from the message on as
+       ``Raw`` where one does not parse, an empty one included
+       (:file:`scapy/layers/tls/handshake.py`), which :mod:`pcapkit` does not
+       follow, as it keeps a certificate as its DER octets and reads no ASN.1
+       in it. A DTLS record's as unset
+   * - TLS and DTLS ``CertificateRequest``, :meth:`SSL._read_hnd_certificate_request
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_certificate_request>`
+     - unset
+     - before TLS 1.3 and DTLS 1.3, an empty ``certificate_types``, an empty
+       ``supported_signature_algorithms`` (:rfc:`5246#section-7.4.4`,
+       :rfc:`5246#section-7.4.1.4.1`), an empty distinguished name, and an SSL
+       3.0 or TLS 1.0 ``certificate_authorities`` under 3 octets
+       (:rfc:`6101#section-5.6.4`, :rfc:`2246#section-7.4.4`) warn on a parse
+       and are refused on a construction
+   * -
+     - ``wireshark``
+     - the three empty vectors as unset, as ``ssl_dissect_hnd_cert_req``,
+       ``ssl_dissect_hash_alg_list`` and
+       ``tls_dissect_certificate_authorities`` read them through
+       ``ssl_add_vector`` bounded by 1 or 2, which flags them
+       (:issue:`3316`); the short ``certificate_authorities`` read and built
+       silently, as it bounds it ``<0..2^16-1>`` in every version
+       (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - in a TLS record, read and built silently, as ``TLSCertificateRequest``
+       keeps the body as octets (:file:`dpkt/ssl.py`); a DTLS record's as
+       unset
+   * -
+     - ``scapy``
+     - in a TLS record, read and built silently, as ``TLSCertificateRequest``
+       bounds none of them (:file:`scapy/layers/tls/handshake.py`); a DTLS
+       record's as unset
+   * - TLS and DTLS ``CertificateVerify``, :meth:`SSL._read_hnd_certificate_verify
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_certificate_verify>`
+     - unset
+     - an SSL 3.0 ``signature`` is the whole body, as SSL 3.0 encodes a
+       ``digitally-signed`` element with no length (:rfc:`6101#section-4.7`,
+       :rfc:`6101#section-5.6.8`), which TLS 1.0 gives a 2-octet one
+       (:rfc:`2246#section-4.7`)
+   * -
+     - ``wireshark``
+     - an SSL 3.0 ``signature`` has a 2-octet length, as
+       ``ssl_dissect_digitally_signed`` reads one in every version, and a body
+       it does not tile stays its octets (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - as unset, as ``TLSCertificateVerify`` is ``TLSUnknownHandshake``, which
+       keeps the body as octets (:file:`dpkt/ssl.py`)
+   * -
+     - ``scapy``
+     - in a TLS record, an SSL 3.0 ``signature`` has a 2-octet length, as
+       ``SigLenField`` reads one from SSL 3.0 on, and a body it does not tile
+       stays its octets (:file:`scapy/layers/tls/keyexchange.py`)
+   * - TLS and DTLS ``ClientCertificateRequest``, :meth:`SSL._read_hnd_client_certificate_request
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_client_certificate_request>`
+     - unset
+     - from TLS 1.2 and DTLS 1.2 on, it reads with a TLS 1.3
+       ``CertificateRequest``'s extensions, ``server_name`` included
+       (:rfc:`9261#section-1`, :rfc:`9261#section-4`); under an earlier
+       version, it stays its octets. An empty ``extensions``, and an
+       extension the ``CR`` column of :rfc:`9846#section-4.3` does not list,
+       warn on a parse and are refused on a construction
+   * -
+     - ``wireshark``
+     - its octets, as neither ``dissect_tls_handshake_full`` nor
+       ``dissect_dtls_handshake`` has a ``case`` for it
+       (:file:`dissectors/packet-tls.c`, :file:`dissectors/packet-dtls.c`)
+   * -
+     - ``dpkt``
+     - in a TLS record, as unset, but each value read and built silently, as
+       DPKT reads no ``ClientCertificateRequest`` (:file:`dpkt/ssl.py`); a
+       DTLS record's as unset
+   * -
+     - ``scapy``
+     - in a TLS record, its octets, as ``_tls_handshake_cls`` has no class
+       for it (:file:`scapy/layers/tls/handshake.py`); a DTLS record's as
+       unset
+   * - TLS and DTLS ``CertificateURL``, :meth:`SSL._read_hnd_certificate_url
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_certificate_url>`
+     - unset
+     - from TLS 1.0 to 1.2, and in DTLS 1.0 and 1.2, it decodes
+       (:rfc:`6066#section-5`); SSL 3.0 has no extension to negotiate it with
+       (:rfc:`6101#section-5.6.1.2`), and TLS 1.3 and DTLS 1.3 reserve it
+       (:rfc:`9846#appendix-B.3`), so under either it stays its octets. An
+       empty ``url_and_hash_list``, an empty ``url`` and a ``padding`` other
+       than 1 warn on a parse and are refused on a construction
+   * -
+     - ``wireshark``
+     - in a TLS record, read and built silently, as
+       ``ssl_dissect_hnd_cert_url`` checks none; a DTLS record's stays its
+       octets, as ``dissect_dtls_handshake`` reads it as a ``KeyUpdate``
+       (:file:`dissectors/packet-tls-utils.c`, :file:`dissectors/packet-dtls.c`).
+       Wireshark reads one under SSL 3.0 and TLS 1.3 too, which :mod:`pcapkit`
+       does not follow, as neither defines it
+   * -
+     - ``dpkt``
+     - in a TLS record, read and built silently, as DPKT reads no
+       ``CertificateURL`` (:file:`dpkt/ssl.py`); a DTLS record's as unset
+   * -
+     - ``scapy``
+     - in a TLS record, read and built silently, but a ``padding`` other than
+       1 leaves it its octets, as ``URLAndOptionalHash`` reads it as
+       :rfc:`4366#section-3.3`'s ``hash_present``, a count of hashes
+       (:file:`scapy/layers/tls/handshake.py`); a DTLS record's as unset.
+       Scapy reads one under SSL 3.0 too, which :mod:`pcapkit` does not
+       follow
+   * - TLS and DTLS ``CertificateStatus``, :meth:`SSL._read_hnd_certificate_status
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_certificate_status>`
+     - unset
+     - from TLS 1.0 to 1.2, and in DTLS 1.0 and 1.2, an ``ocsp`` one decodes
+       (:rfc:`6066#section-8`), and one of any other ``status_type``, which has
+       no ``response`` structure, stays its octets; under SSL 3.0, TLS 1.3 and
+       DTLS 1.3 it stays its octets, as for a ``CertificateURL``, TLS 1.3
+       carrying the status in the ``Certificate``
+       (:rfc:`9846#section-4.5.1.1`). An empty ``OCSPResponse`` warns on a
+       parse and is refused on a construction
+   * -
+     - ``wireshark``
+     - the empty ``OCSPResponse`` as unset, as ``tls_dissect_ocsp_response``
+       reads it through ``ssl_add_vector`` bounded by 1, which flags it
+       (:issue:`3316`); an ``ocsp_multi`` one decodes as an
+       ``OCSPResponseList`` (:rfc:`6961#section-2.2`), whose empty list is as
+       unset too, as ``tls_dissect_hnd_certificate_status`` bounds it by 1
+       (:file:`dissectors/packet-tls-utils.c`). Wireshark reads one under SSL
+       3.0 and TLS 1.3 too, which :mod:`pcapkit` does not follow
+   * -
+     - ``dpkt``
+     - in a TLS record, read and built silently, as DPKT reads no
+       ``CertificateStatus`` (:file:`dpkt/ssl.py`); a DTLS record's as unset
+   * -
+     - ``scapy``
+     - in a TLS record, read and built silently, as ``TLSCertificateStatus``
+       checks no bound (:file:`scapy/layers/tls/handshake.py`); a DTLS
+       record's as unset. Scapy reads one under SSL 3.0 too, and a
+       ``response`` of any ``status_type``, which :mod:`pcapkit` does not
+       follow, as only ``ocsp`` has one
+   * - TLS and DTLS ``SupplementalData``, :meth:`SSL._read_hnd_supplemental_data
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_supplemental_data>`
+     - unset
+     - under the versions a ``CertificateURL`` decodes under, it decodes
+       (:rfc:`4680#section-2`), each entry's data kept as its octets; under
+       any other it stays its octets. An empty ``supp_data`` warns on a parse
+       and is refused on a construction
+   * -
+     - ``wireshark``
+     - its octets, as ``dissect_tls_handshake_full`` reads none and
+       ``dissect_dtls_handshake`` reads it as a ``KeyUpdate``
+       (:file:`dissectors/packet-tls.c`, :file:`dissectors/packet-dtls.c`)
+   * -
+     - ``dpkt``
+     - in a TLS record, read and built silently, as DPKT reads no
+       ``SupplementalData`` (:file:`dpkt/ssl.py`); a DTLS record's as unset
+   * -
+     - ``scapy``
+     - in a TLS record, read and built silently, as ``TLSSupplementalData``
+       checks no bound (:file:`scapy/layers/tls/handshake.py`); a DTLS
+       record's as unset. Scapy reads one under SSL 3.0 too, which
+       :mod:`pcapkit` does not follow
+   * - TLS 1.3 and DTLS 1.3 ``KeyUpdate``, :meth:`SSL._read_hnd_key_update
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_key_update>`
+     - unset
+     - a ``request_update`` other than 0 or 1, which its receiver answers with
+       ``illegal_parameter``, warns on a parse and is refused on a construction
+       (:rfc:`9846#section-4.7.3`)
+   * -
+     - ``wireshark``
+     - read and built silently, as ``tls13_dissect_hnd_key_update`` reads any
+       value (:file:`dissectors/packet-tls-utils.c`)
+   * -
+     - ``dpkt``
+     - in a TLS record, read and built silently, as DPKT reads no
+       ``KeyUpdate`` (:file:`dpkt/ssl.py`); a DTLS record's as unset
+   * -
+     - ``scapy``
+     - in a TLS record, read and built silently, as ``TLS13KeyUpdate`` reads
+       any value (:file:`scapy/layers/tls/handshake.py`); a DTLS record's as
+       unset
+   * - TLS 1.3 and DTLS 1.3 ``CompressedCertificate``, :meth:`SSL._read_hnd_compressed_certificate
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_compressed_certificate>`
+     - unset
+     - it decodes as a ``KeyUpdate`` does, under TLS 1.2's or DTLS 1.2's
+       legacy version and later (:rfc:`8879#section-3`), its certificate kept
+       compressed. An empty ``compressed_certificate_message`` warns on a
+       parse and is refused on a construction (:rfc:`8879#section-4`)
+   * -
+     - ``wireshark``
+     - in a TLS record, the empty ``compressed_certificate_message`` as
+       unset, as ``ssl_dissect_hnd_compress_certificate`` reads it through
+       ``ssl_add_vector`` bounded by 1, which flags it (:issue:`3316`), and an
+       ``uncompressed_length`` of 0 warns on a parse and a construction but is
+       built, as it flags one (:pr:`3359`); a DTLS record's stays its octets,
+       as ``dissect_dtls_handshake`` reads none
+       (:file:`dissectors/packet-tls-utils.c`, :file:`dissectors/packet-dtls.c`)
+   * -
+     - ``dpkt``
+     - in a TLS record, read and built silently, as DPKT reads no
+       ``CompressedCertificate`` (:file:`dpkt/ssl.py`); a DTLS record's as
+       unset
+   * -
+     - ``scapy``
+     - in a TLS record, its octets, as ``_tls13_handshake_cls`` has no class
+       for it (:file:`scapy/layers/tls/handshake.py`); a DTLS record's as
+       unset
+   * - DTLS ``EKTKey``, :meth:`SSL._read_hnd_ekt_key
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_ekt_key>`
+     - unset
+     - in a DTLS record of any version, it decodes, as DTLS-SRTP carries it
+       (:rfc:`8870#section-5.2.2`); a TLS record's stays its octets. An empty
+       ``ekt_key_value`` or ``srtp_master_salt``, and one over 256 octets,
+       warn on a parse and are refused on a construction
+   * -
+     - ``wireshark``
+     - its octets, as ``dissect_dtls_handshake`` has no ``case`` for it
+       (:file:`dissectors/packet-dtls.c`)
+   * -
+     - ``dpkt``
+     - as unset, as DPKT dissects no DTLS
+   * -
+     - ``scapy``
+     - as unset, as Scapy dissects no DTLS
+   * - TLS and DTLS heartbeat records, :meth:`SSL._read_tls_heartbeat
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_heartbeat>`
+     - unset
+     - a TLS record's decodes only where it opens with a
+       ``heartbeat_request`` or ``heartbeat_response`` whose ``payload``
+       leaves 16 octets of ``padding``, as a TLS record does not say whether
+       it is encrypted, and a DTLS record's only in epoch 0
+       (:rfc:`9147#section-4.2`); any other stays its octets. A ``padding``
+       under 16 octets warns on a parse of a DTLS record and is refused on a
+       construction of either (:rfc:`6520#section-4`)
+   * -
+     - ``wireshark``
+     - a DTLS record's ``padding`` under 16 octets leaves it its octets,
+       silently, as ``dissect_dtls_heartbeat`` reads such a message as an
+       encrypted one (:file:`dissectors/packet-dtls.c`). Wireshark reads a TLS
+       record of up to 19 octets as cleartext as well, and a DTLS one that
+       leaves the padding in a later epoch, which :mod:`pcapkit` does not
+       follow, as neither can be told from ciphertext
+       (:file:`dissectors/packet-tls.c`)
+   * -
+     - ``dpkt``
+     - in a TLS record, as unset, but a construction's short ``padding`` is
+       built silently, as ``TLSRecord`` keeps the fragment as octets
+       (:file:`dpkt/ssl.py`); a DTLS record's as unset
+   * -
+     - ``scapy``
+     - in a TLS record, its octets, and a construction's short ``padding`` is
+       built silently, as Scapy has no class for the content type and reads it
+       as ``Raw`` (:file:`scapy/layers/tls/record.py`); a DTLS record's as
+       unset
+   * - DTLS ACK records, :meth:`SSL._read_tls_ack
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_tls_ack>`
+     - unset
+     - a cleartext ``record_numbers`` decodes where 16-octet ``RecordNumber``
+       items tile it, an empty one silently (:rfc:`9147#section-7`), under
+       each DTLS version, as EKT acknowledges an ``EKTKey`` with it
+       (:rfc:`8870#section-5.2.2`); any other, and a TLS record's, stays its
+       octets
+   * -
+     - ``wireshark``
+     - an empty ``record_numbers`` warns on a parse and a construction but is
+       built, as ``dissect_dtls_ack`` reads it through ``ssl_add_vector``
+       bounded by 2, which flags it (:file:`dissectors/packet-dtls.c`,
+       :pr:`3359`). Wireshark reads ``RecordNumber`` items on through a
+       vector they do not tile, which :mod:`pcapkit` does not follow, as the
+       octets left over are no ``RecordNumber``
+   * -
+     - ``dpkt``
+     - as unset, as DPKT dissects no DTLS
+   * -
+     - ``scapy``
+     - as unset, as Scapy dissects no DTLS
 
 Header Schemas
 --------------
@@ -825,6 +1440,34 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.MaxFragmentLength
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.MaxFragmentLengthExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ClientCertificateURLExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TrustedAuthority
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TrustedAuthorities
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TrustedCAKeysExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TruncatedHMACExtension
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.OCSPStatusRequest
    :members:
    :show-inheritance:
@@ -865,6 +1508,42 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.UserMappingTypeList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.UserMappingExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.AuthzDataFormats
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ClientAuthzExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ServerAuthzExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateTypeList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateTypeSelection
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ScapyCertificateTypeList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CertTypeExtension
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.NamedGroupList
    :members:
    :show-inheritance:
@@ -881,11 +1560,35 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.SRPIdentity
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.SRPExtension
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.SignatureSchemeList
    :members:
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.schema.SignatureAlgorithmsExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.UseSRTPData
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.UseSRTPExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.HeartbeatMode
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.HeartbeatExtension
    :members:
    :show-inheritance:
 
@@ -917,6 +1620,30 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ClientCertificateTypeList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ClientCertificateTypeSelection
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ClientCertificateTypeExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ServerCertificateTypeList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ServerCertificateTypeSelection
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ServerCertificateTypeExtension
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.Padding
    :members:
    :show-inheritance:
@@ -925,7 +1652,39 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.EncryptThenMACExtension
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.ExtendedMainSecretExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TokenBindingParameters
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TokenBindingExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CachedObject
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CachedInformationClient
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CachedInformationServer
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CachedInfoExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLSLTSExtension
    :members:
    :show-inheritance:
 
@@ -945,11 +1704,123 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.PwdName
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.PwdProtectExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.PwdClearExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.PasswordSalt
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.PasswordSaltExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.PinningTicketClient
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.PinningTicketServer
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TicketPinningExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLSCertWithExternPSKExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.DelegatedCredential
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.DelegatedCredentialExtension
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.SessionTicket
    :members:
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.schema.SessionTicketExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPAddress
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPContextAccess
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPMboxAlternativeCipherSuite
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPMiddleboxInfo
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPResumedMiddleboxInfo
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPMiddleboxList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPContextDescription
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPClient
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPServer
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPHandshakeID
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPProxyingExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPDelegateToken
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLMSPDelegateExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.SupportedEKTCiphers
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.SelectedEKTCipher
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.SupportedEKTCiphersExtension
    :members:
    :show-inheritance:
 
@@ -1005,7 +1876,31 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateAuthorities
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.CertificateAuthoritiesExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.OIDFilter
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.OIDFilterExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.OIDFiltersExtension
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.PostHandshakeAuthExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.SignatureAlgorithmsCertExtension
    :members:
    :show-inheritance:
 
@@ -1029,11 +1924,114 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TransItemList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TransparencyInfoExtension
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.schema.ConnectionId
    :members:
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.schema.ConnectionIdExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ExternalIdentityHash
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ExternalIdHashExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ExternalSessionId
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ExternalSessionIdExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ClientTicketRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ServerTicketRequestHint
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TicketRequestExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.DnssecChainClient
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.DnssecChainServer
+   :members:
+   :show-inheritance:
+
+   .. note:: :rfc:`9102#section-2.3` leads the chain with its length and the :rfc:`9102#appendix-A.1` vector does not;
+      the chain reads as led by it where those two octets give the length of the rest, and as bare otherwise.
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.DnssecChainExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.SupportedSeqNumEncAlgs
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.SelectedSeqNumEncAlg
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.SequenceNumberEncryptionAlgorithmsExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.RRCExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.FlagExtensions
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TLSFlagsExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ClientName
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.DaneClientIdExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.RequestedTrustAnchorList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.AvailableTrustAnchorList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.TrustAnchorsExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.OuterExtensions
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.schema.ECHOuterExtensionsExtension
    :members:
    :show-inheritance:
 
@@ -1090,6 +2088,10 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.data.HandshakeBody
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.data.ClientHello
    :members:
    :show-inheritance:
@@ -1099,6 +2101,98 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.data.EncryptedExtensions
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.HelloRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.HelloVerifyRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.NewSessionTicket
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.NewSessionTicket13
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.EndOfEarlyData
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.RequestConnectionId
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.NewConnectionId
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.Certificate
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateEntry
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.Certificate13
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateRequest13
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ServerHelloDone
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateVerify
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.Finished
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.KeyUpdate
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ClientCertificateRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.URLAndHash
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateURL
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.SupplementalDataEntry
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.SupplementalData
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CompressedCertificate
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.EKTKey
    :members:
    :show-inheritance:
 
@@ -1274,11 +2368,235 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.data.MaxFragmentLength
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TrustedAuthority
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TrustedAuthorities
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.UserMappingTypeList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.AuthzDataFormats
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateTypeList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateTypeSelection
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ScapyCertificateTypeList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.SRPIdentity
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.UseSRTPData
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.HeartbeatMode
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ClientCertificateTypeList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ClientCertificateTypeSelection
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ServerCertificateTypeList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ServerCertificateTypeSelection
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TokenBindingParameters
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CachedObject
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CachedInformationClient
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CachedInformationServer
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.PwdName
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.PasswordSalt
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.PinningTicketClient
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.PinningTicketServer
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.Credential
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.DelegatedCredential
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TLMSPAddress
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TLMSPContextAccess
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TLMSPMboxAlternativeCipherSuite
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TLMSPMiddleboxInfo
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TLMSPContextDescription
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TLMSPClient
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TLMSPServer
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TLMSPHandshakeID
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TLMSPDelegateToken
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.SupportedEKTCiphers
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.SelectedEKTCipher
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.CertificateAuthorities
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.OIDFilter
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.OIDFilterExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.TransItemList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ExternalIdentityHash
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ExternalSessionId
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ClientTicketRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ServerTicketRequestHint
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.DnssecChainClient
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.DnssecChainServer
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.SupportedSeqNumEncAlgs
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.SelectedSeqNumEncAlg
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.FlagExtensions
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ClientName
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.RequestedTrustAnchorList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.AvailableTrustAnchorList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.OuterExtensions
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.data.Alert
    :members:
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.data.ChangeCipherSpec
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.HeartbeatMessage
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.RecordNumber
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ACK
    :members:
    :show-inheritance:
 

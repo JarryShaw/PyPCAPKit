@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.10.2 (stable)</strong></p>
+  <p>Version <strong>1.11.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/ipv6/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.2/_modules/pcapkit/protocols/internet/ipv6/protocol.html">v1.10.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.0/_modules/pcapkit/protocols/internet/ipv6/protocol.html">v1.11.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -253,6 +253,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/sctp.html">Follow SCTP Associations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -324,13 +325,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospf.html">OSPF - Open Shortest Path First</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
@@ -339,6 +345,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -390,6 +397,7 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/index.html">Checksums</a><input aria-label="Toggle navigation of Checksums" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/internet.html">Internet Checksum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/crc.html">Cyclic Redundancy Checks</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/const/index.html">Shared Format Constants</a><input aria-label="Toggle navigation of Shared Format Constants" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -404,8 +412,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/enum.html">Enumeration Base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/infoclass.html">Info Class</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/io.html">I/O Objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ipsec.html">IPsec Algorithms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/module.html">Module Descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/multidict.html">Multi-Mapping Dictionary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ntp_timestamp.html">NTP Timestamp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/packet.html">Deferred Packet</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/protochain.html">Protocol Chain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
@@ -461,14 +471,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -500,14 +514,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -524,6 +542,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
@@ -671,11 +690,14 @@
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">contextlib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">ipaddress</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">itertools</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ipv6.extension_header</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExtensionHeader</span> <span class="k">as</span> <span class="n">Enum_ExtensionHeader</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ipv6.option</span><span class="w"> </span><span class="kn">import</span> <span class="n">Option</span> <span class="k">as</span> <span class="n">Enum_Option</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ipv6.routing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Routing</span> <span class="k">as</span> <span class="n">Enum_Routing</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.transtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransType</span> <span class="k">as</span> <span class="n">Enum_TransType</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.const.ip_header</span><span class="w"> </span><span class="kn">import</span> <span class="n">IP_MAX_LENGTH</span><span class="p">,</span> <span class="n">IPV6_HEADER_LEN</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.const.ip_header</span><span class="w"> </span><span class="kn">import</span> <span class="n">IP_MAX_LENGTH</span><span class="p">,</span> <span class="n">IPV6_HEADER_LEN</span><span class="p">,</span> <span class="n">IPV6_NEXT_HEADER_OFFSET</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.decorators</span><span class="w"> </span><span class="kn">import</span> <span class="n">beholder</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.module</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModuleDescriptor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.multidict</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedMultiDict</span>
@@ -697,6 +719,7 @@
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
 
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ah.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">AH</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolBase</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
 
@@ -1172,6 +1195,21 @@
         <span class="k">return</span> <span class="p">(</span><span class="s1">'IPv6'</span><span class="p">,)</span></div>
 
 
+<div class="viewcode-block" id="IPv6.index_member">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6.index_member">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">index_member</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_TransType'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Registry member of the protocol.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Registry member of the protocol in `IANA`_.</span>
+
+<span class="sd">        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">IPv6</span>  <span class="c1"># type: ignore[return-value]</span></div>
+
+
     <span class="c1">##########################################################################</span>
     <span class="c1"># Data models.</span>
     <span class="c1">##########################################################################</span>
@@ -1179,21 +1217,6 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__length_hint__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Literal[40]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return an estimated length for the object."""</span>
         <span class="k">return</span> <span class="n">IPV6_HEADER_LEN</span>  <span class="c1"># type: ignore[return-value]</span>
-
-<div class="viewcode-block" id="IPv6.__index__">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6.__index__">[docs]</a>
-    <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__index__</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_TransType'</span><span class="p">:</span>  <span class="c1"># pylint: disable=invalid-index-returned</span>
-<span class="w">        </span><span class="sd">"""Numeral registry index of the protocol.</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            Numeral registry index of the protocol in `IANA`_.</span>
-
-<span class="sd">        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">IPv6</span>  <span class="c1"># type: ignore[return-value]</span></div>
-
 
 <div class="viewcode-block" id="IPv6.__post_init__">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6.__post_init__">[docs]</a>
@@ -1203,7 +1226,9 @@
 
 <span class="sd">        Once parsed, the checksum of the upper layer is verified over this</span>
 <span class="sd">        layer's pseudo-header if :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`</span>
-<span class="sd">        is on, see :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.</span>
+<span class="sd">        is on, see :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`,</span>
+<span class="sd">        and the ICV of each Authentication Header it carries over this layer,</span>
+<span class="sd">        see :meth:`_ah_input`.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            file: Source packet stream.</span>
@@ -1213,10 +1238,17 @@
 <span class="sd">        See Also:</span>
 <span class="sd">            For construction arguments, please refer to :meth:`make`.</span>
 
+<span class="sd">        .. versionchanged:: 1.11.0</span>
+
+<span class="sd">           Verifies the ICV of each Authentication Header it carries (:issue:`2965`).</span>
+
 <span class="sd">        """</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">__post_init__</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">CHECKSUM_VERIFY</span><span class="p">:</span>
-            <span class="n">_VERIFY_UPPER</span><span class="o">.</span><span class="n">klass</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
+            <span class="n">_VERIFY_UPPER</span><span class="o">.</span><span class="n">klass</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="c1"># NOTE: The ICV covers this header as the receiver sees it, so it is verified here (#2965).</span>
+        <span class="k">for</span> <span class="n">header</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_exthdr</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="n">Enum_ExtensionHeader</span><span class="o">.</span><span class="n">AH</span><span class="p">):</span>  <span class="c1"># type: ignore[arg-type]</span>
+            <span class="n">cast</span><span class="p">(</span><span class="s1">'AH'</span><span class="p">,</span> <span class="n">header</span><span class="p">)</span><span class="o">.</span><span class="n">_verify_icv</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>  <span class="c1"># pylint: disable=protected-access</span></div>
 
 
     <span class="c1">##########################################################################</span>
@@ -1575,7 +1607,186 @@
 
 <span class="sd">        """</span>
         <span class="c1"># pylint: disable-next=protected-access</span>
-        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_stops_next_layer</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_IPV6_FRAG</span><span class="o">.</span><span class="n">klass</span><span class="o">.</span><span class="n">_stops_next_layer</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_stops_next_layer</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_IPV6_FRAG</span><span class="o">.</span><span class="n">klass</span><span class="o">.</span><span class="n">_stops_next_layer</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>
+
+<div class="viewcode-block" id="IPv6._ah_input">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6._ah_input">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_ah_input</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ah</span><span class="p">:</span> <span class="s1">'AH'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[bytes, Optional[bytes], IPv6Address]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Give what the ICV of an Authentication Header this layer carries covers of it.</span>
+
+<span class="sd">        That is this header and the extension headers ahead of ``ah`` as</span>
+<span class="sd">        :rfc:`4302#section-3.3.3.1.2` and Appendix A2 have the receiver see</span>
+<span class="sd">        them. Traffic Class, Flow Label and Hop Limit are zeroed. Each option</span>
+<span class="sd">        of a Hop-by-Hop or Destination Options header keeps its type and</span>
+<span class="sd">        length, but its data is zeroed if its type says it may change en route</span>
+<span class="sd">        (:rfc:`8200#section-4.2`), and a Home Address option and the source</span>
+<span class="sd">        swap addresses (:rfc:`6275#section-9.3.1`). A Routing header of Type 0</span>
+<span class="sd">        or 2 reads as it will once Segments Left is zero, the destination its</span>
+<span class="sd">        last address (:rfc:`6275#section-11.3.2`), and a Fragment header with</span>
+<span class="sd">        no fragment offset or more fragments is removed. See</span>
+<span class="sd">        :meth:`AH._verify_icv &lt;pcapkit.protocols.internet.ah.protocol.AH._verify_icv&gt;`.</span>
+
+<span class="sd">        With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, it is</span>
+<span class="sd">        what ``zero_mutable_fields`` in Scapy's :file:`scapy/layers/ipsec.py`</span>
+<span class="sd">        gives on receipt (:ref:`mimic-mode-ah`): the option data is zeroed as</span>
+<span class="sd">        above but for an RPL Option's of type 0x63, and the headers are</span>
+<span class="sd">        otherwise as captured, with no Home Address swapped back and the</span>
+<span class="sd">        destination that of this header. Only a Hop-by-Hop or Destination</span>
+<span class="sd">        Options header is read, so a Routing header of any type or a Fragment</span>
+<span class="sd">        header leaves every header after it as captured too, and neither is</span>
+<span class="sd">        refused. The octets after the packet are covered as well.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            ah: An Authentication Header among this layer's extension headers.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The headers ahead of ``ah`` as the receiver sees them; the octets</span>
+<span class="sd">            from ``ah`` to the end of the packet, or :data:`None` where fewer</span>
+<span class="sd">            were captured; and the final destination.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: Quietly, if a header ahead of ``ah`` is a fragment's</span>
+<span class="sd">                (:rfc:`4302#section-3.4.1`), is another Authentication Header,</span>
+<span class="sd">                is one whose mutable fields Appendix A2 does not define, such as</span>
+<span class="sd">                a Routing header of another type, or is malformed, or the payload</span>
+<span class="sd">                ends inside ``ah``. With :data:`~pcapkit.utilities.config.MIMIC`</span>
+<span class="sd">                at ``'scapy'``, only if one ahead is another Authentication</span>
+<span class="sd">                Header or Scapy dissects none after it, or the payload ends</span>
+<span class="sd">                inside ``ah``.</span>
+
+<span class="sd">        .. versionadded:: 1.11.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">data</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span>
+        <span class="n">view</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="n">IPV6_HEADER_LEN</span><span class="p">])</span>
+        <span class="n">view</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&amp;=</span> <span class="mh">0xF0</span>
+        <span class="n">view</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">4</span><span class="p">]</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+        <span class="n">view</span><span class="p">[</span><span class="mi">7</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">src</span><span class="p">,</span> <span class="n">dst</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">src</span><span class="o">.</span><span class="n">packed</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">dst</span><span class="o">.</span><span class="n">packed</span>
+
+        <span class="n">extent</span> <span class="o">=</span> <span class="n">info</span><span class="o">.</span><span class="n">payload</span> <span class="ow">or</span> <span class="n">jumbo_payload_length</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">next</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="n">IPV6_HEADER_LEN</span><span class="p">:])</span> <span class="ow">or</span> <span class="mi">0</span>
+
+        <span class="c1"># NOTE: ``link`` is where the Next Header naming the header at ``offset`` sits in ``view``.</span>
+        <span class="n">offset</span><span class="p">,</span> <span class="n">link</span><span class="p">,</span> <span class="n">removed</span><span class="p">,</span> <span class="n">routed</span> <span class="o">=</span> <span class="n">IPV6_HEADER_LEN</span><span class="p">,</span> <span class="n">IPV6_NEXT_HEADER_OFFSET</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">False</span>
+        <span class="c1"># NOTE: Scapy reads Hop-by-Hop and Destination Options headers alone, up to the first other</span>
+        <span class="c1"># header, and leaves each of them as captured but for option data.</span>
+        <span class="n">scapy</span><span class="p">,</span> <span class="n">walk</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span><span class="p">,</span> <span class="kc">True</span>
+        <span class="n">ahead</span> <span class="o">=</span> <span class="n">itertools</span><span class="o">.</span><span class="n">takewhile</span><span class="p">(</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">ah</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_exthdr</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">code</span><span class="p">,</span> <span class="n">header</span> <span class="ow">in</span> <span class="n">ahead</span><span class="p">:</span>
+            <span class="n">octets</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">offset</span><span class="p">:</span><span class="n">offset</span> <span class="o">+</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">code</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_ExtensionHeader</span><span class="o">.</span><span class="n">HOPOPT</span><span class="p">,</span> <span class="n">Enum_ExtensionHeader</span><span class="o">.</span><span class="n">IPv6_Opts</span><span class="p">):</span>
+                <span class="n">home</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ah_options</span><span class="p">(</span><span class="n">octets</span><span class="p">)</span> <span class="k">if</span> <span class="n">walk</span> <span class="k">else</span> <span class="kc">None</span>
+                <span class="k">if</span> <span class="n">home</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">code</span> <span class="o">==</span> <span class="n">Enum_ExtensionHeader</span><span class="o">.</span><span class="n">IPv6_Opts</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">scapy</span><span class="p">:</span>
+                    <span class="n">src</span><span class="p">,</span> <span class="n">octets</span><span class="p">[</span><span class="n">home</span><span class="p">:</span><span class="n">home</span> <span class="o">+</span> <span class="mi">16</span><span class="p">]</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">octets</span><span class="p">[</span><span class="n">home</span><span class="p">:</span><span class="n">home</span> <span class="o">+</span> <span class="mi">16</span><span class="p">]),</span> <span class="n">src</span>
+            <span class="k">elif</span> <span class="n">code</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_ExtensionHeader</span><span class="o">.</span><span class="n">IPv6_Route</span><span class="p">,</span> <span class="n">Enum_ExtensionHeader</span><span class="o">.</span><span class="n">IPv6_Frag</span><span class="p">)</span> <span class="ow">and</span> <span class="n">scapy</span><span class="p">:</span>
+                <span class="n">walk</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="k">elif</span> <span class="n">code</span> <span class="o">==</span> <span class="n">Enum_ExtensionHeader</span><span class="o">.</span><span class="n">IPv6_Route</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">routed</span> <span class="ow">and</span> <span class="n">octets</span><span class="p">[</span><span class="mi">3</span><span class="p">:</span><span class="mi">4</span><span class="p">]</span> <span class="o">!=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00</span><span class="s1">'</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: Routing headers with segments left'</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                <span class="n">routed</span> <span class="o">=</span> <span class="n">routed</span> <span class="ow">or</span> <span class="n">octets</span><span class="p">[</span><span class="mi">3</span><span class="p">:</span><span class="mi">4</span><span class="p">]</span> <span class="o">!=</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00</span><span class="s1">'</span>
+                <span class="n">dst</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ah_route</span><span class="p">(</span><span class="n">octets</span><span class="p">,</span> <span class="n">dst</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">code</span> <span class="o">==</span> <span class="n">Enum_ExtensionHeader</span><span class="o">.</span><span class="n">IPv6_Frag</span><span class="p">:</span>
+                <span class="c1"># NOTE: Offset and M flag; a whole packet's header is removed, its Next</span>
+                <span class="c1"># Header taking its place (RFC 4302 Appendix A2).</span>
+                <span class="k">if</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">octets</span><span class="p">[</span><span class="mi">2</span><span class="p">:</span><span class="mi">4</span><span class="p">],</span> <span class="s1">'big'</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mh">0xFFF9</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: fragment; the ICV covers the reassembled '</span>
+                                        <span class="sa">f</span><span class="s1">'packet (RFC 4302 s3.4.1)'</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                <span class="n">view</span><span class="p">[</span><span class="n">link</span><span class="p">]</span> <span class="o">=</span> <span class="n">octets</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="n">offset</span><span class="p">,</span> <span class="n">removed</span> <span class="o">=</span> <span class="n">offset</span> <span class="o">+</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="n">removed</span> <span class="o">+</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span>
+                <span class="k">continue</span>
+            <span class="k">elif</span> <span class="n">code</span> <span class="o">==</span> <span class="n">Enum_ExtensionHeader</span><span class="o">.</span><span class="n">AH</span><span class="p">:</span>
+                <span class="c1"># NOTE: The sender inserts the outer one last, so the inner ICV is computed without it.</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: another Authentication Header ahead of this one, '</span>
+                                    <span class="sa">f</span><span class="s1">'which its ICV was computed without'</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">code</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> ahead of the Authentication Header has '</span>
+                                    <span class="sa">f</span><span class="s1">'mutable fields RFC 4302 Appendix A2 does not define'</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">link</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">view</span><span class="p">)</span>
+            <span class="n">view</span> <span class="o">+=</span> <span class="n">octets</span>
+            <span class="n">offset</span> <span class="o">+=</span> <span class="n">header</span><span class="o">.</span><span class="n">length</span>
+
+        <span class="n">end</span> <span class="o">=</span> <span class="n">IPV6_HEADER_LEN</span> <span class="o">+</span> <span class="n">extent</span>
+        <span class="k">if</span> <span class="n">end</span> <span class="o">&lt;</span> <span class="n">offset</span> <span class="o">+</span> <span class="n">ah</span><span class="o">.</span><span class="n">length</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: Payload Length </span><span class="si">{</span><span class="n">extent</span><span class="si">}</span><span class="s1"> ends inside the '</span>
+                                <span class="sa">f</span><span class="s1">'Authentication Header'</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">removed</span> <span class="ow">and</span> <span class="n">info</span><span class="o">.</span><span class="n">payload</span><span class="p">:</span>
+            <span class="n">view</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="n">IPV6_NEXT_HEADER_OFFSET</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">payload</span> <span class="o">-</span> <span class="n">removed</span><span class="p">)</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="s1">'big'</span><span class="p">)</span>
+        <span class="n">view</span><span class="p">[</span><span class="mi">8</span><span class="p">:</span><span class="n">IPV6_HEADER_LEN</span><span class="p">]</span> <span class="o">=</span> <span class="n">src</span> <span class="o">+</span> <span class="n">dst</span>
+        <span class="n">rest</span> <span class="o">=</span> <span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">offset</span><span class="p">:]</span> <span class="k">if</span> <span class="n">scapy</span> <span class="k">else</span> <span class="n">data</span><span class="p">[</span><span class="n">offset</span><span class="p">:</span><span class="n">end</span><span class="p">])</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">end</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">view</span><span class="p">),</span> <span class="n">rest</span><span class="p">,</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'IPv6Address'</span><span class="p">,</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">dst</span><span class="p">))</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_ah_options</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">octets</span><span class="p">:</span> <span class="s1">'bytearray'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[int]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Zero the data of each option that may change en route, for :meth:`_ah_input`.</span>
+
+<span class="sd">        With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, an RPL</span>
+<span class="sd">        Option of type 0x63 keeps its data, since Scapy's ``RplOption`` has no</span>
+<span class="sd">        ``optdata`` field for ``zero_mutable_fields`` to zero.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            octets: A Hop-by-Hop or Destination Options header, zeroed in place.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Where the address of a Home Address option starts, or :data:`None`</span>
+<span class="sd">            where it has none.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: Quietly, if an option runs past the header.</span>
+
+<span class="sd">        """</span>
+        <span class="n">kept</span> <span class="o">=</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">RPL_Option_0x63</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'scapy'</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">home</span><span class="p">,</span> <span class="n">index</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">2</span>
+        <span class="k">while</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">):</span>
+            <span class="n">kind</span> <span class="o">=</span> <span class="n">octets</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Pad1</span><span class="p">:</span>
+                <span class="n">index</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">continue</span>
+            <span class="n">size</span> <span class="o">=</span> <span class="n">octets</span><span class="p">[</span><span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">)</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
+            <span class="k">if</span> <span class="n">size</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">size</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">octets</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Opt </span><span class="si">{</span><span class="n">kind</span><span class="si">:</span><span class="s1">#04x</span><span class="si">}</span><span class="s1">] invalid length'</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="c1"># NOTE: The third-highest-order bit of the type marks data that may change (RFC 8200 s4.2).</span>
+            <span class="k">if</span> <span class="n">kind</span> <span class="o">&amp;</span> <span class="mh">0x20</span> <span class="ow">and</span> <span class="n">kind</span> <span class="o">!=</span> <span class="n">kept</span><span class="p">:</span>
+                <span class="n">octets</span><span class="p">[</span><span class="n">index</span> <span class="o">+</span> <span class="mi">2</span><span class="p">:</span><span class="n">index</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">size</span><span class="p">]</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">Home_Address</span> <span class="ow">and</span> <span class="n">size</span> <span class="o">==</span> <span class="mi">16</span><span class="p">:</span>
+                <span class="n">home</span> <span class="o">=</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">2</span>
+            <span class="n">index</span> <span class="o">+=</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">size</span>
+        <span class="k">return</span> <span class="n">home</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_ah_route</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">octets</span><span class="p">:</span> <span class="s1">'bytearray'</span><span class="p">,</span> <span class="n">dst</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Rewrite a Routing header as it reads once its route is done, for :meth:`_ah_input`.</span>
+
+<span class="sd">        Its ``n`` addresses read ``A[:n - s]``, then ``dst``, then</span>
+<span class="sd">        ``A[n - s:n - 1]``, with ``s`` its Segments Left, then zero, and the</span>
+<span class="sd">        final destination its last address, as :rfc:`4302` Appendix A2 has</span>
+<span class="sd">        Type 0 and :rfc:`6275#section-6.4` Type 2 processed.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            octets: The Routing header, rewritten in place.</span>
+<span class="sd">            dst: Destination address of the IPv6 header.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The final destination.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: Quietly, if the Routing type is neither 0 nor 2, or</span>
+<span class="sd">                its addresses or Segments Left are malformed.</span>
+
+<span class="sd">        """</span>
+        <span class="n">kind</span><span class="p">,</span> <span class="n">left</span> <span class="o">=</span> <span class="n">octets</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">octets</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="n">octets</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">//</span> <span class="mi">2</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_Routing</span><span class="o">.</span><span class="n">Source_Route</span><span class="p">,</span> <span class="n">Enum_Routing</span><span class="o">.</span><span class="n">Type_2_Routing_Header</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: Routing type </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s1"> ahead of the Authentication Header '</span>
+                                <span class="sa">f</span><span class="s1">'has mutable fields RFC 4302 Appendix A2 does not define'</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">octets</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">%</span> <span class="mi">2</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">count</span> <span class="ow">or</span> <span class="n">left</span> <span class="o">&gt;</span> <span class="n">count</span> <span class="ow">or</span> <span class="p">(</span><span class="n">kind</span> <span class="o">==</span> <span class="n">Enum_Routing</span><span class="o">.</span><span class="n">Type_2_Routing_Header</span>
+                                                          <span class="ow">and</span> <span class="n">count</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: Routing type </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s1"> malformed'</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">left</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">dst</span>
+        <span class="n">route</span> <span class="o">=</span> <span class="p">[</span><span class="nb">bytes</span><span class="p">(</span><span class="n">octets</span><span class="p">[</span><span class="n">index</span><span class="p">:</span><span class="n">index</span> <span class="o">+</span> <span class="mi">16</span><span class="p">])</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">8</span> <span class="o">+</span> <span class="mi">16</span> <span class="o">*</span> <span class="n">count</span><span class="p">,</span> <span class="mi">16</span><span class="p">)]</span>
+        <span class="n">done</span> <span class="o">=</span> <span class="n">count</span> <span class="o">-</span> <span class="n">left</span>
+        <span class="n">octets</span><span class="p">[</span><span class="mi">8</span><span class="p">:</span><span class="mi">8</span> <span class="o">+</span> <span class="mi">16</span> <span class="o">*</span> <span class="n">count</span><span class="p">]</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">route</span><span class="p">[:</span><span class="n">done</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">dst</span><span class="p">]</span> <span class="o">+</span> <span class="n">route</span><span class="p">[</span><span class="n">done</span><span class="p">:</span><span class="n">count</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span>
+        <span class="n">octets</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">return</span> <span class="n">route</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span></div>
 
 </pre></div>
         </article>
@@ -1609,7 +1820,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

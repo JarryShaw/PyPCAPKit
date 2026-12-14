@@ -14,12 +14,13 @@
 ESP has no algorithm registry of its own: IKEv2 negotiates an SA's algorithms, so
 both enumerations are IKEv2 *transform ID* sub-registries. They live here rather
 than under an ``ikev2`` package because
-:class:`~pcapkit.protocols.internet.esp.protocol.ESP` is their only consumer.
+:class:`~pcapkit.protocols.internet.esp.protocol.ESP` is their only consumer, but for
+:class:`~pcapkit.protocols.internet.ah.protocol.AH`, which reads the integrity
+algorithms too.
 
 Both list every transform **IANA has registered**, far more than :mod:`pcapkit` can
 apply; :data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES` and
-:data:`~pcapkit.protocols.internet.esp.protocol.INTEGRITY_SUITES` list those ESP
-implements.
+:data:`~pcapkit.corekit.ipsec.INTEGRITY_SUITES` list those it implements.
 
 .. [*] https://www.iana.org/assignments/ikev2-parameters/ikev2-parameters.xhtml#ikev2-parameters-5
 .. [*] https://www.iana.org/assignments/ikev2-parameters/ikev2-parameters.xhtml#ikev2-parameters-7

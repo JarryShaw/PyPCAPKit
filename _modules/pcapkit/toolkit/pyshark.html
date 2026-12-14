@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.10.2 (stable)</strong></p>
+  <p>Version <strong>1.11.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/toolkit/pyshark.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.2/_modules/pcapkit/toolkit/pyshark.html">v1.10.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.0/_modules/pcapkit/toolkit/pyshark.html">v1.11.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -253,6 +253,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/foundation/traceflow/sctp.html">Follow SCTP Associations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -324,13 +325,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ospf.html">OSPF - Open Shortest Path First</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
@@ -339,6 +345,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -390,6 +397,7 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../pcapkit/corekit/checksum/index.html">Checksums</a><input aria-label="Toggle navigation of Checksums" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/corekit/checksum/internet.html">Internet Checksum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../pcapkit/corekit/checksum/crc.html">Cyclic Redundancy Checks</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../pcapkit/corekit/const/index.html">Shared Format Constants</a><input aria-label="Toggle navigation of Shared Format Constants" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -404,8 +412,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/corekit/enum.html">Enumeration Base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/corekit/infoclass.html">Info Class</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/corekit/io.html">I/O Objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/corekit/ipsec.html">IPsec Algorithms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/corekit/module.html">Module Descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/corekit/multidict.html">Multi-Mapping Dictionary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/corekit/ntp_timestamp.html">NTP Timestamp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/corekit/packet.html">Deferred Packet</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/corekit/protochain.html">Protocol Chain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
@@ -461,14 +471,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -500,14 +514,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -524,6 +542,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
@@ -647,7 +666,8 @@
 
 <span class="sd">   `PyShark`_ reports dissected fields, not octets, so this module has no</span>
 <span class="sd">   reassembly adapter, :func:`tcp_traceflow` reports an empty header and</span>
-<span class="sd">   payload, and :func:`udp_traceflow` an empty payload.</span>
+<span class="sd">   payload, :func:`udp_traceflow` an empty payload, and :func:`sctp_traceflow`</span>
+<span class="sd">   no user data.</span>
 
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">decimal</span>
@@ -656,19 +676,22 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.linktype</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinkType</span> <span class="k">as</span> <span class="n">Enum_LinkType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.sctp.chunk</span><span class="w"> </span><span class="kn">import</span> <span class="n">Chunk</span> <span class="k">as</span> <span class="n">Enum_Chunk</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.engines.pyshark</span><span class="w"> </span><span class="kn">import</span> <span class="n">PyShark</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.traceflow.ip.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span> <span class="k">as</span> <span class="n">TF_IP_Packet</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.traceflow.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span> <span class="k">as</span> <span class="n">TF_SCTP_Packet</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.traceflow.tcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span> <span class="k">as</span> <span class="n">TF_TCP_Packet</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.traceflow.udp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span> <span class="k">as</span> <span class="n">TF_UDP_Packet</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.toolkit.pcap</span><span class="w"> </span><span class="kn">import</span> <span class="n">_sctp_stops</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">MissingKeyError</span><span class="p">,</span> <span class="n">ProtocolError</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">pyshark.packet.packet</span><span class="w"> </span><span class="kn">import</span> <span class="n">Packet</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'packet2dict'</span><span class="p">,</span> <span class="s1">'packet2timestamp'</span><span class="p">,</span> <span class="s1">'tcp_traceflow'</span><span class="p">,</span> <span class="s1">'udp_traceflow'</span><span class="p">,</span> <span class="s1">'ip_traceflow'</span><span class="p">,</span>
-           <span class="s1">'ENCAP_TYPE_TO_LINKTYPE'</span><span class="p">,</span> <span class="s1">'FILTER_NAME_TO_LINKTYPE'</span><span class="p">]</span>
+           <span class="s1">'sctp_traceflow'</span><span class="p">,</span> <span class="s1">'ENCAP_TYPE_TO_LINKTYPE'</span><span class="p">,</span> <span class="s1">'FILTER_NAME_TO_LINKTYPE'</span><span class="p">]</span>
 
 <span class="c1">#: Message prefix shared by every message below, read off</span>
 <span class="c1">#: :attr:`PyShark.__engine_name__</span>
@@ -1159,11 +1182,12 @@
 <div class="viewcode-block" id="_carrier">
 <a class="viewcode-back" href="../../../pcapkit/toolkit/3rdparty.html#pcapkit.toolkit.pyshark._carrier">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">_carrier</span><span class="p">(</span><span class="n">packet</span><span class="p">:</span> <span class="s1">'Packet'</span><span class="p">,</span> <span class="n">transport</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">'tcp'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Any, Any]'</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Fetch the TCP or UDP layer of a PyShark packet and the IP layer that carries it.</span>
+<span class="w">    </span><span class="sd">"""Fetch the TCP, UDP or SCTP layer of a PyShark packet and the IP layer that carries it.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        packet: PyShark packet.</span>
-<span class="sd">        transport: ``'tcp'``, the default, or ``'udp'``, the layer to fetch.</span>
+<span class="sd">        transport: ``'tcp'``, the default, ``'udp'`` or ``'sctp'``, the layer to</span>
+<span class="sd">            fetch.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        The ``ip`` or ``ipv6`` layer nearest above the packet's first</span>
@@ -1172,13 +1196,17 @@
 
 <span class="sd">    Note:</span>
 <span class="sd">        The nearest is the innermost IP layer of an IP-in-IP tunnel</span>
-<span class="sd">        (:rfc:`2003`, :rfc:`2473`, :rfc:`4213`), whose addresses are the TCP or</span>
-<span class="sd">        UDP endpoints'. ``packet.ip`` is the first</span>
+<span class="sd">        (:rfc:`2003`, :rfc:`2473`, :rfc:`4213`), whose addresses are the TCP,</span>
+<span class="sd">        UDP or SCTP endpoints'. ``packet.ip`` is the first</span>
 <span class="sd">        ``ip`` layer instead, which is the tunnel's (:issue:`1581`).</span>
 
 <span class="sd">    .. versionchanged:: 1.10.0</span>
 
 <span class="sd">       Takes ``transport`` (:issue:`2956`).</span>
+
+<span class="sd">    .. versionchanged:: 1.11.0</span>
+
+<span class="sd">       Takes ``'sctp'`` as ``transport`` (:issue:`3198`).</span>
 
 <span class="sd">    """</span>
     <span class="n">ip</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Any</span>
@@ -1468,6 +1496,121 @@
 
 
 
+<div class="viewcode-block" id="_values">
+<a class="viewcode-back" href="../../../pcapkit/toolkit/3rdparty.html#pcapkit.toolkit.pyshark._values">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_values</span><span class="p">(</span><span class="n">layer</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'list[str]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Read every value tshark reports for a field of a PyShark layer.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        layer: PyShark layer.</span>
+<span class="sd">        name: The field's name, as :attr:`field_names` lists it.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The field's values, in the order tshark reports them, as ``sctp.chunk_type``</span>
+<span class="sd">        is reported once per chunk; none if the layer has no such field.</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">layer</span><span class="o">.</span><span class="n">field_names</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">field</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">get_default_value</span><span class="p">())</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="s1">'all_fields'</span><span class="p">,</span> <span class="p">())]</span> <span class="ow">or</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">field</span><span class="p">)]</span></div>
+
+
+
+<span class="c1">#: tshark's field holding each chunk type's Initiate Tag or T bit</span>
+<span class="c1">#: (:file:`epan/dissectors/packet-sctp.c`).</span>
+<span class="n">_SCTP_FIELDS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">Initiation</span><span class="p">:</span> <span class="s1">'init_initiate_tag'</span><span class="p">,</span>
+    <span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">Initiation_Acknowledgement</span><span class="p">:</span> <span class="s1">'initack_initiate_tag'</span><span class="p">,</span>
+    <span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">Abort</span><span class="p">:</span> <span class="s1">'abort_t_bit'</span><span class="p">,</span>
+    <span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">Shutdown_Complete</span><span class="p">:</span> <span class="s1">'shutdown_complete_t_bit'</span><span class="p">,</span>
+<span class="p">}</span>  <span class="c1"># type: dict[int, str]</span>
+
+
+<div class="viewcode-block" id="sctp_traceflow">
+<a class="viewcode-back" href="../../../pcapkit/toolkit/3rdparty.html#pcapkit.toolkit.pyshark.sctp_traceflow">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">sctp_traceflow</span><span class="p">(</span><span class="n">packet</span><span class="p">:</span> <span class="s1">'Packet'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'TF_SCTP_Packet | None'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Trace packet flow for SCTP associations.</span>
+
+<span class="sd">    A packet can be traced if it contains an SCTP layer whose ports and</span>
+<span class="sd">    verification tag tshark reports, keyed by the IP layer that carries it -- in</span>
+<span class="sd">    an IP-in-IP tunnel, the innermost (see :func:`_carrier`) -- if tshark reports</span>
+<span class="sd">    both its addresses (see :func:`_has_addresses`). Its chunks are those whose</span>
+<span class="sd">    ``sctp.chunk_type`` tshark reports, up to one whose type stops the processing</span>
+<span class="sd">    of the packet (see :func:`pcapkit.toolkit.pcap._sctp_stops`).</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        packet: PyShark packet.</span>
+<span class="sd">        count: Packet index, as for :func:`tcp_traceflow`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Data for SCTP flow tracing (:term:`trace.sctp.packet`) if the ``packet`` can</span>
+<span class="sd">        be traced; otherwise :data:`None`. Its user data is empty, since PyShark</span>
+<span class="sd">        reports fields, not octets. Each INIT, INIT ACK, ABORT and SHUTDOWN</span>
+<span class="sd">        COMPLETE chunk is matched to its own Initiate Tag or T bit by its place</span>
+<span class="sd">        among the chunks of its type, as tshark reports one per chunk.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        MissingKeyError: If the frame's link type cannot be resolved (see</span>
+<span class="sd">            :func:`_linktype`).</span>
+<span class="sd">        ProtocolError: If the packet has no ``frame`` layer, a T bit field is</span>
+<span class="sd">            not a boolean tshark spelling, or ``frame.time_epoch`` is not decimal</span>
+<span class="sd">            text.</span>
+
+<span class="sd">    See Also:</span>
+<span class="sd">        :class:`pcapkit.foundation.traceflow.sctp.traceflow.SCTP`</span>
+
+<span class="sd">    .. versionadded:: 1.11.0</span>
+
+<span class="sd">    """</span>
+    <span class="n">ip</span><span class="p">,</span> <span class="n">sctp</span> <span class="o">=</span> <span class="n">_carrier</span><span class="p">(</span><span class="n">packet</span><span class="p">,</span> <span class="s1">'sctp'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">ip</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">sctp</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_has_addresses</span><span class="p">(</span><span class="n">ip</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="n">sctp</span><span class="o">.</span><span class="n">field_names</span>
+    <span class="k">if</span> <span class="s1">'srcport'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span> <span class="ow">or</span> <span class="s1">'dstport'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span> <span class="ow">or</span> <span class="s1">'verification_tag'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="n">kinds</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[Enum_Chunk]</span>
+    <span class="n">seen</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># type: dict[Enum_Chunk, int]</span>
+    <span class="n">init_tag</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[int]</span>
+    <span class="n">initiated</span> <span class="o">=</span> <span class="n">reflected</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">_values</span><span class="p">(</span><span class="n">sctp</span><span class="p">,</span> <span class="s1">'chunk_type'</span><span class="p">):</span>
+        <span class="n">kind</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">_sctp_stops</span><span class="p">(</span><span class="n">kind</span><span class="p">):</span>
+            <span class="k">break</span>
+        <span class="n">chunk</span> <span class="o">=</span> <span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span>
+        <span class="n">kinds</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">chunk</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_SCTP_FIELDS</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">nth</span> <span class="o">=</span> <span class="n">seen</span><span class="p">[</span><span class="n">chunk</span><span class="p">]</span> <span class="o">=</span> <span class="n">seen</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">reported</span> <span class="o">=</span> <span class="n">_values</span><span class="p">(</span><span class="n">sctp</span><span class="p">,</span> <span class="n">_SCTP_FIELDS</span><span class="p">[</span><span class="n">chunk</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">Initiation</span><span class="p">,</span> <span class="n">Enum_Chunk</span><span class="o">.</span><span class="n">Initiation_Acknowledgement</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">initiated</span><span class="p">:</span>
+                <span class="n">initiated</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="c1"># NOTE: tshark reports no Initiate Tag where the Length ends before it.</span>
+                <span class="n">init_tag</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">reported</span><span class="p">[</span><span class="n">nth</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span> <span class="k">if</span> <span class="n">nth</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">reported</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">elif</span> <span class="n">nth</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">reported</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_parse_flag</span><span class="p">(</span><span class="n">reported</span><span class="p">[</span><span class="n">nth</span><span class="p">],</span> <span class="sa">f</span><span class="s1">'sctp.</span><span class="si">{</span><span class="n">_SCTP_FIELDS</span><span class="p">[</span><span class="n">chunk</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span><span class="p">):</span>
+            <span class="n">reflected</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="n">TF_SCTP_Packet</span><span class="p">(</span>
+        <span class="n">protocol</span><span class="o">=</span><span class="n">_linktype</span><span class="p">(</span><span class="n">packet</span><span class="p">),</span>                     <span class="c1"># data link type</span>
+        <span class="n">index</span><span class="o">=</span><span class="n">count</span><span class="p">,</span>                                    <span class="c1"># frame number</span>
+        <span class="n">frame</span><span class="o">=</span><span class="n">packet2dict</span><span class="p">(</span><span class="n">packet</span><span class="p">),</span>                      <span class="c1"># extracted packet</span>
+        <span class="n">src</span><span class="o">=</span><span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">ip</span><span class="o">.</span><span class="n">src</span><span class="p">),</span>               <span class="c1"># source IP</span>
+        <span class="n">dst</span><span class="o">=</span><span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">ip</span><span class="o">.</span><span class="n">dst</span><span class="p">),</span>               <span class="c1"># destination IP</span>
+        <span class="n">srcport</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">sctp</span><span class="o">.</span><span class="n">srcport</span><span class="p">),</span>                      <span class="c1"># SCTP source port</span>
+        <span class="n">dstport</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">sctp</span><span class="o">.</span><span class="n">dstport</span><span class="p">),</span>                      <span class="c1"># SCTP destination port</span>
+        <span class="n">vtag</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">sctp</span><span class="o">.</span><span class="n">verification_tag</span><span class="p">),</span> <span class="mi">0</span><span class="p">),</span>        <span class="c1"># verification tag</span>
+        <span class="n">timestamp</span><span class="o">=</span><span class="n">packet2timestamp</span><span class="p">(</span><span class="n">packet</span><span class="p">),</span>             <span class="c1"># timestamp</span>
+        <span class="n">chunks</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">kinds</span><span class="p">),</span>                            <span class="c1"># chunk types</span>
+        <span class="n">init_tag</span><span class="o">=</span><span class="n">init_tag</span><span class="p">,</span>                              <span class="c1"># initiate tag of an INIT or INIT ACK</span>
+        <span class="n">reflected</span><span class="o">=</span><span class="n">reflected</span><span class="p">,</span>                            <span class="c1"># T bit of an ABORT or SHUTDOWN COMPLETE</span>
+        <span class="n">user_data</span><span class="o">=</span><span class="p">(),</span>                                   <span class="c1"># unavailable</span>
+    <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="ip_traceflow">
 <a class="viewcode-back" href="../../../pcapkit/toolkit/3rdparty.html#pcapkit.toolkit.pyshark.ip_traceflow">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">ip_traceflow</span><span class="p">(</span><span class="n">packet</span><span class="p">:</span> <span class="s1">'Packet'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'TF_IP_Packet | None'</span><span class="p">:</span>
@@ -1541,7 +1684,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../../../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

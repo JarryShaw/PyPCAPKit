@@ -46,8 +46,9 @@ Every third-party engine supports **less** than the ``default`` one.
 dissection at all, so they reassemble and trace flows only once an adapter is
 registered on them, and
 :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile` has no IPv6 or SCTP
-decoder, so IPv6 and SCTP reassembly are unavailable. Each gap is announced with
-a warning or an exception, except for these, which pass without a warning:
+decoder, so IPv6 and SCTP reassembly and SCTP flow tracing are unavailable. Each
+gap is announced with a warning or an exception, except for these, which pass
+without a warning:
 
 - :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile` leaves TCP or UDP
   behind a VLAN tag, in a tunnel or behind an extension header (an IPv6 one, or
@@ -58,12 +59,12 @@ a warning or an exception, except for these, which pass without a warning:
   tunnel or behind an AH or IPv6 extension header in IPv4 out of TCP reassembly
   and TCP or UDP flow tracing, IPv4 in IPv6 or IPv6 in IPv4 out of IP
   reassembly, and, behind some stacks of VLAN tags, some SCTP chunks out of SCTP
-  reassembly;
+  reassembly and flow tracing;
 - :class:`~pcapkit.foundation.engines.scapy.Scapy` reads IPv6 only as far as
   `Scapy`_ dissects it, so IPv6 behind some BSD loopback headers, and TCP and
   IPv6 fragments behind some IPv6 extension headers, go undissected, and the SCTP
   chunks after one it has no class for, or reads at a length other than its
-  padded Length, are left out of SCTP reassembly.
+  padded Length, are left out of SCTP reassembly and flow tracing.
 
 :ref:`engine-gaps` tabulates them.
 

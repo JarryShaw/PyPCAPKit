@@ -56,9 +56,9 @@ a ``c_tag``, leaving nothing to say which was the service tag.
 
 Each tag has a package of its own because a package holds one protocol class,
 named after it, with only the framework bases in :mod:`pcapkit.protocols.protocol`
-exempt (:issue:`2529`). This base is abstract, nothing dispatches to it, and it
-declares no :meth:`~pcapkit.protocols.protocol.Protocol.__index__`, so its
-``__index__`` raises.
+exempt (:issue:`2529`). This base is abstract and nothing dispatches to it, so its
+:meth:`~pcapkit.protocols.protocol.Protocol.index_member` raises, and its
+``__index__`` with it.
 
 .. autoclass:: pcapkit.protocols.link.vlan.protocol.VLAN
    :no-members:
@@ -74,10 +74,7 @@ declares no :meth:`~pcapkit.protocols.protocol.Protocol.__index__`, so its
    .. automethod:: id
    .. automethod:: read
    .. automethod:: make
-
-   .. rubric:: Data Models
-
-   .. automethod:: __index__
+   .. automethod:: index_member
 
    .. rubric:: Utilities
 

@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.10.2 (stable)</strong></p>
+  <p>Version <strong>1.11.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/internet/ipv6_opts.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.2/pcapkit/protocols/internet/ipv6_opts.html">v1.10.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.0/pcapkit/protocols/internet/ipv6_opts.html">v1.11.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -260,6 +260,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/sctp.html">Follow SCTP Associations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../foundation/registry.html">Registry Management</a></li>
@@ -331,13 +332,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/imap.html">IMAP - Internet Message Access Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/ntp.html">NTP - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/ntp_control.html">NTPControl - NTP Control Message</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospf.html">OSPF - Open Shortest Path First</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
@@ -346,6 +352,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -397,6 +404,7 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/checksum/index.html">Checksums</a><input aria-label="Toggle navigation of Checksums" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/checksum/internet.html">Internet Checksum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/checksum/crc.html">Cyclic Redundancy Checks</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/const/index.html">Shared Format Constants</a><input aria-label="Toggle navigation of Shared Format Constants" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -411,8 +419,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/enum.html">Enumeration Base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/infoclass.html">Info Class</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/io.html">I/O Objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../corekit/ipsec.html">IPsec Algorithms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/module.html">Module Descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/multidict.html">Multi-Mapping Dictionary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../corekit/ntp_timestamp.html">NTP Timestamp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/packet.html">Deferred Packet</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/protochain.html">Protocol Chain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
@@ -468,14 +478,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -507,14 +521,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -531,6 +549,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
@@ -1015,6 +1034,20 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts.index_member">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">index_member</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts.index_member"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts.index_member" title="Link to this definition">¶</a></dt>
+<dd><p>Registry member of the protocol.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/reg.html#pcapkit.const.reg.transtype.TransType" title="pcapkit.const.reg.transtype.TransType"><code class="xref py py-class docutils literal notranslate"><span class="pre">TransType</span></code></a></span></p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Registry member of the protocol in <a class="reference external" href="https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml">IANA</a>.</p>
+</dd>
+</dl>
+</dd></dl>
+
 <p class="rubric">Data Models</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts.__post_init__">
@@ -1040,20 +1073,6 @@ override can be undone (<a class="extlink-issue reference external" href="https:
 <p class="admonition-title">See also</p>
 <p>For construction arguments, please refer to <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts.make" title="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts.make"><code class="xref py py-meth docutils literal notranslate"><span class="pre">self.make</span></code></a>.</p>
 </div>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts.__index__">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">__index__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts.__index__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts.__index__" title="Link to this definition">¶</a></dt>
-<dd><p>Numeral registry index of the protocol.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/reg.html#pcapkit.const.reg.transtype.TransType" title="pcapkit.const.reg.transtype.TransType"><code class="xref py py-class docutils literal notranslate"><span class="pre">TransType</span></code></a></span></p>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Numeral registry index of the protocol in <a class="reference external" href="https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml">IANA</a>.</p>
-</dd>
-</dl>
 </dd></dl>
 
 <p class="rubric">Utilities</p>
@@ -1125,13 +1144,17 @@ the octets that length declares for the rebuild to write, through
 <dd class="field-odd"><p>Tuple of options and total length of options.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the type of an option, given in a <code class="docutils literal notranslate"><span class="pre">(type,</span>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the type of an option, given in a <code class="docutils literal notranslate"><span class="pre">(type,</span>
 &#160;&#160;&#160; <span class="pre">kwargs)</span></code> pair or as the key of a container, is a name, a
     <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a> or a code its field cannot carry, or if an option
     given as raw octets is empty (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2723">#2723</a>); or, on a
     construction, if an option’s <code class="docutils literal notranslate"><span class="pre">__declared__</span></code> octets read as
     other fields than its own, through
-    <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.check_declared" title="pcapkit.corekit.schema.declared_length.check_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_declared()</span></code></a>.</p>
+    <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.check_declared" title="pcapkit.corekit.schema.declared_length.check_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_declared()</span></code></a>.</p></li>
+<li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If a keyword given for an option is none its
+    builder declares (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3572">#3572</a>).</p></li>
+</ul>
 </dd>
 </dl>
 <div class="admonition note">
@@ -1313,6 +1336,10 @@ is a valid two-octet padding option [<span class="target" id="index-5"></span><a
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed option data.</p>
 </dd>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ChecksumWarning" title="pcapkit.utilities.warnings.ChecksumWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ChecksumWarning</span></code></a> – If the checksum is wrong, as
+<a class="reference internal" href="../../corekit/checksum/crc.html#pcapkit.corekit.checksum.crc.verify_calipso" title="pcapkit.corekit.checksum.crc.verify_calipso"><code class="xref py py-func docutils literal notranslate"><span class="pre">verify_calipso()</span></code></a> has it.</p>
+</dd>
 </dl>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -1322,13 +1349,18 @@ is a valid two-octet padding option [<span class="target" id="index-5"></span><a
 <a class="reference internal" href="ipv6_option.html#pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len" title="pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len"><code class="xref py py-func docutils literal notranslate"><span class="pre">calipso_pad_len()</span></code></a>
 has already checked while the option was unpacked.</p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.11.0: </span>The checksum, the CRC-16 of <span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5570.html#section-5.1.7"><strong>RFC 5570 Section 5.1.7</strong></a>, is verified
+under <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.CHECKSUM_VERIFY" title="pcapkit.utilities.config.CHECKSUM_VERIFY"><code class="xref py py-data docutils literal notranslate"><span class="pre">CHECKSUM_VERIFY</span></code></a>, and the
+outcome recorded as <code class="docutils literal notranslate"><span class="pre">checksum_status</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2970">#2970</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_smf_dpd">
 <span class="sig-name descname"><span class="pre">_read_opt_smf_dpd</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._read_opt_smf_dpd"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_smf_dpd" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Opts Simplified Multicast Forwarding Duplicate Packet Detection (<code class="docutils literal notranslate"><span class="pre">SMF_DPD</span></code>) option.</p>
-<p>Structure of IPv6-Opts <code class="docutils literal notranslate"><span class="pre">SMF_DPD</span></code> option [<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6621.html"><strong>RFC 6621</strong></a>]:</p>
+<p>Structure of IPv6-Opts <code class="docutils literal notranslate"><span class="pre">SMF_DPD</span></code> option [<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6621.html"><strong>RFC 6621</strong></a>]:</p>
 <ul>
 <li><p>IPv6 <code class="docutils literal notranslate"><span class="pre">SMF_DPD</span></code> option header in <strong>I-DPD</strong> (Identification-Based DPD) mode</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0                   1                   2                   3
@@ -1371,7 +1403,7 @@ has already checked while the option was unpacked.</p>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the option is malformed; or, on a construction,
     if a <code class="docutils literal notranslate"><span class="pre">NULL</span></code>, <code class="docutils literal notranslate"><span class="pre">IPv4</span></code> or <code class="docutils literal notranslate"><span class="pre">IPv6</span></code> TaggerID’s <code class="docutils literal notranslate"><span class="pre">TidLen</span></code> is not
-    the <code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">3</span></code> or <code class="docutils literal notranslate"><span class="pre">15</span></code> <span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6621.html#section-6.1.1"><strong>RFC 6621 Section 6.1.1</strong></a> fixes,
+    the <code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">3</span></code> or <code class="docutils literal notranslate"><span class="pre">15</span></code> <span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6621.html#section-6.1.1"><strong>RFC 6621 Section 6.1.1</strong></a> fixes,
     unless <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> is
     <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>.</p>
 </dd>
@@ -1395,7 +1427,7 @@ raised <a class="reference internal" href="../../utilities/exceptions.html#pcapk
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_pdm">
 <span class="sig-name descname"><span class="pre">_read_opt_pdm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._read_opt_pdm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_pdm" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Opts Performance and Diagnostic Metrics (PDM) option.</p>
-<p>Structure of IPv6-Opts PDM option [<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8250.html"><strong>RFC 8250</strong></a>]:</p>
+<p>Structure of IPv6-Opts PDM option [<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8250.html"><strong>RFC 8250</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1427,7 +1459,7 @@ raised <a class="reference internal" href="../../utilities/exceptions.html#pcapk
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_rpl">
 <span class="sig-name descname"><span class="pre">_read_opt_rpl</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._read_opt_rpl"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_rpl" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Opts Routing Protocol for Low-Power and Lossy Networks (RPL) option.</p>
-<p>Structure of IPv6-Opts RPL option [<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6553.html"><strong>RFC 6553</strong></a>]:</p>
+<p>Structure of IPv6-Opts RPL option [<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6553.html"><strong>RFC 6553</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
                                 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1439,7 +1471,7 @@ raised <a class="reference internal" href="../../utilities/exceptions.html#pcapk
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre></div>
 </div>
-<p>The sub-TLVs, which <span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6553.html#section-3"><strong>RFC 6553 Section 3</strong></a> says MUST be skipped when
+<p>The sub-TLVs, which <span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6553.html#section-3"><strong>RFC 6553 Section 3</strong></a> says MUST be skipped when
 unrecognised, are kept as raw octets in <code class="docutils literal notranslate"><span class="pre">sub_tlvs</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1461,7 +1493,7 @@ unrecognised, are kept as raw octets in <code class="docutils literal notranslat
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_qs">
 <span class="sig-name descname"><span class="pre">_read_opt_qs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._read_opt_qs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_qs" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Opts Quick Start option.</p>
-<p>Structure of IPv6-Opts Quick-Start option [<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4782.html"><strong>RFC 4782</strong></a>]:</p>
+<p>Structure of IPv6-Opts Quick-Start option [<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4782.html"><strong>RFC 4782</strong></a>]:</p>
 <ul>
 <li><p>A Quick-Start Request:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0                   1                   2                   3
@@ -1523,7 +1555,7 @@ returning early.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_mpl">
 <span class="sig-name descname"><span class="pre">_read_opt_mpl</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._read_opt_mpl"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_mpl" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Opts Multicast Protocol for Low-Power and Lossy Networks (MPL) option.</p>
-<p>Structure of IPv6-Opts MPL option [<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7731.html"><strong>RFC 7731</strong></a>]:</p>
+<p>Structure of IPv6-Opts MPL option [<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7731.html"><strong>RFC 7731</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
                                 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1556,7 +1588,7 @@ returning early.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_ilnp">
 <span class="sig-name descname"><span class="pre">_read_opt_ilnp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._read_opt_ilnp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_ilnp" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Opts Identifier-Locator Network Protocol (ILNP) Nonce option.</p>
-<p>Structure of IPv6-Opts ILNP Nonce option [<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6744.html"><strong>RFC 6744</strong></a>]:</p>
+<p>Structure of IPv6-Opts ILNP Nonce option [<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6744.html"><strong>RFC 6744</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1586,7 +1618,7 @@ returning early.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_lio">
 <span class="sig-name descname"><span class="pre">_read_opt_lio</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._read_opt_lio"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_lio" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Opts Line-Identification option.</p>
-<p>Structure of IPv6-Opts Line-Identification option [<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6788.html"><strong>RFC 6788</strong></a>]:</p>
+<p>Structure of IPv6-Opts Line-Identification option [<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6788.html"><strong>RFC 6788</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
                                 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1616,7 +1648,7 @@ returning early.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_jumbo">
 <span class="sig-name descname"><span class="pre">_read_opt_jumbo</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._read_opt_jumbo"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_jumbo" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Opts Jumbo Payload option.</p>
-<p>Structure of IPv6-Opts Jumbo Payload option [<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html"><strong>RFC 2675</strong></a>]:</p>
+<p>Structure of IPv6-Opts Jumbo Payload option [<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html"><strong>RFC 2675</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>                                +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
                                 |  Option Type  |  Opt Data Len |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1644,7 +1676,7 @@ returning early.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_home">
 <span class="sig-name descname"><span class="pre">_read_opt_home</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._read_opt_home"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_home" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Opts Home Address option.</p>
-<p>Structure of IPv6-Opts Home Address option [<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html"><strong>RFC 6275</strong></a>]:</p>
+<p>Structure of IPv6-Opts Home Address option [<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html"><strong>RFC 6275</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
                                 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1680,7 +1712,7 @@ returning early.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_ip_dff">
 <span class="sig-name descname"><span class="pre">_read_opt_ip_dff</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._read_opt_ip_dff"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_ip_dff" title="Link to this definition">¶</a></dt>
 <dd><p>Read IPv6-Opts Depth-First Forwarding (<code class="docutils literal notranslate"><span class="pre">IP_DFF</span></code>) option.</p>
-<p>Structure of IPv6-Opts <code class="docutils literal notranslate"><span class="pre">IP_DFF</span></code> option [<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6971.html"><strong>RFC 6971</strong></a>]:</p>
+<p>Structure of IPv6-Opts <code class="docutils literal notranslate"><span class="pre">IP_DFF</span></code> option [<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6971.html"><strong>RFC 6971</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>                     1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1691,7 +1723,7 @@ returning early.</p>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">OptDataLenDFF</span></code> is <code class="docutils literal notranslate"><span class="pre">3</span></code>, the flags octet and the sequence number,
-as corrected by <span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6971.html"><strong>RFC 6971</strong></a> Errata ID 3937; the RFC text says <code class="docutils literal notranslate"><span class="pre">2</span></code>.</p>
+as corrected by <span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6971.html"><strong>RFC 6971</strong></a> Errata ID 3937; the RFC text says <code class="docutils literal notranslate"><span class="pre">2</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1736,17 +1768,20 @@ as corrected by <span class="target" id="index-22"></span><a class="rfc referenc
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._make_opt_pad">
-<span class="sig-name descname"><span class="pre">_make_opt_pad</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._make_opt_pad"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._make_opt_pad" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_make_opt_pad</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._make_opt_pad"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._make_opt_pad" title="Link to this definition">¶</a></dt>
 <dd><p>Make IPv6-Opts pad option.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>code</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/ipv6.html#pcapkit.const.ipv6.option.Option" title="pcapkit.const.ipv6.option.Option"><code class="xref py py-class docutils literal notranslate"><span class="pre">Option</span></code></a></span>) – option type value</p></li>
 <li><p><strong>opt</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.data.PadOption" title="pcapkit.protocols.internet.ipv6_opts.data.PadOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">PadOption</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – option data</p></li>
-<li><p><strong>length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – value of the <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> field, i.e. the number of
-padding octets <em>after</em> the two octets of the option header</p></li>
-<li><p><strong>pad</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – the <code class="docutils literal notranslate"><span class="pre">PadN</span></code> option data, truncated or zero-filled to
-<code class="docutils literal notranslate"><span class="pre">length</span></code> octets</p></li>
+<li><p><strong>length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – octets of the whole option, as its data model’s <code class="docutils literal notranslate"><span class="pre">length</span></code>
+counts them: <code class="docutils literal notranslate"><span class="pre">1</span></code> for a <code class="docutils literal notranslate"><span class="pre">Pad1</span></code>, and the <code class="docutils literal notranslate"><span class="pre">N</span></code> of a <code class="docutils literal notranslate"><span class="pre">PadN</span></code>
+of <code class="docutils literal notranslate"><span class="pre">N</span></code> octets, whose <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> is <code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">-</span> <span class="pre">2</span></code>
+[<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.2"><strong>RFC 8200 Section 4.2</strong></a>]; <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a>, the default, sizes a
+<code class="docutils literal notranslate"><span class="pre">PadN</span></code> from <code class="docutils literal notranslate"><span class="pre">pad</span></code></p></li>
+<li><p><strong>pad</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – the <code class="docutils literal notranslate"><span class="pre">PadN</span></code> option data, truncated or zero-filled to the
+<code class="docutils literal notranslate"><span class="pre">length</span> <span class="pre">-</span> <span class="pre">2</span></code> octets after the option’s type and length</p></li>
 <li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – arbitrary keyword arguments</p></li>
 </ul>
 </dd>
@@ -1757,22 +1792,33 @@ padding octets <em>after</em> the two octets of the option header</p></li>
 <dd class="field-odd"><p>Constructed option schema.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">length</span></code> does not fit the one-octet
-    <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code>.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">length</span></code> is neither a <code class="docutils literal notranslate"><span class="pre">Pad1</span></code>’s <code class="docutils literal notranslate"><span class="pre">1</span></code> nor a
+    <code class="docutils literal notranslate"><span class="pre">PadN</span></code>’s <code class="docutils literal notranslate"><span class="pre">2</span></code> to the <code class="docutils literal notranslate"><span class="pre">257</span></code> its one-octet <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code>
+    carries.</p>
 </dd>
 <dt class="field-odd">Warns<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If <code class="docutils literal notranslate"><span class="pre">code</span></code> is <code class="docutils literal notranslate"><span class="pre">Pad1</span></code> but <code class="docutils literal notranslate"><span class="pre">length</span></code> is not
-<code class="docutils literal notranslate"><span class="pre">0</span></code>; a <code class="docutils literal notranslate"><span class="pre">PadN</span></code> option is made instead.</p>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If a <code class="docutils literal notranslate"><span class="pre">Pad1</span></code>’s <code class="docutils literal notranslate"><span class="pre">length</span></code> is not <code class="docutils literal notranslate"><span class="pre">1</span></code> but one a
+<code class="docutils literal notranslate"><span class="pre">PadN</span></code> can have: a <code class="docutils literal notranslate"><span class="pre">Pad1</span></code> has no <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> field to
+carry it, so the option is made as a <code class="docutils literal notranslate"><span class="pre">PadN</span></code> instead.</p>
 </dd>
 </dl>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.data.Option.length" title="pcapkit.protocols.internet.ipv6_opts.data.Option.length"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Data_PadOption.length</span></code></a> counts
-the <em>whole</em> option, whereas <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.schema.Option.len" title="pcapkit.protocols.internet.ipv6_opts.schema.Option.len"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Schema_PadOption.len</span></code></a> is the
-<code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> field: two octets fewer, and absent altogether for a
-<code class="docutils literal notranslate"><span class="pre">Pad1</span></code>. <code class="docutils literal notranslate"><span class="pre">opt</span></code> is honoured so that re-making a parsed padding
-option keeps its type and size. A <code class="docutils literal notranslate"><span class="pre">PadN</span></code> with <code class="docutils literal notranslate"><span class="pre">length</span></code> <code class="docutils literal notranslate"><span class="pre">0</span></code> is
-a valid two-octet option [<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.2"><strong>RFC 8200 Section 4.2</strong></a>] and is kept.</p>
+<p><a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.schema.Option.len" title="pcapkit.protocols.internet.ipv6_opts.schema.Option.len"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Schema_PadOption.len</span></code></a> is the
+<code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> field: two octets fewer than <code class="docutils literal notranslate"><span class="pre">length</span></code>, and absent
+altogether for a <code class="docutils literal notranslate"><span class="pre">Pad1</span></code>. <code class="docutils literal notranslate"><span class="pre">opt</span></code> is honoured so that re-making a
+parsed padding option keeps its type and size. A <code class="docutils literal notranslate"><span class="pre">PadN</span></code> of
+<code class="docutils literal notranslate"><span class="pre">length</span></code> <code class="docutils literal notranslate"><span class="pre">2</span></code> is a valid two-octet option
+[<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.2"><strong>RFC 8200 Section 4.2</strong></a>] and is kept as one.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.11.0: </span><code class="docutils literal notranslate"><span class="pre">length</span></code> counts the whole option, as the data model’s <code class="docutils literal notranslate"><span class="pre">length</span></code> does,
+rather than being the <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code>, and defaults to the size of
+<code class="docutils literal notranslate"><span class="pre">pad</span></code>, so a rebuild from the model’s fields, or its <code class="docutils literal notranslate"><span class="pre">to_dict()</span></code>,
+gives the octets parsed, as MH’s does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3608">#3608</a>). A <code class="docutils literal notranslate"><span class="pre">length</span></code> that
+forms no pad option, such as <code class="docutils literal notranslate"><span class="pre">0</span></code>, or <code class="docutils literal notranslate"><span class="pre">1</span></code> for a <code class="docutils literal notranslate"><span class="pre">PadN</span></code>, raises
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a>; a <code class="docutils literal notranslate"><span class="pre">Pad1</span></code> warns of
+being made a <code class="docutils literal notranslate"><span class="pre">PadN</span></code> only for a <code class="docutils literal notranslate"><span class="pre">length</span></code> a <code class="docutils literal notranslate"><span class="pre">PadN</span></code> can have.</p>
 </div>
 </dd></dl>
 
@@ -1834,7 +1880,7 @@ rebuild from its fields keeps it; a value given under both names raises
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._make_opt_calipso">
-<span class="sig-name descname"><span class="pre">_make_opt_calipso</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checksum</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b'\x00\x00'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bitmap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._make_opt_calipso"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._make_opt_calipso" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_make_opt_calipso</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checksum</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bitmap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">b''</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6_opts/protocol.html#IPv6_Opts._make_opt_calipso"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._make_opt_calipso" title="Link to this definition">¶</a></dt>
 <dd><p>Make IPv6-Opts calipso option.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1843,7 +1889,10 @@ rebuild from its fields keeps it; a value given under both names raises
 <li><p><strong>opt</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.data.CALIPSOOption" title="pcapkit.protocols.internet.ipv6_opts.data.CALIPSOOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">CALIPSOOption</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – option data</p></li>
 <li><p><strong>domain</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – CALIPSO domain of interpretation</p></li>
 <li><p><strong>level</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – sensitivity level</p></li>
-<li><p><strong>checksum</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – checksum of the option</p></li>
+<li><p><strong>checksum</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – checksum of the option; if <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>, the CRC-16
+over the option (<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5570.html#section-5.1.7"><strong>RFC 5570 Section 5.1.7</strong></a>) when
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.CHECKSUM_COMPUTE" title="pcapkit.utilities.config.CHECKSUM_COMPUTE"><code class="xref py py-data docutils literal notranslate"><span class="pre">CHECKSUM_COMPUTE</span></code></a> is on, zero
+when it is off</p></li>
 <li><p><strong>bitmap</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – compartment bitmap, as a bytes-like object or as an
 iterable of octets, such as the <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tuple</span></code></a> the reader stores;
 its length must be a multiple of 4 octets</p></li>
@@ -1859,7 +1908,7 @@ its length must be a multiple of 4 octets</p></li>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">domain</span></code> or <code class="docutils literal notranslate"><span class="pre">level</span></code> does not fit its field,
-    if <code class="docutils literal notranslate"><span class="pre">checksum</span></code> is not two octets, if the bitmap is not
+    if a <code class="docutils literal notranslate"><span class="pre">checksum</span></code> given is not two octets, if the bitmap is not
     bytes-like or an iterable of octets, or is
     not a whole number of 32-bit words, if <code class="docutils literal notranslate"><span class="pre">pad</span></code> is not
     <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a>, or if the option data would exceed the 255 octets
@@ -1868,13 +1917,18 @@ its length must be a multiple of 4 octets</p></li>
 </dl>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code class="docutils literal notranslate"><span class="pre">Cmpt</span> <span class="pre">Length</span></code> on the wire counts 32-bit words [<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5570.html#section-5.1"><strong>RFC 5570 Section 5.1</strong></a>],
+<p><code class="docutils literal notranslate"><span class="pre">Cmpt</span> <span class="pre">Length</span></code> on the wire counts 32-bit words [<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5570.html#section-5.1"><strong>RFC 5570 Section 5.1</strong></a>],
 whereas the bitmap here is sized in octets.</p>
 </div>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.10.1: </span><code class="docutils literal notranslate"><span class="pre">bitmap</span></code> is taken as <code class="docutils literal notranslate"><span class="pre">cmpt_bitmap</span></code> as well, the data model’s name for it,
 so a rebuild from its fields keeps it; a value given under both names raises
 <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.11.0: </span>A checksum left out is computed, through
+<a class="reference internal" href="../../corekit/checksum/crc.html#pcapkit.corekit.checksum.crc.calipso_checksum" title="pcapkit.corekit.checksum.crc.calipso_checksum"><code class="xref py py-func docutils literal notranslate"><span class="pre">calipso_checksum()</span></code></a>, where it
+was zero (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2970">#2970</a>).</p>
 </div>
 </dd></dl>
 
@@ -2015,7 +2069,7 @@ its fields keeps them; a value given under both names raises
 <li><p><strong>opt</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.data.QuickStartOption" title="pcapkit.protocols.internet.ipv6_opts.data.QuickStartOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuickStartOption</span></code></a> | <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.data.UnassignedOption" title="pcapkit.protocols.internet.ipv6_opts.data.UnassignedOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">UnassignedOption</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – option data</p></li>
 <li><p><strong>func</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/ipv6.html#pcapkit.const.ipv6.qs_function.QSFunction" title="pcapkit.const.ipv6.qs_function.QSFunction"><code class="xref py py-class docutils literal notranslate"><span class="pre">QSFunction</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – QS function type</p></li>
 <li><p><strong>rate</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – rate (in kbps), rounded down to the nearest rate the
-four-bit rate code carries (<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4782.html#section-3.1"><strong>RFC 4782 Section 3.1</strong></a>)</p></li>
+four-bit rate code carries (<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4782.html#section-3.1"><strong>RFC 4782 Section 3.1</strong></a>)</p></li>
 <li><p><strong>ttl</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/datetime.html#datetime.timedelta" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">timedelta</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – time to live (in seconds)</p></li>
 <li><p><strong>nonce</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – nonce value</p></li>
 <li><p><strong>reserved</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – reserved bits (<code class="docutils literal notranslate"><span class="pre">R</span></code>) after the nonce</p></li>
@@ -2328,7 +2382,7 @@ value given under both names raises
 <p>Header schema for IPv6-Opts padding options.</p>
 <p>The two padding options do <strong>not</strong> share a wire shape: a <code class="docutils literal notranslate"><span class="pre">Pad1</span></code> option is
 a lone type octet, whereas a <code class="docutils literal notranslate"><span class="pre">PadN</span></code> option is a type octet, an
-<code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> octet, and that many padding octets [<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.2"><strong>RFC 8200 Section 4.2</strong></a>].
+<code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> octet, and that many padding octets [<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.2"><strong>RFC 8200 Section 4.2</strong></a>].
 Both the <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> octet (<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.schema.Option.len" title="pcapkit.protocols.internet.ipv6_opts.schema.Option.len"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Option.len</span></code></a>) and the padding data
 (<a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.schema.PadOption.pad" title="pcapkit.protocols.internet.ipv6_opts.schema.PadOption.pad"><code class="xref py py-attr docutils literal notranslate"><span class="pre">self.pad</span></code></a>) are therefore sized from the option type,
 so that a <code class="docutils literal notranslate"><span class="pre">Pad1</span></code> option consumes exactly one octet.</p>
@@ -2421,7 +2475,7 @@ without consuming them, so that <a class="reference internal" href="#pcapkit.pro
 choose the schema which then reads the option properly. Its <code class="docutils literal notranslate"><span class="pre">namespace</span></code>
 offsets are therefore bit offsets into the <em>option</em>, not into any one field
 of it: <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> is octet 1, i.e. bits 8 to 15, and the mode bit is
-the first bit of octet 2 [<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6621.html#section-6.1.1"><strong>RFC 6621 Section 6.1.1</strong></a>].</p>
+the first bit of octet 2 [<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6621.html#section-6.1.1"><strong>RFC 6621 Section 6.1.1</strong></a>].</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.schema._SMFDPDOption.test">
 <span class="sig-name descname"><span class="pre">test</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.schema.SMFDPDTestFlag" title="pcapkit.protocols.internet.ipv6_opts.schema.SMFDPDTestFlag"><span class="pre">SMFDPDTestFlag</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;ForwardMatchField</span> <span class="pre">test&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.schema._SMFDPDOption.test" title="Link to this definition">¶</a></dt>
@@ -2924,7 +2978,7 @@ number that was received from the MPL Seed.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.schema.MPLFlags.drop">
 <span class="sig-name descname"><span class="pre">drop</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.schema.MPLFlags.drop" title="Link to this definition">¶</a></dt>
 <dd><p>Verification flag. <code class="docutils literal notranslate"><span class="pre">0</span></code> indicates that the MPL Option
-conforms to <span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7731.html"><strong>RFC 7731</strong></a>.</p>
+conforms to <span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7731.html"><strong>RFC 7731</strong></a>.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -3259,6 +3313,9 @@ a <code class="docutils literal notranslate"><span class="pre">Pad1</span></code
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.5.0: </span>New required field <code class="docutils literal notranslate"><span class="pre">pad</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1403">#1403</a>).</p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.11.0: </span>New optional field <code class="docutils literal notranslate"><span class="pre">checksum_status</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2970">#2970</a>).</p>
+</div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.data.CALIPSOOption.domain">
 <span class="sig-name descname"><span class="pre">domain</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.data.CALIPSOOption.domain" title="Link to this definition">¶</a></dt>
@@ -3296,6 +3353,13 @@ field, which counts 32-bit words.</p>
 <dd><p>Compartment bitmap.</p>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.data.CALIPSOOption.checksum_status">
+<span class="sig-name descname"><span class="pre">checksum_status</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../../corekit/checksum/internet.html#pcapkit.corekit.checksum.internet.ChecksumStatus" title="pcapkit.corekit.checksum.internet.ChecksumStatus"><span class="pre">ChecksumStatus</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.data.CALIPSOOption.checksum_status" title="Link to this definition">¶</a></dt>
+<dd><p>Outcome of verifying <a class="reference internal" href="#pcapkit.protocols.internet.ipv6_opts.data.CALIPSOOption.checksum" title="pcapkit.protocols.internet.ipv6_opts.data.CALIPSOOption.checksum"><code class="xref py py-attr docutils literal notranslate"><span class="pre">checksum</span></code></a>, present only when
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.CHECKSUM_VERIFY" title="pcapkit.utilities.config.CHECKSUM_VERIFY"><code class="xref py py-data docutils literal notranslate"><span class="pre">CHECKSUM_VERIFY</span></code></a> is on.</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -3326,7 +3390,7 @@ field, which counts 32-bit words.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.data.SMFIdentificationBasedDPDOption.tid_len">
 <span class="sig-name descname"><span class="pre">tid_len</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.data.SMFIdentificationBasedDPDOption.tid_len" title="Link to this definition">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">TidLen</span></code> field as on the wire – the TaggerID length in octets minus
-one, or <code class="docutils literal notranslate"><span class="pre">0</span></code> when there is no TaggerID [<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6621.html#section-6.1.1"><strong>RFC 6621 Section 6.1.1</strong></a>].</p>
+one, or <code class="docutils literal notranslate"><span class="pre">0</span></code> when there is no TaggerID [<span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6621.html#section-6.1.1"><strong>RFC 6621 Section 6.1.1</strong></a>].</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -3417,7 +3481,7 @@ one, or <code class="docutils literal notranslate"><span class="pre">0</span></c
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.data.QuickStartOption.rate">
 <span class="sig-name descname"><span class="pre">rate</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.data.QuickStartOption.rate" title="Link to this definition">¶</a></dt>
 <dd><p>Rate request/report, in kbps – <code class="docutils literal notranslate"><span class="pre">40</span> <span class="pre">*</span> <span class="pre">2</span> <span class="pre">**</span> <span class="pre">N</span></code> for the Rate Request or
-Rate Report field <code class="docutils literal notranslate"><span class="pre">N</span></code>, or <code class="docutils literal notranslate"><span class="pre">0</span></code> if <code class="docutils literal notranslate"><span class="pre">N</span></code> is <code class="docutils literal notranslate"><span class="pre">0</span></code> (<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4782.html"><strong>RFC 4782</strong></a>
+Rate Report field <code class="docutils literal notranslate"><span class="pre">N</span></code>, or <code class="docutils literal notranslate"><span class="pre">0</span></code> if <code class="docutils literal notranslate"><span class="pre">N</span></code> is <code class="docutils literal notranslate"><span class="pre">0</span></code> (<span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4782.html"><strong>RFC 4782</strong></a>
 Section 3.1).</p>
 </dd></dl>
 
@@ -3509,7 +3573,7 @@ Section 3.1).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.data.RPLOption.sub_tlvs">
 <span class="sig-name descname"><span class="pre">sub_tlvs</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.data.RPLOption.sub_tlvs" title="Link to this definition">¶</a></dt>
-<dd><p>Sub-TLVs [<span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6553.html#section-3"><strong>RFC 6553 Section 3</strong></a>], kept as raw octets.</p>
+<dd><p>Sub-TLVs [<span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6553.html#section-3"><strong>RFC 6553 Section 3</strong></a>], kept as raw octets.</p>
 </dd></dl>
 
 </dd></dl>
@@ -3805,7 +3869,7 @@ address, for a seed-id type of <code class="docutils literal notranslate"><span 
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../../../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

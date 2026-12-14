@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.10.2 (stable)</strong></p>
+  <p>Version <strong>1.11.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/transport/sctp/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.2/_modules/pcapkit/protocols/transport/sctp/protocol.html">v1.10.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.0/_modules/pcapkit/protocols/transport/sctp/protocol.html">v1.11.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -253,6 +253,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/udp.html">Follow UDP Streams</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/ip.html">Follow IP Conversations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/foundation/traceflow/sctp.html">Follow SCTP Associations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/foundation/registry.html">Registry Management</a></li>
@@ -324,13 +325,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospf.html">OSPF - Open Shortest Path First</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
@@ -339,6 +345,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -390,6 +397,7 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/index.html">Checksums</a><input aria-label="Toggle navigation of Checksums" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/internet.html">Internet Checksum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/corekit/checksum/crc.html">Cyclic Redundancy Checks</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/corekit/const/index.html">Shared Format Constants</a><input aria-label="Toggle navigation of Shared Format Constants" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -404,8 +412,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/enum.html">Enumeration Base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/infoclass.html">Info Class</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/io.html">I/O Objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ipsec.html">IPsec Algorithms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/module.html">Module Descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/multidict.html">Multi-Mapping Dictionary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/ntp_timestamp.html">NTP Timestamp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/packet.html">Deferred Packet</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/protochain.html">Protocol Chain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/corekit/registry.html">Registry Helpers</a></li>
@@ -461,14 +471,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -500,14 +514,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -524,6 +542,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
@@ -678,6 +697,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.const</span><span class="w"> </span><span class="kn">import</span> <span class="n">CRC32C_TABLE</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">SCTP</span> <span class="k">as</span> <span class="n">Data_SCTP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">AbortChunk</span> <span class="k">as</span> <span class="n">Data_AbortChunk</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Chunk</span> <span class="k">as</span> <span class="n">Data_Chunk</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">CookieACKChunk</span> <span class="k">as</span> <span class="n">Data_CookieACKChunk</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">CookieEchoChunk</span> <span class="k">as</span> <span class="n">Data_CookieEchoChunk</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> \
@@ -686,6 +706,7 @@
     <span class="n">CookieReceivedWhileShuttingDownCause</span> <span class="k">as</span> <span class="n">Data_CookieReceivedWhileShuttingDownCause</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DATAChunk</span> <span class="k">as</span> <span class="n">Data_DATAChunk</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DATAChunkFlags</span> <span class="k">as</span> <span class="n">Data_DATAChunkFlags</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ErrorCause</span> <span class="k">as</span> <span class="n">Data_ErrorCause</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ErrorChunk</span> <span class="k">as</span> <span class="n">Data_ErrorChunk</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ForwardTSNChunk</span> <span class="k">as</span> <span class="n">Data_ForwardTSNChunk</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ForwardTSNStream</span> <span class="k">as</span> <span class="n">Data_ForwardTSNStream</span>
@@ -715,6 +736,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">OutOfResourceCause</span> <span class="k">as</span> <span class="n">Data_OutOfResourceCause</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">PaddingChunk</span> <span class="k">as</span> <span class="n">Data_PaddingChunk</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">PaddingParameter</span> <span class="k">as</span> <span class="n">Data_PaddingParameter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Parameter</span> <span class="k">as</span> <span class="n">Data_Parameter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> \
     <span class="n">ProtocolViolationCause</span> <span class="k">as</span> <span class="n">Data_ProtocolViolationCause</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> \
@@ -833,9 +855,6 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumRegistry</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Data</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolBase</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Chunk</span> <span class="k">as</span> <span class="n">Data_Chunk</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ErrorCause</span> <span class="k">as</span> <span class="n">Data_ErrorCause</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Parameter</span> <span class="k">as</span> <span class="n">Data_Parameter</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Chunk</span> <span class="k">as</span> <span class="n">Schema_Chunk</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">ErrorCause</span> <span class="k">as</span> <span class="n">Schema_ErrorCause</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Parameter</span> <span class="k">as</span> <span class="n">Schema_Parameter</span>
@@ -1039,17 +1058,20 @@
 <span class="sd">       &gt;&gt;&gt; SCTP.register(PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol, NGAP)</span>
 <span class="sd">       &gt;&gt;&gt; SCTP.register(60, NGAP)  # equivalent, PPID given as a plain integer</span>
 
-<span class="sd">    By default, PPIDs 60 (``PayloadProtocolIdentifier_3GPP_NG_Application_Protocol``)</span>
-<span class="sd">    and 66 (``PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP``) are</span>
-<span class="sd">    registered to</span>
-<span class="sd">    :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, and every other PPID</span>
-<span class="sd">    resolves to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.</span>
+<span class="sd">    By default, PPID 60 (``PayloadProtocolIdentifier_3GPP_NG_Application_Protocol``)</span>
+<span class="sd">    is registered to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, the</span>
+<span class="sd">    PPIDs IANA registers for a protocol over DTLS over SCTP (:rfc:`6083`) to</span>
+<span class="sd">    :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` -- 47, Diameter</span>
+<span class="sd">    (:rfc:`6733#section-2.1.1`), and 66 to 69, NGAP, XnAP, F1AP and E1AP -- and every</span>
+<span class="sd">    other PPID resolves to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.</span>
 
-<span class="sd">    Only PPID 60 decodes. A PPID 66 payload is an NGAP PDU in a DTLS record,</span>
-<span class="sd">    mapped straight to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`</span>
-<span class="sd">    rather than through :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`,</span>
-<span class="sd">    so it always degrades to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`; it</span>
-<span class="sd">    is registered so that the protochain names the PPID.</span>
+<span class="sd">    The user message of an over-DTLS PPID is a DTLS record (:rfc:`6083#section-4.1`).</span>
+<span class="sd">    A cleartext one, a handshake included, decodes as it does over UDP, and a</span>
+<span class="sd">    protected one, ``application_data`` included, keeps its content as ciphertext, so</span>
+<span class="sd">    no PPID 66 payload is read as NGAP. A record SCTP fragments across DATA or I-DATA</span>
+<span class="sd">    chunks stays :class:`~pcapkit.protocols.misc.raw.protocol.Raw` in the frame:</span>
+<span class="sd">    ``Extractor(fin, reassembly=['sctp'])`` reassembles it, and</span>
+<span class="sd">    :func:`~pcapkit.foundation.analysis.sctp.sctp_message` decodes it.</span>
 
 <span class="sd">    The SCTP chunks it parses, by :class:`pcapkit.const.sctp.chunk.Chunk` type:</span>
 
@@ -1217,6 +1239,14 @@
 <span class="sd">         :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where each raised</span>
 <span class="sd">         a :exc:`~pcapkit.utilities.exceptions.FieldValueError` (:issue:`3225`).</span>
 
+<span class="sd">    .. versionchanged:: 1.11.0</span>
+
+<span class="sd">       PPIDs 47 and 66 to 69 dispatch to</span>
+<span class="sd">       :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`. PPID 66 was</span>
+<span class="sd">       registered to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, and</span>
+<span class="sd">       every one of them fell back to</span>
+<span class="sd">       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`2971`).</span>
+
 <span class="sd">    """</span>
 
     <span class="c1">##########################################################################</span>
@@ -1245,10 +1275,14 @@
     <span class="n">__proto__</span> <span class="o">=</span> <span class="n">collections</span><span class="o">.</span><span class="n">defaultdict</span><span class="p">(</span>
         <span class="k">lambda</span><span class="p">:</span> <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.misc.raw.protocol'</span><span class="p">,</span> <span class="s1">'Raw'</span><span class="p">),</span>
         <span class="p">{</span>
-            <span class="c1"># PPID 66 is NGAP in a DTLS record, mapped to NGAP only so the PPID</span>
-            <span class="c1"># is named: NGAP's decoder fails and `beholder` degrades it to Raw.</span>
+            <span class="c1"># An over-DTLS PPID names the protocol a DTLS record protects (RFC 6083,</span>
+            <span class="c1"># section 4.3), so DTLS parses the record and keeps that PDU as ciphertext.</span>
+            <span class="n">Enum_PayloadProtocolIdentifier</span><span class="o">.</span><span class="n">Diameter_in_a_DTLS_SCTP_DATA_chunk</span><span class="p">:</span> <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.dtls.protocol'</span><span class="p">,</span> <span class="s1">'DTLS'</span><span class="p">),</span>  <span class="c1"># Diameter over DTLS</span>
             <span class="n">Enum_PayloadProtocolIdentifier</span><span class="o">.</span><span class="n">PayloadProtocolIdentifier_3GPP_NG_Application_Protocol</span><span class="p">:</span> <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.ngap.protocol'</span><span class="p">,</span> <span class="s1">'NGAP'</span><span class="p">),</span>  <span class="c1"># NGAP</span>
-            <span class="n">Enum_PayloadProtocolIdentifier</span><span class="o">.</span><span class="n">PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP</span><span class="p">:</span> <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.ngap.protocol'</span><span class="p">,</span> <span class="s1">'NGAP'</span><span class="p">),</span>  <span class="c1"># NGAP over DTLS</span>
+            <span class="n">Enum_PayloadProtocolIdentifier</span><span class="o">.</span><span class="n">PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP</span><span class="p">:</span> <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.dtls.protocol'</span><span class="p">,</span> <span class="s1">'DTLS'</span><span class="p">),</span>  <span class="c1"># NGAP over DTLS</span>
+            <span class="n">Enum_PayloadProtocolIdentifier</span><span class="o">.</span><span class="n">PayloadProtocolIdentifier_3GPP_XnAP_over_DTLS_over_SCTP</span><span class="p">:</span> <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.dtls.protocol'</span><span class="p">,</span> <span class="s1">'DTLS'</span><span class="p">),</span>  <span class="c1"># XnAP over DTLS</span>
+            <span class="n">Enum_PayloadProtocolIdentifier</span><span class="o">.</span><span class="n">PayloadProtocolIdentifier_3GPP_F1AP_over_DTLS_over_SCTP</span><span class="p">:</span> <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.dtls.protocol'</span><span class="p">,</span> <span class="s1">'DTLS'</span><span class="p">),</span>  <span class="c1"># F1AP over DTLS</span>
+            <span class="n">Enum_PayloadProtocolIdentifier</span><span class="o">.</span><span class="n">PayloadProtocolIdentifier_3GPP_E1AP_over_DTLS_over_SCTP</span><span class="p">:</span> <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.application.dtls.protocol'</span><span class="p">,</span> <span class="s1">'DTLS'</span><span class="p">),</span>  <span class="c1"># E1AP over DTLS</span>
         <span class="p">},</span>
     <span class="p">)</span>  <span class="c1"># type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]</span>
 
@@ -1529,7 +1563,9 @@
 <span class="sd">        Args:</span>
 <span class="sd">            ppid: Payload protocol identifier of the DATA or I-DATA chunk</span>
 <span class="sd">                carrying ``payload``, as :attr:`ppid` reads it off a parsed</span>
-<span class="sd">                packet.</span>
+<span class="sd">                packet. An :obj:`int` is resolved to that member, as a frame</span>
+<span class="sd">                resolves the field; one that is no PPID, a :obj:`bool` or a</span>
+<span class="sd">                code outside 32 bits, is looked up as given.</span>
 <span class="sd">            payload: Packet payload, that chunk's user data.</span>
 <span class="sd">            layer: As :meth:`Protocol.analyze</span>
 <span class="sd">                &lt;pcapkit.protocols.protocol.Protocol.analyze&gt;`.</span>
@@ -1543,8 +1579,8 @@
 <span class="sd">            instance, looked up by ``ppid`` as :meth:`_decode_next_layer` looks a</span>
 <span class="sd">            frame's next layer up. A payload that fails to parse is kept as</span>
 <span class="sd">            :meth:`Protocol.analyze &lt;pcapkit.protocols.protocol.Protocol.analyze&gt;`</span>
-<span class="sd">            keeps one, its ``protocol`` ``ppid``, as a frame's fallback records the</span>
-<span class="sd">            PPID it arrived with. An empty payload is</span>
+<span class="sd">            keeps one, its ``protocol`` the PPID looked up, as a frame's fallback</span>
+<span class="sd">            records the PPID it arrived with. An empty payload is</span>
 <span class="sd">            :class:`~pcapkit.protocols.misc.no_payload.protocol.NoPayload`, and one</span>
 <span class="sd">            past a stop this class meets is ``Raw``, as in a frame.</span>
 
@@ -1567,7 +1603,21 @@
 <span class="sd">           ``context``, as for :meth:`Protocol.analyze</span>
 <span class="sd">           &lt;pcapkit.protocols.protocol.Protocol.analyze&gt;` (:issue:`2840`).</span>
 
+<span class="sd">        .. versionchanged:: 1.11.0</span>
+
+<span class="sd">           An :obj:`int` ``ppid`` is resolved to its</span>
+<span class="sd">           :class:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier`</span>
+<span class="sd">           member, as a frame's is, so a payload that fails to parse records the</span>
+<span class="sd">           member and DTLS reads the user message as an SCTP frame's; the</span>
+<span class="sd">           :obj:`int` was handed on as given (:issue:`3581`).</span>
+
 <span class="sd">        """</span>
+        <span class="c1"># NOTE: A frame hands on its PPID as a member, which is how DTLS knows its carrier (#3581).</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ppid</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ppid</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">Enum_PayloadProtocolIdentifier</span><span class="p">)):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">ppid</span> <span class="o">=</span> <span class="n">Enum_PayloadProtocolIdentifier</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ppid</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># outside 32 bits, so no PPID a frame carries: looked up as given</span>
+                <span class="k">pass</span>
         <span class="n">klass</span> <span class="o">=</span> <span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">_analyze_stop</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">protocol</span><span class="p">)</span>
                  <span class="ow">or</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_dispatch_family</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">_lookup_next_layer</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">__proto__</span><span class="p">,</span> <span class="n">ppid</span><span class="p">),</span>  <span class="c1"># type: ignore[arg-type]</span>
                                          <span class="n">payload</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">payload</span><span class="p">)))</span>
@@ -1784,6 +1834,21 @@
         <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">calculate_checksum</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span> <span class="o">==</span> <span class="n">packet</span><span class="p">[</span><span class="mi">8</span><span class="p">:</span><span class="mi">12</span><span class="p">]</span></div>
 
 
+<div class="viewcode-block" id="SCTP.index_member">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP.index_member">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">index_member</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_TransType'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Registry member of the protocol.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Registry member of the protocol in `IANA`_.</span>
+
+<span class="sd">        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">SCTP</span>  <span class="c1"># type: ignore[return-value]</span></div>
+
+
     <span class="c1">##########################################################################</span>
     <span class="c1"># Data models.</span>
     <span class="c1">##########################################################################</span>
@@ -1791,21 +1856,6 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__length_hint__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Literal[12]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return an estimated length for the object."""</span>
         <span class="k">return</span> <span class="mi">12</span>
-
-<div class="viewcode-block" id="SCTP.__index__">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP.__index__">[docs]</a>
-    <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__index__</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Enum_TransType'</span><span class="p">:</span>  <span class="c1"># pylint: disable=invalid-index-returned</span>
-<span class="w">        </span><span class="sd">"""Numeral registry index of the protocol.</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            Numeral registry index of the protocol in `IANA`_.</span>
-
-<span class="sd">        .. _IANA: https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">SCTP</span>  <span class="c1"># type: ignore[return-value]</span></div>
-
 
     <span class="c1">##########################################################################</span>
     <span class="c1"># Utilities.</span>
@@ -3733,9 +3783,9 @@
 
 <div class="viewcode-block" id="SCTP._make_chunk_data">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_chunk_data">[docs]</a>
-    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'reserved'</span><span class="p">,</span> <span class="s1">'I'</span><span class="p">:</span> <span class="s1">'I'</span><span class="p">,</span> <span class="s1">'U'</span><span class="p">:</span> <span class="s1">'U'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">:</span> <span class="s1">'B'</span><span class="p">,</span> <span class="s1">'E'</span><span class="p">:</span> <span class="s1">'E'</span><span class="p">}})</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'flags_reserved'</span><span class="p">,</span> <span class="s1">'I'</span><span class="p">:</span> <span class="s1">'I'</span><span class="p">,</span> <span class="s1">'U'</span><span class="p">:</span> <span class="s1">'U'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">:</span> <span class="s1">'B'</span><span class="p">,</span> <span class="s1">'E'</span><span class="p">:</span> <span class="s1">'E'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_DATAChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
-                         <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                         <span class="n">flags_reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                          <span class="n">I</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>  <span class="c1"># noqa: E741</span>
                          <span class="n">U</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                          <span class="n">B</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
@@ -3751,7 +3801,7 @@
 <span class="sd">        Args:</span>
 <span class="sd">            code: chunk type</span>
 <span class="sd">            chunk: chunk data</span>
-<span class="sd">            reserved: reserved flag bits</span>
+<span class="sd">            flags_reserved: reserved bits of the chunk flags</span>
 <span class="sd">            I: immediate bit</span>
 <span class="sd">            U: unordered bit</span>
 <span class="sd">            B: beginning fragment bit</span>
@@ -3774,7 +3824,9 @@
 <span class="sd">                name, a :obj:`bool` or a code the field cannot carry.</span>
 
 <span class="sd">        Note:</span>
-<span class="sd">            A parsed ``chunk`` with no user data rebuilds as received</span>
+<span class="sd">            ``flags_reserved`` defaults to zero, the value :rfc:`9260#section-3.3.1`</span>
+<span class="sd">            has a sender write in the chunk flags' reserved bits; a parsed chunk's</span>
+<span class="sd">            are kept as received, and so is a parsed chunk with no user data</span>
 <span class="sd">            (:meth:`_read_chunk_data`).</span>
 
 <span class="sd">        .. versionchanged:: 1.10.1</span>
@@ -3784,9 +3836,16 @@
 <span class="sd">           keeps them; a value given under both names raises</span>
 <span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
+<span class="sd">        .. versionchanged:: 1.11.0</span>
+
+<span class="sd">           The flags' reserved bits are ``flags_reserved``, taken from a ``flags``</span>
+<span class="sd">           mapping's ``reserved`` as well, as the I-DATA chunk's are</span>
+<span class="sd">           (:issue:`3609`). ``reserved``, which names no field of the chunk, is</span>
+<span class="sd">           refused as any other unknown keyword of a chunk is.</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">chunk</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">reserved</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">reserved</span>
+            <span class="n">flags_reserved</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">reserved</span>
             <span class="n">I</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">I</span>  <span class="c1"># noqa: E741</span>
             <span class="n">U</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">U</span>
             <span class="n">B</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">B</span>
@@ -3805,7 +3864,7 @@
         <span class="k">return</span> <span class="n">Schema_DATAChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">code</span><span class="p">,</span>
             <span class="n">flags</span><span class="o">=</span><span class="p">{</span>
-                <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">reserved</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] reserved'</span><span class="p">),</span>
+                <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags_reserved</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] flags_reserved'</span><span class="p">),</span>
                 <span class="s1">'I'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">I</span><span class="p">),</span>
                 <span class="s1">'U'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">U</span><span class="p">),</span>
                 <span class="s1">'B'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">B</span><span class="p">),</span>
@@ -4117,9 +4176,9 @@
 
 <div class="viewcode-block" id="SCTP._make_chunk_abort">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_chunk_abort">[docs]</a>
-    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'reserved'</span><span class="p">,</span> <span class="s1">'T'</span><span class="p">:</span> <span class="s1">'T'</span><span class="p">}})</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'flags_reserved'</span><span class="p">,</span> <span class="s1">'T'</span><span class="p">:</span> <span class="s1">'T'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_abort</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_AbortChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
-                          <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                          <span class="n">flags_reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                           <span class="n">T</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                           <span class="n">error</span><span class="p">:</span> <span class="s1">'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># pylint: disable=line-too-long</span>
                           <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_AbortChunk'</span><span class="p">:</span>
@@ -4128,7 +4187,7 @@
 <span class="sd">        Args:</span>
 <span class="sd">            code: chunk type</span>
 <span class="sd">            chunk: chunk data</span>
-<span class="sd">            reserved: reserved flag bits</span>
+<span class="sd">            flags_reserved: reserved bits of the chunk flags</span>
 <span class="sd">            T: whether the verification tag has been reflected</span>
 <span class="sd">            error: zero or more error causes, or the octets of a cause area</span>
 <span class="sd">                kept raw</span>
@@ -4138,7 +4197,12 @@
 <span class="sd">            Constructed chunk schema.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``reserved`` does not fit 7 bits.</span>
+<span class="sd">            ProtocolError: If ``flags_reserved`` does not fit 7 bits.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            ``flags_reserved`` defaults to zero, the value</span>
+<span class="sd">            :rfc:`9260#section-3.3.7` has a sender write in the chunk flags'</span>
+<span class="sd">            reserved bits; a parsed chunk's are kept as received.</span>
 
 <span class="sd">        .. versionchanged:: 1.10.1</span>
 
@@ -4147,9 +4211,16 @@
 <span class="sd">           under both names raises</span>
 <span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
+<span class="sd">        .. versionchanged:: 1.11.0</span>
+
+<span class="sd">           The flags' reserved bits are ``flags_reserved``, taken from a ``flags``</span>
+<span class="sd">           mapping's ``reserved`` as well, as the DATA and I-DATA chunks' are</span>
+<span class="sd">           (:issue:`3609`). ``reserved``, which names no field of the chunk, is</span>
+<span class="sd">           refused as any other unknown keyword of a chunk is.</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">chunk</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">reserved</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">reserved</span>
+            <span class="n">flags_reserved</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">reserved</span>
             <span class="n">T</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">T</span>
             <span class="n">error</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">error</span>
 
@@ -4163,7 +4234,7 @@
         <span class="k">return</span> <span class="n">Schema_AbortChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">code</span><span class="p">,</span>
             <span class="n">flags</span><span class="o">=</span><span class="p">{</span>
-                <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">reserved</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] reserved'</span><span class="p">),</span>
+                <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags_reserved</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] flags_reserved'</span><span class="p">),</span>
                 <span class="s1">'T'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">T</span><span class="p">),</span>
             <span class="p">},</span>
             <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] length'</span><span class="p">),</span>
@@ -4355,9 +4426,9 @@
 
 <div class="viewcode-block" id="SCTP._make_chunk_shutdown_complete">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_chunk_shutdown_complete">[docs]</a>
-    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'reserved'</span><span class="p">,</span> <span class="s1">'T'</span><span class="p">:</span> <span class="s1">'T'</span><span class="p">}})</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'flags_reserved'</span><span class="p">,</span> <span class="s1">'T'</span><span class="p">:</span> <span class="s1">'T'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_shutdown_complete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_ShutdownCompleteChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
-                                      <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                                      <span class="n">flags_reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                                       <span class="n">T</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                                       <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_ShutdownCompleteChunk'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make SCTP SHUTDOWN COMPLETE chunk.</span>
@@ -4365,7 +4436,7 @@
 <span class="sd">        Args:</span>
 <span class="sd">            code: chunk type</span>
 <span class="sd">            chunk: chunk data</span>
-<span class="sd">            reserved: reserved flag bits</span>
+<span class="sd">            flags_reserved: reserved bits of the chunk flags</span>
 <span class="sd">            T: whether the verification tag has been reflected</span>
 <span class="sd">            **kwargs: arbitrary keyword arguments</span>
 
@@ -4373,7 +4444,12 @@
 <span class="sd">            Constructed chunk schema.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``reserved`` does not fit 7 bits.</span>
+<span class="sd">            ProtocolError: If ``flags_reserved`` does not fit 7 bits.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            ``flags_reserved`` defaults to zero, the value</span>
+<span class="sd">            :rfc:`9260#section-3.3.13` has a sender write in the chunk flags'</span>
+<span class="sd">            reserved bits; a parsed chunk's are kept as received.</span>
 
 <span class="sd">        .. versionchanged:: 1.10.1</span>
 
@@ -4382,15 +4458,22 @@
 <span class="sd">           under both names raises</span>
 <span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
+<span class="sd">        .. versionchanged:: 1.11.0</span>
+
+<span class="sd">           The flags' reserved bits are ``flags_reserved``, taken from a ``flags``</span>
+<span class="sd">           mapping's ``reserved`` as well, as the DATA and I-DATA chunks' are</span>
+<span class="sd">           (:issue:`3609`). ``reserved``, which names no field of the chunk, is</span>
+<span class="sd">           refused as any other unknown keyword of a chunk is.</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">chunk</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">reserved</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">reserved</span>
+            <span class="n">flags_reserved</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">reserved</span>
             <span class="n">T</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">T</span>
 
         <span class="k">return</span> <span class="n">Schema_ShutdownCompleteChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">code</span><span class="p">,</span>
             <span class="n">flags</span><span class="o">=</span><span class="p">{</span>
-                <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">reserved</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] reserved'</span><span class="p">),</span>
+                <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags_reserved</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] flags_reserved'</span><span class="p">),</span>
                 <span class="s1">'T'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">T</span><span class="p">),</span>
             <span class="p">},</span>
             <span class="n">length</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
@@ -4399,15 +4482,16 @@
 
 <div class="viewcode-block" id="SCTP._make_chunk_i_data">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP._make_chunk_i_data">[docs]</a>
-    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'I'</span><span class="p">:</span> <span class="s1">'I'</span><span class="p">,</span> <span class="s1">'U'</span><span class="p">:</span> <span class="s1">'U'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">:</span> <span class="s1">'B'</span><span class="p">,</span> <span class="s1">'E'</span><span class="p">:</span> <span class="s1">'E'</span><span class="p">}})</span>
+    <span class="nd">@keyword_aliases</span><span class="p">({</span><span class="s1">'flags'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'reserved'</span><span class="p">:</span> <span class="s1">'flags_reserved'</span><span class="p">,</span> <span class="s1">'I'</span><span class="p">:</span> <span class="s1">'I'</span><span class="p">,</span> <span class="s1">'U'</span><span class="p">:</span> <span class="s1">'U'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">:</span> <span class="s1">'B'</span><span class="p">,</span> <span class="s1">'E'</span><span class="p">:</span> <span class="s1">'E'</span><span class="p">}})</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_chunk_i_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Chunk'</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="s1">'Optional[Data_IDATAChunk]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
-                           <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                           <span class="n">flags_reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                            <span class="n">I</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>  <span class="c1"># noqa: E741</span>
                            <span class="n">U</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
                            <span class="n">B</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
                            <span class="n">E</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
                            <span class="n">tsn</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                            <span class="n">stream_id</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                           <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                            <span class="n">mid</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
                            <span class="n">ppid</span><span class="p">:</span> <span class="s1">'Optional[Enum_PayloadProtocolIdentifier | int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
                            <span class="n">fsn</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -4418,13 +4502,14 @@
 <span class="sd">        Args:</span>
 <span class="sd">            code: chunk type</span>
 <span class="sd">            chunk: chunk data</span>
-<span class="sd">            reserved: reserved flag bits</span>
+<span class="sd">            flags_reserved: reserved bits of the chunk flags</span>
 <span class="sd">            I: immediate bit</span>
 <span class="sd">            U: unordered bit</span>
 <span class="sd">            B: beginning fragment bit</span>
 <span class="sd">            E: ending fragment bit</span>
 <span class="sd">            tsn: transmission sequence number</span>
 <span class="sd">            stream_id: stream identifier</span>
+<span class="sd">            reserved: reserved field after the stream identifier</span>
 <span class="sd">            mid: message identifier</span>
 <span class="sd">            ppid: payload protocol identifier of a first fragment, as a member</span>
 <span class="sd">                or an :obj:`int` code; :obj:`None` writes ``0`` there</span>
@@ -4445,9 +4530,9 @@
 <span class="sd">                with ``B`` clear (:rfc:`8260#section-2.1`).</span>
 
 <span class="sd">        Note:</span>
-<span class="sd">            The reserved field after the stream identifier is written as zero,</span>
-<span class="sd">            as :rfc:`8260#section-2.1` has the sender do; a parsed chunk's is</span>
-<span class="sd">            kept as received, and so is a parsed chunk with no user data</span>
+<span class="sd">            ``flags_reserved`` and ``reserved`` default to zero, as</span>
+<span class="sd">            :rfc:`8260#section-2.1` has the sender write both; a parsed chunk's</span>
+<span class="sd">            are kept as received, and so is a parsed chunk with no user data</span>
 <span class="sd">            (:meth:`_read_chunk_i_data`).</span>
 
 <span class="sd">        .. versionchanged:: 1.10.1</span>
@@ -4458,17 +4543,23 @@
 <span class="sd">           shadows; a value given under both names raises</span>
 <span class="sd">           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).</span>
 
+<span class="sd">        .. versionchanged:: 1.11.0</span>
+
+<span class="sd">           The flags' reserved bits are ``flags_reserved``, taken from a ``flags``</span>
+<span class="sd">           mapping's ``reserved`` as well, and ``reserved`` is the reserved field after</span>
+<span class="sd">           the stream identifier, as the data model names both, so a rebuild from its</span>
+<span class="sd">           fields keeps them (:issue:`3609`).</span>
+
 <span class="sd">        """</span>
-        <span class="n">field</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="k">if</span> <span class="n">chunk</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">reserved</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">reserved</span>
+            <span class="n">flags_reserved</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">reserved</span>
             <span class="n">I</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">I</span>  <span class="c1"># noqa: E741</span>
             <span class="n">U</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">U</span>
             <span class="n">B</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">B</span>
             <span class="n">E</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">E</span>
             <span class="n">tsn</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">tsn</span>
             <span class="n">stream_id</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">stream_id</span>
-            <span class="n">field</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">reserved</span>
+            <span class="n">reserved</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">reserved</span>
             <span class="n">mid</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">mid</span>
             <span class="n">ppid</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">ppid</span>
             <span class="n">fsn</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">fsn</span>
@@ -4490,7 +4581,7 @@
         <span class="k">return</span> <span class="n">Schema_IDATAChunk</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">code</span><span class="p">,</span>
             <span class="n">flags</span><span class="o">=</span><span class="p">{</span>
-                <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">reserved</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] reserved'</span><span class="p">),</span>
+                <span class="s1">'reserved'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">flags_reserved</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] flags_reserved'</span><span class="p">),</span>
                 <span class="s1">'I'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">I</span><span class="p">),</span>
                 <span class="s1">'U'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">U</span><span class="p">),</span>
                 <span class="s1">'B'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">B</span><span class="p">),</span>
@@ -4499,7 +4590,7 @@
             <span class="n">length</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">+</span> <span class="mi">20</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] length'</span><span class="p">),</span>
             <span class="n">tsn</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">tsn</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] tsn'</span><span class="p">),</span>
             <span class="n">stream_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">stream_id</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] stream_id'</span><span class="p">),</span>
-            <span class="n">reserved</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] reserved field'</span><span class="p">),</span>
+            <span class="n">reserved</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">reserved</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] reserved'</span><span class="p">),</span>
             <span class="n">mid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_uint</span><span class="p">(</span><span class="n">mid</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] mid'</span><span class="p">),</span>
             <span class="n">ppid</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="mi">0</span> <span class="k">if</span> <span class="n">ppid</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">ppid</span><span class="p">,</span> <span class="n">Enum_PayloadProtocolIdentifier</span><span class="p">,</span>
                                   <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">] ppid'</span><span class="p">)</span> <span class="k">if</span> <span class="n">B</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
@@ -5511,6 +5602,10 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed chunk schema.</span>
 
+<span class="sd">        Raises:</span>
+<span class="sd">            UnexpectedKeyword: If a keyword is none the ``_make_chunk_*``</span>
+<span class="sd">                method for ``code`` declares (:issue:`3572`).</span>
+
 <span class="sd">        """</span>
         <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_registry</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__chunk__</span><span class="p">,</span> <span class="n">code</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
@@ -5519,6 +5614,7 @@
                         <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">meth_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_chunk_donone</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_builder</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Chunk </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="n">positional</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">_restore_padding</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="n">meth</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">chunk</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">))</span></div>
 
 
@@ -5622,6 +5718,10 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed parameter schema.</span>
 
+<span class="sd">        Raises:</span>
+<span class="sd">            UnexpectedKeyword: If a keyword is none the ``_make_param_*``</span>
+<span class="sd">                method for ``code`` declares (:issue:`3572`).</span>
+
 <span class="sd">        """</span>
         <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_registry</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__parameter__</span><span class="p">,</span> <span class="n">code</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
@@ -5630,6 +5730,7 @@
                         <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">meth_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_param_donone</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_builder</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Param </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="n">positional</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">_restore_padding</span><span class="p">(</span><span class="n">parameter</span><span class="p">,</span> <span class="n">meth</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">parameter</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">))</span></div>
 
 
@@ -5733,6 +5834,10 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Constructed error cause schema.</span>
 
+<span class="sd">        Raises:</span>
+<span class="sd">            UnexpectedKeyword: If a keyword is none the ``_make_cause_*``</span>
+<span class="sd">                method for ``code`` declares (:issue:`3572`).</span>
+
 <span class="sd">        """</span>
         <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_registry</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__cause__</span><span class="p">,</span> <span class="n">code</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
@@ -5741,6 +5846,7 @@
                         <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">meth_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_cause_donone</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_builder</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Cause </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="n">positional</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">_restore_padding</span><span class="p">(</span><span class="n">cause</span><span class="p">,</span> <span class="n">meth</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">cause</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">))</span></div>
 
 
@@ -5874,7 +5980,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

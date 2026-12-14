@@ -276,6 +276,12 @@ model classes its modules hold (:ref:`protocol-family-grouping`), every subclass
 there, stay in its package whoever references them, as the framework bases do. A field
 class, an enumeration or a context its modules define is a helper.
 
+**The NTP timestamp is the exception**, ruled by the owner on :issue:`2805`:
+:class:`~pcapkit.corekit.ntp_timestamp.NTPTimestamp`, the 64-bit timestamp format of
+:rfc:`5905#section-6`, which the Mobility Header and NTP both read, is in
+:mod:`pcapkit.corekit.ntp_timestamp` rather than in either protocol's data module, with
+no alias at its old path (:issue:`2968`).
+
 **The IP pseudo-header's functions stay beside it.**
 :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.pseudo_header`,
 :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.compute_upper` and

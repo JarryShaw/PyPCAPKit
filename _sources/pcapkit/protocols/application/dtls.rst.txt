@@ -121,6 +121,15 @@ exceptions:
 * Each record is a layer, so :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT`
   bounds how many are dissected.
 
+An SCTP user message carries exactly one record (:rfc:`6083#section-4.1`), so
+octets after the record opening one, a further record or not, warn once and are
+read on as in a datagram (:issue:`3581`); a construction of
+:class:`~pcapkit.protocols.application.dtls.protocol.DTLS` knows no carrier, so
+builds them. A record knows its carrier by the code it was dispatched on, a
+:class:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier`
+member from :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` and a port
+from :class:`~pcapkit.protocols.transport.udp.protocol.UDP`.
+
 A record read as DTLS that breaks a format or value rule warns and is read on,
 and a construction refuses it, as for
 :class:`~pcapkit.protocols.application.tls.protocol.TLS` (:issue:`3234`): those
@@ -163,6 +172,15 @@ ones on the wire.
    header's ciphertext under 16 octets, was refused, and the others were read
    silently (:issue:`3272`).
 
+.. versionchanged:: 1.11.0
+
+   The handshake messages after the hellos and ``EncryptedExtensions``, a
+   ``heartbeat`` record and an ``ack`` record decode; they were kept as
+   octets (:issue:`2969`).
+
+   Octets after the record opening an SCTP user message warn; they were
+   read silently (:issue:`3581`).
+
 .. raw:: html
 
    <br />
@@ -186,11 +204,11 @@ ones on the wire.
    .. automethod:: unpack
    .. automethod:: read_handshake
    .. automethod:: analyze_handshake
+   .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __length_hint__
-   .. automethod:: __index__
 
    .. rubric:: Utilities
 
@@ -253,6 +271,25 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - as unset, since Scapy has no DTLS layer: ``Packet.guess_payload_class``
        finds no binding for its port and reads the payload as ``Raw``
        (:file:`scapy/packet.py`)
+   * - Octets after the record opening an SCTP user message, :meth:`DTLS.read
+       <pcapkit.protocols.application.dtls.protocol.DTLS.read>`
+     - unset
+     - a further record or not, they break :rfc:`6083#section-4.1`'s one
+       record per message, so warn once on a parse and a rebuild, and are read
+       on as in a datagram
+   * -
+     - ``wireshark``
+     - read silently, as ``dissect_dtls`` reads every record of a user message
+       as it reads a datagram's (:file:`dissectors/packet-dtls.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT has no DTLS dissector: ``Chunk`` keeps a DATA
+       chunk's user data as octets (:file:`dpkt/sctp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no DTLS layer: ``_SCTPChunkDataField.m2i``
+       finds no binding for the PPID and reads the user data as ``Raw``
+       (:file:`scapy/layers/sctp.py`)
 
 Header Schema
 -------------

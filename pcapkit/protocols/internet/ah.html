@@ -7,8 +7,8 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/ah.html" />
 <meta property="og:site_name" content="PyPCAPKit" />
-<meta property="og:description" content="pcapkit.protocols.internet.ah.protocol contains AH only, which implements the extractor for Authentication Header (AH)*, whose structure is:,,,, Octets, Bits, Name, Description,,, 0, 0, ah.next, Ne..." />
-<meta name="description" content="pcapkit.protocols.internet.ah.protocol contains AH only, which implements the extractor for Authentication Header (AH)*, whose structure is:,,,, Octets, Bits, Name, Description,,, 0, 0, ah.next, Ne..." />
+<meta property="og:description" content="pcapkit.protocols.internet.ah.protocol contains AH, the extractor for Authentication Header (AH)*, and the security association and status types that verify its ICV. The AH structure:,,,, Octets, B..." />
+<meta name="description" content="pcapkit.protocols.internet.ah.protocol contains AH, the extractor for Authentication Header (AH)*, and the security association and status types that verify its ICV. The AH structure:,,,, Octets, B..." />
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="ESP - Encapsulating Security Payload" href="esp.html"><link rel="prev" title="IPsec - Internet Protocol Security" href="ipsec.html">
         <link rel="canonical" href="https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/ah.html">
 
@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.10.2 (stable)</strong></p>
+  <p>Version <strong>1.11.0 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/internet/ah.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.10.2/pcapkit/protocols/internet/ah.html">v1.10.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.0/pcapkit/protocols/internet/ah.html">v1.11.0</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -260,6 +260,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/tcp.html">Follow TCP Stream</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/udp.html">Follow UDP Streams</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/ip.html">Follow IP Conversations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../foundation/traceflow/sctp.html">Follow SCTP Associations</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../foundation/registry.html">Registry Management</a></li>
@@ -331,13 +332,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/dns.html">DNS - Domain Name System</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/imap.html">IMAP - Internet Message Access Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/ntp.html">NTP - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/ntp_control.html">NTPControl - NTP Control Message</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospf.html">OSPF - Open Shortest Path First</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv1.html">OSPFv1 - Open Shortest Path First Version 1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
@@ -346,6 +352,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../application/tls.html">TLS/SSL - Transport Layer Security</a></li>
@@ -397,6 +404,7 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/checksum/index.html">Checksums</a><input aria-label="Toggle navigation of Checksums" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../corekit/checksum/internet.html">Internet Checksum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../corekit/checksum/crc.html">Cyclic Redundancy Checks</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../corekit/const/index.html">Shared Format Constants</a><input aria-label="Toggle navigation of Shared Format Constants" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -411,8 +419,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/enum.html">Enumeration Base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/infoclass.html">Info Class</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/io.html">I/O Objects</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../corekit/ipsec.html">IPsec Algorithms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/module.html">Module Descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/multidict.html">Multi-Mapping Dictionary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../corekit/ntp_timestamp.html">NTP Timestamp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/packet.html">Deferred Packet</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/protochain.html">Protocol Chain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../corekit/registry.html">Registry Helpers</a></li>
@@ -468,14 +478,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../const/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
@@ -507,14 +521,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sctp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
@@ -531,6 +549,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.1.html">1.10.1 – 2026-12-12</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.10.0.html">1.10.0 – 2026-12-11</a></li>
@@ -653,9 +672,9 @@
           <section id="module-pcapkit.protocols.internet.ah">
 <span id="ah-authentication-header"></span><h1>AH - Authentication Header<a class="headerlink" href="#module-pcapkit.protocols.internet.ah" title="Link to this heading">¶</a></h1>
 <p id="module-pcapkit.protocols.internet.ah.protocol"><a class="reference internal" href="#module-pcapkit.protocols.internet.ah.protocol" title="pcapkit.protocols.internet.ah.protocol"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.protocols.internet.ah.protocol</span></code></a> contains
-<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AH" title="pcapkit.protocols.internet.ah.protocol.AH"><code class="xref py py-class docutils literal notranslate"><span class="pre">AH</span></code></a> only,
-which implements the extractor for Authentication
-Header (AH) <a class="footnote-reference brackets" href="#id2" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>*<span class="fn-bracket">]</span></a>, whose structure is:</p>
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AH" title="pcapkit.protocols.internet.ah.protocol.AH"><code class="xref py py-class docutils literal notranslate"><span class="pre">AH</span></code></a>, the extractor for
+Authentication Header (AH) <a class="footnote-reference brackets" href="#id2" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>*<span class="fn-bracket">]</span></a>, and the security association and status
+types that verify its ICV. The AH structure:</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -741,6 +760,13 @@ writing a different value (<a class="extlink-issue reference external" href="htt
 arguments of <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AH.make" title="pcapkit.protocols.internet.ah.protocol.AH.make"><code class="xref py py-meth docutils literal notranslate"><span class="pre">make()</span></code></a>; resolve a name with
 <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.resolve_index" title="pcapkit.protocols.protocol.Protocol.resolve_index"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resolve_index()</span></code></a> first
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2594">#2594</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.11.0: </span>Under an <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHContext" title="pcapkit.protocols.internet.ah.protocol.AHContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">AHContext</span></code></a>, the ICV is verified and the outcome
+recorded as <code class="docutils literal notranslate"><span class="pre">status</span></code>, <code class="docutils literal notranslate"><span class="pre">error</span></code> and <code class="docutils literal notranslate"><span class="pre">esn</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2965">#2965</a>). One left
+unverified because <a class="reference external" href="https://cryptography.io"><code class="docutils literal notranslate"><span class="pre">cryptography</span></code></a> is not installed warns a
+<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.MissingExtraWarning" title="pcapkit.utilities.warnings.MissingExtraWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">MissingExtraWarning</span></code></a> naming
+<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">pypcapkit[crypto]</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3659">#3659</a>).</p>
 </div>
 <p class="rubric">Properties</p>
 <dl class="py property">
@@ -845,6 +871,14 @@ dict key.</p>
     the cut left as zero is the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>).</p>
 </dd>
 </dl>
+<div class="admonition-notes admonition">
+<p class="admonition-title">Notes</p>
+<p>Under an <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHContext" title="pcapkit.protocols.internet.ah.protocol.AHContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">AHContext</span></code></a>, <code class="docutils literal notranslate"><span class="pre">status</span></code> is
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.NO_SA" title="pcapkit.protocols.internet.ah.protocol.AHStatus.NO_SA"><code class="xref py py-attr docutils literal notranslate"><span class="pre">NO_SA</span></code></a> if no Security Association has the SPI,
+and <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.NO_IP_HEADER" title="pcapkit.protocols.internet.ah.protocol.AHStatus.NO_IP_HEADER"><code class="xref py py-attr docutils literal notranslate"><span class="pre">NO_IP_HEADER</span></code></a> otherwise, until the enclosing
+IP layer verifies the ICV over its header once parsed, see
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AH._verify_icv" title="pcapkit.protocols.internet.ah.protocol.AH._verify_icv"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_verify_icv()</span></code></a>.</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -921,6 +955,20 @@ ICV too long for Payload Length, where it wrapped the field; takes
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AH.index_member">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">index_member</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AH.index_member"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AH.index_member" title="Link to this definition">¶</a></dt>
+<dd><p>Registry member of the protocol.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/reg.html#pcapkit.const.reg.transtype.TransType" title="pcapkit.const.reg.transtype.TransType"><code class="xref py py-class docutils literal notranslate"><span class="pre">TransType</span></code></a></span></p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Registry member of the protocol in <a class="reference external" href="https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml">IANA</a>.</p>
+</dd>
+</dl>
+</dd></dl>
+
 <p class="rubric">Data Models</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AH.__post_init__">
@@ -949,20 +997,6 @@ ICV too long for Payload Length, where it wrapped the field; takes
 </div>
 </dd></dl>
 
-<dl class="py method">
-<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AH.__index__">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">__index__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AH.__index__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AH.__index__" title="Link to this definition">¶</a></dt>
-<dd><p>Numeral registry index of the protocol.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/reg.html#pcapkit.const.reg.transtype.TransType" title="pcapkit.const.reg.transtype.TransType"><code class="xref py py-class docutils literal notranslate"><span class="pre">TransType</span></code></a></span></p>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Numeral registry index of the protocol in <a class="reference external" href="https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml">IANA</a>.</p>
-</dd>
-</dl>
-</dd></dl>
-
 <p class="rubric">Utilities</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AH._make_data">
@@ -981,8 +1015,553 @@ ICV too long for Payload Length, where it wrapped the field; takes
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AH._record_status">
+<span class="sig-name descname"><span class="pre">_record_status</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ah</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">status</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">error</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">esn</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AH._record_status"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AH._record_status" title="Link to this definition">¶</a></dt>
+<dd><p>Record the outcome of verifying the ICV in <code class="docutils literal notranslate"><span class="pre">ah</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>ah</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.ah.data.AH" title="pcapkit.protocols.internet.ah.data.AH"><code class="xref py py-class docutils literal notranslate"><span class="pre">AH</span></code></a></span>) – Data model to record it in.</p></li>
+<li><p><strong>status</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHStatus" title="pcapkit.protocols.internet.ah.protocol.AHStatus"><code class="xref py py-class docutils literal notranslate"><span class="pre">AHStatus</span></code></a></span>) – Outcome.</p></li>
+<li><p><strong>error</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Why the ICV did not verify, or <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> when it did.</p></li>
+<li><p><strong>esn</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Full Extended Sequence Number, when the SA uses them.</p></li>
+</ul>
+</dd>
+</dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AH._verify_icv">
+<span class="sig-name descname"><span class="pre">_verify_icv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ip</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AH._verify_icv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AH._verify_icv" title="Link to this definition">¶</a></dt>
+<dd><p>Verify the ICV over the IP layer <code class="docutils literal notranslate"><span class="pre">ip</span></code> that carries this header.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ip</span></code> calls this once parsed, for each Authentication Header it
+carries, and gives what <span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3"><strong>RFC 4302 Section 3.3.3</strong></a> has the ICV cover
+ahead of this header with <code class="docutils literal notranslate"><span class="pre">_ah_input</span></code>. The outcome replaces the one
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AH.read" title="pcapkit.protocols.internet.ah.protocol.AH.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> recorded. Without an <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHContext" title="pcapkit.protocols.internet.ah.protocol.AHContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">AHContext</span></code></a>, nothing is
+verified.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>ip</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4" title="pcapkit.protocols.internet.ipv4.protocol.IPv4"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4</span></code></a> | <a class="reference internal" href="ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6" title="pcapkit.protocols.internet.ipv6.protocol.IPv6"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6</span></code></a></span>) – IPv4 or IPv6 layer carrying this header.</p>
+</dd>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.MissingExtraWarning" title="pcapkit.utilities.warnings.MissingExtraWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">MissingExtraWarning</span></code></a> – If the SA’s integrity algorithm needs
+<a class="reference external" href="https://cryptography.io"><code class="docutils literal notranslate"><span class="pre">cryptography</span></code></a> and it is not installed, the first time the
+<code class="docutils literal notranslate"><span class="pre">crypto</span></code> extra is needed
+(<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.warn_missing_extra" title="pcapkit.utilities.warnings.warn_missing_extra"><code class="xref py py-func docutils literal notranslate"><span class="pre">warn_missing_extra()</span></code></a>).</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<section id="integrity-verification">
+<h2>Integrity Verification<a class="headerlink" href="#integrity-verification" title="Link to this heading">¶</a></h2>
+<p>Given an <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHContext" title="pcapkit.protocols.internet.ah.protocol.AHContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">AHContext</span></code></a>, the ICV is
+verified over what <span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3"><strong>RFC 4302 Section 3.3.3</strong></a> has it cover: the enclosing IP layer
+as the receiver sees it, the Authentication Header with its ICV zeroed and any
+padding kept, everything after it, and the high-order bits of an Extended
+Sequence Number (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2965">#2965</a>). The context is supplied as ESP’s is, through
+<a class="reference internal" href="../../corekit/context.html#module-pcapkit.corekit.context" title="pcapkit.corekit.context"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.corekit.context</span></code></a>, and both may be given at once:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pcapkit</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.internet.ah.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">AHAssociation</span><span class="p">,</span> <span class="n">AHContext</span>
+
+<span class="n">sa</span> <span class="o">=</span> <span class="n">AHAssociation</span><span class="p">(</span>
+    <span class="n">spi</span><span class="o">=</span><span class="mh">0x1234</span><span class="p">,</span>
+    <span class="n">integrity</span><span class="o">=</span><span class="s1">'HMAC-SHA-256-128'</span><span class="p">,</span>
+    <span class="n">integrity_key</span><span class="o">=</span><span class="nb">bytes</span><span class="o">.</span><span class="n">fromhex</span><span class="p">(</span><span class="s1">'00'</span> <span class="o">*</span> <span class="mi">32</span><span class="p">),</span>
+    <span class="n">destination</span><span class="o">=</span><span class="s1">'192.0.2.1'</span><span class="p">,</span>   <span class="c1"># optional, matched against the final destination</span>
+<span class="p">)</span>
+<span class="n">extraction</span> <span class="o">=</span> <span class="n">pcapkit</span><span class="o">.</span><span class="n">extract</span><span class="p">(</span><span class="s1">'ah.pcap'</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="n">AHContext</span><span class="p">(</span><span class="n">sa</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>The IP layer verifies the Authentication Headers it carries once parsed,
+giving the octets ahead of each as the receiver sees them:</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Layer</p></th>
+<th class="head"><p>Zeroed or replaced (<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> §3.3.3.1, Appendix A)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>IPv4, <a class="reference internal" href="ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4._ah_input" title="pcapkit.protocols.internet.ipv4.protocol.IPv4._ah_input"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv4._ah_input</span></code></a></p></td>
+<td><p>DSCP and ECN, flags, fragment offset, TTL and checksum zeroed; each
+option but End of Option List, No Operation, Security, Extended Security,
+Commercial Security, Router Alert and Sender Directed Multi-Destination
+Delivery zeroed whole; the destination a source route’s last address</p></td>
+</tr>
+<tr class="row-odd"><td><p>IPv6, <a class="reference internal" href="ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6._ah_input" title="pcapkit.protocols.internet.ipv6.protocol.IPv6._ah_input"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6._ah_input</span></code></a></p></td>
+<td><p>Traffic Class, Flow Label and Hop Limit zeroed; the data of each option
+whose type says it may change en route zeroed; a Home Address option
+swapped with the source (<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html#section-9.3.1"><strong>RFC 6275 Section 9.3.1</strong></a>); a Routing header of
+Type 0 or 2 as it reads with Segments Left zero, the destination its last
+address (<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6275.html#section-6.4"><strong>RFC 6275 Section 6.4</strong></a>); a Fragment header of a whole packet
+removed</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Where those octets cannot be given, the status is
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.NO_IP_HEADER" title="pcapkit.protocols.internet.ah.protocol.AHStatus.NO_IP_HEADER"><code class="xref py py-attr docutils literal notranslate"><span class="pre">NO_IP_HEADER</span></code></a>, and no
+warning is issued: an Authentication Header parsed on its own, a fragment, which
+<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.4.1"><strong>RFC 4302 Section 3.4.1</strong></a> has reassembled first, a Routing header of another type
+or any other extension header ahead of it, whose mutable fields Appendix A2 does
+not define – <span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8754.html#section-7.5"><strong>RFC 8754 Section 7.5</strong></a> leaves AH undefined over a Segment Routing
+Header – or another Authentication Header, inserted after this one’s ICV was
+computed. With <span class="target" id="index-15"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a> at <code class="docutils literal notranslate"><span class="pre">scapy</span></code>, both views and the
+high-order bits are Scapy’s instead (<a class="reference internal" href="#mimic-mode-ah"><span class="std std-ref">Mimic Mode</span></a>).</p>
+<section id="known-limitations">
+<h3>Known Limitations<a class="headerlink" href="#known-limitations" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>The ICV is <em>verified</em>, never computed: <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AH.make" title="pcapkit.protocols.internet.ah.protocol.AH.make"><code class="xref py py-meth docutils literal notranslate"><span class="pre">AH.make</span></code></a> writes <code class="docutils literal notranslate"><span class="pre">icv</span></code> as given.</p></li>
+<li><p>The integrity algorithms are <a class="reference internal" href="../../corekit/ipsec.html#pcapkit.corekit.ipsec.INTEGRITY_SUITES" title="pcapkit.corekit.ipsec.INTEGRITY_SUITES"><code class="xref py py-data docutils literal notranslate"><span class="pre">INTEGRITY_SUITES</span></code></a>,
+which ESP shares. <code class="docutils literal notranslate"><span class="pre">AUTH_AES_CMAC_96</span></code> and <code class="docutils literal notranslate"><span class="pre">AUTH_AES_XCBC_96</span></code> need the
+optional <a class="reference external" href="https://cryptography.io"><code class="docutils literal notranslate"><span class="pre">cryptography</span></code></a> dependency, the <code class="docutils literal notranslate"><span class="pre">crypto</span></code> <a class="reference internal" href="../../../index.html#extras"><span class="std std-ref">extra</span></a>, and
+are <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.UNSUPPORTED" title="pcapkit.protocols.internet.ah.protocol.AHStatus.UNSUPPORTED"><code class="xref py py-attr docutils literal notranslate"><span class="pre">UNSUPPORTED</span></code></a>
+without it. <code class="docutils literal notranslate"><span class="pre">AUTH_AES_*_GMAC</span></code> (<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4543.html"><strong>RFC 4543</strong></a> §4) is not implemented, as its ICV field
+carries an IV as well as the tag.</p></li>
+<li><p>As for ESP, an ESN is inferred, never re-synchronised, anti-replay is not
+performed, and an ICV failure is reported rather than raised.</p></li>
+</ul>
+<dl class="py class">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHStatus">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ah.protocol.</span></span><span class="sig-name descname"><span class="pre">AHStatus</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHStatus"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHStatus" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../../corekit/enum.html#pcapkit.corekit.enum.EnumLookup" title="pcapkit.corekit.enum.EnumLookup"><code class="xref py py-class docutils literal notranslate"><span class="pre">EnumLookup</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/enum.html#enum.IntEnum" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IntEnum</span></code></a></p>
+<p>Outcome of verifying the ICV of an Authentication Header.</p>
+<p><code class="docutils literal notranslate"><span class="pre">get</span></code> / <code class="docutils literal notranslate"><span class="pre">get_all</span></code> come from <a class="reference internal" href="../../corekit/enum.html#pcapkit.corekit.enum.EnumLookup" title="pcapkit.corekit.enum.EnumLookup"><code class="xref py py-class docutils literal notranslate"><span class="pre">EnumLookup</span></code></a>;
+the class defines no <code class="docutils literal notranslate"><span class="pre">_missing_</span></code>, so an unknown value raises
+<a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ValueError</span></code></a>.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.11.0.</span></p>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHStatus.VERIFIED">
+<span class="sig-name descname"><span class="pre">VERIFIED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.VERIFIED" title="Link to this definition">¶</a></dt>
+<dd><p>The ICV verifies.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHStatus.NO_SA">
+<span class="sig-name descname"><span class="pre">NO_SA</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.NO_SA" title="Link to this definition">¶</a></dt>
+<dd><p>No Security Association matched the packet’s SPI and destination. This
+is the expected state for a capture taken without keys, and is <strong>not</strong>
+an error.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHStatus.AUTH_FAILED">
+<span class="sig-name descname"><span class="pre">AUTH_FAILED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.AUTH_FAILED" title="Link to this definition">¶</a></dt>
+<dd><p>A Security Association matched, but the ICV does not verify, which
+warns with a <a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHStatus.TRUNCATED">
+<span class="sig-name descname"><span class="pre">TRUNCATED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.TRUNCATED" title="Link to this definition">¶</a></dt>
+<dd><p>Fewer octets were captured than the ICV covers, or the ICV field is
+shorter than the Security Association’s ICV. Warns as
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.AUTH_FAILED" title="pcapkit.protocols.internet.ah.protocol.AHStatus.AUTH_FAILED"><code class="xref py py-attr docutils literal notranslate"><span class="pre">AUTH_FAILED</span></code></a> does.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHStatus.UNSUPPORTED">
+<span class="sig-name descname"><span class="pre">UNSUPPORTED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">4</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.UNSUPPORTED" title="Link to this definition">¶</a></dt>
+<dd><p>A Security Association matched but its algorithm cannot be applied,
+as the optional <a class="reference external" href="https://cryptography.io"><code class="docutils literal notranslate"><span class="pre">cryptography</span></code></a> dependency is missing. Warns as
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.AUTH_FAILED" title="pcapkit.protocols.internet.ah.protocol.AHStatus.AUTH_FAILED"><code class="xref py py-attr docutils literal notranslate"><span class="pre">AUTH_FAILED</span></code></a> does.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHStatus.NO_IP_HEADER">
+<span class="sig-name descname"><span class="pre">NO_IP_HEADER</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.NO_IP_HEADER" title="Link to this definition">¶</a></dt>
+<dd><p>The enclosing IP layer does not give what the ICV covers: there is
+none, it is a fragment (<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.4.1"><strong>RFC 4302 Section 3.4.1</strong></a>), or a header ahead
+of this one has mutable fields <span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix A does not define.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ah.protocol.</span></span><span class="sig-name descname"><span class="pre">AHAssociation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spi</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">integrity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">integrity_key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">icv_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">destination</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">esn</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seq</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">64</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seqh</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHAssociation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>An inbound AH Security Association, as far as verifying an ICV needs one.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>spi</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Security Parameters Index the SA applies to; <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a>
+matches any SPI.</p></li>
+<li><p><strong>integrity</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/esp.html#pcapkit.const.esp.integrity.Integrity" title="pcapkit.const.esp.integrity.Integrity"><code class="xref py py-class docutils literal notranslate"><span class="pre">Integrity</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Integrity algorithm, see <a class="reference internal" href="../../corekit/ipsec.html#pcapkit.corekit.ipsec.IntegritySuite.get" title="pcapkit.corekit.ipsec.IntegritySuite.get"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IntegritySuite.get</span></code></a>. <a class="reference internal" href="../../const/esp.html#pcapkit.const.esp.integrity.Integrity.NONE" title="pcapkit.const.esp.integrity.Integrity.NONE"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Integrity.NONE</span></code></a> is refused, as AH
+must have an integrity algorithm (<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7296.html#section-3.3.3"><strong>RFC 7296 Section 3.3.3</strong></a>).</p></li>
+<li><p><strong>integrity_key</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Integrity key, checked as <a class="reference internal" href="../../corekit/ipsec.html#pcapkit.corekit.ipsec.IntegritySuite.check_key" title="pcapkit.corekit.ipsec.IntegritySuite.check_key"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IntegritySuite.check_key</span></code></a> checks it.</p></li>
+<li><p><strong>icv_length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Override for the ICV length, in octets, as for an ESP
+<a class="reference internal" href="esp.html#pcapkit.protocols.internet.esp.protocol.SecurityAssociation" title="pcapkit.protocols.internet.esp.protocol.SecurityAssociation"><code class="xref py py-class docutils literal notranslate"><span class="pre">SecurityAssociation</span></code></a>.</p></li>
+<li><p><strong>destination</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Destination address the SA applies to, matched against
+the packet’s final destination. Must not be a <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>.</p></li>
+<li><p><strong>esn</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether the SA uses Extended Sequence Numbers
+(<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-2.5.1"><strong>RFC 4302 Section 2.5.1</strong></a>), whose high-order 32 bits are not
+transmitted; see <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.extend" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.extend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">extend()</span></code></a>.</p></li>
+<li><p><strong>seq</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Highest sequence number the SA has authenticated, <code class="docutils literal notranslate"><span class="pre">T</span></code> of
+<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2, from which <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.extend" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.extend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">extend()</span></code></a> infers the
+high-order bits.</p></li>
+<li><p><strong>window</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Size <code class="docutils literal notranslate"><span class="pre">W</span></code> of the anti-replay window, in packets, which
+Appendix B2 bounds at <code class="docutils literal notranslate"><span class="pre">2**31</span></code>. Only <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.extend" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.extend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">extend()</span></code></a> uses it.</p></li>
+<li><p><strong>seqh</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – High-order 32 bits of the SA’s sequence numbers, which
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.extend" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.extend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">extend()</span></code></a> takes, rather than inferring them, with
+<a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> at <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>: the <code class="docutils literal notranslate"><span class="pre">esn</span></code>
+of a <code class="docutils literal notranslate"><span class="pre">SecurityAssociation</span></code> in Scapy’s <code class="file docutils literal notranslate"><span class="pre">scapy/layers/ipsec.py</span></code>.
+0 is its default, and is the only value without <code class="docutils literal notranslate"><span class="pre">esn</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">integrity</span></code> is <code class="docutils literal notranslate"><span class="pre">NONE</span></code> or one <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does
+    not implement, <code class="docutils literal notranslate"><span class="pre">integrity_key</span></code> is of the wrong length for an AES MAC,
+    <code class="docutils literal notranslate"><span class="pre">icv_length</span></code> is not positive, <code class="docutils literal notranslate"><span class="pre">spi</span></code> or <code class="docutils literal notranslate"><span class="pre">seq</span></code> does not fit,
+    <code class="docutils literal notranslate"><span class="pre">window</span></code> is outside <code class="docutils literal notranslate"><span class="pre">1</span></code> to <code class="docutils literal notranslate"><span class="pre">2**31</span></code>, <code class="docutils literal notranslate"><span class="pre">seqh</span></code> does not fit in
+    32 bits, or is not 0 without <code class="docutils literal notranslate"><span class="pre">esn</span></code>, or <code class="docutils literal notranslate"><span class="pre">destination</span></code> is a
+    <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>.</p>
+</dd>
+</dl>
+<div class="admonition important">
+<p class="admonition-title">Important</p>
+<p>The integrity key is held in a <em>private</em> attribute, exposed only
+through <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.integrity_key" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.integrity_key"><code class="xref py py-attr docutils literal notranslate"><span class="pre">integrity_key</span></code></a>, and never copied into the AH data
+model or <a class="reference external" href="https://docs.python.org/3/reference/datamodel.html#object.__repr__" title="(in Python v3.15)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">__repr__()</span></code></a>.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.seq" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.seq"><code class="xref py py-attr docutils literal notranslate"><span class="pre">seq</span></code></a> is state that every packet the SA authenticates advances.
+A context holds its SAs by reference, so two extractions given the
+same SA share it.</p>
+</div>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.11.0.</span></p>
+</div>
+<p class="rubric">Properties</p>
+<dl class="py property">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.integrity_key">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">integrity_key</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.integrity_key" title="Link to this definition">¶</a></dt>
+<dd><p>Integrity key.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.icv_length">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">icv_length</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.icv_length" title="Link to this definition">¶</a></dt>
+<dd><p>Length of the ICV, in octets, short of any padding.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.seq">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">seq</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.seq" title="Link to this definition">¶</a></dt>
+<dd><p>Highest sequence number the SA has authenticated, <code class="docutils literal notranslate"><span class="pre">T</span></code> of <span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.</p>
+</dd></dl>
+
+<p class="rubric">Methods</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.matches">
+<span class="sig-name descname"><span class="pre">matches</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">destination</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHAssociation.matches"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.matches" title="Link to this definition">¶</a></dt>
+<dd><p>Score how well the SA matches a packet.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>spi</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – SPI read from the packet.</p></li>
+<li><p><strong>destination</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Final destination of the packet, if known.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A non-negative score, where a higher score is a better match, or
+<code class="docutils literal notranslate"><span class="pre">-1</span></code> when the SA does not apply at all. An SA pinned to this
+exact SPI outranks a wildcard one, and an SA whose destination
+was confirmed outranks one whose destination is unconstrained.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.unavailable">
+<span class="sig-name descname"><span class="pre">unavailable</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHAssociation.unavailable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.unavailable" title="Link to this definition">¶</a></dt>
+<dd><p>Say whether the SA’s integrity algorithm can be applied at all.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A reason the SA cannot be applied, or <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> when it can.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.extend">
+<span class="sig-name descname"><span class="pre">extend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">seq</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHAssociation.extend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.extend" title="Link to this definition">¶</a></dt>
+<dd><p>Recover the full sequence number of a packet from its Sequence Number field.</p>
+<p>Under Extended Sequence Numbers, the high-order 32 bits <code class="docutils literal notranslate"><span class="pre">Seqh</span></code> are
+chosen by <span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.2 from <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.seq" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.seq"><code class="xref py py-attr docutils literal notranslate"><span class="pre">seq</span></code></a> and
+<code class="xref py py-attr docutils literal notranslate"><span class="pre">window</span></code>, see <a class="reference internal" href="../../corekit/ipsec.html#pcapkit.corekit.ipsec.extend_sequence" title="pcapkit.corekit.ipsec.extend_sequence"><code class="xref py py-func docutils literal notranslate"><span class="pre">extend_sequence()</span></code></a>;
+without, the field is the whole number.</p>
+<p>With <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> at <code class="docutils literal notranslate"><span class="pre">'scapy'</span></code>, they are
+<code class="xref py py-attr docutils literal notranslate"><span class="pre">seqh</span></code> as is, as <code class="docutils literal notranslate"><span class="pre">AuthAlgo.verify</span></code> in Scapy’s
+<code class="file docutils literal notranslate"><span class="pre">scapy/layers/ipsec.py</span></code> appends its SA’s <code class="docutils literal notranslate"><span class="pre">esn</span></code> for every packet
+(<a class="reference internal" href="#mimic-mode-ah"><span class="std std-ref">Mimic Mode</span></a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>seq</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Sequence Number field of the packet, <code class="docutils literal notranslate"><span class="pre">Seql</span></code>.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The full sequence number.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">seq</span></code> does not fit in 32 bits.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.advance">
+<span class="sig-name descname"><span class="pre">advance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">seq</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHAssociation.advance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.advance" title="Link to this definition">¶</a></dt>
+<dd><p>Record that a packet authenticated, moving <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.seq" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.seq"><code class="xref py py-attr docutils literal notranslate"><span class="pre">seq</span></code></a> up to it.</p>
+<p>This is <span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.1’s update of <code class="docutils literal notranslate"><span class="pre">T</span></code>; the bitmap of
+packets seen within the window is not kept, since anti-replay is not
+performed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>seq</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Full sequence number of the packet, as <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.extend" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.extend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">extend()</span></code></a> gives it.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">seq</span></code> does not fit in 32 bits, or in 64 with
+    <code class="xref py py-attr docutils literal notranslate"><span class="pre">esn</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.compute_icv">
+<span class="sig-name descname"><span class="pre">compute_icv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seq</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHAssociation.compute_icv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.compute_icv" title="Link to this definition">¶</a></dt>
+<dd><p>Compute the ICV over the octets of a packet it covers.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>message</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – What <span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3"><strong>RFC 4302 Section 3.3.3</strong></a> has the ICV cover, short of
+the high-order 32 bits of an Extended Sequence Number, which
+are appended to it (<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3.2.2"><strong>RFC 4302 Section 3.3.3.2.2</strong></a>).</p></li>
+<li><p><strong>seq</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Full sequence number, see <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.extend" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.extend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">extend()</span></code></a>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The truncated ICV.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">seq</span></code> does not fit, or <a class="reference external" href="https://cryptography.io"><code class="docutils literal notranslate"><span class="pre">cryptography</span></code></a> is
+    needed and unavailable.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<p class="rubric">Data Models</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHAssociation.__repr__">
+<span class="sig-name descname"><span class="pre">__repr__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHAssociation.__repr__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.__repr__" title="Link to this definition">¶</a></dt>
+<dd><p>Representation of the SA, free of any key material.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHContext">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ah.protocol.</span></span><span class="sig-name descname"><span class="pre">AHContext</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">associations</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHContext"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHContext" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../../corekit/context.html#pcapkit.corekit.context.ProtocolContext" title="pcapkit.corekit.context.ProtocolContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProtocolContext</span></code></a></p>
+<p>Caller supplied Security Association context for <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AH" title="pcapkit.protocols.internet.ah.protocol.AH"><code class="xref py py-class docutils literal notranslate"><span class="pre">AH</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>*associations</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation" title="pcapkit.protocols.internet.ah.protocol.AHAssociation"><code class="xref py py-class docutils literal notranslate"><span class="pre">AHAssociation</span></code></a></span>) – Security Associations to make available to the
+parser, in order of preference for otherwise equal matches.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.11.0.</span></p>
+</div>
+<p class="rubric">Properties</p>
+<dl class="py property">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHContext.associations">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">associations</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation" title="pcapkit.protocols.internet.ah.protocol.AHAssociation"><span class="pre">AHAssociation</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHContext.associations" title="Link to this definition">¶</a></dt>
+<dd><p>Registered Security Associations.</p>
+</dd></dl>
+
+<p class="rubric">Methods</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHContext.protocol">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">protocol</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHContext.protocol"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHContext.protocol" title="Link to this definition">¶</a></dt>
+<dd><p>Index ID of the protocol this context applies to.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'AH'</span></span></code></span>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHContext.register">
+<span class="sig-name descname"><span class="pre">register</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">association</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHContext.register"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHContext.register" title="Link to this definition">¶</a></dt>
+<dd><p>Add a Security Association to the context.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>association</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation" title="pcapkit.protocols.internet.ah.protocol.AHAssociation"><code class="xref py py-class docutils literal notranslate"><span class="pre">AHAssociation</span></code></a></span>) – Security Association to add.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">association</span></code> is not an <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation" title="pcapkit.protocols.internet.ah.protocol.AHAssociation"><code class="xref py py-class docutils literal notranslate"><span class="pre">AHAssociation</span></code></a>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHContext.match">
+<span class="sig-name descname"><span class="pre">match</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">destination</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHContext.match"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHContext.match" title="Link to this definition">¶</a></dt>
+<dd><p>Find the Security Association that best fits a packet.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>spi</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – SPI read from the packet.</p></li>
+<li><p><strong>destination</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv4Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv4Address</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/ipaddress.html#ipaddress.IPv6Address" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6Address</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Final destination of the packet, if known.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation" title="pcapkit.protocols.internet.ah.protocol.AHAssociation"><code class="xref py py-class docutils literal notranslate"><span class="pre">AHAssociation</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The best matching SA, or <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> when none applies.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<p class="rubric">Data Models</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.protocol.AHContext.__repr__">
+<span class="sig-name descname"><span class="pre">__repr__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ah/protocol.html#AHContext.__repr__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ah.protocol.AHContext.__repr__" title="Link to this definition">¶</a></dt>
+<dd><p>Representation of the context, free of any key material.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+</section>
+<section id="mimic-mode">
+<span id="mimic-mode-ah"></span><h2>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h2>
+<p>Under <span class="target" id="index-27"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+by the rules on <a class="reference internal" href="../../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>. Only Scapy verifies an AH
+ICV: <code class="docutils literal notranslate"><span class="pre">dissect_ah</span></code> in Wireshark’s <code class="file docutils literal notranslate"><span class="pre">epan/dissectors/packet-ipsec.c</span></code> adds
+the ICV to the tree unchecked, so <code class="docutils literal notranslate"><span class="pre">wireshark</span></code> is as unset at each site.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 14.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Site</p></th>
+<th class="head"><p>Value</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td rowspan="4"><p>AH, <a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHAssociation.extend" title="pcapkit.protocols.internet.ah.protocol.AHAssociation.extend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">AHAssociation.extend</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>under Extended Sequence Numbers, a packet’s high-order 32 bits are
+inferred from the highest sequence number the SA has authenticated
+(<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html"><strong>RFC 4302</strong></a> Appendix B2.2)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, since Wireshark verifies no AH ICV
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipsec.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset, since DPKT keeps no SA: <code class="docutils literal notranslate"><span class="pre">AH</span></code> holds the SPI, the Sequence
+Number and the ICV alone (<code class="file docutils literal notranslate"><span class="pre">dpkt/ah.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>they are the SA’s <code class="docutils literal notranslate"><span class="pre">seqh</span></code> as is, as <code class="docutils literal notranslate"><span class="pre">AuthAlgo.verify</span></code> appends the
+SA’s <code class="docutils literal notranslate"><span class="pre">esn</span></code>. It raises <code class="docutils literal notranslate"><span class="pre">IPSecIntegrityError</span></code> for an ICV field
+shorter than the SA’s ICV, as for a wrong one, which <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does
+not follow, as such a field holds no whole ICV to compare, so it is
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.TRUNCATED" title="pcapkit.protocols.internet.ah.protocol.AHStatus.TRUNCATED"><code class="xref py py-attr docutils literal notranslate"><span class="pre">TRUNCATED</span></code></a>
+(<code class="file docutils literal notranslate"><span class="pre">scapy/layers/ipsec.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>AH over IPv4, <a class="reference internal" href="ipv4.html#pcapkit.protocols.internet.ipv4.protocol.IPv4._ah_input" title="pcapkit.protocols.internet.ipv4.protocol.IPv4._ah_input"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv4._ah_input</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>the header as <span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3.1.1"><strong>RFC 4302 Section 3.3.3.1.1</strong></a> and Appendix A1 have the
+receiver see it, the ICV covering the datagram; a fragment is refused
+(<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.4.1"><strong>RFC 4302 Section 3.4.1</strong></a>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, since Wireshark verifies no AH ICV
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipsec.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset, since DPKT verifies no AH ICV (<code class="file docutils literal notranslate"><span class="pre">dpkt/ah.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>as <code class="docutils literal notranslate"><span class="pre">zero_mutable_fields(pkt,</span> <span class="pre">sending=False)</span></code> gives it: a fragment is
+verified as captured, the destination is as captured whatever a source
+route holds, each option is zeroed whole unless its number, the low five
+bits of its type, is one <code class="docutils literal notranslate"><span class="pre">IMMUTABLE_IPV4_OPTIONS</span></code> lists, read by number
+past an End of Option List too, and the ICV covers the octets captured
+past Total Length. It zeroes the Flags but keeps the Fragment Offset,
+which <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not follow, as a fragment with an offset is
+left unparsed, so no AH there is verified. An option whose fields run
+past the options, which Scapy keeps as <code class="docutils literal notranslate"><span class="pre">Raw</span></code>, makes it raise
+<code class="docutils literal notranslate"><span class="pre">AttributeError</span></code> reading that <code class="docutils literal notranslate"><span class="pre">Raw</span></code>’s <code class="docutils literal notranslate"><span class="pre">option</span></code>, which
+<a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not follow, as it sizes each option by its Length
+and gives a status rather than raising (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/ipsec.py</span></code>,
+<code class="file docutils literal notranslate"><span class="pre">scapy/layers/inet.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>AH over IPv6, <a class="reference internal" href="ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6._ah_input" title="pcapkit.protocols.internet.ipv6.protocol.IPv6._ah_input"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IPv6._ah_input</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>the headers ahead of AH as <span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3.1.2"><strong>RFC 4302 Section 3.3.3.1.2</strong></a> and Appendix
+A2 have the receiver see them, the ICV covering the packet; a fragment,
+a Routing header of a type other than 0 and 2, two with segments left,
+and any other header Appendix A2 does not define are refused</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, since Wireshark verifies no AH ICV
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipsec.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset, since DPKT verifies no AH ICV (<code class="file docutils literal notranslate"><span class="pre">dpkt/ah.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>as <code class="docutils literal notranslate"><span class="pre">zero_mutable_fields(pkt,</span> <span class="pre">sending=False)</span></code> gives it: option data is
+zeroed as unset but for an RPL Option’s of type 0x63, a Home Address
+option is as captured, and a Routing header, a Fragment header or an
+SRH ends the walk, so it and the headers after it are as captured and
+none is refused; the ICV covers the octets captured past Payload
+Length. A Mobility, HIP or Shim6 header ahead, after which Scapy
+dissects no AH, and another AH ahead, since Scapy verifies only the
+first, are refused as unset (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/ipsec.py</span></code>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="module-pcapkit.protocols.internet.ah.schema">
 <span id="header-schemas"></span><h2>Header Schemas<a class="headerlink" href="#module-pcapkit.protocols.internet.ah.schema" title="Link to this heading">¶</a></h2>
 <div class="versionremoved">
@@ -1035,7 +1614,7 @@ ICV too long for Payload Length, where it wrapped the field; takes
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.schema.AH.icv">
 <span class="sig-name descname"><span class="pre">icv</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;BytesField</span> <span class="pre">icv&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.schema.AH.icv" title="Link to this definition">¶</a></dt>
-<dd><p>Integrity check value, with the padding <span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-2.6"><strong>RFC 4302 Section 2.6</strong></a> aligns
+<dd><p>Integrity check value, with the padding <span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-2.6"><strong>RFC 4302 Section 2.6</strong></a> aligns
 the header with.</p>
 </dd></dl>
 
@@ -1061,6 +1640,9 @@ the header with.</p>
 <p>Data model for AH protocol.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.5.0: </span>New required field <code class="docutils literal notranslate"><span class="pre">reserved</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1327">#1327</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.11.0: </span>New optional fields <code class="docutils literal notranslate"><span class="pre">status</span></code>, <code class="docutils literal notranslate"><span class="pre">error</span></code> and <code class="docutils literal notranslate"><span class="pre">esn</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2965">#2965</a>).</p>
 </div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.data.AH.next">
@@ -1095,8 +1677,31 @@ the header with.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.data.AH.icv">
 <span class="sig-name descname"><span class="pre">icv</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.data.AH.icv" title="Link to this definition">¶</a></dt>
-<dd><p>Integrity check value, with the padding <span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-2.6"><strong>RFC 4302 Section 2.6</strong></a> aligns
+<dd><p>Integrity check value, with the padding <span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-2.6"><strong>RFC 4302 Section 2.6</strong></a> aligns
 the header with.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.data.AH.status">
+<span class="sig-name descname"><span class="pre">status</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHStatus" title="pcapkit.protocols.internet.ah.protocol.AHStatus"><span class="pre">AHStatus</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.data.AH.status" title="Link to this definition">¶</a></dt>
+<dd><p>Outcome of verifying <a class="reference internal" href="#pcapkit.protocols.internet.ah.data.AH.icv" title="pcapkit.protocols.internet.ah.data.AH.icv"><code class="xref py py-attr docutils literal notranslate"><span class="pre">icv</span></code></a>, present only under an
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHContext" title="pcapkit.protocols.internet.ah.protocol.AHContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">AHContext</span></code></a>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.data.AH.error">
+<span class="sig-name descname"><span class="pre">error</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.data.AH.error" title="Link to this definition">¶</a></dt>
+<dd><p>Why <a class="reference internal" href="#pcapkit.protocols.internet.ah.data.AH.status" title="pcapkit.protocols.internet.ah.data.AH.status"><code class="xref py py-attr docutils literal notranslate"><span class="pre">status</span></code></a> is not
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.protocol.AHStatus.VERIFIED" title="pcapkit.protocols.internet.ah.protocol.AHStatus.VERIFIED"><code class="xref py py-attr docutils literal notranslate"><span class="pre">VERIFIED</span></code></a>,
+or <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> when it is; present with <a class="reference internal" href="#pcapkit.protocols.internet.ah.data.AH.status" title="pcapkit.protocols.internet.ah.data.AH.status"><code class="xref py py-attr docutils literal notranslate"><span class="pre">status</span></code></a>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ah.data.AH.esn">
+<span class="sig-name descname"><span class="pre">esn</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ah.data.AH.esn" title="Link to this definition">¶</a></dt>
+<dd><p>Full Extended Sequence Number the ICV was verified under, or
+<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> when the Security Association uses none; present with
+<a class="reference internal" href="#pcapkit.protocols.internet.ah.data.AH.status" title="pcapkit.protocols.internet.ah.data.AH.status"><code class="xref py py-attr docutils literal notranslate"><span class="pre">status</span></code></a>.</p>
 </dd></dl>
 
 </dd></dl>
@@ -1167,6 +1772,11 @@ the header with.</p>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">AH - Authentication Header</a><ul>
+<li><a class="reference internal" href="#integrity-verification">Integrity Verification</a><ul>
+<li><a class="reference internal" href="#known-limitations">Known Limitations</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#mimic-mode">Mimic Mode</a></li>
 <li><a class="reference internal" href="#module-pcapkit.protocols.internet.ah.schema">Header Schemas</a></li>
 <li><a class="reference internal" href="#module-pcapkit.protocols.internet.ah.data">Data Models</a></li>
 </ul>
@@ -1180,7 +1790,7 @@ the header with.</p>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=0ad51fa4"></script>
+</div><script src="../../../_static/documentation_options.js?v=e7eb216d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
