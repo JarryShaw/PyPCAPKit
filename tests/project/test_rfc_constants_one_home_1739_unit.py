@@ -613,8 +613,10 @@ UNRELATED = {
     'pcapkit/protocols/link/arp/protocol.py': ((6, 9, 16, 28), 'address sizes, InARP operation codes, '
                                       'and the 28-octet IPv4 ARP length'),
     'pcapkit/protocols/link/ethernet/schema.py': ((6,), 'a MAC address is 6 octets'),
-    'pcapkit/protocols/link/ieee802_11/protocol.py': ((6, 9, 12), 'a 6-octet MAC address, and '
-                                             'Frame Control bit offsets'),
+    'pcapkit/protocols/link/ieee802_11/protocol.py': ((6, 9, 12, 16, 32), 'a 6-octet MAC address, '
+                                                     'Frame Control bit offsets, a 16-octet PMKID or '
+                                                     'MCS set, and the 32-octet SSID ceiling '
+                                                     '(IEEE 802.11-2020 section 9.4.2)'),
     'pcapkit/protocols/link/ieee802_11/schema.py': ((6, 9), 'a MAC address is 6 octets, and '
                                                     'the From DS bit offset of Frame Control'),
     'pcapkit/protocols/link/l2tp/schema.py': ((6, 12), 'an L2TP header field offset, and the '

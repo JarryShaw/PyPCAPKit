@@ -92,9 +92,34 @@ def layout(frame_control: 'int') -> 'Layout':
     return Layout(False, False, False, False, False, False)
 
 
+def ieee802_11_payload_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`IEEE802_11.payload`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        The rest of the frame, less the four octets of the FCS where
+        ``__fcs__`` in the packet context says the frame ends with one, and
+        less the ``__trailer__`` octets of :attr:`IEEE802_11.trailer`.
+
+    .. versionadded:: 1.12.0
+
+    """
+    return pkt['__length__'] - 4 * pkt['__fcs__'] - pkt['__trailer__']
+
+
 @schema_final
 class IEEE802_11(Schema):
-    """Header schema for an IEEE 802.11 MAC header (:ieee:`802.11-2020` §9.2)."""
+    """Header schema for an IEEE 802.11 MAC header (:ieee:`802.11-2020` §9.2).
+
+    The FCS (§9.2.4.8) follows the frame body where ``__fcs__`` in the packet
+    context says the frame ends with one when unpacking; packing, an
+    :attr:`fcs` given says it. Where a capture cut the frame short inside its
+    FCS, the ``__trailer__`` octets of it the capture holds follow the body
+    as :attr:`trailer` instead.
+
+    """
 
     #: Frame Control.
     frame_control: 'int' = UInt16Field(byteorder='little')
@@ -132,12 +157,54 @@ class IEEE802_11(Schema):
         UInt32Field(byteorder='little'),
         lambda packet: layout(packet['frame_control']).ht_control,
     )
-    #: Frame body, and the FCS where one was captured.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['__length__'])
+    #: Frame body.
+    payload: 'bytes' = PayloadField(length=ieee802_11_payload_length)
+    #: FCS, where the frame ends with one.
+    fcs: 'Optional[int]' = ConditionalField(
+        UInt32Field(byteorder='little'),
+        lambda pkt: pkt['__fcs__'],
+    )
+    #: Octets of the FCS a capture cut short inside it holds.
+    trailer: 'bytes' = PayloadField(default=b'')
+
+    @classmethod
+    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for unpacking process.
+
+        Args:
+            packet: packet data
+
+        """
+        packet.setdefault('__fcs__', False)
+        packet.setdefault('__trailer__', 0)
+
+    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for packing process.
+
+        Args:
+            packet: packet data
+
+        """
+        packet['__fcs__'] = packet.get('fcs') is not None
+        packet['__trailer__'] = len(packet.get('trailer') or b'')
 
     if TYPE_CHECKING:
         def __init__(self, frame_control: 'int', duration_id: 'int', addr1: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      addr2: 'Optional[bytes]', addr3: 'Optional[bytes]',  # pylint: disable=unused-argument
                      seq_ctrl: 'Optional[int]', addr4: 'Optional[bytes]',  # pylint: disable=unused-argument
                      qos_control: 'Optional[int]', ht_control: 'Optional[int]',  # pylint: disable=unused-argument
-                     payload: 'bytes | ProtocolBase | Schema | dict[str, Any]') -> 'None': ...  # pylint: disable=unused-argument
+                     payload: 'bytes | ProtocolBase | Schema | dict[str, Any]',  # pylint: disable=unused-argument
+                     fcs: 'Optional[int]' = None, trailer: 'bytes' = b'') -> 'None': ...  # pylint: disable=unused-argument
+
+    def _frame_end_field(self) -> 'Optional[str]':
+        """The field this header's message runs to the end of its frame in.
+
+        Returns:
+            :attr:`trailer` where it holds octets, since the capture then cut
+            the frame inside its FCS; :attr:`payload` otherwise, as the frame
+            body runs to the end of the frame.
+
+        .. versionadded:: 1.12.0
+
+        """
+        return 'trailer' if self.trailer else 'payload'

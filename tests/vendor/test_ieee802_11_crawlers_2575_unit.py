@@ -2,7 +2,8 @@
 """GitHub issue #2575: the IEEE 802.11 frame type and subtype crawlers.
 
 Each crawler under :mod:`pcapkit.vendor.ieee802_11` reads a ``DATA`` literal
-transcribed from IEEE Std 802.11-2020, Table 9-1, rather than a URL, the shape
+transcribed from IEEE Std 802.11-2020, Table 9-1, or from a sheet of the IEEE
+802.11 ANA database (#2975), rather than a URL, the shape
 of :mod:`pcapkit.vendor.linux.arphrd` and :mod:`pcapkit.vendor.ipx.packet`. What
 makes a hand-maintained table trustworthy is that running its crawler is a
 no-op against the committed constant module, so an edit to ``DATA`` that was
@@ -43,12 +44,14 @@ CRAWLERS = (
     ('control_subtype', 'ControlSubtype'),
     ('data_subtype', 'DataSubtype'),
     ('extension_subtype', 'ExtensionSubtype'),
+    ('element_id', 'ElementID'),
+    ('element_id_extension', 'ElementIDExtension'),
 )
 
 
 @unittest.skipUnless(HAS_VENDOR_DEPS, f'vendor extra not installed ({", ".join(VENDOR_DEPS)})')
 class IEEE80211CrawlerTests(unittest.TestCase):
-    """The hand-maintained Table 9-1 registries, and the crawlers that do not crawl."""
+    """The hand-maintained Table 9-1 and ANA registries, and the crawlers that do not crawl."""
 
     def _crawler(self, module: 'str', name: 'str') -> 'Any':
         """The crawler module, skipping when it was imported from another tree."""
@@ -76,13 +79,23 @@ class IEEE80211CrawlerTests(unittest.TestCase):
 
     def test_every_subtype_value_resolves(self) -> None:
         """Every 4-bit value is a member or a reserved range, so none raises."""
-        for module, name in CRAWLERS[1:]:
+        for module, name in CRAWLERS[1:5]:
             with self.subTest(registry=name):
                 registry = getattr(importlib.import_module(f'pcapkit.const.ieee802_11.{module}'), name)
                 for value in range(16):
                     self.assertEqual(int(registry(value)), value)
                 with self.assertRaises(ValueError):
                     registry(16)
+
+    def test_every_element_value_resolves(self) -> None:
+        """Every octet is a member or Unassigned (#2975), as an Element ID and its Extension are one octet each."""
+        for module, name in CRAWLERS[5:]:
+            with self.subTest(registry=name):
+                registry = getattr(importlib.import_module(f'pcapkit.const.ieee802_11.{module}'), name)
+                for value in range(256):
+                    self.assertEqual(int(registry(value)), value)
+                with self.assertRaises(ValueError):
+                    registry(256)
 
 
 if __name__ == '__main__':

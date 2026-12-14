@@ -152,8 +152,9 @@ class TestIEEE802_11(unittest.TestCase):
         self.assertEqual(parsed.payload.data, body)
 
     def test_management_frame(self) -> None:
-        """A Beacon is 24 octets of header whatever its DS bits say (§9.3.3).
-        The bytes are the familiar ``80 00`` Beacon Frame Control."""
+        """A Beacon is 24 octets of header whatever its DS bits say (§9.3.3),
+        then the body this layer decodes (#2975). The bytes are the familiar
+        ``80 00`` Beacon Frame Control."""
         from pcapkit.const.ieee802_11.management_subtype import ManagementSubtype
         from pcapkit.const.ieee802_11.type import Type
 
@@ -169,8 +170,10 @@ class TestIEEE802_11(unittest.TestCase):
                 self.assertEqual(info.addr1, 'ff:ff:ff:ff:ff:ff')
                 self.assertIsNone(info.addr4)
                 self.assertEqual((info.seq_ctrl.fragment_number, info.seq_ctrl.sequence_number), (0, 1))
-                self.assertEqual(parsed.length, 24)
-                self.assertEqual(parsed.payload.data, body)
+                self.assertEqual(parsed.length, 24 + len(body))
+                self.assertEqual((info.body.timestamp, info.body.beacon_interval, info.body.capability,
+                                  info.body.elements), (0, 100, 0x0431, ()))
+                self.assertEqual(parsed.payload.data, b'')
 
     def test_management_frame_ht_control(self) -> None:
         """+HTC/Order in a Management frame adds HT Control (§9.2.4.1.10)."""
@@ -285,9 +288,12 @@ class TestIEEE802_11(unittest.TestCase):
                         raw += bytes(range(1, hdr_len - 3)) + body
                         parsed = self._parse(raw)
                         info = parsed.info
+                        # A Disassociation or Deauthentication body opens with the Reason
+                        # Code this layer decodes; no other Management body fits (#2975).
+                        used = 2 if type_ == Type.Management and subtype in (0b1010, 0b1100) else 0
                         self.assertIs(info.frame_control.type, type_)
-                        self.assertEqual(parsed.length, hdr_len)
-                        self.assertEqual(parsed.payload.data, body)
+                        self.assertEqual(parsed.length, hdr_len + used)
+                        self.assertEqual(parsed.payload.data, body[used:])
                         self.assertEqual(info.addr2, ':'.join(f'{octet:02x}' for octet in raw[10:16])
                                          if hdr_len >= 16 else None)
                         for name, carried in (('addr3', addr3), ('seq_ctrl', addr3), ('addr4', addr4),

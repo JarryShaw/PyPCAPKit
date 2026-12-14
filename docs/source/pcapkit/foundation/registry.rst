@@ -130,6 +130,12 @@ Link Layer Registries
 
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_frad
 
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_ieee802_11_management
+
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_ieee802_11_element
+
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_ieee802_11_extension
+
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_lsap
 
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_netlink

@@ -478,7 +478,7 @@ class TestLLCCarriers(_Base):
             'protected': _wlan(b'\x08\x40', UI_SNAP),
             'A-MSDU': _wlan(b'\x88\x00', UI_SNAP, qos=b'\x80\x00'),
             'reserved subtype 1': _wlan(b'\x18\x00', UI_SNAP),
-            'beacon': _wlan(b'\x80\x00', UI_SNAP),
+            'action': _wlan(b'\xd0\x00', UI_SNAP),
         }
         for name, data in cases.items():
             with self.subTest(case=name):

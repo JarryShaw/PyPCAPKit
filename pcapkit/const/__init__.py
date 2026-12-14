@@ -97,7 +97,8 @@ __all__ = [
     'ICMPv6_ParameterProblemCode', 'ICMPv6_NDOption', 'ICMPv6_RouterPreference',
     # IEEE 802.11
     'IEEE802_11_Type', 'IEEE802_11_ManagementSubtype', 'IEEE802_11_ControlSubtype',
-    'IEEE802_11_DataSubtype', 'IEEE802_11_ExtensionSubtype',
+    'IEEE802_11_DataSubtype', 'IEEE802_11_ExtensionSubtype', 'IEEE802_11_ElementID',
+    'IEEE802_11_ElementIDExtension',
     # IGMP
     'IGMP_Type', 'IGMP_RecordType',
     # IMAP

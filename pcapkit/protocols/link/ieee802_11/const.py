@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
     from pcapkit.protocols.link.ieee802_11.protocol import Subtype
 
-__all__ = ['SUBTYPE', 'CONTROL_WITH_ADDR2', 'DATA_WITH_BODY']
+__all__ = ['SUBTYPE', 'CONTROL_WITH_ADDR2', 'DATA_WITH_BODY', 'AUTHENTICATION_WITH_ELEMENTS']
 
 #: Subtype registry of each frame type (:ieee:`802.11-2020`, Table 9-1).
 SUBTYPE = {
@@ -58,3 +58,12 @@ DATA_WITH_BODY = frozenset({
     Enum_DataSubtype.QoS_Data_CF_Poll,
     Enum_DataSubtype.QoS_Data_CF_ACK_CF_Poll,
 })
+
+#: Authentication algorithm numbers whose Authentication frame body runs from
+#: the Status Code straight into elements (:ieee:`802.11-2020` §9.3.3.11,
+#: Table 9-41): Open System, Shared Key, Fast BSS Transition and FILS Shared
+#: Key authentication without PFS. Any other leads with fields of its own, as
+#: Wireshark's ``packet-ieee80211.c`` reads them.
+#:
+#: .. versionadded:: 1.12.0
+AUTHENTICATION_WITH_ELEMENTS = frozenset({0, 1, 2, 4})

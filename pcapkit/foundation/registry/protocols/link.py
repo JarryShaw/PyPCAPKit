@@ -16,6 +16,11 @@ This module provides the registries of the link layer protocols in
 """
 from typing import TYPE_CHECKING
 
+from pcapkit.const.ieee802_11.element_id import ElementID as IEEE802_11_ElementID
+from pcapkit.const.ieee802_11.element_id_extension import \
+    ElementIDExtension as IEEE802_11_ElementIDExtension
+from pcapkit.const.ieee802_11.management_subtype import \
+    ManagementSubtype as IEEE802_11_ManagementSubtype
 from pcapkit.const.linux.arphrd import ARPHRD as Enum_ARPHRD
 from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
 from pcapkit.const.ppp.protocol import Protocol as Enum_PPP_Protocol
@@ -25,6 +30,7 @@ from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth, _register_name
 from pcapkit.protocols.link.frad.protocol import FRAD
+from pcapkit.protocols.link.ieee802_11.protocol import IEEE802_11
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.linux_sll.protocol import LinuxSLL
 from pcapkit.protocols.link.llc.protocol import LLC
@@ -41,6 +47,17 @@ if TYPE_CHECKING:
     from typing import Optional, Type
 
     from pcapkit.const.reg.ethertype import EtherType
+    from pcapkit.protocols.link.ieee802_11.protocol import \
+        ElementConstructor as IEEE802_11_ElementConstructor
+    from pcapkit.protocols.link.ieee802_11.protocol import ElementParser as IEEE802_11_ElementParser
+    from pcapkit.protocols.link.ieee802_11.protocol import \
+        ExtensionConstructor as IEEE802_11_ExtensionConstructor
+    from pcapkit.protocols.link.ieee802_11.protocol import \
+        ExtensionParser as IEEE802_11_ExtensionParser
+    from pcapkit.protocols.link.ieee802_11.protocol import \
+        ManagementConstructor as IEEE802_11_ManagementConstructor
+    from pcapkit.protocols.link.ieee802_11.protocol import \
+        ManagementParser as IEEE802_11_ManagementParser
     from pcapkit.protocols.link.ppp.protocol import ControlConstructor as PPP_ControlConstructor
     from pcapkit.protocols.link.ppp.protocol import ControlParser as PPP_ControlParser
     from pcapkit.protocols.link.radiotap.protocol import \
@@ -51,7 +68,9 @@ if TYPE_CHECKING:
 __all__ = [
     'register_ethertype',
     'register_loopback',
-    'register_arphrd', 'register_frad', 'register_lsap', 'register_netlink', 'register_ppp',
+    'register_arphrd', 'register_frad',
+    'register_ieee802_11_management', 'register_ieee802_11_element', 'register_ieee802_11_extension',
+    'register_lsap', 'register_netlink', 'register_ppp',
     'register_ppp_control', 'register_radiotap', 'register_radiotap_field',
 ]
 
@@ -190,6 +209,122 @@ def register_frad(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[
     if isinstance(protocol, ModuleDescriptor):
         protocol = protocol.klass
     _register_name(protocol, (FRAD, code))
+
+
+# NOTE: pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__management__
+def register_ieee802_11_management(
+    code: 'IEEE802_11_ManagementSubtype',
+    meth: 'str | tuple[IEEE802_11_ManagementParser, IEEE802_11_ManagementConstructor]',
+) -> 'None':
+    """Register an IEEE 802.11 Management frame body parser.
+
+    The function will register the given parser to the
+    :data:`pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__management__`
+    registry. The body of an unprotected Management frame of that subtype is
+    then decoded by it.
+
+    Args:
+        code: Management frame subtype as in
+            :class:`~pcapkit.const.ieee802_11.management_subtype.ManagementSubtype`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the body. A name names the ``_read_mgmt_*``
+            and ``_make_mgmt_*`` methods, and has to name an existing
+            ``_read_mgmt_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is not a
+            :class:`~pcapkit.const.ieee802_11.management_subtype.ManagementSubtype`
+            member, e.g. a member of another enum, or ``meth`` is a name with
+            no matching ``_read_mgmt_*`` method, or neither a name nor a pair
+            of two callables.
+
+    .. versionadded:: 1.12.0
+
+    """
+    _check_code(code, IEEE802_11_ManagementSubtype, IEEE802_11)
+    _check_meth(meth, IEEE802_11)
+    if isinstance(meth, str) and not hasattr(IEEE802_11, f'_read_mgmt_{meth}'):
+        raise RegistryError('method must be an IEEE 802.11 Management frame body parser function')
+
+    IEEE802_11.register_management(code, meth)
+    logger.debug('registered IEEE 802.11 Management frame body parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__element__
+def register_ieee802_11_element(code: 'IEEE802_11_ElementID',
+                                meth: 'str | tuple[IEEE802_11_ElementParser, IEEE802_11_ElementConstructor]') -> 'None':
+    """Register an IEEE 802.11 element parser.
+
+    The function will register the given parser to the
+    :data:`pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__element__`
+    registry. Element ID 255 announces an Element ID Extension, which
+    :func:`register_ieee802_11_extension` registers, so an entry for it is
+    stored and not reached.
+
+    Args:
+        code: Element ID as in
+            :class:`~pcapkit.const.ieee802_11.element_id.ElementID`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the element's data. A name names the
+            ``_read_elem_*`` and ``_make_elem_*`` methods, and has to name an
+            existing ``_read_elem_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is not an
+            :class:`~pcapkit.const.ieee802_11.element_id.ElementID` member, e.g.
+            a member of another enum, or ``meth`` is a name with no matching
+            ``_read_elem_*`` method, or neither a name nor a pair of two
+            callables.
+
+    .. versionadded:: 1.12.0
+
+    """
+    _check_code(code, IEEE802_11_ElementID, IEEE802_11)
+    _check_meth(meth, IEEE802_11)
+    if isinstance(meth, str) and not hasattr(IEEE802_11, f'_read_elem_{meth}'):
+        raise RegistryError('method must be an IEEE 802.11 element parser function')
+
+    IEEE802_11.register_element(code, meth)
+    logger.debug('registered IEEE 802.11 element parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__extension__
+def register_ieee802_11_extension(
+    code: 'IEEE802_11_ElementIDExtension',
+    meth: 'str | tuple[IEEE802_11_ExtensionParser, IEEE802_11_ExtensionConstructor]',
+) -> 'None':
+    """Register an IEEE 802.11 extended element parser.
+
+    The function will register the given parser to the
+    :data:`pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__extension__`
+    registry, read for an element of Element ID 255 by its Element ID
+    Extension.
+
+    Args:
+        code: Element ID Extension as in
+            :class:`~pcapkit.const.ieee802_11.element_id_extension.ElementIDExtension`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the element's data after the Element ID
+            Extension. A name names the ``_read_ext_*`` and ``_make_ext_*``
+            methods, and has to name an existing ``_read_ext_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is not an
+            :class:`~pcapkit.const.ieee802_11.element_id_extension.ElementIDExtension`
+            member, e.g. a member of another enum, or ``meth`` is a name with
+            no matching ``_read_ext_*`` method, or neither a name nor a pair of
+            two callables.
+
+    .. versionadded:: 1.12.0
+
+    """
+    _check_code(code, IEEE802_11_ElementIDExtension, IEEE802_11)
+    _check_meth(meth, IEEE802_11)
+    if isinstance(meth, str) and not hasattr(IEEE802_11, f'_read_ext_{meth}'):
+        raise RegistryError('method must be an IEEE 802.11 extended element parser function')
+
+    IEEE802_11.register_extension(code, meth)
+    logger.debug('registered IEEE 802.11 extended element parser: %s', code.name)
 
 
 # NOTE: pcapkit.protocols.link.llc.protocol.LLC.__proto__, pcapkit.protocols.link.llc.protocol.LLC.__paired__
