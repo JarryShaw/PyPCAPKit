@@ -985,7 +985,8 @@ abstract ``index_member()`` rather than overriding ``__index__``, as one overrid
 
 * **An AppType member's index is its port.** An
   :class:`~pcapkit.const.reg.apptype.apptype.AppType` member is a :class:`str`, whose
-  :func:`int` is its port: :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` returns
+  :func:`int` is its port: the :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP` family base,
+  which :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` inherits it from, returns
   ``UDP.l2tp``, so its index is 1701.
   :class:`~pcapkit.protocols.application.tls.protocol.TLS`, which
   :class:`~pcapkit.protocols.application.sslv3.protocol.SSLv3` inherits, and
@@ -1021,10 +1022,9 @@ abstract ``index_member()`` rather than overriding ``__index__``, as one overrid
   unimplemented, so ``index_member()`` returns :obj:`None` and ``__index__`` raises
   :exc:`TypeError`. The ``index_member()`` of these raises, and so does their ``__index__``:
 
-  - :class:`~pcapkit.protocols.link.vlan.protocol.VLAN`,
-    :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL` and
-    :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`, abstract family bases nothing dispatches
-    to, whose members each carry a value of their own;
+  - :class:`~pcapkit.protocols.link.vlan.protocol.VLAN` and
+    :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL`, abstract family bases nothing
+    dispatches to, whose members each carry a value of their own;
   - :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`, although
     :attr:`Internet.__proto__ <pcapkit.protocols.internet.internet.Internet.__proto__>`
     dispatches it at TransType 140, Shim6: one class parses Shim6 and any other

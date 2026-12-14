@@ -40,12 +40,14 @@ __tier__ = 'LATEST'
 
 #: ``make()`` keywords for a class whose defaults build nothing it reads back: a Query
 #: with a Max Resp Time of zero is IGMPv1's (RFC 3376, section 7.1), a DHCP message
-#: carries its Message Type (RFC 2131, section 3), and an HTTP/2 ``DATA`` frame, the
-#: default type, goes on a stream other than 0 (RFC 9113, section 6.1; #3273).
+#: carries its Message Type (RFC 2131, section 3), an HTTP/2 ``DATA`` frame, the
+#: default type, goes on a stream other than 0 (RFC 9113, section 6.1; #3273), and an
+#: L2TPv3 data message on a non-zero session (RFC 3931, section 4.1; #2976).
 MAKE = {
     'DHCPV4': {'options': ({'code': 53, 'data': {'type': 1}},)},
     'HTTPV2': {'sid': 1},
     'IGMPV2': {'max_resp_time': 100},
+    'L2TPV3': {'session_id': 1},
 }
 
 #: Whole packets cut besides the ``make()`` header, for a class whose defaults build
@@ -54,6 +56,8 @@ OCTETS = {
     # a Data packet without extended sequence numbers, shorter than the DCCP-Request a
     # Type the cut left as zero reads as (RFC 4340, section 5.1)
     'DCCP': (bytes.fromhex('12345678' '0300abcd' '04000001'),),
+    # an L2TPv3 control message, Ns 2 and Nr 3 (RFC 3931, section 3.2.1)
+    'L2TPV3': (bytes.fromhex('c803000c' '00000001' '00020003'),),
     # an IHL of 7 over a Router Alert, three NOPs and an End of Option List (RFC 791)
     'IPV4': (bytes.fromhex('4700001c' '00014000' '40fd0000' '0a000001' '0a000002' '94040000' '01010100'),),
     # a PINGREQ, the fixed header alone (MQTT 3.1.1 and 5.0, section 3.12)

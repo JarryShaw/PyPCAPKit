@@ -27,6 +27,7 @@ Link Layer
    ieee802_11
    l2tp
    l2tpv2
+   l2tpv3
    linux_sll
    linux_sll1
    linux_sll2

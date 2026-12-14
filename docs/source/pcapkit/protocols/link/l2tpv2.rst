@@ -10,7 +10,8 @@ for the Layer Two Tunnelling Protocol version 2 (L2TPv2) [*]_ as specified by
 :rfc:`2661` -- a 16-bit tunnel ID and a 16-bit session ID, with the version nibble
 reading ``2``. It is dispatched from
 :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>` at port
-1701, and a data message's payload is dissected as
+1701 through :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`, and a data message's
+payload is dissected as
 :class:`~pcapkit.protocols.link.ppp.protocol.PPP`. Its structure is:
 
 .. table::
@@ -76,7 +77,6 @@ reading ``2``. It is dispatched from
    .. automethod:: read
    .. automethod:: make
    .. automethod:: id
-   .. automethod:: index_member
 
    .. rubric:: Data Models
 

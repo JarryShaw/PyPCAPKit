@@ -37,13 +37,15 @@ __tier__ = 'LATEST'
 #: ``make()`` keywords for a class whose defaults build nothing it reads back: a Query
 #: with a Max Resp Time of zero is IGMPv1's (RFC 3376, section 7.1), HTTP builds
 #: through the member its ``version`` names, an HTTP/2 ``DATA`` frame, the default
-#: type, goes on a stream other than 0 (RFC 9113, section 6.1; #3273), and a DHCP
-#: message carries its Message Type.
+#: type, goes on a stream other than 0 (RFC 9113, section 6.1; #3273), a DHCP
+#: message carries its Message Type, and an L2TPv3 data message a non-zero Session ID
+#: (RFC 3931, section 4.1; #2976).
 MAKE = {
     'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': {'options': ({'code': 53, 'data': {'type': 1}},)},
     'pcapkit.protocols.application.http.protocol.HTTP': {'version': 2, 'sid': 1},
     'pcapkit.protocols.application.httpv2.protocol.HTTPv2': {'sid': 1},
     'pcapkit.protocols.internet.igmpv2.protocol.IGMPv2': {'max_resp_time': 100},
+    'pcapkit.protocols.link.l2tpv3.protocol.L2TPv3': {'session_id': 1},
 }
 
 #: Whole packets cut at every octet besides those ``make()`` builds, for a class whose
@@ -113,6 +115,11 @@ OCTETS = {
     'pcapkit.protocols.internet.igmpv3.protocol.IGMPv3': (
         bytes.fromhex('2200c7e100000002') + bytes.fromhex('01000002ef0101010a0000010a000002')
         + bytes.fromhex('02000003ef0202020a0000030a0000040a000005'),),
+    # an L2TPv3 control message with Ns, Nr and an AVP, and a data message whose Reserved
+    # field is not zero (RFC 3931, sections 3.2.1 and 4.1.2.1)
+    'pcapkit.protocols.link.l2tpv3.protocol.L2TPv3': (
+        bytes.fromhex('c8030014' '00000001' '00020003' '80080000' '00000001'),
+        bytes.fromhex('00031234' '5678ff03') + b'payload'),
     # a Binding Refresh Request carrying a PadN
     'pcapkit.protocols.internet.mh.protocol.MH': (
         bytes([59, 1, 5, 0, 0, 0, 0, 1, 0x80, 0, 0, 0x10, 1, 2, 0, 0]),),

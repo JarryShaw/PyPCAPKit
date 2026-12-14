@@ -85,7 +85,7 @@ PINNED_TARGETS = {
     'udp/123': ('pcapkit.protocols.application.ntp.protocol', 'NTP'),
     'udp/546': ('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
     'udp/547': ('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
-    'udp/1701': ('pcapkit.protocols.link.l2tpv2.protocol', 'L2TPv2'),
+    'udp/1701': ('pcapkit.protocols.link.l2tp.protocol', 'L2TP'),
     'udp/5684': ('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
     'udp/8080': ('pcapkit.protocols.application.http.protocol', 'HTTP'),
 }

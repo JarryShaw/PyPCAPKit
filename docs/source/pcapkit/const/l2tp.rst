@@ -6,8 +6,22 @@
 
 .. list-table::
 
+   * - :class:`L2TP_SublayerType <pcapkit.const.l2tp.sublayer_type.SublayerType>`
+     - L2-Specific Sublayer Types
    * - :class:`L2TP_Type <pcapkit.const.l2tp.type.Type>`
      - L2TP Types
+
+L2-Specific Sublayer Type
+=========================
+
+.. module:: pcapkit.const.l2tp.sublayer_type
+
+Generated from :class:`pcapkit.vendor.l2tp.sublayer_type.SublayerType`.
+
+.. autoclass:: pcapkit.const.l2tp.sublayer_type.SublayerType
+   :members:
+   :undoc-members:
+   :show-inheritance:
 
 L2TP Type
 =========

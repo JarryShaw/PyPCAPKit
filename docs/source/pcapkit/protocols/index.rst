@@ -95,7 +95,7 @@ parsing a packet from its octets or building one from field values:
            end
 
            subgraph l2tp [L2TP Family]
-               L2TP --> L2TPv2
+               L2TP --> L2TPv2 & L2TPv3
            end
 
            subgraph sll [LinuxSLL Family]
@@ -153,6 +153,7 @@ parsing a packet from its octets or building one from field values:
        click IEEE802_11 "link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11"
        click L2TP "link/l2tp.html#pcapkit.protocols.link.l2tp.protocol.L2TP"
        click L2TPv2 "link/l2tpv2.html#pcapkit.protocols.link.l2tpv2.protocol.L2TPv2"
+       click L2TPv3 "link/l2tpv3.html#pcapkit.protocols.link.l2tpv3.protocol.L2TPv3"
        click LinuxSLL "link/linux_sll.html#pcapkit.protocols.link.linux_sll.protocol.LinuxSLL"
        click LinuxSLL1 "link/linux_sll1.html#pcapkit.protocols.link.linux_sll1.protocol.LinuxSLL1"
        click LinuxSLL2 "link/linux_sll2.html#pcapkit.protocols.link.linux_sll2.protocol.LinuxSLL2"

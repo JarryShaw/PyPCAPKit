@@ -230,22 +230,32 @@ class DispatchBindingTests(unittest.TestCase):
         # A data message carries a PPP frame, dispatched as EtherType 0x880B is (#2817).
         self.assertEqual(l2tp['ppp']['protocol'], 0x0021)
 
-    def test_l2tp_over_ip_waits_on_an_l2tpv3_class(self) -> None:
-        """``TransType.L2TP`` (115) stays unbound: it is L2TPv3, and v3 has no class.
+    def test_l2tp_over_ip_dispatches_to_l2tpv3(self) -> None:
+        """``TransType.L2TP`` (115) binds L2TPv3, which reads both of its messages (#2976).
 
         :rfc:`3931` gives protocol number 115 a different session header from the
         :rfc:`2661` framing :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`
-        implements, so the binding waits on an ``L2TPv3`` class rather than on a
-        framing decision. 115 is also the first index anything in this family
-        would carry.
+        implements: a data message opens with its Session ID and carries no version
+        nibble, and a control message follows a zero one (section 4.1.1).
 
         """
-        from pcapkit.const.reg.transtype import TransType
-        from pcapkit.protocols.internet.internet import Internet
+        session = struct.pack('!I', 0x12345678) + b'payload'
+        control = struct.pack('!IHHIHH', 0, 0xC803, 12, 1, 0, 0)
+        frames = self.extract(ethernet(0x0800, ipv4(115, session)),
+                              ethernet(0x0800, ipv4(115, control)))
 
-        self.assertNotIn(TransType.L2TP, Internet.__proto__)
-        self.assertFalse(hasattr(
-            __import__('pcapkit.protocols.link', fromlist=['link']), 'L2TPv3'))
+        self.assertEqual(str(frames[0].protochain), 'Ethernet:IPv4:L2TPv3:Raw')
+        data = frames[0].info.to_dict()['ethernet']['ipv4']['l2tp']
+        self.assertEqual(data['version'], 3)
+        self.assertIs(data['udp'], False)
+        self.assertEqual(data['session_id'], 0x12345678)
+        self.assertEqual(data['raw']['packet'], b'payload')
+
+        self.assertEqual(str(frames[1].protochain), 'Ethernet:IPv4:L2TPv3')
+        message = frames[1].info.to_dict()['ethernet']['ipv4']['l2tp']
+        self.assertEqual(message['session_id'], 0)
+        self.assertEqual(message['length'], 12)
+        self.assertEqual(message['ccid'], 1)
 
     ##########################################################################
     # Port bindings.

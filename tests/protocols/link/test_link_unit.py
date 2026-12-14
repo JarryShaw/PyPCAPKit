@@ -319,6 +319,7 @@ class LinkProtocolUnitTests(unittest.TestCase):
         """
         from pcapkit.protocols.link.l2tp.protocol import L2TP
         from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2
+        from pcapkit.protocols.link.l2tpv3.protocol import L2TPv3
         from pcapkit.protocols.link.l2tp.schema import L2TP as SchemaL2TP
 
         self.assertEqual(L2TP.__abstractmethods__,
@@ -332,11 +333,13 @@ class LinkProtocolUnitTests(unittest.TestCase):
         # its own, so this must be stated on the subclass, not inherited.
         self.assertIs(L2TPv2.__schema__, SchemaL2TP)
 
-        # Canonical family name first, then this version's label, so
-        # ``protocol='L2TP'`` still selects v2.
-        self.assertEqual(L2TP.id(), ('L2TP', 'L2TPv2'))
+        # Canonical family name first, then each version's label, so
+        # ``protocol='L2TP'`` selects either version (#2976).
+        self.assertEqual(L2TP.id(), ('L2TP', 'L2TPv2', 'L2TPv3'))
         self.assertEqual(L2TPv2.id(), ('L2TP', 'L2TPv2'))
         self.assertEqual(L2TPv2.id()[0], 'L2TP')
+        self.assertEqual(L2TPv3.id(), ('L2TP', 'L2TPv3'))
+        self.assertEqual(L2TPv3.__abstractmethods__, frozenset())
 
         self.assertEqual(L2TP.__module__, 'pcapkit.protocols.link.l2tp.protocol')
         self.assertEqual(L2TPv2.__module__, 'pcapkit.protocols.link.l2tpv2.protocol')
@@ -345,7 +348,6 @@ class LinkProtocolUnitTests(unittest.TestCase):
         from pcapkit.const.reg.apptype import UDP
         from pcapkit.protocols.link.l2tp.protocol import L2TP
         from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2
-        from pcapkit.utilities.exceptions import UnsupportedCall
 
         data = DummyData(
             flags=DummyData(type=True, len=True, prio=False, reserved=0),
@@ -360,10 +362,9 @@ class LinkProtocolUnitTests(unittest.TestCase):
         )
         proto = object.__new__(L2TPv2)
 
-        # The abstract base has no numeral registry index; v2's is UDP port 1701,
-        # where UDP dispatches it (#2627). IP protocol 115 names L2TPv3 instead.
-        with self.assertRaises(UnsupportedCall):
-            L2TP.__index__()
+        # The abstract base's registry index is UDP port 1701, where UDP dispatches it
+        # (#2976), and v2's is the same (#2627). IP protocol 115 names L2TPv3 instead.
+        self.assertEqual(L2TP.__index__(), 1701)
         self.assertIs(type(L2TPv2.__index__()), int)
         self.assertEqual(int(proto), int(UDP.l2tp))
         self.assertEqual(int(proto), 1701)
