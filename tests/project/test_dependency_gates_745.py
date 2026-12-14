@@ -1189,8 +1189,9 @@ class DependencyGateFalsifiabilityTests(unittest.TestCase):
         # each needs `cryptography` for some cases only: #2411's for one AEAD-tag case,
         # #2939's for its signature class, #2958's for its known answers and round trips,
         # #2963's for its AEAD and implicit IV cases, #3229's for its AES-GCM cases, #3265's
-        # for its AES-GCM and Scapy cases, #2965's for AH's AES-CMAC-96 case, and #3009's for
-        # Camellia and AES-XCBC; #3253's and #3262's seal every case under AEAD, so need it all.
+        # for its AES-GCM and Scapy cases, #2965's for AH's AES-CMAC-96 case, #3009's for
+        # Camellia and AES-XCBC, and #3652's for AH's AES-GMAC cases; #3253's and #3262's seal
+        # every case under AEAD, so need it all.
         self.assertEqual({gate.module for gate in gap.gates},
                          {'tests/protocols/internet/test_esp_unit.py',
                           'tests/protocols/internet/test_esp_message_prefix_2411_unit.py',
@@ -1201,6 +1202,7 @@ class DependencyGateFalsifiabilityTests(unittest.TestCase):
                           'tests/protocols/internet/test_esp_esn_mimic_3265_unit.py',
                           'tests/protocols/internet/test_ah_icv_2965_unit.py',
                           'tests/protocols/internet/test_esp_gost_camellia_3009_unit.py',
+                          'tests/protocols/internet/test_ah_gmac_3652_unit.py',
                           'tests/protocols/internet/test_esp_iiv_nonce_mimic_3253_unit.py',
                           'tests/protocols/internet/test_esp_gcm_iiv_tag_mimic_3262_unit.py'})
 
