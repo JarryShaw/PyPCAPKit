@@ -37,7 +37,8 @@ concurrency:
 #                             ``action-gh-release``'s ``tag_name`` creates
 #   tag    -> conda-tag       a commit pushed to ``main``, and the ``conda-*`` tag
 #   pypi   -> pypi            PyPI and TestPyPI; trusted publishing matches its
-#                             OIDC claim against this name
+#                             OIDC claim against this name, so ``pypi-ktlo``,
+#                             its KTLO legs (#3691), names it too
 #   conda  -> anaconda        anaconda.org/jarryshaw
 #
 # That one approval gates the release because ``tag``, ``pypi`` and ``conda``
@@ -354,9 +355,11 @@ jobs:
       # #1660: from .github/python-versions.toml, for ``pypi`` and ``conda``.
       PYTHON_LATEST: ${{ steps.python-versions.outputs.latest }}
       PYTHON_PYPI: ${{ steps.python-versions.outputs.pypi }}
+      # #3691: ``pypi-ktlo``'s matrix.
+      PYTHON_PYPI_KTLO: ${{ steps.python-versions.outputs.pypi-ktlo }}
       # #3133, #3689: ``conda-test``'s Python axis, and ``conda-test-ktlo``'s.
       PYTHON_CONDA_SUPPORTED: ${{ steps.python-versions.outputs.conda-supported }}
-      PYTHON_CONDA_KTLO: ${{ steps.python-versions.outputs.conda-ktlo-versions }}
+      PYTHON_CONDA_KTLO: ${{ steps.python-versions.outputs.conda-ktlo }}
 
   # No ``environment:``: no outward effect, and a job calling a reusable
   # workflow may not declare one. Runs exactly when a publisher could (#1052,
@@ -610,7 +613,7 @@ jobs:
         run: python3 util/release_reset_build.py
 
   pypi:
-    name: PyPI distribution for Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO)' || '' }}
+    name: PyPI distribution for Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
     # The environment's name matters: PyPI's trusted-publishing claim is matched
     # on it (#641, #887; see the note above ``jobs:``). #888: its evidence is a
@@ -629,29 +632,20 @@ jobs:
       (needs.github.result == 'success' || needs.github.result == 'skipped') &&
       (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_RELEASED_ELSEWHERE != 'true') &&
       (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_PYPI_COMPLETE == 'false') }}
-    # #1633: each KTLO leg's own outcome, under a name only that leg sets --
-    # matrix job outputs are combined across legs -- so ``release_status`` can
-    # report it although it never reaches ``needs.pypi.result``.
-    outputs:
-      ktlo_310: ${{ steps.ktlo.outputs.ktlo_310 }}
-      ktlo_pypy310: ${{ steps.ktlo.outputs.ktlo_pypy310 }}
-      ktlo_pypy311: ${{ steps.ktlo.outputs.ktlo_pypy311 }}
     strategy:
       ## one leg failing must not cancel its siblings: each leg still has its own
       ## wheel to attach to the GitHub Release, and a cancelled leg never does
       fail-fast: false
-      # #1660: from .github/python-versions.toml through ``version_check``.
-      # #1633: the supported tier is the ``python-version`` axis, whose wheels
-      # ``version_check`` counts; ``include`` adds the KTLO tier (end-of-life,
-      # published, never blocking) without the versions needing an older runner.
-      # Steps that can fail carry step-level ``continue-on-error``, so
-      # ``needs.pypi.result`` cannot see a KTLO failure, as in unit-tests.yml's
-      # ``test`` job. #1672: each step after setup-python waits on the
-      # ``outcome`` of the one it needs, so a KTLO leg stops at its first
-      # failure, and "KTLO summary" warns per failed step. A KTLO leg also needs
-      # its own ``ktlo_*`` output above (test_python_matrix_tiers_1633.py).
+      # #1660: from .github/python-versions.toml through ``version_check``:
+      # the supported tier, whose wheels ``version_check`` counts. #3691: the
+      # KTLO legs are ``pypi-ktlo``'s, since a leg that never gets a runner
+      # bypasses every step's guard and would set ``needs.pypi.result``.
       matrix: ${{ fromJSON(needs.version_check.outputs.PYTHON_PYPI) }}
-    steps:
+    # ``&pypi-steps``: ``pypi-ktlo`` runs these same steps, by YAML alias.
+    # #1672: each step after setup-python waits on the ``outcome`` of the one it
+    # needs, so a KTLO leg stops at its first failure, which step-level
+    # ``continue-on-error`` keeps a warning, and "KTLO summary" warns per failed step.
+    steps: &pypi-steps
       # #1634: this run's commit, not ``ref: v<version>``, which is whatever
       # ``main`` has become by approval; the next step checks the tag names it.
       - name: Checkout code
@@ -770,6 +764,40 @@ jobs:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
           STEPS: ${{ toJSON(steps) }}
         run: /usr/bin/python3 util/leg_summary.py ktlo
+
+  # #3691: ``pypi``'s KTLO legs (#1633), apart as ``conda-test-ktlo``'s are
+  # (#3689), so only ``release_status`` reads this job's result. Its
+  # environment, permissions, ``needs:`` and ``if:`` are ``pypi``'s: the same
+  # target, credential and trusted-publisher claim (test_release_gates.py).
+  pypi-ktlo:
+    name: PyPI distribution for Python ${{ matrix.python-version }} (KTLO)
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: write
+      # IMPORTANT: this permission is mandatory for trusted publishing
+      id-token: write
+    needs: [ github, unit-tests, version_check ]
+    if: >-
+      ${{ !cancelled() && needs.version_check.result == 'success' &&
+      needs.unit-tests.result == 'success' &&
+      needs.version_check.outputs.PCAPKIT_DEV_RELEASE != 'true' &&
+      (needs.github.result == 'success' || needs.github.result == 'skipped') &&
+      (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_RELEASED_ELSEWHERE != 'true') &&
+      (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_PYPI_COMPLETE == 'false') }}
+    # #1633: each leg's own outcome, under a name only that leg sets -- matrix
+    # job outputs are combined across legs -- since step-level
+    # ``continue-on-error`` keeps a failed step from ``needs.pypi-ktlo.result``.
+    outputs:
+      ktlo_310: ${{ steps.ktlo.outputs.ktlo_310 }}
+      ktlo_pypy310: ${{ steps.ktlo.outputs.ktlo_pypy310 }}
+      ktlo_pypy311: ${{ steps.ktlo.outputs.ktlo_pypy311 }}
+    strategy:
+      fail-fast: false
+      # The KTLO tier, without the versions needing an older runner; each leg
+      # needs its own ``ktlo_*`` output above (test_python_matrix_tiers_1633.py).
+      matrix: ${{ fromJSON(needs.version_check.outputs.PYTHON_PYPI_KTLO) }}
+    steps: *pypi-steps
 
   # #3133: one ``noarch: python`` package for every platform and Python,
   # carrying the core functionality alone; an optional feature is pip-installed
@@ -1121,7 +1149,7 @@ jobs:
   release_status:
     name: Release status
     runs-on: ubuntu-latest
-    needs: [ vendor_update, unit-tests, version_check, github, tag, pypi, conda-build, conda-test, conda-test-ktlo, conda ]
+    needs: [ vendor_update, unit-tests, version_check, github, tag, pypi, pypi-ktlo, conda-build, conda-test, conda-test-ktlo, conda ]
     if: ${{ !cancelled() }}
     permissions:
       contents: read
@@ -1147,6 +1175,8 @@ jobs:
           PCAPKIT_GITHUB_JOB: ${{ needs.github.result }}
           PCAPKIT_TAG_JOB: ${{ needs.tag.result }}
           PCAPKIT_PYPI_JOB: ${{ needs.pypi.result }}
+          # #3691: ``pypi``'s KTLO legs, which nothing gating waits on.
+          PCAPKIT_PYPI_KTLO_JOB: ${{ needs.pypi-ktlo.result }}
           # #3133, #3689: the Anaconda target is its build, its install legs and
           # its upload, each as it ended, so the log records them.
           PCAPKIT_CONDA_BUILD_JOB: ${{ needs.conda-build.result }}
@@ -1161,7 +1191,7 @@ jobs:
           PCAPKIT_RELEASED_AT: ${{ needs.version_check.outputs.PCAPKIT_RELEASED_AT }}
           PCAPKIT_RELEASED_ELSEWHERE: ${{ needs.version_check.outputs.PCAPKIT_RELEASED_ELSEWHERE }}
           PCAPKIT_DEV_RELEASE: ${{ needs.version_check.outputs.PCAPKIT_DEV_RELEASE }}
-          PCAPKIT_PYPI_KTLO_310: ${{ needs.pypi.outputs.ktlo_310 }}
-          PCAPKIT_PYPI_KTLO_PYPY310: ${{ needs.pypi.outputs.ktlo_pypy310 }}
-          PCAPKIT_PYPI_KTLO_PYPY311: ${{ needs.pypi.outputs.ktlo_pypy311 }}
+          PCAPKIT_PYPI_KTLO_310: ${{ needs.pypi-ktlo.outputs.ktlo_310 }}
+          PCAPKIT_PYPI_KTLO_PYPY310: ${{ needs.pypi-ktlo.outputs.ktlo_pypy310 }}
+          PCAPKIT_PYPI_KTLO_PYPY311: ${{ needs.pypi-ktlo.outputs.ktlo_pypy311 }}
         run: python3 util/release_status.py

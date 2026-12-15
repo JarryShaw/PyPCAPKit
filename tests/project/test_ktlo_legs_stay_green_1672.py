@@ -79,13 +79,14 @@ BACKSTOPPED = (('unit-tests.yml', 'test-ktlo'), ('unit-tests.yml', 'integration-
 #: show its tree is the tag's must not go on to publish, as
 #: ``test_release_tags_the_run_sha_1634.TestPublishersCheckTheirTags`` pins.
 BLOCKS_EVERY_LEG = {
-    ('create-release.yml', 'pypi'): ('Checkout code', "Check the release tags name this run's commit"),
+    ('create-release.yml', 'pypi-ktlo'): ('Checkout code', "Check the release tags name this run's commit"),
 }
 #: Steps whose own ``::error`` a KTLO leg cannot reach, with the ``if:`` that makes it
-#: so. ``pypi``'s upload is one script with ``conda``'s (#1634), and runs only once PyPI
+#: so. ``pypi-ktlo``'s upload is one script with ``conda``'s (#1634), and runs only once PyPI
 #: took this ``dist/``, so its "Nothing to upload" needs a supported leg's failure.
 UNREACHABLE_ERRORS = {
-    ('create-release.yml', 'pypi', 'Upload package to GitHub Release'): "${{ steps.publish.outcome == 'success' }}",
+    ('create-release.yml', 'pypi-ktlo', 'Upload package to GitHub Release'):
+        "${{ steps.publish.outcome == 'success' }}",
 }
 #: Steps masked on every leg by their own design, ``continue-on-error: true``: a
 #: diagnostic upload (#1538), and TestPyPI, which must not gate the real release.
@@ -94,7 +95,7 @@ MASKED_ON_EVERY_LEG = {
     ('unit-tests.yml', 'integration'): ('Upload test timings',),
     ('unit-tests.yml', 'test-ktlo'): ('Upload test timings',),
     ('unit-tests.yml', 'integration-ktlo'): ('Upload test timings',),
-    ('create-release.yml', 'pypi'): ('Publish package to TestPyPI',),
+    ('create-release.yml', 'pypi-ktlo'): ('Publish package to TestPyPI',),
 }
 #: ``engine-tests``'s KTLO steps: the KTLO cells, and the setup step of their
 #: interpreters, which reads :data:`ENGINE_KTLO_OUTPUT` (#1660).
@@ -149,15 +150,15 @@ SUMMARY_RUN = f'{IMAGE_PYTHON} util/leg_summary.py ktlo'
 EXPERIMENTAL_SUMMARY_RUN = f'{IMAGE_PYTHON} util/leg_summary.py experimental'
 #: The ``KTLO summary`` whose job keeps no copy of its summary: no CI report reads
 #: Create Release's runs (#2030), nor, for #3133's ``conda-test``, Conda Update's.
-#: #3689: Create Release's conda KTLO legs are ``conda-test-ktlo``'s.
-UNCOPIED_SUMMARY = ('create-release.yml', 'pypi')
-UNCOPIED_SUMMARIES = (UNCOPIED_SUMMARY, ('create-release.yml', 'conda-test-ktlo'), ('cron-conda.yml', 'conda-test'))
+#: #3689, #3691: each workflow's KTLO legs are a ``*-ktlo`` job's.
+UNCOPIED_SUMMARY = ('create-release.yml', 'pypi-ktlo')
+UNCOPIED_SUMMARIES = (UNCOPIED_SUMMARY, ('create-release.yml', 'conda-test-ktlo'), ('cron-conda.yml', 'conda-test-ktlo'))
 #: #3133: ``conda-test``'s summary, on each runner's own interpreter: Windows has
 #: ``python`` and no ``/usr/bin/python3``, the others ``python3``.
 CONDA_SUMMARY_RUN = '"$(command -v python || command -v python3)" util/leg_summary.py ktlo'
 SUMMARY_RUNS = {('create-release.yml', 'conda-test-ktlo'): CONDA_SUMMARY_RUN,
-                ('cron-conda.yml', 'conda-test'): CONDA_SUMMARY_RUN}
-#: ``pypi``'s ``KTLO summary`` in its inline shell form, the reference
+                ('cron-conda.yml', 'conda-test-ktlo'): CONDA_SUMMARY_RUN}
+#: ``pypi-ktlo``'s ``KTLO summary`` in its inline shell form, the reference
 #: :data:`SUMMARY_RUN`'s script must match (#1967).
 REFERENCE_RELEASE_SUMMARY = '''\
 failed=$(jq -r 'to_entries[] | select(.value.outcome == "failure") | .key' <<< "$STEPS")

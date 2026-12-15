@@ -119,7 +119,8 @@ UPLOAD_STEP = 'Upload package to GitHub Release'
 UPLOAD_ENV = {
     job: {'GH_TOKEN': '${{ secrets.GITHUB_TOKEN }}', 'PCAPKIT_RELEASE_TAG': f'v{VERSION_OUTPUT}',
           'PCAPKIT_ASSETS': assets}
-    for job, assets in (('pypi', 'dist/*'), ('conda', '${{ steps.conda_package.outputs.packages }}'))
+    for job, assets in (('pypi', 'dist/*'), ('pypi-ktlo', 'dist/*'),
+                        ('conda', '${{ steps.conda_package.outputs.packages }}'))
 }
 
 #: ``tag``'s two scripts, in the order the job runs them.
@@ -136,6 +137,7 @@ RUN_SHA_STEPS = {
     'github': [CHECK_STEP, EXPLAIN_STEP],
     'tag': list(TAG_STEPS),
     'pypi': [CHECK_STEP],
+    'pypi-ktlo': [CHECK_STEP],
     'conda-build': [CHECK_STEP],
     'conda': [CHECK_STEP],
     'release_status': [REPORT_STEP],
@@ -148,8 +150,8 @@ UPSTREAM_COMMIT = re.compile(r'\bworkflow_run\.head_|\bhead_commit\b')
 #: The jobs that check out the repository, which is every job with steps but
 #: ``vendor_update``, whose shell is inline: ``release_status`` checks out util/
 #: for its script (#1967).
-CHECKOUT_JOBS = ('version_check', 'github', 'tag', 'pypi', 'conda-build', 'conda-test', 'conda-test-ktlo', 'conda',
-                 'release_status')
+CHECKOUT_JOBS = ('version_check', 'github', 'tag', 'pypi', 'pypi-ktlo', 'conda-build', 'conda-test',
+                 'conda-test-ktlo', 'conda', 'release_status')
 
 #: Git commands that move a checkout onto ``main``'s history or rewrite it.
 #: ``merge-base`` is a read, so it is excluded from ``git merge``.
@@ -553,6 +555,8 @@ class TestPublishersCheckTheirTags(WorkflowMixin, unittest.TestCase):
     EXPECTED_TAGS = {
         'github': f'v{VERSION_OUTPUT}',
         'pypi': f'v{VERSION_OUTPUT}',
+        # #3691: ``pypi``'s KTLO legs.
+        'pypi-ktlo': f'v{VERSION_OUTPUT}',
         'conda': f'v{VERSION_OUTPUT} conda-{VERSION_OUTPUT}+0',
     }
 
@@ -564,7 +568,7 @@ class TestPublishersCheckTheirTags(WorkflowMixin, unittest.TestCase):
 
     def test_the_check_is_one_script(self) -> None:
         scripts = {job: self.step(job, CHECK_STEP)['run'] for job in self.EXPECTED_TAGS}
-        self.assertEqual(len(set(scripts.values())), 1, 'the three copies have drifted apart')
+        self.assertEqual(len(set(scripts.values())), 1, 'the copies have drifted apart')
 
     def test_the_check_blocks_every_leg(self) -> None:
         """#1633's KTLO legs carry ``continue-on-error`` on every step after this one; this one must not.
@@ -578,7 +582,7 @@ class TestPublishersCheckTheirTags(WorkflowMixin, unittest.TestCase):
 
     def test_the_builders_check_before_anything_else(self) -> None:
         """Straight after the checkout, so nothing is built, let alone uploaded, first."""
-        for job in ('pypi', 'conda'):
+        for job in ('pypi', 'pypi-ktlo', 'conda'):
             with self.subTest(job=job):
                 self.assertTrue(self.steps[job][0].get('uses', '').startswith('actions/checkout@'))
                 self.assertEqual(self.index(job, CHECK_STEP), 1)
@@ -612,7 +616,7 @@ class TestUploadsStayOffUpdateARelease(WorkflowMixin, unittest.TestCase):
 
     def test_the_upload_is_one_script(self) -> None:
         scripts = {job: self.step(job, UPLOAD_STEP)['run'] for job in UPLOAD_ENV}
-        self.assertEqual(len(set(scripts.values())), 1, 'the two copies have drifted apart')
+        self.assertEqual(len(set(scripts.values())), 1, 'the copies have drifted apart')
 
     def test_it_only_reads_the_release_and_uploads(self) -> None:
         """No ``gh`` call that could edit the release itself, and one ``--clobber``.

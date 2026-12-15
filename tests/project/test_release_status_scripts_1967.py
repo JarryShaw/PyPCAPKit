@@ -80,7 +80,7 @@ cat "$GH_REPLY"
 REFERENCE_STATUS = textwrap.dedent(r'''
     set -euo pipefail
 
-    # #1633: pypi's KTLO legs reach neither needs.pypi.result
+    # #1633: pypi-ktlo's legs reach neither needs.pypi-ktlo.result
     # (continue-on-error) nor PCAPKIT_PYPI_COMPLETE's count, so each is
     # only reported here, as a notice, from its own job output.
     ktlo_310="${PCAPKIT_PYPI_KTLO_310:-}"
@@ -88,6 +88,13 @@ REFERENCE_STATUS = textwrap.dedent(r'''
     ktlo_pypy311="${PCAPKIT_PYPI_KTLO_PYPY311:-}"
     if [ -n "${ktlo_310}${ktlo_pypy310}${ktlo_pypy311}" ]; then
       echo "::notice title=KTLO legs (non-blocking)::pypi 3.10=${ktlo_310:-not run} pypy3.10=${ktlo_pypy310:-not run} pypy3.11=${ktlo_pypy311:-not run}. End-of-life Python, built and published but never blocking (#1633); no result changes this run's verdict."
+    fi
+
+    # #3691: nothing gating needs pypi-ktlo, which has pypi's if:, so a leg
+    # that failed outside its steps or never started is only reported here.
+    if [ "$PCAPKIT_PYPI_KTLO_JOB" != "success" ] \
+       && ! { [ "$PCAPKIT_PYPI_KTLO_JOB" = "skipped" ] && [ "$PCAPKIT_PYPI_JOB" = "skipped" ]; }; then
+      echo "::warning title=PyPI KTLO legs did not pass::pypi-ktlo concluded '${PCAPKIT_PYPI_KTLO_JOB}' with pypi '${PCAPKIT_PYPI_JOB}', so a leg failed outside its steps, was cancelled or never got a runner. End-of-life Python, which no upload waits on (#1633, #3691); no result changes this run's verdict."
     fi
 
     # #3689: conda does not need conda-test-ktlo, so a KTLO install leg that
@@ -292,7 +299,7 @@ STATUS_BASE = {
     'PCAPKIT_VENDOR_UPDATED': 'true', 'PCAPKIT_ACTOR_ID': HUMAN, 'PCAPKIT_RELEASE_APP_BOT_ID': BOT,
     'PCAPKIT_RUN_SHA': RUN, 'PCAPKIT_UNIT_TESTS': 'success', 'PCAPKIT_VERSION_CHECK': 'success',
     'PCAPKIT_GITHUB_JOB': 'success', 'PCAPKIT_TAG_JOB': 'success', 'PCAPKIT_PYPI_JOB': 'success',
-    'PCAPKIT_CONDA_BUILD_JOB': 'success', 'PCAPKIT_CONDA_TEST_JOB': 'success', 'PCAPKIT_CONDA_KTLO_JOB': 'success',
+    'PCAPKIT_PYPI_KTLO_JOB': 'success', 'PCAPKIT_CONDA_BUILD_JOB': 'success', 'PCAPKIT_CONDA_TEST_JOB': 'success', 'PCAPKIT_CONDA_KTLO_JOB': 'success',
     'PCAPKIT_CONDA_JOB': 'success', 'PCAPKIT_VERSION': '1.5.0', 'PCAPKIT_TAG_EXISTS': 'false',
     'PCAPKIT_CONDA_TAG_EXISTS': 'false', 'PCAPKIT_PYPI_COMPLETE': 'false', 'PCAPKIT_CONDA_COMPLETE': 'false',
     'PCAPKIT_RELEASED_AT': RUN, 'PCAPKIT_RELEASED_ELSEWHERE': 'false', 'PCAPKIT_DEV_RELEASE': 'false',
@@ -303,7 +310,7 @@ STATUS_BASE = {
 }
 #: Every publisher skipped, and each one's evidence.
 ALL_SKIPPED = {'PCAPKIT_GITHUB_JOB': 'skipped', 'PCAPKIT_TAG_JOB': 'skipped', 'PCAPKIT_PYPI_JOB': 'skipped',
-               'PCAPKIT_CONDA_JOB': 'skipped'}
+               'PCAPKIT_PYPI_KTLO_JOB': 'skipped', 'PCAPKIT_CONDA_JOB': 'skipped'}
 ALL_DONE = {'PCAPKIT_TAG_EXISTS': 'true', 'PCAPKIT_CONDA_TAG_EXISTS': 'true', 'PCAPKIT_PYPI_COMPLETE': 'true',
             'PCAPKIT_CONDA_COMPLETE': 'true'}
 SKIPPED_CHECK = {'PCAPKIT_VERSION_CHECK': 'skipped', 'PCAPKIT_UNIT_TESTS': 'skipped', **ALL_SKIPPED}
@@ -423,6 +430,15 @@ STATUS_CASES = (
     ('the conda build result unset', {'PCAPKIT_CONDA_BUILD_JOB': UNSET}),
     ('the ktlo install result unset', {'PCAPKIT_CONDA_KTLO_JOB': UNSET}),
     ('the install result unset', {'PCAPKIT_CONDA_TEST_JOB': UNSET}),
+    # #3691: pypi-ktlo, which no upload needs, and pypi share an if:.
+    ('a pypi ktlo leg never got a runner', {'PCAPKIT_PYPI_KTLO_JOB': 'cancelled'}),
+    ('pypi ktlo skipped beside a pypi that ran', {'PCAPKIT_PYPI_KTLO_JOB': 'skipped'}),
+    ('pypi ktlo failed with pypi done', {'PCAPKIT_PYPI_JOB': 'skipped', 'PCAPKIT_PYPI_COMPLETE': 'true',
+                                         'PCAPKIT_PYPI_KTLO_JOB': 'failure'}),
+    ('pypi ktlo with no result', {'PCAPKIT_PYPI_KTLO_JOB': '', 'PCAPKIT_PYPI_JOB': 'failure'}),
+    ('pypi ktlo skipped on a steady state', {**ALL_SKIPPED, **ALL_DONE}),
+    ('pypi ktlo ran on a steady state', {**ALL_SKIPPED, **ALL_DONE, 'PCAPKIT_PYPI_KTLO_JOB': 'success'}),
+    ('the pypi ktlo result unset', {'PCAPKIT_PYPI_KTLO_JOB': UNSET}),
 )
 
 #: Each way the ``release_status`` shell form ends: ``name -> (status, its last
@@ -444,7 +460,7 @@ STATUS_BRANCHES = {
     'the install legs did not pass': (0, r'::warning title=Conda install legs did not pass::'),
     'a publisher broke': (0, r'::warning title=Release did not complete::'),
     'the 888 shape': (1, r'::error title=Stranded partial release \(#888\)::'),
-    'an unset variable': (1, r'(?!::(?:notice|warning|error) title=(?!KTLO|Conda KTLO))'),
+    'an unset variable': (1, r'(?!::(?:notice|warning|error) title=(?!KTLO|Conda KTLO|PyPI KTLO))'),
 }
 
 #: Vendor Update's job listing as ``gh --jq`` prints it: the cases' replies.
@@ -591,7 +607,8 @@ def sampled_status_cases(count: 'int' = 150) -> 'list[tuple[str, dict[str, Optio
     for job in ('PCAPKIT_GITHUB_JOB', 'PCAPKIT_TAG_JOB', 'PCAPKIT_PYPI_JOB', 'PCAPKIT_CONDA_JOB'):
         domains[job] = (results, [4, 6, 1, 1, 1])
     # #3689: mostly passing, so most draws still reach each publisher's verdict.
-    for job in ('PCAPKIT_CONDA_BUILD_JOB', 'PCAPKIT_CONDA_TEST_JOB', 'PCAPKIT_CONDA_KTLO_JOB'):
+    for job in ('PCAPKIT_CONDA_BUILD_JOB', 'PCAPKIT_CONDA_TEST_JOB', 'PCAPKIT_CONDA_KTLO_JOB',
+                'PCAPKIT_PYPI_KTLO_JOB'):
         domains[job] = (results, [12, 2, 1, 1, 1])
     for evidence in ('PCAPKIT_TAG_EXISTS', 'PCAPKIT_CONDA_TAG_EXISTS', 'PCAPKIT_PYPI_COMPLETE',
                      'PCAPKIT_CONDA_COMPLETE'):

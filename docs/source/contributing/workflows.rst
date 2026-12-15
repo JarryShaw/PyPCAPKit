@@ -467,7 +467,8 @@ Saturday, start a manual run on a branch, as in ``gh workflow run cron-conda.yml
 --ref <branch>``. A manual run is build-only by default: Cron Head's test gate
 and every build and test step the schedule runs still run -- ``conda-build``
 builds the dispatched commit with ``conda-update``'s changes applied, and
-``conda-test`` installs that package -- while ``conda-dist`` and every step that
+``conda-test`` and ``conda-test-ktlo`` install that package -- while
+``conda-dist`` and every step that
 pushes, tags, uploads to an index or a release, deploys or posts a report skip,
 no job that runs names an environment, and the Create Release run it raises
 releases nothing. :file:`tests/project/test_build_only_dispatch.py`
@@ -482,9 +483,9 @@ not make when no dependency moved. ``gh workflow run cron-conda.yml --ref main
 gate, environments and ``repository-maintenance`` group, but with the build
 bumped regardless: ``Decide whether to bump`` says so although nothing changed,
 so ``Bump Version``, ``Commit Changes`` and ``Push Changes`` run, ``conda-tag``
-tags the pushed commit, ``conda-build`` builds, ``conda-test`` installs,
-``conda-dist`` uploads, the GitHub Release steps run, and ``discussion`` posts
-the report as ``scheduled``.
+tags the pushed commit, ``conda-build`` builds, ``conda-test`` and
+``conda-test-ktlo`` install, ``conda-dist`` uploads, the GitHub Release
+steps run, and ``discussion`` posts the report as ``scheduled``.
 
 Every publishing bump, scheduled or manual, builds the tree of the ``v*`` tag for
 ``main``'s version, not ``main``'s (:issue:`2841`). Before the bump,
@@ -602,7 +603,7 @@ skipping it. ``unit-tests`` then depends on that job with
 ``needs: [ version_check ]`` and an ``if:`` that
 calls no status-check function, so a skipped dependency skips it too -- and
 every job past it is gated the same way: ``github`` needs ``[ unit-tests,
-version_check ]``, ``tag`` and ``pypi`` need ``[ github, unit-tests,
+version_check ]``, ``tag``, ``pypi`` and ``pypi-ktlo`` need ``[ github, unit-tests,
 version_check ]``, ``conda-build`` needs ``[ tag, github, unit-tests,
 version_check ]``, ``conda-test`` and ``conda-test-ktlo`` need ``[ conda-build,
 version_check ]``, and ``conda`` needs what ``conda-build`` does, plus
@@ -618,6 +619,7 @@ version_check ]``, and ``conda`` needs what ``conda-build`` does, plus
        GH["github (GitHub Release)<br/>SKIPPED"]
        TAGJ["tag (Conda Tag)<br/>SKIPPED"]
        PY["pypi (PyPI distribution)<br/>SKIPPED"]
+       PYK["pypi-ktlo<br/>SKIPPED"]
        CB["conda-build<br/>SKIPPED"]
        CT["conda-test<br/>SKIPPED"]
        CTK["conda-test-ktlo<br/>SKIPPED"]
@@ -628,6 +630,7 @@ version_check ]``, and ``conda`` needs what ``conda-build`` does, plus
        UTX -->|needs| GH
        GH -->|needs| TAGJ
        GH -->|needs| PY
+       GH -->|needs| PYK
        GH -->|needs| CB
        TAGJ -->|needs| CB
        CB -->|needs| CT
@@ -635,12 +638,12 @@ version_check ]``, and ``conda`` needs what ``conda-build`` does, plus
        CT -->|needs| CD
 
        classDef skipped fill:#fdecea,stroke:#c0392b,stroke-dasharray:4 2
-       class UTX,VC,GH,TAGJ,PY,CB,CT,CTK,CD skipped
+       class UTX,VC,GH,TAGJ,PY,PYK,CB,CT,CTK,CD skipped
 
 This is a transitive reduction, as in :doc:`releasing`: ``version_check`` and
-``unit-tests`` are also direct ``needs:`` of ``tag``, ``pypi``, ``conda-build``
-and ``conda``, but ``github`` depends on both and so already implies those
-edges, as ``conda-test`` does ``conda``'s on ``conda-build``, ``tag`` and
+``unit-tests`` are also direct ``needs:`` of ``tag``, ``pypi``, ``pypi-ktlo``,
+``conda-build`` and ``conda``, but ``github`` depends on both and so already
+implies those edges, as ``conda-test`` does ``conda``'s on ``conda-build``, ``tag`` and
 ``github``.
 
 The whole run then reports **skipped**, not failed, so there is no red X to notice:
@@ -1294,9 +1297,12 @@ as a lost runner or the job cap, reaches a gate. Each runs its gating twin's ste
 by YAML alias (`Reusing workflow configurations
 <https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases>`__),
 and keeps its legs' check names, ``Python 3.10 (KTLO)`` and so on.
-``create-release.yml``'s conda KTLO legs are a job of their own too (see
-``conda-test`` below). In ``python-compatibility.yml``, ``cron-conda.yml`` and
-``create-release.yml``'s ``pypi`` a KTLO leg shares its job with supported legs.
+So are the conda KTLO legs of ``create-release.yml`` and ``cron-conda.yml``
+(see ``conda-test`` below), and ``create-release.yml``'s ``pypi`` ones,
+``pypi-ktlo``'s, which only ``release_status`` reads (:issue:`3691`). It shares
+``pypi``'s steps, gates and ``pypi`` environment, which PyPI's trusted publishing
+matches, and warns where it did not pass beside a ``pypi`` that ran. In
+``python-compatibility.yml`` a KTLO leg shares its job with supported legs.
 Every job holding KTLO legs works the same way:
 
 * Every step that can fail on a KTLO leg has an ``id`` and
@@ -1349,7 +1355,7 @@ Every job holding KTLO legs works the same way:
 Errors remain on a failed KTLO step, though none changes a conclusion: the
 runner's ``Process completed with exit code N.`` for a ``run:`` step, its ``has timed
 out`` for one past its cap, and an action's own.
-And :issue:`1634`'s tag check still blocks the ``pypi`` KTLO legs: it fails
+And :issue:`1634`'s tag check still blocks the ``pypi-ktlo`` legs: it fails
 every leg alike, and masked, the leg would go on to publish.
 
 ``conda-test``, in ``create-release.yml`` and ``cron-conda.yml``
@@ -1358,12 +1364,14 @@ linux-aarch64, osx-64, osx-arm64 and win-64, under each CPython of both tiers.
 Its Pythons come from conda-forge, not setup-python, so no runner pin applies and
 Python Versions' weekly job counts none of its labels. Its KTLO legs carry the
 guards above, so only a supported leg's failure holds back the upload that
-follows it. In ``create-release.yml`` they are ``conda-test-ktlo``'s, which runs
-``conda-test``'s steps by YAML alias and which ``conda`` does not need
-(:issue:`3689`): a leg that never gets a runner bypasses every step's guard, and
-leaves its job's result neither ``failure`` nor ``cancelled``, so one in
-``conda-test`` would skip the upload. ``release_status`` reads both jobs' results
-and warns where either did not pass, so ``conda-test-ktlo`` carries no job-level
+follows it. They are ``conda-test-ktlo``'s, which runs ``conda-test``'s steps by
+YAML alias and which neither ``conda`` (:issue:`3689`) nor ``conda-dist``
+(:issue:`3691`) needs: a leg that never gets a runner bypasses every step's guard,
+and leaves its job's result neither ``failure`` nor ``cancelled``, so one in
+``conda-test`` would skip the upload.
+``release_status`` reads both jobs' results and warns where either did not pass,
+and Conda Update's ``discussion`` reports ``conda-test-ktlo``'s as ``Test (KTLO)``,
+``warning`` where it did not pass after a build, so it carries no job-level
 ``continue-on-error``. The arm64 Ubuntu is ``ubuntu-24.04-arm``, which
 :file:`lint.yml`'s pinned actionlint knows, where it does not know ``ubuntu-26.04-arm``. The
 ``macos-26-intel`` leg installs Miniforge, since the runner's default Miniconda
@@ -2032,8 +2040,8 @@ to a script. Each script's docstring says what it does; each has tests under
    * - :file:`util/leg_summary.py`
      - ``KTLO summary`` in ``unit-tests.yml``'s ``test``, ``integration`` and
        ``pypcap-parity`` (and so their KTLO twins), ``python-compatibility.yml``'s
-       ``compatibility``, ``create-release.yml``'s ``pypi`` and ``conda-test`` (and
-       so ``conda-test-ktlo``) and ``cron-conda.yml``'s ``conda-test``, as
+       ``compatibility``, ``create-release.yml``'s ``pypi`` and ``conda-test`` and
+       ``cron-conda.yml``'s ``conda-test`` (and so their KTLO twins), as
        ``leg_summary.py ktlo``;
        ``Experimental summary`` in ``experimental.yml``'s ``experimental`` and
        ``windows``, as ``leg_summary.py experimental``.
@@ -2100,14 +2108,15 @@ to a script. Each script's docstring says what it does; each has tests under
      - ❌
    * - :file:`util/release_tags.py`
      - ``Check the release tags name this run's commit`` in ``create-release.yml``'s
-       ``github``, ``pypi``, ``conda-build`` and ``conda``, as ``release_tags.py
-       check``, and ``Check which commit the version's tag names`` in its ``version_check``, as
+       ``github``, ``pypi`` (and so ``pypi-ktlo``), ``conda-build`` and ``conda``,
+       as ``release_tags.py check``,
+       and ``Check which commit the version's tag names`` in its ``version_check``, as
        ``release_tags.py owner`` (:issue:`1634`,
        :issue:`1748`).
      - ❌
    * - :file:`util/release_upload.py`
-     - ``Upload package to GitHub Release`` in ``create-release.yml``'s ``pypi`` and
-       ``conda`` (:issue:`1640`).
+     - ``Upload package to GitHub Release`` in ``create-release.yml``'s ``pypi`` (and
+       so ``pypi-ktlo``) and ``conda`` (:issue:`1640`).
      - ❌
    * - :file:`util/release_status.py`
      - ``Report why this run did or did not release anything`` in
