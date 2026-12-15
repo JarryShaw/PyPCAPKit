@@ -199,149 +199,16 @@ edges, a reusable-workflow call that runs *inside* the caller's run, sharing its
 run id. A solid arrow there is a ``workflow_dispatch`` one workflow raises through the
 API, a separate run as well.
 
-.. mermaid::
+.. image:: /_static/diagrams/workflow-triggers.svg
+   :alt: Each workflow under .github/workflows below the triggers that start it: push
+      and pull_request branches, a v* tag, schedule times, workflow_dispatch, issues,
+      pull_request_target and a published release
 
-   flowchart LR
-       PUSH["push: main, develop"]
-       PUSHMAIN["push: main"]
-       PR["pull_request: main, develop"]
-       SAT02["schedule: Saturday 02:00"]
-       SAT04["schedule: Saturday 04:00"]
-       SAT06["schedule: Saturday 06:00"]
-       SAT10["schedule: Saturday 10:00"]
-       SAT18["schedule: Saturday 18:00"]
-       MON0541["schedule: Monday 05:41"]
-       MON0617["schedule: Monday 06:17"]
-       MON0723["schedule: Monday 07:23"]
-       WED["schedule: Wednesday 03:17"]
-       DAILY["schedule: daily 00:37"]
-       DISPATCH["workflow_dispatch"]
-       ISSUES["issues"]
-       PRT["pull_request_target"]
-       TAG["push: tags v*"]
-       RELEASE["release: published"]
-
-       UT["Unit Tests<br/>unit-tests.yml"]
-       EX["Experimental Tests<br/>experimental.yml"]
-       PC["Python Compatibility<br/>python-compatibility.yml"]
-       CQ["CodeQL<br/>codeql-analysis.yml"]
-       GP["GitHub Pages<br/>deploy-pages.yml"]
-       CU["Conda Update<br/>cron-conda.yml"]
-       LT["Lint<br/>lint.yml"]
-       VU["Vendor Update<br/>cron-vendor.yml"]
-       PV["Python Versions<br/>cron-python-versions.yml"]
-       IK["Issue and PR Kinds<br/>cron-issue-pr-kinds.yml"]
-       CT["CI Timing<br/>ci-timing.yml"]
-       BM["Engine Benchmark<br/>benchmark.yml"]
-       SD["Sync Develop<br/>sync-develop.yml"]
-       SB["Stable Branch<br/>stable-branch.yml"]
-       PS["Project Status<br/>project-status.yml"]
-       PSR["Project Status on Release<br/>project-status-on-release.yml"]
-       MS["Milestone<br/>milestone.yml"]
-       CR["Create Release<br/>create-release.yml"]
-
-       PUSH --> UT
-       PR --> UT
-
-       PUSH --> EX
-       PR --> EX
-
-       PUSH --> PC
-       PR --> PC
-       SAT04 --> PC
-
-       PUSH --> CQ
-       PR --> CQ
-       SAT02 --> CQ
-
-       PR --> GP
-       SAT02 --> GP
-       DISPATCH --> GP
-
-       SAT18 --> CU
-       DISPATCH --> CU
-
-       PR --> LT
-       SAT06 --> LT
-       DISPATCH --> LT
-
-       SAT10 --> VU
-       DISPATCH --> VU
-
-       MON0541 --> PV
-       DISPATCH --> PV
-
-       MON0617 --> IK
-       DISPATCH --> IK
-
-       MON0723 --> CT
-       DISPATCH --> CT
-
-       WED --> BM
-       DISPATCH --> BM
-
-       PUSHMAIN --> SD
-       DISPATCH --> SD
-
-       PUSHMAIN --> SB
-       DISPATCH --> SB
-
-       DISPATCH --> PS
-       DAILY --> PS
-       ISSUES --> PS
-       PRT --> PS
-
-       RELEASE --> PSR
-
-       DISPATCH --> MS
-       ISSUES --> MS
-       PRT --> MS
-
-       TAG --> CR
-
-       classDef trig fill:none,stroke-dasharray:2 2
-       class PUSH,PUSHMAIN,PR,SAT02,SAT04,SAT06,SAT10,SAT18,MON0541,MON0617,MON0723,WED,DAILY,DISPATCH,ISSUES,PRT,TAG,RELEASE trig
-
-.. mermaid::
-
-   ---
-   config:
-     flowchart:
-       curve: monotoneX
-       nodeSpacing: 20
-   ---
-   flowchart TD
-       UT["Unit Tests<br/>unit-tests.yml"]
-       VU["Vendor Update<br/>cron-vendor.yml"]
-       CU["Conda Update<br/>cron-conda.yml"]
-       GP["GitHub Pages<br/>deploy-pages.yml"]
-       CH["Cron Head<br/>cron-head.yml"]
-       CC["Coverage Comment<br/>coverage-comment.yml"]
-       CR["Create Release<br/>create-release.yml"]
-       EX["Experimental Tests<br/>experimental.yml"]
-       PC["Python Compatibility<br/>python-compatibility.yml"]
-       RP["CI Reports<br/>ci-reports.yml"]
-       PSR["Project Status on Release<br/>project-status-on-release.yml"]
-       PS["Project Status<br/>project-status.yml"]
-
-       UT ==>|workflow_run: completed| VU
-       UT ==>|workflow_run: completed| CU
-       UT ==>|workflow_run: completed| GP
-       VU ==>|workflow_run: completed| CR
-       UT ==>|workflow_run: completed| CC
-       EX ==>|workflow_run: completed| RP
-       PC ==>|workflow_run: completed| RP
-       PSR -->|workflow_dispatch| PS
-
-       VU -.-> CH
-       CU -.-> CH
-       GP -.-> CH
-       CH -.-> UT
-       CR -.-> UT
-
-       CH ~~~ EX & PC
-       RP ~~~ PSR
-       CC ~~~ VU
+.. image:: /_static/diagrams/workflow-chains.svg
+   :alt: The edges between workflows: workflow_run edges from Unit Tests, Vendor Update,
+      Python Compatibility and Experimental Tests, uses: calls from Vendor Update, Conda
+      Update and GitHub Pages into Cron Head and from Cron Head and Create Release into
+      Unit Tests, and Project Status on Release dispatching Project Status
 
 The double relationship between **Unit Tests** and the dependants that also
 call it is deliberate, not redundant. Vendor Update, Conda Update and GitHub Pages
@@ -1261,31 +1128,11 @@ The ``needs:`` graph of ``unit-tests.yml``, as a transitive reduction (``changes
 also a direct need of ``coverage`` and ``required-checks``); a dashed job reaches no
 required context:
 
-.. mermaid::
-
-   flowchart TD
-       CH["changes<br/>Classify changed files"]
-       PV["python-versions"]
-       CH --> PT["project-tests"]
-       CH --> T["test"]
-       PV --> T
-       CH --> TL["test-latest-tier"]
-       PV --> TL
-       CH --> IEP["integration<br/>engine-tests<br/>pypcap-parity"]
-       PV --> IEP
-       T --> COV["coverage"]
-       TL --> COV
-       COV ~~~ IEP
-       PT --> RC["required-checks<br/>Required checks passed"]
-       COV --> RC
-       IEP --> RC
-       T --> UO["unittest-ordering<br/>not on a pull request"]
-       CH --> K["test-ktlo<br/>integration-ktlo<br/>pypcap-parity-ktlo"]
-       PV --> K
-       RC ~~~ UO
-       UO ~~~ K
-       classDef off stroke-dasharray:4 2
-       class K,UO off
+.. image:: /_static/diagrams/unit-tests-needs.svg
+   :alt: The needs: graph of unit-tests.yml: changes and python-versions feed the test
+      jobs, test and test-latest-tier feed coverage, project-tests, coverage and the
+      integration jobs feed required-checks, and unittest-ordering and the KTLO jobs are
+      dashed
 
 .. _ktlo-tier:
 
@@ -1713,6 +1560,11 @@ warnings:
 
   .. mermaid::
 
+     ---
+     config:
+       flowchart:
+         wrappingWidth: 400
+     ---
      flowchart TD
          V4["tests/protocols/internet/test_ipv4*"]
          V4 --> V6["tests/protocols/internet/test_ipv6*"]
@@ -1741,6 +1593,11 @@ warnings:
 
   .. mermaid::
 
+     ---
+     config:
+       flowchart:
+         wrappingWidth: 400
+     ---
      flowchart TD
          AN["tests/protocols/test_[a-n]*"]
          AN --> OL["tests/protocols/test_option_length_[a-m]*"]

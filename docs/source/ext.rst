@@ -293,34 +293,11 @@ Then register the class through :mod:`pcapkit.foundation.registry.protocols`,
 into the table of the protocol that carries it. A table belongs to the protocol
 that reads it, and is keyed by that protocol's own code for its payload:
 
-.. mermaid::
-
-   flowchart TD
-       FR["Frame.__proto__ for PCAP,<br/>PCAPNG.__proto__ for PCAP-NG<br/>keyed by LinkType<br/>register_linktype for both,<br/>register_pcap or register_pcapng for one"]
-       LK["Link.__proto__<br/>keyed by EtherType<br/>register_ethertype<br/>a VLAN tag reads on through it"]
-       LB["Loopback.__proto__<br/>keyed by BSD address family<br/>register_loopback"]
-       IN["Internet.__proto__<br/>keyed by TransType<br/>register_transtype"]
-       IPX["IPX.__proto__<br/>keyed by IPX Packet Type<br/>register_ipx"]
-       subgraph TR ["Transport layer tables"]
-           direction TB
-           TU["TCP.__proto__ and UDP.__proto__<br/>keyed by port<br/>register_tcp, register_udp,<br/>register_apptype for either or both"]
-           SC["SCTP.__proto__<br/>keyed by the DATA or I-DATA<br/>chunk's PPID<br/>register_sctp"]
-           DC["DCCP.__proto__<br/>keyed by port<br/>register_dccp"]
-           TU ~~~ SC ~~~ DC
-       end
-       APP["an application layer protocol"]
-
-       FR -->|"a link layer protocol, e.g. Ethernet"| LK
-       FR -->|"Loopback"| LB
-       FR -->|"IPv4 or IPv6, for a raw IP link type"| IN
-       LK -->|"an internet layer protocol, e.g. IPv4"| IN
-       LK -->|"IPX"| IPX
-       LK -->|"RARP"| APP
-       LB -->|"IPv4 or IPv6"| IN
-       IN -->|"TCP, UDP, SCTP or DCCP"| TR
-       IN -->|"IPX_in_IP"| IPX
-       IN -->|"OSPF"| APP
-       TR & IPX -->|"a registered protocol"| APP
+.. image:: /_static/diagrams/ext-new-protocol.svg
+   :alt: The registry tables a new protocol registers into: Frame by link type, Link by
+      EtherType, Loopback by address family, Internet by TransType, IPX by packet type,
+      and the TCP, UDP, SCTP and DCCP tables by port or PPID, each reaching an
+      application layer protocol
 
 A miss in any table gives that table's fallback, normally
 :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as

@@ -44,29 +44,11 @@ The subpackages, functionally rather than by carrier:
 
 The rule and the sections below it, as a decision:
 
-.. mermaid::
-
-   ---
-   config:
-     flowchart:
-       nodeSpacing: 20
-   ---
-   flowchart TD
-       NEW["a new dissector"] --> WIRE{"a layer on the wire?"}
-       WIRE -->|"no: a file format,<br/>a layerless sentinel or<br/>a checksum pseudo-header"| MISC["misc"]
-       WIRE -->|yes| FN{"by its designed function,<br/>per RFC 1122 and RFC 1812:<br/>a user of the stack, or<br/>part of its forwarding path?"}
-       REG["an IANA assignment:<br/>Protocol Numbers,<br/>Ether Types or a port"] -.->|"encapsulation only,<br/>not evidence"| FN
-       TIE["tie-break, in order:<br/>its RFC's functional<br/>self-description,<br/>its closest functional<br/>peers here,<br/>encapsulation last"] -.->|"an ambiguous case"| FN
-       FN -->|"a user, routing's<br/>control plane included"| APP["application<br/>e.g. OSPF, RARP"]
-       FN -->|"forwarding path"| FWD{"by its own function"}
-       FWD -->|"frames, link-address,<br/>tagging; a tunnel,<br/>by its payload"| LINK["link<br/>e.g. L2TP, L2TPv2"]
-       FWD -->|"layer-3 addressing,<br/>the forwarding path itself"| INET["internet<br/>IP, ICMP, IGMP, IPX,<br/>IPsec, IPv6 extension headers"]
-       FWD -->|"an IANA transport<br/>protocol"| TRANS["transport"]
-       APP --> BASES
-       LINK --> BASES
-       INET --> BASES
-       TRANS --> BASES
-       BASES["bases: the layer base first,<br/>then the family, e.g.<br/>FTP_DATA(Application, Raw)"]
+.. image:: /_static/diagrams/protocol-layer-placement.svg
+   :alt: Decision flowchart placing a new dissector: misc unless it is a layer on the
+      wire, otherwise application for a user of the stack, or link, internet or
+      transport by its own function on the forwarding path, with IANA assignments and
+      the tie-break as inputs, and the layer base first among its bases
 
 .. important::
 

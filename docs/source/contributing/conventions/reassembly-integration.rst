@@ -112,6 +112,11 @@ Parse Ownership
 
 .. mermaid::
 
+   ---
+   config:
+     flowchart:
+       wrappingWidth: 280
+   ---
    flowchart TD
        ENG["pcapkit.foundation.engines<br/>an already-parsed frame"]
        TK["the pcapkit.toolkit.&lt;engine&gt; adapter the engine's<br/>__reassembly__ names, e.g. toolkit.pcap.dtls_reassembly"]

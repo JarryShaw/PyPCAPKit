@@ -9,31 +9,11 @@ can be checked from the import graph alone, and needed the fewest moves.
 
 The page's questions, as one decision:
 
-.. mermaid::
-
-   ---
-   config:
-     flowchart:
-       nodeSpacing: 20
-   ---
-   flowchart TD
-       NEW["a new support module,<br/>helper, constant<br/>or ContextVar"] --> CONST{"a constant?"}
-       CONST -->|no| LAYER{"a schema-layer<br/>helper used<br/>outside it?"}
-       CONST -->|"referenced beyond its<br/>protocol or family"| SHARED["corekit.const<br/>one module per topic"]
-       CONST -->|"referenced by its<br/>protocol or family alone"| OWNC["the const module of its<br/>package or family base"]
-       LAYER -->|yes| SCHEMA["corekit.schema<br/>one module<br/>per group"]
-       LAYER -->|no| OWNED{"a helper in<br/>one protocol's<br/>own modules?"}
-       OWNED -->|"in its<br/>schema,<br/>used beyond<br/>its protocol<br/>or family"| SCHEMA
-       OWNED -->|"used by<br/>its protocol<br/>or family<br/>alone"| STAY["stays in its<br/>protocol<br/>or family"]
-       OWNED -->|"elsewhere,<br/>used beyond its<br/>protocol or family"| UTIL
-       OWNED -->|no| VAR{"a ContextVar?"}
-       VAR -->|no| UTIL{"usable by any<br/>code, importing<br/>no pcapkit but<br/>utilities?"}
-       VAR -->|"set or read<br/>by several<br/>modules"| CTX["utilities.<br/>contextvars"]
-       VAR -->|"used by<br/>one module<br/>only"| PRIV["private, in<br/>that module"]
-       UTIL -->|no| CORE["corekit"]
-       UTIL -->|yes| VER{"differs by<br/>interpreter<br/>version?"}
-       VER -->|yes| COMPAT["utilities.compat, behind<br/>a sys.version_info gate"]
-       VER -->|no| OWN["a utilities module,<br/>not compat"]
+.. image:: /_static/diagrams/utilities-or-corekit.svg
+   :alt: Decision flowchart placing a new support module, helper, constant or ContextVar
+      in corekit.const or its package's const module, corekit.schema, its own protocol
+      or family, utilities.contextvars or a private name, corekit, utilities.compat or
+      another utilities module
 
 :mod:`pcapkit.utilities` **is for cross-cutting services**: exceptions, warnings,
 logging, the compatibility layer, configuration, and wrappers around third-party
