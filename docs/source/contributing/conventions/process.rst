@@ -256,9 +256,16 @@ these, so that its status is readable without opening it:
    The default for a freshly filed issue, and what ``wip`` reverts to if the work
    is abandoned without the issue being closed.
 *  ``wip`` -- in flight: a covering pull request is open, or an agent is on it.
-*  ``blocked`` -- deferred behind other work or a decision, with the last comment
-   saying what unblocks it. The condition is meant to be *checkable* rather than
-   remembered -- a command someone else can run and get an answer from.
+*  ``blocked`` -- waiting on one of these, which the last comment states as a
+   *checkable* condition rather than a remembered one, a command someone else can run
+   and get an answer from:
+
+   *  **a release**: ``gh release view vX.Y.Z`` succeeds;
+   *  **another issue or pull request landing**: the issue closed as completed, or the
+      pull request merged;
+   *  **a third-party condition**, such as an upstream ``pycrate`` or CPython release,
+      or a dependency's wheels appearing.
+
 *  ``needs: decision`` -- waiting on the owner, and on nothing else.
 
 They are **mutually exclusive**, so moving between them is a swap rather than an
