@@ -22,7 +22,11 @@ rather than remembered:
    every ``test_*.py`` looking at :func:`unittest.skipUnless` decorators on
    classes *and* on methods. A text search finds the method-level ones and
    misses the class-level ones entirely, which is most of them: ``HAS_EMOJI``'s
-   methods, for one, are gated by class decorators alone.
+   methods, for one, are gated by class decorators alone. A decorator names a
+   flag bare or as ``<module>.HAS_*``, resolved through that import, or probes
+   inline: ``find_spec('dpkt') is not None`` in the decorator is a gate named
+   by its source text, and an ``or`` of probes needs one side
+   (:func:`flag_alternatives`).
 2. **What the flag requires**, from :func:`flag_requirements` -- the module
    names its defining expression probes, read out of the source rather than
    listed here. A flag defined in one module and imported by another
@@ -102,7 +106,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from tests import _tiers
 
 if TYPE_CHECKING:
-    from typing import Iterator, Optional
+    from typing import Any, Iterator, Optional
 
 __all__ = [
     'WORKFLOW', 'PYPROJECT', 'LATEST_LEG_CONDITION', 'EDITABLE_INSTALL', 'CORE', 'MODULE_PROVIDERS',
@@ -112,7 +116,8 @@ __all__ = [
     'requirement_key', 'provided_by', 'declared_requirements', 'extras_providing',
     'module_providers', 'contested_imports',
     'gated_scopes', 'module_gates', 'flag_requirements', 'module_flag_requirements',
-    'flag_exclusions', 'module_flag_exclusions',
+    'flag_exclusions', 'module_flag_exclusions', 'module_inline_requirements',
+    'flag_alternatives', 'module_flag_alternatives',
     'pytest_jobs', 'job_sections',
     'job_reaches', 'dependency_gate_gaps', 'describe_gap', 'pypy_dark_modules',
     'ambiguous_satisfactions', 'describe_ambiguous_satisfaction',
@@ -209,6 +214,8 @@ MODULE_PROVIDERS = {
     # about 1.5s, against the ~238 MB and licence questions ``pycrate`` brings
     # to ``asn1`` and ``all``.
     'isort': ('isort',),
+    # The plugin the xdist tier-guard checks run under, which the ``test`` extra carries.
+    'xdist': ('pytest-xdist',),
     # The linter ``HAS_PYLINT`` asks for, whose message store the #1923 pragma
     # check reads. Like ``mypy`` above, no extra declares it: the Pipfile's
     # ``[dev-packages]`` and lint.yml's direct install are what carry it, so the
@@ -419,7 +426,9 @@ DEPENDENCY_GATE_EXCLUSIONS = {
             'docstring); for PyPCAPFile the workflow bypasses the marker itself, so that '
             'caveat leaves no gap here. test, integration and gate stay dark on purpose, '
             "per #751's ruling that per-engine coverage gets its own job rather than one "
-            'more install line on any of them.'
+            'more install line on any of them. The udp_traceflow case of '
+            'test_udp_ip_traceflow_adapters_2956_unit.py is in no engine-tests cell, so '
+            'it runs in no job.'
         ),
     ),
     'HAS_MYPY': Exclusion(
@@ -535,9 +544,9 @@ class Requirement(NamedTuple):
 
 
 class Gate(NamedTuple):
-    """One ``skipUnless(HAS_*, ...)`` decorator found in the suite."""
+    """One gate set by a ``skipUnless`` decorator in the suite."""
 
-    #: The flag name, e.g. ``'HAS_CRYPTO'``.
+    #: The flag name, e.g. ``'HAS_CRYPTO'``, or an inline condition's source text.
     flag: 'str'
     #: Module holding the decorator, relative to :data:`~tests._tiers.ROOT`.
     module: 'str'
@@ -548,6 +557,8 @@ class Gate(NamedTuple):
     class_name: 'Optional[str]'
     #: The decorated function's name, or :data:`None` for a class-level gate.
     func_name: 'Optional[str]'
+    #: The module name a ``<module>.HAS_*`` gate reads its flag from, e.g. ``'edge'``.
+    via: 'Optional[str]' = None
 
 
 class Job(NamedTuple):
@@ -977,6 +988,65 @@ def _string_bindings(tree: 'ast.Module', expression: 'ast.expr') -> 'dict[str, t
     return bindings
 
 
+def _alternatives(expression: 'ast.expr', names: 'dict[str, tuple[str, ...]]',
+                  helpers: 'dict[str, ast.FunctionDef]') -> 'Optional[tuple[frozenset[str], ...]]':
+    """The modules each side of a top-level ``or`` of probes requires, or :data:`None`.
+
+    ``find_spec('dpkt') or find_spec('scapy')`` runs where either is importable,
+    so it needs one side, where :func:`_probed_modules` reads both as needed. A
+    side probing nothing could be true without any module, so it reads as none.
+
+    """
+    if not (isinstance(expression, ast.BoolOp) and isinstance(expression.op, ast.Or)):
+        return None
+    options = tuple(frozenset(_probed_modules(value, names, helpers)) for value in expression.values)
+    return options if all(options) else None
+
+
+class _Reading(NamedTuple):
+    """What one flag definition or inline condition probes."""
+
+    #: The modules it needs importable.
+    requires: 'frozenset[str]'
+    #: The modules it needs absent.
+    excludes: 'frozenset[str]'
+    #: The module sets any one of which suffices, for a top-level ``or``.
+    alternatives: 'Optional[tuple[frozenset[str], ...]]'
+
+
+def _read(tree: 'ast.Module', expression: 'ast.expr',
+          helpers: 'dict[str, ast.FunctionDef]') -> '_Reading':
+    bindings = _string_bindings(tree, expression)
+    return _Reading(frozenset(_probed_modules(expression, bindings, helpers)),
+                    frozenset(_probed_modules(expression, bindings, helpers, want_negated=True)),
+                    _alternatives(expression, bindings, helpers))
+
+
+def _module_readings(path: 'pathlib.Path') -> 'tuple[dict[str, _Reading], dict[str, _Reading]]':
+    """The ``HAS_*`` flags a module defines, and its inline gates, each read once."""
+    try:
+        source = path.read_text(encoding='utf-8')
+        tree = ast.parse(source)
+    except (OSError, SyntaxError):
+        return {}, {}
+
+    helpers = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+    definitions = {}  # type: dict[str, _Reading]
+    for node in tree.body:
+        if not isinstance(node, ast.Assign):
+            continue
+        for target in node.targets:
+            if isinstance(target, ast.Name) and target.id.startswith('HAS_'):
+                definitions[target.id] = _read(tree, node.value, helpers)
+
+    inline = {}  # type: dict[str, _Reading]
+    for node, _ in _decorated(tree):
+        for condition in _skip_unless_conditions(node):
+            if _probes(tree, condition, helpers):
+                inline[_label(source, condition)] = _read(tree, condition, helpers)
+    return definitions, inline
+
+
 def module_flag_requirements(path: 'pathlib.Path') -> 'dict[str, frozenset[str]]':
     """``HAS_*`` flags this module defines, and the modules each requires.
 
@@ -985,22 +1055,7 @@ def module_flag_requirements(path: 'pathlib.Path') -> 'dict[str, frozenset[str]]
     time, rather than against whichever of them the suite happens to use.
 
     """
-    try:
-        tree = ast.parse(path.read_text(encoding='utf-8'))
-    except (OSError, SyntaxError):
-        return {}
-
-    helpers = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
-    definitions = {}  # type: dict[str, frozenset[str]]
-    for node in tree.body:
-        if not isinstance(node, ast.Assign):
-            continue
-        for target in node.targets:
-            if isinstance(target, ast.Name) and target.id.startswith('HAS_'):
-                bindings = _string_bindings(tree, node.value)
-                definitions[target.id] = frozenset(
-                    _probed_modules(node.value, bindings, helpers))
-    return definitions
+    return {flag: reading.requires for flag, reading in _module_readings(path)[0].items()}
 
 
 def module_flag_exclusions(path: 'pathlib.Path') -> 'dict[str, frozenset[str]]':
@@ -1024,22 +1079,25 @@ def module_flag_exclusions(path: 'pathlib.Path') -> 'dict[str, frozenset[str]]':
     whether the flag was understood at all.
 
     """
-    try:
-        tree = ast.parse(path.read_text(encoding='utf-8'))
-    except (OSError, SyntaxError):
-        return {}
+    return {flag: reading.excludes for flag, reading in _module_readings(path)[0].items()}
 
-    helpers = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
-    definitions = {}  # type: dict[str, frozenset[str]]
-    for node in tree.body:
-        if not isinstance(node, ast.Assign):
-            continue
-        for target in node.targets:
-            if isinstance(target, ast.Name) and target.id.startswith('HAS_'):
-                bindings = _string_bindings(tree, node.value)
-                definitions[target.id] = frozenset(
-                    _probed_modules(node.value, bindings, helpers, want_negated=True))
-    return definitions
+
+def module_inline_requirements(path: 'pathlib.Path') -> 'dict[str, frozenset[str]]':
+    """This module's inline gates, by source text, and the modules each requires.
+
+    An inline gate is a ``skipUnless`` whose condition probes a module itself,
+    as ``skipUnless(importlib.util.find_spec('dpkt') is not None, ...)`` does,
+    rather than naming a flag. Its source text stands in for the flag name.
+
+    """
+    return {label: reading.requires for label, reading in _module_readings(path)[1].items()}
+
+
+def module_flag_alternatives(path: 'pathlib.Path') -> 'dict[str, tuple[frozenset[str], ...]]':
+    """Flags and inline gates of this module needing any one of several module sets."""
+    definitions, inline = _module_readings(path)
+    return {name: reading.alternatives for name, reading in {**definitions, **inline}.items()
+            if reading.alternatives is not None}
 
 
 def _flag_imports(path: 'pathlib.Path') -> 'dict[str, str]':
@@ -1058,6 +1116,67 @@ def _flag_imports(path: 'pathlib.Path') -> 'dict[str, str]':
     return imported
 
 
+def _module_imports(path: 'pathlib.Path') -> 'dict[str, str]':
+    """Names this module binds to another module of the tree, and that module's path."""
+    try:
+        tree = ast.parse(path.read_text(encoding='utf-8'))
+    except (OSError, SyntaxError):
+        return {}
+
+    bound = {}  # type: dict[str, str]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module is not None and not node.level:
+            for alias in node.names:
+                bound[alias.asname or alias.name] = f'{node.module}.{alias.name}'
+        elif isinstance(node, ast.Import):
+            # A plain `import a.b` binds `a`, which holds no flag.
+            bound.update((alias.asname, alias.name) for alias in node.names if alias.asname)
+
+    found = {}  # type: dict[str, str]
+    for name, module in bound.items():
+        stem = module.replace('.', '/')
+        for candidate in (f'{stem}.py', f'{stem}/__init__.py'):
+            if (_tiers.ROOT / candidate).is_file():
+                found[name] = candidate
+                break
+    return found
+
+
+@functools.lru_cache(maxsize=1)
+def _suite_readings() -> 'dict[str, dict[str, _Reading]]':
+    """Every module's flags and inline gates, keyed by path; the two never share a name."""
+    readings = {}  # type: dict[str, dict[str, _Reading]]
+    for path in sorted(_tiers.TESTS_ROOT.rglob('*.py')):
+        definitions, inline = _module_readings(path)
+        readings[path.relative_to(_tiers.ROOT).as_posix()] = {**definitions, **inline}
+    return readings
+
+
+def _resolved(field: 'str') -> 'dict[tuple[str, str], Any]':
+    """``(module, flag)`` -> ``field`` of its :class:`_Reading`, through any import."""
+    readings = _suite_readings()
+    resolved = {(relative, name): getattr(reading, field)
+                for relative, names in readings.items() for name, reading in names.items()}
+
+    for gate in gated_scopes():
+        path = _tiers.ROOT / gate.module
+        if gate.via is None:
+            if (gate.module, gate.flag) in resolved:
+                continue
+            origin = _flag_imports(path).get(gate.flag)
+        else:
+            if gate.flag in readings.get(gate.module, {}):
+                raise AssertionError(
+                    f'{gate.module}:{gate.lineno} gates on {gate.via}.{gate.flag} and defines a '
+                    f'{gate.flag} of its own, which one (module, flag) key cannot hold both of. '
+                    f'Rename one of them.'
+                )
+            origin = _module_imports(path).get(gate.via)
+        if origin is not None and gate.flag in readings.get(origin, {}):
+            resolved[(gate.module, gate.flag)] = getattr(readings[origin][gate.flag], field)
+    return resolved
+
+
 @functools.lru_cache(maxsize=1)
 def flag_requirements() -> 'dict[tuple[str, str], frozenset[str]]':
     """``(module, flag)`` -> the modules that flag needs importable.
@@ -1072,26 +1191,13 @@ def flag_requirements() -> 'dict[tuple[str, str], frozenset[str]]':
 
     A module that gates on a flag it imports resolves through the import, so
     ``tests/integration/test_cli_subprocess.py`` gets ``HAS_EMOJI``'s
-    requirements from :file:`tests/integration/_helpers.py` where it is defined.
+    requirements from :file:`tests/integration/_helpers.py` where it is defined,
+    and ``edge.HAS_RUNTIME`` its own from the module bound to ``edge``. An
+    inline gate's requirements are its own condition's. An ``or`` of probes
+    lists every side's modules here; :func:`flag_alternatives` says which suffice.
 
     """
-    definitions = {}  # type: dict[str, dict[str, frozenset[str]]]
-    for path in sorted(_tiers.TESTS_ROOT.rglob('*.py')):
-        relative = path.relative_to(_tiers.ROOT).as_posix()
-        definitions[relative] = module_flag_requirements(path)
-
-    resolved = {}  # type: dict[tuple[str, str], frozenset[str]]
-    for relative, flags in definitions.items():
-        for flag, modules in flags.items():
-            resolved[(relative, flag)] = modules
-
-    for gate in gated_scopes():
-        if (gate.module, gate.flag) in resolved:
-            continue
-        origin = _flag_imports(_tiers.ROOT / gate.module).get(gate.flag)
-        if origin is not None and gate.flag in definitions.get(origin, {}):
-            resolved[(gate.module, gate.flag)] = definitions[origin][gate.flag]
-    return resolved
+    return _resolved('requires')
 
 
 @functools.lru_cache(maxsize=1)
@@ -1105,28 +1211,24 @@ def flag_exclusions() -> 'dict[tuple[str, str], frozenset[str]]':
     :func:`module_flag_exclusions` for why that handful matters.
 
     """
-    definitions = {}  # type: dict[str, dict[str, frozenset[str]]]
-    for path in sorted(_tiers.TESTS_ROOT.rglob('*.py')):
-        relative = path.relative_to(_tiers.ROOT).as_posix()
-        definitions[relative] = module_flag_exclusions(path)
+    return _resolved('excludes')
 
-    resolved = {}  # type: dict[tuple[str, str], frozenset[str]]
-    for relative, flags in definitions.items():
-        for flag, modules in flags.items():
-            resolved[(relative, flag)] = modules
 
-    for gate in gated_scopes():
-        if (gate.module, gate.flag) in resolved:
-            continue
-        origin = _flag_imports(_tiers.ROOT / gate.module).get(gate.flag)
-        if origin is not None and gate.flag in definitions.get(origin, {}):
-            resolved[(gate.module, gate.flag)] = definitions[origin][gate.flag]
-    return resolved
+@functools.lru_cache(maxsize=1)
+def flag_alternatives() -> 'dict[tuple[str, str], tuple[frozenset[str], ...]]':
+    """``(module, flag)`` -> the module sets any one of which the flag needs, for an ``or``.
+
+    Only a flag or inline gate written as a top-level ``or`` of probes has an
+    entry; :func:`dependency_gate_gaps` reads every other one as needing all of
+    :func:`flag_requirements`.
+
+    """
+    return {key: value for key, value in _resolved('alternatives').items() if value is not None}
 
 
 @functools.lru_cache(maxsize=1)
 def gated_scopes() -> 'tuple[Gate, ...]':
-    """Every ``skipUnless(HAS_*, ...)`` gate in a module :program:`pytest` collects.
+    """Every ``skipUnless`` gate, on a flag or an inline probe, in a module :program:`pytest` collects.
 
     Restricted to ``test_*.py`` for the same reason
     :class:`~tests.test_tier_guard.FixtureTierSelectionTests` restricts its own
@@ -1158,41 +1260,85 @@ def module_gates(path: 'pathlib.Path', relative: 'Optional[str]' = None) -> 'tup
     """
     relative = relative if relative is not None else path.as_posix()
     try:
-        tree = ast.parse(path.read_text(encoding='utf-8'))
+        source = path.read_text(encoding='utf-8')
+        tree = ast.parse(source)
     except (OSError, SyntaxError):
         return ()
 
+    helpers = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
     gates = []  # type: list[Gate]
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.ClassDef):
-            continue
-        gates.extend(_gates_of(node, relative, node.name))
-        for child in node.body:
-            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                gates.extend(_gates_of(child, relative, node.name))
-
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            gates.extend(_gates_of(node, relative, None))
+    for node, class_name in _decorated(tree):
+        gates.extend(_gates_of(node, relative, class_name, (source, tree), helpers))
     return tuple(sorted(gates, key=lambda gate: (gate.lineno, gate.flag)))
 
 
-def _gates_of(node: 'ast.AST', relative: 'str', class_name: 'Optional[str]') -> 'Iterator[Gate]':
-    """The ``HAS_*`` gates decorating one class or function definition."""
-    func_name = None if isinstance(node, ast.ClassDef) else node.name  # type: ignore[attr-defined]
+def _decorated(tree: 'ast.Module') -> 'Iterator[tuple[ast.AST, Optional[str]]]':
+    """Each class, method and module-level function, with the class it is in."""
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ClassDef):
+            continue
+        yield node, node.name
+        for child in node.body:
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                yield child, node.name
+
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            yield node, None
+
+
+def _skip_unless(node: 'ast.AST') -> 'Iterator[ast.Call]':
+    """The ``skipUnless`` decorators of one definition."""
     for decorator in node.decorator_list:  # type: ignore[attr-defined]
         if not isinstance(decorator, ast.Call):
             continue
         attribute = decorator.func
         named = (attribute.attr if isinstance(attribute, ast.Attribute)
                  else attribute.id if isinstance(attribute, ast.Name) else '')
-        if named != 'skipUnless':
-            continue
+        if named == 'skipUnless':
+            yield decorator
+
+
+def _skip_unless_conditions(node: 'ast.AST') -> 'Iterator[ast.expr]':
+    """The condition of each ``skipUnless`` decorating one definition."""
+    for decorator in _skip_unless(node):
+        if decorator.args:
+            yield decorator.args[0]
+
+
+def _label(source: 'str', condition: 'ast.expr') -> 'str':
+    """An inline condition's source text, on one line (:func:`ast.unparse` is 3.9+, #1899)."""
+    return ' '.join((ast.get_source_segment(source, condition) or '').split())
+
+
+def _probes(tree: 'ast.Module', condition: 'ast.expr', helpers: 'dict[str, ast.FunctionDef]') -> 'bool':
+    """Whether ``condition`` itself asks for a module, rather than only naming a flag."""
+    bindings = _string_bindings(tree, condition)
+    return next(_probed_modules(condition, bindings, helpers), None) is not None
+
+
+def _gates_of(node: 'ast.AST', relative: 'str', class_name: 'Optional[str]',
+              parsed: 'tuple[str, ast.Module]', helpers: 'dict[str, ast.FunctionDef]') -> 'Iterator[Gate]':
+    """The gates decorating one class or function definition.
+
+    A flag is read by name, ``HAS_DPKT``, or through the module it lives in,
+    ``edge.HAS_RUNTIME``. A condition that probes a module itself, as
+    ``importlib.util.find_spec('dpkt') is not None`` does, is a gate of its own,
+    named by its source text.
+
+    """
+    func_name = None if isinstance(node, ast.ClassDef) else node.name  # type: ignore[attr-defined]
+    lineno = node.lineno  # type: ignore[attr-defined]
+    source, tree = parsed
+    for decorator in _skip_unless(node):
         for inner in ast.walk(decorator):
             if isinstance(inner, ast.Name) and inner.id.startswith('HAS_'):
-                lineno = node.lineno  # type: ignore[attr-defined]
                 yield Gate(inner.id, relative, lineno, class_name, func_name)
-
+            elif (isinstance(inner, ast.Attribute) and inner.attr.startswith('HAS_')
+                  and isinstance(inner.value, ast.Name)):
+                yield Gate(inner.attr, relative, lineno, class_name, func_name, inner.value.id)
+        if decorator.args and _probes(tree, decorator.args[0], helpers):
+            yield Gate(_label(source, decorator.args[0]), relative, lineno, class_name, func_name)
 
 def job_sections(text: 'str') -> 'dict[str, str]':
     """Every top-level job of the workflow, as name -> YAML body.
@@ -1492,6 +1638,7 @@ def dependency_gate_gaps(workflow: 'Optional[pathlib.Path]' = None) -> 'tuple[Ga
 
     """
     requirements = flag_requirements()
+    alternatives = flag_alternatives()
     gaps = {}  # type: dict[tuple[str, str], tuple[set[str], list[Gate]]]
 
     for job in pytest_jobs(workflow):
@@ -1506,10 +1653,13 @@ def dependency_gate_gaps(workflow: 'Optional[pathlib.Path]' = None) -> 'tuple[Ga
             if not modules or not job_reaches(job, gate):
                 continue
 
-            missing = {module.partition('.')[0] for module in modules
-                       if not (extras_providing(module) & available)}
-            if not missing:
+            # Dark only where every alternative misses something.
+            unmet = [{module.partition('.')[0] for module in option
+                      if not (extras_providing(module) & available)}
+                     for option in alternatives.get((gate.module, gate.flag), (modules,))]
+            if not all(unmet):
                 continue
+            missing = set().union(*unmet)
             entry = gaps.setdefault((gate.flag, job.name), (set(), []))
             entry[0].update(missing)
             entry[1].append(gate)
@@ -1549,15 +1699,23 @@ def pypy_dark_modules() -> 'dict[str, tuple[str, ...]]':
 
     """
     requirements = flag_requirements()
+    alternatives = flag_alternatives()
     found = {name: set() for name in PYPY_EXCLUSIONS}  # type: dict[str, set[str]]
     for gate in gated_scopes():
         if gate.flag in NON_DISTRIBUTION_FLAGS or _tiers.module_tier(gate.module) != _tiers.TIER_ALL:
             continue
-        for module in requirements.get((gate.module, gate.flag), ()):
-            providers = {requirement_key(provider).name for provider in module_providers(module)}
-            if providers <= set(PYPY_EXCLUSIONS):
-                for name in providers:
-                    found[name].add(gate.module)
+        key = (gate.module, gate.flag)
+        dark = []  # type: list[set[str]]
+        for option in alternatives.get(key, (requirements.get(key, frozenset()),)):
+            names = set()  # type: set[str]
+            for module in option:
+                providers = {requirement_key(provider).name for provider in module_providers(module)}
+                if providers <= set(PYPY_EXCLUSIONS):
+                    names.update(providers)
+            dark.append(names)
+        if all(dark):
+            for name in set().union(*dark):
+                found[name].add(gate.module)
     return {name: tuple(sorted(modules)) for name, modules in found.items()}
 
 
