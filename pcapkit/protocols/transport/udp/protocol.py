@@ -78,6 +78,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
          - :class:`pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`
        * - 1701
          - :class:`pcapkit.protocols.link.l2tp.protocol.L2TP`
+       * - 1812, 1813, 3799
+         - :class:`pcapkit.protocols.application.radius.protocol.RADIUS`
        * - 5684
          - :class:`pcapkit.protocols.application.dtls.protocol.DTLS`
        * - 8080
@@ -151,6 +153,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
          :class:`~pcapkit.protocols.application.snmp.protocol.SNMP`, which picks
          :class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1`
          (:issue:`2979`).
+       * Ports 1812, 1813 and 3799 bind
+         :class:`~pcapkit.protocols.application.radius.protocol.RADIUS`
+         (:issue:`3123`).
 
     """
 
@@ -179,6 +184,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             #   546   dhcpv6-client  DHCPv6 Client
             #   547   dhcpv6-server  DHCPv6 Server
             #   1701  l2tp       l2tp
+            #   1812  radius     RADIUS
+            #   1813  radius-acct  RADIUS Accounting
+            #   3799  radius-dynauth  RADIUS Dynamic Authorization
             #   5684  coaps      CoAP over DTLS
             #   8080  http-alt   HTTP Alternate (see port 80)
             #
@@ -202,6 +210,13 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             # The L2TP base, which picks L2TPv2 (RFC 2661) or L2TPv3 (RFC 3931) by the
             # version nibble the two share. See pcapkit.protocols.link.l2tp.protocol.
             1701: ModuleDescriptor('pcapkit.protocols.link.l2tp.protocol', 'L2TP'),
+
+            # RADIUS (RFC 2865), its Accounting (RFC 2866) and Dynamic Authorization (RFC 5176);
+            # IANA gives 1645, 1646 and 1700, its ports before RFC 2865, RFC 2866 and RFC 3576,
+            # to sightline, sa-msg-port and mps-raft, so they stay unbound (#3123).
+            1812: ModuleDescriptor('pcapkit.protocols.application.radius.protocol', 'RADIUS'),
+            1813: ModuleDescriptor('pcapkit.protocols.application.radius.protocol', 'RADIUS'),
+            3799: ModuleDescriptor('pcapkit.protocols.application.radius.protocol', 'RADIUS'),
 
             # CoAP over DTLS (RFC 7252). IANA registers DTLS-borne protocols at
             # other ports too, such as 853 (domain-s) and 6514 (syslog-tls),

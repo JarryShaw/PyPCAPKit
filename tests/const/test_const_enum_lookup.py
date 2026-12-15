@@ -91,6 +91,8 @@ EXPECTED_TO_REJECT_ZERO = frozenset({
     'pcapkit.const.mh.mn_id_subtype.MNIDSubtype',
     # IANA registers no PPP protocol number 0, which RFC 1661 Section 2 makes invalid (#2817).
     'pcapkit.const.ppp.protocol.Protocol',
+    # A RADIUS Type.Extended-Type is of Types 241 to 246 (RFC 6929 section 2.1; #3123).
+    'pcapkit.const.radius.extended_attribute.ExtendedAttribute',
     # An RFC 5321 Section 4.2 Reply-code opens with a digit of 2 to 5 (#2960).
     'pcapkit.const.smtp.reply_code.ReplyCode',
 })

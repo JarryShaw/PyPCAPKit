@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.ospfv2 import OSPFv2
     from pcapkit.protocols.application.ospfv3 import OSPFv3
     from pcapkit.protocols.application.pop3 import POP3
+    from pcapkit.protocols.application.radius import RADIUS
     from pcapkit.protocols.application.rarp import RARP
     from pcapkit.protocols.application.drarp import DRARP
     from pcapkit.protocols.application.smtp import SMTP
@@ -119,6 +120,7 @@ __all__ = [
     'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
     'POP3',
+    'RADIUS',
     'RARP', 'DRARP',
     'RSerPool', 'ASAP', 'ENRP',
     'SIMCO',
@@ -173,6 +175,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'OSPFv2': ('ospfv2', 'OSPFv2'),
     'OSPFv3': ('ospfv3', 'OSPFv3'),
     'POP3': ('pop3', 'POP3'),
+    'RADIUS': ('radius', 'RADIUS'),
     'RARP': ('rarp', 'RARP'),
     'DRARP': ('drarp', 'DRARP'),
     'RSerPool': ('rserpool', 'RSerPool'),

@@ -50,6 +50,10 @@ _SNMP_GET = bytes.fromhex('3026' '020100' '0406' '7075626c6963' 'a019' '020101' 
 _SNMP_TRAP = bytes.fromhex('3027' '020100' '0406' '7075626c6963' 'a41a' '0607' '2b06010401bf08'
                            '4004' 'c0000201' '020100' '020100' '430100' '3000')
 
+#: A RADIUS Access-Request of a User-Name ``user1`` (RFC 2865, section 4.1),
+#: which each RADIUS port reads, as none is bound to a Code.
+_RADIUS_REQUEST = bytes.fromhex('0101001b') + bytes(range(16)) + bytes.fromhex('0107') + b'user1'
+
 #: The payload each registered port is probed with.
 _PORT_PAYLOAD = {
     53: _DNS_MESSAGE,
@@ -62,6 +66,9 @@ _PORT_PAYLOAD = {
     546: _DHCPV6_SOLICIT,
     547: _DHCPV6_SOLICIT,
     1701: _L2TP_DATA,
+    1812: _RADIUS_REQUEST,
+    1813: _RADIUS_REQUEST,
+    3799: _RADIUS_REQUEST,
     5684: _DTLS_RECORD,
     8080: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
 }
@@ -98,6 +105,9 @@ PINNED_TARGETS = {
     'udp/546': ('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
     'udp/547': ('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
     'udp/1701': ('pcapkit.protocols.link.l2tp.protocol', 'L2TP'),
+    'udp/1812': ('pcapkit.protocols.application.radius.protocol', 'RADIUS'),
+    'udp/1813': ('pcapkit.protocols.application.radius.protocol', 'RADIUS'),
+    'udp/3799': ('pcapkit.protocols.application.radius.protocol', 'RADIUS'),
     'udp/5684': ('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
     'udp/8080': ('pcapkit.protocols.application.http.protocol', 'HTTP'),
 }

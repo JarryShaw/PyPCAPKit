@@ -1,0 +1,73 @@
+# -*- coding: utf-8 -*-
+# pylint: disable=line-too-long,consider-using-f-string
+"""Values for RADIUS Attribute 13, Framed-Compression
+========================================================
+
+.. module:: pcapkit.const.radius.framed_compression
+
+This module contains the constant enumeration for **Values for RADIUS Attribute 13, Framed-Compression**,
+which is automatically generated from :class:`pcapkit.vendor.radius.framed_compression.FramedCompression`.
+
+"""
+
+from typing import TYPE_CHECKING
+
+from aenum import IntEnum
+
+from pcapkit.corekit.enum import EnumRegistry
+from pcapkit.utilities.exceptions import EnumValueError
+
+if TYPE_CHECKING:
+    from typing import Any
+
+__all__ = ['FramedCompression']
+
+
+class FramedCompression(EnumRegistry, IntEnum):
+    """[FramedCompression] Values for RADIUS Attribute 13, Framed-Compression"""
+
+    #: None
+    None_ = 0
+
+    #: VJ TCP/IP header compression
+    VJ_TCP_IP_header_compression = 1
+
+    #: IPX header compression
+    IPX_header_compression = 2
+
+    #: Stac-LZS compression
+    Stac_LZS_compression = 3
+
+    @classmethod
+    def _validate_value(cls, value: 'Any') -> 'None':
+        """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
+
+        Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
+        with that check and the message it raises, so
+        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` refuses exactly the
+        values :meth:`~pcapkit.corekit.enum.EnumLookup.get` refuses, in the
+        same words (:issue:`1816`).
+
+        Args:
+            value: Value about to be looked up or minted.
+
+        Raises:
+            EnumValueError: If ``value`` fails that check. A
+                :exc:`ValueError`, so an ``except ValueError`` caller is
+                unaffected.
+
+        """
+        if not (isinstance(value, int) and 0 <= value <= 0xFFFFFFFF):
+            raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
+
+    @classmethod
+    def _missing_(cls, value: 'int') -> 'FramedCompression':
+        """Lookup function used when value is not found.
+
+        Args:
+            value: Value to get enum item.
+
+        """
+        if not (isinstance(value, int) and 0 <= value <= 0xFFFFFFFF):
+            raise ValueError('%r is not a valid %s' % (value, cls.__name__))
+        return cls._unregistered_member(value, 'Unassigned')
