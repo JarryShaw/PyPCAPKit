@@ -5,18 +5,27 @@
 import collections
 from typing import TYPE_CHECKING
 
+from pcapkit.const.ppp.bap_response_code import BAPResponseCode as Enum_BAPResponseCode
+from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
+from pcapkit.const.ppp.code import Code as Enum_Code
 from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
+from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, PayloadField,
                                          SchemaField, SwitchField)
-from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field
+from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField
+from pcapkit.protocols.link.ppp.const import PPP_BAP_RESPONSES, PPP_CONFIGURE_CODES, PPP_LQR_LENGTH
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
-__all__ = ['PPP', 'ControlPacket', 'ControlHeader']
+__all__ = [
+    'PPP',
+    'ControlPacket', 'ControlHeader', 'LCPFormatPacket', 'BAPPacket', 'LinkQualityReport',
+    'Option',
+]
 
 if TYPE_CHECKING:
-    from typing import Any, DefaultDict, Optional, Type
+    from typing import Any, ClassVar, DefaultDict, Optional, Type
 
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
@@ -33,6 +42,18 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         identifier: int
         #: Length.
         length: int
+
+    class MultilinkFields(TypedDict):
+        """Fields of a Multilink header."""
+
+        #: Beginning fragment bit.
+        begin: int
+        #: Ending fragment bit.
+        end: int
+        #: Reserved bits.
+        reserved: int
+        #: Sequence number.
+        sequence: int
 
 
 def ppp_protocol_selector(pkt: 'dict[str, Any]') -> 'Field':
@@ -52,6 +73,21 @@ def ppp_protocol_selector(pkt: 'dict[str, Any]') -> 'Field':
     return EnumField(length=2, namespace=Enum_Protocol)
 
 
+def ppp_is_multilink(pkt: 'dict[str, Any]', short: 'bool') -> 'bool':
+    """Whether :attr:`PPP.multilink` or :attr:`PPP.multilink_short` is present.
+
+    Args:
+        pkt: Packet data.
+        short: Whether the field asked of is :attr:`PPP.multilink_short`.
+
+    Returns:
+        Whether the Protocol field names a Multilink fragment
+        (:rfc:`1990#section-3`), in the sequence number format the field holds.
+
+    """
+    return pkt['protocol'] == Enum_Protocol.Multi_Link and bool(pkt['__short_sequence__']) is short
+
+
 def ppp_is_control(pkt: 'dict[str, Any]') -> 'bool':
     """Whether the Protocol field names a control packet :class:`ControlPacket` has a layout for.
 
@@ -65,6 +101,21 @@ def ppp_is_control(pkt: 'dict[str, Any]') -> 'bool':
     return ControlPacket.registry[pkt['protocol']] is not None  # pylint: disable=unsubscriptable-object
 
 
+def ppp_has_length(pkt: 'dict[str, Any]') -> 'bool':
+    """Whether the control packet has a Length field to size it by.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        Whether :attr:`PPP.cp_test` is present: :attr:`PPP.control_packet` is,
+        in a layout whose :attr:`ControlPacket.__fixed__` is :data:`None`.
+
+    """
+    layout = ControlPacket.registry[pkt['protocol']]  # pylint: disable=unsubscriptable-object
+    return layout is not None and layout.__fixed__ is None
+
+
 def ppp_control_selector(pkt: 'dict[str, Any]') -> 'Field':
     """Selector function for :attr:`PPP.control_packet` field.
 
@@ -73,13 +124,16 @@ def ppp_control_selector(pkt: 'dict[str, Any]') -> 'Field':
 
     Returns:
         The layout :class:`ControlPacket` registers for the Protocol field, at
-        the control packet's own Length, or at its fixed fields where that
-        Length is below them, which :meth:`PPP.read
-        <pcapkit.protocols.link.ppp.protocol.PPP.read>` then warns of.
+        its :attr:`~ControlPacket.__fixed__` size, or else at the control
+        packet's own Length, or at its fixed fields where that Length is below
+        them, which :meth:`PPP.read <pcapkit.protocols.link.ppp.protocol.PPP.read>`
+        then warns of.
 
     """
-    return SchemaField(length=max(pkt['cp_test']['length'], 4),
-                       schema=ControlPacket.registry[pkt['protocol']])  # pylint: disable=unsubscriptable-object
+    layout = ControlPacket.registry[pkt['protocol']]  # pylint: disable=unsubscriptable-object
+    if layout.__fixed__ is not None:
+        return SchemaField(length=layout.__fixed__, schema=layout)
+    return SchemaField(length=max(pkt['cp_test']['length'], 4), schema=layout)
 
 
 @schema_final
@@ -103,6 +157,27 @@ class PPP(Schema):
     pfc: 'int' = ForwardMatchField(UInt8Field())
     #: Protocol field.
     protocol: 'Enum_Protocol' = SwitchField(selector=ppp_protocol_selector)
+    #: Multilink header, in the long sequence number format (:rfc:`1990#section-3`).
+    multilink: 'Optional[MultilinkFields]' = ConditionalField(
+        BitField(length=4, namespace={
+            'begin': (0, 1),
+            'end': (1, 1),
+            'reserved': (2, 6),
+            'sequence': (8, 24),
+        }),
+        lambda pkt: ppp_is_multilink(pkt, False),
+    )
+    #: Multilink header, in the short sequence number format a
+    #: :class:`~pcapkit.protocols.link.ppp.protocol.PPPContext` names.
+    multilink_short: 'Optional[MultilinkFields]' = ConditionalField(
+        BitField(length=2, namespace={
+            'begin': (0, 1),
+            'end': (1, 1),
+            'reserved': (2, 2),
+            'sequence': (4, 12),
+        }),
+        lambda pkt: ppp_is_multilink(pkt, True),
+    )
     #: Fixed fields of the control packet, matched forward.
     cp_test: 'ControlTest' = ConditionalField(
         ForwardMatchField(BitField(length=4, namespace={
@@ -110,7 +185,7 @@ class PPP(Schema):
             'identifier': (8, 8),
             'length': (16, 16),
         })),
-        ppp_is_control,
+        ppp_has_length,
     )
     #: Control packet, for a protocol number :class:`ControlPacket` registers.
     control_packet: 'ControlPacket' = ConditionalField(
@@ -120,9 +195,29 @@ class PPP(Schema):
     #: Payload.
     payload: 'bytes' = PayloadField(length=lambda pkt: pkt['__length__'])
 
+    @classmethod
+    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for unpacking process.
+
+        Args:
+            packet: packet data
+
+        """
+        packet.setdefault('__short_sequence__', False)
+
+    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for packing process.
+
+        Args:
+            packet: packet data
+
+        """
+        packet['__short_sequence__'] = packet.get('multilink_short') is not None
+
     if TYPE_CHECKING:
         def __init__(self, test: 'int', address: 'Optional[int]', control: 'Optional[int]',
-                     pfc: 'int', protocol: 'Enum_Protocol | int', cp_test: 'Optional[ControlTest]',
+                     pfc: 'int', protocol: 'Enum_Protocol | int', multilink: 'Optional[MultilinkFields]',
+                     multilink_short: 'Optional[MultilinkFields]', cp_test: 'Optional[ControlTest]',
                      control_packet: 'Optional[ControlPacket]',
                      payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
 
@@ -135,7 +230,14 @@ class ControlPacket(EnumSchema[Enum_Protocol]):
 
     """
 
+    __additional__ = ['__fixed__']
+    __excluded__ = ['__fixed__']
+
     __enum__: 'DefaultDict[Enum_Protocol, Type[ControlPacket]]' = collections.defaultdict(lambda: None)  # type: ignore[arg-type,return-value]
+
+    #: Size of a layout no Length field sizes, which then has that many octets;
+    #: :data:`None` for one opening with Code, Identifier and Length.
+    __fixed__: 'ClassVar[Optional[int]]' = None
 
     if TYPE_CHECKING:
         code: 'int'
@@ -169,3 +271,134 @@ class ControlHeader(ControlPacket, code=[Enum_Protocol.Internet_Protocol_Control
 
     if TYPE_CHECKING:
         def __init__(self, code: 'int', identifier: 'int', length: 'int', data: 'bytes') -> 'None': ...
+
+
+@schema_final
+class Option(Schema):
+    """Header schema for a Configuration Option or a BAP Datagram Option.
+
+    Both have the format :rfc:`1661#section-6` gives a Configuration Option,
+    as :rfc:`2125#section-6` has the BAP Datagram Options follow it.
+
+    """
+
+    #: Type.
+    type: 'int' = UInt8Field()
+    #: Length, of the Type, Length and Data fields.
+    length: 'int' = UInt8Field()
+    #: Data.
+    data: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 2, 0))
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin
+
+
+@schema_final
+class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.Encryption_Control_Protocol,
+                                           Enum_Protocol.Individual_Link_Encryption_Control_Protocol,
+                                           Enum_Protocol.single_link_compression_in_multilink_control,
+                                           Enum_Protocol.Compression_Control_Protocol,
+                                           Enum_Protocol.MPLSCP,
+                                           Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol]):
+    """Header schema for a packet of a control protocol in LCP's packet format.
+
+    ECP (:rfc:`1968#section-2`), CCP (:rfc:`1962#section-2`), MPLSCP
+    (:rfc:`3032#section-4.2`) and BACP (:rfc:`2125#section-3`) are LCP but for
+    their protocol numbers, their Codes and their Configuration Options, so
+    their packets have LCP's format (:rfc:`1661#section-5`): the Configure
+    packets carry Configuration Options, and any other Code data.
+
+    """
+
+    #: Code.
+    code: 'Enum_Code' = EnumField(length=1, namespace=Enum_Code)
+    #: Identifier.
+    identifier: 'int' = UInt8Field()
+    #: Length, of the fixed fields and the options or data.
+    length: 'int' = UInt16Field()
+    #: Configuration Options, of a Configure packet.
+    options: 'list[Option]' = ConditionalField(
+        ListField(
+            length=lambda pkt: max(pkt['length'] - 4, 0),
+            item_type=SchemaField(schema=Option),
+        ),
+        lambda pkt: pkt['code'] in PPP_CONFIGURE_CODES,
+    )
+    #: Data, of a packet of any other Code.
+    data: 'bytes' = ConditionalField(
+        BytesField(length=lambda pkt: max(pkt['length'] - 4, 0)),
+        lambda pkt: pkt['code'] not in PPP_CONFIGURE_CODES,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, code: 'Enum_Code | int', identifier: 'int', length: 'int',
+                     options: 'Optional[list[Option]]', data: 'Optional[bytes]') -> 'None': ...
+
+
+@schema_final
+class BAPPacket(ControlPacket, code=Enum_Protocol.BAP):
+    """Header schema for a Bandwidth Allocation Protocol datagram (:rfc:`2125#section-5.5`)."""
+
+    #: Type.
+    type: 'Enum_BAPType' = EnumField(length=1, namespace=Enum_BAPType)
+    #: Identifier.
+    identifier: 'int' = UInt8Field()
+    #: Length, of the fixed fields, the Response Code and the options.
+    length: 'int' = UInt16Field()
+    #: Response Code, of a Response datagram.
+    response_code: 'Enum_BAPResponseCode' = ConditionalField(
+        EnumField(length=1, namespace=Enum_BAPResponseCode),
+        lambda pkt: pkt['type'] in PPP_BAP_RESPONSES,
+    )
+    #: BAP Datagram Options.
+    options: 'list[Option]' = ListField(
+        length=lambda pkt: max(pkt['length'] - (5 if pkt['type'] in PPP_BAP_RESPONSES else 4), 0),
+        item_type=SchemaField(schema=Option),
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_BAPType | int', identifier: 'int', length: 'int',  # pylint: disable=redefined-builtin
+                     response_code: 'Optional[Enum_BAPResponseCode | int]', options: 'list[Option]') -> 'None': ...
+
+
+@schema_final
+class LinkQualityReport(ControlPacket, code=Enum_Protocol.Link_Quality_Report):
+    """Header schema for a Link-Quality-Report packet (:rfc:`1989#section-2.6`).
+
+    It has no Length field: its fields fill 48 octets, and the octets past them
+    are padding.
+
+    """
+
+    __fixed__ = PPP_LQR_LENGTH
+
+    #: Magic-Number.
+    magic_number: 'int' = UInt32Field()
+    #: LastOutLQRs.
+    last_out_lqrs: 'int' = UInt32Field()
+    #: LastOutPackets.
+    last_out_packets: 'int' = UInt32Field()
+    #: LastOutOctets.
+    last_out_octets: 'int' = UInt32Field()
+    #: PeerInLQRs.
+    peer_in_lqrs: 'int' = UInt32Field()
+    #: PeerInPackets.
+    peer_in_packets: 'int' = UInt32Field()
+    #: PeerInDiscards.
+    peer_in_discards: 'int' = UInt32Field()
+    #: PeerInErrors.
+    peer_in_errors: 'int' = UInt32Field()
+    #: PeerInOctets.
+    peer_in_octets: 'int' = UInt32Field()
+    #: PeerOutLQRs.
+    peer_out_lqrs: 'int' = UInt32Field()
+    #: PeerOutPackets.
+    peer_out_packets: 'int' = UInt32Field()
+    #: PeerOutOctets.
+    peer_out_octets: 'int' = UInt32Field()
+
+    if TYPE_CHECKING:
+        def __init__(self, magic_number: 'int', last_out_lqrs: 'int', last_out_packets: 'int',
+                     last_out_octets: 'int', peer_in_lqrs: 'int', peer_in_packets: 'int',
+                     peer_in_discards: 'int', peer_in_errors: 'int', peer_in_octets: 'int',
+                     peer_out_lqrs: 'int', peer_out_packets: 'int', peer_out_octets: 'int') -> 'None': ...

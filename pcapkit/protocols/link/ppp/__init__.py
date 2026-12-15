@@ -8,7 +8,7 @@
 :mod:`pcapkit.protocols.link.ppp` holds the dissector,
 :class:`~pcapkit.protocols.link.ppp.protocol.PPP`, in
 :mod:`~pcapkit.protocols.link.ppp.protocol`, its header schema in
-:mod:`~pcapkit.protocols.link.ppp.schema` and its data model in
+:mod:`~pcapkit.protocols.link.ppp.schema` and its data models in
 :mod:`~pcapkit.protocols.link.ppp.data`.
 
 Its schema and data classes are importable as ``Schema_*`` and ``Data_*``.
@@ -18,11 +18,20 @@ from pcapkit.protocols.link.ppp.protocol import PPP
 
 # Header Schemas
 from pcapkit.protocols.link.ppp.schema import PPP as Schema_PPP
+from pcapkit.protocols.link.ppp.schema import BAPPacket as Schema_BAPPacket
 from pcapkit.protocols.link.ppp.schema import ControlHeader as Schema_ControlHeader
 from pcapkit.protocols.link.ppp.schema import ControlPacket as Schema_ControlPacket
+from pcapkit.protocols.link.ppp.schema import LCPFormatPacket as Schema_LCPFormatPacket
+from pcapkit.protocols.link.ppp.schema import LinkQualityReport as Schema_LinkQualityReport
+from pcapkit.protocols.link.ppp.schema import Option as Schema_Option
 
 # Data Models
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
+from pcapkit.protocols.link.ppp.data import BAPPacket as Data_BAPPacket
 from pcapkit.protocols.link.ppp.data import ControlPacket as Data_ControlPacket
+from pcapkit.protocols.link.ppp.data import LCPFormatPacket as Data_LCPFormatPacket
+from pcapkit.protocols.link.ppp.data import LinkQualityReport as Data_LinkQualityReport
+from pcapkit.protocols.link.ppp.data import MultilinkHeader as Data_MultilinkHeader
+from pcapkit.protocols.link.ppp.data import Option as Data_Option
 
 __all__ = ['PPP']

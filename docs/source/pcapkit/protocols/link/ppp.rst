@@ -8,7 +8,9 @@ PPP - Point-to-Point Protocol
 :class:`~pcapkit.protocols.link.ppp.protocol.PPP`,
 which implements the extractor for the Point-to-Point Protocol
 (PPP) [*]_ frame of :rfc:`1661`, in the HDLC-like framing of
-:rfc:`1662`, whose structure is:
+:rfc:`1662`, and :class:`~pcapkit.protocols.link.ppp.protocol.PPPContext`,
+which names the Multilink header format of :rfc:`1990`. The frame's structure
+is:
 
 .. table::
 
@@ -23,15 +25,67 @@ which implements the extractor for the Point-to-Point Protocol
    ====== ===== ================ =========================================
 
 The Address and Control fields are read where the frame opens with ``0xFF 0x03``,
-and the Protocol field is one octet where its first octet is odd. LCP, IPCP,
-IPv6CP, PAP and CHAP packets are read at header level, as
-``ppp.control_packet``. One whose Length is below its fixed fields, which it
-counts, is read with empty data and warned of, and refused on construction
-(:issue:`3235`). LCP discards such a packet (:rfc:`1661#section-5`), as IPCP and
-IPv6CP do, sharing its format (:rfc:`1332#section-2`, :rfc:`5072#section-3`), and
-PAP and CHAP count the same fields (:rfc:`1334#section-2.2`, :rfc:`1994#section-4`).
+and the Protocol field is one octet where its first octet is odd. The protocol
+number then decides what follows:
+
+.. mermaid::
+
+   flowchart TD
+       P["ppp.protocol"] --> C{"a ControlPacket layout<br/>registered for it?"}
+       C -->|yes| CP["ppp.control\_packet<br/>the rest kept Raw"]
+       C -->|no| M{"Multi-Link, 0x003D?"}
+       M -->|yes| MH["ppp.multilink, in<br/>PPPContext's format"]
+       MH --> W{"B and E set, and no<br/>0xFF 0x03 next?"}
+       W -->|yes| IN["the packet, as PPP"]
+       W -->|no| RAW["Raw"]
+       M -->|no| NL["PPP.\_\_proto\_\_: IPv4, IPX,<br/>IPv6, EAP; else Raw"]
+
+The control packets are read as ``ppp.control_packet``:
+
+* LCP, IPCP, IPv6CP, PAP and CHAP at header level, their Code, Identifier and
+  Length;
+* ECP and its individual-link form (:rfc:`1968#section-2`), CCP and its
+  individual-link form (:rfc:`1962#section-2`), MPLSCP (:rfc:`3032#section-4.2`)
+  and BACP (:rfc:`2125#section-3`) in LCP's packet format (:rfc:`1661#section-5`):
+  a Configure packet's Configuration Options are typed by the protocol's own
+  registry, MPLSCP's, which defines none (:rfc:`3032#section-4.4`), by number, and
+  any other Code's data kept as octets;
+* BAP datagrams, with their Response Code and BAP Datagram Options
+  (:rfc:`2125#section-5.5`);
+* Link-Quality-Reports, whose fields fill 48 octets and have no Length
+  (:rfc:`1989#section-2.6`).
+
+The data of an option is kept as octets. A packet whose Length is below its fixed
+fields, which it counts, is read with empty data and warned of, and refused on
+construction (:issue:`3235`). LCP discards such a packet (:rfc:`1661#section-5`),
+as the protocols sharing its format do, and PAP, CHAP and BAP count the same
+fields (:rfc:`1334#section-2.2`, :rfc:`1994#section-4`). An option Length below
+its Type and Length fields, options overrunning their packet's Length, a BAP Type
+:rfc:`2125` does not define and a Response datagram short of its Response Code
+are refused, as nothing more can be read.
+
+A Multilink fragment's header (:rfc:`1990#section-3`) is in the long sequence
+number format, or in the short one LCP negotiated, which the fragment does not
+say. :class:`~pcapkit.protocols.link.ppp.protocol.PPPContext` names it, for every
+bundle of a parse, through :mod:`pcapkit.corekit.context`; without one, the long
+format is read:
+
+.. code-block:: python
+
+   from pcapkit.protocols.link.ppp.protocol import PPPContext
+
+   extraction = pcapkit.extract('mp.pcap', context=PPPContext(short_sequence=True))
+
+A fragment both beginning and ending its packet holds the whole of it, PPP
+without the Address and Control fields, which is read as the next layer. Any
+other fragment is kept raw, as no fragment is reassembled.
 
 .. versionadded:: 1.7.0
+
+.. versionchanged:: 1.12.0
+
+   ECP, CCP, MPLSCP, BACP, BAP and Link-Quality-Report packets, Multilink
+   fragments, IPX and EAP are read (:issue:`2978`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -60,12 +114,83 @@ PAP and CHAP count the same fields (:rfc:`1334#section-2.2`, :rfc:`1994#section-
    .. automethod:: register_control
    .. automethod:: index_member
 
+   .. rubric:: Data Models
+
+   .. automethod:: __post_init__
+
    .. rubric:: Utilities
 
    .. automethod:: _make_data
    .. automethod:: _lookup_control
+   .. automethod:: _read_multilink
+   .. automethod:: _make_multilink
    .. automethod:: _read_control_header
+   .. automethod:: _read_control_ecp
+   .. automethod:: _read_control_ccp
+   .. automethod:: _read_control_mplscp
+   .. automethod:: _read_control_lqr
+   .. automethod:: _read_control_bacp
+   .. automethod:: _read_control_bap
    .. automethod:: _make_control_header
+   .. automethod:: _make_control_ecp
+   .. automethod:: _make_control_ccp
+   .. automethod:: _make_control_mplscp
+   .. automethod:: _make_control_lqr
+   .. automethod:: _make_control_bacp
+   .. automethod:: _make_control_bap
+   .. automethod:: _read_lcp_format
+   .. automethod:: _make_lcp_format
+   .. automethod:: _read_options
+   .. automethod:: _make_options
+   .. automethod:: _check_control_length
+
+.. autoclass:: pcapkit.protocols.link.ppp.protocol.PPPContext
+   :no-members:
+   :show-inheritance:
+
+   .. rubric:: Properties
+
+   .. autoproperty:: short_sequence
+
+   .. rubric:: Methods
+
+   .. automethod:: protocol
+
+.. _mimic-mode-ppp:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - PPP, a Multilink header's reserved bits, :meth:`PPP.read
+       <pcapkit.protocols.link.ppp.protocol.PPP.read>`
+     - unset
+     - other than zero, they are warned of on a parse and read on, rebuilt
+       byte-exactly, and refused on a fresh construction, as
+       :rfc:`1990#section-3` has them zero
+   * -
+     - ``wireshark``
+     - read and built silently, as ``dissect_mp`` reads the six bits as the
+       :rfc:`2686` Class and two reserved bits, flagging neither
+       (:file:`dissectors/packet-ppp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
+       (:file:`dpkt/ppp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy 2.8.0 binds nothing to ``PPP`` at ``0x003D``
+       (:file:`scapy/layers/ppp.py`)
 
 Header Schemas
 --------------
@@ -84,6 +209,22 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.link.ppp.schema.LCPFormatPacket
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ppp.schema.BAPPacket
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ppp.schema.LinkQualityReport
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ppp.schema.Option
+   :members:
+   :show-inheritance:
+
 Type Stubs
 ~~~~~~~~~~
 
@@ -91,11 +232,17 @@ Type Stubs
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.link.ppp.schema.MultilinkFields
+   :members:
+   :show-inheritance:
+
 Auxiliary Functions
 ~~~~~~~~~~~~~~~~~~~
 
 .. autofunction:: pcapkit.protocols.link.ppp.schema.ppp_protocol_selector
+.. autofunction:: pcapkit.protocols.link.ppp.schema.ppp_is_multilink
 .. autofunction:: pcapkit.protocols.link.ppp.schema.ppp_is_control
+.. autofunction:: pcapkit.protocols.link.ppp.schema.ppp_has_length
 .. autofunction:: pcapkit.protocols.link.ppp.schema.ppp_control_selector
 
 Data Models
@@ -107,9 +254,40 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.link.ppp.data.MultilinkHeader
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.link.ppp.data.ControlPacket
    :members:
    :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ppp.data.Option
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ppp.data.LCPFormatPacket
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ppp.data.BAPPacket
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ppp.data.LinkQualityReport
+   :members:
+   :show-inheritance:
+
+Constants
+---------
+
+.. module:: pcapkit.protocols.link.ppp.const
+
+.. autodata:: pcapkit.protocols.link.ppp.const.PPP_CONFIGURE_CODES
+
+.. autodata:: pcapkit.protocols.link.ppp.const.PPP_BAP_RESPONSES
+
+.. autodata:: pcapkit.protocols.link.ppp.const.PPP_LQR_LENGTH
 
 .. rubric:: Footnotes
 

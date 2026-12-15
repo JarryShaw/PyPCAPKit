@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The ``ppp-control`` family: the control packets PPP reads at header level (#2817).
+"""The ``ppp-control`` family: the control packets PPP reads (#2817, #2978).
 
 Each case is one protocol number of ``PPP.__control__``, built as a PPP frame
 carrying one control packet of that protocol, then rebuilt from the control
@@ -35,7 +35,13 @@ def _ppp_control_overrides() -> 'dict[Any, dict[str, Any]]':
     # A Configure-Request with Maximum-Receive-Unit 1500 (RFC 1661 Section 6.1),
     # an IP-Address of 10.0.0.1 (RFC 1332 Section 3.3), an Interface-Identifier
     # (RFC 5072 Section 4.1), an Authenticate-Request (RFC 1334 Section 2.2.1)
-    # and a Challenge (RFC 1994 Section 4.1).
+    # and a Challenge (RFC 1994 Section 4.1). ECP's offer DESE-bis (RFC 2419),
+    # CCP's Deflate (RFC 1979), MPLSCP's no option (RFC 3032 Section 4.4) and
+    # BACP's a Favored-Peer (RFC 2125 Section 4.1); BAP's is a Call-Request
+    # with a Link-Type (RFC 2125 Section 6.1), and the Link-Quality-Report
+    # (RFC 1989 Section 2.6) has no Length to fill in.
+    dese = [{'type': 3, 'data': bytes.fromhex('0102030405060708')}]
+    deflate = [{'type': 26, 'data': bytes.fromhex('7800')}]
     return {
         Enum_Protocol.Link_Control_Protocol: {'code': 1, 'identifier': 1, 'data': bytes.fromhex('010405dc')},
         Enum_Protocol.Internet_Protocol_Control_Protocol: {'code': 1, 'identifier': 2,
@@ -46,6 +52,19 @@ def _ppp_control_overrides() -> 'dict[Any, dict[str, Any]]':
                                                          'data': bytes.fromhex('01750170')},
         Enum_Protocol.Challenge_Handshake_Authentication_Protocol: {'code': 1, 'identifier': 5,
                                                                     'data': bytes.fromhex('0401020304')},
+        Enum_Protocol.Encryption_Control_Protocol: {'code': 1, 'identifier': 6, 'options': dese},
+        Enum_Protocol.Individual_Link_Encryption_Control_Protocol: {'code': 1, 'identifier': 7,
+                                                                    'options': dese},
+        Enum_Protocol.single_link_compression_in_multilink_control: {'code': 1, 'identifier': 8,
+                                                                     'options': deflate},
+        Enum_Protocol.Compression_Control_Protocol: {'code': 1, 'identifier': 9, 'options': deflate},
+        Enum_Protocol.MPLSCP: {'code': 1, 'identifier': 10, 'options': []},
+        Enum_Protocol.Link_Quality_Report: {'magic_number': 0x01020304, 'last_out_lqrs': 1,
+                                            'peer_in_packets': 20, 'peer_out_octets': 3000},
+        Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol: {
+            'code': 1, 'identifier': 11, 'options': [{'type': 1, 'data': bytes.fromhex('00000001')}]},
+        Enum_Protocol.BAP: {'type': 1, 'identifier': 12,
+                            'options': [{'type': 1, 'data': bytes.fromhex('004001')}]},
     }
 
 
