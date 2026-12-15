@@ -25,9 +25,50 @@ parsing or formatting a field value:
        A{{FieldMeta}} -.->|metaclass| B(FieldBase)
        B --> C(Field)
 
-       subgraph numbers [Numerical Fields]
-           %% direction TD
+       subgraph collections [Container Fields]
+           ListField --> OptionField
+       end
+       B --> ListField
 
+       subgraph misc [Miscellaneous Fields]
+           NoValueField & ConditionalField & PayloadField
+           SwitchField & SchemaField & ForwardMatchField
+       end
+       B --> NoValueField & ConditionalField & PayloadField
+       B --> SwitchField & SchemaField & ForwardMatchField
+
+       C --> NumberField & _TextField & _IPField
+       C --> D([user customisation ...])
+
+       click A "field.html#pcapkit.corekit.fields.field.FieldMeta"
+       click B "field.html#pcapkit.corekit.fields.field.FieldBase"
+       click C "field.html#pcapkit.corekit.fields.field.Field"
+
+       click NumberField "numbers.html#pcapkit.corekit.fields.numbers.NumberField"
+
+       click _TextField "strings.html#pcapkit.corekit.fields.strings._TextField"
+
+       click _IPField "ipaddress.html#pcapkit.corekit.fields.ipaddress._IPField"
+
+       click ListField "collections.html#pcapkit.corekit.fields.collections.ListField"
+       click OptionField "collections.html#pcapkit.corekit.fields.collections.OptionField"
+
+       click NoValueField "misc.html#pcapkit.corekit.fields.misc.NoValueField"
+       click ConditionalField "misc.html#pcapkit.corekit.fields.misc.ConditionalField"
+       click PayloadField "misc.html#pcapkit.corekit.fields.misc.PayloadField"
+       click SwitchField "misc.html#pcapkit.corekit.fields.misc.SwitchField"
+       click SchemaField "misc.html#pcapkit.corekit.fields.misc.SchemaField"
+       click ForwardMatchField "misc.html#pcapkit.corekit.fields.misc.ForwardMatchField"
+
+:class:`~pcapkit.corekit.fields.field.Field` is the base of the numerical, text and IP
+address fields:
+
+.. mermaid::
+
+   flowchart LR
+       C(Field)
+
+       subgraph numbers [Numerical Fields]
            NumberField --> Int64Field & UInt64Field
            NumberField --> Int32Field & UInt32Field
            NumberField --> Int16Field & UInt16Field
@@ -39,8 +80,6 @@ parsing or formatting a field value:
        C --> NumberField
 
        subgraph strings [Text Fields]
-           %% direction TD
-
            _TextField --> BytesField & StringField
            _TextField --> BitField
            BytesField --> PaddingField
@@ -48,34 +87,12 @@ parsing or formatting a field value:
        C --> _TextField
 
        subgraph ipaddress [IP Address Fields]
-           %% direction TD
-
            _IPField --> _IPAddressField & _IPInterfaceField
            _IPAddressField --> IPv4AddressField & IPv6AddressField
            _IPInterfaceField --> IPv4InterfaceField & IPv6InterfaceField
        end
        C --> _IPField
 
-       subgraph collections [Container Fields]
-           %% direction TD
-
-           ListField --> OptionField
-       end
-       B --> ListField
-
-       subgraph misc [Miscellaneous Fields]
-           %% direction TD
-
-           NoValueField & ConditionalField & PayloadField
-           SwitchField & SchemaField & ForwardMatchField
-       end
-       B --> NoValueField & ConditionalField & PayloadField
-       B --> SwitchField & SchemaField & ForwardMatchField
-
-       C --> D([user customisation ...])
-
-       click A "field.html#pcapkit.corekit.fields.field.FieldMeta"
-       click B "field.html#pcapkit.corekit.fields.field.FieldBase"
        click C "field.html#pcapkit.corekit.fields.field.Field"
 
        click NumberField "numbers.html#pcapkit.corekit.fields.numbers.NumberField"
@@ -104,13 +121,3 @@ parsing or formatting a field value:
        click IPv6AddressField "ipaddress.html#pcapkit.corekit.fields.ipaddress.IPv6AddressField"
        click IPv4InterfaceField "ipaddress.html#pcapkit.corekit.fields.ipaddress.IPv4InterfaceField"
        click IPv6InterfaceField "ipaddress.html#pcapkit.corekit.fields.ipaddress.IPv6InterfaceField"
-
-       click ListField "collections.html#pcapkit.corekit.fields.collections.ListField"
-       click OptionField "collections.html#pcapkit.corekit.fields.collections.OptionField"
-
-       click NoValueField "misc.html#pcapkit.corekit.fields.misc.NoValueField"
-       click ConditionalField "misc.html#pcapkit.corekit.fields.misc.ConditionalField"
-       click PayloadField "misc.html#pcapkit.corekit.fields.misc.PayloadField"
-       click SwitchField "misc.html#pcapkit.corekit.fields.misc.SwitchField"
-       click SchemaField "misc.html#pcapkit.corekit.fields.misc.SchemaField"
-       click ForwardMatchField "misc.html#pcapkit.corekit.fields.misc.ForwardMatchField"

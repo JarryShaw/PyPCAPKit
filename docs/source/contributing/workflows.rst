@@ -192,7 +192,7 @@ The Graph
 
 Solid arrows are direct triggers (``push``, ``pull_request``, ``schedule``,
 ``workflow_dispatch``, ``issues``, ``pull_request_target``, ``release``), drawn in the
-first graph with a node for each schedule day. The second graph is the edges from one
+first graph with a node for each schedule time. The second graph is the edges from one
 workflow to another. Thick arrows are ``workflow_run`` edges, a *separate* run
 started only once the upstream run has completed. Dotted arrows are ``uses:``
 edges, a reusable-workflow call that runs *inside* the caller's run, sharing its
@@ -205,11 +205,17 @@ API, a separate run as well.
        PUSH["push: main, develop"]
        PUSHMAIN["push: main"]
        PR["pull_request: main, develop"]
-       SAT["schedule: Saturday"]
-       MON["schedule: Monday"]
-       WED["schedule: Wednesday"]
+       SAT02["schedule: Saturday 02:00"]
+       SAT04["schedule: Saturday 04:00"]
+       SAT06["schedule: Saturday 06:00"]
+       SAT10["schedule: Saturday 10:00"]
+       SAT18["schedule: Saturday 18:00"]
+       MON0541["schedule: Monday 05:41"]
+       MON0617["schedule: Monday 06:17"]
+       MON0723["schedule: Monday 07:23"]
+       WED["schedule: Wednesday 03:17"]
+       DAILY["schedule: daily 00:37"]
        DISPATCH["workflow_dispatch"]
-       DAILY["schedule: daily"]
        ISSUES["issues"]
        PRT["pull_request_target"]
        TAG["push: tags v*"]
@@ -242,36 +248,36 @@ API, a separate run as well.
 
        PUSH --> PC
        PR --> PC
-       SAT -->|04:00| PC
+       SAT04 --> PC
 
        PUSH --> CQ
        PR --> CQ
-       SAT -->|02:00| CQ
+       SAT02 --> CQ
 
        PR --> GP
-       SAT -->|02:00| GP
+       SAT02 --> GP
        DISPATCH --> GP
 
-       SAT -->|18:00| CU
+       SAT18 --> CU
        DISPATCH --> CU
 
        PR --> LT
-       SAT -->|06:00| LT
+       SAT06 --> LT
        DISPATCH --> LT
 
-       SAT -->|10:00| VU
+       SAT10 --> VU
        DISPATCH --> VU
 
-       MON -->|05:41| PV
+       MON0541 --> PV
        DISPATCH --> PV
 
-       MON -->|06:17| IK
+       MON0617 --> IK
        DISPATCH --> IK
 
-       MON -->|07:23| CT
+       MON0723 --> CT
        DISPATCH --> CT
 
-       WED -->|03:17| BM
+       WED --> BM
        DISPATCH --> BM
 
        PUSHMAIN --> SD
@@ -281,7 +287,7 @@ API, a separate run as well.
        DISPATCH --> SB
 
        DISPATCH --> PS
-       DAILY -->|00:37| PS
+       DAILY --> PS
        ISSUES --> PS
        PRT --> PS
 
@@ -294,7 +300,7 @@ API, a separate run as well.
        TAG --> CR
 
        classDef trig fill:none,stroke-dasharray:2 2
-       class PUSH,PUSHMAIN,PR,SAT,MON,WED,DISPATCH,DAILY,ISSUES,PRT,TAG,RELEASE trig
+       class PUSH,PUSHMAIN,PR,SAT02,SAT04,SAT06,SAT10,SAT18,MON0541,MON0617,MON0723,WED,DAILY,DISPATCH,ISSUES,PRT,TAG,RELEASE trig
 
 .. mermaid::
 
@@ -333,8 +339,9 @@ API, a separate run as well.
        CH -.-> UT
        CR -.-> UT
 
-       CC ~~~ VU ~~~ CU ~~~ GP
        CH ~~~ EX & PC
+       RP ~~~ PSR
+       CC ~~~ VU
 
 The double relationship between **Unit Tests** and the dependants that also
 call it is deliberate, not redundant. Vendor Update, Conda Update and GitHub Pages
@@ -1360,13 +1367,14 @@ every leg alike, and masked, the leg would go on to publish.
 
 ``conda-test``, in ``create-release.yml`` and ``cron-conda.yml``
 (:issue:`3133`), installs the noarch package ``conda-build`` built on linux-64,
-linux-aarch64, osx-64, osx-arm64 and win-64, under each CPython of both tiers.
-Its Pythons come from conda-forge, not setup-python, so no runner pin applies and
-Python Versions' weekly job counts none of its labels. Its KTLO legs carry the
-guards above, so only a supported leg's failure holds back the upload that
-follows it. They are ``conda-test-ktlo``'s, which runs ``conda-test``'s steps by
-YAML alias and which neither ``conda`` (:issue:`3689`) nor ``conda-dist``
-(:issue:`3691`) needs: a leg that never gets a runner bypasses every step's guard,
+linux-aarch64, osx-64, osx-arm64 and win-64, under each supported CPython, and
+``conda-test-ktlo`` under each :ref:`KTLO <ktlo-tier>` one, running
+``conda-test``'s steps by YAML alias. Their Pythons come from conda-forge, not
+setup-python, so no runner pin applies and Python Versions' weekly job counts none
+of their labels. The KTLO legs carry the guards above, so only a supported leg's
+failure holds back the upload that follows it, and neither ``conda``
+(:issue:`3689`) nor ``conda-dist`` (:issue:`3691`) needs ``conda-test-ktlo``: a
+leg that never gets a runner bypasses every step's guard,
 and leaves its job's result neither ``failure`` nor ``cancelled``, so one in
 ``conda-test`` would skip the upload.
 ``release_status`` reads both jobs' results and warns where either did not pass,

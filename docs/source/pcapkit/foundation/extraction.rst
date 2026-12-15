@@ -18,27 +18,32 @@ the settings :mod:`~pcapkit.foundation.options` holds.
    that :ref:`engine-gaps` tabulates; :ref:`engine-prerequisites` gives what
    each needs installed.
 
-An extraction runs in this order; a third-party engine implements its own
-:meth:`~pcapkit.foundation.engines.engine.EngineBase.read_frame`:
+An extraction runs in this order:
 
 .. mermaid::
 
+   ---
+   config:
+     flowchart:
+       wrappingWidth: 300
+     themeCSS: ".cluster-label div { max-width: none !important; }"
+   ---
    flowchart TD
        INIT["Extractor(...)"]
        SEL["settle the engine<br/>see the selection graph"]
-       NAME["make\_name(): input, output and format<br/>FormatError for a format with no dumper"]
-       MAGIC["peek the input's magic number"]
-       RUN["run(): the chosen engine,<br/>or the built-in one the magic number names"]
-       HDR["engine.run(): read the file header"]
-       OPEN["\_open\_output(): open the output writer"]
+       NAME["make\_name(): input,<br/>output and format<br/>FormatError for a format<br/>with no dumper"]
+       MAGIC["peek the input's<br/>magic number"]
+       RUN["run(): the chosen engine,<br/>or the built-in one<br/>the magic number names"]
+       HDR["engine.run():<br/>read the file header"]
+       OPEN["\_open\_output():<br/>open the output writer"]
        A{"auto?"}
-       LOOP["record\_frames(): read\_frame() until EOF"]
-       MAN["the caller drives it<br/>next(extractor) or extractor()"]
+       LOOP["record\_frames():<br/>read\_frame() until EOF"]
+       MAN["the caller drives it<br/>next(extractor)<br/>or extractor()"]
        RF["engine.read\_frame()"]
-       EOF{"stream.no\_eof, and the input<br/>still producing?"}
-       CLEAN["\_cleanup(): every flow tracer finished,<br/>the input closed if this class opened it,<br/>the engine closed"]
-       FAIL["\_cleanup(failed=True), then re-raised<br/>input and engine released,<br/>tracing not finished"]
-       NEXT["the frame: read on under auto,<br/>else returned to the caller"]
+       PER["the frame's steps,<br/>in the graph below"]
+       EOF{"stream.no\_eof,<br/>and the input<br/>still producing?"}
+       CLEAN["\_cleanup(): every<br/>flow tracer finished,<br/>the input closed if<br/>this class opened it,<br/>the engine closed"]
+       FAIL["\_cleanup(failed=True),<br/>then re-raised<br/>input and engine released,<br/>tracing not finished"]
 
        subgraph TRY ["inside the constructor's try"]
            direction TB
@@ -50,16 +55,50 @@ An extraction runs in this order; a third-party engine implements its own
            LOOP
        end
 
+       INIT --> SEL --> NAME --> MAGIC --> RUN --> HDR --> OPEN --> A
+       A -->|yes| LOOP --> RF
+       A -->|no| MAN --> RF
+       RF -->|"a frame"| PER
+       RF -->|"EOFError or StopIteration<br/>ExtractionWarning:<br/>EOF reached"| EOF
+       EOF -->|yes| RF
+       EOF -->|no| CLEAN
+       TRY -.->|"raises"| FAIL
+       RF -.->|"raises,<br/>under auto"| FAIL
+       EOF ~~~ FAIL
+
+       click SEL "engines/index.html#engine-selection"
+       click NAME "extraction.html#pcapkit.foundation.extraction.Extractor.make_name"
+       click RUN "extraction.html#pcapkit.foundation.extraction.Extractor.run"
+       click OPEN "extraction.html#pcapkit.foundation.extraction.Extractor._open_output"
+       click LOOP "extraction.html#pcapkit.foundation.extraction.Extractor.record_frames"
+       click RF "engines/builtin.html#pcapkit.foundation.engines.pcap.PCAP.read_frame"
+       click CLEAN "extraction.html#pcapkit.foundation.extraction.Extractor._cleanup"
+       click FAIL "extraction.html#pcapkit.foundation.extraction.Extractor._cleanup"
+
+A built-in engine's
+:meth:`~pcapkit.foundation.engines.engine.EngineBase.read_frame` takes each frame
+through these steps; a third-party engine implements its own:
+
+.. mermaid::
+
+   ---
+   config:
+     themeCSS: ".cluster-label div { max-width: none !important; }"
+   ---
+   flowchart TD
+       RF["engine.read\_frame()"]
+       NEXT["the frame: read on<br/>under auto, else<br/>returned to the caller"]
+
        subgraph frame ["Per frame, in the built-in engines"]
            direction TB
-           F1["parse the next frame, under layer= and protocol="]
-           F2["count it, then the verbose callback"]
+           F1["parse the next frame,<br/>under layer=<br/>and protocol="]
+           F2["count it, then<br/>the verbose callback"]
            F3{"dump?"}
-           F3W["write it: a file per frame under dump.files,<br/>else the one output"]
+           F3W["write it: a file per frame<br/>under dump.files,<br/>else the one output"]
            F4{"reassembly?"}
-           F4R["the engine's toolkit adapters feed<br/>each enabled reassembler"]
+           F4R["the engine's toolkit<br/>adapters feed each<br/>enabled reassembler"]
            F5{"traceflow?"}
-           F5T["the engine's toolkit adapters feed<br/>each enabled flow tracer"]
+           F5T["the engine's toolkit<br/>adapters feed each<br/>enabled flow tracer"]
            F6{"store?"}
            F6S["kept in .frame"]
            F1 --> F2 --> F3
@@ -72,26 +111,11 @@ An extraction runs in this order; a third-party engine implements its own
            F6 -->|yes| F6S
        end
 
-       INIT --> SEL --> NAME --> MAGIC --> RUN --> HDR --> OPEN --> A
-       A -->|yes| LOOP --> RF
-       A -->|no| MAN --> RF
        RF -->|"a frame"| F1
        F6S --> NEXT
        F6 -->|no| NEXT
-       RF -->|"EOFError or StopIteration<br/>ExtractionWarning: EOF reached"| EOF
-       EOF -->|yes| RF
-       EOF -->|no| CLEAN
-       TRY -.->|"raises"| FAIL
-       RF -.->|"raises, under auto"| FAIL
 
-       click SEL "engines/index.html#engine-selection"
-       click NAME "extraction.html#pcapkit.foundation.extraction.Extractor.make_name"
-       click RUN "extraction.html#pcapkit.foundation.extraction.Extractor.run"
-       click OPEN "extraction.html#pcapkit.foundation.extraction.Extractor._open_output"
-       click LOOP "extraction.html#pcapkit.foundation.extraction.Extractor.record_frames"
        click RF "engines/builtin.html#pcapkit.foundation.engines.pcap.PCAP.read_frame"
-       click CLEAN "extraction.html#pcapkit.foundation.extraction.Extractor._cleanup"
-       click FAIL "extraction.html#pcapkit.foundation.extraction.Extractor._cleanup"
 
 .. autoclass:: pcapkit.foundation.extraction.Extractor
    :no-members:

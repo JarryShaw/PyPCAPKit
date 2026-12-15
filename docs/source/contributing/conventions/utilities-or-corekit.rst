@@ -11,22 +11,27 @@ The page's questions, as one decision:
 
 .. mermaid::
 
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
    flowchart TD
        NEW["a new support module,<br/>helper, constant<br/>or ContextVar"] --> CONST{"a constant?"}
+       CONST -->|no| LAYER{"a schema-layer<br/>helper used<br/>outside it?"}
        CONST -->|"referenced beyond its<br/>protocol or family"| SHARED["corekit.const<br/>one module per topic"]
        CONST -->|"referenced by its<br/>protocol or family alone"| OWNC["the const module of its<br/>package or family base"]
-       CONST -->|no| LAYER{"a schema-layer<br/>helper used<br/>outside it?"}
+       LAYER -->|yes| SCHEMA["corekit.schema<br/>one module<br/>per group"]
        LAYER -->|no| OWNED{"a helper in<br/>one protocol's<br/>own modules?"}
-       LAYER -->|yes| SCHEMA["corekit.schema<br/>one module per group"]
-       OWNED -->|"in its schema, used<br/>beyond its protocol<br/>or family"| SCHEMA
-       OWNED -->|"elsewhere, used<br/>beyond its protocol<br/>or family"| UTIL
+       OWNED -->|"in its<br/>schema,<br/>used beyond<br/>its protocol<br/>or family"| SCHEMA
+       OWNED -->|"used by<br/>its protocol<br/>or family<br/>alone"| STAY["stays in its<br/>protocol<br/>or family"]
+       OWNED -->|"elsewhere,<br/>used beyond its<br/>protocol or family"| UTIL
        OWNED -->|no| VAR{"a ContextVar?"}
-       OWNED -->|"used by its protocol<br/>or family alone"| STAY["stays in its<br/>protocol or family"]
-       VAR -->|"set or read by<br/>several modules"| CTX["utilities.contextvars"]
        VAR -->|no| UTIL{"usable by any<br/>code, importing<br/>no pcapkit but<br/>utilities?"}
-       VAR -->|"used by one<br/>module only"| PRIV["private, in<br/>that module"]
-       UTIL -->|yes| VER{"differs by<br/>interpreter<br/>version?"}
+       VAR -->|"set or read<br/>by several<br/>modules"| CTX["utilities.<br/>contextvars"]
+       VAR -->|"used by<br/>one module<br/>only"| PRIV["private, in<br/>that module"]
        UTIL -->|no| CORE["corekit"]
+       UTIL -->|yes| VER{"differs by<br/>interpreter<br/>version?"}
        VER -->|yes| COMPAT["utilities.compat, behind<br/>a sys.version_info gate"]
        VER -->|no| OWN["a utilities module,<br/>not compat"]
 

@@ -32,12 +32,20 @@ extracted fragments into whole datagrams:
    flowchart TD
        A{{ReassemblyMeta}} -.->|metaclass| B(ReassemblyBase)
 
-       B --> IP & TCP & DTLS & SCTP & TLS
-       IP --> IPv4 & IPv6
+       subgraph built-in [Built-in Reassemblies]
+           direction TB
+
+           TCP
+           DTLS
+           SCTP
+           TLS
+           IP --> IPv4 & IPv6
+           TCP ~~~ DTLS ~~~ SCTP ~~~ TLS ~~~ IP
+       end
+       B --> built-in
 
        B --> C(Reassembly)
        C --> D([user customisation ...])
-       IPv4 ~~~ C
 
        click A "reassembly.html#pcapkit.foundation.reassembly.reassembly.ReassemblyMeta"
        click B "reassembly.html#pcapkit.foundation.reassembly.reassembly.ReassemblyBase"

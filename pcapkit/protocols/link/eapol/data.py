@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""data models for EAP over LANs"""
+"""data models for EAP over LANs
+
+.. versionadded:: 1.12.0
+
+"""
 
 from typing import TYPE_CHECKING
 

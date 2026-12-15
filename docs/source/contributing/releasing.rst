@@ -562,32 +562,42 @@ The Release Pipeline
 
 .. mermaid::
 
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
    flowchart TD
-       T1["push: tags v*<br/>ref_name starts with v"] --> VC
-       T2["workflow_run: Vendor Update completed<br/>ref_name = main"] --> VC
-       VC["version_check -- reads pcapkit.\_\_version\_\_<br/>computes each job's own evidence<br/>no gate, read-only"]
+       T1["push: tags v*<br/>ref_name starts with v"]
+       T2["workflow_run:<br/>Vendor Update completed<br/>ref_name = main"]
+       subgraph JOBS ["every other job"]
+           VU["vendor_update --<br/>reads whether<br/>Vendor Update's<br/>vendor-update job ran;<br/>skipped on a push"]
+           VC["version_check -- reads<br/>pcapkit.\_\_version\_\_<br/>computes each job's<br/>own evidence<br/>no gate, read-only"]
+           UT["unit-tests --<br/>Release test gate<br/>skipped when nothing<br/>is publishable"]
+           GH["github -- GitHub Release<br/>creates/attaches<br/>the v* tag<br/>THE ONLY APPROVAL"]
+           TG["tag -- Conda Tag<br/>conda-&lt;version&gt;+0 tag<br/>at github.sha<br/>then conda/build<br/>reset on main"]
+           PY["pypi -- build + publish<br/>OIDC trusted<br/>publishing"]
+           PYK["pypi-ktlo --<br/>pypi's steps on<br/>each KTLO Python"]
+           CB["conda-build -- one<br/>noarch package<br/>its own evidence,<br/>an artifact"]
+           CT["conda-test --<br/>installs that file<br/>on each platform and<br/>supported Python"]
+           CTK["conda-test-ktlo --<br/>installs it on<br/>each platform and<br/>KTLO Python"]
+           CD["conda -- upload<br/>once every<br/>supported leg<br/>passed"]
+       end
+       T2 --> VU
+       VU --> VC
+       T1 ---> VC
        VC --> UT
-       UT["unit-tests -- Release test gate<br/>skipped when nothing is publishable"] --> GH
-       GH["github -- GitHub Release<br/>creates/attaches the v* tag<br/>THE ONLY APPROVAL"]
-       GH --> TG["tag -- Conda Tag<br/>conda-&lt;version&gt;+0 tag at github.sha<br/>then conda/build reset on main"]
-       GH --> PY["pypi -- build + publish<br/>OIDC trusted publishing"]
-       GH --> PYK["pypi-ktlo -- pypi's steps<br/>on each KTLO Python"]
-       TG --> CB["conda-build -- one noarch package<br/>its own evidence, an artifact"]
+       UT --> GH
+       GH --> TG
+       GH --> PY
+       GH --> PYK
+       TG --> CB
        GH --> CB
-       CB --> CT["conda-test -- installs that file<br/>on each platform and supported Python"]
-       CB --> CTK["conda-test-ktlo -- installs it<br/>on each platform and KTLO Python"]
-       CT --> CD["conda -- upload<br/>once every supported leg passed"]
-       VC --> RS
-       UT --> RS
-       GH --> RS
-       TG --> RS
-       CB --> RS
-       CT --> RS
-       CTK --> RS
-       CD --> RS
-       PY --> RS
-       PYK --> RS
-       RS["release_status -- always runs<br/>reports why nothing released, or that it did"]
+       CB --> CT
+       CB --> CTK
+       CT --> CD
+       JOBS -->|"needs all of them"| RS["release_status --<br/>always runs<br/>reports why nothing<br/>released, or that it did"]
+       CD ~~~ RS
        classDef gate stroke-dasharray:6 3,stroke-width:2px
        class GH gate
 
@@ -596,8 +606,9 @@ A transitive reduction: ``version_check`` and ``unit-tests`` are also direct
 in the file, but ``github`` already implies them (``github`` itself depends on both), as
 ``conda-test`` does ``conda``'s on ``conda-build``, ``tag`` and ``github``, so
 drawing them would add edges without changing which job can start before which.
-``release_status``'s edges are drawn in full, since it depends directly on
-*every* job precisely so that it can run regardless of which of them skipped.
+``release_status`` is drawn needing the box of every other job, since it depends
+directly on *every* job precisely so that it can run regardless of which of them
+skipped.
 
 ``conda-build`` builds the package once and hands it on as the
 ``conda-package`` artifact (:issue:`3133`). ``conda-test`` installs that file

@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
-"""header schema for EAP over LANs"""
+"""header schema for EAP over LANs
+
+.. versionadded:: 1.12.0
+
+"""
 
 from typing import TYPE_CHECKING
 

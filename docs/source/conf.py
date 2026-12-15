@@ -513,6 +513,10 @@ html_context = {
 # the full-width box did.
 mermaid_width = 'fit-content'
 mermaid_height = 'auto'
+# The release ``sphinxcontrib-mermaid`` 2.1.1 loads by default, pinned so that a
+# plugin upgrade cannot move it: from 11.13 a ``\_`` in a label renders as written,
+# and the labels escape every underscore that would open or close emphasis (#2950).
+mermaid_version = '11.12.1'
 mermaid_init_config = {
     'startOnLoad': False,
     'flowchart': {'useMaxWidth': False},

@@ -16,6 +16,8 @@ L2-Specific Sublayer Type
 
 .. module:: pcapkit.vendor.l2tp.sublayer_type
 
+.. versionadded:: 1.12.0
+
 Generates :class:`pcapkit.const.l2tp.sublayer_type.SublayerType`.
 
 .. autoclass:: pcapkit.vendor.l2tp.sublayer_type.SublayerType
