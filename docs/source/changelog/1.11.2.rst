@@ -1,4 +1,4 @@
-1.11.2 -- unreleased
+1.11.2 -- 2026-12-15
 ====================
 
 A bug-fix release: ``dictdumper`` is required below 1, since DictDumper 1.0 rejects
