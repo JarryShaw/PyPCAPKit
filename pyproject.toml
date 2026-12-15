@@ -74,10 +74,10 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "dictdumper>=0.8.5",  # for formatted output -- the floor fixing #772/#1448 upstream
-    "chardet",            # for bytes decode
-    "aenum",              # for const types
-    "tbtrim>=0.2.1",      # for refined exceptions
+    "dictdumper>=0.8.5,<1",  # for formatted output -- the floor fixing #772/#1448 upstream, capped until #3699
+    "chardet",               # for bytes decode
+    "aenum",                 # for const types
+    "tbtrim>=0.2.1",         # for refined exceptions
 
     # version compatibility
     "typing-extensions; python_version < '3.11'",
