@@ -142,7 +142,7 @@ def read_the_docs(version: 'str', kind: 'str') -> 'dict[str, str]':
 CONF_NAMES = frozenset({
     'READTHEDOCS', 'DOCS_VERSION', 'DOCS_VERSION_TYPE', 'DOCS_BRANCH', 'html_theme_options', 'html_sidebars',
     'GITHUB_PAGES', 'ogp_site_url', 'html_baseurl', 'html_css_files', 'READ_THE_DOCS', 'AUTOMATED_RELEASE',
-    'DOCS_RELEASE', 'DOCS_VERSION_LABEL', 'DOCS_SWITCH', 'DOCS_STABLE', 'html_context',
+    'DOCS_RELEASE', 'DOCS_VERSION_LABEL', 'DOCS_SWITCH', 'DOCS_STABLE', 'REPOSITORY', 'html_context',
 })
 #: The switch's branch versions, by slug and label, on every host (#3134).
 SWITCH = [('stable', 'stable'), ('latest', 'latest (develop)')]
@@ -470,7 +470,7 @@ class TestTheConf(unittest.TestCase):
                 self.assertEqual(conf_settings(release, **environ)['html_context'], {
                     'docs_read_the_docs': f'{READ_THE_DOCS}en/', 'docs_version': version,
                     'docs_version_label': label, 'docs_switch': switch, 'docs_stable': stable(environ),
-                    'docs_on_read_the_docs': bool(environ)})
+                    'docs_on_read_the_docs': bool(environ), 'docs_repository': 'https://github.com/JarryShaw/PyPCAPKit'})
 
     def test_the_edit_button_edits_the_builds_branch(self) -> None:
         """``develop`` for ``latest`` and a pull request, whose branch Read the Docs does not name; else ``main``."""

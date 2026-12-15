@@ -402,6 +402,8 @@ DOCS_VERSION_TYPE = os.environ.get('READTHEDOCS_VERSION_TYPE', '') if READTHEDOC
 #: request, whose branch Read the Docs does not expose; ``main`` for the rest, as
 #: ``stable`` mirrors it and a release tag cannot be edited.
 DOCS_BRANCH = 'develop' if DOCS_VERSION == 'latest' or DOCS_VERSION_TYPE == 'external' else 'main'
+#: The GitHub repository, which the footer and the sidebar link.
+REPOSITORY = 'https://github.com/JarryShaw/PyPCAPKit'
 
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for each theme, see the
@@ -421,7 +423,7 @@ html_theme_options = {
     "navigation_with_keys": True,
     "top_of_page_button": "edit",  # None
 
-    "source_repository": "https://github.com/JarryShaw/PyPCAPKit/",
+    "source_repository": f"{REPOSITORY}/",
     "source_branch": DOCS_BRANCH,
     "source_directory": "docs/source/",
 
@@ -429,7 +431,7 @@ html_theme_options = {
     "footer_icons": [
         {
             "name": "GitHub",
-            "url": "https://github.com/JarryShaw/PyPCAPKit",
+            "url": REPOSITORY,
             "html": """
                 <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 16 16">
                     <path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
@@ -450,12 +452,14 @@ html_theme_options = {
 }
 html_title = "PyPCAPKit"
 # furo's own sidebar list, from its ``theme.conf``, with the switch between the
-# documentation's versions under the brand (#3134). Read the Docs' flyout, which it
-# injects only into the pages it serves, is the switch of the builds that predate it.
+# documentation's versions under the brand (#3134), then the repository's link. Read
+# the Docs' flyout, which it injects only into the pages it serves, is the switch of
+# the builds that predate it.
 html_sidebars = {
     '**': [
         'sidebar/brand.html',
         'sidebar/versions.html',
+        'sidebar/repository.html',
         'sidebar/search.html',
         'sidebar/scroll-start.html',
         'sidebar/navigation.html',
@@ -512,9 +516,9 @@ DOCS_SWITCH = [('stable', 'stable'), ('latest', 'latest (develop)'),
 #: Pages and Read the Docs' ``stable`` both serve ``main``'s build.
 DOCS_STABLE = GITHUB_PAGES if READTHEDOCS else f'{READ_THE_DOCS}stable/'
 
-# What ``_templates/sidebar/versions.html`` reads (#3134). Every key is a
-# ``docs_*`` one: a ``READTHEDOCS`` or ``versions`` key would turn on furo's own
-# Read the Docs templates, whose context Read the Docs does not supply.
+# What ``_templates/sidebar/versions.html`` and ``repository.html`` read (#3134).
+# Every key is a ``docs_*`` one: a ``READTHEDOCS`` or ``versions`` key would turn on
+# furo's own Read the Docs templates, whose context Read the Docs does not supply.
 html_context = {
     'docs_read_the_docs': READ_THE_DOCS,
     'docs_version': DOCS_VERSION,
@@ -522,6 +526,7 @@ html_context = {
     'docs_switch': DOCS_SWITCH,
     'docs_stable': DOCS_STABLE,
     'docs_on_read_the_docs': READTHEDOCS,
+    'docs_repository': REPOSITORY,
 }
 
 # Mermaid diagrams render at their natural size and shrink only to fit the page
