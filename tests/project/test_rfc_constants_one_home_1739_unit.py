@@ -614,13 +614,26 @@ UNRELATED = {
                                                         'of a full IPv4 address, the offsets of an '
                                                         "address tuple's port fields, and the most "
                                                         'a 16-bit length field holds'),
-    'pcapkit/protocols/application/snmp/protocol.py': ((16, 20), 'the UNIVERSAL 16 tag of a BER SEQUENCE '
-                                                      '(ITU-T X.680, Table 1), and the 20 octets '
-                                                      'of the shortest SNMPv1 message'),
-    'pcapkit/protocols/application/snmpv1/protocol.py': ((6, 40), 'the six components of a Trap-PDU '
-                                                        '(RFC 1157, section 4.1.6), and the 40 second '
-                                                        'arcs beneath an OBJECT IDENTIFIER first arc '
-                                                        'of 0 or 1 (ITU-T X.690, section 8.19.4)'),
+    'pcapkit/protocols/application/snmp/asn1/_snmp.py': ((6, 9, 12, 16, 32, 65535),
+                                                        'the tags, named numbers and SIZE bounds '
+                                                        'pycrate_asn1c compiles from RFC 3416 and '
+                                                        'RFC 3414, kept as it writes them (#3688)'),
+    'pcapkit/protocols/application/snmp/const.py': ((65535,), 'the largest OCTET STRING, SIZE '
+                                                   '(0..65535) (RFC 3416, section 3)'),
+    'pcapkit/protocols/application/snmp/protocol.py': ((16, 20, 40), 'the UNIVERSAL 16 tag of a BER '
+                                                      'SEQUENCE (ITU-T X.680, Table 1), the 20 octets '
+                                                      'of the shortest SNMPv1 message, and the 40 '
+                                                      'second arcs beneath an OBJECT IDENTIFIER first '
+                                                      'arc of 0 or 1 (ITU-T X.690, section 8.19.4)'),
+    'pcapkit/protocols/application/snmpv1/protocol.py': ((6,), 'the six components of a Trap-PDU '
+                                                        '(RFC 1157, section 4.1.6)'),
+    'pcapkit/protocols/application/snmpv3/const.py': ((6, 32), 'the InformRequest-PDU type, of the '
+                                                     'Confirmed Class (RFC 3411, section 2.8), and '
+                                                     'the longest msgUserName, SIZE (0..32) (RFC '
+                                                     '3414, section 2.4)'),
+    'pcapkit/protocols/application/snmpv3/protocol.py': ((6,), 'the six components of a '
+                                                        'UsmSecurityParameters (RFC 3414, section '
+                                                        '2.4)'),
     'pcapkit/protocols/application/ssh/protocol.py': ((6,), "the octets before a binary packet's "
                                                      'payload after its message number (RFC 4253 '
                                                      'section 6)'),

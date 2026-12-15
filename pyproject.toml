@@ -115,7 +115,7 @@ crypto = [
 ]
 # for pycrate's ASN.1 codecs: NGAP's aligned PER, c.f.
 # pcapkit.protocols.application.ngap.protocol, the DER of DHCPv6's Kerberos
-# options (#3632) and SNMPv1's BER (#2979); named for the codecs rather than a
+# options (#3632) and SNMP's BER (#2979, #3688); named for the codecs rather than a
 # protocol (#3659). A core addon of ``all`` (#910) over its costs:
 # ``pycrate_asn1dir`` is ~238 MB for the 4.9 MB ``NGAP.py``, 55 kB ``Kerberos.py``
 # and 13 kB ``SNMP.py`` read here, and LGPL-2.1+ where this
@@ -430,10 +430,12 @@ show_missing = true
 [tool.isort]
 # The protocol, reassembler and flow tracer package __init__ files keep their
 # imports in role blocks under headings, which isort would merge (#2534, #2882).
-# make isort passes its own flags.
+# make isort passes its own flags. The compiled SNMP modules stay as
+# pycrate_asn1c writes them (#3688).
 extend_skip_glob = [
     "pcapkit/protocols/*/*/__init__.py",
     "pcapkit/foundation/reassembly/*/__init__.py",
     "pcapkit/foundation/traceflow/*/__init__.py",
+    "pcapkit/protocols/application/snmp/asn1/_snmp.py",
 ]
 filter_files = true

@@ -1,0 +1,6 @@
+# SNMPv2c and SNMPv3 modules, compiled by pycrate_asn1c into ../_snmp.py
+# extracted from IETF RFC 1901, 3412, 3414 and 3416
+COMMUNITY-BASED-SNMPv2.asn
+SNMPv2-PDU.asn
+SNMPv3MessageSyntax.asn
+USMSecurityParametersSyntax.asn

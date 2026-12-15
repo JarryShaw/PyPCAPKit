@@ -205,8 +205,10 @@ once if needed:
        ICVs and :doc:`HIP <pcapkit/protocols/internet/hip>` signatures
    * - ``asn1``
      - |pycrate|_
-     - decoding and constructing :doc:`NGAP <pcapkit/protocols/application/ngap>`
-       and :doc:`SNMPv1 <pcapkit/protocols/application/snmpv1>` messages and
+     - decoding and constructing :doc:`NGAP <pcapkit/protocols/application/ngap>`,
+       :doc:`SNMPv1 <pcapkit/protocols/application/snmpv1>`,
+       :doc:`SNMPv2c <pcapkit/protocols/application/snmpv2c>` and
+       :doc:`SNMPv3 <pcapkit/protocols/application/snmpv3>` messages and
        :doc:`DHCPv6 <pcapkit/protocols/application/dhcpv6>`'s Kerberos options
    * - ``all``
      - the requirements of ``cli``, ``crypto`` and ``asn1``

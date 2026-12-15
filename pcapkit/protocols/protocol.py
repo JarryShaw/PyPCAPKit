@@ -1163,6 +1163,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'SMTP': ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
         'SNMP': ModuleDescriptor('pcapkit.protocols.application.snmp.protocol', 'SNMP'),
         'SNMPV1': ModuleDescriptor('pcapkit.protocols.application.snmpv1.protocol', 'SNMPv1'),
+        'SNMPV2C': ModuleDescriptor('pcapkit.protocols.application.snmpv2c.protocol', 'SNMPv2c'),
+        'SNMPV3': ModuleDescriptor('pcapkit.protocols.application.snmpv3.protocol', 'SNMPv3'),
         'SSH': ModuleDescriptor('pcapkit.protocols.application.ssh.protocol', 'SSH'),
         'SSL': ModuleDescriptor('pcapkit.protocols.application.ssl.protocol', 'SSL'),
         'SSLV2': ModuleDescriptor('pcapkit.protocols.application.sslv2.protocol', 'SSLv2'),

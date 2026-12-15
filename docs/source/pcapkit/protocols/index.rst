@@ -78,7 +78,7 @@ parsing a packet from its octets or building one from field values:
            end
 
            subgraph snmp [SNMP Family]
-               SNMP --> SNMPv1
+               SNMP --> SNMPv1 & SNMPv2c & SNMPv3
            end
 
            subgraph ssl [SSL Family]
@@ -251,6 +251,8 @@ parsing a packet from its octets or building one from field values:
        click SMTP "application/smtp.html#pcapkit.protocols.application.smtp.protocol.SMTP"
        click SNMP "application/snmp.html#pcapkit.protocols.application.snmp.protocol.SNMP"
        click SNMPv1 "application/snmpv1.html#pcapkit.protocols.application.snmpv1.protocol.SNMPv1"
+       click SNMPv2c "application/snmpv2c.html#pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c"
+       click SNMPv3 "application/snmpv3.html#pcapkit.protocols.application.snmpv3.protocol.SNMPv3"
        click SSH "application/ssh.html#pcapkit.protocols.application.ssh.protocol.SSH"
        click SSL "application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL"
        click SSLv2 "application/sslv2.html#pcapkit.protocols.application.sslv2.protocol.SSLv2"

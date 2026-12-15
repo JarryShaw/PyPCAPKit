@@ -77,6 +77,10 @@ OCTETS = {
                            '0066000d00000000010002f839000000080015400140'),),
     # a GetRequest-PDU in BER, which no cut of leaves decodable
     'SNMPV1': (bytes.fromhex('302602010004067075626c6963a019020101020100020100300e300c06082b060102010101000500'),),
+    'SNMPV2C': (bytes.fromhex('302602010104067075626c6963a019020101020100020100300e300c06082b060102010101000500'),),
+    # a plaintext GetRequest-PDU of an empty USM in BER, which no cut of leaves decodable
+    'SNMPV3': (bytes.fromhex('3045020103300d020101020201e40401040201030410300e0400020100020100040004000400301f'
+                             '04000400a019020101020100020100300e300c06082b060102010101000500'),),
     # a Data Offset of 8 over MSS, SACK-Permitted, two NOPs, Window Scale and an EOOL (RFC 9293)
     # a SIMCO request with no attributes (RFC 4540, section 4.1)
     'SIMCO': (bytes.fromhex('0101000000000001'),),
@@ -136,6 +140,10 @@ REFUSED = {
     'NGAP': ('NGAP.read', (r'^NGAP: malformed NGAP-PDU: ',),
              'decodes the PDU in aligned PER, which no cut of leaves decodable'),
     'SNMPV1': ('SNMPv1.read', (r'^SNMPv1: malformed message: ',),
+               'decodes the message in BER, whose outer length runs past every cut'),
+    'SNMPV2C': ('SNMPv2c.read', (r'^SNMPv2c: malformed message: ',),
+                'decodes the message in BER, whose outer length runs past every cut'),
+    'SNMPV3': ('SNMPv3.read', (r'^SNMPv3: malformed message: ',),
                'decodes the message in BER, whose outer length runs past every cut'),
     'NTPCONTROL': ('NTPControl.read', (r'^NTP Control: unsupported version: 0$',),
                    'reads its layout by its Version Number, which the cut leaves as zero'),

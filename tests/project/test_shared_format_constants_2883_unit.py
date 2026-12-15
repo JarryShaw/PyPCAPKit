@@ -121,8 +121,11 @@ FAMILIES = {
     'pcapkit.protocols.application.mqtt.const': ('application.mqttv311', 'application.mqttv5'),
     # NTPMessage and NTPControl subclass NTP, whose Modes and lengths they share.
     'pcapkit.protocols.application.ntp.const': ('application.ntp_message', 'application.ntp_control'),
-    # SNMPv1 subclasses SNMP, whose pycrate loader it shares.
-    'pcapkit.protocols.application.snmp.protocol': ('application.snmpv1',),
+    # SNMPv1, SNMPv2c and SNMPv3 subclass SNMP, whose pycrate loader they share; the
+    # last two its mimic table, Integer32 bound and unbounded copies too (#3688).
+    'pcapkit.protocols.application.snmp.const': ('application.snmpv2c', 'application.snmpv3'),
+    'pcapkit.protocols.application.snmp.protocol': ('application.snmpv1', 'application.snmpv2c',
+                                                    'application.snmpv3'),
     # TLS and DTLS subclass SSL, whose record content types and versions they share.
     'pcapkit.protocols.application.ssl.const': ('application.tls', 'application.dtls'),
     # HOPOPT and IPv6-Opts carry the IPv6 options [RFC 8200, section 4.2], whose
@@ -149,6 +152,8 @@ STATE = {
     # The lock the pycrate import is held under, and the one the message decoder is.
     'pcapkit.protocols.application.snmp.protocol': ('_PYCRATE_LOCK',),
     'pcapkit.protocols.application.snmpv1.protocol': ('_MESSAGE_LOCK',),
+    'pcapkit.protocols.application.snmpv2c.protocol': ('_MESSAGE_LOCK',),
+    'pcapkit.protocols.application.snmpv3.protocol': ('_MESSAGE_LOCK',),
 }
 
 #: The bases of a protocol's own structures: its dissector, header schemas and

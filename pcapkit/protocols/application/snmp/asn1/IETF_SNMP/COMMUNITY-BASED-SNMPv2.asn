@@ -1,0 +1,27 @@
+-- RFC 1901, section 3, as published at https://www.rfc-editor.org/rfc/rfc1901.txt.
+-- RFC 1901 carries no copyright notice; its status reads "Distribution of
+-- this memo is unlimited."
+--
+-- pycrate: the brace after Message's SEQUENCE is the RFC's own stray one,
+-- which no ASN.1 parser takes, so it is commented out.
+
+    COMMUNITY-BASED-SNMPv2 DEFINITIONS ::= BEGIN
+
+    -- top-level message
+
+        Message ::=
+                SEQUENCE {
+                     version
+                        INTEGER {
+                            version(1)  -- modified from RFC 1157
+                        },
+
+                    community           -- community name
+                        OCTET STRING,
+
+                    data                -- PDUs as defined in [4]
+                        ANY
+                }
+    --  }
+
+    END

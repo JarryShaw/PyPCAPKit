@@ -149,6 +149,8 @@ CRAWLERS_WITH_CONSTANT_MISS_LINES = (
     'pcapkit/vendor/snmpv1/error_status.py',
     'pcapkit/vendor/snmpv1/generic_trap.py',
     'pcapkit/vendor/snmpv1/pdu_type.py',
+    'pcapkit/vendor/snmpv2/error_status.py',
+    'pcapkit/vendor/snmpv2/pdu_type.py',
     'pcapkit/vendor/sslv2/handshake_type.py',
     'pcapkit/vendor/sslv2/version.py',
     'pcapkit/vendor/stp/bpdu_type.py',

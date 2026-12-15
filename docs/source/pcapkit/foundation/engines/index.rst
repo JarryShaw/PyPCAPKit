@@ -230,6 +230,7 @@ for each value, unset first:
        :ref:`MQTT 5.0 <mimic-mode-mqttv5>`, :ref:`NNTP <mimic-mode-nntp>`, :ref:`NTP <mimic-mode-ntp>`,
        :ref:`POP3 <mimic-mode-pop3>`, :ref:`RSerPool <mimic-mode-rserpool>`,
        :ref:`SIMCO <mimic-mode-simco>`, :ref:`SNMPv1 <mimic-mode-snmpv1>`,
+       :ref:`SNMPv2c <mimic-mode-snmpv2c>`, :ref:`SNMPv3 <mimic-mode-snmpv3>`,
        :ref:`SSH <mimic-mode-ssh>`,
        :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`, :ref:`TALI <mimic-mode-tali>`
    * - Misc
