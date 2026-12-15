@@ -8,12 +8,15 @@ import builtins
 import datetime
 import enum
 import faulthandler
+import functools
+import gc
 import importlib
 import inspect
 import logging
 import os
 import pathlib
 import pkgutil
+import posixpath
 import re
 import runpy
 import sys
@@ -35,6 +38,7 @@ from docutils import nodes
 from docutils.parsers.rst import directives
 from docutils.parsers.rst.directives.tables import ListTable
 from sphinx import addnodes
+from sphinx.domains.python import PythonDomain
 from sphinx.errors import ConfigError, NoUri, SphinxError
 from sphinx.ext.autodoc.preserve_defaults import DefaultValue, update_default_value
 from sphinx.ext.napoleon.docstring import GoogleDocstring
@@ -74,7 +78,7 @@ from pcapkit.protocols.schema import Schema
 
 if TYPE_CHECKING:
     from types import FunctionType, ModuleType
-    from typing import Any, Dict, List, Optional, Set
+    from typing import Any, Callable, Dict, List, Optional, Set, Tuple
     from docutils.nodes import document
     from sphinx.application import Sphinx
     from sphinx.config import Config
@@ -1381,6 +1385,202 @@ def read_constructor_types_from_init(app: 'Sphinx') -> None:  # pylint: disable=
         module.constructor_name = constructor_for_types
 
 
+#: The private module of ``sphinx-autodoc-typehints`` defining
+#: ``type_alias_namespace``, which the library does not export (see the ``NB`` on
+#: its other private imports, at the top of this file).
+TYPE_ALIAS_MODULE = 'sphinx_autodoc_typehints._resolve.aliases'
+#: Its private modules that call ``type_alias_namespace``, each having imported it
+#: by name, so :func:`index_type_entries` rebinds it in each.
+TYPE_ALIAS_CALLERS = (
+    'sphinx_autodoc_typehints._documented.hints',
+    'sphinx_autodoc_typehints._documented.overloads',
+    'sphinx_autodoc_typehints._signature.header.data_types',
+)
+#: The parameters of each function :func:`index_type_entries` wraps, as the pinned
+#: releases define them.
+TYPE_INDEX_PARAMETERS = {
+    'type_alias_namespace': ('type_aliases', 'obj', 'module_prefix', 'env'),
+    'note_object': ('self', 'name', 'objtype', 'node_id', 'aliased', 'location'),
+    'clear_doc': ('self', 'docname'),
+    'merge_domaindata': ('self', 'docnames', 'otherdata'),
+}
+#: The Python domain's ``type`` entries, as :func:`type_entries` took them: the
+#: domain's ``objects``, under ``objects``, its size then, under ``size``, and the
+#: entries in its order, under ``entries``. Emptied by any change to ``objects``
+#: other than an appended entry.
+TYPE_ENTRIES = {}  # type: Dict[str, Any]
+
+
+class Overlay:
+    """An object answering the given attributes itself, and any other from *target*.
+
+    Args:
+        target: The object answering every other attribute.
+        **attributes: The attributes answered here.
+
+    """
+
+    def __init__(self, target: 'Any', **attributes: 'Any') -> None:
+        vars(self).update(attributes, _target=target)
+
+    def __getattr__(self, name: str) -> 'Any':
+        return getattr(self._target, name)
+
+
+def type_entries(objects: 'Dict[str, Any]') -> 'Dict[str, Any]':
+    """The entries of the Python domain's *objects* whose ``objtype`` is ``type``, in its order.
+
+    They are kept in :data:`TYPE_ENTRIES`, and taken afresh for other *objects* or
+    for a size that :func:`index_note_object` did not record.
+
+    Args:
+        objects: The domain's ``objects``.
+
+    Returns:
+        The ``type`` entries, by name.
+
+    """
+    if TYPE_ENTRIES.get('objects') is not objects or TYPE_ENTRIES['size'] != len(objects):
+        TYPE_ENTRIES.update(objects=objects, size=len(objects),
+                            entries={name: entry for name, entry in objects.items() if entry.objtype == 'type'})
+    return TYPE_ENTRIES['entries']
+
+
+def index_type_alias_namespace(stock: 'Callable[..., Any]') -> 'Callable[..., Any]':
+    """``type_alias_namespace``, handed the Python domain's ``type`` entries alone.
+
+    Args:
+        stock: The library's own ``type_alias_namespace``.
+
+    Returns:
+        *stock*, called with an environment whose Python domain's ``objects`` holds
+        the :func:`type_entries` alone, and whose every other attribute is its own.
+
+    """
+    @functools.wraps(stock)
+    def type_alias_namespace(type_aliases: 'Any', obj: 'Any', module_prefix: str,
+                             env: 'Optional[BuildEnvironment]') -> 'Any':
+        if env is None:
+            return stock(type_aliases, obj, module_prefix, env)
+        domain = env.domains.python_domain
+        view = Overlay(env, domains=Overlay(env.domains, python_domain=Overlay(
+            domain, objects=type_entries(domain.objects))))
+        return stock(type_aliases, obj, module_prefix, view)
+    return type_alias_namespace
+
+
+def index_note_object(stock: 'Callable[..., None]') -> 'Callable[..., None]':
+    """The Python domain's ``note_object``, keeping :data:`TYPE_ENTRIES` in step.
+
+    An object new to the domain is appended to the domain's ``objects``, so a
+    ``type`` one is appended to the entries too. Noting a known object again keeps
+    its place there, and so empties :data:`TYPE_ENTRIES` instead, as does a size
+    that a write bypassing this method changed.
+
+    Args:
+        stock: The domain's own method.
+
+    Returns:
+        *stock*, followed by the update.
+
+    """
+    @functools.wraps(stock)
+    def note_object(self: 'PythonDomain', name: str, objtype: str, *args: 'Any', **kwargs: 'Any') -> None:
+        objects = self.objects
+        known, size = name in objects, len(objects)
+        stock(self, name, objtype, *args, **kwargs)
+        if TYPE_ENTRIES.get('objects') is not objects:
+            return
+        if known or TYPE_ENTRIES['size'] != size:
+            TYPE_ENTRIES.clear()
+            return
+        TYPE_ENTRIES['size'] = len(objects)
+        entry = objects.get(name)
+        if entry is not None and entry.objtype == 'type':
+            TYPE_ENTRIES['entries'][name] = entry
+    return note_object
+
+
+def clear_type_entries(stock: 'Callable[..., None]') -> 'Callable[..., None]':
+    """A method removing or merging the Python domain's objects, emptying :data:`TYPE_ENTRIES` after it.
+
+    Args:
+        stock: The domain's own method.
+
+    Returns:
+        *stock*, followed by the emptying.
+
+    """
+    @functools.wraps(stock)
+    def method(self: 'PythonDomain', *args: 'Any', **kwargs: 'Any') -> None:
+        try:
+            stock(self, *args, **kwargs)
+        finally:
+            TYPE_ENTRIES.clear()
+    return method
+
+
+def parameter_names(function: 'Any') -> 'Optional[Tuple[str, ...]]':
+    """The names of *function*'s parameters, or :data:`None` for no function."""
+    try:
+        return tuple(inspect.signature(function).parameters)
+    except (TypeError, ValueError):
+        return None
+
+
+# NB: needed only until tox-dev/sphinx-autodoc-typehints#1169 is fixed; then this
+# and its helpers above come out (#3727).
+def index_type_entries(app: 'Sphinx') -> None:  # pylint: disable=unused-argument
+    """Hand ``sphinx-autodoc-typehints``' ``type_alias_namespace`` the ``type`` entries alone.
+
+    The library calls it for every object autodoc documents, and it walks every
+    object the Python domain holds so far for the few whose ``objtype`` is ``type``,
+    so reading takes time quadratic in the objects documented (:issue:`3727`). It
+    reads no other entry, so the index gives the stock answer after any change
+    made through the domain methods it wraps, though not after a direct write to
+    ``objects`` that keeps its size.
+
+    Unlike the imports of the library's private modules above, this fails soft: a
+    release that moves one of these names, or changes its parameters from
+    :data:`TYPE_INDEX_PARAMETERS`, leaves every function stock, and the build log
+    says why.
+
+    Args:
+        app: Sphinx application.
+
+    """
+    log = sphinx_logging.getLogger(__name__)
+    try:
+        stock = importlib.import_module(TYPE_ALIAS_MODULE).type_alias_namespace
+        callers = [importlib.import_module(name) for name in TYPE_ALIAS_CALLERS]
+    except (ImportError, AttributeError) as exc:
+        log.info('type_alias_namespace left unindexed: %s', exc)
+        return
+    bound = [getattr(module, 'type_alias_namespace', None) for module in callers]
+    if all(getattr(function, '__wrapped__', None) is stock for function in bound):
+        return  # indexed already, by an earlier build in this process
+    methods = {name: getattr(PythonDomain, name, None) for name in ('note_object', 'clear_doc', 'merge_domaindata')}
+    found = {name: parameter_names(function) for name, function in (('type_alias_namespace', stock), *methods.items())}
+    unbound = [name for name, function in zip(TYPE_ALIAS_CALLERS, bound) if function is not stock]
+    if unbound:
+        reason = f'{", ".join(unbound)} no longer import it'
+    elif found != TYPE_INDEX_PARAMETERS:
+        reason = f'the parameters are now {found!r}'
+    elif not isinstance(inspect.getattr_static(PythonDomain, 'objects', None), property):
+        reason = 'PythonDomain.objects is no longer a property'
+    else:
+        reason = ''
+    if reason:
+        log.info('type_alias_namespace left unindexed: %s', reason)
+        return
+    indexed = index_type_alias_namespace(stock)
+    for module in callers:
+        module.type_alias_namespace = indexed
+    PythonDomain.note_object = index_note_object(methods['note_object'])
+    PythonDomain.clear_doc = clear_type_entries(methods['clear_doc'])
+    PythonDomain.merge_domaindata = clear_type_entries(methods['merge_domaindata'])
+
+
 class DropTableWrapperIds(SphinxPostTransform):
     """Take a wrapped table's ids off the ``table-wrapper`` container furo adds.
 
@@ -1660,6 +1860,79 @@ def follow_builtins_alias(app: 'Sphinx', modname: 'Optional[str]',  # pylint: di
     return modname if getattr(value, '__module__', None) == 'builtins' else None
 
 
+#: The navigation tree :func:`share_module_navigation` built for each directory of
+#: viewcode's pages, by the directory of the page's URI and the arguments of the
+#: ``toctree`` call. :func:`forget_module_navigation` empties it for each build.
+MODULE_NAVIGATION = {}  # type: Dict[Tuple[str, Tuple[Tuple[str, Any], ...]], str]
+
+
+def module_page_outside_toctrees(app: 'Sphinx', pagename: str) -> bool:
+    """Whether *pagename* is one of viewcode's ``_modules`` pages and in no toctree.
+
+    Args:
+        app: Sphinx application.
+        pagename: The page being written.
+
+    Returns:
+        :data:`False` for any other page, and for an environment without the
+        records this reads.
+
+    """
+    all_docs = getattr(app.env, 'all_docs', None)
+    includes = getattr(app.env, 'toctree_includes', None)
+    if not pagename.startswith('_modules/') or all_docs is None or includes is None:
+        return False
+    return pagename not in all_docs and not any(pagename in children for children in includes.values())
+
+
+def share_module_navigation(app: 'Sphinx', pagename: str, templatename: str,  # pylint: disable=unused-argument
+                            context: 'Dict[str, Any]', doctree: 'Optional[document]') -> None:  # pylint: disable=unused-argument
+    """Build the navigation tree once for each directory of viewcode's pages.
+
+    furo renders the whole tree into every page (:issue:`3727`). A page in no
+    toctree marks no entry ``current``, so its tree differs from another's only in
+    its relative URIs, which depend on the directory of the page's URI alone. So
+    the page's ``toctree`` answers each call from :data:`MODULE_NAVIGATION`, by
+    directory and arguments, building the tree on the first call there. A page
+    :func:`module_page_outside_toctrees` rejects keeps its own ``toctree``, as does
+    a call whose arguments cannot key the cache.
+
+    Args:
+        app: Sphinx application.
+        pagename: The page being written.
+        templatename: Its template.
+        context: Its template context, whose ``toctree`` is wrapped.
+        doctree: Its doctree, which a viewcode page has none of.
+
+    """
+    toctree = context.get('toctree')
+    if not callable(toctree) or not module_page_outside_toctrees(app, pagename):
+        return
+    directory = posixpath.dirname(app.builder.get_target_uri(pagename))
+
+    def shared(**kwargs: 'Any') -> str:
+        key = (directory, tuple(sorted(kwargs.items())))
+        try:
+            hash(key)
+        except TypeError:  # an unhashable argument
+            return toctree(**kwargs)
+        if key not in MODULE_NAVIGATION:
+            MODULE_NAVIGATION[key] = toctree(**kwargs)
+        return MODULE_NAVIGATION[key]
+    context['toctree'] = shared
+
+
+def forget_module_navigation(app: 'Sphinx', env: 'BuildEnvironment') -> None:  # pylint: disable=unused-argument
+    """Empty :data:`MODULE_NAVIGATION` once a build has read its documents, which can change the trees.
+
+    Args:
+        app: Sphinx application.
+        env: Build environment.
+
+    """
+    MODULE_NAVIGATION.clear()
+
+
 def read_own_enum_new(obj: type, name: str, *defargs: 'Any') -> 'Any':
     """Answer ``__new__`` on an enumeration with the one its own body defines.
 
@@ -1685,6 +1958,25 @@ def read_own_enum_new(obj: type, name: str, *defargs: 'Any') -> 'Any':
         if getattr(func, '__qualname__', None) == f'{obj.__qualname__}.__new__':
             return func
     return safe_getattr(obj, name, *defargs)
+
+
+def freeze_heap(app: 'Sphinx', *args: 'Any') -> None:  # pylint: disable=unused-argument
+    """Collect the garbage, then freeze what survives out of the cycle collector's reach.
+
+    Every full collection walks every object the collector tracks, and the build
+    keeps the environment and its doctrees alive (:issue:`3727`); a later
+    collection walks only what was made since the freeze. The doctree of the
+    document read last is garbage by the next ``source-read``, so the collection
+    here frees it first. What a freeze keeps and later becomes cyclic garbage is
+    never freed.
+
+    Args:
+        app: Sphinx application.
+        *args: The event's other arguments.
+
+    """
+    gc.collect()
+    gc.freeze()
 
 
 # NB: the ``TYPE_CHECKING`` names belong to ``bind_type_checking_names`` above,
@@ -1715,6 +2007,13 @@ def setup(app: 'Sphinx') -> None:
     # NB: after ``name_aliased_defaults``, which writes to the wrapper.
     app.connect('autodoc-before-process-signature', sign_wrapped_function, priority=700)
     app.connect('viewcode-follow-imported', follow_builtins_alias)
+    # NB: before furo's ``html-page-context`` handler, which connects at the default
+    # 500 and builds the page's navigation tree.
+    app.connect('html-page-context', share_module_navigation, priority=400)
+    app.connect('env-updated', forget_module_navigation)
+    app.connect('builder-inited', index_type_entries)
+    app.connect('source-read', freeze_heap)
+    app.connect('env-updated', freeze_heap)
     app.add_post_transform(DropTableWrapperIds)
     app.add_directive('list-table', MergingListTable, override=True)
     app.connect('doctree-resolved', link_pcap_module)
