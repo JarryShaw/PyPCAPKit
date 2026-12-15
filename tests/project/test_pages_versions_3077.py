@@ -140,9 +140,9 @@ def read_the_docs(version: 'str', kind: 'str') -> 'dict[str, str]':
 
 #: The names conf.py binds from the host.
 CONF_NAMES = frozenset({
-    'READTHEDOCS', 'html_theme_options', 'html_sidebars', 'GITHUB_PAGES', 'ogp_site_url', 'html_baseurl',
-    'html_css_files', 'READ_THE_DOCS', 'DOCS_VERSION', 'DOCS_VERSION_TYPE', 'AUTOMATED_RELEASE', 'DOCS_RELEASE',
-    'DOCS_VERSION_LABEL', 'DOCS_SWITCH', 'DOCS_STABLE', 'html_context',
+    'READTHEDOCS', 'DOCS_VERSION', 'DOCS_VERSION_TYPE', 'DOCS_BRANCH', 'html_theme_options', 'html_sidebars',
+    'GITHUB_PAGES', 'ogp_site_url', 'html_baseurl', 'html_css_files', 'READ_THE_DOCS', 'AUTOMATED_RELEASE',
+    'DOCS_RELEASE', 'DOCS_VERSION_LABEL', 'DOCS_SWITCH', 'DOCS_STABLE', 'html_context',
 })
 #: The switch's branch versions, by slug and label, on every host (#3134).
 SWITCH = [('stable', 'stable'), ('latest', 'latest (develop)')]
@@ -471,6 +471,16 @@ class TestTheConf(unittest.TestCase):
                     'docs_read_the_docs': f'{READ_THE_DOCS}en/', 'docs_version': version,
                     'docs_version_label': label, 'docs_switch': switch, 'docs_stable': stable(environ),
                     'docs_on_read_the_docs': bool(environ)})
+
+    def test_the_edit_button_edits_the_builds_branch(self) -> None:
+        """``develop`` for ``latest`` and a pull request, whose branch Read the Docs does not name; else ``main``."""
+        branches = {'Read the Docs latest': 'develop', 'Read the Docs pull request': 'develop'}
+        for host, environ, release, *_ in HOSTS:
+            # On a pull request, Read the Docs' git identifier is its number, not its branch.
+            environ = {**environ, 'READTHEDOCS_GIT_IDENTIFIER': environ.get('READTHEDOCS_VERSION', 'main')}
+            with self.subTest(host=host):
+                self.assertEqual(conf_settings(release, **environ)['html_theme_options']['source_branch'],
+                                 branches.get(host, 'main'))
 
     def test_the_context_turns_on_no_furo_template(self) -> None:
         """furo's Read the Docs templates render on a ``READTHEDOCS`` or ``versions`` key (#3134)."""

@@ -391,6 +391,17 @@ html_static_path = ['_static']
 #: Whether Read the Docs is building this, which sets ``READTHEDOCS`` and gives the
 #: version's URL in ``READTHEDOCS_CANONICAL_URL`` (#3077).
 READTHEDOCS = bool(os.environ.get('READTHEDOCS'))
+#: This build's version, by its Read the Docs slug: ``READTHEDOCS_VERSION`` there,
+#: and ``stable`` on GitHub Pages, whose build of ``main`` Read the Docs' ``stable``
+#: mirrors (#3134).
+DOCS_VERSION = os.environ['READTHEDOCS_VERSION'] if READTHEDOCS else 'stable'
+#: What Read the Docs builds it from: ``branch``, ``tag``, or ``external`` for a
+#: pull request.
+DOCS_VERSION_TYPE = os.environ.get('READTHEDOCS_VERSION_TYPE', '') if READTHEDOCS else 'branch'
+#: The branch the edit button edits: ``develop`` for ``latest``, and for a pull
+#: request, whose branch Read the Docs does not expose; ``main`` for the rest, as
+#: ``stable`` mirrors it and a release tag cannot be edited.
+DOCS_BRANCH = 'develop' if DOCS_VERSION == 'latest' or DOCS_VERSION_TYPE == 'external' else 'main'
 
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for each theme, see the
@@ -411,7 +422,7 @@ html_theme_options = {
     "top_of_page_button": "edit",  # None
 
     "source_repository": "https://github.com/JarryShaw/PyPCAPKit/",
-    "source_branch": "main",
+    "source_branch": DOCS_BRANCH,
     "source_directory": "docs/source/",
 
     # The GitHub mark in the footer, as furo's documentation gives it.
@@ -469,13 +480,6 @@ html_baseurl = ogp_site_url
 #: Where Read the Docs serves each version, under its slug, as
 #: ``util/pages_versions.py`` names it too (#3134).
 READ_THE_DOCS = 'https://pypcapkit.jarryshaw.me/en/'
-#: This build's version, by its Read the Docs slug: ``READTHEDOCS_VERSION`` there,
-#: and ``stable`` on GitHub Pages, whose build of ``main`` Read the Docs' ``stable``
-#: mirrors (#3134).
-DOCS_VERSION = os.environ['READTHEDOCS_VERSION'] if READTHEDOCS else 'stable'
-#: What Read the Docs builds it from: ``branch``, ``tag``, or ``external`` for a
-#: pull request.
-DOCS_VERSION_TYPE = os.environ.get('READTHEDOCS_VERSION_TYPE', '') if READTHEDOCS else 'branch'
 #: The release tags Read the Docs' automation rule builds as they are pushed (#3077).
 AUTOMATED_RELEASE = re.compile(r'v\d+\.\d+\.\d+(?:\.post\d+)?')
 
