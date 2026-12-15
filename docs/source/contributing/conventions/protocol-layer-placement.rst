@@ -66,7 +66,7 @@ The rule and the sections below it, as a decision:
        LINK --> BASES
        INET --> BASES
        TRANS --> BASES
-       BASES["bases: the layer base first,<br/>then the family, e.g.<br/>FTP\_DATA(Application, Raw)"]
+       BASES["bases: the layer base first,<br/>then the family, e.g.<br/>FTP_DATA(Application, Raw)"]
 
 .. important::
 

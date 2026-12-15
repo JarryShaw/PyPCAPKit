@@ -175,16 +175,19 @@ its prose, so the listing excludes it:
    as ``|workflow_run: completed|`` and ``|metaclass|``, which Mermaid accepts; match the
    graph being edited.
 *  **Inside a quoted label**, ``<br/>`` breaks the line and a literal ``<`` or ``>`` is
-   ``&lt;`` or ``&gt;``. Mermaid reads label text as Markdown, so an underscore that
-   opens or closes a name is ``\_`` -- ``\_missing\_``, ``pcapkit.\_\_version\_\_``
-   -- or the name renders as emphasis. Mermaid's ``#95;`` escape is no substitute: in a
-   label with a ``<br/>`` it is decoded before the Markdown pass.
+   ``&lt;`` or ``&gt;``. A flowchart label is plain text, so an underscore is written as
+   it is -- ``_missing_``, ``pcapkit.__version__``. Only a state diagram's label is
+   Markdown, and there an underscore that opens or closes a name is ``\_``, or the name
+   renders as emphasis. :file:`tests/project/test_docs_mermaid_version_2950_unit.py`
+   fails on a ``\_`` in a flowchart.
 *  **Where a steep edge runs under a neighbouring edge label**, ``curve: monotoneX`` in
    the front matter keeps it clear, as the mint criterion's decision graph does.
-*  **Leave the sizing to** :file:`docs/source/conf.py`. Its ``mermaid_init_config``
-   turns ``useMaxWidth`` off for flowchart, state and sequence diagrams, each of which
-   reads its own copy, so a diagram renders at its own size; a new diagram type needs
-   its own entry there.
+*  **Leave the sizing and layout to** :file:`docs/source/conf.py`. Its
+   ``mermaid_init_config`` sets the dagre layout and the classic look for every
+   diagram. Each diagram type reads its own copy of the rest: ``useMaxWidth`` is off for
+   flowchart, state and sequence diagrams, so a diagram renders at its own size, and
+   flowchart and state labels wrap at 200 pixels. A new diagram type needs its own
+   entry there.
 
 :doc:`The release pipeline </contributing/releasing>` is the example of a vertical
 pipeline, :doc:`the engine hierarchy </pcapkit/foundation/engines/index>` of a vertical

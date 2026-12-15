@@ -178,7 +178,7 @@ And the member ``from_data`` gives through that base:
 .. mermaid::
 
    flowchart TD
-       IN["from\_data<br/>through a family's dispatching base"] --> SUB
+       IN["from_data<br/>through a family's dispatching base"] --> SUB
        SUB{"called on a subclass<br/>of the base?"}
        SUB -->|yes| SELF["constructed as itself"]
        SUB -->|no| FD{"which base?"}

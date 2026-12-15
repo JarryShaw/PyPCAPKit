@@ -114,19 +114,19 @@ Parse Ownership
 
    flowchart TD
        ENG["pcapkit.foundation.engines<br/>an already-parsed frame"]
-       TK["the pcapkit.toolkit.&lt;engine&gt; adapter the engine's<br/>\_\_reassembly\_\_ names, e.g. toolkit.pcap.dtls\_reassembly"]
+       TK["the pcapkit.toolkit.&lt;engine&gt; adapter the engine's<br/>__reassembly__ names, e.g. toolkit.pcap.dtls_reassembly"]
        RE["each enabled reassembler the Extractor holds,<br/>by its registered name, advanced to the frame's timestamp"]
        DEF["Deferred: a datagram's packet,<br/>parsed on first read"]
-       AN["pcapkit.foundation.analysis<br/>ip\_datagram, tcp\_datagram, dtls\_handshake,<br/>sctp\_message, tls\_record<br/>public wrappers, no parsing"]
+       AN["pcapkit.foundation.analysis<br/>ip_datagram, tcp_datagram, dtls_handshake,<br/>sctp_message, tls_record<br/>public wrappers, no parsing"]
        subgraph protocols ["pcapkit.protocols"]
-           PM["the protocol class's parse method<br/>Protocol.analyze: IPv4, IPv6<br/>Transport.analyze: TCP<br/>DTLS.analyze\_handshake<br/>SCTP.analyze: SCTP<br/>TLS.analyze\_record"]
+           PM["the protocol class's parse method<br/>Protocol.analyze: IPv4, IPv6<br/>Transport.analyze: TCP<br/>DTLS.analyze_handshake<br/>SCTP.analyze: SCTP<br/>TLS.analyze_record"]
        end
        REG["pcapkit.foundation.registry.protocols"]
 
        ENG --> TK --> RE --> DEF
-       DEF -->|"on the reassembly's \_\_protocol\_type\_\_"| PM
+       DEF -->|"on the reassembly's __protocol_type__"| PM
        AN --> PM
-       protocols -.->|"registers a class, nothing else"| REG
+       PM -.->|"registers a class, nothing else"| REG
 
 No edge leaves :mod:`pcapkit.protocols` for the reassembly or the analysis layer;
 :file:`tests/project/test_protocols_import_boundary_2622_unit.py` fails on one.

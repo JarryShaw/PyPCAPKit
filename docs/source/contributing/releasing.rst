@@ -572,7 +572,7 @@ The Release Pipeline
        T2["workflow_run:<br/>Vendor Update completed<br/>ref_name = main"]
        subgraph JOBS ["every other job"]
            VU["vendor_update --<br/>reads whether<br/>Vendor Update's<br/>vendor-update job ran;<br/>skipped on a push"]
-           VC["version_check -- reads<br/>pcapkit.\_\_version\_\_<br/>computes each job's<br/>own evidence<br/>no gate, read-only"]
+           VC["version_check -- reads<br/>pcapkit.__version__<br/>computes each job's<br/>own evidence<br/>no gate, read-only"]
            UT["unit-tests --<br/>Release test gate<br/>skipped when nothing<br/>is publishable"]
            GH["github -- GitHub Release<br/>creates/attaches<br/>the v* tag<br/>THE ONLY APPROVAL"]
            TG["tag -- Conda Tag<br/>conda-&lt;version&gt;+0 tag<br/>at github.sha<br/>then conda/build<br/>reset on main"]
@@ -598,6 +598,7 @@ The Release Pipeline
        CT --> CD
        JOBS -->|"needs all of them"| RS["release_status --<br/>always runs<br/>reports why nothing<br/>released, or that it did"]
        CD ~~~ RS
+       JOBS ~~~ RS
        classDef gate stroke-dasharray:6 3,stroke-width:2px
        class GH gate
 

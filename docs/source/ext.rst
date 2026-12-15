@@ -296,16 +296,16 @@ that reads it, and is keyed by that protocol's own code for its payload:
 .. mermaid::
 
    flowchart TD
-       FR["Frame.\_\_proto\_\_ for PCAP,<br/>PCAPNG.\_\_proto\_\_ for PCAP-NG<br/>keyed by LinkType<br/>register\_linktype for both,<br/>register\_pcap or register\_pcapng for one"]
-       LK["Link.\_\_proto\_\_<br/>keyed by EtherType<br/>register\_ethertype<br/>a VLAN tag reads on through it"]
-       LB["Loopback.\_\_proto\_\_<br/>keyed by BSD address family<br/>register\_loopback"]
-       IN["Internet.\_\_proto\_\_<br/>keyed by TransType<br/>register\_transtype"]
-       IPX["IPX.\_\_proto\_\_<br/>keyed by IPX Packet Type<br/>register\_ipx"]
+       FR["Frame.__proto__ for PCAP,<br/>PCAPNG.__proto__ for PCAP-NG<br/>keyed by LinkType<br/>register_linktype for both,<br/>register_pcap or register_pcapng for one"]
+       LK["Link.__proto__<br/>keyed by EtherType<br/>register_ethertype<br/>a VLAN tag reads on through it"]
+       LB["Loopback.__proto__<br/>keyed by BSD address family<br/>register_loopback"]
+       IN["Internet.__proto__<br/>keyed by TransType<br/>register_transtype"]
+       IPX["IPX.__proto__<br/>keyed by IPX Packet Type<br/>register_ipx"]
        subgraph TR ["Transport layer tables"]
            direction TB
-           TU["TCP.\_\_proto\_\_ and UDP.\_\_proto\_\_<br/>keyed by port<br/>register\_tcp, register\_udp,<br/>register\_apptype for either or both"]
-           SC["SCTP.\_\_proto\_\_<br/>keyed by the DATA or I-DATA<br/>chunk's PPID<br/>register\_sctp"]
-           DC["DCCP.\_\_proto\_\_<br/>keyed by port<br/>register\_dccp"]
+           TU["TCP.__proto__ and UDP.__proto__<br/>keyed by port<br/>register_tcp, register_udp,<br/>register_apptype for either or both"]
+           SC["SCTP.__proto__<br/>keyed by the DATA or I-DATA<br/>chunk's PPID<br/>register_sctp"]
+           DC["DCCP.__proto__<br/>keyed by port<br/>register_dccp"]
            TU ~~~ SC ~~~ DC
        end
        APP["an application layer protocol"]

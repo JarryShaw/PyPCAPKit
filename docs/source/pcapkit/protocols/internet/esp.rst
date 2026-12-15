@@ -440,7 +440,7 @@ status is set:
        R["ESP.read: SPI,<br/>sequence number,<br/>the rest as payload"] --> M
        M{"an ESPContext SA<br/>matching the SPI and<br/>outer destination?"}
        M -->|yes| X["the full sequence<br/>number: make's seq<br/>if constructed, else<br/>association.extend"]
-       M -->|no| NOSA["NO\_SA: kept opaque,<br/>no warning"]
+       M -->|no| NOSA["NO_SA: kept opaque,<br/>no warning"]
        X --> T{"payload shorter<br/>than the SA's ICV?"}
        T -->|no| SPLIT["split off the ICV"]
        T -->|yes| TR["TRUNCATED"]
@@ -448,9 +448,9 @@ status is set:
        U -->|no| I{"a separate<br/>integrity<br/>algorithm?"}
        U -->|yes| UN["UNSUPPORTED:<br/>the ICV still reported"]
        I -->|"no, or the<br/>ICV verifies"| D["association.decrypt"]
-       I -->|"yes, and compute\_icv<br/>differs from the ICV"| AF["AUTH\_FAILED"]
-       D -->|plaintext| TRL{"\_read\_trailer:<br/>the trailer<br/>self-consistent?"}
-       D -->|ProtocolError| DF["DECRYPT\_FAILED"]
+       I -->|"yes, and compute_icv<br/>differs from the ICV"| AF["AUTH_FAILED"]
+       D -->|plaintext| TRL{"_read_trailer:<br/>the trailer<br/>self-consistent?"}
+       D -->|ProtocolError| DF["DECRYPT_FAILED"]
        D -->|"a combined-mode<br/>tag fails, most<br/>likely a wrong key:<br/>InvalidTag, or a tag<br/>pcapkit checks itself"| AF
        TRL -->|yes| OK["DECRYPTED"]
        TRL -->|no| DF
