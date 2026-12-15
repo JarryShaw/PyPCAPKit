@@ -46,6 +46,7 @@ import pathlib
 import re
 import shutil
 import subprocess  # nosec: B404
+import sys
 import tempfile
 import unittest
 
@@ -153,14 +154,16 @@ class TestGetVersionComputesDevRelease(unittest.TestCase):
             (root / 'conda' / 'build').write_text('7\n', encoding='utf-8')
             output = root / 'output'
             output.write_text('', encoding='utf-8')
-            env = {'PATH': os.environ.get('PATH', ''), 'PYTHONPATH': str(root),
-                  'GITHUB_OUTPUT': str(output)}
+            # NOTE: The step's bare ``python`` must be this interpreter, which has ``packaging``.
+            path = os.pathsep.join((os.path.dirname(sys.executable), os.environ.get('PATH', '')))
+            env = {'PATH': path, 'PYTHONPATH': str(root), 'GITHUB_OUTPUT': str(output)}
             script = self.step['run']
             assert isinstance(script, str)
             result = subprocess.run(  # nosec: B603
                 bash_argv('-e', '-c', script, executable=str(BASH)),
                 cwd=root, env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
             self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn('Traceback', result.stderr)
             lines = dict(line.split('=', 1) for line in output.read_text(encoding='utf-8').splitlines() if line)
             return lines
 
