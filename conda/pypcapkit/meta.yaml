@@ -35,6 +35,10 @@ requirements:
     - aenum
     - chardet
     - typing_extensions
+  # #3732: a DictDumper installed beside pcapkit shadows the one build.sh
+  # vendors, so pyproject.toml's cap holds here too, until #3699 lifts it.
+  run_constrained:
+    - dictdumper <1
 
 test:
   imports:

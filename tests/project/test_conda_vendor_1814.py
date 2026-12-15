@@ -13,7 +13,9 @@
   installed.
 * The committed list holds every requirement :file:`pyproject.toml` makes live,
   with no marker, and none that is dead. The recipe takes the rest of
-  ``dependencies`` from conda-forge, and no optional dependency at all.
+  ``dependencies`` from conda-forge, and no optional dependency at all. It
+  constrains a vendored package to the cap :file:`pyproject.toml` puts on it, and
+  to no other (#3732).
 * ``parse`` and ``--check`` report lines pinning one package differently under
   one marker, which pip cannot install together, and accept an identical
   duplicate (#1852).
@@ -531,8 +533,10 @@ class InProcessTests(unittest.TestCase):
 
 
 def recipe_list(section: 'str') -> 'list[str]':
-    """The items of the recipe's ``requirements:`` ``section``, as written."""
+    """The items of the recipe's ``requirements:`` ``section``, as written, and none where it has no such section."""
     lines = RECIPE.read_text(encoding='utf-8').splitlines()
+    if f'  {section}:' not in lines:
+        return []
     start = lines.index(f'  {section}:') + 1
     found = []
     for line in lines[start:]:
@@ -576,6 +580,20 @@ class RecipeTests(unittest.TestCase):
         self.assertIn('pycrate', optional)
         carried = self.vendored | {self.canonical(item.split()[0]) for item in recipe_list('run')}
         self.assertEqual(carried & optional, set())
+
+    def test_each_vendored_cap_constrains_an_installed_copy(self) -> None:
+        """#3732: one installed beside pcapkit comes ahead of _extern's, so the cap binds it, and goes with #3699's."""
+        from packaging.requirements import Requirement
+        caps = []
+        for line in self.project['dependencies']:
+            requirement = Requirement(line)
+            upper = sorted(str(spec) for spec in requirement.specifier if spec.operator in ('<', '<='))
+            if self.canonical(requirement.name) in self.vendored and upper:
+                caps.append(f'{self.canonical(requirement.name)} {",".join(upper)}')
+        constrained = recipe_list('run_constrained')
+        self.assertEqual(constrained, sorted(caps))
+        run = {self.canonical(item.split()[0]) for item in recipe_list('run')}
+        self.assertEqual({item.split()[0] for item in constrained} & run, set())
 
     def test_the_recipe_test_imports_each_vendored_package_from_extern(self) -> None:
         command = next(line for line in RECIPE.read_text(encoding='utf-8').splitlines()
