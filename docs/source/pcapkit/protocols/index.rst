@@ -23,31 +23,38 @@ parsing a packet from its octets or building one from field values:
    ---
    config:
      themeCSS: ".cluster-label div { max-width: none !important; }"
+     flowchart:
+       nodeSpacing: 20
    ---
-   flowchart LR
+   flowchart TD
        A{{ProtocolMeta}} -.->|metaclass| B(ProtocolBase)
+       B --> Link & Internet & Transport & Application
+       B --> C(Protocol)
+       C --> D([user<br/>customisation ...])
 
        subgraph misc [Miscellaneous]
+           direction TB
+
            subgraph pcap [PCAP Format]
+               direction TB
                Header & Frame
            end
 
            subgraph pcapng [PCAP-NG Format]
+               direction TB
                PCAPNG
            end
 
            subgraph checksum [Checksum Pseudo-Headers]
+               direction TB
                IP_Pseudo
            end
 
-           Raw & NoPayload
+           pcap ~~~ pcapng & checksum
+           pcapng & checksum ~~~ Raw & NoPayload
        end
-
-       B --> Link & Internet & Transport & Application
-       B --> Header & Frame & PCAPNG & Raw & NoPayload & IP_Pseudo
-
-       B --> C(Protocol)
-       C --> D([user customisation ...])
+       B --> misc
+       Transport ~~~ misc
 
        click A "protocol.html#pcapkit.protocols.protocol.ProtocolMeta"
        click B "protocol.html#pcapkit.protocols.protocol.ProtocolBase"
@@ -69,27 +76,41 @@ Each layer's protocols subclass its base, starting with
 
 .. mermaid::
 
-   flowchart LR
-       subgraph link [Link Layer]
-           direction LR
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 25
+   ---
+   flowchart TD
+       Link --> link
 
-           Link --> EAP & EAPOL & Ethernet & FRAD & GRE & IEEE802_11["802.11"] & L2TP & LinuxSLL & LLC & Loopback & Netlink & PPP & PPPoE & Radiotap & SNAP & VLAN & ARP
+       subgraph link [Link Layer]
+           direction TB
 
            subgraph arp [ARP Family]
+               direction TB
                ARP --> InARP
            end
 
-           subgraph vlan [VLAN Family]
-               VLAN --> C_Tag["C-Tag"] & S_Tag["S-Tag"]
-           end
-
            subgraph l2tp [L2TP Family]
+               direction TB
                L2TP --> L2F & L2TPv2 & L2TPv3
            end
 
            subgraph sll [LinuxSLL Family]
+               direction TB
                LinuxSLL --> LinuxSLL1["LINUX_SLL"] & LinuxSLL2["LINUX_SLL2"]
            end
+
+           subgraph vlan [VLAN Family]
+               direction TB
+               VLAN --> C_Tag["C-Tag"] & S_Tag["S-Tag"]
+           end
+
+           EAP ~~~ GRE ~~~ Netlink ~~~ SNAP ~~~ l2tp ~~~ sll
+           EAPOL ~~~ IEEE802_11["802.11"] ~~~ PPP ~~~ arp ~~~ l2tp
+           Ethernet ~~~ LLC ~~~ PPPoE ~~~ vlan ~~~ l2tp
+           FRAD ~~~ Loopback ~~~ Radiotap ~~~ vlan
        end
 
        click Link "link/link.html#pcapkit.protocols.link.link.Link"
@@ -123,18 +144,30 @@ Then :class:`~pcapkit.protocols.internet.internet.Internet`:
 
 .. mermaid::
 
-   flowchart LR
-       subgraph internet [Internet Layer]
-           direction LR
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
+   flowchart TD
+       Internet --> internet
 
-           Internet --> IPX & IP & ICMP & IPsec & IPv6_Ext & IGMP
+       subgraph internet [Internet Layer]
+           direction TB
 
            subgraph ip [IP Family]
+               direction TB
                IP --> IPv4 & IPv6
            end
 
            subgraph icmp [ICMP Family]
+               direction TB
                ICMP --> ICMPv4 & ICMPv6
+           end
+
+           subgraph igmp [IGMP Family]
+               direction TB
+               IGMP --> IGMPv1 & IGMPv2 & IGMPv3
            end
 
            subgraph ipsec [IPsec Family]
@@ -142,15 +175,18 @@ Then :class:`~pcapkit.protocols.internet.internet.Internet`:
            end
 
            subgraph ipv6ext [IPv6 Extension Header]
-               IPv6_Ext["IPv6-Ext"] --> IPv6-Frag & IPv6-Opts & IPv6-Route & HOPOPT & MH & HIP
+               IPv6_Ext["IPv6-Ext"] --> IPv6-Frag & IPv6-Opts & IPv6-Route
+               IPv6_Ext --> HOPOPT & MH & HIP
            end
 
-           subgraph igmp [IGMP Family]
-               IGMP --> IGMPv1 & IGMPv2 & IGMPv3
-           end
+           IPv6_Ext --> AH & ESP
+
+           ip & icmp ~~~ IPX & igmp ~~~ IPv6_Ext
+           IPv6-Frag ~~~ HOPOPT
+           IPv6-Opts ~~~ MH
+           IPv6-Route ~~~ HIP
+           MH ~~~ IPsec
        end
-
-       IPv6_Ext --> AH & ESP
 
        click Internet "internet/internet.html#pcapkit.protocols.internet.internet.Internet"
        click AH "internet/ah.html#pcapkit.protocols.internet.ah.protocol.AH"
@@ -179,11 +215,13 @@ Then :class:`~pcapkit.protocols.transport.transport.Transport`:
 
 .. mermaid::
 
-   flowchart LR
-       subgraph transport [Transport Layer]
-           direction LR
+   flowchart TD
+       Transport --> transport
 
-           Transport --> TCP & UDP & SCTP & DCCP
+       subgraph transport [Transport Layer]
+           direction TB
+
+           TCP & UDP & SCTP & DCCP
        end
 
        click Transport "transport/transport.html#pcapkit.protocols.transport.transport.Transport"
@@ -196,65 +234,99 @@ And :class:`~pcapkit.protocols.application.application.Application`:
 
 .. mermaid::
 
-   flowchart LR
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+       rankSpacing: 30
+   ---
+   flowchart TD
        %% ARP and Raw, of other layers, are drawn here as the second
        %% bases of RARP and FTP_DATA.
 
-       subgraph application [Application Layer]
-           Application --> AP & DDP & DHCP & DNS & ForCES & HTTP & FTP & FTP_DATA & IMAP & MQTT & NNTP & NTP & OSPF & POP3 & RADIUS & RARP & RSerPool & SIMCO & SMTP & SNMP & SSH & SSL & STP & TALI
+       Application --> application
 
-           subgraph rarp [RARP Family]
-               RARP --> DRARP
-           end
+       subgraph application [Application Layer]
+           direction TB
 
            subgraph ap [AP Family]
-               AP --> S1AP & RUA & HNBAP & NBAP & X2AP & SABP & RNA & M2AP & M3AP & XwAP & NGAP & XnAP & F1AP & E1AP & E2AP
+               direction TB
+               S1AP ~~~ SABP ~~~ NGAP
+               RUA ~~~ RNA ~~~ XnAP
+               HNBAP ~~~ M2AP ~~~ F1AP
+               NBAP ~~~ M3AP ~~~ E1AP
+               X2AP ~~~ XwAP ~~~ E2AP
            end
 
            subgraph dhcp [DHCP Family]
+               direction TB
                DHCP --> BOOTP & DHCPv4 & DHCPv6
            end
 
            subgraph http [HTTP Family]
+               direction TB
                HTTP --> h1["HTTP/1.x"] & h2["HTTP/2"]
            end
 
            subgraph mqtt [MQTT Family]
+               direction TB
                MQTT --> MQTTv311["MQTT v3.1.1"] & MQTTv5["MQTT v5.0"]
            end
 
            subgraph ntp [NTP Family]
+               direction TB
                NTP --> NTPMessage & NTPControl["NTP Control Message"]
            end
 
            subgraph ospf [OSPF Family]
+               direction TB
                OSPF --> OSPFv1 & OSPFv2 & OSPFv3
            end
 
            subgraph rserpool [RSerPool Family]
+               direction TB
                RSerPool --> ASAP & ENRP
            end
 
            subgraph snmp [SNMP Family]
+               direction TB
                SNMP --> SNMPv1 & SNMPv2c & SNMPv3
            end
 
            subgraph ssl [SSL Family]
+               direction TB
                SSL --> TLS & DTLS & SSLv2
                TLS --> SSLv3
            end
 
            subgraph stp [STP Family]
+               direction TB
                STP --> STPv0 & RSTP & MSTP
            end
 
            subgraph tali [TALI Family]
+               direction TB
                TALI --> TALIv1 & TALIv2
            end
 
+           subgraph rarp [RARP Family]
+               RARP --> DRARP
+           end
+
+           %% Mermaid points the edge into this box at the first node of the
+           %% subgraph defined last in it, so FTP Family, on the top row, is last.
            subgraph ftp [FTP Family]
                FTP & FTP_DATA["FTP-DATA"]
            end
+
+           DRARP ~~~ RADIUS
+           DDP ~~~ ForCES ~~~ SIMCO
+           DNS ~~~ IMAP ~~~ SMTP
+           FTP ~~~ NNTP ~~~ SSH
+           FTP_DATA ~~~ POP3 ~~~ AP
+           AP --> ap
+           RADIUS & SIMCO & SMTP & SSH ~~~ ap
+           ap ~~~ dhcp ~~~ http ~~~ mqtt ~~~ ntp ~~~ ospf ~~~ rserpool ~~~ snmp ~~~ ssl ~~~ stp ~~~ tali
        end
 
        ARP --> RARP

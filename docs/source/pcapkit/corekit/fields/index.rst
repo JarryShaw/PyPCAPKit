@@ -21,24 +21,30 @@ parsing or formatting a field value:
 
 .. mermaid::
 
-   flowchart LR
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
+   flowchart TD
        A{{FieldMeta}} -.->|metaclass| B(FieldBase)
        B --> C(Field)
+       C --> NumberField & _TextField & _IPField
+       C --> D([user<br/>customisation ...])
 
        subgraph collections [Container Fields]
+           direction TB
            ListField --> OptionField
        end
-       B --> ListField
+       B --> collections
 
        subgraph misc [Miscellaneous Fields]
-           NoValueField & ConditionalField & PayloadField
-           SwitchField & SchemaField & ForwardMatchField
+           direction TB
+           NoValueField ~~~ ConditionalField ~~~ PayloadField
+           SwitchField ~~~ SchemaField ~~~ ForwardMatchField
        end
-       B --> NoValueField & ConditionalField & PayloadField
-       B --> SwitchField & SchemaField & ForwardMatchField
-
-       C --> NumberField & _TextField & _IPField
-       C --> D([user customisation ...])
+       B --> misc
+       _TextField ~~~ collections ~~~ misc
 
        click A "field.html#pcapkit.corekit.fields.field.FieldMeta"
        click B "field.html#pcapkit.corekit.fields.field.FieldBase"
@@ -65,33 +71,40 @@ address fields:
 
 .. mermaid::
 
-   flowchart LR
-       C(Field)
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 40
+   ---
+   flowchart TD
+       C(Field) --> NumberField & _TextField & _IPField
+       NumberField --> numbers
+       _TextField --> strings
+       _IPField --> ipaddress
 
        subgraph numbers [Numerical Fields]
-           NumberField --> Int64Field & UInt64Field
-           NumberField --> Int32Field & UInt32Field
-           NumberField --> Int16Field & UInt16Field
-           NumberField --> Int8Field & UInt8Field
-           NumberField --> EnumField
+           direction TB
+           Int64Field ~~~ Int32Field ~~~ Int16Field ~~~ Int8Field ~~~ EnumField
+           UInt64Field ~~~ UInt32Field ~~~ UInt16Field ~~~ UInt8Field ~~~ BitmapField
            EnumField --> PortEnumField
-           NumberField --> BitmapField
+           BitmapField ~~~ PortEnumField
        end
-       C --> NumberField
 
        subgraph strings [Text Fields]
-           _TextField --> BytesField & StringField
-           _TextField --> BitField
+           direction TB
            BytesField --> PaddingField
+           StringField ~~~ BitField
        end
-       C --> _TextField
 
        subgraph ipaddress [IP Address Fields]
-           _IPField --> _IPAddressField & _IPInterfaceField
+           direction TB
            _IPAddressField --> IPv4AddressField & IPv6AddressField
            _IPInterfaceField --> IPv4InterfaceField & IPv6InterfaceField
+           IPv4AddressField & IPv6AddressField ~~~ _IPInterfaceField
        end
-       C --> _IPField
+
+       numbers ~~~ _TextField
+       strings ~~~ _IPField
 
        click C "field.html#pcapkit.corekit.fields.field.Field"
 

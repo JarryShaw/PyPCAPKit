@@ -144,19 +144,20 @@ split it -- never turn it on its side.
 
 **In Mermaid**, that means:
 
-*  A flowchart is ``flowchart TD`` or ``flowchart TB``, and a subgraph inside one
-   stacks too, so it sets no horizontal ``direction`` of its own.
+*  A flowchart is ``flowchart TD`` or ``flowchart TB``, and so is every subgraph in
+   one. A subgraph with no edge to a node outside it takes the other direction unless
+   it sets its own, so it sets ``direction TB``.
 *  A state diagram is ``stateDiagram-v2`` with ``direction TB``.
 *  A sequence diagram is allowed only while its participants are few, since they lay
    out side by side; ``wrap: true``, ``width`` and ``actorMargin`` in its front matter
    wrap its messages between narrow participants.
-*  A flowchart is ``LR`` only where that render measures both taller than wide and
-   larger than every ``TD`` attempt, as the field and protocol hierarchies do. A
-   subgraph with no edge to a node outside it takes the other direction unless it sets
-   its own: ``direction LR`` in an ``LR`` graph.
 *  A layout that runs wide stacks siblings with an invisible link (``A ~~~ B``),
    groups nodes in subgraphs, breaks a long label with ``<br/>`` or lowers
-   ``nodeSpacing`` in the front matter.
+   ``nodeSpacing`` in the front matter. The ``dagre`` layout ranks a node from the
+   nodes below it, so a short chain of invisible links sinks to the bottom: every
+   chain in a grid ends on its bottom row. A base with many subclasses points one edge
+   at a subgraph holding them, as ``Link --> link`` does in
+   :file:`docs/source/pcapkit/protocols/index.rst`.
 *  A subgraph title wraps at 200 pixels and clips past its first line. A longer one
    sets ``themeCSS: ".cluster-label div { max-width: none !important; }"`` in the
    front matter, as :file:`docs/source/pcapkit/foundation/extraction.rst` does.
