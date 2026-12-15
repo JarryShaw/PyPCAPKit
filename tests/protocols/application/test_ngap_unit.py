@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """Unit tests for :mod:`pcapkit.protocols.application.ngap.protocol`.
 
+NGAP is a member of the :class:`~pcapkit.protocols.application.ap.protocol.AP`
+family, whose loader, conversion, enumerations and data models it reads through
+since #3012, so those are imported from there.
+
 The fixture is 58 bytes of real aligned PER, built inline rather than read from
 a capture: this is a unit-tier module, so :file:`tests/conftest.py` will not let
 it read a generated capture, and an SCTP frame carrying it is cheap to construct
@@ -78,7 +82,7 @@ class NGAPUnitTests(unittest.TestCase):
     def test_enumerations_are_defined_without_pycrate(self) -> None:
         from pcapkit.const.ngap.procedure_code import ProcedureCode
         from pcapkit.const.ngap.protocol_ie import ProtocolIE
-        from pcapkit.protocols.application.ngap.protocol import Criticality, PDUKind
+        from pcapkit.protocols.application.ap.protocol import Criticality, PDUKind
 
         # Counts as measured against pycrate 0.8.1's NGAP_Constants. A drift
         # here means the pasted-in block was regenerated against a different
@@ -103,7 +107,7 @@ class NGAPUnitTests(unittest.TestCase):
         self.assertEqual(PDUKind.UNSUCCESSFUL_OUTCOME, 'unsuccessfulOutcome')
 
     def test_criticality_resolves_names_and_rejects_a_fourth_value(self) -> None:
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         # pycrate hands back the ASN.1 identifier as a string, so the member
         # names have to be spelled that way for the lookup to be direct.
@@ -237,23 +241,26 @@ class NGAPUnitTests(unittest.TestCase):
     def test_exported_from_the_package_namespaces(self) -> None:
         import pcapkit
         from pcapkit.protocols.application import NGAP as ApplicationNGAP
+        from pcapkit.protocols.application.ap.data import AP as DataAP
+        from pcapkit.protocols.application.ap.protocol import AP
+        from pcapkit.protocols.application.ap.schema import AP as SchemaAP
         from pcapkit.protocols.application.ngap.protocol import NGAP
-        from pcapkit.protocols.application.ngap.data import NGAP as DataNGAP
-        from pcapkit.protocols.application.ngap.schema import NGAP as SchemaNGAP
 
         self.assertIs(pcapkit.NGAP, NGAP)
         self.assertIs(ApplicationNGAP, NGAP)
         self.assertIn('NGAP', pcapkit.protocols.protocol.ProtocolBase.__registry__)
         self.assertIs(pcapkit.protocols.protocol.ProtocolBase.get_protocol('NGAP'), NGAP)
-        self.assertIsNot(DataNGAP, NGAP)
-        self.assertIsNot(SchemaNGAP, NGAP)
+        # #3012: a member of the AP family, whose schema and data model it uses.
+        self.assertTrue(issubclass(NGAP, AP))
+        self.assertIs(NGAP.__data__, DataAP)
+        self.assertIs(NGAP.__schema__, SchemaAP)
 
     ##########################################################################
     # The missing-dependency path, exercised whether or not pycrate is present.
     ##########################################################################
 
     def test_read_without_pycrate_raises_protocol_error(self) -> None:
-        from pcapkit.protocols.application.ngap import protocol as ngap_module
+        from pcapkit.protocols.application.ap import protocol as ap_module
         from pcapkit.utilities.exceptions import ProtocolError
 
         ngap = self._protocol()
@@ -261,35 +268,36 @@ class NGAPUnitTests(unittest.TestCase):
         ngap._data = NGSETUP_REQUEST
         ngap.__header__ = mock.Mock(data=NGSETUP_REQUEST)
 
-        with mock.patch.object(ngap_module, '_PYCRATE', None):
+        with mock.patch.dict(ap_module._PYCRATE, {'NGAP': None}):
             with self.assertRaises(ProtocolError) as caught:
                 ngap.read()
         self.assertIn('pycrate', str(caught.exception))
         self.assertIn('pypcapkit[asn1]', str(caught.exception))
 
     def test_make_without_pycrate_raises_protocol_error(self) -> None:
-        from pcapkit.protocols.application.ngap import protocol as ngap_module
+        from pcapkit.protocols.application.ap import protocol as ap_module
         from pcapkit.utilities.exceptions import ProtocolError
 
         ngap = self._protocol()
 
-        with mock.patch.object(ngap_module, '_PYCRATE', None):
+        with mock.patch.dict(ap_module._PYCRATE, {'NGAP': None}):
             with self.assertRaises(ProtocolError) as caught:
                 ngap.make(procedure=21, message='NGSetupRequest', value={'protocolIEs': []})
         self.assertIn('pycrate', str(caught.exception))
         self.assertIn('pypcapkit[asn1]', str(caught.exception))
 
     def test_load_pycrate_caches_a_failed_import(self) -> None:
-        from pcapkit.protocols.application.ngap import protocol as ngap_module
+        from pcapkit.protocols.application.ap import protocol as ap_module
 
-        # ``None`` in sys.modules makes ``from pycrate_asn1dir.NGAP import ...``
-        # raise ImportError, which is the branch a machine without pycrate takes.
-        with mock.patch.object(ngap_module, '_PYCRATE', NotImplemented):
+        # ``None`` in sys.modules makes ``import pycrate_asn1dir.NGAP`` raise
+        # ImportError, which is the branch a machine without pycrate takes.
+        with mock.patch.dict(ap_module._PYCRATE):
+            ap_module._PYCRATE.pop('NGAP', None)
             with mock.patch.dict(sys.modules, {'pycrate_asn1dir.NGAP': None}):
-                self.assertIsNone(ngap_module.load_pycrate())
+                self.assertIsNone(ap_module.load_pycrate('NGAP'))
                 # Cached, so a capture full of NGAP does not retry the import.
-                self.assertIsNone(ngap_module._PYCRATE)
-            self.assertIsNone(ngap_module.load_pycrate())
+                self.assertIsNone(ap_module._PYCRATE['NGAP'])
+            self.assertIsNone(ap_module.load_pycrate('NGAP'))
 
     def test_make_requires_procedure_and_message(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
@@ -301,10 +309,10 @@ class NGAPUnitTests(unittest.TestCase):
                     ngap.make(**kwargs)
 
     def test_make_from_raw_bytes_needs_no_pycrate(self) -> None:
-        from pcapkit.protocols.application.ngap import protocol as ngap_module
+        from pcapkit.protocols.application.ap import protocol as ap_module
 
         ngap = self._protocol()
-        with mock.patch.object(ngap_module, '_PYCRATE', None):
+        with mock.patch.dict(ap_module._PYCRATE, {'NGAP': None}):
             schema = ngap.make(data=NGSETUP_REQUEST)
         self.assertEqual(schema.data, NGSETUP_REQUEST)
 
@@ -319,12 +327,12 @@ class NGAPUnitTests(unittest.TestCase):
         """
         import io
 
-        from pcapkit.protocols.application.ngap import protocol as ngap_module
+        from pcapkit.protocols.application.ap import protocol as ap_module
         from pcapkit.protocols.misc.raw.protocol import Raw
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 
         raw = self._sctp_frame(NGSETUP_REQUEST)
-        with mock.patch.object(ngap_module, '_PYCRATE', None):
+        with mock.patch.dict(ap_module._PYCRATE, {'NGAP': None}):
             packet = SCTP(io.BytesIO(raw), len(raw))
 
         self.assertEqual(int(packet.ppid), 60)
@@ -341,7 +349,8 @@ class NGAPUnitTests(unittest.TestCase):
     def test_fixture_decodes_and_surfaces_the_promised_fields(self) -> None:
         from pcapkit.const.ngap.procedure_code import ProcedureCode
         from pcapkit.const.ngap.protocol_ie import ProtocolIE
-        from pcapkit.protocols.application.ngap.protocol import NGAP, Criticality, PDUKind
+        from pcapkit.protocols.application.ap.protocol import Criticality, PDUKind
+        from pcapkit.protocols.application.ngap.protocol import NGAP
 
         info = NGAP(NGSETUP_REQUEST).info
 
@@ -366,8 +375,8 @@ class NGAPUnitTests(unittest.TestCase):
 
     @unittest.skipUnless(HAS_PYCRATE, 'pycrate not installed')
     def test_generic_conversion_preserves_asn1_shapes(self) -> None:
+        from pcapkit.protocols.application.ap.data import BitString, Choice, Sequence
         from pcapkit.protocols.application.ngap.protocol import NGAP
-        from pcapkit.protocols.application.ngap.data import BitString, Choice, Sequence
 
         info = NGAP(NGSETUP_REQUEST).info
 
@@ -422,7 +431,8 @@ class NGAPUnitTests(unittest.TestCase):
     @unittest.skipUnless(HAS_PYCRATE, 'pycrate not installed')
     def test_make_accepts_plain_python_values(self) -> None:
         from pcapkit.const.ngap.procedure_code import ProcedureCode
-        from pcapkit.protocols.application.ngap.protocol import NGAP, Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
+        from pcapkit.protocols.application.ngap.protocol import NGAP
 
         ngap = self._protocol()
         schema = ngap.make(
@@ -519,9 +529,10 @@ class NGAPUnitTests(unittest.TestCase):
         should hold.
 
         """
-        from pcapkit.protocols.application.ngap.protocol import NGAP, load_pycrate
+        from pcapkit.protocols.application.ap.protocol import load_pycrate
+        from pcapkit.protocols.application.ngap.protocol import NGAP
 
-        pdu = load_pycrate()
+        pdu = load_pycrate('NGAP')
         with mock.patch.object(type(pdu), 'reset_val') as reset:
             NGAP(NGSETUP_REQUEST).info
         reset.assert_not_called()

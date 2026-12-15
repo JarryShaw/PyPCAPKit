@@ -401,8 +401,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
        >>> SCTP.register(PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol, NGAP)
        >>> SCTP.register(60, NGAP)  # equivalent, PPID given as a plain integer
 
-    By default, PPID 60 (``PayloadProtocolIdentifier_3GPP_NG_Application_Protocol``)
-    is registered to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, the
+    By default, the PPIDs of the 3GPP and O-RAN application protocols are registered
+    to the members of :class:`~pcapkit.protocols.application.ap.protocol.AP`, as its
+    module lists them -- 60 (``PayloadProtocolIdentifier_3GPP_NG_Application_Protocol``)
+    to :class:`~pcapkit.protocols.application.ngap.protocol.NGAP` among them -- the
     PPIDs IANA registers for a protocol over DTLS over SCTP (:rfc:`6083`) to
     :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` -- 47, Diameter
     (:rfc:`6733#section-2.1.1`), and 66 to 69, NGAP, XnAP, F1AP and E1AP -- and
@@ -613,6 +615,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
        HTTP/1.* or HTTP/2 by content as it does at TCP port 80, where each fell
        back to :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3010`).
 
+       PPIDs 18 to 20, 25, 27, 31, 42 to 44, 58, 61, 62, 64 and 70 to 72 dispatch to
+       the members of :class:`~pcapkit.protocols.application.ap.protocol.AP` that
+       :class:`~pcapkit.protocols.application.ngap.protocol.NGAP` joins, where each
+       fell back to :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3012`).
+
     """
 
     ##########################################################################
@@ -647,20 +654,36 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             Enum_PayloadProtocolIdentifier.SIMCO_draft_kiesel_midcom_simco_sctp_00_txt: ModuleDescriptor('pcapkit.protocols.application.simco.protocol', 'SIMCO'),  # SIMCO
             Enum_PayloadProtocolIdentifier.DDP_Segment_Chunk: ModuleDescriptor('pcapkit.protocols.application.ddp.protocol', 'DDP'),  # DDP Segment Chunk
             Enum_PayloadProtocolIdentifier.DDP_Stream_Session_Control: ModuleDescriptor('pcapkit.protocols.application.ddp.protocol', 'DDP'),  # DDP Stream Session Control
+            Enum_PayloadProtocolIdentifier.S1_Application_Protocol: ModuleDescriptor('pcapkit.protocols.application.s1ap.protocol', 'S1AP'),  # S1AP
+            Enum_PayloadProtocolIdentifier.RUA: ModuleDescriptor('pcapkit.protocols.application.rua.protocol', 'RUA'),  # RUA
+            Enum_PayloadProtocolIdentifier.HNBAP: ModuleDescriptor('pcapkit.protocols.application.hnbap.protocol', 'HNBAP'),  # HNBAP
             Enum_PayloadProtocolIdentifier.ForCES_HP: ModuleDescriptor('pcapkit.protocols.application.forces.protocol', 'ForCES'),  # ForCES-HP
             Enum_PayloadProtocolIdentifier.ForCES_MP: ModuleDescriptor('pcapkit.protocols.application.forces.protocol', 'ForCES'),  # ForCES-MP
             Enum_PayloadProtocolIdentifier.ForCES_LP: ModuleDescriptor('pcapkit.protocols.application.forces.protocol', 'ForCES'),  # ForCES-LP
+            Enum_PayloadProtocolIdentifier.NBAP: ModuleDescriptor('pcapkit.protocols.application.nbap.protocol', 'NBAP'),  # NBAP
+            Enum_PayloadProtocolIdentifier.X2AP: ModuleDescriptor('pcapkit.protocols.application.x2ap.protocol', 'X2AP'),  # X2AP
+            Enum_PayloadProtocolIdentifier.Service_Area_Broadcast_Protocol: ModuleDescriptor('pcapkit.protocols.application.sabp.protocol', 'SABP'),  # SABP
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_RNA: ModuleDescriptor('pcapkit.protocols.application.rna.protocol', 'RNA'),  # RNA
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_M2AP: ModuleDescriptor('pcapkit.protocols.application.m2ap.protocol', 'M2AP'),  # M2AP
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_M3AP: ModuleDescriptor('pcapkit.protocols.application.m3ap.protocol', 'M3AP'),  # M3AP
             # An over-DTLS PPID names the protocol a DTLS record protects (RFC 6083,
             # section 4.3), so DTLS parses the record and keeps that PDU as ciphertext.
             Enum_PayloadProtocolIdentifier.Diameter_in_a_DTLS_SCTP_DATA_chunk: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # Diameter over DTLS
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_XwAP: ModuleDescriptor('pcapkit.protocols.application.xwap.protocol', 'XwAP'),  # XwAP
             Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol: ModuleDescriptor('pcapkit.protocols.application.ngap.protocol', 'NGAP'),  # NGAP
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_Xn_Application_Protocol: ModuleDescriptor('pcapkit.protocols.application.xnap.protocol', 'XnAP'),  # XnAP
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_F1_Application_Protocol: ModuleDescriptor('pcapkit.protocols.application.f1ap.protocol', 'F1AP'),  # F1AP
             # IANA registers PPID 63 as HTTP/SCTP, its reference Michael Tuexen; the HTTP
             # base picks HTTP/1.* or HTTP/2 by content, as it serves TCP port 80 alike.
             Enum_PayloadProtocolIdentifier.HTTP_SCTP: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),  # HTTP/SCTP
+            Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_E1_Application_Protocol: ModuleDescriptor('pcapkit.protocols.application.e1ap.protocol', 'E1AP'),  # E1AP
             Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # NGAP over DTLS
             Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_XnAP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # XnAP over DTLS
             Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_F1AP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # F1AP over DTLS
             Enum_PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_E1AP_over_DTLS_over_SCTP: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),  # E1AP over DTLS
+            Enum_PayloadProtocolIdentifier.E2_CP: ModuleDescriptor('pcapkit.protocols.application.e2ap.protocol', 'E2AP'),  # E2-CP
+            Enum_PayloadProtocolIdentifier.O_RAN_D2: ModuleDescriptor('pcapkit.protocols.application.e2ap.protocol', 'E2AP'),  # O-RAN D2
+            Enum_PayloadProtocolIdentifier.E2_DU: ModuleDescriptor('pcapkit.protocols.application.e2ap.protocol', 'E2AP'),  # E2-DU
         },
     )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 

@@ -70,10 +70,32 @@ TLS = 'pcapkit.protocols.application.tls.protocol:TLS'
 DTLS = 'pcapkit.protocols.application.dtls.protocol:DTLS'
 SSLV2 = 'pcapkit.protocols.application.sslv2.protocol:SSLv2'
 NGAP = 'pcapkit.protocols.application.ngap.protocol:NGAP'
+NBAP = 'pcapkit.protocols.application.nbap.protocol:NBAP'
 
 FRAME = 'pcapkit.const.http.frame:Frame'
 SSLV2_TYPE = 'pcapkit.const.sslv2.handshake_type:HandshakeType'
 PROCEDURE = 'pcapkit.const.ngap.procedure_code:ProcedureCode'
+#: The module whose ``load_pycrate`` encodes a member of the AP family (#3012).
+AP_ENCODER = 'pcapkit.protocols.application.ap.protocol'
+CRITICALITY = 'pcapkit.protocols.application.ap.protocol:Criticality'
+
+#: Each other member of the AP family, with a procedure and an initiating message of
+#: it that encodes with no IEs (#3012).
+AP_MEMBERS = (
+    ('S1AP', 'HandoverPreparation', 'HandoverRequired'),
+    ('RUA', 'Connect', 'Connect'),
+    ('HNBAP', 'HNBRegister', 'HNBRegisterRequest'),
+    ('X2AP', 'handoverPreparation', 'HandoverRequest'),
+    ('SABP', 'Write_Replace', 'Write-Replace'),
+    ('RNA', 'IurhSetup', 'IurhSetupRequest'),
+    ('M2AP', 'sessionStart', 'SessionStartRequest'),
+    ('M3AP', 'mBMSsessionStart', 'MBMSSessionStartRequest'),
+    ('XwAP', 'xwSetup', 'XwSetupRequest'),
+    ('XnAP', 'handoverPreparation', 'HandoverRequest'),
+    ('F1AP', 'Reset', 'Reset'),
+    ('E1AP', 'reset', 'Reset'),
+    ('E2AP', 'RICsubscription', 'RICsubscriptionRequest'),
+)
 
 
 def _tls_extension(code: 'Any') -> bytes:
@@ -97,6 +119,18 @@ def _ngap(**kwargs: 'Any') -> bytes:
     """An ``NGSetupRequest`` with no IEs, built from ``kwargs``."""
     kwargs.setdefault('procedure', _member(PROCEDURE, 'NGSetup'))
     return _make(NGAP, message='NGSetupRequest', value={'protocolIEs': []}, **kwargs)
+
+
+def _nbap(**kwargs: 'Any') -> bytes:
+    """A ``CellSetupRequestFDD`` with no IEs, built from ``kwargs``."""
+    kwargs.setdefault('procedure', _member('pcapkit.const.nbap.procedure_code:ProcedureCode', 'cellSetup'))
+    return _make(NBAP, ddmode=1, message='CellSetupRequestFDD', value={'protocolIEs': []}, **kwargs)
+
+
+def _ap(name: str, message: str) -> 'Callable[[Any], bytes]':
+    """Builds ``message`` of the AP family's member ``name`` with no IEs, its procedure set to one argument."""
+    protocol = f'pcapkit.protocols.application.{name.lower()}.protocol:{name}'
+    return lambda value: _make(protocol, procedure=value, message=message, value={'protocolIEs': []})
 
 
 class Field(NamedTuple):
@@ -162,15 +196,27 @@ FIELDS = (
     Field('SSLv2._make_sslv2_server_hello', 'server_version', 'pcapkit.const.sslv2.version:Version', 16,
           'SSLv2', lambda value: _hello('SERVER_HELLO', server_version=value)),
     Field('NGAP.make', 'procedure', PROCEDURE, 8, 'NGSetup',
-          lambda value: _ngap(procedure=value), encoder='pcapkit.protocols.application.ngap.protocol'),
+          lambda value: _ngap(procedure=value), encoder=AP_ENCODER),
     # NOTE: Criticality is an ENUMERATED of three, two bits in aligned PER.
-    Field('NGAP.make', 'criticality', 'pcapkit.protocols.application.ngap.protocol:Criticality', 2, 'reject',
-          lambda value: _ngap(criticality=value), encoder='pcapkit.protocols.application.ngap.protocol'),
+    Field('NGAP.make', 'criticality', CRITICALITY, 2, 'reject',
+          lambda value: _ngap(criticality=value), encoder=AP_ENCODER),
+    Field('NBAP.make', 'procedure', 'pcapkit.const.nbap.procedure_code:ProcedureCode', 8, 'cellSetup',
+          lambda value: _nbap(procedure=value), encoder=AP_ENCODER),
+    Field('NBAP.make', 'criticality', CRITICALITY, 2, 'ignore',
+          lambda value: _nbap(criticality=value), encoder=AP_ENCODER),
+    # NOTE: MessageDiscriminator is an ENUMERATED of two, one bit in aligned PER.
+    Field('NBAP.make', 'discriminator', 'pcapkit.protocols.application.nbap.protocol:MessageDiscriminator', 1,
+          'dedicated', lambda value: _nbap(discriminator=value), encoder=AP_ENCODER),
+    *(Field(f'{name}.make', 'procedure', f'pcapkit.const.{name.lower()}.procedure_code:ProcedureCode', 8,
+            procedure, _ap(name, message), encoder=AP_ENCODER)
+      for name, procedure, message in AP_MEMBERS),
 )
 
 
 class ApplicationMakeCodeTests(MakeCodeChecks, unittest.TestCase):
     """Each field refuses what it cannot carry, and builds a member and its code alike."""
+
+    ONE_BIT = ('NBAP.make discriminator',)
 
     def cases(self) -> 'list[Case]':
         return [Case(f'{row.maker} {row.field}', row.bits, _member(row.enum, row.member), row.build,

@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""data models for NGAP protocol"""
+"""data models shared by the 3GPP application protocols
+
+.. versionadded:: 1.12.0
+
+"""
 
 from typing import TYPE_CHECKING
 
@@ -7,14 +11,14 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
-    from typing import Any
+    from typing import Any, Optional
 
-    from pcapkit.const.ngap.procedure_code import ProcedureCode as Enum_ProcedureCode
-    from pcapkit.const.ngap.protocol_ie import ProtocolIE as Enum_ProtocolIE
-    from pcapkit.protocols.application.ngap.protocol import Criticality, PDUKind
+    from pcapkit.corekit.enum import EnumRegistry
+    from pcapkit.protocols.application.ap.protocol import Criticality
+    from pcapkit.utilities.compat import StrEnum
 
 __all__ = [
-    'NGAP',
+    'AP',
     'IE', 'Choice', 'BitString', 'Sequence',
 ]
 
@@ -64,7 +68,7 @@ class Choice(Data):
 
     """
 
-    #: Name of the selected alternative, as spelled in 3GPP TS 38.413.
+    #: Name of the selected alternative, as the specification spells it.
     name: 'str'
     #: Value of the selected alternative.
     value: 'Any'
@@ -75,43 +79,45 @@ class Choice(Data):
 
 @info_final
 class IE(Data):
-    """Data model for one NGAP protocol information element."""
+    """Data model for one protocol information element."""
 
-    #: Protocol IE ID.
-    id: 'Enum_ProtocolIE'
+    #: Protocol IE ID, a member of the protocol's own enumeration.
+    id: 'EnumRegistry'
     #: Criticality, i.e. what a receiver must do when it does not understand
     #: :attr:`id`.
     criticality: 'Criticality'
-    #: Name of the IE's open type, as spelled in 3GPP TS 38.413. This is not
-    #: always :attr:`id`'s own spelling -- IE 21 is ``id-DefaultPagingDRX``
-    #: but its value is keyed ``PagingDRX``.
+    #: Name of the IE's open type, as the specification spells it. This is not
+    #: always :attr:`id`'s own spelling -- NGAP's IE 21 is
+    #: ``id-DefaultPagingDRX`` but its value is keyed ``PagingDRX``.
     type: 'str'
     #: Value of the IE.
     value: 'Any'
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'Enum_ProtocolIE', criticality: 'Criticality', type: 'str', value: 'Any') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+        def __init__(self, id: 'EnumRegistry', criticality: 'Criticality', type: 'str', value: 'Any') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
 
 
 @info_final
-class NGAP(Protocol):
-    """Data model for NGAP protocol.
+class AP(Protocol):
+    """Data model for a 3GPP application protocol PDU.
 
-    The three ``NGAP-PDU`` alternatives -- ``initiatingMessage``,
-    ``successfulOutcome`` and ``unsuccessfulOutcome`` -- carry an identical
-    field set and are distinguished by :attr:`kind` rather than by three
-    near-identical models.
+    The ``initiatingMessage``, ``successfulOutcome`` and ``unsuccessfulOutcome``
+    alternatives carry an identical field set and are distinguished by
+    :attr:`kind` rather than by three near-identical models.
 
     """
 
-    #: Which of the three ``NGAP-PDU`` alternatives this is.
-    kind: 'PDUKind'
-    #: Procedure code.
-    procedure: 'Enum_ProcedureCode'
-    #: Criticality of the procedure.
+    #: Which alternative of the protocol's PDU this is, a member of its PDU kind
+    #: enumeration.
+    kind: 'StrEnum'
+    #: Procedure code, a member of the protocol's own enumeration; :data:`None`
+    #: for an F1AP ``choice-extension``, which names no procedure.
+    procedure: 'Optional[EnumRegistry]'
+    #: Criticality of the procedure, or of an F1AP ``choice-extension``.
     criticality: 'Criticality'
-    #: Name of the message type, e.g. ``NGSetupRequest``.
-    message: 'str'
+    #: Name of the message type, e.g. ``NGSetupRequest``; :data:`None` for an
+    #: F1AP ``choice-extension``.
+    message: 'Optional[str]'
     #: Protocol IEs of the message, in the order they were encoded. Empty for
     #: the few messages that carry no ``protocolIEs`` field.
     ies: 'tuple[IE, ...]'
@@ -121,4 +127,4 @@ class NGAP(Protocol):
     value: 'Sequence'
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'PDUKind', procedure: 'Enum_ProcedureCode', criticality: 'Criticality', message: 'str', ies: 'tuple[IE, ...]', value: 'Sequence') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, kind: 'StrEnum', procedure: 'Optional[EnumRegistry]', criticality: 'Criticality', message: 'Optional[str]', ies: 'tuple[IE, ...]', value: 'Sequence') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

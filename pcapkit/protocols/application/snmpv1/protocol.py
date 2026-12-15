@@ -112,7 +112,7 @@ class Syntax(EnumLookup, StrEnum):
 
     The values are spelled as the ASN.1 identifiers, so that a name decoded by
     |pycrate|_ resolves by value, as for
-    :class:`~pcapkit.protocols.application.ngap.protocol.PDUKind`.
+    :class:`~pcapkit.protocols.application.ap.protocol.PDUKind`.
 
     """
 

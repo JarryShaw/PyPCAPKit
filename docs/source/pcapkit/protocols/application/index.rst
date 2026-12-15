@@ -11,6 +11,22 @@ protocol's layer is decided by function rather than encapsulation; see
    :maxdepth: 1
 
    application
+   ap
+   s1ap
+   rua
+   hnbap
+   nbap
+   x2ap
+   sabp
+   rna
+   m2ap
+   m3ap
+   xwap
+   ngap
+   xnap
+   f1ap
+   e1ap
+   e2ap
    ddp
    dhcp
    bootp
@@ -27,7 +43,6 @@ protocol's layer is decided by function rather than encapsulation; see
    mqtt
    mqttv311
    mqttv5
-   ngap
    nntp
    ntp
    ntp_message

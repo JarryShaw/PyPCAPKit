@@ -73,6 +73,8 @@ __all__ = [
     'DCCP', 'TCP', 'UDP', 'SCTP',
 
     # Application Layer
+    'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
+    'XwAP', 'NGAP', 'XnAP', 'F1AP', 'E1AP', 'E2AP',
     'DDP',
     'DHCP', 'BOOTP', 'DHCPv4',
     'DHCPv6',
@@ -82,7 +84,6 @@ __all__ = [
     'HTTP', 'HTTPv1', 'HTTPv2',
     'IMAP',
     'MQTT', 'MQTTv311', 'MQTTv5',
-    'NGAP',
     'NNTP',
     'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',

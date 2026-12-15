@@ -90,6 +90,17 @@ OCTETS = {
     'TALIV2': (bytes.fromhex('54414c4978737276' '0400' '61626364'),),
     'TCP': (bytes.fromhex('12340050' '01020304' '05060708' '8012ffff' 'abcd0000'
                           '020405b4' '04020101' '03030700'),),
+    # an initiating message of one IE of each other member of the AP family, in aligned
+    # PER, as tests/protocols/application/test_ap_unit.py builds it (#3012)
+    **{name.upper(): (bytes.fromhex(octets),)
+       for name, octets in (
+           ('S1AP', '00000009000001000000020007'), ('RUA', '000100080000010007000100'),
+           ('HNBAP', '00030008000001000c400100'), ('NBAP', '0005200009000001007c00020007'),
+           ('X2AP', '00000009000001000a00020007'), ('SABP', '000000080000010001400100'),
+           ('RNA', '0002000a00000100070003123456'), ('M2AP', '00000009000001000000020007'),
+           ('M3AP', '00000009000001000000020007'), ('XwAP', '0002000a00000100080003000006'),
+           ('XnAP', '00000009000001004900020007'), ('F1AP', '00000009000001004e00020007'),
+           ('E1AP', '00000009000001003900020007'), ('E2AP', '00080009000001000500020007'))},
 }
 
 #: Classes with a length hint that no octets are cut for, and why.
@@ -137,7 +148,7 @@ REFUSED = {
     'MQTTV5': ('MQTT._read_fixed_header',
                (r'^MQTTv5: invalid packet: [01] octet\(s\), short of a fixed header$',),
                'reads its packet by its Remaining Length, which the cut leaves out'),
-    'NGAP': ('NGAP.read', (r'^NGAP: malformed NGAP-PDU: ',),
+    'NGAP': ('AP.read', (r'^NGAP: malformed NGAP-PDU: ',),
              'decodes the PDU in aligned PER, which no cut of leaves decodable'),
     'SNMPV1': ('SNMPv1.read', (r'^SNMPv1: malformed message: ',),
                'decodes the message in BER, whose outer length runs past every cut'),
@@ -163,6 +174,11 @@ REFUSED = {
                                          r'^TLS: invalid format: legacy record version 0x0000 ',
                                          r'^TLS: invalid format: record length 0 runs past '),
             'checks the framing that tells a record from octets that are none'),
+    # the other members of the AP family, as NGAP (#3012)
+    **{name.upper(): ('AP.read', (rf'^{name}: malformed {name}-PDU: ',),
+                      'decodes the PDU in aligned PER, which no cut of leaves decodable')
+       for name in ('S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP', 'XwAP', 'XnAP',
+                    'F1AP', 'E1AP', 'E2AP')},
 }
 
 

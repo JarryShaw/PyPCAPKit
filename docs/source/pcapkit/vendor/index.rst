@@ -87,18 +87,29 @@ Application Layer
    dhcp
    dhcpv6
    dns
+   e1ap
+   e2ap
+   f1ap
    forces
    ftp
+   hnbap
    http
    imap
+   m2ap
+   m3ap
    mqtt
+   nbap
    ngap
    nntp
    ntp
    ospf
    ospfv1
    pop3
+   rna
    rserpool
+   rua
+   s1ap
+   sabp
    smtp
    snmpv1
    snmpv2
@@ -106,6 +117,9 @@ Application Layer
    sslv2
    stp
    tls
+   x2ap
+   xnap
+   xwap
 
 Miscellaneous
 -------------

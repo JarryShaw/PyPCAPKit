@@ -5539,7 +5539,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             spec.from_der(data)
             value, der = spec.get_val(), spec.to_der()
         except Exception as exc:
-            # NOTE: `Exception` on purpose, as in NGAP: pycrate raises `ASN1Err`, a codec error, or
+            # NOTE: `Exception` on purpose, as in the AP family: pycrate raises `ASN1Err`, a codec error, or
             # `IndexError` cut short, none a pcapkit exception.
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid {kind}: {data!r}') from exc
         # NOTE: pycrate reads past trailing octets, a long-form length and a string cut short, so

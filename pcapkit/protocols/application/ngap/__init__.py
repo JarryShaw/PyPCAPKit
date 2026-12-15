@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# pylint: disable=unused-import
 """NGAP - NG application protocol
 ====================================
 
@@ -7,23 +6,20 @@
 
 :mod:`pcapkit.protocols.application.ngap` holds the dissector,
 :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, in
-:mod:`~pcapkit.protocols.application.ngap.protocol`, its header schema in
-:mod:`~pcapkit.protocols.application.ngap.schema` and its data model in
-:mod:`~pcapkit.protocols.application.ngap.data`.
+:mod:`~pcapkit.protocols.application.ngap.protocol`.
 
-Its schema and data classes are importable as ``Schema_*`` and ``Data_*``.
+.. versionremoved:: 1.12.0
+
+   ``pcapkit.protocols.application.ngap.Schema_NGAP``,
+   ``pcapkit.protocols.application.ngap.Data_NGAP``,
+   ``pcapkit.protocols.application.ngap.Data_IE``,
+   ``pcapkit.protocols.application.ngap.Data_Choice``,
+   ``pcapkit.protocols.application.ngap.Data_BitString`` and
+   ``pcapkit.protocols.application.ngap.Data_Sequence``, with no alias: the
+   header schema and data models moved to :mod:`pcapkit.protocols.application.ap`,
+   as ``Schema_AP``, ``Data_AP`` and the rest (:issue:`3012`).
 
 """
 from pcapkit.protocols.application.ngap.protocol import NGAP
-
-# Header Schemas
-from pcapkit.protocols.application.ngap.schema import NGAP as Schema_NGAP
-
-# Data Models
-from pcapkit.protocols.application.ngap.data import IE as Data_IE
-from pcapkit.protocols.application.ngap.data import NGAP as Data_NGAP
-from pcapkit.protocols.application.ngap.data import BitString as Data_BitString
-from pcapkit.protocols.application.ngap.data import Choice as Data_Choice
-from pcapkit.protocols.application.ngap.data import Sequence as Data_Sequence
 
 __all__ = ['NGAP']

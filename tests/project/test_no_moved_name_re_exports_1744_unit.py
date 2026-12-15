@@ -150,6 +150,21 @@ PURE = (
     # #2968: the MH package's alias of the NTP timestamp model, moved to
     # pcapkit.corekit.
     ('pcapkit.protocols.internet.mh', 'Data_NTPTimestamp'),
+    # #3012: NGAP's loader, conversion, enumerations and package aliases, moved to
+    # the AP family base.
+    ('pcapkit.protocols.application.ngap.protocol', 'load_pycrate'),
+    ('pcapkit.protocols.application.ngap.protocol', 'PDUKind'),
+    ('pcapkit.protocols.application.ngap.protocol', 'Criticality'),
+    ('pcapkit.protocols.application.ngap.protocol', '_PYCRATE'),
+    ('pcapkit.protocols.application.ngap.protocol', '_PDU_LOCK'),
+    ('pcapkit.protocols.application.ngap.protocol', '_convert'),
+    ('pcapkit.protocols.application.ngap.protocol', '_revert'),
+    ('pcapkit.protocols.application.ngap', 'Schema_NGAP'),
+    ('pcapkit.protocols.application.ngap', 'Data_NGAP'),
+    ('pcapkit.protocols.application.ngap', 'Data_IE'),
+    ('pcapkit.protocols.application.ngap', 'Data_Choice'),
+    ('pcapkit.protocols.application.ngap', 'Data_BitString'),
+    ('pcapkit.protocols.application.ngap', 'Data_Sequence'),
 )
 
 #: Removed paths the old module still uses, as ``(old module, name, new home)``.
@@ -341,6 +356,33 @@ SHIPPED = (
      'pcapkit/protocols/internet/mh/protocol.py', 'pcapkit/protocols/internet/mh.rst', '1.11.0'),
     ('pcapkit.protocols.internet.mh', 'Data_NTPTimestamp',
      'pcapkit/protocols/internet/mh/protocol.py', 'pcapkit/protocols/internet/mh.rst', '1.11.0'),
+    # #3012: shipped in 1.6.0 through 1.11.x, moved to the AP family base in 1.12.0.
+    ('pcapkit.protocols.application.ngap.protocol', 'load_pycrate',
+     'pcapkit/protocols/application/ngap/protocol.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap.protocol', 'PDUKind',
+     'pcapkit/protocols/application/ngap/protocol.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap.protocol', 'Criticality',
+     'pcapkit/protocols/application/ngap/protocol.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap.protocol', '_PYCRATE',
+     'pcapkit/protocols/application/ngap/protocol.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap.protocol', '_PDU_LOCK',
+     'pcapkit/protocols/application/ngap/protocol.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap.protocol', '_convert',
+     'pcapkit/protocols/application/ngap/protocol.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap.protocol', '_revert',
+     'pcapkit/protocols/application/ngap/protocol.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap', 'Schema_NGAP',
+     'pcapkit/protocols/application/ngap/__init__.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap', 'Data_NGAP',
+     'pcapkit/protocols/application/ngap/__init__.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap', 'Data_IE',
+     'pcapkit/protocols/application/ngap/__init__.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap', 'Data_Choice',
+     'pcapkit/protocols/application/ngap/__init__.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap', 'Data_BitString',
+     'pcapkit/protocols/application/ngap/__init__.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap', 'Data_Sequence',
+     'pcapkit/protocols/application/ngap/__init__.py', 'pcapkit/protocols/application/ngap.rst', '1.12.0'),
 )
 
 #: Shipped modules that moved whole, as ``(old module, the module recording its
@@ -385,6 +427,11 @@ MOVED_MODULES = (
      'pcapkit/corekit/const/ip_header.rst', '1.9.0'),
     ('pcapkit.corekit.const.tcpheader', 'pcapkit.corekit.const.tcp_header',
      'pcapkit/corekit/const/tcp_header.rst', '1.9.0'),
+    # #3012: shipped in 1.6.0 through 1.11.x, moved whole to the AP family base.
+    ('pcapkit.protocols.application.ngap.schema', 'pcapkit.protocols.application.ngap.protocol',
+     'pcapkit/protocols/application/ngap.rst', '1.12.0'),
+    ('pcapkit.protocols.application.ngap.data', 'pcapkit.protocols.application.ngap.protocol',
+     'pcapkit/protocols/application/ngap.rst', '1.12.0'),
 )
 
 

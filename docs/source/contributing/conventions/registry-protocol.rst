@@ -574,18 +574,21 @@ That leaves the classes with something to decide:
        ``m [1]`` 2). Both tallies cover all 64 rows.
      - **open** -- see below
    * - The :mod:`~pcapkit.protocols.internet.mh.protocol` and
-       :mod:`~pcapkit.protocols.application.ngap.protocol` helper enumerations
-     - IANA Mobility Header registries, 3GPP TS 38.413
+       :class:`~pcapkit.protocols.application.ap.protocol.AP` family helper enumerations
+     - IANA Mobility Header registries, the AP family's specifications
      - :class:`~pcapkit.protocols.internet.mh.protocol.FastBindingAcknowledgmentStatus`,
        :class:`~pcapkit.protocols.internet.mh.protocol.IPv6AddressPrefixCode`,
        :class:`~pcapkit.protocols.internet.mh.protocol.LMAAddressCode`,
        :class:`~pcapkit.protocols.internet.mh.protocol.LocalizedRoutingStatus`,
-       :class:`~pcapkit.protocols.application.ngap.protocol.Criticality` and
-       :class:`~pcapkit.protocols.application.ngap.protocol.PDUKind`. **All but**
-       :class:`~pcapkit.protocols.application.ngap.protocol.PDUKind` carry numeric codes, so the
-       criterion is vacuous on them exactly as for the :class:`int` tier above;
-       :class:`~pcapkit.protocols.application.ngap.protocol.PDUKind`'s are :class:`str` ASN.1
-       identifiers from 3GPP TS 38.413, and ASN.1 identifiers are case-significant by
+       :class:`~pcapkit.protocols.application.ap.protocol.Criticality`,
+       :class:`~pcapkit.protocols.application.nbap.protocol.DDMode`,
+       :class:`~pcapkit.protocols.application.nbap.protocol.MessageDiscriminator`, and the
+       ``PDUKind`` of :class:`~pcapkit.protocols.application.ap.protocol.PDUKind`,
+       :class:`~pcapkit.protocols.application.nbap.protocol.PDUKind` and
+       :class:`~pcapkit.protocols.application.f1ap.protocol.PDUKind`. **All but** the
+       ``PDUKind`` enumerations carry numeric codes, so the criterion is vacuous on them
+       exactly as for the :class:`int` tier above; a ``PDUKind``'s are :class:`str` ASN.1
+       identifiers from its specification, and ASN.1 identifiers are case-significant by
        construction, so it lands the same way for a different reason. **None** of them
        defines a ``get`` of its own. Some did when this audit was taken --
        :class:`~pcapkit.protocols.internet.mh.protocol.FastBindingAcknowledgmentStatus` and
@@ -597,7 +600,7 @@ That leaves the classes with something to decide:
        :class:`~pcapkit.protocols.internet.mh.protocol.LMAAddressCode` and
        :class:`~pcapkit.protocols.internet.mh.protocol.LocalizedRoutingStatus` never carried a
        ``get`` at all, so they had no string lookup to fold.
-       :class:`~pcapkit.protocols.application.ngap.protocol.Criticality` had one when this audit
+       :class:`~pcapkit.protocols.application.ap.protocol.Criticality` had one when this audit
        was taken and inherits ``get`` unchanged: :issue:`877` re-parented it onto
        :class:`~pcapkit.corekit.enum.EnumLookup` and :issue:`923` retired the exception
        conversion that was the override's only remaining job.

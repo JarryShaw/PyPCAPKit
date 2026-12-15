@@ -58,6 +58,12 @@ Ruled in review of :pr:`2441`; no issue holds the ruling.
 not (:issue:`3624`). :class:`~pcapkit.protocols.application.pop3.protocol.POP3` passes,
 as no ``POP`` class exists.
 
+**The 3GPP application protocols and O-RAN's E2AP share**
+:class:`~pcapkit.protocols.application.ap.protocol.AP`, as the application protocols
+(*AP*) of their radio network layer, RUA, RNA and SABP among them (:issue:`3012`). Each
+member narrows ``id()`` to itself and is bound to its own payload protocol identifiers,
+so the base dispatches nothing.
+
 **A carrier is not in its payload's family**:
 :class:`~pcapkit.protocols.link.eapol.protocol.EAPOL` (:ieee:`802.1X-2020` clause 11) carries
 :class:`~pcapkit.protocols.link.eap.protocol.EAP` (:rfc:`3748`) as a layer, not as an alternative
@@ -464,6 +470,8 @@ parsing and for construction alike. Ruled in review of :pr:`3107` (:issue:`3105`
        ``('NTPControl',)`` --
        :class:`~pcapkit.protocols.application.ntp_message.protocol.NTPMessage` narrows to
        ``('NTP',)``, as DHCPv4 does;
+       :class:`~pcapkit.protocols.application.ngap.protocol.NGAP` ``('NGAP',)`` and every
+       other member of :class:`~pcapkit.protocols.application.ap.protocol.AP`;
        :class:`~pcapkit.protocols.link.l2f.protocol.L2F` ``('L2F', 'L2TPv1')`` adds the alias
        its version nibble gives it, as it is no version of L2TP (:rfc:`2661#section-3.1`)
    * - Family-inclusive

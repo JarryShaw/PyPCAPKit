@@ -180,6 +180,17 @@ OCTETS = {
     # a Binding Refresh Request carrying a PadN
     'pcapkit.protocols.internet.mh.protocol.MH': (
         bytes([59, 1, 5, 0, 0, 0, 0, 1, 0x80, 0, 0, 0x10, 1, 2, 0, 0]),),
+    # an initiating message of one IE of each other member of the AP family, in aligned
+    # PER, as tests/protocols/application/test_ap_unit.py builds it (#3012)
+    **{f'pcapkit.protocols.application.{name.lower()}.protocol.{name}': (bytes.fromhex(octets),)
+       for name, octets in (
+           ('S1AP', '00000009000001000000020007'), ('RUA', '000100080000010007000100'),
+           ('HNBAP', '00030008000001000c400100'), ('NBAP', '0005200009000001007c00020007'),
+           ('X2AP', '00000009000001000a00020007'), ('SABP', '000000080000010001400100'),
+           ('RNA', '0002000a00000100070003123456'), ('M2AP', '00000009000001000000020007'),
+           ('M3AP', '00000009000001000000020007'), ('XwAP', '0002000a00000100080003000006'),
+           ('XnAP', '00000009000001004900020007'), ('F1AP', '00000009000001004e00020007'),
+           ('E1AP', '00000009000001003900020007'), ('E2AP', '00080009000001000500020007'))},
 }
 
 #: Classes no octets are cut for, and why.

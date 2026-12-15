@@ -227,11 +227,14 @@ class ASN1Tests(MissingExtraTestCase):
 
     def setUp(self) -> None:
         super().setUp()
+        from pcapkit.protocols.application.ap import protocol as ap_module
         from pcapkit.protocols.application.dhcpv6 import protocol as dhcpv6_module
-        from pcapkit.protocols.application.ngap import protocol as ngap_module
         from pcapkit.protocols.application.snmp import protocol as snmp_module
 
-        for patcher in (mock.patch.object(ngap_module, '_PYCRATE', NotImplemented),
+        # NOTE: The AP family imports each member's module with importlib, which the
+        # patched __import__ does not see, so its modules are refused in sys.modules (#3012).
+        for patcher in (mock.patch.object(ap_module, '_PYCRATE', {}),
+                        mock.patch.dict(sys.modules, {f'pycrate_asn1dir.{name}': None for name in ap_module.AP.id()}),
                         mock.patch.object(snmp_module, '_PYCRATE', NotImplemented),
                         mock.patch.object(dhcpv6_module, '_KERBEROS', NotImplemented),
                         refused('pycrate_asn1dir')):
