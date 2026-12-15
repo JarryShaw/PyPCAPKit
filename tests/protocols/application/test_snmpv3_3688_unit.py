@@ -20,6 +20,8 @@ import unittest
 import warnings
 from unittest import mock
 
+from tests.protocols.application._snmp import MissingPycrateMixin, SNMPMixin, ber, number, udp
+
 #: Test tier (#1958): a hand-picked round trip of a new dissector.
 __tier__ = 'ALL'
 
@@ -27,20 +29,6 @@ HAS_PYCRATE = importlib.util.find_spec('pycrate_asn1dir') is not None
 
 #: The msgAuthoritativeEngineID and contextEngineID of every message.
 ENGINE = bytes.fromhex('80001f8804')
-
-
-def ber(tag: 'int', *contents: 'bytes') -> 'bytes':
-    """A BER element of ``contents``, its length in the shortest form (ITU-T X.690, section 8.1.3)."""
-    body = b''.join(contents)
-    if len(body) < 0x80:
-        return bytes((tag, len(body))) + body
-    size = len(body).to_bytes((len(body).bit_length() + 7) // 8, 'big')
-    return bytes((tag, 0x80 | len(size))) + size + body
-
-
-def number(value: 'int') -> 'bytes':
-    """The minimal two's-complement contents of ``value`` (ITU-T X.690, section 8.3)."""
-    return value.to_bytes((value + (value < 0)).bit_length() // 8 + 1, 'big', signed=True)
 
 
 def usm(user: 'bytes' = b'alice', boots: 'bytes' = b'\x01', time: 'bytes' = b'\x02', priv: 'bytes' = b'') -> 'bytes':
@@ -78,33 +66,9 @@ PLAIN = message()
 ENCRYPTED = message(ber(0x04, bytes.fromhex('deadbeef')), header(b'\x07'), usm(priv=bytes(8)))
 
 
-def udp(port: 'int', payload: 'bytes') -> 'object':
-    """A UDP datagram from port 1024 to ``port``, parsed."""
-    from pcapkit.protocols.transport.udp.protocol import UDP
-
-    return UDP(UDP(srcport=1024, dstport=port, payload=payload).data)
-
-
 @unittest.skipUnless(HAS_PYCRATE, 'pycrate not installed')
-class SNMPv3Tests(unittest.TestCase):
+class SNMPv3Tests(SNMPMixin, unittest.TestCase):
     """SNMPv3 read, made and checked against RFC 3412 and RFC 3414."""
-
-    def setUp(self) -> None:
-        from pcapkit.utilities import config
-
-        patcher = mock.patch.object(config, 'MIMIC', None)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-    def parse(self, octets: 'bytes', mimic: 'object' = None) -> 'tuple[object, list[str]]':
-        """``octets`` through the base, under ``mimic``, with the warnings it gave."""
-        from pcapkit.protocols.application.snmp.protocol import SNMP
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', mimic), warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter('always')
-            layer = SNMP(octets)
-        return layer, [str(warning.message) for warning in caught]
 
     def rebuild(self, layer: 'object', mimic: 'object' = None) -> 'bytes':
         """The octets ``layer``'s data rebuilds, under ``mimic`` and silenced."""
@@ -437,16 +401,8 @@ class FailingEncoder:
         raise ValueError('no encoding')
 
 
-class MissingPycrateTests(unittest.TestCase):
+class MissingPycrateTests(MissingPycrateMixin, unittest.TestCase):
     """Without ``pycrate``, SNMPv3 is refused, and stays ``Raw`` behind UDP."""
-
-    def setUp(self) -> None:
-        from pcapkit.protocols.application.snmp import protocol as snmp_module
-
-        for patcher in (mock.patch.object(snmp_module, '_PYCRATE', None),
-                        mock.patch('pcapkit.utilities.warnings._MISSING_EXTRAS', {'asn1'})):
-            patcher.start()
-            self.addCleanup(patcher.stop)
 
     def test_a_parse_and_a_build_are_refused(self) -> None:
         from pcapkit.protocols.application.snmpv3.protocol import SNMPv3

@@ -16,18 +16,10 @@ import re
 import unittest
 
 from tests._support import collect_protocol_warnings, mimic
+from tests.protocols._sctp import sctp
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
-
-
-def sctp(raw: bytes, ppid: int) -> 'object':
-    """The layer SCTP dispatches a DATA chunk of ``raw`` to."""
-    from pcapkit.protocols.transport.sctp.protocol import SCTP
-
-    chunk = bytes([0, 3]) + (16 + len(raw)).to_bytes(2, 'big') + bytes(8) + ppid.to_bytes(4, 'big') + raw
-    packet = bytes.fromhex('0d0d0d0d' '00000001' '00000000') + chunk + bytes(-len(chunk) % 4)
-    return SCTP(packet, len(packet)).payload
 
 
 def message(kind: int, tlvs: bytes = b'', first: int = 0x10, correlator: int = 0) -> bytes:

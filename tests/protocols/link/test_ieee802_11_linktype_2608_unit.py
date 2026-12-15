@@ -21,6 +21,8 @@ import tempfile
 import unittest
 import warnings
 
+from tests.protocols.link._captures import pcap
+
 #: An 802.11 Ack: Frame Control type Control (1), subtype Ack (13), no flags;
 #: Duration/ID 0; Address 1 only (IEEE Std 802.11-2020 §9.3.1.3).
 ACK = bytes.fromhex('d400' '0000' '020000000001')
@@ -33,14 +35,6 @@ DATA = (bytes.fromhex('0800' '0000' '020000000001' '020000000002' '020000000003'
 #: A radiotap header whose one present bit, Flags (bit 1), selects a single
 #: octet, so ``it_len`` is 9 and the 802.11 frame starts there.
 RADIOTAP = bytes.fromhex('00' '00' '0900' '02000000' '00')
-
-
-def _pcap(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP v2.4 file of ``records`` on ``linktype``."""
-    data = struct.pack('<IHHiIII', 0xA1B2C3D4, 2, 4, 0, 0, 262144, linktype)
-    for index, record in enumerate(records):
-        data += struct.pack('<IIII', 1500000000 + index, 0, len(record), len(record)) + record
-    return data
 
 
 def _epb(record: bytes, index: int) -> bytes:
@@ -121,7 +115,7 @@ class TestIEEE802_11LinkTypes(unittest.TestCase):
         from pcapkit.const.reg.linktype import LinkType
 
         records = (ACK, DATA)
-        for pcapng, (data, suffix) in enumerate(((_pcap(LinkType.IEEE802_11, records), '.pcap'),
+        for pcapng, (data, suffix) in enumerate(((pcap(LinkType.IEEE802_11, records), '.pcap'),
                                                  (_pcapng(LinkType.IEEE802_11, records), '.pcapng'))):
             with self.subTest(format=suffix):
                 frames = self._extract(data, suffix)
@@ -142,7 +136,7 @@ class TestIEEE802_11LinkTypes(unittest.TestCase):
         from pcapkit.const.reg.linktype import LinkType
 
         records = (RADIOTAP + ACK, RADIOTAP + DATA)
-        for pcapng, (data, suffix) in enumerate(((_pcap(LinkType.IEEE802_11_RADIOTAP, records), '.pcap'),
+        for pcapng, (data, suffix) in enumerate(((pcap(LinkType.IEEE802_11_RADIOTAP, records), '.pcap'),
                                                  (_pcapng(LinkType.IEEE802_11_RADIOTAP, records), '.pcapng'))):
             with self.subTest(format=suffix):
                 frames = self._extract(data, suffix)

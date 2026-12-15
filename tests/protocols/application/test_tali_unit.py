@@ -24,18 +24,10 @@ import re
 import unittest
 
 from tests._support import VALUES, collect_protocol_warnings, mimic
+from tests.protocols._sctp import sctp
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
-
-
-def sctp(raw: bytes, ppid: int = 9, context: 'object' = None) -> 'object':
-    """The layer SCTP dispatches a DATA chunk of ``raw`` to, given ``context``."""
-    from pcapkit.protocols.transport.sctp.protocol import SCTP
-
-    chunk = bytes([0, 3]) + (16 + len(raw)).to_bytes(2, 'big') + bytes(8) + ppid.to_bytes(4, 'big') + raw
-    packet = bytes.fromhex('0d0d0d0d' '00000001' '00000000') + chunk + bytes(-len(chunk) % 4)
-    return SCTP(packet, len(packet), context=context).payload
 
 
 def message(opcode: bytes, payload: bytes = b'') -> bytes:
@@ -129,7 +121,7 @@ class TALITests(unittest.TestCase):
         for raw, version, fields, keywords in MESSAGES:
             with self.subTest(fields=fields):
                 with collect_protocol_warnings() as caught:
-                    layer = sctp(raw)
+                    layer = sctp(raw, 9)
                 self.assertEqual(caught, [])
                 self.assertIs(type(layer), member(version))
                 self.assertEqual(layer.info_name, 'tali')
@@ -219,14 +211,14 @@ class TALITests(unittest.TestCase):
             context = TALIContext(version)
             with self.subTest(version=version, warned=warned):
                 with collect_protocol_warnings() as caught:
-                    layer = sctp(raw)
+                    layer = sctp(raw, 9)
                     self.assertEqual(TALI.from_fields(**TALI._make_data(layer.info)).data, raw)
                 self.assertEqual(caught, [])
                 self.assertIsNot(type(layer), member(version))
                 for value in VALUES:
                     with mimic(value):
                         with collect_protocol_warnings() as caught:
-                            layer = sctp(raw, context=context)
+                            layer = sctp(raw, 9, context=context)
                             self.assertIs(type(layer), member(version))
                             self.assertEqual(TALI.from_data(layer.info, context=context).data, raw)
                         self.assertEqual(caught, [warned, warned])
@@ -244,7 +236,7 @@ class TALITests(unittest.TestCase):
                 with self.subTest(version=version, context=context):
                     built = (TALI(raw, context=context), TALI(io.BytesIO(raw), context=context),
                              TALI(opcode='test', context=context), TALI.from_fields(opcode='test', context=context),
-                             TALI.from_data(TALI(raw).info, context=context), sctp(raw, context=context))
+                             TALI.from_data(TALI(raw).info, context=context), sctp(raw, 9, context=context))
                     self.assertEqual([type(layer) for layer in built], [member(version)] * len(built))
                     self.assertEqual([layer.data for layer in built], [raw] * len(built))
                     self.assertEqual(built[0].name, f'Transport Adapter Layer Interface version {version}')
@@ -256,7 +248,7 @@ class TALITests(unittest.TestCase):
         for version, raw in cases:
             with self.subTest(version=version, raw=raw[4:10]), collect_protocol_warnings() as caught:
                 info = TALI(raw).info
-                built = (TALI(raw), TALI(io.BytesIO(raw)), sctp(raw), TALI(**TALI._make_data(info)),
+                built = (TALI(raw), TALI(io.BytesIO(raw)), sctp(raw, 9), TALI(**TALI._make_data(info)),
                          TALI.from_fields(**TALI._make_data(info)), TALI.from_data(info),
                          TALI.from_data(info.to_dict()))
                 self.assertEqual([type(layer) for layer in built], [member(version)] * len(built))
@@ -333,7 +325,7 @@ class TALITests(unittest.TestCase):
                 'construction': lambda context: TALI(opcode='test', context=context),
                 'from_fields': lambda context: TALI.from_fields(opcode='test', context=context),
                 'from_data': lambda context: TALI.from_data(info, context=context),
-                'sctp': lambda context: sctp(raw, context=context),
+                'sctp': lambda context: sctp(raw, 9, context=context),
                 'member parse': lambda context: klass(raw, context=context),
                 'member from_fields': lambda context: klass.from_fields(opcode='test', context=context),
                 'member from_data': lambda context: klass.from_data(info, context=context),
@@ -388,7 +380,7 @@ class TALITests(unittest.TestCase):
                     with self.assertRaisesRegex(ProtocolError, f'^{re.escape(refused)}$'):
                         TALI(raw, len(raw), context=context)
                     with collect_protocol_warnings() as caught:
-                        self.assertIsInstance(sctp(raw, context=context), Raw)
+                        self.assertIsInstance(sctp(raw, 9, context=context), Raw)
                     self.assertEqual(caught, [])
 
     def test_the_base_lists_its_members_and_each_member_itself(self) -> None:

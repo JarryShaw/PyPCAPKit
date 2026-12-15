@@ -207,9 +207,9 @@ jobs:
         if: ${{ steps.install.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         timeout-minutes: ${{ matrix.ktlo && 40 || 45 }}
-        # `--dist load` is pinned explicitly, so a change to xdist's default
-        # cannot silently change how this suite is distributed. The durations
-        # table and JUnit file are #1538's per-test timings.
+        # `--dist` is pinned against a change to xdist's default: `load`, and on
+        # `test-latest-tier` pytest-xdist 3.2's `worksteal`, so an idle worker takes a
+        # busy one's tests (#3716). Durations and JUnit are #1538's per-test timings.
         #
         # #2571: `-n logical`, as with psutil (the `test` extra's, CPython only)
         # `auto` counts physical cores, half the runner's CPUs; on PyPy they agree.
@@ -271,7 +271,9 @@ jobs:
         run: |
           skipped=
           selected=
+          dist=load
           if [ -n "$HALF" ]; then
+            dist=worksteal
             if ! selected=$(python -c "import sys; from tests._tiers import latest_tier_half; print(' '.join(latest_tier_half(int(sys.argv[1]))))" "$HALF"); then
               echo "::${ANNOTATION_LEVEL} title=Could not compute the LATEST tier's half::tests._tiers.latest_tier_half($HALF) failed -- see the traceback above."
               exit 1
@@ -284,7 +286,7 @@ jobs:
             echo "::${ANNOTATION_LEVEL} title=Could not compute the LATEST tier::tests._tiers.latest_tier_paths() failed -- see the traceback above."
             exit 1
           fi
-          set -- -q -n logical --dist load \
+          set -- -q -n logical --dist "$dist" \
             --durations=30 --durations-min=1.0 --junitxml="$RUNNER_TEMP/junit.xml" \
             --ignore=tests/integration \
             --ignore-glob='*_runtime.py' \

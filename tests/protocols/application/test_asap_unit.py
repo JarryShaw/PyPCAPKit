@@ -14,6 +14,7 @@ import re
 import unittest
 
 from tests._support import collect_protocol_warnings, mimic
+from tests.protocols._sctp import sctp
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
@@ -28,15 +29,6 @@ def tlv(code: int, value: bytes, pad: bytes = b'') -> bytes:
 def message(kind: int, body: bytes, flags: int = 0) -> bytes:
     """An ASAP message of ``body``."""
     return bytes([kind, flags]) + (4 + len(body)).to_bytes(2, 'big') + body
-
-
-def sctp(raw: bytes, ppid: int = 11) -> 'object':
-    """The layer SCTP dispatches a DATA chunk of ``raw`` to."""
-    from pcapkit.protocols.transport.sctp.protocol import SCTP
-
-    chunk = bytes([0, 3]) + (16 + len(raw)).to_bytes(2, 'big') + bytes(8) + ppid.to_bytes(4, 'big') + raw
-    packet = bytes.fromhex('0d0d0d0d' '00000001' '00000000') + chunk + bytes(-len(chunk) % 4)
-    return SCTP(packet, len(packet)).payload
 
 
 IPV4 = tlv(0x01, bytes([10, 0, 0, 1]))
@@ -91,7 +83,7 @@ class ASAPTests(unittest.TestCase):
         from pcapkit.protocols.application.asap.protocol import ASAP
 
         with collect_protocol_warnings() as caught:
-            layer = sctp(REGISTRATION)
+            layer = sctp(REGISTRATION, 11)
         self.assertEqual(caught, [])
         self.assertIsInstance(layer, ASAP)
         self.assertIs(layer.info.type, ASAPMessageType.ASAP_REGISTRATION)
@@ -167,7 +159,7 @@ class ASAPTests(unittest.TestCase):
                 with self.assertRaisesRegex(ProtocolError, f'^{re.escape(refused)}'):
                     ASAP(raw, len(raw))
                 with collect_protocol_warnings() as caught:
-                    self.assertIsInstance(sctp(raw), Raw)
+                    self.assertIsInstance(sctp(raw, 11), Raw)
                 self.assertEqual(caught, [])
 
     def test_index_member_is_the_sctp_port(self) -> None:

@@ -11,24 +11,14 @@ from __future__ import annotations
 import pathlib
 import unittest
 
+from tests.vendor._crawler import render
+
 #: Test tier (#1958): the vendor extra is installed on latest alone, as for the
 #: other crawler tests.
 __tier__ = 'LATEST'
 
 #: The repository root.
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-
-
-def _render(crawler: 'type') -> 'str':
-    """The module ``crawler`` writes, as :meth:`Vendor.__init__ <pcapkit.vendor.default.Vendor.__init__>`
-    writes it, with no fetch and no write."""
-    self = object.__new__(crawler)
-    self.NAME = crawler.__name__
-    self.DOCS = crawler.__doc__
-    data = self._request()
-    self.record = self.count(data)
-    lines = [line.rstrip() for line in self.context(data).splitlines() if not line or line.strip()]
-    return '\n'.join(lines) + '\n'
 
 
 class NNTPCrawlerTests(unittest.TestCase):
@@ -41,7 +31,7 @@ class NNTPCrawlerTests(unittest.TestCase):
         for crawler, module in ((Command, 'command'), (ResponseCode, 'response_code')):
             with self.subTest(crawler=crawler.__name__):
                 committed = (ROOT / 'pcapkit' / 'const' / 'nntp' / f'{module}.py').read_text()
-                self.assertEqual(_render(crawler), committed)
+                self.assertEqual(render(crawler), committed)
 
     def test_data_is_the_rfcs(self) -> None:
         """The commands of RFC 3977, appendix B, and the codes of appendix C, then the extensions'."""

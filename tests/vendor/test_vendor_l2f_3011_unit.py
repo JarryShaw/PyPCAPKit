@@ -10,6 +10,8 @@ from __future__ import annotations
 import pathlib
 import unittest
 
+from tests.vendor._crawler import render
+
 #: Test tier (#1958): the vendor extra is installed on latest alone, as for the
 #: other crawler tests.
 __tier__ = 'LATEST'
@@ -29,18 +31,6 @@ CRAWLERS = (
 )
 
 
-def _render(crawler: 'type') -> 'str':
-    """The module ``crawler`` writes, as :meth:`Vendor.__init__ <pcapkit.vendor.default.Vendor.__init__>`
-    writes it, from its own ``DATA``, with no fetch and no write."""
-    self = object.__new__(crawler)
-    self.NAME = crawler.__name__
-    self.DOCS = crawler.__doc__
-    data = self._request()
-    self.record = self.count(data)
-    lines = [line.rstrip() for line in self.context(data).splitlines() if not line or line.strip()]
-    return '\n'.join(lines) + '\n'
-
-
 def _committed(module: 'str') -> 'str':
     """The committed :mod:`pcapkit.const.l2f` module ``module``."""
     return (ROOT / 'pcapkit' / 'const' / 'l2f' / f'{module}.py').read_text(encoding='utf-8')
@@ -55,7 +45,7 @@ class L2FCrawlerTests(unittest.TestCase):
         for module, name in CRAWLERS:
             crawler = getattr(importlib.import_module(f'pcapkit.vendor.l2f.{module}'), name)
             with self.subTest(crawler=name):
-                self.assertEqual(_render(crawler), _committed(module))
+                self.assertEqual(render(crawler), _committed(module))
 
     def test_data_is_the_rfc(self) -> None:
         """Sections 4.2.4, 4.4, 4.4.2, 4.4.4 and 4.4.5 of RFC 2341."""

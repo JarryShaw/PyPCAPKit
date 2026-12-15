@@ -19,6 +19,8 @@ import tempfile
 import unittest
 import warnings
 
+from tests.protocols.link._captures import RebuildMixin, pcap, pcapng
+
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
 
@@ -48,27 +50,6 @@ CONTROL_PACKETS = {
 }
 
 
-def _pcap(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP v2.4 file of ``records`` on ``linktype``."""
-    data = struct.pack('<IHHiIII', 0xA1B2C3D4, 2, 4, 0, 0, 262144, linktype)
-    for index, record in enumerate(records):
-        data += struct.pack('<IIII', 1500000000 + index, 0, len(record), len(record)) + record
-    return data
-
-
-def _pcapng(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP-NG file: one section, one interface on ``linktype``."""
-    shb = struct.pack('<IIIHHqI', 0x0A0D0D0A, 28, 0x1A2B3C4D, 1, 0, -1, 28)
-    idb = struct.pack('<IIHHII', 1, 20, linktype, 0, 262144, 20)
-    blocks = b''
-    for index, record in enumerate(records):
-        padded = record + bytes(-len(record) % 4)
-        length = 32 + len(padded)
-        blocks += (struct.pack('<IIIIIII', 6, length, 0, 0, 1500000000 + index, len(record), len(record))
-                   + padded + struct.pack('<I', length))
-    return shb + idb + blocks
-
-
 def _ethernet(etype: int, payload: bytes) -> bytes:
     """A minimal Ethernet II header carrying ``payload`` under ``etype``."""
     return bytes.fromhex('001122334455' '66778899aabb') + struct.pack('!H', etype) + payload
@@ -92,21 +73,13 @@ def _ipv4(proto: int, payload: bytes) -> bytes:
                        bytes((10, 0, 0, 1)), bytes((10, 0, 0, 2))) + payload
 
 
-class TestPPP(unittest.TestCase):
+class TestPPP(RebuildMixin, unittest.TestCase):
     """Pin the PPP layer: parse against RFC 1661 and 1662, build, and bind."""
 
     def _parse(self, data: bytes, **state):  # type: ignore[no-untyped-def]
         """``data`` parsed as PPP, ``state`` as a frame's link layer hands it on."""
         from pcapkit.protocols.link.ppp.protocol import PPP
         return PPP._from_parent(data, len(data), **state)  # pylint: disable=protected-access
-
-    def _assert_rebuilds(self, layer) -> None:  # type: ignore[no-untyped-def]
-        """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""
-        for data in (layer.info, layer.info.to_dict()):
-            with self.subTest(layer=type(layer).__name__, data=type(data).__name__):
-                rebuilt = type(layer).from_data(data)
-                self.assertEqual(rebuilt.data.hex(), layer.data.hex())
-                self.assertEqual(rebuilt.info, layer.info)
 
     def _extract(self, data: bytes, suffix: str) -> 'list':  # type: ignore[type-arg]
         import pcapkit
@@ -298,7 +271,7 @@ class TestPPP(unittest.TestCase):
 
         records = (b'\xff\x03\x00\x21' + IPV4, b'\x57' + IPV6, b'\xff\x03\xc0\x21' + LCP_CONFREQ)
         for linktype in (LinkType.PPP, LinkType.PPP_HDLC):
-            for data, suffix in ((_pcap(linktype, records), '.pcap'), (_pcapng(linktype, records), '.pcapng')):
+            for data, suffix in ((pcap(linktype, records), '.pcap'), (pcapng(linktype, records), '.pcapng')):
                 with self.subTest(linktype=linktype.name, format=suffix):
                     frames = self._extract(data, suffix)
                     chains = [frame.protochain.chain for frame in frames]
@@ -319,14 +292,14 @@ class TestPPP(unittest.TestCase):
         cisco = b'\x0f\x00\x08\x00' + IPV4
         with self.assertRaisesRegex(ProtocolError, r'no HDLC-like framing under LINKTYPE_PPP_HDLC'):
             self._parse(cisco, alias=LinkType.PPP_HDLC)
-        frames = self._extract(_pcap(LinkType.PPP_HDLC, (cisco,)), '.pcap')
+        frames = self._extract(pcap(LinkType.PPP_HDLC, (cisco,)), '.pcap')
         self.assertEqual(type(frames[0].payload).__name__, 'Raw')
         self.assertIn('LINKTYPE_PPP_HDLC', frames[0].payload.info.error)
 
     def test_ethertype_0x880b(self) -> None:
         from pcapkit.const.reg.linktype import LinkType
 
-        frames = self._extract(_pcap(LinkType.ETHERNET, (_ethernet(0x880B, b'\x00\x21' + IPV4),)), '.pcap')
+        frames = self._extract(pcap(LinkType.ETHERNET, (_ethernet(0x880B, b'\x00\x21' + IPV4),)), '.pcap')
         self.assertEqual(frames[0].protochain.chain, 'Ethernet:PPP:IPv4')
 
     def test_l2tpv2_data_message_carries_ppp(self) -> None:
@@ -334,7 +307,7 @@ class TestPPP(unittest.TestCase):
 
         records = (_ethernet(0x0800, _ipv4(17, _udp(_l2tp(0, b'\xff\x03\x00\x21' + IPV4)))),
                    _ethernet(0x0800, _ipv4(17, _udp(_l2tp(1, b'\x00\x08\x00\x00\x00\x00\x00\x01')))))
-        frames = self._extract(_pcap(LinkType.ETHERNET, records), '.pcap')
+        frames = self._extract(pcap(LinkType.ETHERNET, records), '.pcap')
         self.assertEqual(frames[0].protochain.chain, 'Ethernet:IPv4:UDP:L2TPv2:PPP:IPv4')
         # NOTE: A control message carries AVPs, not PPP.
         self.assertEqual(frames[1].protochain.chain, 'Ethernet:IPv4:UDP:L2TPv2:Raw')

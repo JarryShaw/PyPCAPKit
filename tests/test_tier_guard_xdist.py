@@ -27,7 +27,7 @@ this suite normally runs under deliberately has no xdist installed.
 A second, independent race lives at the same address. :mod:`tests.test_tier_guard`'s
 ``SuiteIsCleanTests`` walks the whole :file:`tests/` tree looking for exactly the
 kind of violation :class:`XdistSubprocessTests` deliberately writes to disk; under
-``--dist load`` pytest-xdist may run the two in different worker processes
+their legs' ``--dist load`` pytest-xdist may run the two on different workers
 at the same moment, and the scan then reports a violation nobody committed --
 measured on a real CI run, ``Integration Python 3.13``, one leg in five, 466s in.
 :func:`tests.conftest._tier_guard_lock` closes it with a readers-writer mutex:
