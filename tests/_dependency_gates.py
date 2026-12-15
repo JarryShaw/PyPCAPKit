@@ -412,8 +412,10 @@ DEPENDENCY_GATE_EXCLUSIONS = {
             'markers -- while every leg from 3.12 up went on skipping: partial coverage '
             'bought with exactly the false confidence #745 exists to remove.\n\n'
             "#751's ruling covers it with a dedicated job instead. engine-tests' "
-            'PyPCAPFile cell runs the HAS_PYPCAPFILE methods in test_pypcapfile_unit.py '
-            '(plus test_pypcapfile_engine.py) on every Python it runs, 3.10 to 3.15 (#849): '
+            'PyPCAPFile cell runs the HAS_PYPCAPFILE methods in test_pypcapfile_unit.py, '
+            'test_pypcapfile_engine.py and, by node ID, the PyPCAPFileTests class of '
+            'test_udp_ip_traceflow_adapters_2956_unit.py (#3726) on every Python it runs, '
+            '3.10 to 3.15 (#849): '
             "on 3.10 and 3.11 it installs the ordinary extra, and on 3.12 onwards, where "
             "pyproject.toml's marker would resolve it to nothing, it installs the raw "
             'pypcapfile distribution instead (expect: unsupported), bypassing the marker so '
@@ -426,9 +428,7 @@ DEPENDENCY_GATE_EXCLUSIONS = {
             'docstring); for PyPCAPFile the workflow bypasses the marker itself, so that '
             'caveat leaves no gap here. test, integration and gate stay dark on purpose, '
             "per #751's ruling that per-engine coverage gets its own job rather than one "
-            'more install line on any of them. The udp_traceflow case of '
-            'test_udp_ip_traceflow_adapters_2956_unit.py is in no engine-tests cell, so '
-            'it runs in no job.'
+            'more install line on any of them.'
         ),
     ),
     'HAS_MYPY': Exclusion(
@@ -567,7 +567,7 @@ class Job(NamedTuple):
     Normally one :class:`Job` per YAML job -- but ``engine-tests`` (#849) is
     not one static install line and one static selection: each
     ``matrix.engine`` cell installs a different extra and runs a different,
-    explicit list of test files, so :func:`pytest_jobs` yields one
+    explicit list of tests, so :func:`pytest_jobs` yields one
     :class:`Job` per engine for it, all sharing the one YAML job ``name``.
     That is deliberate rather than an oddity to special-case away:
     :func:`dependency_gate_gaps` aggregates by ``(flag, job.name)``, and a gate
@@ -589,10 +589,9 @@ class Job(NamedTuple):
     #: ``'project-pins'`` when it runs what :func:`~tests._tiers.project_pin_paths`
     #: prints (#1954), a :func:`~tests._tiers.project_pin_half` per cell (#2798).
     selection: 'str'
-    #: The literal test-file paths named by an ``'explicit'`` selection, empty
-    #: for every other shape. Compared to :class:`Gate`.\ ``module`` by exact
-    #: string equality -- unlike ``'fixture-tier'``, there is no directory or
-    #: node-ID form here, because that is not the shape ``TEST_PATHS`` takes.
+    #: The literal ``TEST_PATHS`` entries of an ``'explicit'`` selection, test files
+    #: and node IDs (#3726), empty for every other shape. :func:`job_reaches` reads
+    #: them as it reads a ``'fixture-tier'`` selection.
     paths: 'tuple[str, ...]' = ()
     #: The test tier a ``'fixture-tier'`` selection is limited to on every leg
     #: (#1958): ``'ALL'`` for a job none of whose legs is ``latest``, which asks
@@ -1554,6 +1553,22 @@ def pytest_jobs(workflow: 'Optional[pathlib.Path]' = None) -> 'tuple[Job, ...]':
     return tuple(jobs)
 
 
+def _entry_reaches(entry: 'str', gate: 'Gate') -> 'bool':
+    """Whether the pytest argument ``entry``, a path or a node ID, collects what ``gate`` guards."""
+    module, _, scope = entry.partition('::')
+    if not scope:
+        return module == gate.module or ((_tiers.ROOT / module).is_dir()
+                                         and gate.module.startswith(module.rstrip('/') + '/'))
+    if module != gate.module:
+        return False
+    parts = scope.split('::')
+    if gate.func_name is None:
+        return parts[0] == gate.class_name
+    if parts[-1] == gate.class_name:
+        return True
+    return parts[-1] == gate.func_name and (gate.class_name is None or gate.class_name in parts)
+
+
 def job_reaches(job: 'Job', gate: 'Gate') -> 'bool':
     """Whether ``job``'s selection would collect the tests ``gate`` guards.
 
@@ -1577,15 +1592,16 @@ def job_reaches(job: 'Job', gate: 'Gate') -> 'bool':
     * ``'project-pins'`` is :func:`~tests._tiers.is_project_pin`, the job's cells
       running between them exactly what :func:`~tests._tiers.project_pin_paths`
       prints, a :func:`~tests._tiers.project_pin_half` each (#2798).
-    * ``'explicit'`` is exact membership in :attr:`Job.paths` -- the literal
-      ``TEST_PATHS`` list a ``matrix.engine`` cell of ``engine-tests`` (#849)
-      runs, at file granularity (that job names whole files, never node IDs).
+    * ``'explicit'`` is :attr:`Job.paths`, the literal ``TEST_PATHS`` list a
+      ``matrix.engine`` cell of ``engine-tests`` (#849) runs.
     * ``'fixture-tier'`` is whatever
       :func:`~tests._tiers.fixture_tier_paths` returns for the job's
-      :attr:`Job.tier`, which is what the job itself runs. Its node-ID entries
-      are honoured at method granularity: a
-      selection naming one method of a module does not reach a gate on a
-      *different* method of it.
+      :attr:`Job.tier`, which is what the job itself runs.
+
+    The last two are lists of paths and node IDs, and a node ID is honoured at
+    method granularity: one naming a method of a module does not reach a gate on
+    a *different* method of it, and one naming a class reaches its methods'
+    gates.
 
     "Reaches" means the job runs **at least one** test the gate guards, which is
     the question the guard is asking -- one missing extra makes every test under
@@ -1604,28 +1620,8 @@ def job_reaches(job: 'Job', gate: 'Gate') -> 'bool':
         return _tiers.is_unit_tier(gate.module) and not _tiers.is_project_pin(gate.module)
     if job.selection == 'project-pins':
         return _tiers.is_project_pin(gate.module)
-    if job.selection == 'explicit':
-        return gate.module in job.paths
-
-    for entry in _tiers.fixture_tier_paths(job.tier):
-        module, _, scope = entry.partition('::')
-        if not scope:
-            candidate = _tiers.ROOT / module
-            if module == gate.module:
-                return True
-            if candidate.is_dir() and gate.module.startswith(module.rstrip('/') + '/'):
-                return True
-            continue
-        if module != gate.module:
-            continue
-        parts = scope.split('::')
-        if gate.func_name is None:
-            if parts[0] == gate.class_name:
-                return True
-        elif parts[-1] == gate.func_name and (gate.class_name is None
-                                              or gate.class_name in parts):
-            return True
-    return False
+    entries = job.paths if job.selection == 'explicit' else _tiers.fixture_tier_paths(job.tier)
+    return any(_entry_reaches(entry, gate) for entry in entries)
 
 
 def dependency_gate_gaps(workflow: 'Optional[pathlib.Path]' = None) -> 'tuple[Gap, ...]':
