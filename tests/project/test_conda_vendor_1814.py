@@ -13,9 +13,9 @@
   installed.
 * The committed list holds every requirement :file:`pyproject.toml` makes live,
   with no marker, and none that is dead. The recipe takes the rest of
-  ``dependencies`` from conda-forge, and no optional dependency at all. It
-  constrains a vendored package to the cap :file:`pyproject.toml` puts on it, and
-  to no other (#3732).
+  ``dependencies`` from conda-forge, and no optional dependency at all. It holds
+  each vendored package, never a run requirement, to the specifier
+  :file:`pyproject.toml` gives it (#3732).
 * ``parse`` and ``--check`` report lines pinning one package differently under
   one marker, which pip cannot install together, and accept an identical
   duplicate (#1852).
@@ -581,19 +581,20 @@ class RecipeTests(unittest.TestCase):
         carried = self.vendored | {self.canonical(item.split()[0]) for item in recipe_list('run')}
         self.assertEqual(carried & optional, set())
 
-    def test_each_vendored_cap_constrains_an_installed_copy(self) -> None:
-        """#3732: one installed beside pcapkit comes ahead of _extern's, so the cap binds it, and goes with #3699's."""
+    def test_each_vendored_package_is_held_to_its_pyproject_specifier(self) -> None:
+        """#3732: one installed beside pcapkit comes ahead of _extern's, so conda refuses what pip refuses."""
         from packaging.requirements import Requirement
-        caps = []
-        for line in self.project['dependencies']:
-            requirement = Requirement(line)
-            upper = sorted(str(spec) for spec in requirement.specifier if spec.operator in ('<', '<='))
-            if self.canonical(requirement.name) in self.vendored and upper:
-                caps.append(f'{self.canonical(requirement.name)} {",".join(upper)}')
+        from packaging.specifiers import SpecifierSet
+        pins = {self.canonical(requirement.name): requirement.specifier
+                for requirement in map(Requirement, self.project['dependencies'])}
+        expected = [(name, pins[name]) for name in sorted(self.vendored) if pins.get(name)]
         constrained = recipe_list('run_constrained')
-        self.assertEqual(constrained, sorted(caps))
+        # conda reads a space as the start of a build string, so the version part holds none.
+        self.assertEqual([item.count(' ') for item in constrained], [1] * len(constrained), constrained)
+        self.assertEqual([(name, SpecifierSet(spec)) for name, spec in (item.split(' ') for item in constrained)],
+                         expected)
         run = {self.canonical(item.split()[0]) for item in recipe_list('run')}
-        self.assertEqual({item.split()[0] for item in constrained} & run, set())
+        self.assertEqual(self.vendored & run, set())
 
     def test_the_recipe_test_imports_each_vendored_package_from_extern(self) -> None:
         command = next(line for line in RECIPE.read_text(encoding='utf-8').splitlines()
