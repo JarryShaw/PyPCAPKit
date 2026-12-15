@@ -1284,17 +1284,31 @@ own. A state change the agent did not make looks to it like a fault.</p></li>
 </section>
 <section id="remote-branch-cleanup">
 <h3>Remote Branch Cleanup<a class="headerlink" href="#remote-branch-cleanup" title="Link to this heading">¶</a></h3>
+<p>As ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3693">#3693</a>:</p>
 <ul class="simple">
-<li><p><strong>A pull request’s branch is deleted once it merges or closes.</strong> The repository does
-not delete it on merge.</p></li>
-<li><p><strong>One branch per call, through the REST API</strong>:
+<li><p><strong>A pull request’s branch is deleted when it merges</strong>: the repository deletes head
+branches automatically.</p></li>
+<li><p><strong>The sweep deletes the branch of a pull request closed unmerged</strong>, one branch per
+call, through the REST API:
 <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">api</span> <span class="pre">-X</span> <span class="pre">DELETE</span> <span class="pre">repos/JarryShaw/PyPCAPKit/git/refs/heads/&lt;branch&gt;</span></code>. A
 <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">push</span> <span class="pre">--delete</span></code> naming more than five refs is refused: a repository rule
 caps a push at five branch or tag updates (<code class="docutils literal notranslate"><span class="pre">GH013</span></code>).</p></li>
-<li><p><strong>Branches under</strong> <code class="docutils literal notranslate"><span class="pre">test/</span></code> <strong>are kept</strong>, and so is <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, which Sync
-Develop owns: deleting it closes the pull request open from it (<a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3075">#3075</a>). So is
-<code class="docutils literal notranslate"><span class="pre">stable</span></code>, which Stable Branch owns and Read the Docs builds <code class="docutils literal notranslate"><span class="pre">stable</span></code> from
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3077">#3077</a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sync/main</span></code> <strong>is never deleted while its pull request is open</strong>, which deleting
+it closes (<a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3075">#3075</a>). Its deletion on merge is harmless: Sync Develop’s
+<code class="docutils literal notranslate"><span class="pre">mirror()</span></code> in <code class="file docutils literal notranslate"><span class="pre">util/sync_develop.py</span></code> re-creates it at the next conflict.</p></li>
+<li><p><strong>Kept</strong>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">stable</span></code>, which Stable Branch owns and Read the Docs builds <code class="docutils literal notranslate"><span class="pre">stable</span></code> from
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3077">#3077</a>), and which is never a pull request head;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">release</span></code>, a 2019 distribution branch whose own commits are on no tag or
+other branch;</p></li>
+<li><p>every <code class="docutils literal notranslate"><span class="pre">rtd/*</span></code> branch: Read the Docs builds each hosted version from its
+branch (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3077">#3077</a>), and one whose version never built stays so the build
+can be retried (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3144">#3144</a>);</p></li>
+<li><p>the legacy experiments <code class="docutils literal notranslate"><span class="pre">test/rc/*</span></code>, <code class="docutils literal notranslate"><span class="pre">test/mp/*</span></code> and <code class="docutils literal notranslate"><span class="pre">test/ce/*</span></code> – not a
+<code class="docutils literal notranslate"><span class="pre">test/NNNN-*</span></code> pull request branch, which is deleted like any other.</p></li>
+</ul>
+</li>
 </ul>
 </section>
 </section>

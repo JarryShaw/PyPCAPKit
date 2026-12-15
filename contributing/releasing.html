@@ -1098,7 +1098,8 @@ a version whose tag names another commit (<a class="reference internal" href="#o
 exists.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pypi</span></code> compares PyPI’s file count for the version against the expected one
 – a wheel per supported leg plus the sdist kept only on the 3.15 leg; the
-<a class="reference internal" href="workflows.html#ktlo-tier"><span class="std std-ref">KTLO</span></a> legs’ wheels (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1633">#1633</a>) are not counted. This job is
+<a class="reference internal" href="workflows.html#ktlo-tier"><span class="std std-ref">KTLO</span></a> legs’ wheels (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1633">#1633</a>), <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code>’s
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3691">#3691</a>), are not counted. This job is
 already idempotent (<code class="docutils literal notranslate"><span class="pre">skip-existing:</span> <span class="pre">true</span></code> on every upload step), so the
 check exists only to save the cost of the build matrix, not for correctness.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">conda</span></code> compares Anaconda’s count against the expected one – the one
@@ -1142,7 +1143,9 @@ to whichever evidence that job owns.</p>
 <section id="the-skip-cascade-guard">
 <h2>The Skip-Cascade Guard<a class="headerlink" href="#the-skip-cascade-guard" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">tag</span></code>, <code class="docutils literal notranslate"><span class="pre">pypi</span></code>, <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code> each depend on <code class="docutils literal notranslate"><span class="pre">github</span></code> (and
-the two conda jobs also on <code class="docutils literal notranslate"><span class="pre">tag</span></code>), and GitHub Actions skips a job whose
+the two conda jobs also on <code class="docutils literal notranslate"><span class="pre">tag</span></code>; <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code>, <code class="docutils literal notranslate"><span class="pre">pypi</span></code>’s KTLO legs, has
+<code class="docutils literal notranslate"><span class="pre">pypi</span></code>’s <code class="docutils literal notranslate"><span class="pre">needs:</span></code> and <code class="docutils literal notranslate"><span class="pre">if:</span></code> word for word, so all this section says of
+<code class="docutils literal notranslate"><span class="pre">pypi</span></code> holds for it), and GitHub Actions skips a job whose
 <code class="docutils literal notranslate"><span class="pre">needs:</span></code> included a job that itself skipped – <em>before</em> that job’s own <code class="docutils literal notranslate"><span class="pre">if:</span></code> is even evaluated –
 unless the <code class="docutils literal notranslate"><span class="pre">if:</span></code> calls a status-check function itself. <code class="docutils literal notranslate"><span class="pre">github</span></code>
 legitimately skips whenever its own tag already exists, which is exactly the
@@ -1168,7 +1171,7 @@ differ only when a predecessor’s own result is <code class="docutils literal n
 <code class="docutils literal notranslate"><span class="pre">tag</span></code> is cancelled while the run itself is not, <code class="docutils literal notranslate"><span class="pre">!=</span> <span class="pre">'failure'</span></code> would let
 <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> proceed into its check that <code class="docutils literal notranslate"><span class="pre">conda-&lt;version&gt;+0</span></code> names this
 run’s commit, a tag <code class="docutils literal notranslate"><span class="pre">tag</span></code> never pushed, trading a clean skip for a failed step; the
-equality pair skips it, and so <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code>, outright instead.</p>
+equality pair skips it, and so the jobs after it, outright instead.</p>
 <p><code class="docutils literal notranslate"><span class="pre">version_check</span></code> is the exception, and deliberately so: <code class="docutils literal notranslate"><span class="pre">tag</span></code>, <code class="docutils literal notranslate"><span class="pre">pypi</span></code>,
 <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code> each require
 <code class="docutils literal notranslate"><span class="pre">needs.version_check.result</span> <span class="pre">==</span> <span class="pre">'success'</span></code> with no <code class="docutils literal notranslate"><span class="pre">||</span> <span class="pre">'skipped'</span></code>. It
@@ -1178,8 +1181,8 @@ held to the same bar for a different reason: it is the release test gate, and
 it skips when nothing is publishable
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1052">#1052</a>), so accepting
 <code class="docutils literal notranslate"><span class="pre">skipped</span></code> there would publish untested. <code class="docutils literal notranslate"><span class="pre">github</span></code> names it in <code class="docutils literal notranslate"><span class="pre">needs:</span></code> instead and relies on the implicit
-<code class="docutils literal notranslate"><span class="pre">success()</span></code>. <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code> require <code class="docutils literal notranslate"><span class="pre">conda-build</span></code>’s
-<code class="docutils literal notranslate"><span class="pre">success</span></code>, and <code class="docutils literal notranslate"><span class="pre">conda</span></code> <code class="docutils literal notranslate"><span class="pre">conda-test</span></code>’s, the same way: a skipped build left
+<code class="docutils literal notranslate"><span class="pre">success()</span></code>. <code class="docutils literal notranslate"><span class="pre">conda-test</span></code>, <code class="docutils literal notranslate"><span class="pre">conda-test-ktlo</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code> require
+<code class="docutils literal notranslate"><span class="pre">conda-build</span></code>’s <code class="docutils literal notranslate"><span class="pre">success</span></code>, and <code class="docutils literal notranslate"><span class="pre">conda</span></code> <code class="docutils literal notranslate"><span class="pre">conda-test</span></code>’s, the same way: a skipped build left
 nothing to install or upload (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>). The gate’s own <code class="docutils literal notranslate"><span class="pre">if:</span></code> is the
 union of the publishers’ conditions, with <code class="docutils literal notranslate"><span class="pre">!=</span> <span class="pre">'true'</span></code> so unknown evidence runs it; should the two
 ever drift apart, the failure is a release that did not happen, which
@@ -1197,9 +1200,11 @@ ever drift apart, the failure is a release that did not happen, which
     GH[&quot;github -- GitHub Release&lt;br/&gt;creates/attaches the v* tag&lt;br/&gt;THE ONLY APPROVAL&quot;]
     GH --&gt; TG[&quot;tag -- Conda Tag&lt;br/&gt;conda-&amp;lt;version&amp;gt;+0 tag at github.sha&lt;br/&gt;then conda/build reset on main&quot;]
     GH --&gt; PY[&quot;pypi -- build + publish&lt;br/&gt;OIDC trusted publishing&quot;]
+    GH --&gt; PYK[&quot;pypi-ktlo -- pypi's steps&lt;br/&gt;on each KTLO Python&quot;]
     TG --&gt; CB[&quot;conda-build -- one noarch package&lt;br/&gt;its own evidence, an artifact&quot;]
     GH --&gt; CB
-    CB --&gt; CT[&quot;conda-test -- installs that file&lt;br/&gt;on each platform and Python&quot;]
+    CB --&gt; CT[&quot;conda-test -- installs that file&lt;br/&gt;on each platform and supported Python&quot;]
+    CB --&gt; CTK[&quot;conda-test-ktlo -- installs it&lt;br/&gt;on each platform and KTLO Python&quot;]
     CT --&gt; CD[&quot;conda -- upload&lt;br/&gt;once every supported leg passed&quot;]
     VC --&gt; RS
     UT --&gt; RS
@@ -1207,14 +1212,16 @@ ever drift apart, the failure is a release that did not happen, which
     TG --&gt; RS
     CB --&gt; RS
     CT --&gt; RS
+    CTK --&gt; RS
     CD --&gt; RS
     PY --&gt; RS
+    PYK --&gt; RS
     RS[&quot;release_status -- always runs&lt;br/&gt;reports why nothing released, or that it did&quot;]
     classDef gate stroke-dasharray:6 3,stroke-width:2px
     class GH gate
     </pre><p>A transitive reduction: <code class="docutils literal notranslate"><span class="pre">version_check</span></code> and <code class="docutils literal notranslate"><span class="pre">unit-tests</span></code> are also direct
-<code class="docutils literal notranslate"><span class="pre">needs:</span></code> of <code class="docutils literal notranslate"><span class="pre">tag</span></code>, <code class="docutils literal notranslate"><span class="pre">pypi</span></code>, <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code> in the file, but
-<code class="docutils literal notranslate"><span class="pre">github</span></code> already implies them (<code class="docutils literal notranslate"><span class="pre">github</span></code> itself depends on both), as
+<code class="docutils literal notranslate"><span class="pre">needs:</span></code> of <code class="docutils literal notranslate"><span class="pre">tag</span></code>, <code class="docutils literal notranslate"><span class="pre">pypi</span></code>, <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code>, <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code>
+in the file, but <code class="docutils literal notranslate"><span class="pre">github</span></code> already implies them (<code class="docutils literal notranslate"><span class="pre">github</span></code> itself depends on both), as
 <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> does <code class="docutils literal notranslate"><span class="pre">conda</span></code>’s on <code class="docutils literal notranslate"><span class="pre">conda-build</span></code>, <code class="docutils literal notranslate"><span class="pre">tag</span></code> and <code class="docutils literal notranslate"><span class="pre">github</span></code>, so
 drawing them would add edges without changing which job can start before which.
 <code class="docutils literal notranslate"><span class="pre">release_status</span></code>’s edges are drawn in full, since it depends directly on
@@ -1222,19 +1229,25 @@ drawing them would add edges without changing which job can start before which.
 <p><code class="docutils literal notranslate"><span class="pre">conda-build</span></code> builds the package once and hands it on as the
 <code class="docutils literal notranslate"><span class="pre">conda-package</span></code> artifact (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>). <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> installs that file
 from a local channel beside conda-forge, on linux-64, linux-aarch64, osx-64,
-osx-arm64 and win-64 under each CPython of both tiers, and runs the recipe’s
-test commands; <code class="docutils literal notranslate"><span class="pre">conda</span></code> uploads the same file once every supported leg has
-passed. A <a class="reference internal" href="workflows.html#ktlo-tier"><span class="std std-ref">KTLO</span></a> leg’s failure is a warning on a green leg
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1672">#1672</a>), so it never holds the upload back. <code class="docutils literal notranslate"><span class="pre">release_status</span></code> reads a
-failed or cancelled build or supported leg as <code class="docutils literal notranslate"><span class="pre">conda</span></code>’s own result, rather
-than as a skip its evidence cannot explain.</p>
+osx-arm64 and win-64 under each supported CPython, and runs the recipe’s test
+commands; <code class="docutils literal notranslate"><span class="pre">conda</span></code> uploads the same file once every leg has passed.
+<code class="docutils literal notranslate"><span class="pre">conda-test-ktlo</span></code> does the same under each <a class="reference internal" href="workflows.html#ktlo-tier"><span class="std std-ref">KTLO</span></a> CPython,
+and <code class="docutils literal notranslate"><span class="pre">conda</span></code> does not need it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3689">#3689</a>), so a KTLO leg never holds the
+upload back, not even one that never gets a runner. <code class="docutils literal notranslate"><span class="pre">release_status</span></code> reads
+each conda job’s result as it ended: a failed or cancelled build, or supported
+legs that did not pass, is why <code class="docutils literal notranslate"><span class="pre">conda</span></code> skipped, rather than a skip its
+evidence cannot explain, and <code class="docutils literal notranslate"><span class="pre">conda-test-ktlo</span></code> not passing is a warning that
+changes no verdict. <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code> holds <code class="docutils literal notranslate"><span class="pre">pypi</span></code>’s KTLO legs the same way
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3691">#3691</a>), so <code class="docutils literal notranslate"><span class="pre">needs.pypi.result</span></code> is the supported legs’ alone, and
+<code class="docutils literal notranslate"><span class="pre">release_status</span></code> warns where <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code> did not pass, unless it skipped with
+<code class="docutils literal notranslate"><span class="pre">pypi</span></code>, behind the gates they share.</p>
 <p>Only <code class="docutils literal notranslate"><span class="pre">github-release</span></code> carries a required reviewer; <code class="docutils literal notranslate"><span class="pre">conda-tag</span></code>,
 <code class="docutils literal notranslate"><span class="pre">pypi</span></code> and <code class="docutils literal notranslate"><span class="pre">anaconda</span></code> kept their environments but had their reviewers
 removed on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/887">#887</a>, and <code class="docutils literal notranslate"><span class="pre">release-app</span></code>, which no Create Release job names,
 has none either (<a class="reference internal" href="#the-release-app">The Release App</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2648">#2648</a>).
 What still makes one approval mean <em>the whole release</em> is the <code class="docutils literal notranslate"><span class="pre">needs:</span></code>
-graph: <code class="docutils literal notranslate"><span class="pre">tag</span></code> and <code class="docutils literal notranslate"><span class="pre">pypi</span></code> both depend on <code class="docutils literal notranslate"><span class="pre">github</span></code>, and <code class="docutils literal notranslate"><span class="pre">conda-build</span></code>,
-which <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code> follow, depends on <code class="docutils literal notranslate"><span class="pre">tag</span></code> and <code class="docutils literal notranslate"><span class="pre">github</span></code> –
+graph: <code class="docutils literal notranslate"><span class="pre">tag</span></code>, <code class="docutils literal notranslate"><span class="pre">pypi</span></code> and <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code> depend on <code class="docutils literal notranslate"><span class="pre">github</span></code>, and <code class="docutils literal notranslate"><span class="pre">conda-build</span></code>,
+which the other conda jobs follow, depends on <code class="docutils literal notranslate"><span class="pre">tag</span></code> and <code class="docutils literal notranslate"><span class="pre">github</span></code> –
 so nothing downstream of <code class="docutils literal notranslate"><span class="pre">github</span></code> can
 start before it is approved, and rejecting it leaves nothing tagged and
 nothing published. Without its <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">github</span></code>, <code class="docutils literal notranslate"><span class="pre">tag</span></code>, which has no
@@ -1290,9 +1303,9 @@ where every job’s guard is bypassed regardless of what has already gone out.
 Neither is worth the risk of a double upload to an index that cannot take one
 back, and neither is needed, since a plain re-run self-heals; see
 <a class="reference internal" href="#recovery">Recovery</a> below.</p>
-<p><code class="docutils literal notranslate"><span class="pre">environment:</span> <span class="pre">pypi</span></code> <strong>stays even though it has no reviewer.</strong> <code class="docutils literal notranslate"><span class="pre">pypi</span></code>
-publishes through PyPI’s OIDC trusted publishing (the job’s
-<code class="docutils literal notranslate"><span class="pre">environment:</span> <span class="pre">pypi</span></code> and <code class="docutils literal notranslate"><span class="pre">id-token:</span> <span class="pre">write</span></code>), and PyPI’s trusted-publisher
+<p><code class="docutils literal notranslate"><span class="pre">environment:</span> <span class="pre">pypi</span></code> <strong>stays even though it has no reviewer.</strong> <code class="docutils literal notranslate"><span class="pre">pypi</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code> with it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3691">#3691</a>), publishes through PyPI’s OIDC trusted
+publishing (the job’s <code class="docutils literal notranslate"><span class="pre">environment:</span> <span class="pre">pypi</span></code> and <code class="docutils literal notranslate"><span class="pre">id-token:</span> <span class="pre">write</span></code>), and PyPI’s trusted-publisher
 configuration can be scoped to a GitHub Actions environment name. If this
 project’s publisher on PyPI is scoped that way, removing the <code class="docutils literal notranslate"><span class="pre">pypi</span></code> name
 – not just its reviewer – would break the upload with a claim mismatch;
@@ -1365,6 +1378,8 @@ i.e. the version was already fully out before this run started (quiet
 <code class="docutils literal notranslate"><span class="pre">::notice</span></code>);</p></li>
 <li><p>the release is fully out, because every target reconciled, whether by a fresh
 full run or by the mixed self-heal above (quiet <code class="docutils literal notranslate"><span class="pre">::notice</span></code> either way);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">conda-test</span></code>’s supported legs did not pass after a successful build, so
+<code class="docutils literal notranslate"><span class="pre">conda</span></code> skipped (<code class="docutils literal notranslate"><span class="pre">::warning</span></code>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3689">#3689</a>);</p></li>
 <li><p>a release job failed or was cancelled outright (<code class="docutils literal notranslate"><span class="pre">::warning</span></code>, already
 visible as a red job elsewhere);</p></li>
 <li><p>at least one target skipped despite its own evidence saying it is still
