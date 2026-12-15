@@ -73,14 +73,14 @@ Each layer's protocols subclass its base, starting with
        subgraph link [Link Layer]
            direction LR
 
-           Link --> EAP & EAPOL & Ethernet & FRAD & GRE & IEEE802_11 & L2TP & LinuxSLL & LLC & Loopback & Netlink & PPP & PPPoE & Radiotap & SNAP & VLAN & ARP
+           Link --> EAP & EAPOL & Ethernet & FRAD & GRE & IEEE802_11["802.11"] & L2TP & LinuxSLL & LLC & Loopback & Netlink & PPP & PPPoE & Radiotap & SNAP & VLAN & ARP
 
            subgraph arp [ARP Family]
                ARP --> InARP
            end
 
            subgraph vlan [VLAN Family]
-               VLAN --> C_Tag & S_Tag
+               VLAN --> C_Tag["C-Tag"] & S_Tag["S-Tag"]
            end
 
            subgraph l2tp [L2TP Family]
@@ -88,7 +88,7 @@ Each layer's protocols subclass its base, starting with
            end
 
            subgraph sll [LinuxSLL Family]
-               LinuxSLL --> LinuxSLL1 & LinuxSLL2
+               LinuxSLL --> LinuxSLL1["LINUX_SLL"] & LinuxSLL2["LINUX_SLL2"]
            end
        end
 
@@ -142,7 +142,7 @@ Then :class:`~pcapkit.protocols.internet.internet.Internet`:
            end
 
            subgraph ipv6ext [IPv6 Extension Header]
-               IPv6_Ext --> IPv6-Frag & IPv6-Opts & IPv6-Route & HOPOPT & MH & HIP
+               IPv6_Ext["IPv6-Ext"] --> IPv6-Frag & IPv6-Opts & IPv6-Route & HOPOPT & MH & HIP
            end
 
            subgraph igmp [IGMP Family]
@@ -216,15 +216,15 @@ And :class:`~pcapkit.protocols.application.application.Application`:
            end
 
            subgraph http [HTTP Family]
-               HTTP --> h1["HTTP/1.*"] & h2["HTTP/2"]
+               HTTP --> h1["HTTP/1.x"] & h2["HTTP/2"]
            end
 
            subgraph mqtt [MQTT Family]
-               MQTT --> MQTTv311["MQTT 3.1.1"] & MQTTv5["MQTT 5.0"]
+               MQTT --> MQTTv311["MQTT v3.1.1"] & MQTTv5["MQTT v5.0"]
            end
 
            subgraph ntp [NTP Family]
-               NTP --> NTPMessage & NTPControl
+               NTP --> NTPMessage & NTPControl["NTP Control Message"]
            end
 
            subgraph ospf [OSPF Family]
@@ -253,7 +253,7 @@ And :class:`~pcapkit.protocols.application.application.Application`:
            end
 
            subgraph ftp [FTP Family]
-               FTP & FTP_DATA
+               FTP & FTP_DATA["FTP-DATA"]
            end
        end
 
