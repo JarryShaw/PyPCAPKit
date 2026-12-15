@@ -36,7 +36,7 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
-* **1.11.2** (unreleased) -- A bug-fix release: ``dictdumper`` required below 1,
+* **1.11.2** (2026-12-15) -- A bug-fix release: ``dictdumper`` required below 1,
   since DictDumper 1.0 rejects the keywords pcapkit passes its writers.
   :doc:`Full changelog <changelog/1.11.2>`.
 
