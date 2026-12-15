@@ -309,10 +309,10 @@ The constructor settles the engine in this order, each fallback with its own war
    ---
    flowchart TD
        REQ["engine= name,<br/>lowercased,<br/>'default' when not given,<br/>RegistryError<br/>when not a str"]
-       K{"a name in<br/>Extractor.\_\_engine\_\_?"}
-       U{"unsupported\_reason()<br/>gives a reason?"}
+       K{"a name in<br/>Extractor.__engine__?"}
+       U{"unsupported_reason()<br/>gives a reason?"}
        W2["EngineWarning:<br/>not supported<br/>on this interpreter"]
-       I{"import\_test(module)<br/>imports it?"}
+       I{"import_test(module)<br/>imports it?"}
        W3["EngineWarning:<br/>not installed"]
        RUN["the requested<br/>engine runs"]
        D{"default<br/>or pcapkit?"}

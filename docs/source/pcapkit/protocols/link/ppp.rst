@@ -32,13 +32,13 @@ number then decides what follows:
 
    flowchart TD
        P["ppp.protocol"] --> C{"a ControlPacket layout<br/>registered for it?"}
-       C -->|yes| CP["ppp.control\_packet<br/>the rest kept Raw"]
+       C -->|yes| CP["ppp.control_packet<br/>the rest kept Raw"]
        C -->|no| M{"Multi-Link, 0x003D?"}
        M -->|yes| MH["ppp.multilink, in<br/>PPPContext's format"]
        MH --> W{"B and E set, and no<br/>0xFF 0x03 next?"}
        W -->|yes| IN["the packet, as PPP"]
        W -->|no| RAW["Raw"]
-       M -->|no| NL["PPP.\_\_proto\_\_: IPv4, IPX,<br/>IPv6, EAP; else Raw"]
+       M -->|no| NL["PPP.__proto__: IPv4, IPX,<br/>IPv6, EAP; else Raw"]
 
 The control packets are read as ``ppp.control_packet``:
 

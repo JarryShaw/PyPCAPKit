@@ -48,7 +48,7 @@ What decides whether a constructed error is loud:
        CAUGHT -->|no| DEV{"PCAPKIT_DEVMODE?"}
        DEV -->|yes| DEVLOG["logger.critical, with<br/>traceback and stack<br/>under PCAPKIT_VERBOSE"]
        DEV -->|no| LOG["logger.critical"]
-       LOG --> HOOK["\_install\_excepthook<br/>sys.excepthook and<br/>threading.excepthook"]
+       LOG --> HOOK["_install_excepthook<br/>sys.excepthook and<br/>threading.excepthook"]
        SILENT --> RAISE["an ordinary exception<br/>for the caller to catch"]
        DEVLOG --> RAISE
        HOOK --> RAISE

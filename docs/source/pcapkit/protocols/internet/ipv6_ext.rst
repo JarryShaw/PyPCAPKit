@@ -148,9 +148,9 @@ header chain, and where it stops:
    flowchart TD
        S["proto = the IPv6<br/>Next Header"] --> Q1
        Q1{"proto an<br/>ExtensionHeader<br/>member?"}
-       Q1 -->|yes| Q2{"EXTENSION\_HEADER\_LIMIT<br/>headers walked?"}
-       Q2 -->|no| Q3{"the frame at<br/>FRAME\_LAYER\_LIMIT<br/>layers?"}
-       Q3 -->|no| IMP["\_import\_next\_layer(proto,<br/>extension=True)<br/>its dedicated class;<br/>Raw for 253, 254,<br/>or a parser that raises"]
+       Q1 -->|yes| Q2{"EXTENSION_HEADER_LIMIT<br/>headers walked?"}
+       Q2 -->|no| Q3{"the frame at<br/>FRAME_LAYER_LIMIT<br/>layers?"}
+       Q3 -->|no| IMP["_import_next_layer(proto,<br/>extension=True)<br/>its dedicated class;<br/>Raw for 253, 254,<br/>or a parser that raises"]
        IMP --> Q4{"its info has<br/>a next attribute?"}
        Q4 -->|no| STOP["walk ends<br/>a plain Raw is reused<br/>as the upper layer"]
        Q4 -->|yes| REC["recorded among<br/>the extension headers<br/>payload moves past it;<br/>proto = its next"]
@@ -159,7 +159,7 @@ header chain, and where it stops:
        Q2 -->|"yes: the rest<br/>kept Raw,<br/>one warning"| EXIT
        Q3 -->|"yes: the rest<br/>kept Raw,<br/>one warning"| EXIT
        STOP --> EXIT
-       EXIT["Internet.\_decode\_next\_layer<br/>the upper layer, with the<br/>extension header chain"]
+       EXIT["Internet._decode_next_layer<br/>the upper layer, with the<br/>extension header chain"]
 
        click S "ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer"
        click IMP "ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6._import_next_layer"
@@ -187,7 +187,7 @@ A recorded header then meets the Fragment and stop checks:
        Q7 -->|yes| TERM["walk ends at the stop<br/>the rest kept Raw,<br/>as at a stop at IPv6"]
        OPQ --> EXIT
        TERM --> EXIT
-       EXIT["Internet.\_decode\_next\_layer<br/>the upper layer, with the<br/>extension header chain"]
+       EXIT["Internet._decode_next_layer<br/>the upper layer, with the<br/>extension header chain"]
 
        click EXIT "../protocol.html#protocol-next-layer-dispatch"
 

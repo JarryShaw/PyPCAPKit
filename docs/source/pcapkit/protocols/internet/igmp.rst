@@ -39,10 +39,10 @@ version class, or :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
        nodeSpacing: 20
    ---
    flowchart TD
-       NEW["IGMP(octets)<br/>with no version=<br/>IGMP.\_\_new\_\_"] --> DISP
-       NET["an IP layer's<br/>IGMP payload<br/>Internet.\_next\_layer\_class"] --> DISP
-       DISP{"\_dispatch:<br/>at least 2 octets?"}
-       DISP -->|yes| TYPE{"\_classify:<br/>the Type"}
+       NEW["IGMP(octets)<br/>with no version=<br/>IGMP.__new__"] --> DISP
+       NET["an IP layer's<br/>IGMP payload<br/>Internet._next_layer_class"] --> DISP
+       DISP{"_dispatch:<br/>at least 2 octets?"}
+       DISP -->|yes| TYPE{"_classify:<br/>the Type"}
        DISP -->|no| RAW
        TYPE -->|"0x12,<br/>v1 Report"| V1
        TYPE -->|"0x16, v2 Report<br/>0x17, Leave Group"| V2
@@ -58,7 +58,7 @@ version class, or :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
        V2["IGMPv2"]
        V3["IGMPv3"]
        RAW["Raw"]
-       RAW -->|"from IGMP.\_\_new\_\_"| ERR["ProtocolError:<br/>unknown version"]
+       RAW -->|"from IGMP.__new__"| ERR["ProtocolError:<br/>unknown version"]
        RAW -->|"from Internet"| KEPT["parsed as Raw,<br/>the next layer"]
        MRT ~~~ RAW
 

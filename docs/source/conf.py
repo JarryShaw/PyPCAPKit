@@ -560,14 +560,19 @@ html_context = {
 # the full-width box did.
 mermaid_width = 'fit-content'
 mermaid_height = 'auto'
-# The release ``sphinxcontrib-mermaid`` 2.1.1 loads by default, pinned so that a
-# plugin upgrade cannot move it: from 11.13 a ``\_`` in a label renders as written,
-# and the labels escape every underscore that would open or close emphasis (#2950).
-mermaid_version = '11.12.1'
+# Pinned so that a plugin upgrade cannot move it (#2950). 12.4.1's defaults -- ELK
+# layout, the neo look, 120px wrapping and a 120px minimum node width -- re-lay out
+# and squeeze the diagrams, so ``layout``, ``look``, ``wrappingWidth`` and
+# ``minNodeWidth`` restore the rendering they were drawn for (#3722). A flowchart
+# label is plain text, so it writes ``_`` as it is; a state diagram's is Markdown,
+# so it escapes an underscore that opens or closes a name.
+mermaid_version = '12.4.1'
 mermaid_init_config = {
     'startOnLoad': False,
-    'flowchart': {'useMaxWidth': False},
-    'state': {'useMaxWidth': False},
+    'layout': 'dagre',
+    'look': 'classic',
+    'flowchart': {'useMaxWidth': False, 'wrappingWidth': 200, 'minNodeWidth': 0},
+    'state': {'useMaxWidth': False, 'wrappingWidth': 200, 'minNodeWidth': 0},
     'sequence': {'useMaxWidth': False},
 }
 html_css_files = ['mermaid.css', 'versions.css']

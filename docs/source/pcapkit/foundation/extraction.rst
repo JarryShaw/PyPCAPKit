@@ -31,19 +31,19 @@ An extraction runs in this order:
    flowchart TD
        INIT["Extractor(...)"]
        SEL["settle the engine<br/>see the selection graph"]
-       NAME["make\_name(): input,<br/>output and format<br/>FormatError for a format<br/>with no dumper"]
+       NAME["make_name(): input,<br/>output and format<br/>FormatError for a format<br/>with no dumper"]
        MAGIC["peek the input's<br/>magic number"]
        RUN["run(): the chosen engine,<br/>or the built-in one<br/>the magic number names"]
        HDR["engine.run():<br/>read the file header"]
-       OPEN["\_open\_output():<br/>open the output writer"]
+       OPEN["_open_output():<br/>open the output writer"]
        A{"auto?"}
-       LOOP["record\_frames():<br/>read\_frame() until EOF"]
+       LOOP["record_frames():<br/>read_frame() until EOF"]
        MAN["the caller drives it<br/>next(extractor)<br/>or extractor()"]
-       RF["engine.read\_frame()"]
+       RF["engine.read_frame()"]
        PER["the frame's steps,<br/>in the graph below"]
-       EOF{"stream.no\_eof,<br/>and the input<br/>still producing?"}
-       CLEAN["\_cleanup(): every<br/>flow tracer finished,<br/>the input closed if<br/>this class opened it,<br/>the engine closed"]
-       FAIL["\_cleanup(failed=True),<br/>then re-raised<br/>input and engine released,<br/>tracing not finished"]
+       EOF{"stream.no_eof,<br/>and the input<br/>still producing?"}
+       CLEAN["_cleanup(): every<br/>flow tracer finished,<br/>the input closed if<br/>this class opened it,<br/>the engine closed"]
+       FAIL["_cleanup(failed=True),<br/>then re-raised<br/>input and engine released,<br/>tracing not finished"]
 
        subgraph TRY ["inside the constructor's try"]
            direction TB
@@ -63,6 +63,7 @@ An extraction runs in this order:
        EOF -->|yes| RF
        EOF -->|no| CLEAN
        TRY -.->|"raises"| FAIL
+       TRY ~~~ FAIL
        RF -.->|"raises,<br/>under auto"| FAIL
        EOF ~~~ FAIL
 
@@ -86,7 +87,7 @@ through these steps; a third-party engine implements its own:
      themeCSS: ".cluster-label div { max-width: none !important; }"
    ---
    flowchart TD
-       RF["engine.read\_frame()"]
+       RF["engine.read_frame()"]
        NEXT["the frame: read on<br/>under auto, else<br/>returned to the caller"]
 
        subgraph frame ["Per frame, in the built-in engines"]
