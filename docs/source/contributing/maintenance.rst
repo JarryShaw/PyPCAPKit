@@ -664,8 +664,8 @@ refuted or ``UNVERIFIED``.
 **Everything the automation writes is as short as it can be while staying accurate**
 -- docs, docstrings, comments, pull request and issue bodies, verdicts and Discussion
 posts alike, under the rules on :ref:`documentation`. A flow in the docs is drawn as a
-vertical diagram in preference to prose, as that page's *Mermaid for Flows* section
-sets out, and :doc:`pep` lists the work that remains without grouping it into waves.
+vertical diagram in preference to prose, as that page's *Diagrams* section sets out,
+and :doc:`pep` lists the work that remains without grouping it into waves.
 
 **Treat an agent's report of an action as a finding.** Workers have posted, filed
 issues and spawned agents despite their briefs; what such a worker did is verified and
