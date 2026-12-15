@@ -57,8 +57,8 @@ class MQTTBaseDispatchTests(OctetsCarryTheVersion, FromDataByVersion, unittest.T
     NO_MEMBER = {level: connect(level) for level in (0, 3, 6)}
     SHORT = (b'\x30', 'no fixed header in a packet shorter than 2 octets')
     CROSSED = {
-        'Level 5 as 4': (connect(5), 4, '^MQTTv311: invalid Protocol Level: 5$'),
-        'Level 4 as 5': (connect(4), 5, '^MQTTv5: invalid Protocol Version: 4$'),
+        'Level 5 as 4': (connect(5), 4, '^MQTT v3\\.1\\.1: invalid Protocol Level: 5$'),
+        'Level 4 as 5': (connect(4), 5, '^MQTT v5\\.0: invalid Protocol Version: 4$'),
     }
 
     def fields(self, version: 'int') -> 'dict[str, object]':

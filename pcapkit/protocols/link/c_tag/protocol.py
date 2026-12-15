@@ -52,9 +52,15 @@ class C_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
         return '802.1Q Customer VLAN Tag Type'
 
     @property
-    def alias(self) -> 'Literal["802.1Q"]':
-        """Acronym of corresponding protocol."""
-        return '802.1Q'
+    def alias(self) -> 'Literal["C-Tag"]':
+        """Acronym of corresponding protocol, IANA's name for EtherType ``0x8100``.
+
+        .. versionchanged:: 1.12.0
+
+           Was ``'802.1Q'``, the standard, which defines both tags (:issue:`3719`).
+
+        """
+        return 'C-Tag'
 
     #: NOTE: This is what keeps a stacked service tag and customer tag apart in
     #: the parsed info dict, so it is spelled out rather than left to the

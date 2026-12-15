@@ -108,7 +108,7 @@ class GeneratedPcapRuntimeTests(unittest.TestCase):
             udp = ipv4.payload
             raw = udp.payload
 
-            self.assertEqual(str(vlan_frame.protochain), 'Ethernet:802.1Q:IPv4:UDP:Raw')
+            self.assertEqual(str(vlan_frame.protochain), 'Ethernet:C-Tag:IPv4:UDP:Raw')
             self.assertEqual(vlan.info.tci.vid, 100)
             self.assertEqual(vlan.info.tci.pcp.name, 'CA')
             self.assertEqual(str(ipv4.info.src), '192.0.2.6')

@@ -445,11 +445,11 @@ class OtherMakerTests(_Case):
     def test_icmp_checksum_and_unused_octets(self) -> None:
         # RFC 792 and RFC 4443 sections 2.1 and 3: the checksum is octets 2 and
         # 3, and the unused octets follow it, after a pointer octet for
-        # Parameter Problem. ICMPv4 takes RFC 792's name, ICMP, as its alias.
+        # Parameter Problem.
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        for alias, cls, rows in (('ICMP', ICMPv4, ((3, 4, 4), (11, 4, 4), (12, 3, 5))),
+        for alias, cls, rows in (('ICMPv4', ICMPv4, ((3, 4, 4), (11, 4, 4), (12, 3, 5))),
                                  ('ICMPv6', ICMPv6, ((1, 4, 4), (3, 4, 4)))):
             rebuild = (lambda data, cls=cls: cls.from_data(cls(data).info).data)  # noqa: E731
             self.assertWidth(alias, 'checksum', 2, lambda value, cls=cls: cls.from_fields(type=8 if cls is ICMPv4 else 128,

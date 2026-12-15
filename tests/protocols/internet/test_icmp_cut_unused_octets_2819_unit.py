@@ -48,9 +48,9 @@ FIELDS = {
     ('ICMPv6', 'packet-too-big'): {'mtu': 1500},
     ('ICMPv6', 'time-exceeded'): {'unused': b'\xa1\xa2\xa3\xa4'},
     ('ICMPv6', 'parameter-problem'): {'pointer': 40},
-    ('ICMP', 'destination-unreachable'): {'unused': b'\xa1\xa2\xa3\xa4'},
-    ('ICMP', 'time-exceeded'): {'unused': b'\xa1\xa2\xa3\xa4'},
-    ('ICMP', 'parameter-problem'): {'pointer': 5, 'unused': b'\xa1\xa2\xa3'},
+    ('ICMPv4', 'destination-unreachable'): {'unused': b'\xa1\xa2\xa3\xa4'},
+    ('ICMPv4', 'time-exceeded'): {'unused': b'\xa1\xa2\xa3\xa4'},
+    ('ICMPv4', 'parameter-problem'): {'pointer': 5, 'unused': b'\xa1\xa2\xa3'},
 }
 
 
@@ -84,7 +84,7 @@ class CutUnusedOctetsTests(unittest.TestCase):
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
         return [*(('ICMPv6', name, packet, ICMPv6, IPv6, ipv6) for name, packet in ICMPV6.items()),
-                *(('ICMP', name, packet, ICMPv4, IPv4, ipv4) for name, packet in ICMPV4.items())]
+                *(('ICMPv4', name, packet, ICMPv4, IPv4, ipv4) for name, packet in ICMPV4.items())]
 
     def parse(self, ip: type, wrap: object, part: bytes, length: int) -> object:
         """The ICMP layer of ``part`` behind an IP header declaring ``length`` octets."""

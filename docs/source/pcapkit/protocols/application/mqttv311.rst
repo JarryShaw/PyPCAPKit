@@ -57,6 +57,7 @@ it no format.
    .. rubric:: Properties
 
    .. autoproperty:: name
+   .. autoproperty:: alias
 
    .. rubric:: Methods
 

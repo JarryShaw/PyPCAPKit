@@ -238,9 +238,19 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
         return 'Hypertext Transfer Protocol'
 
     @property
-    def alias(self) -> 'Literal["HTTP/0.9", "HTTP/1.0", "HTTP/1.1", "HTTP/2"]':
-        """Acronym of current protocol."""
-        return f'HTTP/{self.version}'  # type: ignore[return-value]
+    def alias(self) -> 'Literal["HTTP", "HTTP/1.x", "HTTP/0.9", "HTTP/1.0", "HTTP/1.1", "HTTP/2"]':
+        """Acronym of current protocol, by the version read; ``'HTTP'`` before.
+
+        .. versionchanged:: 1.12.0
+
+           Readable before a message is read (:issue:`3719`).
+
+        """
+        try:
+            version = self.version
+        except AttributeError:
+            return 'HTTP'
+        return f'HTTP/{version}'  # type: ignore[return-value]
 
     @property
     def length(self) -> 'int':

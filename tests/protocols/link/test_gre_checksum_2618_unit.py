@@ -109,7 +109,7 @@ class GREChecksumTests(unittest.TestCase):
         layer, messages = self.parse(linux_sll(frame), self.LinuxSLL1)
         self.assertEqual((layer['GRE'].info.checksum_status, messages), (self.Status.INVALID, [warning]))
         # The payload still parses.
-        self.assertEqual(layer.protochain.chain, 'LINUX_SLL1:GRE:IPv4:UDP')
+        self.assertEqual(layer.protochain.chain, 'LINUX_SLL:GRE:IPv4:UDP')
 
     def test_c_clear_and_off(self) -> None:
         for frame in (gre(IPV4, checksum=False), gre(IPV4, checksum=False, key=7)):

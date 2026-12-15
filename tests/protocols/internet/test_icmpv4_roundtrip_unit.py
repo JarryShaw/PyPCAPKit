@@ -241,7 +241,7 @@ class ICMPv4RoundTripTests(unittest.TestCase):
                 ICMPv4.__type__[Type.Timestamp] = original
 
     def test_make_error_messages_use_the_shared_alias(self) -> None:
-        """The shared make path words its errors with ``alias``, which is ``ICMP`` here."""
+        """The shared make path words its errors with ``alias``, which is ``ICMPv4`` here."""
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
         from pcapkit.utilities.exceptions import ProtocolError
 
@@ -250,11 +250,11 @@ class ICMPv4RoundTripTests(unittest.TestCase):
             warnings.simplefilter('ignore')
             proto.make(type=8, code=0, checksum=b'\x00\x00', body=b'\x01')
         self.assertEqual(str(ctx.exception),
-                         'ICMP: [TypeNo 8] message body 01 does not parse as this type')
+                         'ICMPv4: [TypeNo 8] message body 01 does not parse as this type')
         with warnings.catch_warnings(), self.assertRaises(ProtocolError) as ctx:
             warnings.simplefilter('ignore')
             proto.make(type=8, code=0, checksum=b'\x00\x00', body=12345)  # type: ignore[arg-type]
-        self.assertEqual(str(ctx.exception), "ICMP: invalid message body type: <class 'int'>")
+        self.assertEqual(str(ctx.exception), "ICMPv4: invalid message body type: <class 'int'>")
 
 
 if __name__ == '__main__':

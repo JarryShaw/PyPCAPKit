@@ -79,7 +79,7 @@ class SNMPTests(SNMPMixin, unittest.TestCase):
             with self.subTest(port=port):
                 self.assertIs(UDP.__proto__[port].klass, SNMP)
                 layer = udp(port, octets)
-                self.assertEqual(str(layer.protochain), 'UDP:SNMP')
+                self.assertEqual(str(layer.protochain), 'UDP:SNMPv1')
                 self.assertIs(type(layer.payload), SNMPv1)
                 self.assertEqual(layer.payload.data, octets)
                 self.assertIn('SNMP', layer.protochain)
@@ -92,7 +92,7 @@ class SNMPTests(SNMPMixin, unittest.TestCase):
 
         layer = SNMP(GET)
         self.assertEqual((layer.alias, layer.info_name, layer.name, layer.length),
-                         ('SNMP', 'snmp', 'Simple Network Management Protocol', len(GET)))
+                         ('SNMPv1', 'snmp', 'Simple Network Management Protocol', len(GET)))
         self.assertEqual((SNMP.id(), SNMPv1.id()), (('SNMP', 'SNMPv2c', 'SNMPv3'), ('SNMP',)))
         self.assertIs(SNMPv1.index_member(), UDP.snmp)
         self.assertEqual(SNMPv1.__index__(), 161)

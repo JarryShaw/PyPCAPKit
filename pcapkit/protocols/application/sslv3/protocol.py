@@ -37,9 +37,18 @@ class SSLv3(TLS, schema=Schema_TLS, data=Data_TLS):
     :class:`~pcapkit.protocols.application.tls.protocol.TLS` with
     :attr:`~pcapkit.protocols.application.tls.protocol.TLS.alias` ``'SSLv3'``. Like
     :class:`~pcapkit.protocols.link.inarp.protocol.InARP` to
-    :class:`~pcapkit.protocols.link.arp.protocol.ARP`, it narrows :meth:`id` only.
+    :class:`~pcapkit.protocols.link.arp.protocol.ARP`, it narrows :meth:`id`, and the
+    alias it reads before :meth:`read` names a tier.
+
+    .. versionchanged:: 1.12.0
+
+       Its alias reads ``'SSLv3'`` before a record is read, where it read ``'TLS'``
+       (:issue:`3719`).
 
     """
+
+    #: ``'SSLv3'`` until :meth:`read` names the tier on the wire.
+    _alias = 'SSLv3'  # type: Literal["TLS", "SSLv3", "TLS 1.0", "TLS 1.1", "TLS 1.2", "TLS 1.3"]
 
     ##########################################################################
     # Methods.

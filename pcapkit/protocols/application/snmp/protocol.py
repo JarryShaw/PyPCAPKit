@@ -262,7 +262,7 @@ class SNMP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
     @property
     def alias(self) -> 'str':
-        """Acronym of current protocol, its member's canonical name."""
+        """Acronym of current protocol, the first name of its :meth:`id`."""
         return self.id()[0]
 
     #: NOTE: On the base, as L2TP's is, so a consumer finds ``snmp`` whichever

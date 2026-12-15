@@ -21,6 +21,7 @@ hold options too where the Option Overload option says so
    .. rubric:: Properties
 
    .. autoproperty:: name
+   .. autoproperty:: alias
    .. autoproperty:: message_type
 
    .. rubric:: Methods

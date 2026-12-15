@@ -69,6 +69,17 @@ class FTP_DATA(Application, Raw):  # pylint: disable=abstract-method
         """Name of current protocol."""
         return 'FTP_DATA'
 
+    @property
+    def alias(self) -> 'Literal["FTP-DATA"]':
+        """Acronym of current protocol, the IANA service name of TCP port 20.
+
+        .. versionchanged:: 1.12.0
+
+           Was the class name, ``'FTP_DATA'`` (:issue:`3719`).
+
+        """
+        return 'FTP-DATA'
+
     ##########################################################################
     # Methods.
     ##########################################################################

@@ -70,6 +70,7 @@ octets, as its Payload Format Indicator is a property rather than a format.
    .. rubric:: Properties
 
    .. autoproperty:: name
+   .. autoproperty:: alias
 
    .. rubric:: Methods
 

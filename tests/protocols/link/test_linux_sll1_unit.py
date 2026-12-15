@@ -19,7 +19,7 @@ from tests.protocols.link._linux_sll import IPV4, LinuxSLLMixin, sll1
 class TestLinuxSLL1(LinuxSLLMixin, unittest.TestCase):
     """Pin the ``LINUX_SLL`` (v1) layer, alone and under full extraction."""
 
-    ALIAS = 'LINUX_SLL1'
+    ALIAS = 'LINUX_SLL'
     LINKTYPE = 'LINUX_SLL'
     #: ``link_addr_length`` is a 2-octet field (0 to 0xFFFF).
     LINK_ADDR_LENGTH_LIMIT = 0x10000
@@ -45,7 +45,7 @@ class TestLinuxSLL1(LinuxSLLMixin, unittest.TestCase):
         self.assertEqual(parsed.protocol, 0x0800)
         self.assertEqual((parsed.name, parsed.length), ('Linux cooked capture encapsulation', 16))
         self.assertEqual(type(parsed.payload).__name__, 'IPv4')
-        self.assertEqual(parsed.protochain.chain, 'LINUX_SLL1:IPv4:UDP')
+        self.assertEqual(parsed.protochain.chain, 'LINUX_SLL:IPv4:UDP')
         self.assertEqual(parsed.data, raw)
         self._assert_rebuilds(parsed)
 

@@ -87,7 +87,7 @@ class HTTPIdTests(unittest.TestCase):
         """``in``, ``[]`` and the protochain reach a layer by the family's key or
         class and by its own version's name or key, and miss it by the other
         version's. An exact version such as ``'HTTP/1.1'`` is in no ``id()``, so
-        only the protochain's alias match finds it."""
+        only the alias match finds it (#3719)."""
         from pcapkit.protocols.protocol import ProtocolBase
         from pcapkit.utilities.exceptions import ProtocolNotFound
 
@@ -116,10 +116,13 @@ class HTTPIdTests(unittest.TestCase):
                                 frame[key]  # pylint: disable=pointless-statement
 
             with self.subTest(version=version, selector='HTTP/1.1'):
-                self.assertNotIn('HTTP/1.1', frame)
-                with self.assertRaises(ProtocolNotFound):
-                    frame['HTTP/1.1']  # pylint: disable=pointless-statement
+                self.assertIs('HTTP/1.1' in frame, version == 'HTTP/1')
                 self.assertIs('HTTP/1.1' in frame.protochain, version == 'HTTP/1')
+                if version == 'HTTP/1':
+                    self.assertIs(frame['HTTP/1.1'], layer)
+                else:
+                    with self.assertRaises(ProtocolNotFound):
+                        frame['HTTP/1.1']  # pylint: disable=pointless-statement
 
     def test_string_eq_compares_the_layers_own_id(self) -> None:
         """String ``==`` is not expanded, so a layer equals its own version's

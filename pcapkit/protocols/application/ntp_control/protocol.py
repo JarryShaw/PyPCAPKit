@@ -113,9 +113,15 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
         return 'NTP Control Message'
 
     @property
-    def alias(self) -> 'Literal["NTP Control"]':
-        """Acronym of current protocol."""
-        return 'NTP Control'
+    def alias(self) -> 'Literal["NTP Control Message"]':
+        """Acronym of current protocol, as :rfc:`9327#section-2` names it.
+
+        .. versionchanged:: 1.12.0
+
+           Was ``'NTP Control'`` (:issue:`3719`).
+
+        """
+        return 'NTP Control Message'
 
     @property
     def length(self) -> 'int':

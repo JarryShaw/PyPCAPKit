@@ -66,7 +66,7 @@ RECORD = bytes([1, 0, 0, 1, 239, 1, 2, 3, 192, 0, 2, 7])
 #: can end inside them as well as inside the message.
 MESSAGES = {
     'GRE': (47, message(b'\x80\x00\x88\xb5', bytes(2) + b'payload-octets!!' * 2), 4, 'GRE'),
-    'ICMP': (1, message(b'\x08\x00', b'\x00\x01\x00\x01' + b'echo-data-octets' * 2), 2, 'ICMP'),
+    'ICMP': (1, message(b'\x08\x00', b'\x00\x01\x00\x01' + b'echo-data-octets' * 2), 2, 'ICMPv4'),
     'IGMPv2': (2, message(b'\x16\x00', bytes([224, 0, 0, 9]) + b'trailing-octets!' * 2), 2, 'IGMPv2'),
     'IGMPv3': (2, message(b'\x22\x00', b'\x00\x00\x00\x02' + RECORD * 2), 2, 'IGMPv3'),
 }

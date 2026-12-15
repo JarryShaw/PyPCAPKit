@@ -209,9 +209,20 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
     ##########################################################################
 
     @property
-    def alias(self) -> 'Literal["HTTP/0.9", "HTTP/1.0", "HTTP/1.1"]':
-        """Acronym of current protocol."""
-        return f'HTTP/{self.version}'  # type: ignore[return-value]
+    def alias(self) -> 'Literal["HTTP/1.x", "HTTP/0.9", "HTTP/1.0", "HTTP/1.1"]':
+        """Acronym of current protocol, by the version read; before, ``'HTTP/1.x'``,
+        as :rfc:`9112#section-2.3` names the family.
+
+        .. versionchanged:: 1.12.0
+
+           Readable before a message is read (:issue:`3719`).
+
+        """
+        try:
+            version = self.version
+        except AttributeError:
+            return 'HTTP/1.x'
+        return f'HTTP/{version}'  # type: ignore[return-value]
 
     @property
     def version(self) -> 'Literal["0.9", "1.0", "1.1"]':

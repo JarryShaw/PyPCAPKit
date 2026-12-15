@@ -107,7 +107,7 @@ class TestHandledRefusalIsQuiet(unittest.TestCase):
         from pcapkit.protocols.link.gre.protocol import GRE
         from pcapkit.protocols.link.linux_sll1.protocol import LinuxSLL1
 
-        self.assert_quiet_fallback(LinuxSLL1, SLL_GRE_V1, 'LINUX_SLL1:Raw', 1,
+        self.assert_quiet_fallback(LinuxSLL1, SLL_GRE_V1, 'LINUX_SLL:Raw', 1,
                                    'GRE: invalid version: 1')
         self.assert_direct_construction_is_loud(GRE, GRE_V1, 'GRE: invalid version: 1')
 

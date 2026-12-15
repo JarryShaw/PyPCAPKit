@@ -27,7 +27,7 @@ class LinuxSLLRegistryTests(unittest.TestCase):
         from pcapkit.protocols.link.linux_sll1.protocol import LinuxSLL1
         from pcapkit.protocols.link.linux_sll2.protocol import LinuxSLL2
 
-        return ((LinuxSLL1, sll1, 'LINUX_SLL1'), (LinuxSLL2, sll2, 'LINUX_SLL2'))
+        return ((LinuxSLL1, sll1, 'LINUX_SLL'), (LinuxSLL2, sll2, 'LINUX_SLL2'))
 
     def _snapshot(self):  # type: ignore[no-untyped-def]
         """Every registry the registrars here write, to put back after a test."""

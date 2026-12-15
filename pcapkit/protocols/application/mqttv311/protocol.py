@@ -133,6 +133,17 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         """Name of current protocol."""
         return 'MQTT Version 3.1.1'
 
+    @property
+    def alias(self) -> 'Literal["MQTT v3.1.1"]':
+        """Acronym of current protocol, as section 1.8.1 of MQTT Version 5.0 names it.
+
+        .. versionchanged:: 1.12.0
+
+           Was the class name, ``'MQTTv311'`` (:issue:`3719`).
+
+        """
+        return 'MQTT v3.1.1'
+
     ##########################################################################
     # Methods.
     ##########################################################################
@@ -281,7 +292,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
 
         """
         if type is None:
-            raise ProtocolError('MQTTv311: no packet type; pass type')
+            raise ProtocolError('MQTT v3.1.1: no packet type; pass type')
         type_ = self._make_index(type, Enum_PacketType, bits=4, name='packet type')
         given = {name: value for name, value in (
             ('clean_session', clean_session), ('will_qos', will_qos), ('will_retain', will_retain),
@@ -356,7 +367,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
             return self._read_unsubscribe(type_, flags, body, width)
         if type_ in MQTTV311_EMPTY:
             return self._read_empty(type_, flags, body, width)
-        raise ProtocolError(f'MQTTv311: invalid packet type: {int(type_)}, reserved')
+        raise ProtocolError(f'MQTT v3.1.1: invalid packet type: {int(type_)}, reserved')
 
     def _make_control_packet(self, type_: 'Enum_PacketType', flags: 'Optional[int]',
                              given: 'dict[str, Any]', width: 'Optional[int]' = None) -> 'bytes':
@@ -378,10 +389,10 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         """
         maker = self._maker_of(type_)
         if maker is None:
-            raise ProtocolError(f'MQTTv311: invalid packet type: {int(type_)}, reserved')
+            raise ProtocolError(f'MQTT v3.1.1: invalid packet type: {int(type_)}, reserved')
         unexpected = sorted(set(given) - set(inspect.signature(maker).parameters))
         if unexpected:
-            raise ProtocolError(f'MQTTv311: invalid keyword(s) for {type_.name}: {", ".join(unexpected)}')
+            raise ProtocolError(f'MQTT v3.1.1: invalid keyword(s) for {type_.name}: {", ".join(unexpected)}')
         made_flags, body = maker(self, type_, flags=flags, **given)
         return self._make_fixed_header(type_, made_flags, body, width)
 
@@ -434,10 +445,10 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         """
         name, offset = self._read_binary_data(body, 0, 'Protocol Name')
         if name != MQTT_PROTOCOL_NAME:
-            raise ProtocolError(f'MQTTv311: invalid Protocol Name: {name!r}')
+            raise ProtocolError(f'MQTT v3.1.1: invalid Protocol Name: {name!r}')
         level, offset = self._read_integer(body, offset, 1, 'Protocol Level')
         if level != MQTTV311_LEVEL:
-            raise ProtocolError(f'MQTTv311: invalid Protocol Level: {level}')
+            raise ProtocolError(f'MQTT v3.1.1: invalid Protocol Level: {level}')
         connect, offset = self._read_integer(body, offset, 1, 'Connect Flags')
         keep_alive, offset = self._read_integer(body, offset, 2, 'Keep Alive')
         client_id, offset = self._read_binary_data(body, offset, 'Client Identifier')
@@ -455,9 +466,9 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         self._check_connect_flags(connect)
         mimic = self._mimic('value')
         if connect & 0x40 and not connect & 0x80:
-            nonconforming('MQTTv311: invalid CONNECT: Password Flag set without the User Name Flag', mimic=mimic)
+            nonconforming('MQTT v3.1.1: invalid CONNECT: Password Flag set without the User Name Flag', mimic=mimic)
         if not client_id and not connect & 0x02:
-            nonconforming('MQTTv311: invalid CONNECT: empty Client Identifier without Clean Session',
+            nonconforming('MQTT v3.1.1: invalid CONNECT: empty Client Identifier without Clean Session',
                           mimic=mimic)
         if will_topic is not None:
             self._check_topic_name(will_topic, 'Will Topic')
@@ -645,10 +656,10 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
 
         """
         if flags is not None:
-            raise ProtocolError('MQTTv311: invalid keyword(s) for PUBLISH: flags; give dup, qos and retain')
+            raise ProtocolError('MQTT v3.1.1: invalid keyword(s) for PUBLISH: flags; give dup, qos and retain')
         level = int(self._make_index(qos, Enum_QoS, bits=2, name='QoS'))
         if (packet_id is None) == bool(level):
-            raise ProtocolError(f'MQTTv311: invalid PUBLISH: packet_id={packet_id!r} at QoS {level}')
+            raise ProtocolError(f'MQTT v3.1.1: invalid PUBLISH: packet_id={packet_id!r} at QoS {level}')
         body = self._make_utf8(topic, 'Topic Name')
         if packet_id is not None:
             body += self._make_uint(packet_id, bits=16, name='Packet Identifier').to_bytes(2, 'big')
@@ -732,9 +743,9 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         for topic_filter, requested in entries:
             self._check_topic_filter(topic_filter)
             if requested & 0xFC:
-                nonconforming(f'MQTTv311: invalid Requested QoS: reserved bits {requested >> 2:#x} set', mimic=mimic)
+                nonconforming(f'MQTT v3.1.1: invalid Requested QoS: reserved bits {requested >> 2:#x} set', mimic=mimic)
             if requested & 0x03 == 3:
-                nonconforming('MQTTv311: invalid Requested QoS: 3, reserved', mimic=mimic)
+                nonconforming('MQTT v3.1.1: invalid Requested QoS: 3, reserved', mimic=mimic)
             subscriptions.append(Data_Subscription(
                 topic_filter=self._decode_utf8(topic_filter, 'Topic Filter'),
                 qos=Enum_QoS.get(requested & 0x03),
@@ -777,7 +788,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
             elif isinstance(entry, tuple) and len(entry) == 2:
                 (topic_filter, qos), reserved = entry, 0
             else:
-                raise ProtocolError(f'MQTTv311: invalid subscription: {entry!r}')
+                raise ProtocolError(f'MQTT v3.1.1: invalid subscription: {entry!r}')
             requested = (self._make_uint(reserved, bits=6, name='reserved bits') << 2
                          | int(self._make_index(qos, Enum_QoS, bits=2, name='Requested QoS')))
             body += self._make_utf8(topic_filter, 'Topic Filter') + bytes([requested])
@@ -803,7 +814,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         self._check_flags(type_, flags)
         for code in body[offset:]:
             if code not in MQTTV311_SUBACK_CODES:
-                nonconforming(f'MQTTv311: invalid SUBACK return code: {code:#04x}, reserved',
+                nonconforming(f'MQTT v3.1.1: invalid SUBACK return code: {code:#04x}, reserved',
                               mimic=self._mimic('value'))
         return Data_SubAck(
             version=MQTTV311_LEVEL,

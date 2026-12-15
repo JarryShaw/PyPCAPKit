@@ -11,14 +11,14 @@ Internet Group Management Protocol (IGMP) [*]_ versions 1, 2 and 3:
 =========================================================== ============== =========================================
 Version class                                               ``alias``      Schema and data model
 =========================================================== ============== =========================================
-:class:`~pcapkit.protocols.internet.igmpv1.protocol.IGMPv1` ``'IGMP'``     this page's, keyed ``igmpv1``
+:class:`~pcapkit.protocols.internet.igmpv1.protocol.IGMPv1` ``'IGMPv1'``   this page's, keyed ``igmpv1``
 :class:`~pcapkit.protocols.internet.igmpv2.protocol.IGMPv2` ``'IGMPv2'``   this page's, keyed ``igmpv2``
 :class:`~pcapkit.protocols.internet.igmpv3.protocol.IGMPv3` ``'IGMPv3'``   its own, as its wire format differs by
                                                                            message (:doc:`igmpv3`)
 =========================================================== ============== =========================================
 
-IGMPv1's :attr:`~pcapkit.protocols.internet.igmp.protocol.IGMP.alias` is the name
-:rfc:`1112` gives it. Parsing octets through the base, or building it from
+Each alias is the name :rfc:`2236` or :rfc:`3376` gives the version. Parsing octets
+through the base, or building it from
 fields, gives the version class its ``version`` keyword names, which a
 class checks as its own on both paths (:issue:`2840`); without it, octets give the
 class the message classifies as, and fields are refused.

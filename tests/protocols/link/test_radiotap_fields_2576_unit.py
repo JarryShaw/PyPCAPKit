@@ -715,7 +715,7 @@ class TestRadiotapFields(unittest.TestCase):
                + radiotap + ACK)
         parsed = LinuxSLL1(raw, len(raw))
         # Its Flags field sets FCS at end, so the Ack's last four octets are its FCS (#2975).
-        self.assertEqual(parsed.protochain.chain, 'LINUX_SLL1:Radiotap:802.11')
+        self.assertEqual(parsed.protochain.chain, 'LINUX_SLL:Radiotap:802.11')
         self.assertEqual(parsed.payload.payload.info.fcs, 0x44332211)
         self.assertEqual(parsed.payload.info.decoded[19].mcs, 7)
         self.assertEqual(parsed.data, raw)

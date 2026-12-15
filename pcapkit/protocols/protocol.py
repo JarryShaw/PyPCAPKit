@@ -2508,7 +2508,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         * If ``key`` is a :class:`~pcapkit.protocols.protocol.Protocol` object,
           the method will fetch its indexes (:meth:`self.id <pcapkit.protocols.protocol.Protocol.id>`).
-        * Later, search the packet's chain of protocols with the calculated ``key``.
+        * Later, search the packet's chain of protocols with the calculated ``key``,
+          against each layer's class, :meth:`id` and :attr:`alias`.
         * If no matches, then raises :exc:`~pcapkit.utilities.exceptions.ProtocolNotFound`.
 
         Args:
@@ -2525,11 +2526,16 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             :meth:`self.expand_comp <pcapkit.protocols.protocol.Protocol.expand_comp>`
             to handle the ``key`` and expand it for robust searching.
 
+        .. versionchanged:: 1.12.0
+
+           Matches a layer's :attr:`alias` too, as
+           :class:`~pcapkit.corekit.protochain.ProtoChain` does (:issue:`3719`).
+
         """
         comp = self.expand_comp(key)
 
         # if it's itself
-        test_comp = (type(self), *(name.upper() for name in self.id()))
+        test_comp = (type(self), self.alias.upper(), *(name.upper() for name in self.id()))
         for test in comp:
             if test in test_comp:
                 return self
@@ -2540,7 +2546,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         payload = self._next
         while not isinstance(payload, NoPayload):
-            test_comp = (type(payload), *(name.upper() for name in payload.id()))
+            test_comp = (type(payload), payload.alias.upper(), *(name.upper() for name in payload.id()))
             for test in comp:
                 if test in test_comp:
                     return payload
@@ -2550,6 +2556,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     def __contains__(self, name: 'str | Protocol | Type[Protocol]') -> 'bool':
         """Returns if certain protocol is in the instance.
 
+        A layer matches by its class, :meth:`id` or :attr:`alias`.
+
         Args:
             name: Name to search
 
@@ -2558,11 +2566,16 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             :meth:`self.expand_comp <pcapkit.protocols.protocol.Protocol.expand_comp>`
             to handle the ``name`` and expand it for robust searching.
 
+        .. versionchanged:: 1.12.0
+
+           Matches a layer's :attr:`alias` too, as
+           :class:`~pcapkit.corekit.protochain.ProtoChain` does (:issue:`3719`).
+
         """
         comp = self.expand_comp(name)
 
         # if it's itself
-        test_comp = (type(self), *(name.upper() for name in self.id()))
+        test_comp = (type(self), self.alias.upper(), *(name.upper() for name in self.id()))
         for test in comp:
             if test in test_comp:
                 return True
@@ -2573,7 +2586,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         payload = self._next
         while not isinstance(payload, NoPayload):
-            test_comp = (type(payload), *(name.upper() for name in payload.id()))
+            test_comp = (type(payload), payload.alias.upper(), *(name.upper() for name in payload.id()))
             for test in comp:
                 if test in test_comp:
                     return True
