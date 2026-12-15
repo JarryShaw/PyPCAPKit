@@ -473,6 +473,71 @@ class DependencyGateScanTests(unittest.TestCase):
         self.assertEqual(narrow, frozenset({'tbtrim', 'aenum', 'chardet', 'dictdumper'}))
         self.assertEqual(wide - narrow, frozenset({'dpkt', 'scapy', 'pyshark'}))
 
+    def test_a_flag_read_through_its_module_resolves_through_the_import(self) -> None:
+        """``edge.HAS_RUNTIME`` is a gate on ``HAS_RUNTIME``, read from the module ``edge`` names."""
+        module = write_module(self.tmp_path, 'test_attribute_unit.py', """
+            import unittest
+
+            from tests.protocols import _edge_roundtrip as edge
+
+
+            @unittest.skipUnless(edge.HAS_RUNTIME, 'runtime dependencies not installed')
+            class Tests(unittest.TestCase):
+                pass
+            """)
+        gates = _dependency_gates.module_gates(module, 'test_attribute_unit.py')
+        self.assertEqual([(gate.flag, gate.via) for gate in gates], [('HAS_RUNTIME', 'edge')])
+
+        requirements = _dependency_gates.flag_requirements()
+        self.assertEqual(requirements[('tests/test_windows_posix_gates_2102_unit.py', 'HAS_VENDOR_DEPS')],
+                         frozenset({'requests', 'bs4'}))
+
+    def test_an_inline_probe_is_a_gate_named_by_its_source(self) -> None:
+        """A condition that probes a module itself gates on it; one that probes nothing does not."""
+        module = write_module(self.tmp_path, 'test_inline_unit.py', """
+            import importlib.util
+            import os
+            import unittest
+
+
+            class Tests(unittest.TestCase):
+                @unittest.skipUnless(importlib.util.find_spec('dpkt') is not None, 'dpkt not installed')
+                def test_a(self):
+                    pass
+
+                @unittest.skipUnless(os.name == 'posix', 'POSIX only')
+                def test_b(self):
+                    pass
+            """)
+        label = "importlib.util.find_spec('dpkt') is not None"
+        gates = _dependency_gates.module_gates(module, 'test_inline_unit.py')
+        self.assertEqual([(gate.flag, gate.func_name) for gate in gates], [(label, 'test_a')])
+        self.assertEqual(_dependency_gates.module_inline_requirements(module),
+                         {label: frozenset({'dpkt'})})
+
+    def test_an_or_of_probes_needs_one_side(self) -> None:
+        """``find_spec('dpkt') or find_spec('scapy')`` runs on either; a side probing nothing voids it."""
+        module = write_module(self.tmp_path, 'test_either_unit.py', """
+            import importlib.util
+            import os
+            import unittest
+
+
+            class Tests(unittest.TestCase):
+                @unittest.skipUnless(importlib.util.find_spec('dpkt') or importlib.util.find_spec('scapy'),
+                                     'neither dpkt nor scapy is installed')
+                def test_a(self):
+                    pass
+
+                @unittest.skipUnless(importlib.util.find_spec('dpkt') or os.name == 'nt', 'no dpkt')
+                def test_b(self):
+                    pass
+            """)
+        self.assertEqual(_dependency_gates.module_flag_alternatives(module), {
+            "importlib.util.find_spec('dpkt') or importlib.util.find_spec('scapy')":
+                (frozenset({'dpkt'}), frozenset({'scapy'})),
+        })
+
     def test_the_suite_scan_only_looks_at_modules_pytest_collects(self) -> None:
         """A gate in a helper module gates nothing, because nothing collects it."""
         modules = {gate.module for gate in _dependency_gates.gated_scopes()}
@@ -1216,6 +1281,45 @@ class DependencyGateFalsifiabilityTests(unittest.TestCase):
             'HAS_CRYPTO', _dependency_gates.DEPENDENCY_GATE_EXCLUSIONS,
             'the exclusion list would swallow the gap this test relies on'
         )
+
+    def test_dropping_an_extra_darkens_attribute_and_inline_gates(self) -> None:
+        """``test`` gets ``requests`` from its own extra and ``vendor``, ``pyshark`` from its ``latest`` line."""
+        latest = "'.[test,Scapy,DPKT,crypto,cli,asn1,vendor,docs,PyShark]'"
+        doctored = doctored_workflow(self, latest, "'.[test,Scapy,DPKT,crypto,cli,asn1,docs]'")
+        pyproject = doctored_pyproject(self, '\n    "requests",\n    "beautifulsoup4",\n',
+                                       '\n    "beautifulsoup4",\n')
+        with unittest.mock.patch.object(_dependency_gates, 'PYPROJECT', pyproject):
+            gaps = {(gap.flag, gap.job): gap for gap in _dependency_gates.dependency_gate_gaps(doctored)}
+
+        vendor = gaps[('HAS_VENDOR_DEPS', 'test')]
+        self.assertIn(('tests/test_windows_posix_gates_2102_unit.py', 'vendor_cases'),
+                      {(gate.module, gate.via) for gate in vendor.gates})
+        self.assertIn('tests/test_windows_posix_gates_2102_unit.py:101',
+                      _dependency_gates.describe_gap(vendor))
+
+        inline = gaps[("importlib.util.find_spec('pyshark') is not None", 'test')]
+        self.assertEqual(inline.missing, ('pyshark',))
+        self.assertIn('tests/toolkit/test_sctp_traceflow_adapters_3198_unit.py',
+                      {gate.module for gate in inline.gates})
+
+    def test_an_or_of_probes_goes_dark_only_without_either_side(self) -> None:
+        """#2840's ``dpkt or scapy`` gate: ``test`` keeps ``dpkt`` without ``Scapy``, and loses it with ``DPKT``."""
+        label = "importlib.util.find_spec('dpkt') or importlib.util.find_spec('scapy')"
+        latest = "'.[test,Scapy,DPKT,crypto,cli,asn1,vendor,docs,PyShark]'"
+        doctored = doctored_workflow(self, latest, latest.replace('Scapy,', ''))
+        self.assertNotIn((label, 'test'),
+                         {(gap.flag, gap.job) for gap in _dependency_gates.dependency_gate_gaps(doctored)})
+
+        text = doctored.read_text(encoding='utf-8')
+        base = "'.[test,DPKT,crypto,asn1]'"
+        self.assertIn(base, text)
+        doctored.write_text(text.replace(base, "'.[test,crypto,asn1]'", 1)
+                            .replace(latest.replace('Scapy,', ''), latest.replace('Scapy,DPKT,', ''), 1),
+                            encoding='utf-8')
+        gaps = {(gap.flag, gap.job): gap for gap in _dependency_gates.dependency_gate_gaps(doctored)}
+        self.assertEqual(gaps[(label, 'test')].missing, ('dpkt', 'scapy'))
+        self.assertEqual([gate.module for gate in gaps[(label, 'test')].gates],
+                         ['tests/foundation/test_extraction_stop_sentinels_2840_unit.py'])
 
     def test_moving_an_lxml_gate_to_the_all_tier_is_caught(self) -> None:
         """#3201: the CI Timing module in the ``ALL`` tier would skip its lxml tests on PyPy."""

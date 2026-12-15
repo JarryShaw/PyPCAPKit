@@ -29,6 +29,8 @@ __tier__ = 'ALL'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
+#: Shares ``HAS_PYPCAPFILE``'s dependency-gate exclusion, for the same marker.
+HAS_PYPCAPFILE = importlib.util.find_spec('pcapfile') is not None
 
 ETHER = b'\x00\x11\x22\x33\x44\x55' b'\x66\x77\x88\x99\xaa\xbb'
 A, B = ip_address('192.0.2.1').packed, ip_address('192.0.2.2').packed
@@ -256,7 +258,7 @@ class PyPCAPFileTests(AdapterCase):
             with self.subTest(packet=label):
                 self.assertIsNone(udp_traceflow(packet, data_link=LinkType.ETHERNET))
 
-    @unittest.skipUnless(importlib.util.find_spec('pcapfile') is not None, 'pypcapfile not installed')
+    @unittest.skipUnless(HAS_PYPCAPFILE, 'pypcapfile not installed')
     def test_udp_datagrams(self) -> None:
         from pcapkit.const.reg.linktype import LinkType
         from pcapkit.toolkit.pypcapfile import udp_traceflow
