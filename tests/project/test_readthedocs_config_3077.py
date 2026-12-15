@@ -15,6 +15,7 @@ import re
 import unittest
 
 from tests import _workflows
+from tests._workflows import HAS_YAML
 from tests.project.test_python_versions_1660 import NO_TOMLLIB, python_versions
 
 #: Test tier (#1958): reads the repository's text.
@@ -26,7 +27,7 @@ CONFIG = ROOT / '.readthedocs.yaml'
 INSTALL = 'Install and Build 🔧'
 
 
-@unittest.skipIf(_workflows.yaml is None, _workflows.NO_YAML)
+@unittest.skipUnless(HAS_YAML, _workflows.NO_YAML)
 class TestTheConfig(unittest.TestCase):
 
     def setUp(self) -> None:

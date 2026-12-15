@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING
 from tests import _dependency_gates, _workflows
 from tests._support import CONSTRAINTS, pinned_series
 from tests._tiers import ROOT
+from tests._workflows import HAS_YAML
 
 if TYPE_CHECKING:
     from typing import Any, Iterator, Optional
@@ -119,7 +120,7 @@ def is_setup_python(step: 'dict[str, Any]') -> 'bool':
     return _workflows.pinned(step.get('uses'), 'actions/setup-python')
 
 
-@unittest.skipIf(_workflows.yaml is None, _workflows.NO_YAML)
+@unittest.skipUnless(HAS_YAML, _workflows.NO_YAML)
 class TestEveryJobInstallingScapyReadsThePin(unittest.TestCase):
 
     def test_the_search_finds_each_way_of_installing_it(self) -> None:
@@ -195,7 +196,7 @@ class TestTheConstraintsFile(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertTrue(not line.strip() or line.startswith('#') or REQUIREMENT.match(line), line)
 
-    @unittest.skipIf(_workflows.yaml is None, _workflows.NO_YAML)
+    @unittest.skipUnless(HAS_YAML, _workflows.NO_YAML)
     def test_dependabots_root_job_reaches_it(self) -> None:
         """The ``/`` job reads it as a requirements file, one directory down.
 

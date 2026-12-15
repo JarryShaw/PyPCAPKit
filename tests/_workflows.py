@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import copy
 import functools
+import importlib.util
 import re
 import unittest
 from typing import TYPE_CHECKING
@@ -48,11 +49,13 @@ if TYPE_CHECKING:
 
     PathLike = Union[str, 'os.PathLike[str]']
 
-__all__ = ['WORKFLOWS', 'NO_YAML', 'PINNED', 'load', 'loads', 'job', 'steps', 'pinned', 'versions']
+__all__ = ['WORKFLOWS', 'HAS_YAML', 'NO_YAML', 'PINNED', 'load', 'loads', 'job', 'steps', 'pinned', 'versions']
 
 #: Directory holding the workflow files. A relative name given to :func:`load` is
 #: read from here; an absolute path is read as it stands.
 WORKFLOWS = ROOT / '.github' / 'workflows'
+#: Whether PyYAML is installed, as a ``skipUnless`` gate :mod:`tests._dependency_gates` reads.
+HAS_YAML = importlib.util.find_spec('yaml') is not None
 #: Why a helper skips its caller where PyYAML is missing.
 NO_YAML = 'PyYAML, from the test extra, is not installed'
 #: How many distinct texts :func:`_parse` keeps. The workflow files, the same files

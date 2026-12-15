@@ -28,12 +28,8 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests._support import bash_argv, scale_timeout
+from tests._workflows import HAS_YAML, NO_YAML
 from tests.project.test_release_gates import STATUS, job_blocks, job_runs
-
-try:
-    import yaml
-except ImportError:  # pragma: no cover
-    yaml = None  # type: ignore[assignment]
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -54,6 +50,7 @@ STEP_ID = 'verify-changed-files'
 
 
 def workflow(name: 'str') -> 'dict[Any, Any]':
+    import yaml  # pylint: disable=import-outside-toplevel
     return yaml.safe_load((WORKFLOWS / name).read_text(encoding='utf-8'))
 
 
@@ -64,7 +61,7 @@ def step(name: 'str', job: 'str') -> 'dict[str, Any]':
     return found[0]
 
 
-@unittest.skipIf(yaml is None, 'PyYAML, from the test extra, is not installed')
+@unittest.skipUnless(HAS_YAML, NO_YAML)
 class TestNoThirdPartyCodeAfterTheDeployKey(unittest.TestCase):
     """Every step after ``webfactory/ssh-agent`` uses a first-party action, or none."""
 
@@ -111,7 +108,7 @@ class TestNoThirdPartyCodeAfterTheDeployKey(unittest.TestCase):
                 self.assertGreater(readers, 0, f'nothing in {name} reads {output}')
 
 
-@unittest.skipIf(yaml is None, 'PyYAML, from the test extra, is not installed')
+@unittest.skipUnless(HAS_YAML, NO_YAML)
 class TestTheChangedFilesStep(unittest.TestCase):
     """``Verify Changed files``' script, in a throwaway repository, as ``bash -e`` runs it."""
 
@@ -205,7 +202,7 @@ class TestTheChangedFilesStep(unittest.TestCase):
         self.assertFalse((self.repo / 'pcapkit/const/ran').exists())
 
 
-@unittest.skipIf(yaml is None, 'PyYAML, from the test extra, is not installed')
+@unittest.skipUnless(HAS_YAML, NO_YAML)
 class TestEveryWorkflowDeclaresPermissions(unittest.TestCase):
     """A top-level ``permissions:`` in every workflow, and no write scope for a pull request's build."""
 
@@ -309,7 +306,7 @@ OURS = '1' * 40
 THEIRS = '2' * 40
 
 
-@unittest.skipIf(yaml is None, 'PyYAML, from the test extra, is not installed')
+@unittest.skipUnless(HAS_YAML, NO_YAML)
 class TestPublishSkipsAnOlderBuild(unittest.TestCase):
     """``Check gh-pages holds no newer build``, run as ``bash -e`` runs it, ``gh`` stubbed.
 

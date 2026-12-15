@@ -214,6 +214,8 @@ MODULE_PROVIDERS = {
     # ``[dev-packages]`` and lint.yml's direct install are what carry it, so the
     # gate is dark on every pytest job and its exclusion says why.
     'pylint': ('pylint',),
+    # The workflow parser ``HAS_YAML`` asks for, which the ``test`` extra carries.
+    'yaml': ('PyYAML',),
     # ``beautifulsoup4`` ships ``bs4``; ``html5lib`` is an *extra of* that
     # distribution, so ``beautifulsoup4`` alone does not provide it. That
     # distinction is why ``HAS_CRAWLER_DEPS`` is satisfied by the ``test``
@@ -267,6 +269,10 @@ MODULE_PROVIDERS = {
     # The theme ``HAS_FURO`` asks for, whose table wrapper the #1861 transform
     # test runs. Only the ``docs`` extra carries it.
     'furo': ('furo',),
+    # The template engine ``HAS_JINJA2`` renders the sidebar templates with.
+    # Sphinx requires it and no extra declares it, so it is listed as
+    # ``docutils`` is.
+    'jinja2': ('Sphinx', 'Jinja2'),
     # The strict XML parser ``HAS_LXML`` asks for (#1894): util/ci_timing.py
     # reads JUnit and util/pyshark_encap_map.py reads PDML with it, and neither
     # falls back to a laxer parser. The ``test`` extra carries it with a

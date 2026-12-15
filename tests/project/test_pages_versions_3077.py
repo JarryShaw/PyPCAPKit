@@ -40,12 +40,8 @@ from typing import TYPE_CHECKING
 
 from tests import _workflows
 from tests._support import scale_timeout
+from tests._workflows import HAS_YAML
 from tests.project.test_release_gates import STATUS, job_blocks, job_runs
-
-try:
-    import jinja2
-except ImportError:  # pragma: no cover - Sphinx's dependency, not the test extra's
-    jinja2 = None  # type: ignore[assignment]
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -82,6 +78,9 @@ UNBUILT = frozenset({'v1.0.0b1', 'v1.3.1.dev0', 'v1.3.1.dev1', 'v1.3.1.dev2', 'v
 BRANCHES = ('latest', 'stable')
 #: Node.js, which runs the ``404.html`` script.
 NODE = shutil.which('node')
+#: Jinja2, which renders the sidebar templates: Sphinx's dependency, not the test extra's.
+HAS_JINJA2 = importlib.util.find_spec('jinja2') is not None
+NO_JINJA2 = 'Jinja2, which Sphinx installs, is not installed'
 #: Runs ``404.html``'s script with ``location`` and ``fetch`` stubbed, and prints
 #: what it fetched and where it sent the reader.
 HARNESS = r'''
@@ -370,7 +369,7 @@ class TestTheNotFoundPage(unittest.TestCase):
         self.assertIn('<h1>Page not found</h1>', self.page)
 
 
-@unittest.skipIf(_workflows.yaml is None, _workflows.NO_YAML)
+@unittest.skipUnless(HAS_YAML, _workflows.NO_YAML)
 class TestTheWorkflow(unittest.TestCase):
 
     @classmethod
@@ -556,13 +555,14 @@ class Switch(html.parser.HTMLParser):
             self.notes.append(data)
 
 
-@unittest.skipIf(jinja2 is None, 'Jinja2, which Sphinx installs, is not installed')
+@unittest.skipUnless(HAS_JINJA2, NO_JINJA2)
 class TestTheSwitch(unittest.TestCase):
     """The sidebar template, rendered with each host's ``html_context`` (#3134)."""
 
     PAGES = ('index', 'pcapkit/foundation/extraction')
 
     def render(self, context: 'dict[str, Any]', pagename: 'str') -> 'Switch':
+        import jinja2  # pylint: disable=import-outside-toplevel
         template = jinja2.Environment(autoescape=True).from_string(TEMPLATE.read_text(encoding='utf-8'))
         return Switch(template.render(pagename=pagename, file_suffix='.html',
                                       content_root='../' * pagename.count('/') or './', **context))

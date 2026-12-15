@@ -21,12 +21,8 @@ import unittest
 
 from tests import _workflows
 from tests._support import scale_timeout
+from tests._workflows import HAS_YAML
 from tests.project.test_release_tags_the_run_sha_1634 import script_command
-
-try:
-    import yaml
-except ImportError:  # pragma: no cover
-    yaml = None  # type: ignore[assignment]
 
 WORKFLOW = pathlib.Path(__file__).resolve().parents[2] / '.github' / 'workflows' / 'create-release.yml'
 
@@ -53,7 +49,7 @@ STEADY = {
 CONDA_TAG = 'conda-*+0'
 
 
-@unittest.skipIf(yaml is None, 'PyYAML, from the test extra, is not installed')
+@unittest.skipUnless(HAS_YAML, _workflows.NO_YAML)
 class TestNothingToReleaseStatesNoTotals(unittest.TestCase):
     """The notice says what is published without counting it."""
 

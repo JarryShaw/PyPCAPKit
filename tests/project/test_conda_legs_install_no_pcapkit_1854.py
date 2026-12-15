@@ -19,11 +19,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests import _workflows
-
-try:
-    import yaml
-except ImportError:  # pragma: no cover
-    yaml = None  # type: ignore[assignment]
+from tests._workflows import HAS_YAML
 
 if TYPE_CHECKING:
     from typing import Any
@@ -57,7 +53,7 @@ def installs(step: 'dict[str, Any]') -> 'list[list[str]]':
     return found
 
 
-@unittest.skipIf(yaml is None, 'PyYAML, from the test extra, is not installed')
+@unittest.skipUnless(HAS_YAML, _workflows.NO_YAML)
 class TestTheCondaLegsInstallOnlyTheBuildTools(unittest.TestCase):
     """setup-python's interpreter gets pip, setuptools and wheel, and nothing to import."""
 
