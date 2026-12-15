@@ -398,10 +398,28 @@ DOCS_VERSION = os.environ['READTHEDOCS_VERSION'] if READTHEDOCS else 'stable'
 #: What Read the Docs builds it from: ``branch``, ``tag``, or ``external`` for a
 #: pull request.
 DOCS_VERSION_TYPE = os.environ.get('READTHEDOCS_VERSION_TYPE', '') if READTHEDOCS else 'branch'
-#: The branch the edit button edits: ``develop`` for ``latest``, and for a pull
-#: request, whose branch Read the Docs does not expose; ``main`` for the rest, as
-#: ``stable`` mirrors it and a release tag cannot be edited.
-DOCS_BRANCH = 'develop' if DOCS_VERSION == 'latest' or DOCS_VERSION_TYPE == 'external' else 'main'
+#: The branch or tag Read the Docs checks out, or a pull request's number.
+DOCS_GIT_IDENTIFIER = os.environ.get('READTHEDOCS_GIT_IDENTIFIER', '') if READTHEDOCS else ''
+#: The release tags Read the Docs' automation rule builds as they are pushed (#3077).
+AUTOMATED_RELEASE = re.compile(r'v\d+\.\d+\.\d+(?:\.post\d+)?')
+
+# The branch the edit button edits, the one the build came from, as DictDumper's does
+# (#2950): ``main`` for ``stable``, GitHub Pages and a release tag the automation rule
+# builds, all on ``main``; ``develop`` for ``latest``, any other tag and a pull
+# request, which merges there; and its own for any other branch, an ``rtd/<tag>`` one
+# included.
+if DOCS_VERSION == 'stable':
+    DOCS_BRANCH = 'main'
+elif DOCS_VERSION == 'latest':
+    DOCS_BRANCH = 'develop'
+elif DOCS_VERSION_TYPE == 'branch':
+    DOCS_BRANCH = DOCS_GIT_IDENTIFIER
+elif DOCS_VERSION_TYPE == 'tag':
+    DOCS_BRANCH = 'main' if AUTOMATED_RELEASE.fullmatch(DOCS_GIT_IDENTIFIER) else 'develop'
+elif DOCS_VERSION_TYPE == 'external':
+    DOCS_BRANCH = 'develop'
+else:
+    DOCS_BRANCH = 'main'
 #: The GitHub repository, which the footer and the sidebar link.
 REPOSITORY = 'https://github.com/JarryShaw/PyPCAPKit'
 
@@ -484,8 +502,6 @@ html_baseurl = ogp_site_url
 #: Where Read the Docs serves each version, under its slug, as
 #: ``util/pages_versions.py`` names it too (#3134).
 READ_THE_DOCS = 'https://pypcapkit.jarryshaw.me/en/'
-#: The release tags Read the Docs' automation rule builds as they are pushed (#3077).
-AUTOMATED_RELEASE = re.compile(r'v\d+\.\d+\.\d+(?:\.post\d+)?')
 
 # The release this build documents, by its slug: a tag build's own, and on
 # ``stable`` the one ``main`` last released, where Read the Docs builds it.
