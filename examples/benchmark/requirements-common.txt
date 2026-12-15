@@ -10,7 +10,7 @@
 # baseline is what every ratio in the report divides by.
 dictdumper==0.8.5
 chardet==7.7.0
-aenum==3.1.17
+aenum==3.1.18
 tbtrim==0.3.1
 typing-extensions==4.16.0; python_version < "3.11"
 
