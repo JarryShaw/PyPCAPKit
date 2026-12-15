@@ -190,6 +190,17 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         return 'Simple Network Management Protocol'
 
     @property
+    def alias(self) -> 'Literal["SNMPv1"]':
+        """Acronym of current protocol, as :rfc:`3411#section-2.14` names it.
+
+        .. versionchanged:: 1.12.0
+
+           Was ``'SNMP'``, the family's name (:issue:`3719`).
+
+        """
+        return 'SNMPv1'
+
+    @property
     def length(self) -> 'int':
         """Header length of current protocol, the octets of its message."""
         return len(self.__header__.data)

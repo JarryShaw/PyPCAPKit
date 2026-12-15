@@ -176,7 +176,7 @@ class ProtocolLayerPlacementTests(unittest.TestCase):
 
         packet = FTP_DATA(b'binary-file-contents')
         self.assertEqual(packet.info.packet, b'binary-file-contents')
-        self.assertEqual(str(packet.protochain), 'FTP_DATA')
+        self.assertEqual(str(packet.protochain), 'FTP-DATA')
         self.assertIsInstance(packet.payload, NoPayload)
         self.assertEqual(bytes(FTP_DATA.from_data(packet.info)), b'binary-file-contents')
         self.assertEqual(FTP_DATA.from_fields(packet=b'abc').data, b'abc')
@@ -412,7 +412,7 @@ class ProtocolLayerPlacementTests(unittest.TestCase):
                 extraction = pcapkit.extract(fin=path, store=True, engine='pcapkit', layer=layer)
                 self.addCleanup(extraction.__del__)
                 frame = extraction.frame[0]
-                self.assertEqual(str(frame.protochain), 'IPv4:TCP:FTP_DATA')
+                self.assertEqual(str(frame.protochain), 'IPv4:TCP:FTP-DATA')
 
                 ftp_data = frame.payload.payload.payload
                 self.assertIsInstance(ftp_data, FTP_DATA)

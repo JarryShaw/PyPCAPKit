@@ -633,7 +633,7 @@ class MGMKnownAnswerTests(unittest.TestCase):
             inner = hx(RFC9227_PLAINTEXTS[index])[:-4] if index < 4 else esp[16:-sa.icv_length - 4]
             with self.subTest(example=index + 1):
                 ip = IPv4(packet, len(packet), context=context(sa))
-                self.assertEqual(str(ip.protochain), 'IPv4:ESP:IPv4:ICMP')
+                self.assertEqual(str(ip.protochain), 'IPv4:ESP:IPv4:ICMPv4')
                 info = ESP(esp, len(esp), context=context(sa)).info
                 self.assertIs(info.status, ESPStatus.DECRYPTED)
                 self.assertEqual((info.plaintext, info.padding, info.pad_len, info.next),
@@ -810,7 +810,7 @@ class CamelliaKnownAnswerTests(unittest.TestCase):
                     esp = ESP(wire, len(wire), context=context(sa))
                     self.assertIs(esp.info.status, ESPStatus.DECRYPTED)
                     self.assertEqual(esp.info.plaintext, INNER)
-                    self.assertEqual(str(esp.protochain), 'ESP:IPv4:ICMP')
+                    self.assertEqual(str(esp.protochain), 'ESP:IPv4:ICMPv4')
                     self.assertEqual(bytes(ESP.from_data(esp.info)), wire)
 
                     # a wrong key fails the CCM tag pcapkit checks, or Camellia-CTR's ICV

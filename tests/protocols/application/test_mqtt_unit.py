@@ -286,54 +286,54 @@ class MQTTv311MakeTests(MQTTTestCase):
 
     def test_payload(self) -> None:
         layer = self.klass.from_fields(type=12, payload=b'\xd0\x00')
-        self.assertEqual((layer.data, str(layer.protochain)), (b'\xc0\x00\xd0\x00', 'MQTTv311:MQTTv311'))
+        self.assertEqual((layer.data, str(layer.protochain)), (b'\xc0\x00\xd0\x00', 'MQTT v3.1.1:MQTT v3.1.1'))
 
     def test_what_names_no_packet_is_refused(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
-        self.assertRefuses(r'^MQTTv311: no packet type; pass type$')
-        with self.assertRaisesRegex(ProtocolError, r'^MQTTv311: no packet type; pass type$'):
+        self.assertRefuses(r'^MQTT v3\.1\.1: no packet type; pass type$')
+        with self.assertRaisesRegex(ProtocolError, r'^MQTT v3\.1\.1: no packet type; pass type$'):
             self.klass.from_data({})
         for type_ in (0, 15):
-            self.assertRefuses(f'^MQTTv311: invalid packet type: {type_}, reserved$', type=type_)
-        self.assertRefuses(r'^MQTTv311: invalid packet type: ', type=16)
+            self.assertRefuses(f'^MQTT v3\\.1\\.1: invalid packet type: {type_}, reserved$', type=type_)
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid packet type: ', type=16)
 
     def test_a_keyword_of_another_packet_type_is_refused(self) -> None:
-        self.assertRefuses(r'^MQTTv311: invalid keyword\(s\) for PINGREQ: packet_id, topic$',
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid keyword\(s\) for PINGREQ: packet_id, topic$',
                            type=12, topic='x', packet_id=1)
-        self.assertRefuses(r'^MQTTv311: invalid keyword\(s\) for PUBLISH: flags; give dup, qos and retain$',
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid keyword\(s\) for PUBLISH: flags; give dup, qos and retain$',
                            type=3, flags=0, topic='x')
 
     def test_a_publish_packet_identifier_goes_with_its_qos(self) -> None:
-        self.assertRefuses(r'^MQTTv311: invalid PUBLISH: packet_id=None at QoS 1$', type=3, topic='x', qos=1)
-        self.assertRefuses(r'^MQTTv311: invalid PUBLISH: packet_id=1 at QoS 0$', type=3, topic='x', packet_id=1)
-        self.assertRefuses(r'^MQTTv311: no Packet Identifier for PUBACK; pass packet_id$', type=4)
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid PUBLISH: packet_id=None at QoS 1$', type=3, topic='x', qos=1)
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid PUBLISH: packet_id=1 at QoS 0$', type=3, topic='x', packet_id=1)
+        self.assertRefuses(r'^MQTT v3\.1\.1: no Packet Identifier for PUBACK; pass packet_id$', type=4)
 
     def test_values_that_do_not_fit_are_refused(self) -> None:
-        self.assertRefuses(r'^MQTTv311: invalid Packet Identifier: ', type=4, packet_id=65536)
-        self.assertRefuses(r'^MQTTv311: invalid Keep Alive: ', type=1, keep_alive=-1)
-        self.assertRefuses(r'^MQTTv311: invalid Topic Name: must be a str, bytes or bytearray, not 5$',
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid Packet Identifier: ', type=4, packet_id=65536)
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid Keep Alive: ', type=1, keep_alive=-1)
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid Topic Name: must be a str, bytes or bytearray, not 5$',
                            type=3, topic=5)
-        self.assertRefuses(r'^MQTTv311: invalid Topic Name: 65536 octets, more than 65535$',
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid Topic Name: 65536 octets, more than 65535$',
                            type=3, topic='x' * 65536)
-        self.assertRefuses(r"^MQTTv311: cannot encode Topic Name '\\ud800' as UTF-8$", type=3, topic='\ud800')
-        self.assertRefuses(r'^MQTTv311: invalid Application Message: must be bytes or bytearray, not ',
+        self.assertRefuses(r"^MQTT v3\.1\.1: cannot encode Topic Name '\\ud800' as UTF-8$", type=3, topic='\ud800')
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid Application Message: must be bytes or bytearray, not ',
                            type=3, topic='x', message='text')
-        self.assertRefuses(r'^MQTTv311: invalid Password: must be bytes or bytearray, not ',
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid Password: must be bytes or bytearray, not ',
                            type=1, username='u', password='p')
 
     def test_entries_must_be_entries(self) -> None:
         for value in (5, 'a/b', b'a/b'):
-            self.assertRefuses(r'^MQTTv311: invalid subscriptions: must be an iterable of entries, not ',
+            self.assertRefuses(r'^MQTT v3\.1\.1: invalid subscriptions: must be an iterable of entries, not ',
                                type=8, packet_id=1, subscriptions=value)
-        self.assertRefuses(r'^MQTTv311: invalid subscription: 5$', type=8, packet_id=1, subscriptions=[5])
-        self.assertRefuses(r'^MQTTv311: invalid topic_filters: must be an iterable of entries, not ',
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid subscription: 5$', type=8, packet_id=1, subscriptions=[5])
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid topic_filters: must be an iterable of entries, not ',
                            type=10, packet_id=1, topic_filters='a/b')
 
     def test_what_breaks_a_rule_is_refused(self) -> None:
-        self.assertRefuses(r'^MQTTv311: invalid PUBREL flags: 0000, not 0010$', type=6, flags=0, packet_id=1)
-        self.assertRefuses(r'^MQTTv311: invalid Topic Name: empty$', type=3)
-        self.assertRefuses(r'^MQTTv311: invalid SUBSCRIBE: no Topic Filter$', type=8, packet_id=1)
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid PUBREL flags: 0000, not 0010$', type=6, flags=0, packet_id=1)
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid Topic Name: empty$', type=3)
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid SUBSCRIBE: no Topic Filter$', type=8, packet_id=1)
 
 
 class MQTTv311LayoutTests(MQTTTestCase):
@@ -341,26 +341,27 @@ class MQTTv311LayoutTests(MQTTTestCase):
 
     def test_the_fixed_header(self) -> None:
         for raw, message in (
-                ('30', r'^MQTTv311: invalid packet: 1 octet\(s\), short of a fixed header$'),
-                ('30ffffffff', r'^MQTTv311: invalid Remaining Length: not terminated within four octets$'),
-                ('3080', r'^MQTTv311: invalid Remaining Length: the packet ends before its last octet$'),
-                ('c001', r'^MQTTv311: invalid Remaining Length: 1, where 0 octet\(s\) follow$'),
-                ('0000', r'^MQTTv311: invalid packet type: 0, reserved$'),
-                ('f000', r'^MQTTv311: invalid packet type: 15, reserved$')):
+                ('30', r'^MQTT v3\.1\.1: invalid packet: 1 octet\(s\), short of a fixed header$'),
+                ('30ffffffff', r'^MQTT v3\.1\.1: invalid Remaining Length: not terminated within four octets$'),
+                ('3080', r'^MQTT v3\.1\.1: invalid Remaining Length: the packet ends before its last octet$'),
+                ('c001', r'^MQTT v3\.1\.1: invalid Remaining Length: 1, where 0 octet\(s\) follow$'),
+                ('0000', r'^MQTT v3\.1\.1: invalid packet type: 0, reserved$'),
+                ('f000', r'^MQTT v3\.1\.1: invalid packet type: 15, reserved$')):
             self.assertNotRead(bytes.fromhex(raw), message)
 
     def test_the_fields(self) -> None:
         for raw, message in (
-                ('100e' '00064d5149736470' '03' '02' '0000' '0000', r'^MQTTv311: invalid Protocol Name: '),
-                ('100c' '00044d515454' '05' '02' '003c' '0000', r'^MQTTv311: invalid Protocol Level: 5$'),
+                ('100e' '00064d5149736470' '03' '02' '0000' '0000', r'^MQTT v3\.1\.1: invalid Protocol Name: '),
+                ('100c' '00044d515454' '05' '02' '003c' '0000', r'^MQTT v3\.1\.1: invalid Protocol Level: 5$'),
                 ('1011' '00044d515454' '04' '02' '003c' '0004636c6964' '00',
-                 r'^MQTTv311: invalid CONNECT: 1 octet\(s\) after its last field$'),
-                ('2003' '000000', r'^MQTTv311: invalid CONNACK Remaining Length: 3, not 2$'),
-                ('4003' '000900', r'^MQTTv311: invalid PUBACK Remaining Length: 3, not 2$'),
-                ('e001' '00', r'^MQTTv311: invalid DISCONNECT Remaining Length: 1, not 0$'),
-                ('3003' '000561', r'^MQTTv311: invalid Topic Name length: 5, where 1 octet\(s\) follow$'),
-                ('3203' '000161', r'^MQTTv311: invalid Packet Identifier: the packet ends 2 octet\(s\) short$'),
-                ('8205' '0001' '000161', r'^MQTTv311: invalid Requested QoS: the packet ends 1 octet\(s\) short$')):
+                 r'^MQTT v3\.1\.1: invalid CONNECT: 1 octet\(s\) after its last field$'),
+                ('2003' '000000', r'^MQTT v3\.1\.1: invalid CONNACK Remaining Length: 3, not 2$'),
+                ('4003' '000900', r'^MQTT v3\.1\.1: invalid PUBACK Remaining Length: 3, not 2$'),
+                ('e001' '00', r'^MQTT v3\.1\.1: invalid DISCONNECT Remaining Length: 1, not 0$'),
+                ('3003' '000561', r'^MQTT v3\.1\.1: invalid Topic Name length: 5, where 1 octet\(s\) follow$'),
+                ('3203' '000161', r'^MQTT v3\.1\.1: invalid Packet Identifier: the packet ends 2 octet\(s\) short$'),
+                ('8205' '0001' '000161',
+                 r'^MQTT v3\.1\.1: invalid Requested QoS: the packet ends 1 octet\(s\) short$')):
             self.assertNotRead(bytes.fromhex(raw), message)
 
 
@@ -369,63 +370,63 @@ class MQTTv311ConformanceTests(MQTTTestCase):
 
     def test_the_fixed_header_flags(self) -> None:
         for raw, message in (
-                ('60020001', r'^MQTTv311: invalid PUBREL flags: 0000, not 0010$'),
-                ('c100', r'^MQTTv311: invalid PINGREQ flags: 0001, not 0000$'),
-                ('36050001610001', r'^MQTTv311: invalid PUBLISH QoS: 3, reserved$'),
-                ('3803000161', r'^MQTTv311: invalid PUBLISH: DUP flag set at QoS 0$')):
+                ('60020001', r'^MQTT v3\.1\.1: invalid PUBREL flags: 0000, not 0010$'),
+                ('c100', r'^MQTT v3\.1\.1: invalid PINGREQ flags: 0001, not 0000$'),
+                ('36050001610001', r'^MQTT v3\.1\.1: invalid PUBLISH QoS: 3, reserved$'),
+                ('3803000161', r'^MQTT v3\.1\.1: invalid PUBLISH: DUP flag set at QoS 0$')):
             self.assertReadsOn(bytes.fromhex(raw), message)
 
     def test_strings(self) -> None:
-        layer = self.assertReadsOn(bytes.fromhex('30030001ff'), r'^MQTTv311: invalid Topic Name: not well-formed ')
+        layer = self.assertReadsOn(bytes.fromhex('30030001ff'), r'^MQTT v3\.1\.1: invalid Topic Name: not well-formed ')
         self.assertEqual(layer.info.topic, b'\xff')
-        self.assertReadsOn(bytes.fromhex('3003000100'), r'^MQTTv311: invalid Topic Name: holds U\+0000$')
+        self.assertReadsOn(bytes.fromhex('3003000100'), r'^MQTT v3\.1\.1: invalid Topic Name: holds U\+0000$')
 
     def test_packet_identifiers(self) -> None:
         for raw, message in (
-                ('8206000000016100', r'^MQTTv311: invalid SUBSCRIBE Packet Identifier: 0$'),
-                ('a2050000000161', r'^MQTTv311: invalid UNSUBSCRIBE Packet Identifier: 0$'),
-                ('32050001610000', r'^MQTTv311: invalid PUBLISH Packet Identifier: 0$')):
+                ('8206000000016100', r'^MQTT v3\.1\.1: invalid SUBSCRIBE Packet Identifier: 0$'),
+                ('a2050000000161', r'^MQTT v3\.1\.1: invalid UNSUBSCRIBE Packet Identifier: 0$'),
+                ('32050001610000', r'^MQTT v3\.1\.1: invalid PUBLISH Packet Identifier: 0$')):
             self.assertReadsOn(bytes.fromhex(raw), message)
 
     def test_connect(self) -> None:
         for flags, tail, message in (
-                ('03', '', r'^MQTTv311: invalid CONNECT: reserved flag set$'),
-                ('0a', '', r'^MQTTv311: invalid CONNECT: Will QoS or Will Retain set without the Will Flag$'),
-                ('22', '', r'^MQTTv311: invalid CONNECT: Will QoS or Will Retain set without the Will Flag$'),
-                ('1e', '0001740000', r'^MQTTv311: invalid Will QoS: 3, reserved$'),
-                ('42', '0000', r'^MQTTv311: invalid CONNECT: Password Flag set without the User Name Flag$'),
-                ('00', '', r'^MQTTv311: invalid CONNECT: empty Client Identifier without Clean Session$'),
-                ('06', '0001230000', r'^MQTTv311: invalid Will Topic: holds a wildcard character$')):
+                ('03', '', r'^MQTT v3\.1\.1: invalid CONNECT: reserved flag set$'),
+                ('0a', '', r'^MQTT v3\.1\.1: invalid CONNECT: Will QoS or Will Retain set without the Will Flag$'),
+                ('22', '', r'^MQTT v3\.1\.1: invalid CONNECT: Will QoS or Will Retain set without the Will Flag$'),
+                ('1e', '0001740000', r'^MQTT v3\.1\.1: invalid Will QoS: 3, reserved$'),
+                ('42', '0000', r'^MQTT v3\.1\.1: invalid CONNECT: Password Flag set without the User Name Flag$'),
+                ('00', '', r'^MQTT v3\.1\.1: invalid CONNECT: empty Client Identifier without Clean Session$'),
+                ('06', '0001230000', r'^MQTT v3\.1\.1: invalid Will Topic: holds a wildcard character$')):
             body = bytes.fromhex('00044d515454' '04' + flags + '003c' '0000' + tail)
             self.assertReadsOn(bytes([0x10, len(body)]) + body, message)
 
     def test_connack(self) -> None:
-        self.assertReadsOn(bytes.fromhex('20020200'), r'^MQTTv311: invalid CONNACK: reserved flag set$')
-        self.assertReadsOn(bytes.fromhex('20020105'), r'^MQTTv311: invalid CONNACK: Session Present with code 5$')
+        self.assertReadsOn(bytes.fromhex('20020200'), r'^MQTT v3\.1\.1: invalid CONNACK: reserved flag set$')
+        self.assertReadsOn(bytes.fromhex('20020105'), r'^MQTT v3\.1\.1: invalid CONNACK: Session Present with code 5$')
 
     def test_topics(self) -> None:
-        self.assertReadsOn(bytes.fromhex('30020000'), r'^MQTTv311: invalid Topic Name: empty$')
+        self.assertReadsOn(bytes.fromhex('30020000'), r'^MQTT v3\.1\.1: invalid Topic Name: empty$')
         for raw in ('3003000123', '300300012b'):
-            self.assertReadsOn(bytes.fromhex(raw), r'^MQTTv311: invalid Topic Name: holds a wildcard character$')
+            self.assertReadsOn(bytes.fromhex(raw), r'^MQTT v3\.1\.1: invalid Topic Name: holds a wildcard character$')
         for topic, clean in (('a#', False), ('#/a', False), ('a+', False), ('+a/b', False), ('+', True),
                              ('+/+', True), ('a/+/b', True), ('#', True), ('a/#', True), ('+/#', True), ('/', True)):
             raw = bytes([0x82, 5 + len(topic), 0, 1, 0, len(topic)]) + topic.encode() + b'\x00'
             if clean:
                 self.assertClean(raw)
             else:
-                self.assertReadsOn(raw, f'^MQTTv311: invalid Topic Filter: {re.escape(repr(topic))} misplaces a '
+                self.assertReadsOn(raw, f'^MQTT v3\\.1\\.1: invalid Topic Filter: {re.escape(repr(topic))} misplaces a '
                                         'wildcard character$')
-        self.assertReadsOn(bytes.fromhex('82050001000000'), r'^MQTTv311: invalid Topic Filter: empty$')
-        self.assertReadsOn(bytes.fromhex('a20400010000'), r'^MQTTv311: invalid Topic Filter: empty$')
+        self.assertReadsOn(bytes.fromhex('82050001000000'), r'^MQTT v3\.1\.1: invalid Topic Filter: empty$')
+        self.assertReadsOn(bytes.fromhex('a20400010000'), r'^MQTT v3\.1\.1: invalid Topic Filter: empty$')
 
     def test_subscriptions(self) -> None:
-        self.assertReadsOn(bytes.fromhex('82020001'), r'^MQTTv311: invalid SUBSCRIBE: no Topic Filter$')
-        self.assertReadsOn(bytes.fromhex('a2020001'), r'^MQTTv311: invalid UNSUBSCRIBE: no Topic Filter$')
-        self.assertReadsOn(bytes.fromhex('8206000100016103'), r'^MQTTv311: invalid Requested QoS: 3, reserved$')
+        self.assertReadsOn(bytes.fromhex('82020001'), r'^MQTT v3\.1\.1: invalid SUBSCRIBE: no Topic Filter$')
+        self.assertReadsOn(bytes.fromhex('a2020001'), r'^MQTT v3\.1\.1: invalid UNSUBSCRIBE: no Topic Filter$')
+        self.assertReadsOn(bytes.fromhex('8206000100016103'), r'^MQTT v3\.1\.1: invalid Requested QoS: 3, reserved$')
         layer = self.assertReadsOn(bytes.fromhex('8206000100016104'),
-                                   r'^MQTTv311: invalid Requested QoS: reserved bits 0x1 set$')
+                                   r'^MQTT v3\.1\.1: invalid Requested QoS: reserved bits 0x1 set$')
         self.assertEqual(layer.info.subscriptions[0].reserved, 1)
-        self.assertReadsOn(bytes.fromhex('9003000103'), r'^MQTTv311: invalid SUBACK return code: 0x03, reserved$')
+        self.assertReadsOn(bytes.fromhex('9003000103'), r'^MQTT v3\.1\.1: invalid SUBACK return code: 0x03, reserved$')
 
 
 class MQTTv311MimicTests(MQTTTestCase):
@@ -451,7 +452,7 @@ class MQTTv311VariableByteIntegerTests(MQTTTestCase):
     #: A PINGREQ whose Remaining Length of 0 takes two octets, and a PUBLISH whose
     #: Remaining Length of 4 takes three.
     CASES = (bytes.fromhex('c08000'), bytes.fromhex('30848000' '000161' '00'))
-    MESSAGE = r'^MQTTv311: invalid Remaining Length: {} octets for {}, not the fewest$'
+    MESSAGE = r'^MQTT v3\.1\.1: invalid Remaining Length: {} octets for {}, not the fewest$'
 
     def test_each_engine(self) -> None:
         for value, quiet in (('wireshark', True), ('scapy', True), ('dpkt', False), (None, False)):
@@ -476,9 +477,9 @@ class MQTTv311VariableByteIntegerTests(MQTTTestCase):
 
     def test_a_width_that_does_not_fit_is_refused(self) -> None:
         for width in (0, 5, True, '2', 2.0):
-            self.assertRefuses(f'^MQTTv311: invalid Remaining Length width: {re.escape(repr(width))}, not 1 to 4 '
-                               'octets for 0$', type=12, length_width=width)
-        self.assertRefuses(r'^MQTTv311: invalid Remaining Length width: 1, not 2 to 4 octets for 321$',
+            self.assertRefuses(f'^MQTT v3\\.1\\.1: invalid Remaining Length width: {re.escape(repr(width))}, '
+                               'not 1 to 4 octets for 0$', type=12, length_width=width)
+        self.assertRefuses(r'^MQTT v3\.1\.1: invalid Remaining Length width: 1, not 2 to 4 octets for 321$',
                            type=3, topic='a', message=bytes(318), length_width=1)
 
 
@@ -628,33 +629,33 @@ class MQTTv5MakeTests(MQTTTestCase):
 
     def test_properties_must_be_properties(self) -> None:
         for properties, message in (
-                ([(0x7F, 1)], r'^MQTTv5: invalid Property Identifier: 0x7f, unassigned$'),
-                ([(0x26, 'x')], r"^MQTTv5: invalid User_Property: must be a \(name, value\) pair, not 'x'$"),
-                ([5], r'^MQTTv5: invalid property: 5$'),
-                (5, r'^MQTTv5: invalid properties: must be an iterable of entries, not '),
-                ([(0x1F, 5)], r'^MQTTv5: invalid Reason_String: must be a str, bytes or bytearray, not 5$')):
+                ([(0x7F, 1)], r'^MQTT v5\.0: invalid Property Identifier: 0x7f, unassigned$'),
+                ([(0x26, 'x')], r"^MQTT v5\.0: invalid User_Property: must be a \(name, value\) pair, not 'x'$"),
+                ([5], r'^MQTT v5\.0: invalid property: 5$'),
+                (5, r'^MQTT v5\.0: invalid properties: must be an iterable of entries, not '),
+                ([(0x1F, 5)], r'^MQTT v5\.0: invalid Reason_String: must be a str, bytes or bytearray, not 5$')):
             self.assertRefuses(message, type=14, reason=0, properties=properties)
 
     def test_what_names_no_packet_is_refused(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
-        self.assertRefuses(r'^MQTTv5: no packet type; pass type$')
-        with self.assertRaisesRegex(ProtocolError, r'^MQTTv5: no packet type; pass type$'):
+        self.assertRefuses(r'^MQTT v5\.0: no packet type; pass type$')
+        with self.assertRaisesRegex(ProtocolError, r'^MQTT v5\.0: no packet type; pass type$'):
             self.klass.from_data({})
-        self.assertRefuses(r'^MQTTv5: invalid packet type: 0, reserved$', type=0)
-        self.assertRefuses(r'^MQTTv5: invalid keyword\(s\) for PINGREQ: reason$', type=12, reason=0)
-        self.assertRefuses(r'^MQTTv5: invalid keyword\(s\) for PUBLISH: flags; give dup, qos and retain$',
+        self.assertRefuses(r'^MQTT v5\.0: invalid packet type: 0, reserved$', type=0)
+        self.assertRefuses(r'^MQTT v5\.0: invalid keyword\(s\) for PINGREQ: reason$', type=12, reason=0)
+        self.assertRefuses(r'^MQTT v5\.0: invalid keyword\(s\) for PUBLISH: flags; give dup, qos and retain$',
                            type=3, flags=0, topic='x')
-        self.assertRefuses(r'^MQTTv5: invalid PUBLISH: packet_id=None at QoS 2$', type=3, topic='x', qos=2)
-        self.assertRefuses(r'^MQTTv5: no Packet Identifier for SUBACK; pass packet_id$', type=9)
-        self.assertRefuses(r'^MQTTv5: invalid subscription: \(1, 2, 3\)$', type=8, packet_id=1,
+        self.assertRefuses(r'^MQTT v5\.0: invalid PUBLISH: packet_id=None at QoS 2$', type=3, topic='x', qos=2)
+        self.assertRefuses(r'^MQTT v5\.0: no Packet Identifier for SUBACK; pass packet_id$', type=9)
+        self.assertRefuses(r'^MQTT v5\.0: invalid subscription: \(1, 2, 3\)$', type=8, packet_id=1,
                            subscriptions=[(1, 2, 3)])
 
     def test_what_breaks_a_rule_is_refused(self) -> None:
-        self.assertRefuses(r'^MQTTv5: invalid DISCONNECT property: Payload_Format_Indicator$',
+        self.assertRefuses(r'^MQTT v5\.0: invalid DISCONNECT property: Payload_Format_Indicator$',
                            type=14, reason=0, properties=[(1, 1)])
-        self.assertRefuses(r'^MQTTv5: invalid PUBREL Reason Code: 0x10$', type=6, packet_id=1, reason=0x10)
-        self.assertRefuses(r'^MQTTv5: invalid Topic Name: empty$', type=3)
+        self.assertRefuses(r'^MQTT v5\.0: invalid PUBREL Reason Code: 0x10$', type=6, packet_id=1, reason=0x10)
+        self.assertRefuses(r'^MQTT v5\.0: invalid Topic Name: empty$', type=3)
 
 
 class MQTTv5LayoutTests(MQTTTestCase):
@@ -664,17 +665,17 @@ class MQTTv5LayoutTests(MQTTTestCase):
 
     def test_the_fields(self) -> None:
         for raw, message in (
-                ('0000', r'^MQTTv5: invalid packet type: 0, reserved$'),
-                ('100c' '00044d515454' '04' '02' '003c' '0000', r'^MQTTv5: invalid Protocol Version: 4$'),
-                ('100f' '00064d5149736470' '05' '02' '0000' '00' '0000', r'^MQTTv5: invalid Protocol Name: '),
-                ('e003' '00' '05' '00', r'^MQTTv5: invalid Property Length: 5, where 1 octet\(s\) follow$'),
-                ('e004' '00' '02' '7f00', r'^MQTTv5: invalid Property Identifier: 0x7f, unassigned$'),
-                ('e004' '00' '02' '1100', r'^MQTTv5: invalid Session_Expiry_Interval: the packet ends '),
-                ('e003' '000000', r'^MQTTv5: invalid DISCONNECT: 1 octet\(s\) after its last field$'),
-                ('c001' '00', r'^MQTTv5: invalid PINGREQ Remaining Length: 1, not 0$'),
-                ('2002' '0000', r'^MQTTv5: invalid Property Length: the packet ends before its last octet$'),
-                ('e004' '00' '02' '1f00', r'^MQTTv5: invalid Reason_String length: the packet ends '),
-                ('8206' '0001' '00' '000161', r'^MQTTv5: invalid Subscription Options: the packet ends 1 ')):
+                ('0000', r'^MQTT v5\.0: invalid packet type: 0, reserved$'),
+                ('100c' '00044d515454' '04' '02' '003c' '0000', r'^MQTT v5\.0: invalid Protocol Version: 4$'),
+                ('100f' '00064d5149736470' '05' '02' '0000' '00' '0000', r'^MQTT v5\.0: invalid Protocol Name: '),
+                ('e003' '00' '05' '00', r'^MQTT v5\.0: invalid Property Length: 5, where 1 octet\(s\) follow$'),
+                ('e004' '00' '02' '7f00', r'^MQTT v5\.0: invalid Property Identifier: 0x7f, unassigned$'),
+                ('e004' '00' '02' '1100', r'^MQTT v5\.0: invalid Session_Expiry_Interval: the packet ends '),
+                ('e003' '000000', r'^MQTT v5\.0: invalid DISCONNECT: 1 octet\(s\) after its last field$'),
+                ('c001' '00', r'^MQTT v5\.0: invalid PINGREQ Remaining Length: 1, not 0$'),
+                ('2002' '0000', r'^MQTT v5\.0: invalid Property Length: the packet ends before its last octet$'),
+                ('e004' '00' '02' '1f00', r'^MQTT v5\.0: invalid Reason_String length: the packet ends '),
+                ('8206' '0001' '00' '000161', r'^MQTT v5\.0: invalid Subscription Options: the packet ends 1 ')):
             self.assertNotRead(bytes.fromhex(raw), message)
 
 
@@ -685,44 +686,46 @@ class MQTTv5ConformanceTests(MQTTTestCase):
 
     def test_properties(self) -> None:
         for raw, message in (
-                ('e004' '00' '02' '0101', r'^MQTTv5: invalid DISCONNECT property: Payload_Format_Indicator$'),
+                ('e004' '00' '02' '0101', r'^MQTT v5\.0: invalid DISCONNECT property: Payload_Format_Indicator$'),
                 ('e00c' '00' '0a' '1100000001' '1100000002',
-                 r'^MQTTv5: invalid DISCONNECT property: Session_Expiry_Interval more than once$'),
-                ('300a' '000161' '06' '230001' '230001', r'^MQTTv5: invalid PUBLISH property: Topic_Alias more '),
-                ('2005' '0000' '02' '2402', r'^MQTTv5: invalid Maximum_QoS: 2, not 0 or 1$'),
-                ('3007' '000178' '03' '230000', r'^MQTTv5: invalid Topic_Alias: 0$'),
-                ('8209' '0001' '02' '0b00' '000161' '00', r'^MQTTv5: invalid Subscription_Identifier: 0$'),
-                ('e006' '00' '04' '1f0001ff', r'^MQTTv5: invalid Reason_String: not well-formed UTF-8$'),
+                 r'^MQTT v5\.0: invalid DISCONNECT property: Session_Expiry_Interval more than once$'),
+                ('300a' '000161' '06' '230001' '230001', r'^MQTT v5\.0: invalid PUBLISH property: Topic_Alias more '),
+                ('2005' '0000' '02' '2402', r'^MQTT v5\.0: invalid Maximum_QoS: 2, not 0 or 1$'),
+                ('3007' '000178' '03' '230000', r'^MQTT v5\.0: invalid Topic_Alias: 0$'),
+                ('8209' '0001' '02' '0b00' '000161' '00', r'^MQTT v5\.0: invalid Subscription_Identifier: 0$'),
+                ('e006' '00' '04' '1f0001ff', r'^MQTT v5\.0: invalid Reason_String: not well-formed UTF-8$'),
                 ('1015' '00044d515454' '05' '06' '0000' '00' '0000' '02' '1701' '000174' '0000',
                  r'property: Request_Problem_Information$')):
             self.assertReadsOn(bytes.fromhex(raw), message)
 
     def test_reasons(self) -> None:
         for raw, message in (
-                ('2003' '00' '04' '00', r'^MQTTv5: invalid CONNACK Reason Code: 0x04$'),
-                ('6203' '0009' '10', r'^MQTTv5: invalid PUBREL Reason Code: 0x10$'),
-                ('4003' '0009' '92', r'^MQTTv5: invalid PUBACK Reason Code: 0x92$'),
-                ('9004' '0001' '00' '11', r'^MQTTv5: invalid SUBACK Reason Code: 0x11$'),
-                ('b004' '0001' '00' '01', r'^MQTTv5: invalid UNSUBACK Reason Code: 0x01$'),
-                ('e001' '01', r'^MQTTv5: invalid DISCONNECT Reason Code: 0x01$'),
-                ('f001' '00', r'^MQTTv5: invalid AUTH: a Reason Code with no Property Length$'),
-                ('f002' '04' '00', r'^MQTTv5: invalid AUTH Reason Code: 0x04$'),
-                ('2003' '01' '87' '00', r'^MQTTv5: invalid CONNACK: Session Present with code ')):
+                ('2003' '00' '04' '00', r'^MQTT v5\.0: invalid CONNACK Reason Code: 0x04$'),
+                ('6203' '0009' '10', r'^MQTT v5\.0: invalid PUBREL Reason Code: 0x10$'),
+                ('4003' '0009' '92', r'^MQTT v5\.0: invalid PUBACK Reason Code: 0x92$'),
+                ('9004' '0001' '00' '11', r'^MQTT v5\.0: invalid SUBACK Reason Code: 0x11$'),
+                ('b004' '0001' '00' '01', r'^MQTT v5\.0: invalid UNSUBACK Reason Code: 0x01$'),
+                ('e001' '01', r'^MQTT v5\.0: invalid DISCONNECT Reason Code: 0x01$'),
+                ('f001' '00', r'^MQTT v5\.0: invalid AUTH: a Reason Code with no Property Length$'),
+                ('f002' '04' '00', r'^MQTT v5\.0: invalid AUTH Reason Code: 0x04$'),
+                ('2003' '01' '87' '00', r'^MQTT v5\.0: invalid CONNACK: Session Present with code ')):
             self.assertReadsOn(bytes.fromhex(raw), message)
 
     def test_the_other_rules(self) -> None:
         for raw, message in (
-                ('3003' '0000' '00', r'^MQTTv5: invalid Topic Name: empty$'),
-                ('3606' '000161' '0001' '00', r'^MQTTv5: invalid PUBLISH QoS: 3, reserved$'),
-                ('6002' '0009', r'^MQTTv5: invalid PUBREL flags: 0000, not 0010$'),
-                ('100d' '00044d515454' '05' '03' '003c' '00' '0000', r'^MQTTv5: invalid CONNECT: reserved flag set$'),
-                ('8207' '0001' '00' '000161' '30', r'^MQTTv5: invalid Retain Handling: 3, reserved$'),
-                ('8207' '0001' '00' '000161' '03', r'^MQTTv5: invalid Maximum QoS: 3, reserved$'),
-                ('8207' '0001' '00' '000161' 'c0', r'^MQTTv5: invalid Subscription Options: reserved bits 0x3 set$'),
-                ('8203' '0001' '00', r'^MQTTv5: invalid SUBSCRIBE: no Topic Filter$'),
-                ('a203' '0001' '00', r'^MQTTv5: invalid UNSUBSCRIBE: no Topic Filter$'),
+                ('3003' '0000' '00', r'^MQTT v5\.0: invalid Topic Name: empty$'),
+                ('3606' '000161' '0001' '00', r'^MQTT v5\.0: invalid PUBLISH QoS: 3, reserved$'),
+                ('6002' '0009', r'^MQTT v5\.0: invalid PUBREL flags: 0000, not 0010$'),
+                ('100d' '00044d515454' '05' '03' '003c' '00' '0000',
+                 r'^MQTT v5\.0: invalid CONNECT: reserved flag set$'),
+                ('8207' '0001' '00' '000161' '30', r'^MQTT v5\.0: invalid Retain Handling: 3, reserved$'),
+                ('8207' '0001' '00' '000161' '03', r'^MQTT v5\.0: invalid Maximum QoS: 3, reserved$'),
+                ('8207' '0001' '00' '000161' 'c0',
+                 r'^MQTT v5\.0: invalid Subscription Options: reserved bits 0x3 set$'),
+                ('8203' '0001' '00', r'^MQTT v5\.0: invalid SUBSCRIBE: no Topic Filter$'),
+                ('a203' '0001' '00', r'^MQTT v5\.0: invalid UNSUBSCRIBE: no Topic Filter$'),
                 ('a207' '0001' '00' '00026123',
-                 r"^MQTTv5: invalid Topic Filter: 'a#' misplaces a wildcard character$")):
+                 r"^MQTT v5\.0: invalid Topic Filter: 'a#' misplaces a wildcard character$")):
             self.assertReadsOn(bytes.fromhex(raw), message)
 
     def test_what_mqtt_3_1_1_alone_refuses_is_read(self) -> None:
@@ -790,14 +793,14 @@ class MQTTv5VariableByteIntegerTests(MQTTTestCase):
                         self.assertQuiet(raw)
                         info = self.klass(raw).info
                     else:
-                        info = self.assertReadsOn(raw, f'^MQTTv5: invalid {message}, not the fewest$').info
+                        info = self.assertReadsOn(raw, f'^MQTT v5\\.0: invalid {message}, not the fewest$').info
                     self.assertEqual(widths(info), expected)
 
     def test_the_base_reads_past_one(self) -> None:
         from pcapkit.protocols.application.mqtt.protocol import MQTT
         from pcapkit.utilities.warnings import ProtocolWarning
 
-        with self.assertWarnsRegex(ProtocolWarning, r'^MQTTv5: invalid Remaining Length: 2 octets for 0, '):
+        with self.assertWarnsRegex(ProtocolWarning, r'^MQTT v5\.0: invalid Remaining Length: 2 octets for 0, '):
             layer = MQTT(bytes.fromhex('f08000'))
         self.assertEqual((type(layer), layer.info.length_width), (self.klass, 2))
 
@@ -811,13 +814,13 @@ class MQTTv5VariableByteIntegerTests(MQTTTestCase):
              {'type': 3, 'topic': 'a', 'properties': [{'identifier': 0x0B, 'value': 1, 'value_width': 2}]}),
         )
         for raw, fields in made:
-            self.assertRefuses(r'^MQTTv5: invalid [\w ]+: 2 octets for [01], not the fewest$', **fields)
+            self.assertRefuses(r'^MQTT v5\.0: invalid [\w ]+: 2 octets for [01], not the fewest$', **fields)
             with mimic('wireshark'):
                 self.assertEqual(self.klass.from_fields(**fields).data, raw)
         properties = [{'identifier': 0x1F, 'value': 'x', 'identifier_width': 2}]
         for value in ('wireshark', None):
             with self.subTest(mimic=value), mimic(value):
-                self.assertRefuses(r'^MQTTv5: invalid Property Identifier: 2 octets for 31, not the fewest$',
+                self.assertRefuses(r'^MQTT v5\.0: invalid Property Identifier: 2 octets for 31, not the fewest$',
                                    type=14, reason=0, properties=properties)
         self.assertMakes(bytes.fromhex('e006' '00' '04' '1f000178'), type=14, reason=0,
                          properties=[{'identifier': 0x1F, 'value': 'x', 'identifier_width': 1}], properties_width=1)
@@ -825,20 +828,20 @@ class MQTTv5VariableByteIntegerTests(MQTTTestCase):
     def test_a_width_that_does_not_fit_is_refused(self) -> None:
         for fields, message in (
                 ({'type': 14, 'reason': 0, 'properties': (), 'properties_width': 5},
-                 r'^MQTTv5: invalid Property Length width: 5, not 1 to 4 octets for 0$'),
+                 r'^MQTT v5\.0: invalid Property Length width: 5, not 1 to 4 octets for 0$'),
                 ({'type': 14, 'reason': 0, 'properties': [{'identifier': 0x1F, 'value': 'x', 'identifier_width': 0}]},
-                 r'^MQTTv5: invalid Property Identifier width: 0, not 1 to 4 octets for 31$'),
+                 r'^MQTT v5\.0: invalid Property Identifier width: 0, not 1 to 4 octets for 31$'),
                 ({'type': 3, 'topic': 'a', 'properties': [{'identifier': 0x0B, 'value': 128, 'value_width': 1}]},
-                 r'^MQTTv5: invalid Subscription_Identifier width: 1, not 2 to 4 octets for 128$'),
+                 r'^MQTT v5\.0: invalid Subscription_Identifier width: 1, not 2 to 4 octets for 128$'),
                 ({'type': 3, 'topic': 'a', 'properties': [{'identifier': 0x01, 'value': 1, 'value_width': 1}]},
-                 r'^MQTTv5: invalid Payload_Format_Indicator: value_width=1, for a value of no Variable Byte '
+                 r'^MQTT v5\.0: invalid Payload_Format_Indicator: value_width=1, for a value of no Variable Byte '
                  r'Integer$'),
                 ({'type': 4, 'packet_id': 1, 'properties_width': 1},
-                 r'^MQTTv5: invalid properties_width: 1, with no properties$'),
-                ({'type': 14, 'properties_width': 1}, r'^MQTTv5: invalid properties_width: 1, with no properties$'),
+                 r'^MQTT v5\.0: invalid properties_width: 1, with no properties$'),
+                ({'type': 14, 'properties_width': 1}, r'^MQTT v5\.0: invalid properties_width: 1, with no properties$'),
                 ({'type': 1, 'will_properties_width': 1},
-                 r'^MQTTv5: invalid CONNECT: will_properties_width with no Will Message$'),
-                ({'type': 12, 'length_width': 5}, r'^MQTTv5: invalid Remaining Length width: 5, not 1 to 4 ')):
+                 r'^MQTT v5\.0: invalid CONNECT: will_properties_width with no Will Message$'),
+                ({'type': 12, 'length_width': 5}, r'^MQTT v5\.0: invalid Remaining Length width: 5, not 1 to 4 ')):
             self.assertRefuses(message, **fields)
 
 
@@ -847,7 +850,7 @@ class MQTTChainTests(MQTTTestCase):
 
     def test_packets_in_one_segment(self) -> None:
         layer = self.assertRoundTrip(PUBLISH + b'\xc0\x00' + PUBLISH_1)
-        self.assertEqual(str(layer.protochain), 'MQTTv311:MQTTv311:MQTTv311')
+        self.assertEqual(str(layer.protochain), 'MQTT v3.1.1:MQTT v3.1.1:MQTT v3.1.1')
         self.assertEqual((layer.length, layer.payload.length, layer.payload.payload.info.packet_id),
                          (len(PUBLISH), 2, 7))
 
@@ -855,23 +858,23 @@ class MQTTChainTests(MQTTTestCase):
         from pcapkit.protocols.application.mqttv5.protocol import MQTTv5
 
         layer = MQTTv5(b'\xe0\x00' + AUTH)
-        self.assertEqual(str(layer.protochain), 'MQTTv5:MQTTv5')
+        self.assertEqual(str(layer.protochain), 'MQTT v5.0:MQTT v5.0')
         self.assertEqual(MQTTv5.from_data(layer.info).data, b'\xe0\x00' + AUTH)
 
     def test_what_opens_no_whole_packet_stays_raw(self) -> None:
         for tail in (b'\x30', b'\x30\x05\x00', b'\x30\xff\xff\xff\xff'):
             with self.subTest(tail=tail):
                 layer = self.assertRoundTrip(PUBLISH + tail)
-                self.assertEqual(str(layer.protochain), 'MQTTv311:Raw')
+                self.assertEqual(str(layer.protochain), 'MQTT v3.1.1:Raw')
                 self.assertEqual(layer.payload.data, tail)
 
     def test_a_further_packet_refused_keeps_its_error(self) -> None:
         layer = self.assertRoundTrip(PUBLISH + b'\x00\x00')
-        self.assertEqual(str(layer.protochain), 'MQTTv311:Raw')
-        self.assertEqual(layer.payload.info.error, 'MQTTv311: invalid packet type: 0, reserved')
+        self.assertEqual(str(layer.protochain), 'MQTT v3.1.1:Raw')
+        self.assertEqual(layer.payload.info.error, 'MQTT v3.1.1: invalid packet type: 0, reserved')
 
     def test_a_stop_at_the_layer(self) -> None:
-        self.assertEqual(str(self.klass(PUBLISH + b'\xc0\x00', layer='Application').protochain), 'MQTTv311:Raw')
+        self.assertEqual(str(self.klass(PUBLISH + b'\xc0\x00', layer='Application').protochain), 'MQTT v3.1.1:Raw')
 
 
 class MQTTDispatchTests(unittest.TestCase):
@@ -880,9 +883,10 @@ class MQTTDispatchTests(unittest.TestCase):
     def test_port(self) -> None:
         from pcapkit.protocols.transport.tcp.protocol import TCP
 
-        for segment, chain in ((_segment(CONNECT), 'TCP:MQTTv311'), (_segment(CONNECT_5, 1883, 40000), 'TCP:MQTTv5'),
-                               (_segment(AUTH + b'\xe0\x00'), 'TCP:MQTTv5:MQTTv5'),
-                               (_segment(bytes.fromhex('20020000') + PUBLISH), 'TCP:MQTTv311:MQTTv311')):
+        for segment, chain in ((_segment(CONNECT), 'TCP:MQTT v3.1.1'),
+                               (_segment(CONNECT_5, 1883, 40000), 'TCP:MQTT v5.0'),
+                               (_segment(AUTH + b'\xe0\x00'), 'TCP:MQTT v5.0:MQTT v5.0'),
+                               (_segment(bytes.fromhex('20020000') + PUBLISH), 'TCP:MQTT v3.1.1:MQTT v3.1.1')):
             with self.subTest(segment=segment[20:].hex()):
                 tcp = TCP(segment)
                 self.assertEqual(str(tcp.protochain), chain)
@@ -896,7 +900,7 @@ class MQTTDispatchTests(unittest.TestCase):
         self.assertEqual(str(tcp.protochain), 'TCP:Raw')
         self.assertEqual(tcp.payload.info.error,
                          'MQTT: no version in a PUBLISH packet; give an MQTTContext rather than guess')
-        for version, chain in ((4, 'TCP:MQTTv311'), (5, 'TCP:MQTTv5')):
+        for version, chain in ((4, 'TCP:MQTT v3.1.1'), (5, 'TCP:MQTT v5.0')):
             with self.subTest(version=version):
                 self.assertEqual(str(TCP(_segment(PUBLISH_EITHER), context=MQTTContext(version)).protochain), chain)
 
@@ -905,7 +909,7 @@ class MQTTDispatchTests(unittest.TestCase):
         from pcapkit.protocols.application.mqtt.protocol import MQTTContext
 
         path = _pcap(self, CONNECT_5, PUBLISH_EITHER)
-        for context, chains in ((None, ['MQTTv5', 'Raw']), (MQTTContext(5), ['MQTTv5', 'MQTTv5'])):
+        for context, chains in ((None, ['MQTT v5.0', 'Raw']), (MQTTContext(5), ['MQTT v5.0', 'MQTT v5.0'])):
             with self.subTest(context=context), warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 extraction = pcapkit.extract(fin=path, store=True, engine='default', verbose=False,
@@ -924,12 +928,13 @@ class MQTTProtocolTests(unittest.TestCase):
         from pcapkit.protocols.application.mqttv5.protocol import MQTTv5
         from pcapkit.protocols.application.mqttv311.protocol import MQTTv311
 
-        for klass, raw, name in ((MQTTv311, CONNECT, 'MQTT Version 3.1.1'), (MQTTv5, CONNECT_5, 'MQTT Version 5.0')):
+        for klass, raw, name, alias in ((MQTTv311, CONNECT, 'MQTT Version 3.1.1', 'MQTT v3.1.1'),
+                                        (MQTTv5, CONNECT_5, 'MQTT Version 5.0', 'MQTT v5.0')):
             with self.subTest(member=klass.__name__):
                 layer = klass(raw)
                 self.assertEqual((layer.name, layer.alias, layer.layer, layer.length, layer.info_name, layer.type,
                                   klass.id(), klass.__index__()),
-                                 (name, klass.__name__, 'Application', len(raw), 'mqtt', PacketType.CONNECT,
+                                 (name, alias, 'Application', len(raw), 'mqtt', PacketType.CONNECT,
                                   (klass.__name__,), 1883))
                 self.assertEqual(layer.__length_hint__(), 2)
                 self.assertIs(klass.index_member(), AppType_TCP.mqtt_1883)

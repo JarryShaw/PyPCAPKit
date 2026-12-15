@@ -523,7 +523,7 @@ class KnownAnswerTests(unittest.TestCase):
         context = self.context(sa)
 
         ip = IPv4(CHACHA_PACKET, len(CHACHA_PACKET), context=context)
-        self.assertEqual(str(ip.protochain), 'IPv4:ESP:IPv4:ICMP')
+        self.assertEqual(str(ip.protochain), 'IPv4:ESP:IPv4:ICMPv4')
         info = ip.payload.info
         self.assertIs(info.status, ESPStatus.DECRYPTED)
         self.assertEqual((info.spi, info.seq), (0x01020304, 5))

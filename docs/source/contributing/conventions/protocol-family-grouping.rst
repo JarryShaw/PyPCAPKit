@@ -84,9 +84,10 @@ holds the ruling. By the ``id()`` criterion,
 TLS 1.3**, in the ARP shape (:ref:`protocol-family-shapes`): ``id()`` stays
 ``('TLS',)`` and ``alias`` names the version read. Only record version ``0x0300`` is
 branded SSLv3, in ``name`` as well as ``alias``; every later version is TLS.
-:class:`~pcapkit.protocols.application.sslv3.protocol.SSLv3` ``('SSLv3',)`` narrows ``id()`` and
-nothing else, as :class:`~pcapkit.protocols.link.inarp.protocol.InARP` does under ARP, and nothing
-dispatches to it: an SSLv3 record on TCP port 443 parses as TLS with alias ``SSLv3``.
+:class:`~pcapkit.protocols.application.sslv3.protocol.SSLv3` ``('SSLv3',)`` narrows ``id()``
+and the alias it reads before a record is read, as
+:class:`~pcapkit.protocols.link.inarp.protocol.InARP` does under ARP, and nothing dispatches to
+it: an SSLv3 record on TCP port 443 parses as TLS with alias ``SSLv3``.
 :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` ``('DTLS',)`` reads DTLS 1.0, 1.2 and
 1.3 the same way.
 
@@ -95,8 +96,8 @@ identifiers (:rfc:`6083`) bind DTLS.
 :class:`~pcapkit.protocols.application.sslv2.protocol.SSLv2` ``('SSLv2',)`` is bound to no port:
 on 443, TLS offers SSLv2 a segment whose first record it rejects, and a record SSLv2
 takes stays a TLS layer with alias ``SSLv2``. So ``'SSL' in`` selects both TLS and
-DTLS layers, while ``'SSLv3' in`` and ``'SSLv2' in`` select no layer port 443 parsed;
-only ``frame.protochain`` matches those two, by alias.
+DTLS layers, and ``'SSLv3' in`` and ``'SSLv2' in`` select the TLS layers port 443 parsed
+by their alias (:ref:`below <protocol-family-selectors>`).
 
 **A TLS extension decodes only where its RFC defines it**, ruled in review of
 :pr:`2874` (:issue:`2853`): in the handshake messages that RFC, or the IANA registry's
@@ -553,6 +554,17 @@ in review of :pr:`2444`, not a settled rule; no issue holds it.
 ``name`` of their own, so they report ``Hypertext Transfer Protocol``, which carries
 no version.
 
+**A member's alias is the name its documents give it, version included**
+(:issue:`3719`): :class:`~pcapkit.protocols.internet.icmpv4.protocol.ICMPv4`,
+:class:`~pcapkit.protocols.internet.igmpv1.protocol.IGMPv1`,
+:class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4` and
+:class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1` read ``ICMPv4``
+(:rfc:`4884#section-1`), ``IGMPv1`` (:rfc:`2236#section-2.1`), ``DHCPv4``
+(:rfc:`8415#section-4.2`) and ``SNMPv1`` (:rfc:`3411#section-2.14`), though each
+``id()`` below drops the version. STPv0 reads ``STP``, which no document names apart
+from the family, and NTPMessage ``NTP`` before a message names its version; their
+bases always build a member, so no layer reads a base's alias.
+
 **ICMPv4 is the case where the RFC's own name carries no version.** Ruled in review
 of :pr:`2446` (:issue:`2436`): ``ICMPv4`` keeps its versioned class and module name,
 but its ``id()`` drops the version for the RFC canonical name (:rfc:`792` names it
@@ -580,8 +592,8 @@ is ``('NTPControl',)``, and
 **IGMPv1 follows the same shape**, ruled in review of :pr:`2506`; no issue holds the
 ruling.
 :rfc:`1112` names IGMPv1's protocol plain ``IGMP``, so
-:meth:`IGMPv1.id() <pcapkit.protocols.internet.igmpv1.protocol.IGMPv1.id>` is ``('IGMP',)`` and
-its ``alias`` is ``'IGMP'``, while
+:meth:`IGMPv1.id() <pcapkit.protocols.internet.igmpv1.protocol.IGMPv1.id>` is ``('IGMP',)``,
+while
 :meth:`IGMPv2.id() <pcapkit.protocols.internet.igmpv2.protocol.IGMPv2.id>` and
 :meth:`IGMPv3.id() <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.id>` keep their own
 versions, ``('IGMPv2',)`` and ``('IGMPv3',)``, since :rfc:`2236` and :rfc:`3376` name
@@ -646,17 +658,18 @@ Selectors are case-insensitive: ``'ipv4' in`` an IPv4 frame is ``True``.
   ``HTTP``, though ``'HTTP' in`` the layer is ``True``.
 * ``in`` **and** ``[]`` expand the selector first. A registry key becomes its class
   plus that class's ``id()``, as does a class object, and a layer matches when any of
-  those appears among its own class and ``id()``. So ``'S_Tag' in`` a C-Tag frame is
-  ``True``: ``S_Tag`` expands to ``S_Tag`` and ``VLAN``, and the C-Tag layer's
-  ``id()`` carries ``VLAN``.
+  those appears among its own class, ``id()`` and alias (:issue:`3719`). So
+  ``'S_Tag' in`` a C-Tag frame is ``True``: ``S_Tag`` expands to ``S_Tag`` and
+  ``VLAN``, and the C-Tag layer's ``id()`` carries ``VLAN``.
 * A string that is **not** a registry key is matched by name alone against each
-  layer's class and ``id()``, so an alias such as ``'HTTP/1.1'`` selects no layer:
-  ``'HTTP/1.1' in frame`` is ``False``.
+  layer's ``id()`` and alias, so ``'HTTP/1.1' in frame`` is ``True`` on an HTTP/1.1
+  frame, by alias.
 
-:class:`~pcapkit.corekit.protochain.ProtoChain` matches more widely: its
+:class:`~pcapkit.corekit.protochain.ProtoChain`'s
 :meth:`~pcapkit.corekit.protochain.ProtoChain.index`,
-:meth:`~pcapkit.corekit.protochain.ProtoChain.count` and ``in`` also compare each
-layer's alias, so ``'HTTP/1.1' in frame.protochain`` is ``True``.
+:meth:`~pcapkit.corekit.protochain.ProtoChain.count` and ``in`` match the same way,
+against the alias each entry recorded, so ``'HTTP/1.1' in frame.protochain`` is ``True``
+too.
 
 No Invented Suffixes
 ~~~~~~~~~~~~~~~~~~~~

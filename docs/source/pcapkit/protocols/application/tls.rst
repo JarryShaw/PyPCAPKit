@@ -65,7 +65,8 @@ at record version ``0x0301`` reads ``TLS 1.0``.
 construction only, mirroring :class:`~pcapkit.protocols.link.inarp.protocol.InARP`: it
 narrows :meth:`~pcapkit.protocols.application.sslv3.protocol.SSLv3.id` to ``('SSLv3',)``
 and inherits :meth:`~pcapkit.protocols.application.tls.protocol.TLS.read` unchanged,
-so the alias still follows the wire. Dispatch never constructs one.
+so the alias, ``SSLv3`` before a record is read, still follows the wire. Dispatch never
+constructs one.
 
 Decoded Fields
 --------------

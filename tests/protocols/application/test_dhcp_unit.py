@@ -144,7 +144,8 @@ class HeaderTests(DHCPTestCase):
 
         dhcp_ = DHCP(DISCOVER)
         bootp = DHCP(BOOTREQUEST)
-        self.assertEqual((dhcp_.alias, dhcp_.name, dhcp_.info_name), ('DHCP', 'Dynamic Host Configuration Protocol', 'dhcp'))
+        self.assertEqual((dhcp_.alias, dhcp_.name, dhcp_.info_name),
+                         ('DHCPv4', 'Dynamic Host Configuration Protocol', 'dhcp'))
         self.assertEqual((bootp.alias, bootp.name, bootp.info_name), ('BOOTP', 'Bootstrap Protocol', 'dhcp'))
         self.assertEqual(DHCP.id(), ('DHCP', 'BOOTP', 'DHCPv6'))
         self.assertEqual((type(dhcp_).id(), type(bootp).id()), (('DHCP',), ('BOOTP',)))
@@ -231,7 +232,7 @@ class DispatchTests(DHCPTestCase):
     def test_udp_ports_dispatch_the_base(self) -> None:
         from pcapkit.protocols.transport.udp.protocol import UDP
 
-        for ports, message, alias in (((68, 67), DISCOVER, 'DHCP'), ((67, 68), OFFER, 'DHCP'),
+        for ports, message, alias in (((68, 67), DISCOVER, 'DHCPv4'), ((67, 68), OFFER, 'DHCPv4'),
                                       ((67, 67), BOOTREQUEST, 'BOOTP')):
             with self.subTest(ports=ports):
                 datagram = struct.pack('!HHHH', *ports, 8 + len(message), 0) + message
@@ -247,15 +248,15 @@ class DispatchTests(DHCPTestCase):
 
         with self.assertRaisesRegex(ProtocolError, '^BOOTP: invalid format: the DHCP Message Type option'):
             BOOTP(DISCOVER)
-        with self.assertRaisesRegex(ProtocolError, '^DHCP: invalid format: no DHCP Message Type option'):
+        with self.assertRaisesRegex(ProtocolError, '^DHCPv4: invalid format: no DHCP Message Type option'):
             DHCPv4(BOOTREQUEST)
-        with self.assertRaisesRegex(ProtocolError, '^DHCP: invalid format: no magic cookie'):
+        with self.assertRaisesRegex(ProtocolError, '^DHCPv4: invalid format: no magic cookie'):
             DHCPv4(header() + b'\x35\x01\x01\xff')
-        with self.assertRaisesRegex(ProtocolError, '^DHCP: invalid format: no DHCP Message Type option'):
+        with self.assertRaisesRegex(ProtocolError, '^DHCPv4: invalid format: no DHCP Message Type option'):
             DHCPv4(header() + COOKIE + b'\x0c\x09ab\x35\x01\x01')
         with self.assertRaisesRegex(ProtocolError, '^BOOTP: the DHCP Message Type option makes a DHCP message'):
             BOOTP(vend=[{'code': 53, 'data': b'\x01'}])
-        with self.assertRaisesRegex(ProtocolError, '^DHCP: no DHCP Message Type option'):
+        with self.assertRaisesRegex(ProtocolError, '^DHCPv4: no DHCP Message Type option'):
             DHCPv4(options=[{'code': 255}])
 
     def test_register_option_warns_on_a_different_entry(self) -> None:
@@ -346,7 +347,7 @@ class CutTests(DHCPTestCase):
         extraction = pcapkit.extract(fin=path, store=True)
         self.addCleanup(close_extractor, extraction)
         layer = extraction.frame[0]['DHCP']
-        self.assertEqual(str(extraction.frame[0].protochain), 'Ethernet:IPv4:UDP:DHCP')
+        self.assertEqual(str(extraction.frame[0].protochain), 'Ethernet:IPv4:UDP:DHCPv4')
         self.assertEqual(layer.data, DISCOVER[:250])
         self.assertEqual(layer.info['__short_read__'], ('options', 14))
         self.assertEqual(DHCP.from_data(layer.info).data, DISCOVER[:250])

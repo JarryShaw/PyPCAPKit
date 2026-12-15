@@ -403,7 +403,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
     @property
     def alias(self) -> 'str':
-        """Acronym of current protocol, ``'BOOTP'`` or ``'DHCP'``."""
+        """Acronym of current protocol, the first name of its :meth:`id`, as ``'BOOTP'``."""
         return self.id()[0]
 
     #: NOTE: On the base, as STP's is, so a consumer finds ``dhcp`` whichever of
@@ -456,7 +456,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         if cls is not DHCP:
             for member, model in zip(_MEMBERS, _DATA):
                 if isinstance(data, model.klass) and not issubclass(cls, member.klass):
-                    raise ProtocolError(f'{cls.id()[0]}: invalid data: a {member.name} data model')
+                    raise ProtocolError(f'{cls.__name__}: invalid data: a {member.name} data model')
             return super().from_data(data, **kwargs)
         for member, model in zip(_MEMBERS, _DATA):
             if isinstance(data, model.klass):

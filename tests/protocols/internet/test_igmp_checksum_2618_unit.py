@@ -44,8 +44,8 @@ RECORD = bytes.fromhex('01000001ef0101010a000001')
 #: One message per IGMP version and shape: its octets, the class it is read as,
 #: and that class's alias.
 MESSAGES = {
-    'v1-query': (message(b'\x11\x00', bytes(4)), 'IGMPv1', 'IGMP'),
-    'v1-report': (message(b'\x12\x00', bytes([224, 0, 0, 1])), 'IGMPv1', 'IGMP'),
+    'v1-query': (message(b'\x11\x00', bytes(4)), 'IGMPv1', 'IGMPv1'),
+    'v1-report': (message(b'\x12\x00', bytes([224, 0, 0, 1])), 'IGMPv1', 'IGMPv1'),
     'v2-query': (message(b'\x11\x64', bytes(4)), 'IGMPv2', 'IGMPv2'),
     'v2-report': (message(b'\x16\x00', bytes([239, 1, 2, 3])), 'IGMPv2', 'IGMPv2'),
     'v2-leave': (message(b'\x17\x00', bytes([239, 1, 2, 3])), 'IGMPv2', 'IGMPv2'),

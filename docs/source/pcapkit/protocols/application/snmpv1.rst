@@ -42,6 +42,7 @@ message behind UDP stays :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, with
    .. rubric:: Properties
 
    .. autoproperty:: name
+   .. autoproperty:: alias
    .. autoproperty:: length
    .. autoproperty:: type
 

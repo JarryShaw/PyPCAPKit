@@ -105,7 +105,7 @@ class DHCPv6FamilyTests(unittest.TestCase):
 
         models = {
             BOOTP: ('BOOTP', BOOTP.from_fields(op=1).info),
-            DHCPv4: ('DHCP', DHCPv4.from_fields(op=1, options=[{'code': 53, 'data': {'type': 1}}]).info),
+            DHCPv4: ('DHCPv4', DHCPv4.from_fields(op=1, options=[{'code': 53, 'data': {'type': 1}}]).info),
             DHCPv6: ('DHCPv6', DHCPv6(SOLICIT).info),
         }
         for cls, (alias, _) in models.items():

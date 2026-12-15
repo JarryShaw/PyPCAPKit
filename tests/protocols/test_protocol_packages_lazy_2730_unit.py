@@ -320,7 +320,7 @@ class ColdImportTests(unittest.TestCase):
                  after=loaded(*watched))
         ''')
         self.assertEqual(out['before'], [])
-        self.assertEqual(out['chain'], 'Ethernet:802.1Q:IPv4:UDP')
+        self.assertEqual(out['chain'], 'Ethernet:C-Tag:IPv4:UDP')
         self.assertEqual(out['selected'], [True, True])
         self.assertEqual(out['after'], ['pcapkit.protocols.link.s_tag'])
 

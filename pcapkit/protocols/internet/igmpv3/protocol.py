@@ -109,6 +109,11 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         return 3
 
     @property
+    def alias(self) -> 'Literal["IGMPv3"]':
+        """Acronym of corresponding protocol."""
+        return 'IGMPv3'
+
+    @property
     def length(self) -> 'int':
         """Header length of current protocol.
 

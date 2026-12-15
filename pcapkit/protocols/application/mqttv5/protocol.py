@@ -174,6 +174,17 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         """Name of current protocol."""
         return 'MQTT Version 5.0'
 
+    @property
+    def alias(self) -> 'Literal["MQTT v5.0"]':
+        """Acronym of current protocol, as section 1.8.2 of MQTT Version 5.0 names it.
+
+        .. versionchanged:: 1.12.0
+
+           Was the class name, ``'MQTTv5'`` (:issue:`3719`).
+
+        """
+        return 'MQTT v5.0'
+
     ##########################################################################
     # Methods.
     ##########################################################################
@@ -342,7 +353,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
 
         """
         if type is None:
-            raise ProtocolError('MQTTv5: no packet type; pass type')
+            raise ProtocolError('MQTT v5.0: no packet type; pass type')
         type_ = self._make_index(type, Enum_PacketType, bits=4, name='packet type')
         given = {name: value for name, value in (
             ('clean_start', clean_start), ('will_qos', will_qos), ('will_retain', will_retain),
@@ -421,7 +432,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             return self._read_empty(type_, flags, body, width)
         if type_ in MQTTV5_REASON_PACKETS:
             return self._read_reason_packet(type_, flags, body, width)
-        raise ProtocolError(f'MQTTv5: invalid packet type: {int(type_)}, reserved')
+        raise ProtocolError(f'MQTT v5.0: invalid packet type: {int(type_)}, reserved')
 
     def _make_control_packet(self, type_: 'Enum_PacketType', flags: 'Optional[int]',
                              given: 'dict[str, Any]', width: 'Optional[int]' = None) -> 'bytes':
@@ -443,10 +454,10 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         """
         maker = self._maker_of(type_)
         if maker is None:
-            raise ProtocolError(f'MQTTv5: invalid packet type: {int(type_)}, reserved')
+            raise ProtocolError(f'MQTT v5.0: invalid packet type: {int(type_)}, reserved')
         unexpected = sorted(set(given) - set(inspect.signature(maker).parameters))
         if unexpected:
-            raise ProtocolError(f'MQTTv5: invalid keyword(s) for {type_.name}: {", ".join(unexpected)}')
+            raise ProtocolError(f'MQTT v5.0: invalid keyword(s) for {type_.name}: {", ".join(unexpected)}')
         made_flags, body = maker(self, type_, flags=flags, **given)
         return self._make_fixed_header(type_, made_flags, body, width)
 
@@ -501,10 +512,10 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         """
         name, offset = self._read_binary_data(body, 0, 'Protocol Name')
         if name != MQTT_PROTOCOL_NAME:
-            raise ProtocolError(f'MQTTv5: invalid Protocol Name: {name!r}')
+            raise ProtocolError(f'MQTT v5.0: invalid Protocol Name: {name!r}')
         level, offset = self._read_integer(body, offset, 1, 'Protocol Version')
         if level != MQTTV5_LEVEL:
-            raise ProtocolError(f'MQTTv5: invalid Protocol Version: {level}')
+            raise ProtocolError(f'MQTT v5.0: invalid Protocol Version: {level}')
         connect, offset = self._read_integer(body, offset, 1, 'Connect Flags')
         keep_alive, offset = self._read_integer(body, offset, 2, 'Keep Alive')
         properties, properties_width, offset = self._read_properties(body, offset)
@@ -588,7 +599,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         """
         will = will_properties is not None or will_topic is not None or will_message is not None
         if will_properties_width is not None and not will:
-            raise ProtocolError('MQTTv5: invalid CONNECT: will_properties_width with no Will Message')
+            raise ProtocolError('MQTT v5.0: invalid CONNECT: will_properties_width with no Will Message')
         connect = (
             (username is not None) << 7 | (password is not None) << 6
             | self._make_uint(will_retain, bits=1, name='Will Retain') << 5
@@ -748,10 +759,10 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
 
         """
         if flags is not None:
-            raise ProtocolError('MQTTv5: invalid keyword(s) for PUBLISH: flags; give dup, qos and retain')
+            raise ProtocolError('MQTT v5.0: invalid keyword(s) for PUBLISH: flags; give dup, qos and retain')
         level = int(self._make_index(qos, Enum_QoS, bits=2, name='QoS'))
         if (packet_id is None) == bool(level):
-            raise ProtocolError(f'MQTTv5: invalid PUBLISH: packet_id={packet_id!r} at QoS {level}')
+            raise ProtocolError(f'MQTT v5.0: invalid PUBLISH: packet_id={packet_id!r} at QoS {level}')
         body = self._make_utf8(topic, 'Topic Name')
         if packet_id is not None:
             body += self._make_uint(packet_id, bits=16, name='Packet Identifier').to_bytes(2, 'big')
@@ -861,12 +872,12 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         for topic_filter, options in entries:
             self._check_topic_filter(topic_filter)
             if options & 0xC0:
-                nonconforming(f'MQTTv5: invalid Subscription Options: reserved bits {options >> 6:#x} set',
+                nonconforming(f'MQTT v5.0: invalid Subscription Options: reserved bits {options >> 6:#x} set',
                               mimic=mimic)
             if options & 0x03 == 3:
-                nonconforming('MQTTv5: invalid Maximum QoS: 3, reserved', mimic=mimic)
+                nonconforming('MQTT v5.0: invalid Maximum QoS: 3, reserved', mimic=mimic)
             if options >> 4 & 0x03 == 3:
-                nonconforming('MQTTv5: invalid Retain Handling: 3, reserved', mimic=mimic)
+                nonconforming('MQTT v5.0: invalid Retain Handling: 3, reserved', mimic=mimic)
             subscriptions.append(Data_Subscription(
                 topic_filter=self._decode_utf8(topic_filter, 'Topic Filter'),
                 qos=Enum_QoS.get(options & 0x03),
@@ -927,7 +938,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
                 topic_filter = entry[0]
                 options = int(self._make_index(entry[1], Enum_QoS, bits=2, name='Maximum QoS'))
             else:
-                raise ProtocolError(f'MQTTv5: invalid subscription: {entry!r}')
+                raise ProtocolError(f'MQTT v5.0: invalid subscription: {entry!r}')
             body += self._make_utf8(topic_filter, 'Topic Filter') + bytes([options])
         return self._make_flags(type_, flags), body
 
@@ -1126,7 +1137,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         self._check_flags(type_, flags)
         auth = type_ == Enum_PacketType.AUTH
         if auth and len(body) == 1:
-            nonconforming('MQTTv5: invalid AUTH: a Reason Code with no Property Length',
+            nonconforming('MQTT v5.0: invalid AUTH: a Reason Code with no Property Length',
                           mimic=self._mimic('value'))
         if code is not None:
             self._check_reason(type_, code, MQTTV5_REASONS_AUTH if auth else MQTTV5_REASONS_DISCONNECT)
@@ -1187,7 +1198,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         size, start = self._read_variable_integer(body, offset, 'Property Length')
         end = start + size
         if end > len(body):
-            raise ProtocolError(f'MQTTv5: invalid Property Length: {size}, where {len(body) - start} '
+            raise ProtocolError(f'MQTT v5.0: invalid Property Length: {size}, where {len(body) - start} '
                                 'octet(s) follow')
         chunk = body[:end]
         found = []  # type: list[tuple[int, Any, int, Optional[int]]]
@@ -1215,7 +1226,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
                 item, offset = self._read_binary_data(chunk, offset, f'{name} value')
                 value = (key, item)
             else:
-                raise ProtocolError(f'MQTTv5: invalid Property Identifier: {identifier:#04x}, unassigned')
+                raise ProtocolError(f'MQTT v5.0: invalid Property Identifier: {identifier:#04x}, unassigned')
             found.append((identifier, value, mark - head, value_width))
         return found, width, end
 
@@ -1249,11 +1260,11 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             elif isinstance(entry, (tuple, list)) and len(entry) == 2:
                 identifier, item = entry
             else:
-                raise ProtocolError(f'MQTTv5: invalid property: {entry!r}')
+                raise ProtocolError(f'MQTT v5.0: invalid property: {entry!r}')
             code = self._make_index(identifier, Enum_PropertyIdentifier, bits=28, name='Property Identifier')
             label = Enum_PropertyIdentifier.get(int(code)).name
             if value_width is not None and code not in MQTTV5_VARIABLE_BYTE:
-                raise ProtocolError(f'MQTTv5: invalid {label}: value_width={value_width!r}, for a value of '
+                raise ProtocolError(f'MQTT v5.0: invalid {label}: value_width={value_width!r}, for a value of '
                                     'no Variable Byte Integer')
             if code in MQTTV5_BYTE:
                 made = self._make_uint(item, bits=8, name=label).to_bytes(1, 'big')
@@ -1269,10 +1280,10 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
                 made = self._make_binary_data(item, label)
             elif code in MQTTV5_PAIR:
                 if not isinstance(item, (tuple, list)) or len(item) != 2:
-                    raise ProtocolError(f'MQTTv5: invalid {label}: must be a (name, value) pair, not {item!r}')
+                    raise ProtocolError(f'MQTT v5.0: invalid {label}: must be a (name, value) pair, not {item!r}')
                 made = self._make_utf8(item[0], f'{label} name') + self._make_utf8(item[1], f'{label} value')
             else:
-                raise ProtocolError(f'MQTTv5: invalid Property Identifier: {int(code):#04x}, unassigned')
+                raise ProtocolError(f'MQTT v5.0: invalid Property Identifier: {int(code):#04x}, unassigned')
             octets += self._make_variable_integer(code, 'Property Identifier', identifier_width) + made
         return self._make_variable_integer(len(octets), 'Property Length', width) + octets
 
@@ -1298,14 +1309,14 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         for code, value, identifier_width, value_width in found:
             identifier = Enum_PropertyIdentifier.get(code)
             if identifier not in allowed:
-                nonconforming(f'MQTTv5: invalid {packet} property: {identifier.name}', mimic=mimic)
+                nonconforming(f'MQTT v5.0: invalid {packet} property: {identifier.name}', mimic=mimic)
             elif code in seen and identifier not in repeatable:
-                nonconforming(f'MQTTv5: invalid {packet} property: {identifier.name} more than once', mimic=mimic)
+                nonconforming(f'MQTT v5.0: invalid {packet} property: {identifier.name} more than once', mimic=mimic)
             seen.add(code)
             if identifier in MQTTV5_BYTE and value > 1:
-                nonconforming(f'MQTTv5: invalid {identifier.name}: {value}, not 0 or 1', mimic=mimic)
+                nonconforming(f'MQTT v5.0: invalid {identifier.name}: {value}, not 0 or 1', mimic=mimic)
             if identifier in MQTTV5_NON_ZERO and not value:
-                nonconforming(f'MQTTv5: invalid {identifier.name}: 0', mimic=mimic)
+                nonconforming(f'MQTT v5.0: invalid {identifier.name}: 0', mimic=mimic)
             if identifier in MQTTV5_UTF8:
                 value = self._decode_utf8(value, identifier.name)
             elif identifier in MQTTV5_PAIR:
@@ -1334,7 +1345,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
 
         """
         if properties is None and width is not None:
-            raise ProtocolError(f'MQTTv5: invalid properties_width: {width!r}, with no properties')
+            raise ProtocolError(f'MQTT v5.0: invalid properties_width: {width!r}, with no properties')
         if reason is None and properties is None:
             return b''
         code = self._make_index(0 if reason is None else reason, Enum_ReasonCode, bits=8, name='Reason Code')
@@ -1350,7 +1361,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
 
         """
         if code not in allowed:
-            nonconforming(f'MQTTv5: invalid {type_.name} Reason Code: {code:#04x}', mimic=self._mimic('value'))
+            nonconforming(f'MQTT v5.0: invalid {type_.name} Reason Code: {code:#04x}', mimic=self._mimic('value'))
 
     @staticmethod
     def _mimic(site: 'str') -> 'Optional[Literal["accept"]]':

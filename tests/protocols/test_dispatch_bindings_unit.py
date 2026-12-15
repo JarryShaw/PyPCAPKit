@@ -135,7 +135,7 @@ class DispatchBindingTests(unittest.TestCase):
             + inner,
         ))[0]
 
-        self.assertEqual(str(frame.protochain), 'Ethernet:802.1ad:802.1Q:IPv4:TCP:Raw')
+        self.assertEqual(str(frame.protochain), 'Ethernet:S-Tag:C-Tag:IPv4:TCP:Raw')
 
         eth = frame.info.to_dict()['ethernet']
         self.assertEqual(eth['type'],
@@ -171,7 +171,7 @@ class DispatchBindingTests(unittest.TestCase):
             + ipv4(6, tcp(12345, 80, b'plain')),
         ))[0]
 
-        self.assertEqual(str(frame.protochain), 'Ethernet:802.1Q:IPv4:TCP:Raw')
+        self.assertEqual(str(frame.protochain), 'Ethernet:C-Tag:IPv4:TCP:Raw')
         eth = frame.info.to_dict()['ethernet']
         self.assertIn('c_tag', eth)
         self.assertNotIn('s_tag', eth)
@@ -267,7 +267,7 @@ class DispatchBindingTests(unittest.TestCase):
             ethernet(0x0800, ipv4(6, tcp(50000, 21, b'USER anonymous\r\n'))),
         )
 
-        self.assertEqual(str(frames[0].protochain), 'Ethernet:IPv4:TCP:FTP_DATA')
+        self.assertEqual(str(frames[0].protochain), 'Ethernet:IPv4:TCP:FTP-DATA')
         data_tcp = frames[0].info.to_dict()['ethernet']['ipv4']['tcp']
         self.assertIn('ftp_data', data_tcp)
         self.assertEqual(data_tcp['ftp_data']['packet'], b'binary-file-contents')

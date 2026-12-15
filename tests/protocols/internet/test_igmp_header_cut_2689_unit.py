@@ -103,7 +103,7 @@ class IGMPHeaderCutTests(unittest.TestCase):
                 layer, caught = self.read(name, wrong(msg))
                 self.assertIs(layer.info.checksum_status, self.Status.INVALID)
                 self.assertEqual(len(caught), 1)
-                self.assertRegex(caught[0], r'^IGMP(v[23])?: checksum 0x[0-9a-f]{4} is wrong;')
+                self.assertRegex(caught[0], r'^IGMPv[123]: checksum 0x[0-9a-f]{4} is wrong;')
 
     def test_parse_rebuild_is_exact(self) -> None:
         for label, (name, msg, cuts) in MESSAGES.items():

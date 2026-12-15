@@ -109,8 +109,9 @@ class ARP(Link[Data_ARP, Schema_ARP],
     """
     #: Name of corresponding protocol.
     _name: 'Literal["Address Resolution Protocol", "Inverse Address Resolution Protocol", "Reverse Address Resolution Protocol", "Dynamic Reverse Address Resolution Protocol"]'  # pylint: disable=line-too-long
-    #: Acronym of corresponding protocol.
-    _acnm: 'Literal["ARP", "InARP", "RARP", "DRARP"]'
+    #: Acronym of corresponding protocol, by the operation :meth:`read` read; each
+    #: class's own name until then.
+    _acnm: 'Literal["ARP", "InARP", "RARP", "DRARP"]' = 'ARP'
 
     ##########################################################################
     # Properties.
@@ -123,7 +124,13 @@ class ARP(Link[Data_ARP, Schema_ARP],
 
     @property
     def alias(self) -> 'Literal["ARP", "InARP", "RARP", "DRARP"]':
-        """Acronym of corresponding protocol."""
+        """Acronym of corresponding protocol.
+
+        .. versionchanged:: 1.12.0
+
+           Readable before a packet is read, as the class's own name (:issue:`3719`).
+
+        """
         return self._acnm
 
     @property
@@ -477,14 +484,9 @@ class ARP(Link[Data_ARP, Schema_ARP],
             no warning.
 
             The messages are prefixed with :attr:`self.__class__.__name__
-            <type.__name__>` rather than :attr:`self.alias
-            <pcapkit.protocols.protocol.Protocol.alias>`, even though the
-            latter is this project's usual choice: :attr:`alias` here reads
-            ``self._acnm``, which :meth:`read` only assigns once the operation
-            code is known, and this method runs from :meth:`make` -- before
-            :meth:`read` has ever executed on a construction-only instance.
-            Using :attr:`alias` would turn every call into an
-            :exc:`AttributeError`, bool or not.
+            <type.__name__>`, which is what :attr:`alias` reads on the
+            construction-only instance :meth:`make` runs this method on, before
+            any :meth:`read` names an operation.
 
         """
         # NOTE: Checked before the ``ptype`` dispatch, so a ``bool`` raises ``FieldValueError``

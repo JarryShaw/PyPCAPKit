@@ -1551,8 +1551,18 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
     @property
     def alias(self) -> 'str':
-        """Acronym of corresponding protocol."""
-        return f'HIPv{self._info.version}'
+        """Acronym of corresponding protocol, by the version read; ``'HIP'`` before.
+
+        .. versionchanged:: 1.12.0
+
+           Readable before a packet is read (:issue:`3719`).
+
+        """
+        try:
+            version = self._info.version
+        except AttributeError:
+            return 'HIP'
+        return f'HIPv{version}'
 
     @property
     def length(self) -> 'int':

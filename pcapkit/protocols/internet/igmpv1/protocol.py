@@ -39,9 +39,15 @@ class IGMPv1(IGMPBase[Data_IGMP, Schema_IGMP],
         return 1
 
     @property
-    def alias(self) -> 'Literal["IGMP"]':
-        """Acronym of corresponding protocol."""
-        return 'IGMP'
+    def alias(self) -> 'Literal["IGMPv1"]':
+        """Acronym of corresponding protocol, as :rfc:`2236#section-2.1` names it.
+
+        .. versionchanged:: 1.12.0
+
+           Was ``'IGMP'``, the family's name (:issue:`3719`).
+
+        """
+        return 'IGMPv1'
 
     ##########################################################################
     # Methods.

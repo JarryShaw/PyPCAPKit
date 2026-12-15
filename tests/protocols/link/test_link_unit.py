@@ -80,11 +80,11 @@ class LinkProtocolUnitTests(unittest.TestCase):
         s_tag = object.__new__(S_Tag)
 
         self.assertEqual(c_tag.name, '802.1Q Customer VLAN Tag Type')
-        self.assertEqual(c_tag.alias, '802.1Q')
+        self.assertEqual(c_tag.alias, 'C-Tag')
         self.assertEqual(c_tag.info_name, 'c_tag')
 
         self.assertEqual(s_tag.name, '802.1ad Service VLAN Tag Type')
-        self.assertEqual(s_tag.alias, '802.1ad')
+        self.assertEqual(s_tag.alias, 'S-Tag')
         self.assertEqual(s_tag.info_name, 's_tag')
 
         # Distinct info_name is the whole point: it is what keeps a stacked
@@ -702,7 +702,7 @@ class LinkProtocolUnitTests(unittest.TestCase):
         vlan._info = types.SimpleNamespace(type=EtherType.Internet_Protocol_version_4)
 
         self.assertEqual(vlan.name, '802.1Q Customer VLAN Tag Type')
-        self.assertEqual(vlan.alias, '802.1Q')
+        self.assertEqual(vlan.alias, 'C-Tag')
         self.assertEqual(vlan.info_name, 'c_tag')
         self.assertEqual(vlan.length, 4)
         self.assertEqual(vlan.protocol, EtherType.Internet_Protocol_version_4)

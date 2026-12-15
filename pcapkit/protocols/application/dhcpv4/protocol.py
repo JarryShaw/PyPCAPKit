@@ -73,6 +73,17 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
         return 'Dynamic Host Configuration Protocol'
 
     @property
+    def alias(self) -> 'Literal["DHCPv4"]':
+        """Acronym of current protocol, as :rfc:`8415#section-4.2` names it.
+
+        .. versionchanged:: 1.12.0
+
+           Was ``'DHCP'``, the family's name (:issue:`3719`).
+
+        """
+        return 'DHCPv4'
+
+    @property
     def message_type(self) -> 'Optional[Enum_MessageType]':
         """DHCP message type, or :obj:`None` where its option keeps its octets."""
         areas = [self._info.options]  # type: list[Iterable[Data_Option | Data_SplitOption]]
