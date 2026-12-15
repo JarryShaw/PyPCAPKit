@@ -439,13 +439,16 @@ html_sidebars = {
     ],
 }
 
+#: The GitHub Pages site root, which serves ``main``'s build, as
+#: ``util/pages_versions.py`` names it too (#3077).
+GITHUB_PAGES = 'https://jarryshaw.github.io/PyPCAPKit/'
+
 # Where this build is served, which each page's canonical link and Open Graph URL
-# name (#3077): the version's own URL on Read the Docs, and otherwise the GitHub
-# Pages site root, which serves ``main``'s build.
+# name (#3077): the version's own URL on Read the Docs, and otherwise GitHub Pages.
 if READTHEDOCS:
     ogp_site_url = os.environ['READTHEDOCS_CANONICAL_URL']
 else:
-    ogp_site_url = 'https://jarryshaw.github.io/PyPCAPKit/'
+    ogp_site_url = GITHUB_PAGES
 html_baseurl = ogp_site_url
 
 #: Where Read the Docs serves each version, under its slug, as
@@ -482,10 +485,13 @@ elif DOCS_VERSION_TYPE == 'tag' and DOCS_VERSION.startswith('v'):
 else:
     DOCS_VERSION_LABEL = DOCS_VERSION
 
-#: The switch's versions, as each slug and its label. Each opens the same page in
-#: that version on Read the Docs, bar this build's own.
+#: The switch's versions, as each slug and its label. Each but ``stable`` opens the
+#: same page in that version on Read the Docs, bar this build's own.
 DOCS_SWITCH = [('stable', 'stable'), ('latest', 'latest (develop)'),
                *([(DOCS_RELEASE, DOCS_RELEASE)] if DOCS_RELEASE else [])]
+#: Where the switch's ``stable`` opens the same page: on the other host, as GitHub
+#: Pages and Read the Docs' ``stable`` both serve ``main``'s build.
+DOCS_STABLE = GITHUB_PAGES if READTHEDOCS else f'{READ_THE_DOCS}stable/'
 
 # What ``_templates/sidebar/versions.html`` reads (#3134). Every key is a
 # ``docs_*`` one: a ``READTHEDOCS`` or ``versions`` key would turn on furo's own
@@ -495,6 +501,7 @@ html_context = {
     'docs_version': DOCS_VERSION,
     'docs_version_label': DOCS_VERSION_LABEL,
     'docs_switch': DOCS_SWITCH,
+    'docs_stable': DOCS_STABLE,
     'docs_on_read_the_docs': READTHEDOCS,
 }
 

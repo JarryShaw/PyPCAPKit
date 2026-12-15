@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from typing import Iterable, Optional, Union
 
-#: The site root, which ``ogp_site_url`` in docs/source/conf.py names too.
+#: The site root, which ``GITHUB_PAGES`` in docs/source/conf.py names too.
 SITE = 'https://jarryshaw.github.io/PyPCAPKit/'
 #: Where Read the Docs serves each version, under its slug.
 READ_THE_DOCS = 'https://pypcapkit.jarryshaw.me/en/'
