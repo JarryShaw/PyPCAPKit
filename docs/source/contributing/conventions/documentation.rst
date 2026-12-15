@@ -114,7 +114,9 @@ its shape out better, judged on the render, as the owner ruled in session. What 
 does well:
 
 *  **Mermaid** sits inline in the source, diffs as text, and renders in GitHub issue
-   and pull request prose too.
+   and pull request prose too. Its nodes can link to pages, which an SVG embedded as an
+   image cannot, so **a diagram whose nodes link to pages stays Mermaid**; the owner
+   ruled so on :issue:`3721`.
 *  **draw.io** lays a diagram out precisely and carries many components, dense
    cross-links and architecture views. Commit the source as
    :file:`docs/source/_static/diagrams/<name>.drawio` beside its SVG export
@@ -124,13 +126,14 @@ does well:
    :file:`tests/project/test_docs_diagram_sources_unit.py` fails on either file
    without the other.
 
-The Mermaid diagrams in the tree are not migrated.
+The diagrams in the tree follow the same rule; :issue:`3721` compared each on its
+render.
 
 **Every diagram is vertical**, of either kind, because a horizontal one renders too
-small to read. Ruled by the owner in session and recorded on :issue:`2787`. Vertical is
-judged on the render, which must come out taller than wide. Where a vertical layout
-runs wide or piles up its labels, regroup it, break its long labels or split it --
-never turn it on its side.
+small to read. Ruled by the owner in session and recorded on :issue:`2787`. Vertical
+means the flow runs top to bottom, as the owner ruled on :issue:`3721`. Where a
+vertical layout runs wide or piles up its labels, regroup it, break its long labels or
+split it -- never turn it on its side.
 
 **In Mermaid**, that means:
 
@@ -141,9 +144,9 @@ never turn it on its side.
    out side by side; ``wrap: true``, ``width`` and ``actorMargin`` in its front matter
    wrap its messages between narrow participants.
 *  A flowchart is ``LR`` only where that render measures both taller than wide and
-   larger than every ``TD`` attempt, as the workflow trigger map and the field and
-   protocol hierarchies do. A subgraph with no edge to a node outside it takes the
-   other direction unless it sets its own: ``direction LR`` in an ``LR`` graph.
+   larger than every ``TD`` attempt, as the field and protocol hierarchies do. A
+   subgraph with no edge to a node outside it takes the other direction unless it sets
+   its own: ``direction LR`` in an ``LR`` graph.
 *  A layout that runs wide stacks siblings with an invisible link (``A ~~~ B``),
    groups nodes in subgraphs, breaks a long label with ``<br/>`` or lowers
    ``nodeSpacing`` in the front matter.
