@@ -140,9 +140,9 @@ def read_the_docs(version: 'str', kind: 'str') -> 'dict[str, str]':
 
 #: The names conf.py binds from the host.
 CONF_NAMES = frozenset({
-    'READTHEDOCS', 'html_theme_options', 'html_sidebars', 'ogp_site_url', 'html_baseurl', 'html_css_files',
-    'READ_THE_DOCS', 'DOCS_VERSION', 'DOCS_VERSION_TYPE', 'AUTOMATED_RELEASE', 'DOCS_RELEASE',
-    'DOCS_VERSION_LABEL', 'DOCS_SWITCH', 'html_context',
+    'READTHEDOCS', 'DOCS_VERSION', 'DOCS_VERSION_TYPE', 'DOCS_BRANCH', 'html_theme_options', 'html_sidebars',
+    'GITHUB_PAGES', 'ogp_site_url', 'html_baseurl', 'html_css_files', 'READ_THE_DOCS', 'AUTOMATED_RELEASE',
+    'DOCS_RELEASE', 'DOCS_VERSION_LABEL', 'DOCS_SWITCH', 'DOCS_STABLE', 'REPOSITORY', 'html_context',
 })
 #: The switch's branch versions, by slug and label, on every host (#3134).
 SWITCH = [('stable', 'stable'), ('latest', 'latest (develop)')]
@@ -162,6 +162,11 @@ HOSTS = (
     ('Read the Docs pull request', read_the_docs('3134', 'external'), '1.8.1', '3134', 'pull request #3134',
      SWITCH),
 )
+
+
+def stable(environ: 'dict[str, str]') -> 'str':
+    """Where the switch's ``stable`` opens a page from: the other host's ``main`` build."""
+    return SITE if environ else f'{READ_THE_DOCS}en/stable/'
 
 
 def github(event: 'str') -> 'dict[str, Any]':
@@ -464,7 +469,18 @@ class TestTheConf(unittest.TestCase):
             with self.subTest(host=host):
                 self.assertEqual(conf_settings(release, **environ)['html_context'], {
                     'docs_read_the_docs': f'{READ_THE_DOCS}en/', 'docs_version': version,
-                    'docs_version_label': label, 'docs_switch': switch, 'docs_on_read_the_docs': bool(environ)})
+                    'docs_version_label': label, 'docs_switch': switch, 'docs_stable': stable(environ),
+                    'docs_on_read_the_docs': bool(environ), 'docs_repository': 'https://github.com/JarryShaw/PyPCAPKit'})
+
+    def test_the_edit_button_edits_the_builds_branch(self) -> None:
+        """``develop`` for ``latest`` and a pull request, whose branch Read the Docs does not name; else ``main``."""
+        branches = {'Read the Docs latest': 'develop', 'Read the Docs pull request': 'develop'}
+        for host, environ, release, *_ in HOSTS:
+            # On a pull request, Read the Docs' git identifier is its number, not its branch.
+            environ = {**environ, 'READTHEDOCS_GIT_IDENTIFIER': environ.get('READTHEDOCS_VERSION', 'main')}
+            with self.subTest(host=host):
+                self.assertEqual(conf_settings(release, **environ)['html_theme_options']['source_branch'],
+                                 branches.get(host, 'main'))
 
     def test_the_context_turns_on_no_furo_template(self) -> None:
         """furo's Read the Docs templates render on a ``READTHEDOCS`` or ``versions`` key (#3134)."""
@@ -479,6 +495,13 @@ class TestTheConf(unittest.TestCase):
         self.assertEqual(module.SITE, settings['ogp_site_url'])
         self.assertEqual(module.READ_THE_DOCS, f'{READ_THE_DOCS}en/')
         self.assertEqual(module.READ_THE_DOCS, settings['READ_THE_DOCS'])
+        for host, environ, release, *_ in HOSTS:
+            with self.subTest(host=host):
+                self.assertEqual(conf_settings(release, **environ)['GITHUB_PAGES'], module.SITE)
+
+    def test_one_literal_names_the_pages_site(self) -> None:
+        """conf.py names the Pages root once, as ``GITHUB_PAGES``, and the switch reads it from there."""
+        self.assertEqual(CONF.read_text(encoding='utf-8').count(f"'{SITE}'"), 1)
 
     def test_the_switch_is_under_the_brand(self) -> None:
         for host, environ, release, *_ in HOSTS:
@@ -534,7 +557,8 @@ class TestTheSwitch(unittest.TestCase):
         return Switch(template.render(pagename=pagename, file_suffix='.html',
                                       content_root='../' * pagename.count('/') or './', **context))
 
-    def test_each_version_opens_the_same_page_on_read_the_docs(self) -> None:
+    def test_each_version_opens_the_same_page(self) -> None:
+        """On Read the Docs, bar the build's own, and ``stable`` on the other host."""
         for host, environ, release, version, label, switch in HOSTS:
             context = conf_settings(release, **environ)['html_context']
             for pagename in self.PAGES:
@@ -546,9 +570,21 @@ class TestTheSwitch(unittest.TestCase):
                     self.assertEqual(
                         [(text, href and urllib.parse.urljoin(page, href), current)
                          for text, href, current in rendered.entries],
-                        [*((name, None, True) if slug == version else
+                        [*((name, f'{stable(environ)}{pagename}.html', False) if slug == 'stable' else
+                           (name, None, True) if slug == version else
                            (name, f'{READ_THE_DOCS}en/{slug}/{pagename}.html', False) for slug, name in switch),
                          ('all releases', f'{SITE}changelog.html', False)])
+
+    def test_stable_crosses_to_the_other_host(self) -> None:
+        """Every Read the Docs build's ``stable`` opens GitHub Pages, and GitHub Pages' opens Read the Docs."""
+        pagename = 'pcapkit/foundation/extraction'
+        for host, environ, release, *_ in HOSTS:
+            rendered = self.render(conf_settings(release, **environ)['html_context'], pagename)
+            target = (f'{SITE}{pagename}.html' if environ else
+                      f'{READ_THE_DOCS}en/stable/{pagename}.html')
+            with self.subTest(host=host):
+                self.assertEqual([(href, current) for text, href, current in rendered.entries if text == 'stable'],
+                                 [(target, False)])
 
     def test_only_github_pages_says_where_the_others_are(self) -> None:
         for host, environ, release, *_ in HOSTS:

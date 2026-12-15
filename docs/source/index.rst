@@ -309,7 +309,8 @@ The remaining extras are for working on :mod:`pcapkit` itself:
 Documentation Versions
 ======================
 
-The switch under the sidebar's title opens the current page in another version.
+The switch under the sidebar's title opens the current page in another version, or
+in ``stable`` on the other host.
 
 .. list-table::
    :header-rows: 1

@@ -2815,7 +2815,9 @@ from ``develop``; and each release tag at ``/en/<tag>/``. A version builds from 
 ``rtd/<tag>`` branch, the tag plus that file, under the tag's slug. Its automation rule
 builds each final and ``.postN`` tag as it is pushed. It installs as the Pages build
 does, and :file:`docs/source/conf.py` takes its canonical URL from
-``READTHEDOCS_CANONICAL_URL``. No ``dev`` version duplicates ``latest``, as the owner
+``READTHEDOCS_CANONICAL_URL``. A page's edit button edits ``develop`` on ``latest`` and
+on a pull request, whose branch Read the Docs does not expose, and ``main`` on every
+other build, as the owner ruled in session. No ``dev`` version duplicates ``latest``, as the owner
 ruled in session, recorded on :issue:`3077`, so a Pages path under ``/dev/`` is not
 found.
 
@@ -2823,7 +2825,8 @@ found.
 ``stable`` and ``latest``, and of each tag that carries it (:issue:`3134`).
 :file:`docs/source/conf.py` sets its ``html_context`` from ``READTHEDOCS_VERSION`` and
 ``READTHEDOCS_VERSION_TYPE``, taking any build off Read the Docs for ``stable``, and
-:file:`docs/source/_templates/sidebar/versions.html` renders it:
+:file:`docs/source/_templates/sidebar/versions.html` renders it. Its ``stable`` crosses
+hosts, as the owner ruled in session:
 
 .. list-table::
    :header-rows: 1
@@ -2831,9 +2834,12 @@ found.
 
    * - Entry
      - Opens
-   * - ``stable``, ``latest (develop)``
-     - the same page in that version on Read the Docs, bar the build's own, so a Read
-       the Docs reader stays there
+   * - ``stable``
+     - the same page on the other host, as both serve ``main``'s build: on GitHub
+       Pages from any Read the Docs build, and on Read the Docs' ``stable`` from
+       GitHub Pages
+   * - ``latest (develop)``
+     - the same page in ``latest`` on Read the Docs, bar on ``latest`` itself
    * - ``vX.Y.Z``
      - the same page in the build's release: a tag's own, or on ``stable`` the one
        ``main`` last released, where the automation rule builds it
@@ -2852,7 +2858,7 @@ which it injects only into the pages it serves, switches versions.
 
    flowchart TD
        B["A build carrying the switch:<br/>GitHub Pages, or Read the Docs'<br/>stable, latest or a tag"]
-       B -->|"each other version"| V["The same page in that version,<br/>on Read the Docs"]
+       B -->|"each other version"| V["The same page in that version:<br/>stable on the other host,<br/>the rest on Read the Docs"]
        B -->|"all releases"| C["The changelog"]
        C -->|"each entry's link"| T["The release's build,<br/>/en/vX.Y.Z/ on Read the Docs"]
        T -->|"a tag older than the switch"| F["Read the Docs' flyout"]

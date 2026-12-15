@@ -43,13 +43,13 @@ packet data to a formatted output file:
        PLIST ~~~ DumperBase
        NotImplementedIO ~~~ Dumper
 
-       click A "https://dictdumper.jarryshaw.me/en/latest/dictdumper.dumper.html#dictdumper.dumper.Dumper"
+       click A "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.dumper.html#dictdumper.dumper.Dumper"
 
-       click Tree "https://dictdumper.jarryshaw.me/en/latest/dictdumper.tree.html#dictdumper.tree.Tree"
-       click XML "https://dictdumper.jarryshaw.me/en/latest/dictdumper.xml.html#dictdumper.xml.XML"
-       click JSON "https://dictdumper.jarryshaw.me/en/latest/dictdumper.json.html#dictdumper.json.JSON"
-       click PLIST "https://dictdumper.jarryshaw.me/en/latest/dictdumper.plist.html#dictdumper.plist.PLIST"
-       click VueJS "https://dictdumper.jarryshaw.me/en/latest/dictdumper.vuejs.html#dictdumper.vuejs.VueJS"
+       click Tree "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.tree.html#dictdumper.tree.Tree"
+       click XML "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.xml.html#dictdumper.xml.XML"
+       click JSON "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.json.html#dictdumper.json.JSON"
+       click PLIST "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.plist.html#dictdumper.plist.PLIST"
+       click VueJS "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.vuejs.html#dictdumper.vuejs.VueJS"
 
        click DumperBase "common.html#pcapkit.dumpkit.common.DumperBase"
        click Dumper "common.html#pcapkit.dumpkit.common.Dumper"
