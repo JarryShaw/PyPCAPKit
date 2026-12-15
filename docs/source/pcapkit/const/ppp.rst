@@ -8,6 +8,20 @@
 
    * - :class:`PPP_Protocol <pcapkit.const.ppp.protocol.Protocol>`
      - PPP DLL Protocol Numbers [*]_
+   * - :class:`PPP_Code <pcapkit.const.ppp.code.Code>`
+     - PPP LCP and IPCP Codes [*]_
+   * - :class:`PPP_ECPOption <pcapkit.const.ppp.ecp_option.ECPOption>`
+     - PPP ECP Configuration Option Types [*]_
+   * - :class:`PPP_CCPOption <pcapkit.const.ppp.ccp_option.CCPOption>`
+     - PPP CCP Configuration Option Types [*]_
+   * - :class:`PPP_BACPOption <pcapkit.const.ppp.bacp_option.BACPOption>`
+     - PPP BACP Configuration Option Types [*]_
+   * - :class:`PPP_BAPType <pcapkit.const.ppp.bap_type.BAPType>`
+     - PPP BAP Datagram Types [*]_
+   * - :class:`PPP_BAPResponseCode <pcapkit.const.ppp.bap_response_code.BAPResponseCode>`
+     - PPP BAP Response Codes [*]_
+   * - :class:`PPP_BAPOption <pcapkit.const.ppp.bap_option.BAPOption>`
+     - PPP BAP Datagram Option Types [*]_
 
 PPP DLL Protocol Numbers
 ========================
@@ -21,6 +35,111 @@ Generated from :class:`pcapkit.vendor.ppp.protocol.Protocol`.
    :undoc-members:
    :show-inheritance:
 
+PPP LCP and IPCP Codes
+======================
+
+.. module:: pcapkit.const.ppp.code
+
+.. versionadded:: 1.12.0
+
+Generated from :class:`pcapkit.vendor.ppp.code.Code`.
+
+.. autoclass:: pcapkit.const.ppp.code.Code
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+PPP ECP Configuration Option Types
+==================================
+
+.. module:: pcapkit.const.ppp.ecp_option
+
+.. versionadded:: 1.12.0
+
+Generated from :class:`pcapkit.vendor.ppp.ecp_option.ECPOption`.
+
+.. autoclass:: pcapkit.const.ppp.ecp_option.ECPOption
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+PPP CCP Configuration Option Types
+==================================
+
+.. module:: pcapkit.const.ppp.ccp_option
+
+.. versionadded:: 1.12.0
+
+Generated from :class:`pcapkit.vendor.ppp.ccp_option.CCPOption`.
+
+.. autoclass:: pcapkit.const.ppp.ccp_option.CCPOption
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+PPP BACP Configuration Option Types
+===================================
+
+.. module:: pcapkit.const.ppp.bacp_option
+
+.. versionadded:: 1.12.0
+
+Generated from :class:`pcapkit.vendor.ppp.bacp_option.BACPOption`.
+
+.. autoclass:: pcapkit.const.ppp.bacp_option.BACPOption
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+PPP BAP Datagram Types
+======================
+
+.. module:: pcapkit.const.ppp.bap_type
+
+.. versionadded:: 1.12.0
+
+Generated from :class:`pcapkit.vendor.ppp.bap_type.BAPType`.
+
+.. autoclass:: pcapkit.const.ppp.bap_type.BAPType
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+PPP BAP Response Codes
+======================
+
+.. module:: pcapkit.const.ppp.bap_response_code
+
+.. versionadded:: 1.12.0
+
+Generated from :class:`pcapkit.vendor.ppp.bap_response_code.BAPResponseCode`.
+
+.. autoclass:: pcapkit.const.ppp.bap_response_code.BAPResponseCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+PPP BAP Datagram Option Types
+=============================
+
+.. module:: pcapkit.const.ppp.bap_option
+
+.. versionadded:: 1.12.0
+
+Generated from :class:`pcapkit.vendor.ppp.bap_option.BAPOption`.
+
+.. autoclass:: pcapkit.const.ppp.bap_option.BAPOption
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-2
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-6
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-7
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-4
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-6

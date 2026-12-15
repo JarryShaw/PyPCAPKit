@@ -1,0 +1,25 @@
+# -*- coding: utf-8 -*-
+"""constants for PPP protocol
+
+.. versionadded:: 1.12.0
+
+"""
+
+from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
+from pcapkit.const.ppp.code import Code as Enum_Code
+
+__all__ = ['PPP_CONFIGURE_CODES', 'PPP_BAP_RESPONSES', 'PPP_LQR_LENGTH']
+
+#: The Codes of the Configure packets, whose data is Configuration Options
+#: (:rfc:`1661#section-5.1`).
+PPP_CONFIGURE_CODES = (Enum_Code.Configure_Request, Enum_Code.Configure_Ack,
+                       Enum_Code.Configure_Nak, Enum_Code.Configure_Reject)
+
+#: The Types of the BAP Response datagrams, which open their data with a
+#: Response Code (:rfc:`2125#section-5.5`).
+PPP_BAP_RESPONSES = (Enum_BAPType.Call_Response, Enum_BAPType.Callback_Response,
+                     Enum_BAPType.Link_Drop_Query_Response, Enum_BAPType.Call_Status_Response)
+
+#: The octets of a Link-Quality-Report packet, twelve four-octet fields
+#: (:rfc:`1989#section-2.6`).
+PPP_LQR_LENGTH = 48

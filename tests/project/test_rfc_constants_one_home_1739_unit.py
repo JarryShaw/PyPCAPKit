@@ -746,9 +746,12 @@ UNRELATED = {
                                            '(NetBSD and OpenBSD 24, FreeBSD 28)'),
     'pcapkit/protocols/link/netlink/protocol.py': ((16,), 'the nlmsghdr fixed header length (16 '
                                           'octets), not a PCAP record header'),
-    'pcapkit/protocols/link/ppp/protocol.py': ((16,), 'the width of an uncompressed PPP Protocol field'),
-    'pcapkit/protocols/link/ppp/schema.py': ((16,), 'the bit offset and width of a PPP control packet '
-                                            'Length'),
+    'pcapkit/protocols/link/ppp/protocol.py': ((6, 12, 16, 24), 'the width of an uncompressed PPP '
+                                              'Protocol field, and the Multilink reserved and sequence '
+                                              'number widths (RFC 1990 Section 3)'),
+    'pcapkit/protocols/link/ppp/schema.py': ((6, 12, 16, 24), 'the bit offset and width of a PPP control '
+                                            'packet Length, and the Multilink bit-field offsets and '
+                                            'widths (RFC 1990 Section 3)'),
     'pcapkit/protocols/link/pppoe/protocol.py': ((6,), 'the PPPoE header length (RFC 2516 Section 4)'),
     'pcapkit/protocols/link/radiotap/protocol.py': ((65535,), "the max value of radiotap's own "
                                            '2-octet it_len field, not an IP total length'),

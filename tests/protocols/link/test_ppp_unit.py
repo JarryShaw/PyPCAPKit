@@ -159,10 +159,10 @@ class TestPPP(unittest.TestCase):
                 self._assert_rebuilds(ppp)
 
     def test_an_unbound_protocol_is_raw(self) -> None:
-        ppp = self._parse(b'\xff\x03\x00\x2b' + b'IPX')
-        self.assertEqual(ppp.info.protocol.name, 'Novell_IPX')
+        ppp = self._parse(b'\xff\x03\x00\x29' + b'DDP')
+        self.assertEqual(ppp.info.protocol.name, 'Appletalk')
         self.assertEqual(type(ppp.payload).__name__, 'Raw')
-        self.assertEqual(ppp.payload.data, b'IPX')
+        self.assertEqual(ppp.payload.data, b'DDP')
         self._assert_rebuilds(ppp)
 
     ##########################################################################
@@ -346,18 +346,19 @@ class TestPPP(unittest.TestCase):
         from pcapkit.protocols.link.ppp.protocol import PPP
         from pcapkit.utilities.exceptions import RegistryError
 
-        shipped = PPP.__proto__.get(Protocol.Novell_IPX)
+        # IPX keeps the header of Xerox NS IDP, at whose number nothing is bound.
+        shipped = PPP.__proto__.get(Protocol.Xerox_NS_IDP)
         self.assertIsNone(shipped)
         ipx = ModuleDescriptor('pcapkit.protocols.internet.ipx.protocol', 'IPX')
-        register_ppp(Protocol.Novell_IPX, ipx)
+        register_ppp(Protocol.Xerox_NS_IDP, ipx)
         try:
-            ppp = self._parse(b'\x00\x2b' + bytes.fromhex('0000001e' + '00' * 26))
+            ppp = self._parse(b'\x00\x25' + bytes.fromhex('0000001e' + '00' * 26))
             self.assertEqual(ppp.protochain.chain, 'PPP:IPX')
         finally:
-            del PPP.__proto__[Protocol.Novell_IPX]
+            del PPP.__proto__[Protocol.Xerox_NS_IDP]
 
-        with self.assertRaisesRegex(RegistryError, r'^PPP: code must be a member of Protocol, not 43$'):
-            register_ppp(0x2B, ipx)  # type: ignore[arg-type]
+        with self.assertRaisesRegex(RegistryError, r'^PPP: code must be a member of Protocol, not 37$'):
+            register_ppp(0x25, ipx)  # type: ignore[arg-type]
 
 
     def test_register_ppp_control_overrides_and_restores_a_parser(self) -> None:
@@ -369,11 +370,11 @@ class TestPPP(unittest.TestCase):
         from pcapkit.utilities.exceptions import RegistryError
         from pcapkit.utilities.warnings import RegistryWarning
 
-        lcp, lqr = Protocol.Link_Control_Protocol, Protocol.Link_Quality_Report
+        lcp, cbcp = Protocol.Link_Control_Protocol, Protocol.CallBack_Control_Protocol
         self.assertEqual(PPP.__control__[lcp], 'header')
         self.assertIs(ControlPacket.registry[lcp], ControlHeader)
-        self.assertNotIn(lqr, PPP.__control__)
-        self.assertIsNone(ControlPacket.registry[lqr])
+        self.assertNotIn(cbcp, PPP.__control__)
+        self.assertIsNone(ControlPacket.registry[cbcp])
 
         # An override warns and reaches the parse; restoring the shipped entry warns
         # too, and handing it back once more is a silent no-op.
@@ -404,25 +405,25 @@ class TestPPP(unittest.TestCase):
         self.assertEqual(self._parse(b'\xc0\x21' + LCP_CONFREQ).info.control_packet.identifier, 1)
 
         # A layout registered for a new number reads its frames as control packets.
-        register_ppp_control(lqr, 'header', schema=ControlHeader)
+        register_ppp_control(cbcp, 'header', schema=ControlHeader)
         try:
-            ppp = self._parse(b'\xc0\x25' + bytes.fromhex('01020004'))
+            ppp = self._parse(b'\xc0\x29' + bytes.fromhex('01020004'))
             self.assertEqual(ppp.info.control_packet.code, 1)
             self._assert_rebuilds(ppp)
         finally:
-            del PPP.__control__[lqr]
-            del ControlPacket.registry[lqr]
-        self.assertIsNone(self._parse(b'\xc0\x25' + bytes.fromhex('01020004')).info.control_packet)
+            del PPP.__control__[cbcp]
+            del ControlPacket.registry[cbcp]
+        self.assertIsNone(self._parse(b'\xc0\x29' + bytes.fromhex('01020004')).info.control_packet)
 
         with self.assertRaisesRegex(RegistryError, r'^PPP: code must be a member of Protocol'):
-            register_ppp_control(0xC025, 'header')  # type: ignore[arg-type]
+            register_ppp_control(0xC029, 'header')  # type: ignore[arg-type]
         with self.assertRaisesRegex(RegistryError, r'^method must be a PPP control packet parser function$'):
-            register_ppp_control(lqr, 'nosuch')
+            register_ppp_control(cbcp, 'nosuch')
         with self.assertRaisesRegex(RegistryError, r'^schema must be a PPP control packet schema$'):
-            register_ppp_control(lqr, 'header', schema=PPP)  # type: ignore[arg-type]
+            register_ppp_control(cbcp, 'header', schema=PPP)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            register_ppp_control(lqr, 'header', ControlHeader)  # type: ignore[misc]
-        self.assertNotIn(lqr, PPP.__control__)
+            register_ppp_control(cbcp, 'header', ControlHeader)  # type: ignore[misc]
+        self.assertNotIn(cbcp, PPP.__control__)
 
 if __name__ == '__main__':
     unittest.main()
