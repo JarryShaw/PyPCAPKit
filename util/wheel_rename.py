@@ -1,7 +1,22 @@
 # -*- coding: utf-8 -*-
+"""Retag each ``pypcapkit`` wheel named on the command line for the running interpreter (#3720).
+
+Create Release's "Build Package" step runs it on each ``pypi`` and ``pypi-ktlo``
+leg, after ``python -m build``; the job's "Install and Setup" step installs ``wheel``::
+
+    python util/wheel_rename.py dist/*.whl
+
+``wheel tags`` renames ``pypcapkit-<version>-py3-none-any.whl`` to
+``pypcapkit-<version>-<tag>-none-any.whl``, the tag ``cp`` or ``pp`` and the
+interpreter's major and minor version, and rewrites ``.dist-info/WHEEL``'s ``Tag``
+and ``RECORD`` to match, as the wheel specification's "File contents" and "The
+.dist-info directory" have them. A rename alone leaves the legs built in one
+second with identical bytes, and PyPI refuses all but the first.
+
+"""
 
 import os
-import shutil
+import subprocess  # nosec: B404
 import sys
 import warnings
 
@@ -16,14 +31,14 @@ if implementation is None:
 python = f'{implementation}%s%s' % sys.version_info[:2]
 
 for file in sys.argv[1:]:
-    root, name = os.path.split(file)
+    name = os.path.basename(file)
     if not name.endswith('.whl'):
         continue
 
     # wheel name format
     # {distribution}-{version}(-{build tag})?-{python tag}-{abi tag}-{platform tag}.whl
     try:
-        distribution, version, _, abi, platform = os.path.splitext(name)[0].split('-')
+        distribution, _, _, _, _ = os.path.splitext(name)[0].split('-')
     except ValueError:
         warnings.warn(f'Unknown filename: {name}')
         continue
@@ -32,5 +47,6 @@ for file in sys.argv[1:]:
         warnings.warn(f'Unknown distribution: {distribution}')
         continue
 
-    new_file = f'pypcapkit-{version}-{python}-{abi}-{platform}.whl'
-    shutil.move(file, os.path.join(root, new_file))
+    # Prints the new name; ``--remove`` deletes the original.
+    subprocess.run([sys.executable, '-m', 'wheel', 'tags', '--python-tag', python,  # nosec: B603
+                    '--remove', file], check=True)
