@@ -124,10 +124,10 @@ does well:
    ``.. figure:: /_static/diagrams/<name>.svg`` or ``.. image::``, and re-export it
    after every edit to the source.
    :file:`tests/project/test_docs_diagram_sources_unit.py` fails on either file
-   without the other.
+   without the other, an export not carrying an uncompressed copy of its current
+   source, an embed missing its ``:alt:`` or its export, and an export nothing embeds.
 
-The diagrams in the tree follow the same rule; :issue:`3721` compared each on its
-render.
+The diagrams in the tree follow the same rule.
 
 **Every diagram is vertical**, of either kind, because a horizontal one renders too
 small to read. Ruled by the owner in session and recorded on :issue:`2787`. Vertical
