@@ -1,0 +1,10 @@
+1.11.2 -- 2026-12-15
+====================
+
+A bug-fix release: ``dictdumper`` is required below 1, since DictDumper 1.0 rejects
+the keywords pcapkit passes its writers. It is not a breaking change.
+
+* **Changed** -- ``dictdumper`` is required below 1, as ``>=0.8.5,<1``, where it had
+  no upper bound (:issue:`3698`, :pr:`3701`). DictDumper 1.0 rejects the keywords
+  pcapkit passes its JSON, PLIST and Tree writers, so the cap holds until
+  :issue:`3699` ports to it.

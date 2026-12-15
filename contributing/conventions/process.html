@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.11.1 (stable)</strong></p>
+  <p>Version <strong>1.11.2 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/contributing/conventions/process.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.1/contributing/conventions/process.html">v1.11.1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.2/contributing/conventions/process.html">v1.11.2</a></li>
     <li><a href="../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -549,6 +549,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
@@ -924,9 +925,17 @@ these, so that its status is readable without opening it:</p>
 The default for a freshly filed issue, and what <code class="docutils literal notranslate"><span class="pre">wip</span></code> reverts to if the work
 is abandoned without the issue being closed.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">wip</span></code> – in flight: a covering pull request is open, or an agent is on it.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">blocked</span></code> – deferred behind other work or a decision, with the last comment
-saying what unblocks it. The condition is meant to be <em>checkable</em> rather than
-remembered – a command someone else can run and get an answer from.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">blocked</span></code> – waiting on one of these, which the last comment states as a
+<em>checkable</em> condition rather than a remembered one, a command someone else can run
+and get an answer from:</p>
+<ul>
+<li><p><strong>a release</strong>: <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">release</span> <span class="pre">view</span> <span class="pre">vX.Y.Z</span></code> succeeds;</p></li>
+<li><p><strong>another issue or pull request landing</strong>: the issue closed as completed, or the
+pull request merged;</p></li>
+<li><p><strong>a third-party condition</strong>, such as an upstream <code class="docutils literal notranslate"><span class="pre">pycrate</span></code> or CPython release,
+or a dependency’s wheels appearing.</p></li>
+</ul>
+</li>
 <li><p><code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">decision</span></code> – waiting on the owner, and on nothing else.</p></li>
 </ul>
 <p>They are <strong>mutually exclusive</strong>, so moving between them is a swap rather than an
@@ -1312,7 +1321,7 @@ picture.</p>
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=4eab550b"></script>
+</div><script src="../../_static/documentation_options.js?v=6e1acfe0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

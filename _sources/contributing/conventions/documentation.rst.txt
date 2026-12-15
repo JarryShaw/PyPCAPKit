@@ -14,8 +14,8 @@ Concision
 **Every page, docstring and comment is as short as it can be while staying
 accurate.** Cut restatement, hedging, narration, and any sentence that would survive
 deletion unnoticed; keep the specific fact, name and reference. Where the content is
-structure or a run of parallel items, a diagram (`Mermaid for Flows`_) or a table says
-it in less. This reaches the Markdown documents and every code comment too. Ruled on
+structure or a run of parallel items, a diagram (`Diagrams`_) or a table says it in
+less. This reaches the Markdown documents and every code comment too. Ruled on
 :issue:`719` and reaffirmed by the owner in session, recorded on :issue:`2787`.
 
 **Cut timed context** -- when a thing changed and what it used to do -- everywhere but
@@ -91,15 +91,14 @@ build runs without ``-n`` or ``-W`` and a dead reference renders as plain text.
 No tool checks the prose around a renamed heading either: making one plural left a
 following *"it"* on :ref:`registry-protocol` without its antecedent.
 
-Mermaid for Flows
-~~~~~~~~~~~~~~~~~
+Diagrams
+~~~~~~~~
 
 **Draw the structure, and keep the prose beside it short.** A pipeline, a hierarchy, a
-dispatch chain, a lifecycle or a decision procedure gets a Mermaid graph rather than an
-ASCII diagram, even where its paragraph reads well, since a graph reads faster.
-:issue:`719` asked for graphs where necessary and helpful; the owner widened that in
-session, recorded on :issue:`2787`, keeping :issue:`719`'s bounds and adding the last
-of these:
+dispatch chain, a lifecycle or a decision procedure gets a diagram rather than ASCII
+art, even where its paragraph reads well, since a graph reads faster. :issue:`719`
+asked for graphs where necessary and helpful; the owner widened that in session,
+recorded on :issue:`2787`, keeping :issue:`719`'s bounds and adding the last of these:
 
 *  **A short sequence does not earn a graph.** Two steps read well as a sentence.
 *  **A rationale stays prose.** A diagram carries structure and sequence, not *why* a
@@ -110,8 +109,30 @@ of these:
 *  **Every node and edge traces to the code or to the page**, so `Accuracy`_ applies
    to each.
 
-**Every diagram is vertical**, because a horizontal one renders too small to read. Ruled
-by the owner in session and recorded on :issue:`2787`:
+**Neither Mermaid nor draw.io is the default**: draw each diagram in whichever lays
+its shape out better, judged on the render, as the owner ruled in session. What each
+does well:
+
+*  **Mermaid** sits inline in the source, diffs as text, and renders in GitHub issue
+   and pull request prose too.
+*  **draw.io** lays a diagram out precisely and carries many components, dense
+   cross-links and architecture views. Commit the source as
+   :file:`docs/source/_static/diagrams/<name>.drawio` beside its SVG export
+   :file:`<name>.svg`, embed the SVG with an ``:alt:`` saying what it shows, as
+   ``.. figure:: /_static/diagrams/<name>.svg`` or ``.. image::``, and re-export it
+   after every edit to the source.
+   :file:`tests/project/test_docs_diagram_sources_unit.py` fails on either file
+   without the other.
+
+The Mermaid diagrams in the tree are not migrated.
+
+**Every diagram is vertical**, of either kind, because a horizontal one renders too
+small to read. Ruled by the owner in session and recorded on :issue:`2787`. Vertical is
+judged on the render, which must come out taller than wide. Where a vertical layout
+runs wide or piles up its labels, regroup it, break its long labels or split it --
+never turn it on its side.
+
+**In Mermaid**, that means:
 
 *  A flowchart is ``flowchart TD`` or ``flowchart TB``, and a subgraph inside one
    stacks too, so it sets no horizontal ``direction`` of its own.
@@ -119,20 +140,16 @@ by the owner in session and recorded on :issue:`2787`:
 *  A sequence diagram is allowed only while its participants are few, since they lay
    out side by side; ``wrap: true``, ``width`` and ``actorMargin`` in its front matter
    wrap its messages between narrow participants.
+*  A flowchart is ``LR`` only where that render measures both taller than wide and
+   larger than every ``TD`` attempt, as the workflow trigger map and the field and
+   protocol hierarchies do.
+*  A layout that runs wide stacks siblings with an invisible link (``A ~~~ B``),
+   groups nodes in subgraphs, breaks a long label with ``<br/>`` or lowers
+   ``nodeSpacing`` in the front matter.
 
-Vertical is judged on the render, which must come out taller than wide. A diagram is
-``TD`` or ``TB`` unless an ``LR`` layout measures both taller than wide and larger than
-every ``TD`` attempt, as the workflow trigger map and the field and protocol
-hierarchies do.
-
-Where a vertical layout runs wide or piles up its labels, stack siblings with an
-invisible link (``A ~~~ B``), group nodes in subgraphs, break a long label with
-``<br/>``, lower ``nodeSpacing`` in the front matter, or split it -- never turn it on
-its side.
-
-For the mechanics, follow the diagrams in the tree: each builds and is a bare
-``.. mermaid::`` with no directive options. This page names the directive in its prose,
-so the listing excludes it:
+For the rest of the mechanics, follow the Mermaid diagrams in the tree: each builds and
+is a bare ``.. mermaid::`` with no directive options. This page names the directive in
+its prose, so the listing excludes it:
 
 .. code-block:: shell
 

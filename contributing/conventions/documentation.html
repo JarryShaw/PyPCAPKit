@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.11.1 (stable)</strong></p>
+  <p>Version <strong>1.11.2 (stable)</strong></p>
   <ul>
     <li><span aria-current="page">stable</span></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/contributing/conventions/documentation.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.1/contributing/conventions/documentation.html">v1.11.1</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.2/contributing/conventions/documentation.html">v1.11.2</a></li>
     <li><a href="../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -549,6 +549,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.10.2.html">1.10.2 – 2026-12-13</a></li>
@@ -681,8 +682,8 @@ rather than quoted</strong>; the issue named beside a rule holds the original wo
 <p><strong>Every page, docstring and comment is as short as it can be while staying
 accurate.</strong> Cut restatement, hedging, narration, and any sentence that would survive
 deletion unnoticed; keep the specific fact, name and reference. Where the content is
-structure or a run of parallel items, a diagram (<a class="reference internal" href="#mermaid-for-flows">Mermaid for Flows</a>) or a table says
-it in less. This reaches the Markdown documents and every code comment too. Ruled on
+structure or a run of parallel items, a diagram (<a class="reference internal" href="#diagrams">Diagrams</a>) or a table says it in
+less. This reaches the Markdown documents and every code comment too. Ruled on
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/719">#719</a> and reaffirmed by the owner in session, recorded on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2787">#2787</a>.</p>
 <p><strong>Cut timed context</strong> – when a thing changed and what it used to do – everywhere but
 version-bounded prose: changelog entries, breaking-change and deprecation notes, and the
@@ -747,14 +748,13 @@ build runs without <code class="docutils literal notranslate"><span class="pre">
 <p>No tool checks the prose around a renamed heading either: making one plural left a
 following <em>“it”</em> on <a class="reference internal" href="registry-protocol.html#registry-protocol"><span class="std std-ref">The Registry Protocol</span></a> without its antecedent.</p>
 </section>
-<section id="mermaid-for-flows">
-<h2>Mermaid for Flows<a class="headerlink" href="#mermaid-for-flows" title="Link to this heading">¶</a></h2>
+<section id="diagrams">
+<h2>Diagrams<a class="headerlink" href="#diagrams" title="Link to this heading">¶</a></h2>
 <p><strong>Draw the structure, and keep the prose beside it short.</strong> A pipeline, a hierarchy, a
-dispatch chain, a lifecycle or a decision procedure gets a Mermaid graph rather than an
-ASCII diagram, even where its paragraph reads well, since a graph reads faster.
-<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/719">#719</a> asked for graphs where necessary and helpful; the owner widened that in
-session, recorded on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2787">#2787</a>, keeping <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/719">#719</a>’s bounds and adding the last
-of these:</p>
+dispatch chain, a lifecycle or a decision procedure gets a diagram rather than ASCII
+art, even where its paragraph reads well, since a graph reads faster. <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/719">#719</a>
+asked for graphs where necessary and helpful; the owner widened that in session,
+recorded on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2787">#2787</a>, keeping <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/719">#719</a>’s bounds and adding the last of these:</p>
 <ul class="simple">
 <li><p><strong>A short sequence does not earn a graph.</strong> Two steps read well as a sentence.</p></li>
 <li><p><strong>A rationale stays prose.</strong> A diagram carries structure and sequence, not <em>why</em> a
@@ -765,8 +765,28 @@ shown.</p></li>
 <li><p><strong>Every node and edge traces to the code or to the page</strong>, so <a class="reference internal" href="#accuracy">Accuracy</a> applies
 to each.</p></li>
 </ul>
-<p><strong>Every diagram is vertical</strong>, because a horizontal one renders too small to read. Ruled
-by the owner in session and recorded on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2787">#2787</a>:</p>
+<p><strong>Neither Mermaid nor draw.io is the default</strong>: draw each diagram in whichever lays
+its shape out better, judged on the render, as the owner ruled in session. What each
+does well:</p>
+<ul class="simple">
+<li><p><strong>Mermaid</strong> sits inline in the source, diffs as text, and renders in GitHub issue
+and pull request prose too.</p></li>
+<li><p><strong>draw.io</strong> lays a diagram out precisely and carries many components, dense
+cross-links and architecture views. Commit the source as
+<code class="file docutils literal notranslate"><span class="pre">docs/source/_static/diagrams/&lt;name&gt;.drawio</span></code> beside its SVG export
+<code class="file docutils literal notranslate"><span class="pre">&lt;name&gt;.svg</span></code>, embed the SVG with an <code class="docutils literal notranslate"><span class="pre">:alt:</span></code> saying what it shows, as
+<code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">figure::</span> <span class="pre">/_static/diagrams/&lt;name&gt;.svg</span></code> or <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">image::</span></code>, and re-export it
+after every edit to the source.
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_diagram_sources_unit.py</span></code> fails on either file
+without the other.</p></li>
+</ul>
+<p>The Mermaid diagrams in the tree are not migrated.</p>
+<p><strong>Every diagram is vertical</strong>, of either kind, because a horizontal one renders too
+small to read. Ruled by the owner in session and recorded on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2787">#2787</a>. Vertical is
+judged on the render, which must come out taller than wide. Where a vertical layout
+runs wide or piles up its labels, regroup it, break its long labels or split it –
+never turn it on its side.</p>
+<p><strong>In Mermaid</strong>, that means:</p>
 <ul class="simple">
 <li><p>A flowchart is <code class="docutils literal notranslate"><span class="pre">flowchart</span> <span class="pre">TD</span></code> or <code class="docutils literal notranslate"><span class="pre">flowchart</span> <span class="pre">TB</span></code>, and a subgraph inside one
 stacks too, so it sets no horizontal <code class="docutils literal notranslate"><span class="pre">direction</span></code> of its own.</p></li>
@@ -774,18 +794,16 @@ stacks too, so it sets no horizontal <code class="docutils literal notranslate">
 <li><p>A sequence diagram is allowed only while its participants are few, since they lay
 out side by side; <code class="docutils literal notranslate"><span class="pre">wrap:</span> <span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">width</span></code> and <code class="docutils literal notranslate"><span class="pre">actorMargin</span></code> in its front matter
 wrap its messages between narrow participants.</p></li>
+<li><p>A flowchart is <code class="docutils literal notranslate"><span class="pre">LR</span></code> only where that render measures both taller than wide and
+larger than every <code class="docutils literal notranslate"><span class="pre">TD</span></code> attempt, as the workflow trigger map and the field and
+protocol hierarchies do.</p></li>
+<li><p>A layout that runs wide stacks siblings with an invisible link (<code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">~~~</span> <span class="pre">B</span></code>),
+groups nodes in subgraphs, breaks a long label with <code class="docutils literal notranslate"><span class="pre">&lt;br/&gt;</span></code> or lowers
+<code class="docutils literal notranslate"><span class="pre">nodeSpacing</span></code> in the front matter.</p></li>
 </ul>
-<p>Vertical is judged on the render, which must come out taller than wide. A diagram is
-<code class="docutils literal notranslate"><span class="pre">TD</span></code> or <code class="docutils literal notranslate"><span class="pre">TB</span></code> unless an <code class="docutils literal notranslate"><span class="pre">LR</span></code> layout measures both taller than wide and larger than
-every <code class="docutils literal notranslate"><span class="pre">TD</span></code> attempt, as the workflow trigger map and the field and protocol
-hierarchies do.</p>
-<p>Where a vertical layout runs wide or piles up its labels, stack siblings with an
-invisible link (<code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">~~~</span> <span class="pre">B</span></code>), group nodes in subgraphs, break a long label with
-<code class="docutils literal notranslate"><span class="pre">&lt;br/&gt;</span></code>, lower <code class="docutils literal notranslate"><span class="pre">nodeSpacing</span></code> in the front matter, or split it – never turn it on
-its side.</p>
-<p>For the mechanics, follow the diagrams in the tree: each builds and is a bare
-<code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">mermaid::</span></code> with no directive options. This page names the directive in its prose,
-so the listing excludes it:</p>
+<p>For the rest of the mechanics, follow the Mermaid diagrams in the tree: each builds and
+is a bare <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">mermaid::</span></code> with no directive options. This page names the directive in
+its prose, so the listing excludes it:</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>grep<span class="w"> </span>-rn<span class="w"> </span><span class="s1">'mermaid::'</span><span class="w"> </span>docs/source<span class="w"> </span>--include<span class="o">=</span><span class="s1">'*.rst'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">     </span>--exclude<span class="o">=</span><span class="s1">'documentation.rst'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l<span class="w">   </span><span class="c1"># directives</span>
 grep<span class="w"> </span>-rl<span class="w"> </span><span class="s1">'mermaid::'</span><span class="w"> </span>docs/source<span class="w"> </span>--include<span class="o">=</span><span class="s1">'*.rst'</span><span class="w"> </span><span class="se">\</span>
@@ -1122,7 +1140,7 @@ still be diffed against upstream, which a house-style rewrite destroys.</p></li>
 <li><a class="reference internal" href="#concision">Concision</a></li>
 <li><a class="reference internal" href="#heading-case-and-shape">Heading Case and Shape</a></li>
 <li><a class="reference internal" href="#renaming-a-heading">Renaming a Heading</a></li>
-<li><a class="reference internal" href="#mermaid-for-flows">Mermaid for Flows</a></li>
+<li><a class="reference internal" href="#diagrams">Diagrams</a></li>
 <li><a class="reference internal" href="#toctree-captions">Toctree Captions</a></li>
 <li><a class="reference internal" href="#paraphrasing-a-ruling">Paraphrasing a Ruling</a></li>
 <li><a class="reference internal" href="#accuracy">Accuracy</a></li>
@@ -1141,7 +1159,7 @@ still be diffed against upstream, which a house-style rewrite destroys.</p></li>
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=4eab550b"></script>
+</div><script src="../../_static/documentation_options.js?v=6e1acfe0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
