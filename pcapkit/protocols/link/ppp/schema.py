@@ -84,6 +84,8 @@ def ppp_is_multilink(pkt: 'dict[str, Any]', short: 'bool') -> 'bool':
         Whether the Protocol field names a Multilink fragment
         (:rfc:`1990#section-3`), in the sequence number format the field holds.
 
+    .. versionadded:: 1.12.0
+
     """
     return pkt['protocol'] == Enum_Protocol.Multi_Link and bool(pkt['__short_sequence__']) is short
 
@@ -110,6 +112,8 @@ def ppp_has_length(pkt: 'dict[str, Any]') -> 'bool':
     Returns:
         Whether :attr:`PPP.cp_test` is present: :attr:`PPP.control_packet` is,
         in a layout whose :attr:`ControlPacket.__fixed__` is :data:`None`.
+
+    .. versionadded:: 1.12.0
 
     """
     layout = ControlPacket.registry[pkt['protocol']]  # pylint: disable=unsubscriptable-object
@@ -280,6 +284,8 @@ class Option(Schema):
     Both have the format :rfc:`1661#section-6` gives a Configuration Option,
     as :rfc:`2125#section-6` has the BAP Datagram Options follow it.
 
+    .. versionadded:: 1.12.0
+
     """
 
     #: Type.
@@ -307,6 +313,8 @@ class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.Encryption_Control_Prot
     their protocol numbers, their Codes and their Configuration Options, so
     their packets have LCP's format (:rfc:`1661#section-5`): the Configure
     packets carry Configuration Options, and any other Code data.
+
+    .. versionadded:: 1.12.0
 
     """
 
@@ -337,7 +345,11 @@ class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.Encryption_Control_Prot
 
 @schema_final
 class BAPPacket(ControlPacket, code=Enum_Protocol.BAP):
-    """Header schema for a Bandwidth Allocation Protocol datagram (:rfc:`2125#section-5.5`)."""
+    """Header schema for a Bandwidth Allocation Protocol datagram (:rfc:`2125#section-5.5`).
+
+    .. versionadded:: 1.12.0
+
+    """
 
     #: Type.
     type: 'Enum_BAPType' = EnumField(length=1, namespace=Enum_BAPType)
@@ -367,6 +379,8 @@ class LinkQualityReport(ControlPacket, code=Enum_Protocol.Link_Quality_Report):
 
     It has no Length field: its fields fill 48 octets, and the octets past them
     are padding.
+
+    .. versionadded:: 1.12.0
 
     """
 

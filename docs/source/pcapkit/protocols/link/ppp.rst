@@ -283,6 +283,8 @@ Constants
 
 .. module:: pcapkit.protocols.link.ppp.const
 
+.. versionadded:: 1.12.0
+
 .. autodata:: pcapkit.protocols.link.ppp.const.PPP_CONFIGURE_CODES
 
 .. autodata:: pcapkit.protocols.link.ppp.const.PPP_BAP_RESPONSES

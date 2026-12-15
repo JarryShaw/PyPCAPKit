@@ -7,7 +7,7 @@
 
 :mod:`pcapkit.protocols.application.ap.protocol` holds
 :class:`~pcapkit.protocols.application.ap.protocol.AP`, the abstract base of the
-3GPP radio access network application protocols [*]_ and of O-RAN's E2AP, and what
+3GPP radio access network application protocols and of O-RAN's E2AP, and what
 they share: :func:`load_pycrate`, which loads their ASN.1 decoder, the structural
 conversion of its value tree, and the enumerations :class:`PDUKind` and
 :class:`Criticality`.
@@ -141,8 +141,6 @@ Known Limitations
 * **Private IEs** (``PrivateMessage``) **carry no schema.** Their contents are
   vendor defined, so the generic conversion reports whatever ASN.1 shape the
   encoding declares and cannot name the fields.
-
-.. [*] https://en.wikipedia.org/wiki/NG_Application_Protocol
 
 .. versionadded:: 1.12.0
 

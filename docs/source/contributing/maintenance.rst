@@ -34,17 +34,18 @@ Actors and Roles
        NOTES["Private notes store"]
 
        OWNER -->|"comments, merges"| GH
-       GH -->|"every channel, every tick"| COORD
+       GH -->|"every channel,<br/>every tick"| COORD
        COORD -->|"brief"| WORKER
-       WORKER -->|"branch push, pull request"| GH
-       WORKER -->|"report, or a direct change's local commit"| COORD
-       COORD -->|"head sha, claims to test"| REVIEW
+       WORKER -->|"branch push,<br/>pull request"| GH
+       WORKER -->|"report, or a<br/>direct change's<br/>local commit"| COORD
+       COORD -->|"head sha,<br/>claims to test"| REVIEW
        REVIEW -->|"verdict"| COORD
-       COORD -->|"direct pushes, comments, labels"| GH
-       GH -->|"push and pull request events"| CI
-       CI -->|"check runs, reports"| GH
+       COORD -->|"direct pushes,<br/>comments, labels"| GH
+       GH -->|"push and pull<br/>request events"| CI
+       CI -->|"check runs,<br/>reports"| GH
        COORD -->|"checkpoint"| NOTES
        CI ~~~ COORD
+       REVIEW ~~~ WORKER
        WORKER ~~~ NOTES
 
 .. list-table::
@@ -262,18 +263,18 @@ are the loops' moves.
        state "wip" as W
        state "blocked" as B
        state "needs: decision" as D
-       [*] --> P : filed, nothing blocks it
-       [*] --> B : filed behind other work
-       P --> W : worker dispatched
-       W --> P : work abandoned, issue open
-       P --> B : deferred behind a checkable condition
-       B --> W : condition cleared, worker dispatched
-       B --> P : condition cleared, nobody dispatched
-       P --> D : question posted for the owner
-       D --> W : ruled, work dispatched
-       D --> P : ruled, accepted, unstarted
-       D --> B : ruled, deferred
-       W --> [*] : covering pull request merged, issue closed
+       [*] --> P : filed, nothing<br/>blocks it
+       [*] --> B : filed behind<br/>other work
+       P --> W : worker<br/>dispatched
+       W --> P : work<br/>abandoned,<br/>issue open
+       P --> B : deferred<br/>behind a<br/>checkable<br/>condition
+       B --> W : condition<br/>cleared, worker<br/>dispatched
+       B --> P : condition<br/>cleared,<br/>nobody<br/>dispatched
+       P --> D : question<br/>posted for<br/>the owner
+       D --> W : ruled, work<br/>dispatched
+       D --> P : ruled,<br/>accepted,<br/>unstarted
+       D --> B : ruled,<br/>deferred
+       W --> [*] : covering pull request<br/>merged, issue closed
 
 A merged pull request closes only the issue its own ``Closes`` keyword names, one
 keyword per issue, so every ``wip`` issue is checked against its pull request's state
@@ -300,15 +301,15 @@ reporting the pull request as ready.
        state "review: running" as RR
        state "review: good-to-go" as RG
        state "review: needs-changes" as RN
-       [*] --> RR : opened with its review dispatched
-       [*] --> RP : opened without one
-       RP --> RR : reviewer dispatched on this head
-       RR --> RG : GOOD TO GO
-       RR --> RN : NEEDS CHANGES
-       RR --> RP : head moved mid-review
-       RN --> RP : fix round pushed and verified
-       RG --> RP : new head, patch changed
-       RG --> [*] : owner merges
+       [*] --> RR : opened<br/>with its<br/>review<br/>dispatched
+       [*] --> RP : opened<br/>without<br/>one
+       RP --> RR : reviewer<br/>dispatched<br/>on this<br/>head
+       RR --> RG : GOOD<br/>TO GO
+       RR --> RN : NEEDS<br/>CHANGES
+       RR --> RP : head<br/>moved<br/>mid-review
+       RN --> RP : fix round<br/>pushed<br/>and<br/>verified
+       RG --> RP : new head,<br/>patch<br/>changed
+       RG --> [*] : owner<br/>merges
 
 The Pull Request Lifecycle
 --------------------------
@@ -317,30 +318,36 @@ The Pull Request Lifecycle
 
    flowchart TD
        I["Issue labelled pending"] --> D["Dispatch a worker<br/>issue becomes wip"]
-       D --> W["Worker: one commit in its own worktree,<br/>new tests, a report"]
-       W --> K{"Only docs or tests,<br/>no change to code or behaviour?"}
-       K -->|no| Q{"Actions queue under 20?"}
-       Q -->|no| H["Worker reports held,<br/>and the coordinator says so on the issue"] --> Q
-       Q -->|yes| P["Worker pushes its branch and opens the pull request:<br/>repository template, milestone, a Closes keyword per issue"]
-       P --> V{"Coordinator verifies the diff and the tests;<br/>do the new tests fail with pcapkit/ reverted?"}
+       D --> W["Worker: one commit<br/>in its own worktree,<br/>new tests, a report"]
+       W --> K{"Only docs or tests,<br/>no change to code<br/>or behaviour?"}
+       K -->|no| Q{"Actions queue<br/>under 20?"}
+       Q -->|no| H["Worker reports held,<br/>and the coordinator<br/>says so on the issue"] --> Q
+       Q -->|yes| P["Worker pushes<br/>its branch and<br/>opens the pull request:<br/>repository template,<br/>milestone, a Closes<br/>keyword per issue"]
+       P --> V{"Coordinator verifies<br/>the diff and the tests;<br/>do the new tests fail<br/>with pcapkit/ reverted?"}
        K -->|yes| V
        V -->|no| W
        V -->|"yes, a direct change"| MAIN["Push straight to main,<br/>close the issue"]
-       V -->|"yes, a pull request"| R["Type label, then a cross-review on another model<br/>review: running"]
+       V -->|"yes, a pull request"| R["Type label, then<br/>a cross-review<br/>on another model<br/>review: running"]
        P --> CI["CI runs"]
-       R --> VD{"Verdict"}
-       VD -->|NEEDS CHANGES| NC["One-line verdict, review: needs-changes,<br/>the pull request's CI runs cancelled"]
-       NC --> FX["The original worker amends<br/>in its kept worktree"]
-       FX --> PU["Worker pushes at queue under 40,<br/>then the coordinator verifies<br/>review: pending"]
+
+From the cross-review to the merge:
+
+.. mermaid::
+
+   flowchart TD
+       R["Type label, then<br/>a cross-review<br/>on another model<br/>review: running"] --> VD{"Verdict"}
+       VD -->|NEEDS CHANGES| NC["One-line verdict,<br/>review: needs-changes,<br/>the pull request's<br/>CI runs cancelled"]
+       NC --> FX["The original worker<br/>amends in its<br/>kept worktree"]
+       FX --> PU["Worker pushes at<br/>queue under 40,<br/>then the<br/>coordinator verifies<br/>review: pending"]
        PU --> R
        VD -->|GOOD TO GO| GG["One-line verdict<br/>review: good-to-go"]
-       GG --> RDY{"Required checks completed green,<br/>no test failing that its base branch passes?"}
-       CI --> RDY
+       GG --> RDY{"Required checks<br/>completed green,<br/>no test failing<br/>that its base<br/>branch passes?"}
+       CI["CI runs"] --> RDY
        RDY -->|no| FX
-       RDY -->|yes| M["Reported ready; the owner merges"]
+       RDY -->|yes| M["Reported ready;<br/>the owner merges"]
        M --> PM["Post-merge routine"]
 
-The steps that the graph compresses:
+The steps that the graphs compress:
 
 *  **Verifying a worker** means reading its diff with three dots against the merge
    base, re-running its tests from inside its tree, and taking the fix out of

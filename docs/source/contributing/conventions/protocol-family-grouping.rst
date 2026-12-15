@@ -151,32 +151,44 @@ states in its ``version`` (a subclass of the other bases has none). The keyword 
 no hook: an IP layer hands its own version to the layer it carries through the private
 next-layer channel, so the check never meets it (:issue:`2840`).
 
-The member a call through a family's dispatching base gives, as a decision:
+The member a call with octets or fields through a family's dispatching base gives, as
+a decision:
 
 .. mermaid::
 
    flowchart TD
-       IN["octets, fields or from\_data<br/>through a family's dispatching base"] --> SUB
-       SUB{"called on a subclass of the base?"}
+       IN["octets or fields<br/>through a family's dispatching base"] --> SUB
+       SUB{"called on a subclass<br/>of the base?"}
        SUB -->|yes| SELF["constructed as itself"]
-       SUB -->|"no: octets or fields"| VER{"version= given?<br/>TALI: a TALIContext?"}
-       SUB -->|"no: from\_data"| FD{"which base?"}
-       VER -->|"yes: unchecked against the octets"| HAS
-       VER -->|"no: fields (other than TALI's<br/>of a defined OPCODE)"| ERR["ProtocolError"]
-       VER -->|"no: TALI's fields,<br/>their OPCODE and LENGTH"| MEM
-       VER -->|"no: octets"| OCT{"does the format carry a version?"}
+       SUB -->|no| VER{"version= given?<br/>TALI: a TALIContext?"}
+       VER -->|"no: fields<br/>(other than TALI's<br/>of a defined OPCODE)"| ERR["ProtocolError"]
+       VER -->|"no: octets"| OCT{"does the format<br/>carry a version?"}
+       VER -->|"yes: unchecked<br/>against the octets"| HAS
+       VER -->|"no: TALI's fields,<br/>their OPCODE<br/>and LENGTH"| MEM
        OCT -->|"no: ICMP, LinuxSLL"| ERR
-       OCT -->|"no, but a discriminator:<br/>DHCP's option 53, NTP's Mode,<br/>TALI's OPCODE and LENGTH"| MEM
-       OCT -->|"yes: HTTP, IGMP, IP, L2TP, MQTT, OSPF, SNMP, STP"| HAS
-       FD -->|"IGMP, IP, L2TP, MQTT, OSPF, SNMP:<br/>the data's version"| HAS
-       FD -->|"TALI: the TALIContext's version"| HAS
-       FD -->|"TALI, without one:<br/>the data's OPCODE and LENGTH"| MEM
-       FD -->|"DHCP, HTTP, ICMP, LinuxSLL, NTP, STP"| DM{"a member's data model?"}
-       DM -->|"no, e.g. a dict"| ERR
-       DM -->|yes| MEM
-       HAS{"a member for that version?"}
+       OCT -->|"yes: HTTP, IGMP,<br/>IP, L2TP, MQTT,<br/>OSPF, SNMP, STP"| HAS
+       OCT -->|"no, but a discriminator:<br/>DHCP's option 53,<br/>NTP's Mode, TALI's<br/>OPCODE and LENGTH"| MEM
+       HAS{"a member for<br/>that version?"}
        HAS -->|"no, e.g. L2TP's 4"| ERR
        HAS -->|yes| MEM["that member"]
+
+And the member ``from_data`` gives through that base:
+
+.. mermaid::
+
+   flowchart TD
+       IN["from\_data<br/>through a family's dispatching base"] --> SUB
+       SUB{"called on a subclass<br/>of the base?"}
+       SUB -->|yes| SELF["constructed as itself"]
+       SUB -->|no| FD{"which base?"}
+       FD -->|"IGMP, IP, L2TP, MQTT,<br/>OSPF, SNMP:<br/>the data's version;<br/>TALI: the<br/>TALIContext's version"| HAS
+       FD -->|"TALI, without one:<br/>the data's OPCODE<br/>and LENGTH"| MEM
+       FD -->|"DHCP, HTTP,<br/>ICMP, LinuxSLL,<br/>NTP, STP"| DM{"a member's<br/>data model?"}
+       HAS{"a member for<br/>that version?"}
+       HAS -->|"no, e.g. L2TP's 4"| ERR["ProtocolError"]
+       HAS -->|yes| MEM["that member"]
+       DM -->|yes| MEM
+       DM -->|"no, e.g. a dict"| ERR2["ProtocolError"]
 
 .. list-table::
    :header-rows: 1

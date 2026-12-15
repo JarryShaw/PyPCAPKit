@@ -142,10 +142,14 @@ never turn it on its side.
    wrap its messages between narrow participants.
 *  A flowchart is ``LR`` only where that render measures both taller than wide and
    larger than every ``TD`` attempt, as the workflow trigger map and the field and
-   protocol hierarchies do.
+   protocol hierarchies do. A subgraph with no edge to a node outside it takes the
+   other direction unless it sets its own: ``direction LR`` in an ``LR`` graph.
 *  A layout that runs wide stacks siblings with an invisible link (``A ~~~ B``),
    groups nodes in subgraphs, breaks a long label with ``<br/>`` or lowers
    ``nodeSpacing`` in the front matter.
+*  A subgraph title wraps at 200 pixels and clips past its first line. A longer one
+   sets ``themeCSS: ".cluster-label div { max-width: none !important; }"`` in the
+   front matter, as :file:`docs/source/pcapkit/foundation/extraction.rst` does.
 
 For the rest of the mechanics, follow the Mermaid diagrams in the tree: each builds and
 is a bare ``.. mermaid::`` with no directive options. This page names the directive in
@@ -168,7 +172,7 @@ its prose, so the listing excludes it:
    ``../../ext.html#...``. The site is served under ``/PyPCAPKit/``, so a target
    starting with ``/`` resolves outside it and 404s.
 *  **Edge labels follow no rule.** The exemplars quote some and leave others bare, such
-   as ``|workflow_run: completed|`` and ``|02:00|``, which Mermaid accepts; match the
+   as ``|workflow_run: completed|`` and ``|metaclass|``, which Mermaid accepts; match the
    graph being edited.
 *  **Inside a quoted label**, ``<br/>`` breaks the line and a literal ``<`` or ``>`` is
    ``&lt;`` or ``&gt;``. Mermaid reads label text as Markdown, so an underscore that

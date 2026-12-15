@@ -34,28 +34,27 @@ as sketched in
 whose reply is the closest thing to a step-by-step guide. Outstanding, by TCP/IP
 layer and alphabetically, each with its issue:
 
-* Link Layer: EAPOL (:issue:`2974`), FDDI (:issue:`3005`), Geneve (:issue:`3113`),
-  VXLAN (:issue:`3112`)
+* Link Layer: FDDI (:issue:`3005`), Geneve (:issue:`3113`), VXLAN (:issue:`3112`)
 * Internet Layer: Shim6 (:issue:`3014`), which
   :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext` frames without
   decoding its message bodies
 * Transport Layer: QUIC (:issue:`3001`)
 * Application Layer: BFD (:issue:`3118`), BGP (:issue:`2981`), IKE
   (:issue:`3125`), Kerberos (:issue:`3122`), LACP (:issue:`3116`), LDAP
-  (:issue:`2988`), LLDP (:issue:`3114`), mDNS and LLMNR (:issue:`3128`), MQTT
-  (:issue:`2977`), NetBIOS (:issue:`3120`), NNTP (:issue:`2980`), ONC/RPC
-  (:issue:`2992`), OSPF's packet bodies and LSAs (:issue:`3119`), RADIUS
-  (:issue:`3123`), RIP (:issue:`2982`), RSVP (:issue:`2985`), RTP (:issue:`2995`),
-  SIP (:issue:`2998`), SMB (:issue:`3121`), SNMP (:issue:`2979`), SSDP
-  (:issue:`3129`), syslog (:issue:`3127`), Telnet (:issue:`3004`), VRRP
-  (:issue:`3117`), XMPP (:issue:`3020`)
+  (:issue:`2988`), LLDP (:issue:`3114`), mDNS and LLMNR (:issue:`3128`), NetBIOS
+  (:issue:`3120`), ONC/RPC (:issue:`2992`), OSPF's packet bodies and LSAs
+  (:issue:`3119`), RIP (:issue:`2982`), RSVP (:issue:`2985`), RTP (:issue:`2995`),
+  SIP (:issue:`2998`), SMB (:issue:`3121`), SSDP (:issue:`3129`), syslog
+  (:issue:`3127`), Telnet (:issue:`3004`), VRRP (:issue:`3117`), XMPP
+  (:issue:`3020`)
 
 QUIC and RSVP sit where :issue:`2805` placed them: QUIC in transport, and RSVP in
 application beside OSPF.
 
 For a protocol |pycrate|_ ships, :mod:`pcapkit` dissects the protocol structure
-itself, and ASN.1 or XML payloads go through |pycrate|_ or another parser, as
-:class:`~pcapkit.protocols.application.ngap.protocol.NGAP` does (:issue:`3106`).
+itself, and ASN.1 or XML payloads go through |pycrate|_ or another parser, as the
+members of :class:`~pcapkit.protocols.application.ap.protocol.AP` and
+:class:`~pcapkit.protocols.application.snmp.protocol.SNMP` do (:issue:`3106`).
 
 **Done**: :class:`~pcapkit.protocols.link.ppp.protocol.PPP` and
 :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` (:issue:`2817`),
@@ -85,7 +84,7 @@ MLDv1 and MLDv2 in :class:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6`
 * :class:`~pcapkit.protocols.application.smtp.protocol.SMTP` over TCP ports 25 and
   587 (:issue:`2960`) and :class:`~pcapkit.protocols.application.pop3.protocol.POP3`
   over TCP port 110 (:issue:`2964`), reading their lines through
-  :mod:`pcapkit.utilities.lines`, which FTP shares and NNTP is to reuse.
+  :mod:`pcapkit.utilities.lines`, which FTP, IMAP and NNTP share.
 * Inverse Neighbor Discovery in ICMPv6, types 141 and 142 (:rfc:`3122`,
   :issue:`3449`), and its Source and Target Address List options
   (:issue:`3416`). Decoding the remaining specified Neighbor Discovery options is
@@ -113,6 +112,49 @@ MLDv1 and MLDv2 in :class:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6`
   and 547 (:issue:`2973`), a member of the DHCP family by name (:issue:`3624`),
   with a decoder for every option IANA registers (:issue:`3601`), the Kerberos
   ones through |pycrate|_ (:issue:`3632`).
+
+**Done** in 1.12.0:
+
+* :class:`~pcapkit.protocols.link.eapol.protocol.EAPOL` at EtherType ``0x888E``
+  (:issue:`2974`), whose EAPOL-EAP body is
+  :class:`~pcapkit.protocols.link.eap.protocol.EAP` (:rfc:`3748`), a protocol of its
+  own that PPP and RADIUS carry too: a carrier is not in its payload's family
+  (:ref:`protocol-family-grouping`).
+* L2TPv3 (:issue:`2976`) and L2F (:issue:`3011`), as the members
+  :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` and
+  :class:`~pcapkit.protocols.link.l2f.protocol.L2F` of
+  :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`, bound as
+  `Registered, but Not Dissected`_ below gives.
+* PPP's EAP, CCP, ECP, LQR and BAP/BACP, and its Multi-Link fragments
+  (:issue:`2978`), and the bodies of 802.11 management frames with their
+  information elements (:issue:`2975`).
+* MQTT 3.1.1 and 5.0 over TCP port 1883 (:issue:`2977`), as the members of
+  :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT`; a packet whose octets
+  do not tell the versions apart takes the one an
+  :class:`~pcapkit.protocols.application.mqtt.protocol.MQTTContext` names.
+* SNMP over UDP ports 161 and 162 (:issue:`2979`), as the members of
+  :class:`~pcapkit.protocols.application.snmp.protocol.SNMP`: SNMPv1 through
+  |pycrate|_'s own module, and SNMPv2c and SNMPv3 through its ``pycrate_asn1c``
+  compiles in :mod:`pcapkit.protocols.application.snmp.asn1` (:issue:`3688`), until
+  |pycrate|_ ships them (:issue:`3697`). An ``encryptedPDU`` stays octets, as no
+  key is known to decrypt it.
+* :class:`~pcapkit.protocols.application.nntp.protocol.NNTP` over TCP port 119
+  (:issue:`2980`), reading its lines through :mod:`pcapkit.utilities.lines`.
+* The 3GPP and O-RAN application protocols |pycrate|_ ships (:issue:`3012`), as
+  the members of :class:`~pcapkit.protocols.application.ap.protocol.AP`, the base
+  NGAP joins, each bound to its SCTP PPIDs.
+* The SCTP payload protocols an RFC specifies (:issue:`3010`):
+  :class:`~pcapkit.protocols.application.tali.protocol.TALI`, ASAP and ENRP on
+  :class:`~pcapkit.protocols.application.rserpool.protocol.RSerPool`,
+  :class:`~pcapkit.protocols.application.simco.protocol.SIMCO`,
+  :class:`~pcapkit.protocols.application.ddp.protocol.DDP` and
+  :class:`~pcapkit.protocols.application.forces.protocol.ForCES`, and HTTP at PPID
+  63, which IANA registers as HTTP/SCTP.
+* :class:`~pcapkit.protocols.application.radius.protocol.RADIUS` over UDP ports
+  1812, 1813 and 3799 (:issue:`3123`), each value read by its attribute's data
+  type, an enumerated one as the member of IANA's value registry naming it
+  (:issue:`3706`), and its EAP-Message attributes joined into one EAP
+  (:rfc:`3579#section-3.1`).
 
 ECN is decoded where its bits are a field of their own: IPv4's as ``tos.ecn``, a
 :class:`~pcapkit.const.ipv4.tos_ecn.ToSECN`, beside its precedence and
@@ -207,10 +249,10 @@ transforms of :rfc:`8750` (:issue:`2963`).
 [:rfc:`3566`] (:issue:`3550`), which run in-tree on |cryptography|_'s Camellia-ECB
 and AES-ECB, as it has no primitive for those modes. The rest of the registry is
 refused, as :doc:`/pcapkit/protocols/internet/esp` tabulates, the AES-GMAC
-integrity transforms among them, which belong to AH alone (:rfc:`4543` §5.3). An
-unsupported algorithm is refused loudly, when the Security Association is
-constructed rather than when a packet is read, so nothing decodes wrongly in the
-meantime.
+integrity transforms among them, which belong to AH alone (:rfc:`4543` §5.3) and
+which AH verifies (:issue:`3652`). An unsupported algorithm is refused loudly,
+when the Security Association is constructed rather than when a packet is read,
+so nothing decodes wrongly in the meantime.
 
 Mobility Header
 ~~~~~~~~~~~~~~~
@@ -305,10 +347,18 @@ and the fragment header each handshake message carries) staying in
 and extension list, and ``EncryptedExtensions`` down to its extension list.
 
 **Done** in 1.11.0: every other handshake message an RFC defines decodes, but for
-``ServerKeyExchange`` and ``ClientKeyExchange``, whose structure the cipher suite
-selects (:issue:`3653`), and ``message_hash``, which is never sent; so do a
-``heartbeat`` record, and DTLS's ``ack`` record (:issue:`2969`). An extension body
-decodes where
+``ServerKeyExchange`` and ``ClientKeyExchange`` and for ``message_hash``, which is
+never sent; so do a ``heartbeat`` record, and DTLS's ``ack`` record
+(:issue:`2969`). **Done** in 1.12.0: ``ServerKeyExchange`` and
+``ClientKeyExchange``, whose structure the cipher suite selects, decode by the
+suite a ``ServerHello`` before them in their record names (:issue:`3653`), or else
+the one a :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext` carries
+across records and directions (:issue:`3679`), since a ``ClientKeyExchange`` comes
+from the client and the ``ServerHello`` from the server. The caller supplies that
+context, which stands for one connection, as the layers below hand TLS no
+endpoints. Without a suite, under TLS and DTLS 1.3, and wherever the suite gives
+no layout, the body stays octets, as :doc:`/pcapkit/protocols/application/ssl`
+details. An extension body decodes where
 :attr:`SSL.__extension__ <pcapkit.protocols.application.ssl.protocol.SSL.__extension__>`
 registers a decoder for its type, as it does for every type an RFC, an
 Internet-Draft or an ETSI specification defines (:issue:`2810`, :issue:`2966`),
@@ -386,7 +436,7 @@ complaint and yields nothing useful.
   <pcapkit.protocols.internet.internet.Internet.__proto__>`.
 * :class:`~pcapkit.const.reg.ethertype.EtherType` -- the values in
   :attr:`Link.__proto__ <pcapkit.protocols.link.link.Link.__proto__>`: ARP,
-  RARP, IPv4, IPv6, IPX, PPP, both PPPoE stages and both VLAN tags. Handing
+  RARP, IPv4, IPv6, IPX, PPP, both PPPoE stages, both VLAN tags and EAPOL. Handing
   Transparent Ethernet Bridging, ``0x6558``, and IP protocol 143 on to Ethernet is
   :issue:`3111`.
 * :class:`~pcapkit.const.llc.lsap.LSAP` -- the values in :attr:`LLC.__proto__
@@ -394,14 +444,22 @@ complaint and yields nothing useful.
   to SNAP, each as DSAP and SSAP both. Behind SNAP, the OUI ``00-00-00`` hands its
   protocol identifier on as an EtherType, and any other OUI is
   :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+* :class:`~pcapkit.const.ppp.protocol.Protocol` -- the values in :attr:`PPP.__proto__
+  <pcapkit.protocols.link.ppp.protocol.PPP.__proto__>`: IPv4, IPv6, IPX and EAP, and
+  Multi-Link (``0x003D``), whose fragment holding a whole packet reads as PPP
+  (:issue:`2978`). Its control protocols are read as PPP's own control packets.
+  The remaining specified numbers are :issue:`3546`, and the MPLS label stack
+  :issue:`3013`.
 * :class:`~pcapkit.const.reg.apptype.apptype.AppType` -- the ports bound in
   :attr:`TCP.__proto__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto__>` and
   :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`, out of
   a registry carrying every IANA service name: TCP 20 to FTP-DATA, 21 to FTP, 22
-  to SSH, 25 and 587 to SMTP, 110 to POP3, 143 to IMAP and 443 to TLS, ports 53 to
-  DNS and 80 and 8080 to HTTP on both TCP and UDP, and UDP 67 and 68 to DHCP, 123
-  to NTP, 546 and 547 to DHCPv6, 1701 to L2TPv2 and 5684 to DTLS. Demultiplexing
-  UDP 4500 into ESP, IKE and NAT-keepalive is :issue:`3124`. :attr:`DCCP.__proto__
+  to SSH, 25 and 587 to SMTP, 110 to POP3, 119 to NNTP, 143 to IMAP, 443 to TLS
+  and 1883 to MQTT, ports 53 to DNS and 80 and 8080 to HTTP on both TCP and UDP,
+  and UDP 67 and 68 to DHCP, 123 to NTP, 161 and 162 to SNMP, 546 and 547 to
+  DHCPv6, 1701 to L2TP, 1812, 1813 and 3799 to RADIUS, and 5684 to DTLS.
+  Demultiplexing UDP 4500 into ESP, IKE and NAT-keepalive is :issue:`3124`.
+  :attr:`DCCP.__proto__
   <pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__>`, keyed by the same
   registry, binds no port, so every DCCP payload is
   :class:`~pcapkit.protocols.misc.raw.protocol.Raw` until something calls
@@ -413,24 +471,28 @@ complaint and yields nothing useful.
   (:issue:`2460`): ``NETLINK``, ``IPGRE``, ``IP6GRE``, ``FRAD`` and
   ``IEEE80211_RADIOTAP``. Behind radiotap,
   :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11` dissects the MAC header
-  (:issue:`2575`), and the body of a data frame carrying an MSDU as
-  :class:`~pcapkit.protocols.link.llc.protocol.LLC` (:issue:`2936`); any other frame
-  body stays :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, and management frame
-  bodies are :issue:`2975`.
+  (:issue:`2575`), the body of a data frame carrying an MSDU as
+  :class:`~pcapkit.protocols.link.llc.protocol.LLC` (:issue:`2936`), and that of an
+  unprotected management frame by its subtype, with its information elements
+  (:issue:`2975`); any other frame body stays
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 * :class:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier`
   -- the values in :attr:`SCTP.__proto__
-  <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`: PPID 60 to
-  :class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, and the over-DTLS
-  PPIDs, 47 and 66 to 69, to
-  :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`. Every other DATA chunk
-  payload is :class:`~pcapkit.protocols.misc.raw.protocol.Raw` until something calls
+  <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`: those of the 3GPP
+  and O-RAN application protocols to the members of
+  :class:`~pcapkit.protocols.application.ap.protocol.AP`, PPID 60 to
+  :class:`~pcapkit.protocols.application.ngap.protocol.NGAP` among them
+  (:issue:`3012`); 9, 11, 12, 15 to 17 and 21 to 23 to the RFC-specified payload
+  protocols, and 63 to HTTP (:issue:`3010`); and the over-DTLS PPIDs, 47 and 66 to
+  69, to :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`. Every other
+  DATA chunk payload is :class:`~pcapkit.protocols.misc.raw.protocol.Raw` until
+  something calls
   :func:`~pcapkit.foundation.registry.protocols.transport.register_sctp`. The PPIDs
   a document formats are planned: DTLS's key management messages, 4242
   (:issue:`2989`), the SIGTRAN adaptation layers (:issue:`3016`), Diameter
-  (:issue:`3019`), WebRTC's data channels (:issue:`3015`), the 3GPP and O-RAN
-  application protocols (:issue:`3012`, :issue:`3018`), ITU-T signalling
-  (:issue:`3021`) and the other RFC-specified ones (:issue:`3010`).
-  `Not Planned`_ lists the rest.
+  (:issue:`3019`), WebRTC's data channels (:issue:`3015`), the 3GPP application
+  protocols |pycrate|_ does not ship (:issue:`3018`) and ITU-T signalling
+  (:issue:`3021`). `Not Planned`_ lists the rest.
 
 How much of each registry is bound is measurable:
 
@@ -445,10 +507,11 @@ Some wanted only a table entry, because the dissector was already there:
 
 * **Done.** :class:`~pcapkit.protocols.application.ospf.protocol.OSPF` is bound at
   :class:`~pcapkit.const.reg.transtype.TransType` 89 (``OSPFIGP``) and
-  :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` at UDP port 1701, and
-  :meth:`~pcapkit.protocols.protocol.Protocol.index_member` returns those members,
-  ``TransType.OSPFIGP`` and ``UDP.l2tp``, whose :class:`int`, 89 and 1701, is
-  :meth:`~pcapkit.protocols.protocol.Protocol.__index__`
+  :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`, through the
+  :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP` family base, at UDP port 1701,
+  and :meth:`~pcapkit.protocols.protocol.Protocol.index_member` returns those
+  members, ``TransType.OSPFIGP`` and ``UDP.l2tp``, whose :class:`int`, 89 and 1701,
+  is :meth:`~pcapkit.protocols.protocol.Protocol.__index__`
   (:ref:`registry-protocol-index`).
 * **Done.** :class:`~pcapkit.protocols.application.ftp_data.protocol.FTP_DATA` is bound at TCP
   port 20 (IANA ``ftp-data``). It is a thin
@@ -481,15 +544,16 @@ Some wanted only a table entry, because the dissector was already there:
 
 Follow-ups to the bindings above:
 
-* :class:`~pcapkit.const.reg.transtype.TransType` 115 (``L2TP``) stays unbound, and the
-  reason is structural: it references :rfc:`3931`, i.e. L2TPv3 over IP, and **there is
-  no** ``L2TPv3`` **class for it to point at**. What exists is
-  :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`, the :rfc:`2661` v2 framing, reached over
-  UDP 1701, which is its :meth:`~pcapkit.protocols.protocol.Protocol.__index__`. So the
-  binding waits on a v3 dissector, :issue:`2976`. :mod:`pcapkit.protocols.link.l2tp.protocol`
-  records what v3 needs, and what ``L2F`` needs alongside it: the version nibble
-  reading ``1`` selects L2F [:rfc:`2341`], a separate protocol, not an earlier
-  L2TP, which is :issue:`3011`.
+* **Done** in 1.12.0. :class:`~pcapkit.const.reg.transtype.TransType` 115
+  (``L2TP``), which references :rfc:`3931`'s L2TPv3 over IP, is bound to
+  :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` itself, as no version
+  nibble opens the message there (:issue:`2976`). UDP port 1701 is bound to the
+  :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP` family base, which reads the
+  version nibble: ``1``, or ``9`` under L2F's ``C`` flag, selects
+  :class:`~pcapkit.protocols.link.l2f.protocol.L2F` [:rfc:`2341`], a separate
+  protocol rather than an earlier L2TP (:issue:`3011`), ``2``
+  :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` and ``3``
+  :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`.
 * The :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP` family lives under
   :mod:`pcapkit.protocols.link` and so reports ``layer == 'Link'``, although it
   is carried inside UDP. That is deliberate: a tunnelling protocol is placed by what
@@ -1412,9 +1476,9 @@ reassembly, and the ``dpkt`` and ``scapy`` engines disable DTLS reassembly.
 Checksum and Integrity Verification
 -----------------------------------
 
-**Done**: the one's-complement checksums, CALIPSO's CRC-16, and the cryptographic
-checks of ESP, HIP and AH, within the limits below. IPX's checksum is
-`Not Planned`_.
+**Done**: the one's-complement checksums, CALIPSO's and L2F's CRC-16, and the
+cryptographic checks of ESP, HIP and AH, within the limits below. IPX's checksum
+is `Not Planned`_.
 
 These protocols parse a checksum or CRC field —
 :class:`~pcapkit.protocols.link.gre.protocol.GRE`,
@@ -1427,6 +1491,8 @@ These protocols parse a checksum or CRC field —
 :class:`~pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts`,
 :class:`~pcapkit.protocols.internet.ipx.protocol.IPX`,
 :class:`~pcapkit.protocols.internet.mh.protocol.MH`,
+:class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`,
+:class:`~pcapkit.protocols.link.l2f.protocol.L2F`,
 :class:`~pcapkit.protocols.application.ospf.protocol.OSPF`,
 :class:`~pcapkit.protocols.transport.dccp.protocol.DCCP`,
 :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`,
@@ -1438,8 +1504,11 @@ IPv4, OSPF, TCP, UDP and DCCP check it too, as do ICMP, ICMPv6, IGMP, GRE, MH an
 HIP, as the one's-complement half below describes, and HOPOPT and IPv6-Opts check
 the CALIPSO option's CRC-16 (:rfc:`5570#section-5.1.7`) through
 :mod:`pcapkit.corekit.checksum.crc`, computing it for a construction that leaves it
-out (:issue:`2970`). IPX alone records the field and never questions it: its
-checksum is unused in practice, and its check is `Not Planned`_.
+out (:issue:`2970`). **Done** in 1.12.0: L2F checks its Checksum, the FCS-16 of
+:rfc:`1662` Appendix C, through :func:`~pcapkit.corekit.checksum.crc.crc16`
+(:issue:`3011`). IPX and IEEE 802.11 record the field and never question it.
+IPX's checksum is unused in practice, and its check is `Not Planned`_; 802.11's
+FCS is read as ``fcs`` where radiotap announces it (:issue:`2975`).
 
 **These are different problems and they want separating**, because only one
 of them is cryptographic and the distinction decides what is actually hard.
@@ -1478,8 +1547,8 @@ its ICV given an :class:`~pcapkit.protocols.internet.ah.protocol.AHContext`, in 
 shape ESP established, over the enclosing IP header's immutable fields as the
 receiver sees them (:rfc:`4302#section-3.3.3`, :issue:`2965`), with the integrity
 algorithms ESP shares from :mod:`pcapkit.corekit.ipsec`. The ICV is verified, never
-computed, and ``AUTH_AES_*_GMAC`` (:rfc:`4543` §4, :issue:`3652`) is not
-implemented, as its ICV field carries an IV as well as the tag;
+computed. **Done** in 1.12.0: ``AUTH_AES_*_GMAC`` as well, whose ICV field carries
+an 8-octet IV ahead of the 16-octet tag (:rfc:`4543` §4, :issue:`3652`);
 :doc:`/pcapkit/protocols/internet/ah` gives the rest.
 
 The policy questions this raised have all been settled by the repo
@@ -1736,18 +1805,14 @@ an item, say so on its issue.
 * **SCTP**, under `SCTP`_: the remaining chunk codes (:issue:`2989`), and every
   DATA and I-DATA chunk of a bundle dispatched (:issue:`2993`). Its payload
   protocols are under `Registered, but Not Dissected`_.
-* **Integrity verification**, under `Checksum and Integrity Verification`_: the
-  ICV of AH's ``AUTH_AES_*_GMAC`` transforms (:issue:`3652`).
-* **TLS and DTLS**, under `DTLS`_: the ``ServerKeyExchange`` and
-  ``ClientKeyExchange`` handshake bodies (:issue:`3653`).
 * **The Mobility Header's payload dissectors**, under `Mobility Header`_: the MLD
   and IGMPv3 records of the multicast options (:issue:`2994`) and the :rfc:`6088`
   traffic selectors (:issue:`2990`).
-* **Bindings**, under `Registered, but Not Dissected`_: 802.11 management frame
-  bodies (:issue:`2975`), L2TPv3 (:issue:`2976`) and L2F (:issue:`3011`),
-  Transparent Ethernet Bridging (:issue:`3111`), TCP 8443 (:issue:`3017`) and the
-  other ports over TLS (:issue:`3126`), UDP 4500 (:issue:`3124`), and DCCP's ports
-  (:issue:`2999`).
+* **Bindings**, under `Registered, but Not Dissected`_: Transparent Ethernet
+  Bridging (:issue:`3111`), TCP 8443 (:issue:`3017`) and the other ports over TLS
+  (:issue:`3126`), UDP 4500 (:issue:`3124`), and DCCP's ports (:issue:`2999`).
+* **SNMPv2c and SNMPv3 read from** |pycrate|_ once it ships their modules
+  (:issue:`3697`), under `More Protocols, More!!!`_.
 * **IPv6's Traffic Class**, split into DSCP and ECN (:issue:`3000`), under
   `More Protocols, More!!!`_.
 * **Per-entry coverage of the option and parameter registries**, below.
@@ -1765,9 +1830,8 @@ read/make pair behind it. The goal is to close that gap for every code whose
 format is specified, and `Not Planned`_ lists the codes without one. The planned
 ones:
 
-* PPP's control protocols (:issue:`2978`) and its remaining specified protocol
-  numbers (:issue:`3546`), and the MPLS label stack behind PPP and Ethernet
-  (:issue:`3013`);
+* PPP's remaining specified protocol numbers (:issue:`3546`), and the MPLS label
+  stack behind PPP and Ethernet (:issue:`3013`);
 * ICMPv4 message types (:issue:`2983`), ICMPv6's beyond Neighbor Discovery
   (:issue:`2986`) with RPL (:issue:`2991`), and the remaining Neighbor Discovery
   options (:issue:`3545`);

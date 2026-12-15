@@ -191,9 +191,17 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.ntp_control.protocol.NTPControl`                     |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
-|                                                                  | :class:`pcapkit.protocols.application.ospf.protocol.OSPF`                                                   |
+|                                                                  |                | :class:`pcapkit.protocols.application.ospf.protocol.OSPF`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  | OSPF Family    | :class:`pcapkit.protocols.application.ospfv1.protocol.OSPFv1`                              |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ospfv2.protocol.OSPFv2`                              |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ospfv3.protocol.OSPFv3`                              |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.pop3.protocol.POP3`                                                   |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.application.radius.protocol.RADIUS`                                               |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.rarp.protocol.RARP`                                  |
 +                                                                  + RARP Family    +-----------------------+--------------------------------------------------------------------+

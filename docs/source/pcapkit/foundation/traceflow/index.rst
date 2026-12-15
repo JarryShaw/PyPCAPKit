@@ -33,10 +33,16 @@ flows of extracted packets:
    flowchart TD
        A{{TraceFlowMeta}} -.->|metaclass| B(TraceFlowBase)
 
-       B --> TCP
-       B --> UDP
-       B --> IP
-       B --> SCTP
+       subgraph built-in [Built-in Flow Tracers]
+           direction TB
+
+           TCP
+           UDP
+           IP
+           SCTP
+           TCP ~~~ UDP ~~~ IP ~~~ SCTP
+       end
+       B --> built-in
 
        B --> C(TraceFlow)
        C --> D([user customisation ...])

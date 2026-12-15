@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
-"""header schema for L2TPv3 protocol"""
+"""header schema for L2TPv3 protocol
+
+.. versionadded:: 1.12.0
+
+"""
 
 from typing import TYPE_CHECKING
 

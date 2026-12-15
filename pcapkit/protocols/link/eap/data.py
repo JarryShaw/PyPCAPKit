@@ -4,6 +4,8 @@
 Each :class:`TypeData` subclass is the structure the Type-Data of one or more
 Types carries (:rfc:`3748#section-5`), its fields named as the RFC names them.
 
+.. versionadded:: 1.12.0
+
 """
 
 from typing import TYPE_CHECKING

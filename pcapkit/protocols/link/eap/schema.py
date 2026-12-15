@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
-"""header schema for Extensible Authentication Protocol"""
+"""header schema for Extensible Authentication Protocol
+
+.. versionadded:: 1.12.0
+
+"""
 
 from typing import TYPE_CHECKING
 

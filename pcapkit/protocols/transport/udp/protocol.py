@@ -97,7 +97,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` or
         :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` by its version nibble,
         and :class:`~pcapkit.protocols.application.snmp.protocol.SNMP` picks
-        :class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1` by the
+        :class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1`,
+        :class:`~pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c` or
+        :class:`~pcapkit.protocols.application.snmpv3.protocol.SNMPv3` by the
         message's version.
 
     .. versionchanged:: 1.5.0
@@ -147,12 +149,16 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
        * Port 1701 binds
          :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`, which picks
+         :class:`~pcapkit.protocols.link.l2f.protocol.L2F`,
          :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` or
-         :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` (:issue:`2976`).
+         :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` (:issue:`2976`,
+         :issue:`3011`).
        * Ports 161 and 162 bind
          :class:`~pcapkit.protocols.application.snmp.protocol.SNMP`, which picks
-         :class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1`
-         (:issue:`2979`).
+         :class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1`,
+         :class:`~pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c` or
+         :class:`~pcapkit.protocols.application.snmpv3.protocol.SNMPv3`
+         (:issue:`2979`, :issue:`3688`).
        * Ports 1812, 1813 and 3799 bind
          :class:`~pcapkit.protocols.application.radius.protocol.RADIUS`
          (:issue:`3123`).
@@ -198,17 +204,19 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             80: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
             123: ModuleDescriptor('pcapkit.protocols.application.ntp.protocol', 'NTP'),
 
-            # The SNMP base, which picks SNMPv1 (RFC 1157) by the message's version;
-            # agents listen on 161 and managers take traps on 162 (RFC 1157 section 4).
-            # See pcapkit.protocols.application.snmp.protocol.
+            # The SNMP base, which picks SNMPv1 (RFC 1157), SNMPv2c (RFC 1901) or SNMPv3
+            # (RFC 3412) by the message's version; agents listen on 161 and managers take
+            # traps on 162 (RFC 1157 section 4). See
+            # pcapkit.protocols.application.snmp.protocol.
             161: ModuleDescriptor('pcapkit.protocols.application.snmp.protocol', 'SNMP'),
             162: ModuleDescriptor('pcapkit.protocols.application.snmp.protocol', 'SNMP'),
 
             546: ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
             547: ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
 
-            # The L2TP base, which picks L2TPv2 (RFC 2661) or L2TPv3 (RFC 3931) by the
-            # version nibble the two share. See pcapkit.protocols.link.l2tp.protocol.
+            # The L2TP base, which picks L2F (RFC 2341), L2TPv2 (RFC 2661) or L2TPv3
+            # (RFC 3931) by the version nibble they share. See
+            # pcapkit.protocols.link.l2tp.protocol.
             1701: ModuleDescriptor('pcapkit.protocols.link.l2tp.protocol', 'L2TP'),
 
             # RADIUS (RFC 2865), its Accounting (RFC 2866) and Dynamic Authorization (RFC 5176);

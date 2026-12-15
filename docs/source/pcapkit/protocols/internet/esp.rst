@@ -431,25 +431,30 @@ status is set:
 
 .. mermaid::
 
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
    flowchart TD
-       R["ESP.read: SPI, sequence number,<br/>the rest as payload"] --> M
-       M{"an ESPContext SA matching<br/>the SPI and outer destination?"}
-       M -->|no| NOSA["NO\_SA: kept opaque, no warning"]
-       M -->|yes| X["the full sequence number: make's seq if constructed,<br/>else association.extend"]
-       X --> T{"payload shorter than the SA's ICV?"}
-       T -->|yes| TR["TRUNCATED"]
+       R["ESP.read: SPI,<br/>sequence number,<br/>the rest as payload"] --> M
+       M{"an ESPContext SA<br/>matching the SPI and<br/>outer destination?"}
+       M -->|yes| X["the full sequence<br/>number: make's seq<br/>if constructed, else<br/>association.extend"]
+       M -->|no| NOSA["NO\_SA: kept opaque,<br/>no warning"]
+       X --> T{"payload shorter<br/>than the SA's ICV?"}
        T -->|no| SPLIT["split off the ICV"]
-       SPLIT --> U{"association.unavailable() gives a reason?<br/>e.g. cryptography not installed"}
-       U -->|yes| UN["UNSUPPORTED: the ICV still reported"]
-       U -->|no| I{"a separate integrity algorithm?"}
-       I -->|"yes, and compute\_icv differs from the ICV"| AF["AUTH\_FAILED"]
-       I -->|"no, or the ICV verifies"| D["association.decrypt"]
-       D -->|"a combined-mode tag fails, most likely a wrong key:<br/>InvalidTag, or a tag pcapkit checks itself"| AF
+       T -->|yes| TR["TRUNCATED"]
+       SPLIT --> U{"association.unavailable()<br/>gives a reason?<br/>e.g. cryptography<br/>not installed"}
+       U -->|no| I{"a separate<br/>integrity<br/>algorithm?"}
+       U -->|yes| UN["UNSUPPORTED:<br/>the ICV still reported"]
+       I -->|"no, or the<br/>ICV verifies"| D["association.decrypt"]
+       I -->|"yes, and compute\_icv<br/>differs from the ICV"| AF["AUTH\_FAILED"]
+       D -->|plaintext| TRL{"\_read\_trailer:<br/>the trailer<br/>self-consistent?"}
        D -->|ProtocolError| DF["DECRYPT\_FAILED"]
-       D -->|plaintext| TRL{"\_read\_trailer: the trailer self-consistent?"}
-       TRL -->|no| DF
+       D -->|"a combined-mode<br/>tag fails, most<br/>likely a wrong key:<br/>InvalidTag, or a tag<br/>pcapkit checks itself"| AF
        TRL -->|yes| OK["DECRYPTED"]
-       OK --> NXT["plaintext dispatched on Next Header"]
+       TRL -->|no| DF
+       OK --> NXT["plaintext dispatched<br/>on Next Header"]
 
        click R "esp.html#pcapkit.protocols.internet.esp.protocol.ESP.read"
        click M "esp.html#pcapkit.protocols.internet.esp.protocol.ESPContext.match"

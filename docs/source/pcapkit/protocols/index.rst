@@ -20,11 +20,12 @@ parsing a packet from its octets or building one from field values:
 
 .. mermaid::
 
+   ---
+   config:
+     themeCSS: ".cluster-label div { max-width: none !important; }"
+   ---
    flowchart LR
        A{{ProtocolMeta}} -.->|metaclass| B(ProtocolBase)
-
-       %% The layers are declared in this order so that ARP --> RARP and
-       %% Raw --> FTP_DATA stay short instead of crossing the other layers.
 
        subgraph misc [Miscellaneous]
            subgraph pcap [PCAP Format]
@@ -42,64 +43,36 @@ parsing a packet from its octets or building one from field values:
            Raw & NoPayload
        end
 
-       subgraph application [Application Layer]
-           Application --> AP & DDP & DHCP & DNS & ForCES & HTTP & FTP & FTP_DATA & IMAP & MQTT & NNTP & NTP & OSPF & POP3 & RARP & RSerPool & SIMCO & SMTP & SNMP & SSH & SSL & STP & TALI
+       B --> Link & Internet & Transport & Application
+       B --> Header & Frame & PCAPNG & Raw & NoPayload & IP_Pseudo
 
-           subgraph ap [AP Family]
-               AP --> S1AP & RUA & HNBAP & NBAP & X2AP & SABP & RNA & M2AP & M3AP & XwAP & NGAP & XnAP & F1AP & E1AP & E2AP
-           end
+       B --> C(Protocol)
+       C --> D([user customisation ...])
 
-           subgraph dhcp [DHCP Family]
-               DHCP --> BOOTP & DHCPv4 & DHCPv6
-           end
+       click A "protocol.html#pcapkit.protocols.protocol.ProtocolMeta"
+       click B "protocol.html#pcapkit.protocols.protocol.ProtocolBase"
+       click C "protocol.html#pcapkit.protocols.protocol.Protocol"
+       click D "../../ext.html#customising-protocols"
+       click Link "link/link.html#pcapkit.protocols.link.link.Link"
+       click Internet "internet/internet.html#pcapkit.protocols.internet.internet.Internet"
+       click IP_Pseudo "misc/checksum.html#pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo"
+       click Transport "transport/transport.html#pcapkit.protocols.transport.transport.Transport"
+       click Application "application/application.html#pcapkit.protocols.application.application.Application"
+       click Raw "misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw"
+       click NoPayload "misc/no_payload.html#pcapkit.protocols.misc.no_payload.protocol.NoPayload"
+       click PCAPNG "misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG"
+       click Header "misc/pcap.html#pcapkit.protocols.misc.pcap.header.protocol.Header"
+       click Frame "misc/pcap.html#pcapkit.protocols.misc.pcap.frame.protocol.Frame"
 
-           subgraph http [HTTP Family]
-               HTTP --> h1["HTTP/1.*"] & h2["HTTP/2"]
-           end
+Each layer's protocols subclass its base, starting with
+:class:`~pcapkit.protocols.link.link.Link`:
 
-           subgraph ftp [FTP Family]
-               FTP & FTP_DATA
-           end
+.. mermaid::
 
-           subgraph mqtt [MQTT Family]
-               MQTT --> MQTTv311["MQTT 3.1.1"] & MQTTv5["MQTT 5.0"]
-           end
-
-           subgraph ntp [NTP Family]
-               NTP --> NTPMessage & NTPControl
-           end
-
-           subgraph ospf [OSPF Family]
-               OSPF --> OSPFv1 & OSPFv2 & OSPFv3
-           end
-
-           subgraph rarp [RARP Family]
-               RARP --> DRARP
-           end
-
-           subgraph rserpool [RSerPool Family]
-               RSerPool --> ASAP & ENRP
-           end
-
-           subgraph snmp [SNMP Family]
-               SNMP --> SNMPv1 & SNMPv2c & SNMPv3
-           end
-
-           subgraph ssl [SSL Family]
-               SSL --> TLS & DTLS & SSLv2
-               TLS --> SSLv3
-           end
-
-           subgraph stp [STP Family]
-               STP --> STPv0 & RSTP & MSTP
-           end
-
-           subgraph tali [TALI Family]
-               TALI --> TALIv1 & TALIv2
-           end
-       end
-
+   flowchart LR
        subgraph link [Link Layer]
+           direction LR
+
            Link --> EAP & EAPOL & Ethernet & FRAD & GRE & IEEE802_11 & L2TP & LinuxSLL & LLC & Loopback & Netlink & PPP & PPPoE & Radiotap & SNAP & VLAN & ARP
 
            subgraph arp [ARP Family]
@@ -118,49 +91,6 @@ parsing a packet from its octets or building one from field values:
                LinuxSLL --> LinuxSLL1 & LinuxSLL2
            end
        end
-
-       subgraph internet [Internet Layer]
-           Internet --> IPX & IP & ICMP & IPsec & IPv6_Ext & IGMP
-
-           subgraph ip [IP Family]
-               IP --> IPv4 & IPv6
-           end
-
-           subgraph icmp [ICMP Family]
-               ICMP --> ICMPv4 & ICMPv6
-           end
-
-           subgraph ipsec [IPsec Family]
-               IPsec --> AH & ESP
-           end
-
-           subgraph ipv6ext [IPv6 Extension Header]
-               IPv6_Ext --> IPv6-Frag & IPv6-Opts & IPv6-Route & HOPOPT & MH & HIP
-           end
-
-           subgraph igmp [IGMP Family]
-               IGMP --> IGMPv1 & IGMPv2 & IGMPv3
-           end
-       end
-
-       subgraph transport [Transport Layer]
-           Transport --> TCP & UDP & SCTP & DCCP
-       end
-
-       B --> Link & Internet & Transport & Application
-
-       B --> Header & Frame & PCAPNG & Raw & NoPayload & IP_Pseudo
-       Raw --> FTP_DATA
-       ARP --> RARP
-       IPv6_Ext --> AH & ESP
-
-       B --> C(Protocol)
-       C --> D([user customisation ...])
-
-       click A "protocol.html#pcapkit.protocols.protocol.ProtocolMeta"
-       click B "protocol.html#pcapkit.protocols.protocol.ProtocolBase"
-       click C "protocol.html#pcapkit.protocols.protocol.Protocol"
-       click D "../../ext.html#customising-protocols"
 
        click Link "link/link.html#pcapkit.protocols.link.link.Link"
        click EAP "link/eap.html#pcapkit.protocols.link.eap.protocol.EAP"
@@ -189,6 +119,39 @@ parsing a packet from its octets or building one from field values:
        click ARP "link/arp.html#pcapkit.protocols.link.arp.protocol.ARP"
        click InARP "link/inarp.html#pcapkit.protocols.link.inarp.protocol.InARP"
 
+Then :class:`~pcapkit.protocols.internet.internet.Internet`:
+
+.. mermaid::
+
+   flowchart LR
+       subgraph internet [Internet Layer]
+           direction LR
+
+           Internet --> IPX & IP & ICMP & IPsec & IPv6_Ext & IGMP
+
+           subgraph ip [IP Family]
+               IP --> IPv4 & IPv6
+           end
+
+           subgraph icmp [ICMP Family]
+               ICMP --> ICMPv4 & ICMPv6
+           end
+
+           subgraph ipsec [IPsec Family]
+               IPsec --> AH & ESP
+           end
+
+           subgraph ipv6ext [IPv6 Extension Header]
+               IPv6_Ext --> IPv6-Frag & IPv6-Opts & IPv6-Route & HOPOPT & MH & HIP
+           end
+
+           subgraph igmp [IGMP Family]
+               IGMP --> IGMPv1 & IGMPv2 & IGMPv3
+           end
+       end
+
+       IPv6_Ext --> AH & ESP
+
        click Internet "internet/internet.html#pcapkit.protocols.internet.internet.Internet"
        click AH "internet/ah.html#pcapkit.protocols.internet.ah.protocol.AH"
        click ESP "internet/esp.html#pcapkit.protocols.internet.esp.protocol.ESP"
@@ -209,9 +172,19 @@ parsing a packet from its octets or building one from field values:
        click IPv6-Frag "internet/ipv6_frag.html#pcapkit.protocols.internet.ipv6_frag.protocol.IPv6_Frag"
        click IPv6-Opts "internet/ipv6_opts.html#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts"
        click IPv6-Route "internet/ipv6_route.html#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route"
-       click IP_Pseudo "misc/checksum.html#pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo"
        click IPX "internet/ipx.html#pcapkit.protocols.internet.ipx.protocol.IPX"
        click MH "internet/mh.html#pcapkit.protocols.internet.mh.protocol.MH"
+
+Then :class:`~pcapkit.protocols.transport.transport.Transport`:
+
+.. mermaid::
+
+   flowchart LR
+       subgraph transport [Transport Layer]
+           direction LR
+
+           Transport --> TCP & UDP & SCTP & DCCP
+       end
 
        click Transport "transport/transport.html#pcapkit.protocols.transport.transport.Transport"
        click TCP "transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP"
@@ -219,6 +192,75 @@ parsing a packet from its octets or building one from field values:
        click SCTP "transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP"
        click DCCP "transport/dccp.html#pcapkit.protocols.transport.dccp.protocol.DCCP"
 
+And :class:`~pcapkit.protocols.application.application.Application`:
+
+.. mermaid::
+
+   flowchart LR
+       %% ARP and Raw, of other layers, are drawn here as the second
+       %% bases of RARP and FTP_DATA.
+
+       subgraph application [Application Layer]
+           Application --> AP & DDP & DHCP & DNS & ForCES & HTTP & FTP & FTP_DATA & IMAP & MQTT & NNTP & NTP & OSPF & POP3 & RADIUS & RARP & RSerPool & SIMCO & SMTP & SNMP & SSH & SSL & STP & TALI
+
+           subgraph rarp [RARP Family]
+               RARP --> DRARP
+           end
+
+           subgraph ap [AP Family]
+               AP --> S1AP & RUA & HNBAP & NBAP & X2AP & SABP & RNA & M2AP & M3AP & XwAP & NGAP & XnAP & F1AP & E1AP & E2AP
+           end
+
+           subgraph dhcp [DHCP Family]
+               DHCP --> BOOTP & DHCPv4 & DHCPv6
+           end
+
+           subgraph http [HTTP Family]
+               HTTP --> h1["HTTP/1.*"] & h2["HTTP/2"]
+           end
+
+           subgraph mqtt [MQTT Family]
+               MQTT --> MQTTv311["MQTT 3.1.1"] & MQTTv5["MQTT 5.0"]
+           end
+
+           subgraph ntp [NTP Family]
+               NTP --> NTPMessage & NTPControl
+           end
+
+           subgraph ospf [OSPF Family]
+               OSPF --> OSPFv1 & OSPFv2 & OSPFv3
+           end
+
+           subgraph rserpool [RSerPool Family]
+               RSerPool --> ASAP & ENRP
+           end
+
+           subgraph snmp [SNMP Family]
+               SNMP --> SNMPv1 & SNMPv2c & SNMPv3
+           end
+
+           subgraph ssl [SSL Family]
+               SSL --> TLS & DTLS & SSLv2
+               TLS --> SSLv3
+           end
+
+           subgraph stp [STP Family]
+               STP --> STPv0 & RSTP & MSTP
+           end
+
+           subgraph tali [TALI Family]
+               TALI --> TALIv1 & TALIv2
+           end
+
+           subgraph ftp [FTP Family]
+               FTP & FTP_DATA
+           end
+       end
+
+       ARP --> RARP
+       Raw --> FTP_DATA
+
+       click ARP "link/arp.html#pcapkit.protocols.link.arp.protocol.ARP"
        click Application "application/application.html#pcapkit.protocols.application.application.Application"
        click AP "application/ap.html#pcapkit.protocols.application.ap.protocol.AP"
        click S1AP "application/s1ap.html#pcapkit.protocols.application.s1ap.protocol.S1AP"
@@ -261,6 +303,7 @@ parsing a packet from its octets or building one from field values:
        click OSPFv2 "application/ospfv2.html#pcapkit.protocols.application.ospfv2.protocol.OSPFv2"
        click OSPFv3 "application/ospfv3.html#pcapkit.protocols.application.ospfv3.protocol.OSPFv3"
        click POP3 "application/pop3.html#pcapkit.protocols.application.pop3.protocol.POP3"
+       click RADIUS "application/radius.html#pcapkit.protocols.application.radius.protocol.RADIUS"
        click RARP "application/rarp.html#pcapkit.protocols.application.rarp.protocol.RARP"
        click DRARP "application/drarp.html#pcapkit.protocols.application.drarp.protocol.DRARP"
        click RSerPool "application/rserpool.html#pcapkit.protocols.application.rserpool.protocol.RSerPool"
@@ -285,12 +328,7 @@ parsing a packet from its octets or building one from field values:
        click TALI "application/tali.html#pcapkit.protocols.application.tali.protocol.TALI"
        click TALIv1 "application/taliv1.html#pcapkit.protocols.application.taliv1.protocol.TALIv1"
        click TALIv2 "application/taliv2.html#pcapkit.protocols.application.taliv2.protocol.TALIv2"
-
        click Raw "misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw"
-       click NoPayload "misc/no_payload.html#pcapkit.protocols.misc.no_payload.protocol.NoPayload"
-       click PCAPNG "misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG"
-       click Header "misc/pcap.html#pcapkit.protocols.misc.pcap.header.protocol.Header"
-       click Frame "misc/pcap.html#pcapkit.protocols.misc.pcap.frame.protocol.Frame"
 
 Protocol Registry
 -----------------

@@ -302,21 +302,26 @@ The constructor settles the engine in this order, each fallback with its own war
 
 .. mermaid::
 
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
    flowchart TD
-       REQ["engine= name, lowercased,<br/>'default' when not given,<br/>RegistryError when not a str"]
+       REQ["engine= name,<br/>lowercased,<br/>'default' when not given,<br/>RegistryError<br/>when not a str"]
        K{"a name in<br/>Extractor.\_\_engine\_\_?"}
        U{"unsupported\_reason()<br/>gives a reason?"}
-       W2["EngineWarning:<br/>not supported on this interpreter"]
+       W2["EngineWarning:<br/>not supported<br/>on this interpreter"]
        I{"import\_test(module)<br/>imports it?"}
-       W3["EngineWarning: not installed"]
-       RUN["the requested engine runs"]
-       D{"default or pcapkit?"}
-       W1["EngineWarning:<br/>unsupported extraction engine"]
+       W3["EngineWarning:<br/>not installed"]
+       RUN["the requested<br/>engine runs"]
+       D{"default<br/>or pcapkit?"}
+       W1["EngineWarning:<br/>unsupported<br/>extraction engine"]
        DEF["the default engine"]
-       M{"the input's magic number"}
-       PCAP["built-in PCAP engine"]
-       PCAPNG["built-in PCAP-NG engine"]
-       FE["FormatError: unknown file format"]
+       M{"the input's<br/>magic number"}
+       PCAP["built-in<br/>PCAP engine"]
+       PCAPNG["built-in<br/>PCAP-NG engine"]
+       FE["FormatError:<br/>unknown file format"]
 
        REQ --> K
        K -->|yes| U

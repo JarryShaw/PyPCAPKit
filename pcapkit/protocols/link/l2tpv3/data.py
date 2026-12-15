@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""data models for L2TPv3 protocol"""
+"""data models for L2TPv3 protocol
+
+.. versionadded:: 1.12.0
+
+"""
 
 # NOTE: ``Optional`` is imported at run time so that ``from_dict`` can resolve the
 # nested annotation below and rebuild it as its own class.
