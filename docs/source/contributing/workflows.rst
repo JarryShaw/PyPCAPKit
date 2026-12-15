@@ -2815,9 +2815,11 @@ from ``develop``; and each release tag at ``/en/<tag>/``. A version builds from 
 ``rtd/<tag>`` branch, the tag plus that file, under the tag's slug. Its automation rule
 builds each final and ``.postN`` tag as it is pushed. It installs as the Pages build
 does, and :file:`docs/source/conf.py` takes its canonical URL from
-``READTHEDOCS_CANONICAL_URL``. A page's edit button edits ``develop`` on ``latest`` and
-on a pull request, whose branch Read the Docs does not expose, and ``main`` on every
-other build, as the owner ruled in session. No ``dev`` version duplicates ``latest``, as the owner
+``READTHEDOCS_CANONICAL_URL``. A page's edit button edits the branch its build came
+from, as DictDumper's does (:issue:`2950`): ``main`` on ``stable``, GitHub Pages and a
+release tag the automation rule builds; ``develop`` on ``latest``, any other tag and a pull
+request; and on any other branch, an ``rtd/<tag>`` one included, the branch
+``READTHEDOCS_GIT_IDENTIFIER`` names. No ``dev`` version duplicates ``latest``, as the owner
 ruled in session, recorded on :issue:`3077`, so a Pages path under ``/dev/`` is not
 found.
 

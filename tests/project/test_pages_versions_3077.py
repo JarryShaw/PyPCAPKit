@@ -132,17 +132,18 @@ def conf_settings(release: 'str' = '1.8.1', **environ: 'str') -> 'dict[str, Any]
     return namespace
 
 
-def read_the_docs(version: 'str', kind: 'str') -> 'dict[str, str]':
-    """The variables Read the Docs sets for building ``version`` from a ``kind``."""
+def read_the_docs(version: 'str', kind: 'str', identifier: 'str' = '') -> 'dict[str, str]':
+    """The variables Read the Docs sets for building ``version`` from a ``kind``, checked out as ``identifier``."""
     return {'READTHEDOCS': 'True', 'READTHEDOCS_VERSION': version, 'READTHEDOCS_VERSION_TYPE': kind,
+            'READTHEDOCS_GIT_IDENTIFIER': identifier or version,
             'READTHEDOCS_CANONICAL_URL': f'{READ_THE_DOCS}en/{version}/'}
 
 
 #: The names conf.py binds from the host.
 CONF_NAMES = frozenset({
-    'READTHEDOCS', 'DOCS_VERSION', 'DOCS_VERSION_TYPE', 'DOCS_BRANCH', 'html_theme_options', 'html_sidebars',
-    'GITHUB_PAGES', 'ogp_site_url', 'html_baseurl', 'html_css_files', 'READ_THE_DOCS', 'AUTOMATED_RELEASE',
-    'DOCS_RELEASE', 'DOCS_VERSION_LABEL', 'DOCS_SWITCH', 'DOCS_STABLE', 'REPOSITORY', 'html_context',
+    'READTHEDOCS', 'DOCS_VERSION', 'DOCS_VERSION_TYPE', 'DOCS_GIT_IDENTIFIER', 'AUTOMATED_RELEASE', 'DOCS_BRANCH',
+    'html_theme_options', 'html_sidebars', 'GITHUB_PAGES', 'ogp_site_url', 'html_baseurl', 'html_css_files',
+    'READ_THE_DOCS', 'DOCS_RELEASE', 'DOCS_VERSION_LABEL', 'DOCS_SWITCH', 'DOCS_STABLE', 'REPOSITORY', 'html_context',
 })
 #: The switch's branch versions, by slug and label, on every host (#3134).
 SWITCH = [('stable', 'stable'), ('latest', 'latest (develop)')]
@@ -473,14 +474,23 @@ class TestTheConf(unittest.TestCase):
                     'docs_on_read_the_docs': bool(environ), 'docs_repository': 'https://github.com/JarryShaw/PyPCAPKit'})
 
     def test_the_edit_button_edits_the_builds_branch(self) -> None:
-        """``develop`` for ``latest`` and a pull request, whose branch Read the Docs does not name; else ``main``."""
-        branches = {'Read the Docs latest': 'develop', 'Read the Docs pull request': 'develop'}
-        for host, environ, release, *_ in HOSTS:
-            # On a pull request, Read the Docs' git identifier is its number, not its branch.
-            environ = {**environ, 'READTHEDOCS_GIT_IDENTIFIER': environ.get('READTHEDOCS_VERSION', 'main')}
-            with self.subTest(host=host):
-                self.assertEqual(conf_settings(release, **environ)['html_theme_options']['source_branch'],
-                                 branches.get(host, 'main'))
+        """The branch each build came from, as DictDumper's edit button maps it (#2950)."""
+        rows = (
+            ('GitHub Pages', {}, 'main'),
+            ('Read the Docs stable', read_the_docs('stable', 'branch', 'stable'), 'main'),
+            ('Read the Docs latest', read_the_docs('latest', 'branch', 'develop'), 'develop'),
+            ('another branch', read_the_docs('feature-x', 'branch', 'feature/x'), 'feature/x'),
+            ('an rtd/<tag> branch', read_the_docs('v1.4.1', 'branch', 'rtd/v1.4.1'), 'rtd/v1.4.1'),
+            ('a release tag', read_the_docs('v1.9.0', 'tag', 'v1.9.0'), 'main'),
+            ('a post-release tag', read_the_docs('v1.9.0.post1', 'tag', 'v1.9.0.post1'), 'main'),
+            ('a pre-release tag', read_the_docs('v1.10.0rc1', 'tag', 'v1.10.0rc1'), 'develop'),
+            # Read the Docs' git identifier on a pull request is its number.
+            ('a pull request', read_the_docs('3134', 'external', '3134'), 'develop'),
+            ('an unknown type', read_the_docs('x', 'unknown', 'x'), 'main'),
+        )
+        for name, environ, branch in rows:
+            with self.subTest(build=name):
+                self.assertEqual(conf_settings(**environ)['html_theme_options']['source_branch'], branch)
 
     def test_the_context_turns_on_no_furo_template(self) -> None:
         """furo's Read the Docs templates render on a ``READTHEDOCS`` or ``versions`` key (#3134)."""
