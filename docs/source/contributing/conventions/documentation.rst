@@ -109,14 +109,15 @@ recorded on :issue:`2787`, keeping :issue:`719`'s bounds and adding the last of 
 *  **Every node and edge traces to the code or to the page**, so `Accuracy`_ applies
    to each.
 
-**Pick the tool that draws the shape well**, as the owner ruled in session:
+**Neither Mermaid nor draw.io is the default**: draw each diagram in whichever lays
+its shape out better, judged on the render, as the owner ruled in session. What each
+does well:
 
-*  **Mermaid by default**, which draws flows, decision trees, state machines and
-   sequences with few participants well. It renders inline and diffs as text, so it
-   also suits the READMEs and GitHub issue and pull request prose.
-*  **draw.io where Mermaid lays the shape out badly**: many components, dense
-   cross-links, an architecture view, or a layout that has to be precise. Commit the
-   source as :file:`docs/source/_static/diagrams/<name>.drawio` beside its SVG export
+*  **Mermaid** sits inline in the source, diffs as text, and renders in GitHub issue
+   and pull request prose too.
+*  **draw.io** lays a diagram out precisely and carries many components, dense
+   cross-links and architecture views. Commit the source as
+   :file:`docs/source/_static/diagrams/<name>.drawio` beside its SVG export
    :file:`<name>.svg`, embed the SVG with an ``:alt:`` saying what it shows, as
    ``.. figure:: /_static/diagrams/<name>.svg`` or ``.. image::``, and re-export it
    after every edit to the source.
