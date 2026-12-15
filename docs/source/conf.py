@@ -24,9 +24,10 @@ from typing import TYPE_CHECKING
 # kills at its time limit logs nothing of Sphinx, not even ``Running Sphinx`` (#3388).
 # There, a build still running after ``BUILD_WATCHDOG`` seconds prints every thread's
 # stack and exits, so its log ends where it stalled; armed ahead of the other imports,
-# it covers them too. Measured there: Sphinx ran 305-525 s in 64 builds, and the 5
-# that hung were killed 1,280 s or more after it started.
-BUILD_WATCHDOG = 720
+# it covers them too. The bound clears a slow build yet fires before Read the Docs
+# stops one at 900 s: measured there, Sphinx started under 90 s into a build, and
+# ran 328-694 s in 89 builds and past 720 s in 5 more.
+BUILD_WATCHDOG = 780
 if os.environ.get('READTHEDOCS'):
     faulthandler.dump_traceback_later(BUILD_WATCHDOG, exit=True)
 
