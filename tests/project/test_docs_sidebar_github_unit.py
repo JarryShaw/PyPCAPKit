@@ -14,12 +14,7 @@ import html.parser
 import unittest
 from typing import TYPE_CHECKING
 
-from tests.project.test_pages_versions_3077 import CONF, HOSTS, conf_settings
-
-try:
-    import jinja2
-except ImportError:  # pragma: no cover - Sphinx's dependency, not the test extra's
-    jinja2 = None  # type: ignore[assignment]
+from tests.project.test_pages_versions_3077 import CONF, HAS_JINJA2, HOSTS, NO_JINJA2, conf_settings
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -76,10 +71,11 @@ class Links(html.parser.HTMLParser):
             self.links[-1] = (href, text + data)
 
 
-@unittest.skipIf(jinja2 is None, 'Jinja2, which Sphinx installs, is not installed')
+@unittest.skipUnless(HAS_JINJA2, NO_JINJA2)
 class TestTheLink(unittest.TestCase):
 
     def test_it_opens_the_repository_from_every_page(self) -> None:
+        import jinja2  # pylint: disable=import-outside-toplevel
         template = jinja2.Environment(autoescape=True).from_string(TEMPLATE.read_text(encoding='utf-8'))
         for host, environ, release, *_ in HOSTS:
             context = conf_settings(release, **environ)['html_context']

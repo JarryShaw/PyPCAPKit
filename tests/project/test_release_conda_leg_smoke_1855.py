@@ -26,13 +26,9 @@ from typing import TYPE_CHECKING
 
 from tests import _workflows
 from tests._support import scale_timeout
+from tests._workflows import HAS_YAML
 from tests.project.test_conda_native_platforms_1822 import BASH, CONDA
 from tests.project.test_release_conda_scripts_1967 import read_outputs
-
-try:
-    import yaml
-except ImportError:  # pragma: no cover
-    yaml = None  # type: ignore[assignment]
 
 if TYPE_CHECKING:
     from typing import Any
@@ -58,7 +54,7 @@ def smoke_steps(found: 'list[dict[str, Any]]') -> 'list[int]':
             if re.search(r'\butil/conda_vendor\.py\s+--smoke\b', str(step.get('run', '')))]
 
 
-@unittest.skipIf(yaml is None, 'PyYAML, from the test extra, is not installed')
+@unittest.skipUnless(HAS_YAML, _workflows.NO_YAML)
 class TestTheReleaseLegSmokeTests(unittest.TestCase):
     """The release leg checks its package before publishing it."""
 
@@ -99,7 +95,7 @@ class TestTheReleaseLegSmokeTests(unittest.TestCase):
         self.assertEqual(release[found[0]], {key: value for key, value in expected.items() if key != 'id'})
 
 
-@unittest.skipIf(yaml is None, 'PyYAML, from the test extra, is not installed')
+@unittest.skipUnless(HAS_YAML, _workflows.NO_YAML)
 @unittest.skipIf(not BASH, 'needs bash on PATH')
 class TestEachBuildStepNamesItsPackage(unittest.TestCase):
     """``host_package``, which the smoke step reads, is the package the step built."""

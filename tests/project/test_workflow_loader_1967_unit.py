@@ -22,11 +22,7 @@ import unittest
 from unittest import mock
 
 from tests import _workflows
-
-try:
-    import yaml
-except ImportError:  # pragma: no cover
-    yaml = None  # type: ignore[assignment]
+from tests._workflows import HAS_YAML
 
 #: The largest workflow, and one more.
 BIG, OTHER = 'unit-tests.yml', 'lint.yml'
@@ -34,11 +30,12 @@ BIG, OTHER = 'unit-tests.yml', 'lint.yml'
 
 def reference(text: 'str') -> 'object':
     """``text`` as the pure-Python safe loader reads it, the ``True`` key spelt ``'on'``."""
+    import yaml  # pylint: disable=import-outside-toplevel
     document = yaml.load(text, Loader=yaml.SafeLoader)  # nosec: B506 - a safe loader
     return {('on' if key is True else key): value for key, value in document.items()}
 
 
-@unittest.skipIf(yaml is None, _workflows.NO_YAML)
+@unittest.skipUnless(HAS_YAML, _workflows.NO_YAML)
 class LoaderTestCase(unittest.TestCase):
     """Each test starts from an empty cache and counts the parses it causes."""
 
