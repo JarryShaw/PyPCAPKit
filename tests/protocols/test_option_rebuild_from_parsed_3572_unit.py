@@ -151,6 +151,7 @@ TO_DICT_FORMS = {
     'pcapng-secrets': _from_pcapng_block,
     'ppp-control': _from_ppp,
     'radiotap-field': _from_radiotap,
+    'radius-attribute': _from_records,
     'sctp-cause': _from_pairs,
     'sctp-chunk': _from_pairs,
     'sctp-parameter': _from_pairs,

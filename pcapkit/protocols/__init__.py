@@ -88,6 +88,7 @@ __all__ = [
     'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
     'POP3',
+    'RADIUS',
     'RARP', 'DRARP',
     'RSerPool', 'ASAP', 'ENRP',
     'SIMCO',

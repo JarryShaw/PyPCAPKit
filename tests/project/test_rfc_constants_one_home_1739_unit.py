@@ -589,6 +589,17 @@ UNRELATED = {
                                                         'appendix A.3.1), not a PCAP record header'),
     'pcapkit/protocols/application/ospfv3/schema.py': ((16,), 'the OSPFv3 header length, not a PCAP '
                                                       'record header'),
+    'pcapkit/protocols/application/radius/const.py': ((6, 16, 20, 28, 40), 'the 20-octet RADIUS '
+                                                      'header, its 16-octet Authenticator (RFC 2865 '
+                                                      'section 3), the octets of an ipv6addr, an '
+                                                      'ipv4prefix and the least evs value (RFC 8044 '
+                                                      'section 3), and the ends of the runs of '
+                                                      'Codes 21 to 27 and 40 to 45 that Wireshark '
+                                                      'lists in radius_pkt_type_codes'),
+    'pcapkit/protocols/application/radius/protocol.py': ((6, 16, 32), 'the T flag of a long-extended '
+                                                         'value (RFC 8044 section 3.16), the IP version '
+                                                         'of an IPv6 address and its 16 octets, and the '
+                                                         'longest IPv4 prefix (RFC 8044 section 3.11)'),
     'pcapkit/protocols/application/rserpool/const.py': ((6, 16), 'the UDP Transport and Opaque '
                                                         'Transport parameter types (RFC 5354 '
                                                         'section 3), and a 16-octet IPv6 address'),

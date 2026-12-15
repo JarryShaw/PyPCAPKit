@@ -89,6 +89,7 @@ EXPECTED = {
     'pcapkit.protocols.application.ospfv2.protocol.OSPFv2': (TRANSTYPE, 89),
     'pcapkit.protocols.application.ospfv3.protocol.OSPFv3': (TRANSTYPE, 89),
     'pcapkit.protocols.application.pop3.protocol.POP3': (APP_TCP, 110),
+    'pcapkit.protocols.application.radius.protocol.RADIUS': (APP_UDP, 1812),
     'pcapkit.protocols.application.rarp.protocol.RARP': (ETHERTYPE, 0x8035),
     'pcapkit.protocols.application.rna.protocol.RNA': (APP_SCTP, 25471),
     'pcapkit.protocols.application.rua.protocol.RUA': (APP_SCTP, 29169),
@@ -245,6 +246,7 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.ntp_control.protocol import NTPControl
     from pcapkit.protocols.application.ntp_message.protocol import NTPMessage
     from pcapkit.protocols.application.pop3.protocol import POP3
+    from pcapkit.protocols.application.radius.protocol import RADIUS
     from pcapkit.protocols.application.rna.protocol import RNA
     from pcapkit.protocols.application.rua.protocol import RUA
     from pcapkit.protocols.application.s1ap.protocol import S1AP
@@ -301,6 +303,7 @@ def _instances() -> 'dict[str, Any]':
         'pcapkit.protocols.application.ntp_control.protocol.NTPControl': NTPControl.from_fields(),
         'pcapkit.protocols.application.ntp_message.protocol.NTPMessage': NTPMessage.from_fields(),
         'pcapkit.protocols.application.pop3.protocol.POP3': POP3(b'QUIT\r\n'),
+        'pcapkit.protocols.application.radius.protocol.RADIUS': RADIUS.from_fields(),
         'pcapkit.protocols.application.simco.protocol.SIMCO': SIMCO(simco, len(simco)),
         'pcapkit.protocols.application.smtp.protocol.SMTP': SMTP(b'QUIT\r\n'),
         # an unparsed member of each, since decoding SNMP needs the optional pycrate

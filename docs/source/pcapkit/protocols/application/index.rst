@@ -52,6 +52,7 @@ protocol's layer is decided by function rather than encapsulation; see
    ospfv2
    ospfv3
    pop3
+   radius
    rarp
    drarp
    rserpool
@@ -80,7 +81,7 @@ protocol's layer is decided by function rather than encapsulation; see
 .. todo::
 
    Implement BFD, BGP, IKE, Kerberos, LACP, LDAP, LLDP,
-   mDNS and LLMNR, NetBIOS, ONC/RPC, RADIUS, RIP, RSVP, RTP, SIP,
+   mDNS and LLMNR, NetBIOS, ONC/RPC, RIP, RSVP, RTP, SIP,
    SMB, SSDP, syslog, Telnet, VRRP and XMPP, and
    decode OSPF's packet bodies; :doc:`/contributing/pep` gives each its issue.
 

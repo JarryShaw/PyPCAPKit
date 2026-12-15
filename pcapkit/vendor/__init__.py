@@ -146,6 +146,7 @@ else:
     from pcapkit.vendor.ppp import *
     from pcapkit.vendor.pppoe import *
     from pcapkit.vendor.radiotap import *
+    from pcapkit.vendor.radius import *
     from pcapkit.vendor.rna import *
     from pcapkit.vendor.rserpool import *
     from pcapkit.vendor.rua import *
@@ -291,6 +292,14 @@ __all__ = [
     'Radiotap_HEData2Known', 'Radiotap_HEMUFlags1Known', 'Radiotap_HEMUFlags2Known',
     'Radiotap_HEMUOtherUserKnown', 'Radiotap_LSIGData1', 'Radiotap_S1GKnown',
     'Radiotap_USIGCommonKnown', 'Radiotap_EHTKnown',
+    # RADIUS
+    'RADIUS_Code', 'RADIUS_Attribute', 'RADIUS_ExtendedAttribute', 'RADIUS_DataType',
+    'RADIUS_ServiceType', 'RADIUS_FramedProtocol', 'RADIUS_FramedRouting', 'RADIUS_FramedCompression',
+    'RADIUS_LoginService', 'RADIUS_TerminationAction', 'RADIUS_AcctStatusType', 'RADIUS_AcctAuthentic',
+    'RADIUS_AcctTerminateCause', 'RADIUS_NASPortType', 'RADIUS_TunnelType', 'RADIUS_TunnelMediumType',
+    'RADIUS_ARAPZoneAccess', 'RADIUS_Prompt', 'RADIUS_ErrorCause', 'RADIUS_OperatorNamespace',
+    'RADIUS_LocationProfile', 'RADIUS_EntityType', 'RADIUS_PrivacyFlag', 'RADIUS_LocationCapable',
+    'RADIUS_RequestedLocationInfo', 'RADIUS_FramedManagementProtocol', 'RADIUS_ManagementTransportProtection',
     # RNA
     'RNA_ProcedureCode', 'RNA_ProtocolIE',
     # RSerPool

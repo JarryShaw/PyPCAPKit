@@ -58,6 +58,7 @@ __all__ = [
     'register_dhcp_option', 'register_dhcpv6_option',
     'register_dns_rdata', 'register_dns_option',
     'register_http_frame',
+    'register_radius_attribute',
     'register_tls_extension', 'register_tls_handshake',
     'register_pcapng_block', 'register_pcapng_option', 'register_pcapng_secrets',
     'register_pcapng_record',

@@ -21,6 +21,8 @@ from pcapkit.const.dhcpv6.option import Option as DHCPv6_Option
 from pcapkit.const.dns.option import Option as DNS_Option
 from pcapkit.const.dns.rr_type import RRType as DNS_RRType
 from pcapkit.const.http.frame import Frame as HTTP_Frame
+from pcapkit.const.radius.attribute import Attribute as RADIUS_Attribute
+from pcapkit.const.radius.extended_attribute import ExtendedAttribute as RADIUS_ExtendedAttribute
 from pcapkit.const.tls.extension_type import ExtensionType as TLS_ExtensionType
 from pcapkit.const.tls.handshake_type import HandshakeType as TLS_HandshakeType
 from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth
@@ -29,6 +31,7 @@ from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
 from pcapkit.protocols.application.dns.protocol import DNS
 from pcapkit.protocols.application.httpv2.protocol import HTTPv2
 from pcapkit.protocols.application.httpv2.schema import FrameType as Schema_HTTP_FrameType
+from pcapkit.protocols.application.radius.protocol import RADIUS
 from pcapkit.protocols.application.ssl.protocol import SSL
 from pcapkit.protocols.application.ssl.schema import Extension as Schema_TLS_Extension
 from pcapkit.utilities.exceptions import RegistryError
@@ -51,6 +54,10 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.httpv2.protocol import \
         FrameConstructor as HTTP_FrameConstructor
     from pcapkit.protocols.application.httpv2.protocol import FrameParser as HTTP_FrameParser
+    from pcapkit.protocols.application.radius.protocol import \
+        AttributeConstructor as RADIUS_AttributeConstructor
+    from pcapkit.protocols.application.radius.protocol import \
+        AttributeParser as RADIUS_AttributeParser
     from pcapkit.protocols.application.ssl.protocol import \
         ExtensionConstructor as TLS_ExtensionConstructor
     from pcapkit.protocols.application.ssl.protocol import ExtensionParser as TLS_ExtensionParser
@@ -63,6 +70,7 @@ __all__ = [
     'register_dhcpv6_option',
     'register_dns_rdata', 'register_dns_option',
     'register_http_frame',
+    'register_radius_attribute',
     'register_tls_extension', 'register_tls_handshake',
 ]
 
@@ -249,6 +257,43 @@ def register_http_frame(code: 'HTTP_Frame', meth: 'str | tuple[HTTP_FrameParser,
     if schema is not None:
         Schema_HTTP_FrameType.register(code, schema)
     logger.debug('registered HTTP/2 frame parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.application.radius.protocol.RADIUS.__attribute__
+def register_radius_attribute(code: 'RADIUS_Attribute | RADIUS_ExtendedAttribute',
+                              meth: 'str | tuple[RADIUS_AttributeParser, RADIUS_AttributeConstructor]') -> 'None':
+    """Register an attribute value parser.
+
+    The function will register the given attribute value parser to the
+    :data:`pcapkit.protocols.application.radius.protocol.RADIUS.__attribute__`
+    registry.
+
+    Args:
+        code: Attribute type as in :class:`~pcapkit.const.radius.attribute.Attribute`,
+            or the ``Type.Extended-Type`` of an attribute in an extended space as
+            in :class:`~pcapkit.const.radius.extended_attribute.ExtendedAttribute`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the attribute's value. A name names the
+            ``_read_attr_*`` and ``_make_attr_*`` methods, and has to name an
+            existing ``_read_attr_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is a member of neither enum, e.g. a member
+            of another enum, or ``meth`` is a name with no matching
+            ``_read_attr_*`` method, or neither a name nor a pair of two
+            callables.
+
+    .. versionadded:: 1.12.0
+
+    """
+    _check_code(code, RADIUS_ExtendedAttribute if isinstance(code, RADIUS_ExtendedAttribute) else RADIUS_Attribute,
+                RADIUS)
+    _check_meth(meth, RADIUS)
+    if isinstance(meth, str) and not hasattr(RADIUS, f'_read_attr_{meth}'):
+        raise RegistryError('method must be a valid RADIUS attribute parser function')
+
+    RADIUS.register_attribute(code, meth)
+    logger.debug('registered RADIUS attribute parser: %s', code.name)
 
 
 # NOTE: pcapkit.protocols.application.ssl.protocol.SSL.__extension__

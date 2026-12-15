@@ -227,6 +227,8 @@ Application Layer Registries
 
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_http_frame
 
+.. autofunction:: pcapkit.foundation.registry.protocols.application.register_radius_attribute
+
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_tls_extension
 
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_tls_handshake
