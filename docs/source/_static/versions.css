@@ -36,9 +36,3 @@
   color: var(--color-foreground-muted);
   font-size: var(--font-size--small--2);
 }
-/* The repository's link under it. */
-.sidebar-repository {
-  margin: 0;
-  padding: 0 var(--sidebar-item-spacing-horizontal) var(--sidebar-item-spacing-vertical);
-  font-size: var(--sidebar-item-font-size);
-}

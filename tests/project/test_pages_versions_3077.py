@@ -11,8 +11,9 @@
   per event: no push triggers it, every build writes the redirects, and the one
   publish cleans the whole site.
 * :class:`TestTheConf` runs the statements of :file:`docs/source/conf.py` that
-  follow the host, and :class:`TestTheSwitch` renders the sidebar template with
-  each host's context, where Jinja2 is installed (#3134).
+  follow the host, and checks the sidebar against furo's own where furo is
+  installed. :class:`TestTheSwitch` renders the sidebar template with each host's
+  context, where Jinja2 is installed (#3134).
 
 No test reads Read the Docs itself, whose versions are the project's settings.
 
@@ -21,6 +22,7 @@ No test reads Read the Docs itself, whose versions are the project's settings.
 from __future__ import annotations
 
 import ast
+import configparser
 import functools
 import html.parser
 import importlib.util
@@ -78,9 +80,11 @@ UNBUILT = frozenset({'v1.0.0b1', 'v1.3.1.dev0', 'v1.3.1.dev1', 'v1.3.1.dev2', 'v
 BRANCHES = ('latest', 'stable')
 #: Node.js, which runs the ``404.html`` script.
 NODE = shutil.which('node')
-#: Jinja2, which renders the sidebar templates: Sphinx's dependency, not the test extra's.
+#: Jinja2, which renders the sidebar template: Sphinx's dependency, not the test extra's.
 HAS_JINJA2 = importlib.util.find_spec('jinja2') is not None
 NO_JINJA2 = 'Jinja2, which Sphinx installs, is not installed'
+#: furo, whose ``theme.conf`` lists its own sidebar.
+HAS_FURO = importlib.util.find_spec('furo') is not None
 #: Runs ``404.html``'s script with ``location`` and ``fetch`` stubbed, and prints
 #: what it fetched and where it sent the reader.
 HARNESS = r'''
@@ -470,7 +474,7 @@ class TestTheConf(unittest.TestCase):
                 self.assertEqual(conf_settings(release, **environ)['html_context'], {
                     'docs_read_the_docs': f'{READ_THE_DOCS}en/', 'docs_version': version,
                     'docs_version_label': label, 'docs_switch': switch, 'docs_stable': stable(environ),
-                    'docs_on_read_the_docs': bool(environ), 'docs_repository': 'https://github.com/JarryShaw/PyPCAPKit'})
+                    'docs_on_read_the_docs': bool(environ)})
 
     def test_the_edit_button_edits_the_builds_branch(self) -> None:
         """The branch each build came from, as DictDumper's edit button maps it (#2950)."""
@@ -520,6 +524,19 @@ class TestTheConf(unittest.TestCase):
                 self.assertIn('versions.css', settings['html_css_files'])
         self.assertTrue(TEMPLATE.is_file())
         self.assertTrue((CONF.parent / '_static' / 'versions.css').is_file())
+
+    @unittest.skipUnless(HAS_FURO, 'furo is not installed')
+    def test_the_rest_is_furos_own_list(self) -> None:
+        """Under the switch, furo's ``theme.conf`` list, and nothing else."""
+        import furo  # pylint: disable=import-outside-toplevel
+        path = pathlib.Path(furo.__file__).parent / 'theme' / 'furo' / 'theme.conf'
+        theme = configparser.ConfigParser()
+        theme.read_string(path.read_text(encoding='utf-8'))
+        brand, *rest = (name.strip() for name in theme['theme']['sidebars'].split(','))
+        for host, environ, release, *_ in HOSTS:
+            with self.subTest(host=host):
+                self.assertEqual(conf_settings(release, **environ)['html_sidebars']['**'],
+                                 [brand, 'sidebar/versions.html', *rest])
 
 
 class Switch(html.parser.HTMLParser):

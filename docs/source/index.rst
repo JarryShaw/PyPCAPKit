@@ -95,6 +95,17 @@ Module Structure
      - the crawlers that regenerate :mod:`pcapkit.const` from the upstream
        registries
 
+-------------------
+Supported Protocols
+-------------------
+
+:doc:`pcapkit/protocols/index` lists the protocols :mod:`pcapkit` dissects, by
+:doc:`link <pcapkit/protocols/link/index>`,
+:doc:`internet <pcapkit/protocols/internet/index>`,
+:doc:`transport <pcapkit/protocols/transport/index>` and
+:doc:`application <pcapkit/protocols/application/index>` layer, and draws their
+class hierarchy.
+
 -----------------
 Engine Comparison
 -----------------
