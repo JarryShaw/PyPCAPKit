@@ -107,10 +107,15 @@ def table_rows(page: 'str') -> 'list[list[str]]':
 
 
 def graph_sources(page: 'str') -> 'dict[str, str]':
-    """The ``.drawio`` source of each graph *The Graph* embeds, by name."""
+    """The ``.drawio`` source of each graph *The Graph* embeds, by name.
+
+    Only the light export is read: its dark twin only recolours it, which
+    :file:`test_docs_diagram_sources_unit.py` checks.
+    """
     section = page.split('\nThe Graph\n---------\n', 1)[1].split('\nThe double relationship', 1)[0]
     names = re.findall(r'(?m)^\.\. image:: /_static/diagrams/([\w-]+)\.svg$', section)
-    return {name: (DIAGRAMS / f'{name}.drawio').read_text(encoding='utf-8') for name in names}
+    return {name: (DIAGRAMS / f'{name}.drawio').read_text(encoding='utf-8')
+            for name in names if not name.endswith('-dark')}
 
 
 def cells(sources: 'dict[str, str]') -> 'tuple[dict[str, str], set[str]]':

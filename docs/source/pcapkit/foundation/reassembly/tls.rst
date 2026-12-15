@@ -54,6 +54,14 @@ and the records whole from the boundary on are cut off and reported:
       an open buffer holds the new octets, a payload opening a record header starts one
       and the rest are ignored; whole records are reported in turn, a header opening no
       record drops the buffer, and an RST or a FIN submits it
+   :class: only-light
+
+.. image:: /_static/diagrams/reassembly-tls-dark.svg
+   :alt: Flowchart of a TCP segment through TLS reassembly: a SYN starts a fresh buffer,
+      an open buffer holds the new octets, a payload opening a record header starts one
+      and the rest are ignored; whole records are reported in turn, a header opening no
+      record drops the buffer, and an RST or a FIN submits it
+   :class: only-dark
 
 Without the SYN, the boundary a buffer opens at is a guess, which the length bound of
 :meth:`TLS.record_header <pcapkit.protocols.application.tls.protocol.TLS.record_header>`

@@ -14,6 +14,14 @@ The page's questions, as one decision:
       in corekit.const or its package's const module, corekit.schema, its own protocol
       or family, utilities.contextvars or a private name, corekit, utilities.compat or
       another utilities module
+   :class: only-light
+
+.. image:: /_static/diagrams/utilities-or-corekit-dark.svg
+   :alt: Decision flowchart placing a new support module, helper, constant or ContextVar
+      in corekit.const or its package's const module, corekit.schema, its own protocol
+      or family, utilities.contextvars or a private name, corekit, utilities.compat or
+      another utilities module
+   :class: only-dark
 
 :mod:`pcapkit.utilities` **is for cross-cutting services**: exceptions, warnings,
 logging, the compatibility layer, configuration, and wrappers around third-party

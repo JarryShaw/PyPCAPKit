@@ -298,6 +298,14 @@ that reads it, and is keyed by that protocol's own code for its payload:
       EtherType, Loopback by address family, Internet by TransType, IPX by packet type,
       and the TCP, UDP, SCTP and DCCP tables by port or PPID, each reaching an
       application layer protocol
+   :class: only-light
+
+.. image:: /_static/diagrams/ext-new-protocol-dark.svg
+   :alt: The registry tables a new protocol registers into: Frame by link type, Link by
+      EtherType, Loopback by address family, Internet by TransType, IPX by packet type,
+      and the TCP, UDP, SCTP and DCCP tables by port or PPID, each reaching an
+      application layer protocol
+   :class: only-dark
 
 A miss in any table gives that table's fallback, normally
 :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as

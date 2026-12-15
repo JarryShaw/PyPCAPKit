@@ -49,6 +49,14 @@ The rule and the sections below it, as a decision:
       wire, otherwise application for a user of the stack, or link, internet or
       transport by its own function on the forwarding path, with IANA assignments and
       the tie-break as inputs, and the layer base first among its bases
+   :class: only-light
+
+.. image:: /_static/diagrams/protocol-layer-placement-dark.svg
+   :alt: Decision flowchart placing a new dissector: misc unless it is a layer on the
+      wire, otherwise application for a user of the stack, or link, internet or
+      transport by its own function on the forwarding path, with IANA assignments and
+      the tie-break as inputs, and the layer base first among its bases
+   :class: only-dark
 
 .. important::
 

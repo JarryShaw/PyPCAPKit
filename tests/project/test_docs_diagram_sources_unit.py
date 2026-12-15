@@ -16,7 +16,10 @@ after every edit.
   exists and gives it ``:alt:`` text, and each export is embedded somewhere.
 * :class:`DiagramThemeTests` -- each cell of each ``.drawio`` is styled in the docs'
   Mermaid theme, so the two kinds of diagram look alike (#3721), bar the ``classDef``
-  overrides its Mermaid source carried.
+  overrides its Mermaid source carried. Each diagram ships a light export and a
+  ``<name>-dark`` twin in Mermaid's dark theme, which only recolours the light
+  ``.drawio``, and each page shows the two as furo's ``only-light`` and ``only-dark``
+  pair.
 
 The checks read the docs tree and import nothing from pcapkit.
 
@@ -47,7 +50,7 @@ DIAGRAMS = DOCS / '_static' / 'diagrams'
 SOURCE, EXPORT = '.drawio', '.svg'
 
 #: An image or figure directive, its target, and the option lines indented below it.
-DIRECTIVE = re.compile(r'^(?P<indent> *)\.\. (?:image|figure):: (?P<target>\S+)\s*$')
+DIRECTIVE = re.compile(r'^(?P<indent> *)\.\. (?P<kind>image|figure):: (?P<target>\S+)\s*$')
 #: One option of a directive, as ``:name: body``.
 OPTION = re.compile(r'^:(?P<name>[\w-]+):\s*(?P<body>.*)$')
 
@@ -55,15 +58,42 @@ OPTION = re.compile(r'^:(?P<name>[\w-]+):\s*(?P<body>.*)$')
 REEXPORT = ('export it again from its .drawio with the diagram included and uncompressed '
             '(draw.io: --embed-diagram --uncompressed)')
 
-# The docs render Mermaid 12.4.1 in its default theme, as conf.py sets none, with the
-# classic look. Each value below is the computed style of a rendered flowchart.
-#: Every label: ``"trebuchet ms",verdana,arial,sans-serif`` at 16px in ``#333``.
-FONT = {'fontFamily': 'Trebuchet MS,Verdana,Arial,sans-serif', 'fontSize': '16', 'fontColor': '#333333'}
+#: The suffix of a dark export's name: ``<name>-dark.svg`` beside ``<name>.svg``.
+DARK = '-dark'
+
+# The docs render Mermaid 12.4.1 with the classic look, in its default theme under furo's
+# light mode, as conf.py sets none, and in its dark theme under furo's dark mode, as
+# sphinxcontrib-mermaid's mermaid_dark_theme defaults to it. Each value below is the
+# computed style of a rendered flowchart, in the light and then the dark theme.
+#: Every label: ``"trebuchet ms",verdana,arial,sans-serif`` at 16px.
+FONT = {'fontFamily': 'Trebuchet MS,Verdana,Arial,sans-serif', 'fontSize': '16'}
 #: A node (``.node rect``, ``.node polygon``) and a subgraph (``.cluster rect``), 1px.
-NODE = {'fillColor': '#ECECFF', 'strokeColor': '#9370DB', 'strokeWidth': '1', 'dashPattern': None}
-CLUSTER = {'fillColor': '#FFFFDE', 'strokeColor': '#AAAA33', 'strokeWidth': '1', 'dashPattern': None}
-#: A link (``.flowchart-link``) and its label's background (``.edgeLabel``).
-EDGE = {'strokeColor': '#333333', 'labelBackgroundColor': '#E8E8E8', 'endArrow': 'block', 'endFill': '1'}
+SHAPE = {'strokeWidth': '1', 'dashPattern': None}
+#: A link's arrowhead (``flowchart-v2-pointEnd``), filled in the link's colour.
+ARROW = {'endArrow': 'block', 'endFill': '1'}
+#: The colours of a node, a subgraph and its title, and a link and its label
+#: (``.flowchart-link``, ``.edgeLabel``). The dark theme's subgraph border is white at
+#: a quarter opacity.
+PALETTES = {
+    '': {
+        'node': {'fillColor': '#ECECFF', 'strokeColor': '#9370DB', 'strokeOpacity': None,
+                 'fontColor': '#333333'},
+        'cluster': {'fillColor': '#FFFFDE', 'strokeColor': '#AAAA33', 'strokeOpacity': None,
+                    'fontColor': '#333333'},
+        'edge': {'strokeColor': '#333333', 'strokeOpacity': None, 'labelBackgroundColor': '#E8E8E8',
+                 'fontColor': '#333333'},
+    },
+    DARK: {
+        'node': {'fillColor': '#1F2020', 'strokeColor': '#CCCCCC', 'strokeOpacity': None,
+                 'fontColor': '#CCCCCC'},
+        'cluster': {'fillColor': '#474949', 'strokeColor': '#FFFFFF', 'strokeOpacity': '25',
+                    'fontColor': '#F9FFFE'},
+        'edge': {'strokeColor': '#D3D3D3', 'strokeOpacity': None, 'labelBackgroundColor': '#585858',
+                 'fontColor': '#CCCCCC'},
+    },
+}
+#: The style keys a palette sets, which alone may differ between a diagram's two exports.
+COLOURS = frozenset(key for palette in PALETTES.values() for role in palette.values() for key in role)
 #: Each link's stroke width and dash, and the ``endSize`` that draws Mermaid's 8px
 #: arrowhead at that width: draw.io strokes the head at the line's width.
 LINKS = {
@@ -128,8 +158,12 @@ def _stale(directory: 'pathlib.Path') -> 'list[str]':
     return found
 
 
-def _embeds(docs: 'pathlib.Path') -> 'list[tuple[str, str, str]]':
-    """Each page's image of a diagram: its ``path:line``, the file it names and its ``:alt:`` text."""
+def _directives(docs: 'pathlib.Path') -> 'list[tuple[str, str, str, dict[str, str]]]':
+    """Each page's image or figure of a diagram, in page order.
+
+    Each is its ``path:line``, ``image`` or ``figure``, the file it names and its options,
+    a continued option's lines joined.
+    """
     found = []
     for path in sorted(docs.rglob('*.rst')):
         lines = path.read_text(encoding='utf-8').splitlines()
@@ -139,18 +173,24 @@ def _embeds(docs: 'pathlib.Path') -> 'list[tuple[str, str, str]]':
                 continue
             indent = len(match['indent'])
             option = None  # type: Optional[str]
-            alt = []  # type: list[str]
+            options = {}  # type: dict[str, list[str]]
             for text in lines[index + 1:]:
                 if not text.strip() or len(text) - len(text.lstrip()) <= indent:
                     break
                 field = OPTION.match(text.strip())
                 if field is not None:
                     option = field['name']
-                if option == 'alt':
-                    alt.append(field['body'] if field is not None else text.strip())
-            found.append((f'{path.relative_to(docs)}:{index + 1}', match['target'][len('/_static/diagrams/'):],
-                          ' '.join(alt).strip()))
+                if option is not None:
+                    options.setdefault(option, []).append(field['body'] if field is not None else text.strip())
+            found.append((f'{path.relative_to(docs)}:{index + 1}', match['kind'],
+                          match['target'][len('/_static/diagrams/'):],
+                          {name: ' '.join(body).strip() for name, body in options.items()}))
     return found
+
+
+def _embeds(docs: 'pathlib.Path') -> 'list[tuple[str, str, str]]':
+    """Each page's image of a diagram: its ``path:line``, the file it names and its ``:alt:`` text."""
+    return [(where, name, options.get('alt', '')) for where, _, name, options in _directives(docs)]
 
 
 def _embed_faults(docs: 'pathlib.Path', directory: 'pathlib.Path') -> 'list[str]':
@@ -171,21 +211,38 @@ def _look(style: 'str') -> 'dict[str, Optional[str]]':
     A dash pattern counts only on a dashed cell, and only fixed, since draw.io otherwise
     scales it by the stroke width; an unfixed one reads as ``"<pattern> scaled"``.
     """
-    keys = dict(token.partition('=')[::2] for token in style.split(';') if token)
+    keys = _style(style)
     dash = None
     if keys.get('dashed') == '1':
         dash = keys.get('dashPattern', '3 3') + ('' if keys.get('fixDash') == '1' else ' scaled')
-    look = {key: keys.get(key) for key in (*FONT, *EDGE, 'fillColor', 'endSize')}
+    look = {key: keys.get(key) for key in (*FONT, *ARROW, *COLOURS, 'endSize')}
     return {**look, 'strokeWidth': keys.get('strokeWidth', '1'), 'dashPattern': dash,
             'container': keys.get('container')}
 
 
+def _style(style: 'str') -> 'dict[str, str]':
+    """A draw.io ``style`` as its keys and values; a bare shape name maps to ``''``."""
+    return dict(token.partition('=')[::2] for token in style.split(';') if token)
+
+
+def _palette(path: 'pathlib.Path') -> 'tuple[str, dict[str, dict[str, Optional[str]]]]':
+    """The light diagram a file belongs to, and the palette its name puts it in."""
+    if path.stem.endswith(DARK):
+        return path.stem[:-len(DARK)], PALETTES[DARK]
+    return path.stem, PALETTES['']
+
+
 def _off_theme(directory: 'pathlib.Path',
                overrides: 'dict[str, dict[str, dict[str, str]]]') -> 'list[str]':
-    """Each cell of each ``.drawio`` styled off the theme, and each override naming no cell."""
+    """Each cell of each ``.drawio`` styled off its palette, and each override naming no cell.
+
+    A ``<name>-dark.drawio`` takes the dark palette and any other the light one; both take
+    the overrides listed for ``<name>``.
+    """
     found = []
     for path in sorted(directory.glob(f'*{SOURCE}')):
-        extra = dict(overrides.get(path.stem, {}))
+        name, palette = _palette(path)
+        extra = dict(overrides.get(name, {}))
         for cell in ET.parse(path).getroot().iter('mxCell'):
             look = _look(cell.get('style', ''))
             if cell.get('edge') == '1':
@@ -195,15 +252,81 @@ def _off_theme(directory: 'pathlib.Path',
                     found.append(f'{path.name}: {cell.get("id")} is no Mermaid link, at strokeWidth='
                                  f'{look["strokeWidth"]} and dashPattern={look["dashPattern"]}')
                     continue
-                want = {**EDGE, **FONT, **LINKS[kind]}
+                want = {**palette['edge'], **ARROW, **FONT, **LINKS[kind]}
             elif cell.get('vertex') == '1':
-                want = {**(CLUSTER if look['container'] == '1' else NODE), **FONT,
-                        **extra.pop(cell.get('id'), {})}
+                role = 'cluster' if look['container'] == '1' else 'node'
+                want = {**palette[role], **SHAPE, **FONT, **extra.pop(cell.get('id'), {})}
             else:
                 continue
             found += [f'{path.name}: {cell.get("id")} has {key}={look[key]}, not {value}'
                       for key, value in want.items() if look[key] != value]
-        found += [f'{path.name}: the override for {name} names no cell' for name in extra]
+        found += [f'{path.name}: the override for {cell} names no cell' for cell in extra]
+    return found
+
+
+def _twinless(directory: 'pathlib.Path') -> 'list[str]':
+    """Each light export in ``directory`` without its dark twin, and each dark one without its light."""
+    exports = {path.stem for path in directory.glob(f'*{EXPORT}')} if directory.is_dir() else set()
+    found = [f'{name}{EXPORT} has no dark twin {name}{DARK}{EXPORT}'
+             for name in sorted(exports) if not name.endswith(DARK) and f'{name}{DARK}' not in exports]
+    found += [f'{name}{EXPORT} has no light export {name[:-len(DARK)]}{EXPORT}'
+              for name in sorted(exports) if name.endswith(DARK) and name[:-len(DARK)] not in exports]
+    return found
+
+
+def _drift(directory: 'pathlib.Path') -> 'list[str]':
+    """Each cell of a ``<name>-dark.drawio`` that differs from ``<name>.drawio`` beyond its colours.
+
+    Ids, values, geometry and every style key but a palette's must match, so the light file
+    is the one source of the diagram and the dark one only recolours it.
+    """
+
+    def canon(element: 'ET.Element') -> 'tuple':
+        attrib = dict(element.attrib)
+        if 'style' in attrib:
+            attrib['style'] = repr(sorted(item for item in _style(attrib['style']).items() if item[0] not in COLOURS))
+        return element.tag, tuple(sorted(attrib.items())), tuple(canon(child) for child in element)
+
+    def cells(path: 'pathlib.Path') -> 'dict[str, tuple]':
+        return {str(cell.get('id')): canon(cell) for cell in ET.parse(path).getroot().iter('mxCell')}
+
+    found = []
+    for dark in sorted(directory.glob(f'*{DARK}{SOURCE}')):
+        light = dark.with_name(dark.name[:-len(DARK + SOURCE)] + SOURCE)
+        if not light.is_file():
+            continue
+        ours, theirs = cells(dark), cells(light)
+        found += [f'{dark.name}: {cell} differs from {light.name} beyond its colours'
+                  for cell in sorted(ours.keys() | theirs.keys()) if ours.get(cell) != theirs.get(cell)]
+    return found
+
+
+def _unpaired_embeds(docs: 'pathlib.Path') -> 'list[str]':
+    """Each image of a diagram not shown as a light and dark pair.
+
+    A light export is an ``only-light`` image, followed by its dark twin as an ``only-dark``
+    one with the same ``:alt:``. A figure carries the class as ``:figclass:``, so its whole
+    figure hides and only one caption is ever shown.
+    """
+    directives = _directives(docs)
+    found = []
+    for index, (where, kind, name, options) in enumerate(directives):
+        stem = name[:-len(EXPORT)]
+        option = 'figclass' if kind == 'figure' else 'class'
+        mode = 'only-dark' if stem.endswith(DARK) else 'only-light'
+        if mode not in options.get(option, '').split():
+            found.append(f'{where}: {name} has no :{option}: {mode}')
+        page = where.rsplit(':', 1)[0]
+        if stem.endswith(DARK):
+            last = directives[index - 1] if index else None
+            if last is None or last[0].rsplit(':', 1)[0] != page or last[2] != stem[:-len(DARK)] + EXPORT:
+                found.append(f'{where}: {name} follows no {stem[:-len(DARK)]}{EXPORT}')
+            continue
+        twin = directives[index + 1] if index + 1 < len(directives) else None
+        if (twin is None or twin[0].rsplit(':', 1)[0] != page or twin[1] != kind
+                or twin[2] != f'{stem}{DARK}{EXPORT}' or twin[3].get('alt') != options.get('alt')):
+            found.append(f'{where}: {name} is not followed by its dark twin, the {kind} '
+                         f'{stem}{DARK}{EXPORT} with the same :alt:')
     return found
 
 
@@ -337,6 +460,101 @@ class DiagramThemeTests(unittest.TestCase):
             ])
             self.assertEqual(_off_theme(directory, {'page': {'gate': GATE, 'scaled': GATE, 'gone': OFF}})[-1],
                              'page.drawio: the override for gone names no cell')
+
+    def test_a_dark_cell_takes_the_dark_palette(self) -> 'None':
+        """A dark file passes on the dark palette and fails on a light colour or a lost opacity."""
+        font = 'fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;'
+        node = f'fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;{font}'
+        cells = {
+            'node': node,
+            'box': f'container=1;fillColor=#474949;strokeColor=#FFFFFF;strokeOpacity=25;fontColor=#F9FFFE;{font}',
+            'link': f'strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontColor=#CCCCCC;endArrow=block;'
+                    f'endFill=1;endSize=7;{font}',
+            'trigger': f'{node}dashed=1;dashPattern=2 2;fixDash=1;'.replace('#1F2020', 'none'),
+            'light': node.replace('#1F2020', '#ECECFF'),
+            'opaque': f'container=1;fillColor=#474949;strokeColor=#FFFFFF;fontColor=#F9FFFE;{font}',
+        }
+        body = ''.join(
+            f'<mxCell id="{name}" style="{style}" {"edge" if "endArrow" in style else "vertex"}="1"/>'
+            for name, style in cells.items())
+        with tempfile.TemporaryDirectory() as scratch:
+            directory = pathlib.Path(scratch)
+            (directory / f'page{DARK}{SOURCE}').write_text(
+                f'<mxfile><diagram><mxGraphModel><root>{body}</root></mxGraphModel></diagram></mxfile>',
+                encoding='utf-8')
+            self.assertEqual(_off_theme(directory, {'page': {'trigger': TRIGGER}}), [
+                'page-dark.drawio: light has fillColor=#ECECFF, not #1F2020',
+                'page-dark.drawio: opaque has strokeOpacity=None, not 25',
+            ])
+
+    def test_every_light_export_has_a_dark_twin(self) -> 'None':
+        self.assertEqual(_twinless(DIAGRAMS), [])
+
+    def test_a_missing_twin_is_named(self) -> 'None':
+        """A light export without its dark twin and a dark one without its light each fail."""
+        with tempfile.TemporaryDirectory() as scratch:
+            directory = pathlib.Path(scratch)
+            self.assertEqual(_twinless(directory / 'absent'), [])
+            for name in ('both', f'both{DARK}', 'light', f'orphan{DARK}'):
+                (directory / f'{name}{EXPORT}').write_text('', encoding='utf-8')
+            self.assertEqual(_twinless(directory), ['light.svg has no dark twin light-dark.svg',
+                                                    'orphan-dark.svg has no light export orphan.svg'])
+
+    def test_every_dark_twin_only_recolours_its_light_diagram(self) -> 'None':
+        self.assertEqual(_drift(DIAGRAMS), [])
+
+    def test_a_drifted_twin_is_named(self) -> 'None':
+        """A moved cell, a changed label, a changed style key and a missing cell each fail."""
+
+        def page(cells: 'str') -> 'str':
+            return f'<mxfile><diagram><mxGraphModel><root>{cells}</root></mxGraphModel></diagram></mxfile>'
+
+        def cell(name: 'str', style: 'str', value: 'str' = 'label', x: 'str' = '0') -> 'str':
+            return (f'<mxCell id="{name}" value="{value}" style="{style}" vertex="1">'
+                    f'<mxGeometry x="{x}" y="0" width="80" height="40" as="geometry"/></mxCell>')
+
+        light, dark = 'rounded=0;fillColor=#ECECFF;fontColor=#333333;', 'rounded=0;fillColor=#1F2020;fontColor=#CCCCCC;'
+        with tempfile.TemporaryDirectory() as scratch:
+            directory = pathlib.Path(scratch)
+            (directory / f'page{SOURCE}').write_text(page(''.join(
+                cell(name, light) for name in ('same', 'moved', 'relabelled', 'reshaped', 'dropped'))),
+                encoding='utf-8')
+            (directory / f'page{DARK}{SOURCE}').write_text(page(
+                cell('same', dark) + cell('moved', dark, x='10') + cell('relabelled', dark, value='other')
+                + cell('reshaped', dark.replace('rounded=0', 'rounded=1'))), encoding='utf-8')
+            (directory / f'lone{DARK}{SOURCE}').write_text(page(cell('a', dark)), encoding='utf-8')
+            self.assertEqual(_drift(directory), [
+                'page-dark.drawio: dropped differs from page.drawio beyond its colours',
+                'page-dark.drawio: moved differs from page.drawio beyond its colours',
+                'page-dark.drawio: relabelled differs from page.drawio beyond its colours',
+                'page-dark.drawio: reshaped differs from page.drawio beyond its colours',
+            ])
+
+    def test_every_embed_is_a_light_and_dark_pair(self) -> 'None':
+        self.assertEqual(_unpaired_embeds(DOCS), [])
+
+    def test_an_unpaired_embed_is_named(self) -> 'None':
+        """A missing class, a missing or mismatched twin, a figure's class and a lone dark image each fail."""
+
+        def image(name: 'str', option: 'str', alt: 'str' = 'what it shows', kind: 'str' = 'image') -> 'str':
+            return f'.. {kind}:: /_static/diagrams/{name}.svg\n   :alt: {alt}\n   {option}\n\n'
+
+        with tempfile.TemporaryDirectory() as scratch:
+            docs = pathlib.Path(scratch)
+            (docs / 'page.rst').write_text(
+                image('good', ':class: only-light') + image(f'good{DARK}', ':class: only-dark')
+                + image('bare', ':align: center') + image(f'bare{DARK}', ':class: only-dark')
+                + image('other', ':class: only-light') + image(f'other{DARK}', ':class: only-dark', alt='else')
+                + image('fig', ':class: only-light', kind='figure')
+                + image(f'fig{DARK}', ':figclass: only-dark', kind='figure')
+                + image(f'lone{DARK}', ':class: only-dark'), encoding='utf-8')
+            self.assertEqual(_unpaired_embeds(docs), [
+                'page.rst:9: bare.svg has no :class: only-light',
+                'page.rst:17: other.svg is not followed by its dark twin, the image other-dark.svg '
+                'with the same :alt:',
+                'page.rst:25: fig.svg has no :figclass: only-light',
+                'page.rst:33: lone-dark.svg follows no lone.svg',
+            ])
 
 
 if __name__ == '__main__':

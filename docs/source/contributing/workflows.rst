@@ -203,12 +203,27 @@ API, a separate run as well.
    :alt: Each workflow under .github/workflows below the triggers that start it: push
       and pull_request branches, a v* tag, schedule times, workflow_dispatch, issues,
       pull_request_target and a published release
+   :class: only-light
+
+.. image:: /_static/diagrams/workflow-triggers-dark.svg
+   :alt: Each workflow under .github/workflows below the triggers that start it: push
+      and pull_request branches, a v* tag, schedule times, workflow_dispatch, issues,
+      pull_request_target and a published release
+   :class: only-dark
 
 .. image:: /_static/diagrams/workflow-chains.svg
    :alt: The edges between workflows: workflow_run edges from Unit Tests, Vendor Update,
       Python Compatibility and Experimental Tests, uses: calls from Vendor Update, Conda
       Update and GitHub Pages into Cron Head and from Cron Head and Create Release into
       Unit Tests, and Project Status on Release dispatching Project Status
+   :class: only-light
+
+.. image:: /_static/diagrams/workflow-chains-dark.svg
+   :alt: The edges between workflows: workflow_run edges from Unit Tests, Vendor Update,
+      Python Compatibility and Experimental Tests, uses: calls from Vendor Update, Conda
+      Update and GitHub Pages into Cron Head and from Cron Head and Create Release into
+      Unit Tests, and Project Status on Release dispatching Project Status
+   :class: only-dark
 
 The double relationship between **Unit Tests** and the dependants that also
 call it is deliberate, not redundant. Vendor Update, Conda Update and GitHub Pages
@@ -1133,6 +1148,14 @@ required context:
       jobs, test and test-latest-tier feed coverage, project-tests, coverage and the
       integration jobs feed required-checks, and unittest-ordering and the KTLO jobs are
       dashed
+   :class: only-light
+
+.. image:: /_static/diagrams/unit-tests-needs-dark.svg
+   :alt: The needs: graph of unit-tests.yml: changes and python-versions feed the test
+      jobs, test and test-latest-tier feed coverage, project-tests, coverage and the
+      integration jobs feed required-checks, and unittest-ordering and the KTLO jobs are
+      dashed
+   :class: only-dark
 
 .. _ktlo-tier:
 

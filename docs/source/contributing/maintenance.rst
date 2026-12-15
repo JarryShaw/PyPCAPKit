@@ -319,6 +319,14 @@ The Pull Request Lifecycle
       the docs-only and Actions-queue checks and the pushed pull request, to the
       coordinator's verification, which sends the work back, pushes it straight to main
       or starts a cross-review
+   :class: only-light
+
+.. image:: /_static/diagrams/maintenance-issue-to-review-dark.svg
+   :alt: Flowchart from an issue labelled pending through a dispatched worker's commit,
+      the docs-only and Actions-queue checks and the pushed pull request, to the
+      coordinator's verification, which sends the work back, pushes it straight to main
+      or starts a cross-review
+   :class: only-dark
 
 From the cross-review to the merge:
 
@@ -326,6 +334,13 @@ From the cross-review to the merge:
    :alt: Flowchart from the cross-review's verdict: needs changes sends the pull request
       back to its original worker for another round, and good to go waits for the
       required checks before the owner merges and the post-merge routine runs
+   :class: only-light
+
+.. image:: /_static/diagrams/maintenance-review-to-merge-dark.svg
+   :alt: Flowchart from the cross-review's verdict: needs changes sends the pull request
+      back to its original worker for another round, and good to go waits for the
+      required checks before the owner merges and the post-merge routine runs
+   :class: only-dark
 
 The steps that the graphs compress:
 

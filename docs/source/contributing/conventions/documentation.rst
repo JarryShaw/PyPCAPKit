@@ -119,15 +119,20 @@ does well:
    ruled so on :issue:`3721`.
 *  **draw.io** lays a diagram out precisely and carries many components, dense
    cross-links and architecture views. It takes the styling of Mermaid's default
-   theme, so the two kinds look alike, as the owner ruled on :issue:`3721`. Commit the
+   theme, so the two kinds look alike, as the owner ruled on :issue:`3721`, and ships
+   a light and a dark export, in Mermaid's default and dark palettes, so it matches in
+   either of furo's modes, as ruled in review of :pr:`3730` (:issue:`3721`). Commit the
    source as :file:`docs/source/_static/diagrams/<name>.drawio` beside its SVG export
-   :file:`<name>.svg`, embed the SVG with an ``:alt:`` saying what it shows, as
-   ``.. figure:: /_static/diagrams/<name>.svg`` or ``.. image::``, and re-export it
-   after every edit to the source.
-   :file:`tests/project/test_docs_diagram_sources_unit.py` fails on either file
-   without the other, an export not carrying an uncompressed copy of its current
-   source, an embed missing its ``:alt:`` or its export, an export nothing embeds, and
-   a cell styled off the theme.
+   :file:`<name>.svg`, and its dark twin, the same file recoloured, as
+   :file:`<name>-dark.drawio` beside :file:`<name>-dark.svg`. Re-export both after
+   every edit to the source. A page shows the pair as two ``.. image::`` directives
+   with the same ``:alt:`` saying what it shows, ``:class: only-light`` and then
+   ``:class: only-dark``; a ``.. figure::`` pair takes ``:figclass:`` instead, so one
+   caption shows. :file:`tests/project/test_docs_diagram_sources_unit.py` fails on a
+   file without its pair or its twin, an export not carrying an uncompressed copy of
+   its current source, a cell off its palette, a twin that changes more than colours,
+   an embed missing its ``:alt:``, its export or its pair, and an export nothing
+   embeds.
 
 The diagrams in the tree follow the same rule.
 

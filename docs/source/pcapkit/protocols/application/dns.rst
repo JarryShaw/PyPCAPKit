@@ -38,6 +38,13 @@ How a parse reads a message:
    :alt: Decision flowchart reading DNS octets at port 53 as one framed or unframed
       message, by the framed= argument, the length field, the header's section counts
       and where each reading ends, then a further DNS layer or the rest as Raw
+   :class: only-light
+
+.. image:: /_static/diagrams/protocols-dns-dark.svg
+   :alt: Decision flowchart reading DNS octets at port 53 as one framed or unframed
+      message, by the framed= argument, the length field, the header's section counts
+      and where each reading ends, then a further DNS layer or the rest as Raw
+   :class: only-dark
 
 .. versionadded:: 1.7.0
 

@@ -565,6 +565,14 @@ The Release Pipeline
       Vendor Update run reach version_check, then unit-tests, the github approval, tag,
       pypi, pypi-ktlo, conda-build, its conda-test legs and conda, with release_status
       after all of them
+   :class: only-light
+
+.. image:: /_static/diagrams/release-pipeline-dark.svg
+   :alt: The release pipeline's jobs from top to bottom: a v* tag push and a completed
+      Vendor Update run reach version_check, then unit-tests, the github approval, tag,
+      pypi, pypi-ktlo, conda-build, its conda-test legs and conda, with release_status
+      after all of them
+   :class: only-dark
 
 A transitive reduction: ``version_check`` and ``unit-tests`` are also direct
 ``needs:`` of ``tag``, ``pypi``, ``pypi-ktlo``, ``conda-build`` and ``conda``
