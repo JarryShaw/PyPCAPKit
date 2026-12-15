@@ -204,7 +204,7 @@
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
   <p>Version <strong>1.11.2 (stable)</strong></p>
   <ul>
-    <li><span aria-current="page">stable</span></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/stable/contributing/workflows.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/contributing/workflows.html">latest (develop)</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.2/contributing/workflows.html">v1.11.2</a></li>
     <li><a href="../changelog.html">all releases</a></li>
@@ -3451,14 +3451,19 @@ from <code class="docutils literal notranslate"><span class="pre">develop</span>
 <code class="docutils literal notranslate"><span class="pre">rtd/&lt;tag&gt;</span></code> branch, the tag plus that file, under the tag’s slug. Its automation rule
 builds each final and <code class="docutils literal notranslate"><span class="pre">.postN</span></code> tag as it is pushed. It installs as the Pages build
 does, and <code class="file docutils literal notranslate"><span class="pre">docs/source/conf.py</span></code> takes its canonical URL from
-<code class="docutils literal notranslate"><span class="pre">READTHEDOCS_CANONICAL_URL</span></code>. No <code class="docutils literal notranslate"><span class="pre">dev</span></code> version duplicates <code class="docutils literal notranslate"><span class="pre">latest</span></code>, as the owner
+<code class="docutils literal notranslate"><span class="pre">READTHEDOCS_CANONICAL_URL</span></code>. A page’s edit button edits the branch its build came
+from, as DictDumper’s does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2950">#2950</a>): <code class="docutils literal notranslate"><span class="pre">main</span></code> on <code class="docutils literal notranslate"><span class="pre">stable</span></code>, GitHub Pages and a
+release tag the automation rule builds; <code class="docutils literal notranslate"><span class="pre">develop</span></code> on <code class="docutils literal notranslate"><span class="pre">latest</span></code>, any other tag and a pull
+request; and on any other branch, an <code class="docutils literal notranslate"><span class="pre">rtd/&lt;tag&gt;</span></code> one included, the branch
+<code class="docutils literal notranslate"><span class="pre">READTHEDOCS_GIT_IDENTIFIER</span></code> names. No <code class="docutils literal notranslate"><span class="pre">dev</span></code> version duplicates <code class="docutils literal notranslate"><span class="pre">latest</span></code>, as the owner
 ruled in session, recorded on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3077">#3077</a>, so a Pages path under <code class="docutils literal notranslate"><span class="pre">/dev/</span></code> is not
 found.</p>
 <p><strong>The version switch</strong> sits under the sidebar brand of GitHub Pages, of Read the Docs’
 <code class="docutils literal notranslate"><span class="pre">stable</span></code> and <code class="docutils literal notranslate"><span class="pre">latest</span></code>, and of each tag that carries it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3134">#3134</a>).
 <code class="file docutils literal notranslate"><span class="pre">docs/source/conf.py</span></code> sets its <code class="docutils literal notranslate"><span class="pre">html_context</span></code> from <code class="docutils literal notranslate"><span class="pre">READTHEDOCS_VERSION</span></code> and
 <code class="docutils literal notranslate"><span class="pre">READTHEDOCS_VERSION_TYPE</span></code>, taking any build off Read the Docs for <code class="docutils literal notranslate"><span class="pre">stable</span></code>, and
-<code class="file docutils literal notranslate"><span class="pre">docs/source/_templates/sidebar/versions.html</span></code> renders it:</p>
+<code class="file docutils literal notranslate"><span class="pre">docs/source/_templates/sidebar/versions.html</span></code> renders it. Its <code class="docutils literal notranslate"><span class="pre">stable</span></code> crosses
+hosts, as the owner ruled in session:</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -3471,15 +3476,19 @@ found.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stable</span></code>, <code class="docutils literal notranslate"><span class="pre">latest</span> <span class="pre">(develop)</span></code></p></td>
-<td><p>the same page in that version on Read the Docs, bar the build’s own, so a Read
-the Docs reader stays there</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stable</span></code></p></td>
+<td><p>the same page on the other host, as both serve <code class="docutils literal notranslate"><span class="pre">main</span></code>’s build: on GitHub
+Pages from any Read the Docs build, and on Read the Docs’ <code class="docutils literal notranslate"><span class="pre">stable</span></code> from
+GitHub Pages</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">vX.Y.Z</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">latest</span> <span class="pre">(develop)</span></code></p></td>
+<td><p>the same page in <code class="docutils literal notranslate"><span class="pre">latest</span></code> on Read the Docs, bar on <code class="docutils literal notranslate"><span class="pre">latest</span></code> itself</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">vX.Y.Z</span></code></p></td>
 <td><p>the same page in the build’s release: a tag’s own, or on <code class="docutils literal notranslate"><span class="pre">stable</span></code> the one
 <code class="docutils literal notranslate"><span class="pre">main</span></code> last released, where the automation rule builds it</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">all</span> <span class="pre">releases</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">all</span> <span class="pre">releases</span></code></p></td>
 <td><p>the changelog</p></td>
 </tr>
 </tbody>
@@ -3495,7 +3504,7 @@ which it injects only into the pages it serves, switches versions.</p>
 <pre  class="mermaid">
         flowchart TD
     B[&quot;A build carrying the switch:&lt;br/&gt;GitHub Pages, or Read the Docs'&lt;br/&gt;stable, latest or a tag&quot;]
-    B --&gt;|&quot;each other version&quot;| V[&quot;The same page in that version,&lt;br/&gt;on Read the Docs&quot;]
+    B --&gt;|&quot;each other version&quot;| V[&quot;The same page in that version:&lt;br/&gt;stable on the other host,&lt;br/&gt;the rest on Read the Docs&quot;]
     B --&gt;|&quot;all releases&quot;| C[&quot;The changelog&quot;]
     C --&gt;|&quot;each entry's link&quot;| T[&quot;The release's build,&lt;br/&gt;/en/vX.Y.Z/ on Read the Docs&quot;]
     T --&gt;|&quot;a tag older than the switch&quot;| F[&quot;Read the Docs' flyout&quot;]
@@ -3542,7 +3551,14 @@ which it injects only into the pages it serves, switches versions.</p>
             
           </div>
           <div class="right-details">
-            
+            <div class="icons">
+              <a class="muted-link " href="https://github.com/JarryShaw/PyPCAPKit" aria-label="GitHub">
+                <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+                </svg>
+            </a>
+              
+            </div>
           </div>
         </div>
         

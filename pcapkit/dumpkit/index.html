@@ -204,7 +204,7 @@
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
   <p>Version <strong>1.11.2 (stable)</strong></p>
   <ul>
-    <li><span aria-current="page">stable</span></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/stable/pcapkit/dumpkit/index.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/dumpkit/index.html">latest (develop)</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.2/pcapkit/dumpkit/index.html">v1.11.2</a></li>
     <li><a href="../../changelog.html">all releases</a></li>
@@ -674,7 +674,7 @@
           <section id="module-pcapkit.dumpkit">
 <span id="dump-utilities"></span><h1>Dump Utilities<a class="headerlink" href="#module-pcapkit.dumpkit" title="Link to this heading">¶</a></h1>
 <p><a class="reference internal" href="#module-pcapkit.dumpkit" title="pcapkit.dumpkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.dumpkit</span></code></a> holds <a class="reference internal" href="../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>’s own dumpers, beside those of
-<a class="reference external" href="https://dictdumper.jarryshaw.me/en/latest/dictdumper.html#module-dictdumper" title="(in DictDumper)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">dictdumper</span></code></a>.</p>
+<a class="reference external" href="https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.html#module-dictdumper" title="(in DictDumper)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">dictdumper</span></code></a>.</p>
 <div class="toctree-wrapper compound">
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="common.html">Common Utilities</a><ul>
@@ -686,7 +686,7 @@
 <li class="toctree-l1"><a class="reference internal" href="null.html">Null Dumper</a></li>
 </ul>
 </div>
-<p>Every dumper class subclasses <a class="reference external" href="https://dictdumper.jarryshaw.me/en/latest/dictdumper.dumper.html#dictdumper.dumper.Dumper" title="(in DictDumper)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dictdumper.dumper.Dumper</span></code></a>, writing parsed
+<p>Every dumper class subclasses <a class="reference external" href="https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.dumper.html#dictdumper.dumper.Dumper" title="(in DictDumper)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dictdumper.dumper.Dumper</span></code></a>, writing parsed
 packet data to a formatted output file:</p>
 <pre  class="mermaid">
         ---
@@ -712,13 +712,13 @@ flowchart TD
     PLIST ~~~ DumperBase
     NotImplementedIO ~~~ Dumper
 
-    click A &quot;https://dictdumper.jarryshaw.me/en/latest/dictdumper.dumper.html#dictdumper.dumper.Dumper&quot;
+    click A &quot;https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.dumper.html#dictdumper.dumper.Dumper&quot;
 
-    click Tree &quot;https://dictdumper.jarryshaw.me/en/latest/dictdumper.tree.html#dictdumper.tree.Tree&quot;
-    click XML &quot;https://dictdumper.jarryshaw.me/en/latest/dictdumper.xml.html#dictdumper.xml.XML&quot;
-    click JSON &quot;https://dictdumper.jarryshaw.me/en/latest/dictdumper.json.html#dictdumper.json.JSON&quot;
-    click PLIST &quot;https://dictdumper.jarryshaw.me/en/latest/dictdumper.plist.html#dictdumper.plist.PLIST&quot;
-    click VueJS &quot;https://dictdumper.jarryshaw.me/en/latest/dictdumper.vuejs.html#dictdumper.vuejs.VueJS&quot;
+    click Tree &quot;https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.tree.html#dictdumper.tree.Tree&quot;
+    click XML &quot;https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.xml.html#dictdumper.xml.XML&quot;
+    click JSON &quot;https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.json.html#dictdumper.json.JSON&quot;
+    click PLIST &quot;https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.plist.html#dictdumper.plist.PLIST&quot;
+    click VueJS &quot;https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.vuejs.html#dictdumper.vuejs.VueJS&quot;
 
     click DumperBase &quot;common.html#pcapkit.dumpkit.common.DumperBase&quot;
     click Dumper &quot;common.html#pcapkit.dumpkit.common.Dumper&quot;
@@ -772,7 +772,14 @@ the layout, and rewraps a longer one, turning its newlines into spaces. Use
             
           </div>
           <div class="right-details">
-            
+            <div class="icons">
+              <a class="muted-link " href="https://github.com/JarryShaw/PyPCAPKit" aria-label="GitHub">
+                <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+                </svg>
+            </a>
+              
+            </div>
           </div>
         </div>
         
