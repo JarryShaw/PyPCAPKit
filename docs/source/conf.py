@@ -199,7 +199,8 @@ IEEE_DESIGNATION = re.compile(r'(?P<number>\d+(?:\.\d+)*[A-Za-z]*)-(?P<year>\d{4
 
 intersphinx_mapping = {
     'python': ('https://docs.python.org/3', None),
-    'dictdumper': ('https://dictdumper.jarryshaw.me/en/latest/', None),
+    # ``latest`` is DictDumper 1.0, which drops the 0.8 modules ``dictdumper<1`` installs (#3698).
+    'dictdumper': ('https://dictdumper.jarryshaw.me/en/v0.8.5/', None),
     'chardet': ('https://chardet.readthedocs.io/en/latest/', None),
     'dpkt': ('https://dpkt.readthedocs.io/en/latest/', None),
     'scapy': ('https://scapy.readthedocs.io/en/latest/', None),
