@@ -772,6 +772,22 @@ class DependencyGateSelectionTests(unittest.TestCase):
         self.assertFalse(_dependency_gates.job_reaches(job, elsewhere))
         self.assertFalse(_dependency_gates.job_reaches(job, sibling))
 
+    def test_an_engine_cell_naming_a_class_reaches_its_gates_alone(self) -> None:
+        """#3726: the ``PyPCAPFile`` cell runs ``PyPCAPFileTests``, not the classes needing DPKT or Scapy."""
+        module = 'tests/toolkit/test_udp_ip_traceflow_adapters_2956_unit.py'
+        cell = next(job for job in _dependency_gates.pytest_jobs()
+                    if job.name == 'engine-tests' and job.extras[-1] == 'PyPCAPFile')
+        self.assertIn(f'{module}::PyPCAPFileTests', cell.paths)
+
+        gates = _dependency_gates.module_gates(_tiers.ROOT / module, module)
+        self.assertEqual({(gate.class_name, gate.func_name) for gate in gates
+                          if _dependency_gates.job_reaches(cell, gate)},
+                         {('PyPCAPFileTests', 'test_udp_datagrams')})
+        self.assertTrue(_dependency_gates.job_reaches(
+            cell, _dependency_gates.Gate('HAS_PYPCAPFILE', module, 1, 'PyPCAPFileTests', None)))
+        self.assertFalse(_dependency_gates.job_reaches(
+            cell, _dependency_gates.Gate('HAS_PYPCAPFILE', module, 1, 'DPKTTests', 'test_each_frame')))
+
     def test_a_directory_entry_reaches_what_is_under_it(self) -> None:
         reason = _tiers.guard_unavailable_reason()
         if reason is not None:
