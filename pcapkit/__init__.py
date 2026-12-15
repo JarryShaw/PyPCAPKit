@@ -97,8 +97,8 @@ __all__ = [
     'DHCP', 'BOOTP', 'DHCPv4', 'DHCPv6', 'DNS', 'FTP',      # Application Layer
     'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'MQTT', 'MQTTv311', 'MQTTv5', 'NGAP', 'NNTP',
     'NTP', 'NTPMessage', 'NTPControl', 'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3',
-    'RARP', 'DRARP', 'SMTP', 'SNMP', 'SNMPv1', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS', 'STP',
-    'STPv0', 'RSTP', 'MSTP', 'TALI', 'TALIv1', 'TALIv2', 'RSerPool', 'ASAP', 'ENRP', 'SIMCO', 'DDP',
+    'RARP', 'DRARP', 'SMTP', 'SNMP', 'SNMPv1', 'SNMPv2c', 'SNMPv3', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS',
+    'DTLS', 'STP', 'STPv0', 'RSTP', 'MSTP', 'TALI', 'TALIv1', 'TALIv2', 'RSerPool', 'ASAP', 'ENRP', 'SIMCO', 'DDP',
     'ForCES',
 
     'Data',                                                 # Protocol Data

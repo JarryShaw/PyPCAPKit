@@ -127,6 +127,7 @@ Application Layer
    rserpool
    smtp
    snmpv1
+   snmpv2
    ssh
    sslv2
    stp

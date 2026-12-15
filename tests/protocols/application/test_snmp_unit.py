@@ -105,7 +105,7 @@ class SNMPTests(unittest.TestCase):
                 self.assertIs(type(layer.payload), SNMPv1)
                 self.assertEqual(layer.payload.data, octets)
                 self.assertIn('SNMP', layer.protochain)
-        self.assertIs(type(udp(161, message(pdu(0xA0), version=b'\x01')).payload), Raw)
+        self.assertIs(type(udp(161, message(pdu(0xA0), version=b'\x02')).payload), Raw)
 
     def test_identity(self) -> None:
         from pcapkit.const.reg.apptype import UDP
@@ -115,7 +115,7 @@ class SNMPTests(unittest.TestCase):
         layer = SNMP(GET)
         self.assertEqual((layer.alias, layer.info_name, layer.name, layer.length),
                          ('SNMP', 'snmp', 'Simple Network Management Protocol', len(GET)))
-        self.assertEqual((SNMP.id(), SNMPv1.id()), (('SNMP',), ('SNMP',)))
+        self.assertEqual((SNMP.id(), SNMPv1.id()), (('SNMP', 'SNMPv2c', 'SNMPv3'), ('SNMP',)))
         self.assertIs(SNMPv1.index_member(), UDP.snmp)
         self.assertEqual(SNMPv1.__index__(), 161)
         self.assertEqual(len(SNMPv1(version=0, type=0)), SNMP.__length_hint__(SNMPv1(GET)))
@@ -260,8 +260,7 @@ class SNMPTests(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         cases = {
-            'SNMPv2c': (message(pdu(0xA0), version=b'\x01'), '^SNMP: invalid version: 1$'),
-            'SNMPv3': (message(b'', version=b'\x03'), '^SNMP: invalid version: 3$'),
+            'SNMPv2u': (message(pdu(0xA0), version=b'\x02'), '^SNMP: invalid version: 2$'),
             'GetBulkRequest-PDU': (message(pdu(0xA5)), '^SNMPv1: malformed message: '),
             'cut short': (GET[:-3], '^SNMPv1: malformed message: '),
             'no message': (b'', '^SNMP: no version: '),
@@ -404,6 +403,32 @@ class SNMPTests(unittest.TestCase):
         nested = message(pdu(0xA2, binding(ber(0x24, ber(0x04, b'a'))), binding(ber(0x24, ber(0x04, b'b')))))
         _, caught = self.parse(nested)
         self.assertEqual(len(caught), 1)
+
+    def test_an_encoder_failure_is_refused(self) -> None:
+        """pycrate's encoder raises from its own hierarchies, which a build reports as its own."""
+        from pcapkit.protocols.application.snmp.protocol import SNMP
+        from pcapkit.protocols.application.snmpv1 import protocol as snmpv1
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        copy = snmpv1._message
+        with mock.patch.object(snmpv1, '_message', lambda module: FailingEncoder(copy(module))), \
+                self.assertRaisesRegex(ProtocolError, '^SNMPv1: cannot encode message: no encoding$'):
+            snmpv1.SNMPv1(type=0)
+        # the base's default, which each member's own table replaces
+        self.assertIsNone(SNMP._mimic('bound'))
+
+
+class FailingEncoder:
+    """A vendored copy whose encoder raises, as pycrate's does; every other name is the copy's."""
+
+    def __init__(self, spec: 'object') -> None:
+        self._spec = spec
+
+    def __getattr__(self, name: 'str') -> 'object':
+        return getattr(self._spec, name)
+
+    def set_val(self, value: 'object') -> 'None':  # pylint: disable=unused-argument
+        raise ValueError('no encoding')
 
 
 class MissingPycrateTests(unittest.TestCase):

@@ -91,7 +91,7 @@ __all__ = [
     'RSerPool', 'ASAP', 'ENRP',
     'SIMCO',
     'SMTP',
-    'SNMP', 'SNMPv1',
+    'SNMP', 'SNMPv1', 'SNMPv2c', 'SNMPv3',
     'SSH',
     'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS',
     'STP', 'STPv0', 'RSTP', 'MSTP',

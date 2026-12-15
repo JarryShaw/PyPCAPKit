@@ -231,7 +231,7 @@ The member a call through a family's dispatching base gives, as a decision:
      - the Version octet
      - ``version``
    * - :class:`~pcapkit.protocols.application.snmp.protocol.SNMP`
-     - ``0``
+     - ``0``, ``1``, ``3``
      - :meth:`SNMP._version_of <pcapkit.protocols.application.snmp.protocol.SNMP._version_of>`:
        the ``version`` ``INTEGER`` opening the message
      - ``version``
@@ -276,8 +276,8 @@ field: the enclosing layer names it, by IP protocol number 1 or 58 and by link t
 113 or 276, and those registries bind the members. So ``ICMP(...)`` and
 ``LinuxSLL(...)`` on octets raise :exc:`~pcapkit.utilities.exceptions.ProtocolError`
 rather than guess, as does their ``from_data`` on a :obj:`dict`, whose keys pick no
-member. A version a family has no member for, such as L2TP's ``4`` or SNMP's ``1``
-(SNMPv2c), raises the same way.
+member. A version a family has no member for, such as L2TP's ``4`` or SNMP's ``2``
+(SNMPv2u), raises the same way.
 
 **A base may also join two protocols where the RFC defines one as the extension of
 the other on the same wire format and port**, the one exception to `Grouping by
@@ -450,7 +450,9 @@ parsing and for construction alike. Ruled in review of :pr:`3107` (:issue:`3105`
        ``('MSTP',)`` -- :class:`~pcapkit.protocols.application.stpv0.protocol.STPv0`
        narrows to ``('STP',)``, as IGMPv1 does (:ref:`protocol-family-canonical-names`),
        and :class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1` to
-       ``('SNMP',)``;
+       ``('SNMP',)``, while :class:`~pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c`
+       and :class:`~pcapkit.protocols.application.snmpv3.protocol.SNMPv3` keep
+       ``('SNMPv2c',)`` and ``('SNMPv3',)``;
        :class:`~pcapkit.protocols.application.bootp.protocol.BOOTP` ``('BOOTP',)`` and
        :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` ``('DHCPv6',)`` --
        :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4` narrows to
@@ -579,10 +581,11 @@ Protocol Version Identifier it sends, since the family base holds ``STP``.
 
 **SNMP takes STP's shape** (:issue:`2979`). :rfc:`1157` names its protocol plain
 ``SNMP``, so :meth:`SNMPv1.id() <pcapkit.protocols.application.snmpv1.protocol.SNMPv1.id>`
-is ``('SNMP',)``, and, as SNMPv1 is the only member,
-:meth:`SNMP.id() <pcapkit.protocols.application.snmp.protocol.SNMP.id>` is ``('SNMP',)``
-too. The member takes the package name ``SNMPv1``, as :rfc:`3584#section-1.1` names it,
-since the family base holds ``SNMP``.
+is ``('SNMP',)``, while SNMPv2c and SNMPv3 keep the names :rfc:`3584#section-1.2` and
+:rfc:`3584#section-1.3` give them, and
+:meth:`SNMP.id() <pcapkit.protocols.application.snmp.protocol.SNMP.id>` is
+``('SNMP', 'SNMPv2c', 'SNMPv3')``. The member takes the package name ``SNMPv1``, as
+:rfc:`3584#section-1.1` names it, since the family base holds ``SNMP``.
 
 **HTTP takes the RFC names as well** (:issue:`2524`). :rfc:`9113` names its protocol
 ``HTTP/2``, so :meth:`HTTPv2.id() <pcapkit.protocols.application.httpv2.protocol.HTTPv2.id>` is

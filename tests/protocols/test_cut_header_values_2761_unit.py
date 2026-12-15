@@ -127,6 +127,17 @@ OCTETS = {
         bytes.fromhex('302602010004067075626c6963a019020101020100020100300e300c06082b060102010101000500'),
         bytes.fromhex('302702010004067075626c6963a41a06072b06010401bf084004c0000201020100020100430100'
                       '3000')),
+    # a GetRequest-PDU and a GetBulkRequest-PDU in BER, which no cut of leaves decodable
+    'pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c': (
+        bytes.fromhex('302602010104067075626c6963a019020101020100020100300e300c06082b060102010101000500'),
+        bytes.fromhex('302602010104067075626c6963a51902010102010002010a300e300c06082b060102010101000500')),
+    # a plaintext GetRequest-PDU and an encryptedPDU, of an empty USM, in BER, which no cut
+    # of leaves decodable
+    'pcapkit.protocols.application.snmpv3.protocol.SNMPv3': (
+        bytes.fromhex('3045020103300d020101020201e40401040201030410300e0400020100020100040004000400301f'
+                      '04000400a019020101020100020100300e300c06082b060102010101000500'),
+        bytes.fromhex('302e020103300d020101020201e40401030201030410300e04000201000201000400040004000408'
+                      '6465616462656566')),
     # a version exchange and a KEXINIT packet, each followed by a packet, which a cut leaves raw
     'pcapkit.protocols.application.ssh.protocol.SSH': (
         b'x\r\nSSH-2.0-a b\r\n' + bytes.fromhex('0000000c08146162') + bytes(8),

@@ -89,6 +89,8 @@ EXPECTED = {
     'pcapkit.protocols.application.smtp.protocol.SMTP': (APP_TCP, 25),
     'pcapkit.protocols.application.snmp.protocol.SNMP': (APP_UDP, 161),
     'pcapkit.protocols.application.snmpv1.protocol.SNMPv1': (APP_UDP, 161),
+    'pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c': (APP_UDP, 161),
+    'pcapkit.protocols.application.snmpv3.protocol.SNMPv3': (APP_UDP, 161),
     'pcapkit.protocols.application.ssh.protocol.SSH': (APP_TCP, 22),
     'pcapkit.protocols.application.sslv3.protocol.SSLv3': (APP_TCP, 443),
     'pcapkit.protocols.application.tls.protocol.TLS': (APP_TCP, 443),
@@ -229,6 +231,8 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.simco.protocol import SIMCO
     from pcapkit.protocols.application.smtp.protocol import SMTP
     from pcapkit.protocols.application.snmpv1.protocol import SNMPv1
+    from pcapkit.protocols.application.snmpv2c.protocol import SNMPv2c
+    from pcapkit.protocols.application.snmpv3.protocol import SNMPv3
     from pcapkit.protocols.application.ssh.protocol import SSH
     from pcapkit.protocols.application.sslv3.protocol import SSLv3
     from pcapkit.protocols.application.tls.protocol import TLS
@@ -280,6 +284,8 @@ def _instances() -> 'dict[str, Any]':
         # an unparsed member of each, since decoding SNMP needs the optional pycrate
         'pcapkit.protocols.application.snmp.protocol.SNMP': object.__new__(SNMPv1),
         'pcapkit.protocols.application.snmpv1.protocol.SNMPv1': object.__new__(SNMPv1),
+        'pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c': object.__new__(SNMPv2c),
+        'pcapkit.protocols.application.snmpv3.protocol.SNMPv3': object.__new__(SNMPv3),
         'pcapkit.protocols.application.ssh.protocol.SSH': SSH(b'SSH-2.0-pcapkit\r\n'),
         'pcapkit.protocols.application.sslv3.protocol.SSLv3': SSLv3(sslv3),
         'pcapkit.protocols.application.tls.protocol.TLS': TLS(tls),

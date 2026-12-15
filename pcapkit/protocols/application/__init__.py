@@ -16,7 +16,7 @@
 
 """
 # TODO: Implements BGP, LDAP,
-#       ONC:RPC, RIP, RTP, SIP, SNMPv2c, SNMPv3,
+#       ONC:RPC, RIP, RTP, SIP,
 #       TELNET, XMPP.
 #
 # NB: NGAP's decoder, ``pycrate``, is an optional dependency imported only
@@ -57,6 +57,8 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.drarp import DRARP
     from pcapkit.protocols.application.smtp import SMTP
     from pcapkit.protocols.application.snmpv1 import SNMPv1
+    from pcapkit.protocols.application.snmpv2c import SNMPv2c
+    from pcapkit.protocols.application.snmpv3 import SNMPv3
     from pcapkit.protocols.application.ssh import SSH
     from pcapkit.protocols.application.sslv2 import SSLv2
     from pcapkit.protocols.application.tls import TLS
@@ -105,7 +107,7 @@ __all__ = [
     'RSerPool', 'ASAP', 'ENRP',
     'SIMCO',
     'SMTP',
-    'SNMP', 'SNMPv1',
+    'SNMP', 'SNMPv1', 'SNMPv2c', 'SNMPv3',
     'SSH',
     'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS',
     'STP', 'STPv0', 'RSTP', 'MSTP',
@@ -149,6 +151,8 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'SMTP': ('smtp', 'SMTP'),
     'SNMP': ('snmp', 'SNMP'),
     'SNMPv1': ('snmpv1', 'SNMPv1'),
+    'SNMPv2c': ('snmpv2c', 'SNMPv2c'),
+    'SNMPv3': ('snmpv3', 'SNMPv3'),
     'SSH': ('ssh', 'SSH'),
     'SSL': ('ssl', 'SSL'),
     'SSLv2': ('sslv2', 'SSLv2'),
