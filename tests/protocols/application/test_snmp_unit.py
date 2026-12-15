@@ -22,6 +22,8 @@ import unittest
 import warnings
 from unittest import mock
 
+from tests.protocols.application._snmp import MissingPycrateMixin, SNMPMixin, udp
+
 #: Test tier (#1958): a hand-picked round trip of a new dissector.
 __tier__ = 'ALL'
 
@@ -63,33 +65,9 @@ EVERY_SYNTAX = message(pdu(0xA2, *(binding(value) for value in (
     ber(0x44, b'\x01\x02')))))
 
 
-def udp(port: 'int', payload: 'bytes') -> 'object':
-    """A UDP datagram from port 1024 to ``port``, parsed."""
-    from pcapkit.protocols.transport.udp.protocol import UDP
-
-    return UDP(UDP(srcport=1024, dstport=port, payload=payload).data)
-
-
 @unittest.skipUnless(HAS_PYCRATE, 'pycrate not installed')
-class SNMPTests(unittest.TestCase):
+class SNMPTests(SNMPMixin, unittest.TestCase):
     """SNMPv1 read, made and checked against RFC 1155 and RFC 1157."""
-
-    def setUp(self) -> None:
-        from pcapkit.utilities import config
-
-        patcher = mock.patch.object(config, 'MIMIC', None)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-    def parse(self, octets: 'bytes', mimic: 'object' = None) -> 'tuple[object, list[str]]':
-        """``octets`` through the base, under ``mimic``, with the warnings it gave."""
-        from pcapkit.protocols.application.snmp.protocol import SNMP
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', mimic), warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter('always')
-            layer = SNMP(octets)
-        return layer, [str(warning.message) for warning in caught]
 
     def test_the_ports_bind_the_base(self) -> None:
         from pcapkit.protocols.application.snmp.protocol import SNMP
@@ -431,16 +409,8 @@ class FailingEncoder:
         raise ValueError('no encoding')
 
 
-class MissingPycrateTests(unittest.TestCase):
+class MissingPycrateTests(MissingPycrateMixin, unittest.TestCase):
     """Without ``pycrate``, SNMP is refused, and stays ``Raw`` behind UDP."""
-
-    def setUp(self) -> None:
-        from pcapkit.protocols.application.snmp import protocol as snmp_module
-
-        for patcher in (mock.patch.object(snmp_module, '_PYCRATE', None),
-                        mock.patch('pcapkit.utilities.warnings._MISSING_EXTRAS', {'asn1'})):
-            patcher.start()
-            self.addCleanup(patcher.stop)
 
     def test_a_parse_is_refused(self) -> None:
         from pcapkit.protocols.application.snmp.protocol import SNMP

@@ -13,6 +13,7 @@ which takes the same few steps in each:
   :meth:`Vendor.__init__ <pcapkit.vendor.default.Vendor.__init__>` sets, without its
   fetch and the constant file it writes.
 * :func:`normalize` -- the whitespace normalisation that write goes through.
+* :func:`render` -- the module a crawler reading a ``DATA`` literal writes.
 * :func:`defined_crawlers` -- every crawler defined under :file:`pcapkit/vendor/`.
 
 It is deliberately not named ``test_*``, and it imports :mod:`pcapkit` only when a
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
     from types import ModuleType
     from typing import Any
 
-__all__ = ['ROOT', 'import_from_checkout', 'make_crawler', 'normalize', 'is_crawler', 'defined_crawlers']
+__all__ = ['ROOT', 'import_from_checkout', 'make_crawler', 'normalize', 'render', 'is_crawler', 'defined_crawlers']
 
 #: Repository root, i.e. the grandparent of the directory holding this file.
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -109,6 +110,27 @@ def normalize(context: 'str') -> 'str':
         else:
             lines.append(line)
     return '\n'.join(lines) + '\n'
+
+
+def render(klass: 'type[Any]') -> 'str':
+    """The module ``klass`` writes, as :meth:`Vendor.__init__` writes it, with no fetch and no write.
+
+    Unlike :func:`make_crawler`, which hands ``request`` a page, this reads what the
+    crawler's own ``_request`` returns, its ``DATA`` literal.
+
+    Args:
+        klass: The crawler class.
+
+    Returns:
+        The text as the generator would have written it to disk.
+
+    """
+    vendor = object.__new__(klass)
+    vendor.NAME = klass.__name__
+    vendor.DOCS = klass.__doc__
+    data = vendor._request()
+    vendor.record = vendor.count(data)
+    return normalize(vendor.context(data))
 
 
 def is_crawler(obj: 'Any', base: 'type[Any]') -> 'bool':

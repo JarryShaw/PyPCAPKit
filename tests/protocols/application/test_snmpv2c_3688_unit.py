@@ -19,19 +19,12 @@ import unittest
 import warnings
 from unittest import mock
 
+from tests.protocols.application._snmp import MissingPycrateMixin, SNMPMixin, ber, number, udp
+
 #: Test tier (#1958): a hand-picked round trip of a new dissector.
 __tier__ = 'ALL'
 
 HAS_PYCRATE = importlib.util.find_spec('pycrate_asn1dir') is not None
-
-
-def ber(tag: 'int', *contents: 'bytes') -> 'bytes':
-    """A BER element of ``contents``, its length in the shortest form (ITU-T X.690, section 8.1.3)."""
-    body = b''.join(contents)
-    if len(body) < 0x80:
-        return bytes((tag, len(body))) + body
-    size = len(body).to_bytes((len(body).bit_length() + 7) // 8, 'big')
-    return bytes((tag, 0x80 | len(size))) + size + body
 
 
 def message(pdu: 'bytes', version: 'bytes' = b'\x01', community: 'bytes' = b'public') -> 'bytes':
@@ -56,11 +49,6 @@ def binding(value: 'bytes', name: 'bytes' = bytes.fromhex('2b06010201010100')) -
     return ber(0x30, ber(0x06, name), value)
 
 
-def number(value: 'int') -> 'bytes':
-    """The minimal two's-complement contents of ``value`` (ITU-T X.690, section 8.3)."""
-    return value.to_bytes((value + (value < 0)).bit_length() // 8 + 1, 'big', signed=True)
-
-
 #: A GetRequest-PDU for sysDescr.0, its value unSpecified.
 GET = message(pdu(0xA0, binding(ber(0x05))))
 #: A Response-PDU with one binding of each value alternative (RFC 3416, section 3).
@@ -70,33 +58,9 @@ EVERY_VALUE = message(pdu(0xA2, *(binding(value) for value in (
     ber(0x46, b'\x01\x00'), ber(0x42, b'\x06'), ber(0x05), ber(0x80), ber(0x81), ber(0x82)))))
 
 
-def udp(port: 'int', payload: 'bytes') -> 'object':
-    """A UDP datagram from port 1024 to ``port``, parsed."""
-    from pcapkit.protocols.transport.udp.protocol import UDP
-
-    return UDP(UDP(srcport=1024, dstport=port, payload=payload).data)
-
-
 @unittest.skipUnless(HAS_PYCRATE, 'pycrate not installed')
-class SNMPv2cTests(unittest.TestCase):
+class SNMPv2cTests(SNMPMixin, unittest.TestCase):
     """SNMPv2c read, made and checked against RFC 3416 and RFC 3417."""
-
-    def setUp(self) -> None:
-        from pcapkit.utilities import config
-
-        patcher = mock.patch.object(config, 'MIMIC', None)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-    def parse(self, octets: 'bytes', mimic: 'object' = None) -> 'tuple[object, list[str]]':
-        """``octets`` through the base, under ``mimic``, with the warnings it gave."""
-        from pcapkit.protocols.application.snmp.protocol import SNMP
-        from pcapkit.utilities import config
-
-        with mock.patch.object(config, 'MIMIC', mimic), warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter('always')
-            layer = SNMP(octets)
-        return layer, [str(warning.message) for warning in caught]
 
     def test_the_ports_give_the_member(self) -> None:
         from pcapkit.protocols.application.snmpv2c.protocol import SNMPv2c
@@ -436,16 +400,8 @@ class FailingEncoder:
         raise ValueError('no encoding')
 
 
-class MissingPycrateTests(unittest.TestCase):
+class MissingPycrateTests(MissingPycrateMixin, unittest.TestCase):
     """Without ``pycrate``, SNMPv2c is refused, and stays ``Raw`` behind UDP."""
-
-    def setUp(self) -> None:
-        from pcapkit.protocols.application.snmp import protocol as snmp_module
-
-        for patcher in (mock.patch.object(snmp_module, '_PYCRATE', None),
-                        mock.patch('pcapkit.utilities.warnings._MISSING_EXTRAS', {'asn1'})):
-            patcher.start()
-            self.addCleanup(patcher.stop)
 
     def test_a_parse_and_a_build_are_refused(self) -> None:
         from pcapkit.protocols.application.snmpv2c.protocol import SNMPv2c

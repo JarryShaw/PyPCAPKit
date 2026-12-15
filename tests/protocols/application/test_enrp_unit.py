@@ -14,18 +14,10 @@ import re
 import unittest
 
 from tests._support import collect_protocol_warnings, mimic
+from tests.protocols._sctp import sctp
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
-
-
-def sctp(raw: bytes, ppid: int = 12) -> 'object':
-    """The layer SCTP dispatches a DATA chunk of ``raw`` to."""
-    from pcapkit.protocols.transport.sctp.protocol import SCTP
-
-    chunk = bytes([0, 3]) + (16 + len(raw)).to_bytes(2, 'big') + bytes(8) + ppid.to_bytes(4, 'big') + raw
-    packet = bytes.fromhex('0d0d0d0d' '00000001' '00000000') + chunk + bytes(-len(chunk) % 4)
-    return SCTP(packet, len(packet)).payload
 
 
 #: A Pool Handle parameter of four octets, which needs no padding (RFC 5354, section 3.9).
@@ -69,7 +61,7 @@ class ENRPTests(unittest.TestCase):
         from pcapkit.protocols.application.enrp.protocol import ENRP
 
         with collect_protocol_warnings() as caught:
-            layer = sctp(UPDATE)
+            layer = sctp(UPDATE, 12)
         self.assertEqual(caught, [])
         self.assertIsInstance(layer, ENRP)
         self.assertIs(layer.info.type, ENRPMessageType.ENRP_HANDLE_UPDATE)
@@ -143,7 +135,7 @@ class ENRPTests(unittest.TestCase):
                 with self.assertRaisesRegex(ProtocolError, f'^{re.escape(refused)}$'):
                     ENRP(raw, len(raw))
                 with collect_protocol_warnings() as caught:
-                    self.assertIsInstance(sctp(raw), Raw)
+                    self.assertIsInstance(sctp(raw, 12), Raw)
                 self.assertEqual(caught, [])
 
     def test_index_member_is_the_sctp_port(self) -> None:

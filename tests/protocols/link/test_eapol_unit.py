@@ -13,10 +13,11 @@ Each test imports :mod:`pcapkit` itself.
 """
 
 import os
-import struct
 import tempfile
 import unittest
 import warnings
+
+from tests.protocols.link._captures import RebuildMixin, pcap, pcapng
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
@@ -34,46 +35,17 @@ START = bytes.fromhex('01010000')
 KEY = bytes.fromhex('0203000502008a0010')
 
 
-def _pcap(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP v2.4 file of ``records`` on ``linktype``."""
-    data = struct.pack('<IHHiIII', 0xA1B2C3D4, 2, 4, 0, 0, 262144, linktype)
-    for index, record in enumerate(records):
-        data += struct.pack('<IIII', 1500000000 + index, 0, len(record), len(record)) + record
-    return data
-
-
-def _pcapng(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP-NG file: one section, one interface on ``linktype``."""
-    shb = struct.pack('<IIIHHqI', 0x0A0D0D0A, 28, 0x1A2B3C4D, 1, 0, -1, 28)
-    idb = struct.pack('<IIHHII', 1, 20, linktype, 0, 262144, 20)
-    blocks = b''
-    for index, record in enumerate(records):
-        padded = record + bytes(-len(record) % 4)
-        length = 32 + len(padded)
-        blocks += (struct.pack('<IIIIIII', 6, length, 0, 0, 1500000000 + index, len(record), len(record))
-                   + padded + struct.pack('<I', length))
-    return shb + idb + blocks
-
-
 def _ethernet(payload: bytes) -> bytes:
     """An Ethernet II header to the PAE group address carrying ``payload`` at EtherType 0x888E."""
     return bytes.fromhex('0180c2000003' '001122334455' '888e') + payload
 
 
-class TestEAPOL(unittest.TestCase):
+class TestEAPOL(RebuildMixin, unittest.TestCase):
     """Pin the EAPOL layer: parse against 802.1X-2020, build, and bind."""
 
     def _parse(self, data: bytes):  # type: ignore[no-untyped-def]
         from pcapkit.protocols.link.eapol.protocol import EAPOL
         return EAPOL(data, len(data))
-
-    def _assert_rebuilds(self, layer) -> None:  # type: ignore[no-untyped-def]
-        """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""
-        for data in (layer.info, layer.info.to_dict()):
-            with self.subTest(layer=type(layer).__name__, data=type(data).__name__):
-                rebuilt = type(layer).from_data(data)
-                self.assertEqual(rebuilt.data.hex(), layer.data.hex())
-                self.assertEqual(rebuilt.info, layer.info)
 
     def _extract(self, data: bytes, suffix: str) -> 'list':  # type: ignore[type-arg]
         import pcapkit
@@ -244,8 +216,8 @@ class TestEAPOL(unittest.TestCase):
         from pcapkit.const.reg.linktype import LinkType
 
         records = (_ethernet(PDU + bytes(32)), _ethernet(START + bytes(42)))
-        for data, suffix in ((_pcap(LinkType.ETHERNET, records), '.pcap'),
-                             (_pcapng(LinkType.ETHERNET, records), '.pcapng')):
+        for data, suffix in ((pcap(LinkType.ETHERNET, records), '.pcap'),
+                             (pcapng(LinkType.ETHERNET, records), '.pcapng')):
             with self.subTest(format=suffix):
                 frames = self._extract(data, suffix)
                 self.assertEqual([frame.protochain.chain for frame in frames],

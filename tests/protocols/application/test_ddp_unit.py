@@ -18,18 +18,10 @@ import re
 import unittest
 
 from tests._support import VALUES, collect_protocol_warnings, mimic
+from tests.protocols._sctp import sctp
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
-
-
-def sctp(raw: bytes, ppid: int = 16, context: 'object' = None) -> 'object':
-    """The layer SCTP dispatches a DATA chunk of ``raw`` to, given ``context``."""
-    from pcapkit.protocols.transport.sctp.protocol import SCTP
-
-    chunk = bytes([0, 3]) + (16 + len(raw)).to_bytes(2, 'big') + bytes(8) + ppid.to_bytes(4, 'big') + raw
-    packet = bytes.fromhex('0d0d0d0d' '00000001' '00000000') + chunk + bytes(-len(chunk) % 4)
-    return SCTP(packet, len(packet), context=context).payload
 
 
 def rdmap() -> 'object':
@@ -143,7 +135,7 @@ class DDPTests(unittest.TestCase):
                             (TERMINATE, {'opcode': 7, 'queue': 2, 'data': b''})):
             with self.subTest(fields=fields):
                 with collect_protocol_warnings() as caught:
-                    layer = sctp(raw, context=rdmap())
+                    layer = sctp(raw, 16, context=rdmap())
                 self.assertEqual(caught, [])
                 self.assertIsInstance(layer, DDP)
                 self.assertEqual({key: layer.info[key] for key in fields}, fields)
@@ -163,7 +155,7 @@ class DDPTests(unittest.TestCase):
         for raw, fields in chunks:
             with self.subTest(fields=fields):
                 with collect_protocol_warnings() as caught:
-                    layer = sctp(raw)
+                    layer = sctp(raw, 16)
                     self.assertEqual(DDP.from_fields(**DDP._make_data(layer.info)).data, raw)
                 self.assertEqual(caught, [])
                 self.assertIsInstance(layer, DDP)
@@ -226,7 +218,7 @@ class DDPTests(unittest.TestCase):
             raw = bare_terminate(control)
             with self.subTest(control=control):
                 with collect_protocol_warnings() as caught:
-                    layer = sctp(raw, context=rdmap())
+                    layer = sctp(raw, 16, context=rdmap())
                     fields = DDP._make_data(layer.info)
                     self.assertEqual(DDP.from_fields(context=rdmap(), **fields).data, raw)
                 self.assertEqual(caught, [])
@@ -237,7 +229,7 @@ class DDPTests(unittest.TestCase):
     def test_a_terminate_holds_only_the_headers_its_flags_include(self) -> None:
         from pcapkit.protocols.application.ddp.protocol import DDP
 
-        layer = sctp(BARE_TERMINATE, context=rdmap())
+        layer = sctp(BARE_TERMINATE, 16, context=rdmap())
         self.assertEqual(layer.name, 'Direct Data Placement')
         terminate = layer.info.terminate
         self.assertEqual((terminate.code, terminate.ddp_header_included, terminate.rdma_header_included),
@@ -329,7 +321,7 @@ class DDPTests(unittest.TestCase):
                 with self.assertRaisesRegex(ProtocolError, f'^{re.escape(refused)}$'):
                     DDP(raw, len(raw), context=context)
                 with collect_protocol_warnings() as caught:
-                    self.assertIsInstance(sctp(raw, context=context), Raw)
+                    self.assertIsInstance(sctp(raw, 16, context=context), Raw)
                 self.assertEqual(caught, [])
         for raw in (bytes.fromhex('0001' '0005'), b'\x00\x01\x00'):
             with self.subTest(control=raw.hex()):

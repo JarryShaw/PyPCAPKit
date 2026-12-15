@@ -19,6 +19,7 @@ import unittest
 import warnings
 
 from tests._support import HAS_SCAPY, VALUES, collect_protocol_warnings, mimic, skip_unless_pinned
+from tests.protocols.link._captures import RebuildMixin
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
@@ -116,20 +117,12 @@ RULES = (
 )
 
 
-class TestEAP(unittest.TestCase):
+class TestEAP(RebuildMixin, unittest.TestCase):
     """Pin the EAP layer: parse against RFC 3748, build, and bind."""
 
     def _parse(self, data: bytes):  # type: ignore[no-untyped-def]
         from pcapkit.protocols.link.eap.protocol import EAP
         return EAP(data, len(data))
-
-    def _assert_rebuilds(self, layer) -> None:  # type: ignore[no-untyped-def]
-        """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""
-        for data in (layer.info, layer.info.to_dict()):
-            with self.subTest(layer=type(layer).__name__, data=type(data).__name__):
-                rebuilt = type(layer).from_data(data)
-                self.assertEqual(rebuilt.data.hex(), layer.data.hex())
-                self.assertEqual(rebuilt.info, layer.info)
 
     ##########################################################################
     # The packet.
