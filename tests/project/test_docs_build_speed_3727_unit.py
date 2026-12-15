@@ -53,7 +53,7 @@ FURO_ARGUMENTS = {'collapse': False, 'titles_only': True, 'maxdepth': -1, 'inclu
 
 @unittest.skipUnless(HAS_SPHINX, SPHINX_SKIP_REASON)
 class ConnectionTests(unittest.TestCase):
-    """``setup`` connects the three hooks."""
+    """``setup`` connects each hook where it has to run."""
 
     conf = None  # type: Any
 
@@ -140,6 +140,12 @@ class TypeIndexTests(unittest.TestCase):
         env.domains = types.SimpleNamespace(python_domain=domain)
         return env, domain
 
+    @staticmethod
+    def answer(function: 'Any', obj: 'Any', env: 'Any') -> 'Any':
+        """What *function* answers for *obj* in module ``mod``, its references compared by type and state."""
+        localns, written = function({'Configured': 'mod.Configured'}, obj, 'mod', env)
+        return [(name, type(ref).__name__, vars(ref)) for name, ref in localns.items()], written
+
     def test_it_applies_on_the_pinned_release(self) -> 'None':
         self.assertEqual(self.index(), [])
         for module in self.callers:
@@ -180,8 +186,7 @@ class TypeIndexTests(unittest.TestCase):
         obj = types.SimpleNamespace(__annotations__={'a': 'pkg.Deep', 'b': 'pkg.Klass', 'c': 'Late'})
 
         def answer(function: 'Any') -> 'Any':
-            localns, written = function({}, obj, 'mod', env)
-            return [(name, type(ref).__name__, vars(ref)) for name, ref in localns.items()], written
+            return self.answer(function, obj, env)
 
         def check(step: 'str', *present: 'str') -> 'None':
             with self.subTest(step=step):
@@ -213,6 +218,25 @@ class TypeIndexTests(unittest.TestCase):
         check('merged in place', 'Other')
         domain.objects['mod.Late'] = self.entry('two', 'id', 'type', False)
         check('written elsewhere', 'Late')
+
+    def test_a_write_bypassing_note_object_is_seen_by_it(self) -> 'None':
+        self.index()
+        indexed = self.callers[0].type_alias_namespace
+        env, domain = self.python_domain()
+        obj = types.SimpleNamespace(__annotations__={})
+        domain.note_object('mod.Alias', 'type', 'id')
+        # NB: so the index has taken the entries before the write.
+        self.answer(indexed, obj, env)
+        domain.objects['mod.Late'] = self.entry('one', 'id', 'type', False)
+        domain.note_object('mod.After', 'class', 'id')
+        self.assertEqual(self.answer(indexed, obj, env), self.answer(self.stock, obj, env))
+        self.assertIn('Late', [name for name, _, _ in self.answer(indexed, obj, env)[0]])
+
+    def test_no_environment_gives_the_stock_answer(self) -> 'None':
+        self.index()
+        obj = types.SimpleNamespace(__annotations__={'a': 'Configured'})
+        self.assertEqual(self.answer(self.callers[0].type_alias_namespace, obj, None),
+                         self.answer(self.stock, obj, None))
 
     def test_an_unimportable_module_leaves_it_stock(self) -> 'None':
         with mock.patch.dict(sys.modules, {self.conf.TYPE_ALIAS_CALLERS[1]: None}):

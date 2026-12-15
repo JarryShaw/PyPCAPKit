@@ -1385,10 +1385,12 @@ def read_constructor_types_from_init(app: 'Sphinx') -> None:  # pylint: disable=
         module.constructor_name = constructor_for_types
 
 
-#: The module of ``sphinx-autodoc-typehints`` defining ``type_alias_namespace``.
+#: The private module of ``sphinx-autodoc-typehints`` defining
+#: ``type_alias_namespace``, which the library does not export (see the ``NB`` on
+#: its other private imports, at the top of this file).
 TYPE_ALIAS_MODULE = 'sphinx_autodoc_typehints._resolve.aliases'
-#: The modules of it that call ``type_alias_namespace``, each having imported it by
-#: name, so :func:`index_type_entries` rebinds it in each.
+#: Its private modules that call ``type_alias_namespace``, each having imported it
+#: by name, so :func:`index_type_entries` rebinds it in each.
 TYPE_ALIAS_CALLERS = (
     'sphinx_autodoc_typehints._documented.hints',
     'sphinx_autodoc_typehints._documented.overloads',
@@ -1402,10 +1404,10 @@ TYPE_INDEX_PARAMETERS = {
     'clear_doc': ('self', 'docname'),
     'merge_domaindata': ('self', 'docnames', 'otherdata'),
 }
-#: The Python domain's ``type`` entries, which :func:`type_entries` takes: the
-#: domain's ``objects`` they were taken from, under ``objects``, its size then, under
-#: ``size``, and the entries in its order, under ``entries``. Emptied by a change to
-#: ``objects`` that an appended entry cannot follow.
+#: The Python domain's ``type`` entries, as :func:`type_entries` took them: the
+#: domain's ``objects``, under ``objects``, its size then, under ``size``, and the
+#: entries in its order, under ``entries``. Emptied by any change to ``objects``
+#: other than an appended entry.
 TYPE_ENTRIES = {}  # type: Dict[str, Any]
 
 
@@ -1472,7 +1474,8 @@ def index_note_object(stock: 'Callable[..., None]') -> 'Callable[..., None]':
 
     An object new to the domain is appended to the domain's ``objects``, so a
     ``type`` one is appended to the entries too. Noting a known object again keeps
-    its place there, and so empties :data:`TYPE_ENTRIES` instead.
+    its place there, and so empties :data:`TYPE_ENTRIES` instead, as does a size
+    that a write bypassing this method changed.
 
     Args:
         stock: The domain's own method.
@@ -1525,21 +1528,17 @@ def parameter_names(function: 'Any') -> 'Optional[Tuple[str, ...]]':
         return None
 
 
-# NB: needed only until tox-dev/sphinx-autodoc-typehints#1169 is fixed: once the
-# pinned release indexes these entries itself, this and its helpers above come out
-# (#3727).
+# NB: needed only until tox-dev/sphinx-autodoc-typehints#1169 is fixed; then this
+# and its helpers above come out (#3727).
 def index_type_entries(app: 'Sphinx') -> None:  # pylint: disable=unused-argument
     """Hand ``sphinx-autodoc-typehints``' ``type_alias_namespace`` the ``type`` entries alone.
 
     The library calls it for every object autodoc documents, and it walks every
     object the Python domain holds so far for the few whose ``objtype`` is ``type``,
-    so reading takes time quadratic in the objects documented. Measured, it took
-    42.5% of reading, and the index cut reading from 316 s to 194 s with every page
-    unchanged (:issue:`3727`): it reads no other entry, so it gives the same answer.
-    Each calling module is rebound to :func:`index_type_alias_namespace`, and the
-    domain's methods that change its ``objects`` keep :data:`TYPE_ENTRIES` in step:
-    ``note_object`` through :func:`index_note_object`, and ``clear_doc`` and
-    ``merge_domaindata`` through :func:`clear_type_entries`.
+    so reading takes time quadratic in the objects documented (:issue:`3727`). It
+    reads no other entry, so the index gives the stock answer after any change
+    made through the domain methods it wraps, though not after a direct write to
+    ``objects`` that keeps its size.
 
     Unlike the imports of the library's private modules above, this fails soft: a
     release that moves one of these names, or changes its parameters from
@@ -1890,13 +1889,11 @@ def share_module_navigation(app: 'Sphinx', pagename: str, templatename: str,  # 
                             context: 'Dict[str, Any]', doctree: 'Optional[document]') -> None:  # pylint: disable=unused-argument
     """Build the navigation tree once for each directory of viewcode's pages.
 
-    furo renders the whole tree into every page, which took 75% of the time
-    viewcode's pages took to write, measured (:issue:`3727`). A page in no toctree
-    marks no entry ``current``, so its tree differs from another's only in its
-    relative URIs, and those depend on the directory of the page's URI alone. So
-    the page's ``toctree`` is wrapped to answer each call with the tree
-    :data:`MODULE_NAVIGATION` holds for its directory and arguments, built on the
-    first call there; furo then also finds its markup in its own cache. A page
+    furo renders the whole tree into every page (:issue:`3727`). A page in no
+    toctree marks no entry ``current``, so its tree differs from another's only in
+    its relative URIs, which depend on the directory of the page's URI alone. So
+    the page's ``toctree`` answers each call from :data:`MODULE_NAVIGATION`, by
+    directory and arguments, building the tree on the first call there. A page
     :func:`module_page_outside_toctrees` rejects keeps its own ``toctree``, as does
     a call whose arguments cannot key the cache.
 
@@ -1967,13 +1964,11 @@ def freeze_heap(app: 'Sphinx', *args: 'Any') -> None:  # pylint: disable=unused-
     """Collect the garbage, then freeze what survives out of the cycle collector's reach.
 
     Every full collection walks every object the collector tracks, and the build
-    keeps the environment and its doctrees alive: measured, collections took about
-    170 s of a build, and freezing the heap as each document is read and before
-    writing cut 86 s from it, 30 s of that at exit, with every page unchanged
-    (:issue:`3727`). Each later collection walks only what was made since. The
-    doctree of the document read last is garbage by the next ``source-read``, so
-    the collection here frees it first. What a freeze keeps and later becomes
-    cyclic garbage is never freed; the measured builds grew no larger.
+    keeps the environment and its doctrees alive (:issue:`3727`); a later
+    collection walks only what was made since the freeze. The doctree of the
+    document read last is garbage by the next ``source-read``, so the collection
+    here frees it first. What a freeze keeps and later becomes cyclic garbage is
+    never freed.
 
     Args:
         app: Sphinx application.
