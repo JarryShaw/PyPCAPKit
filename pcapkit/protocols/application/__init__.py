@@ -19,8 +19,8 @@
 #       ONC:RPC, RIP, RTP, SIP,
 #       TELNET, XMPP.
 #
-# NB: NGAP's decoder, ``pycrate``, is an optional dependency imported only
-#     when parsing; see pcapkit.protocols.application.ngap.protocol. SNMP's
+# NB: The AP family's decoder, ``pycrate``, is an optional dependency imported
+#     only when parsing; see pcapkit.protocols.application.ap.protocol. SNMP's
 #     is the same; see pcapkit.protocols.application.snmp.protocol.
 
 from typing import TYPE_CHECKING
@@ -45,7 +45,6 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.imap import IMAP
     from pcapkit.protocols.application.mqttv311 import MQTTv311
     from pcapkit.protocols.application.mqttv5 import MQTTv5
-    from pcapkit.protocols.application.ngap import NGAP
     from pcapkit.protocols.application.nntp import NNTP
     from pcapkit.protocols.application.ntp_message import NTPMessage
     from pcapkit.protocols.application.ntp_control import NTPControl
@@ -74,8 +73,24 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.simco import SIMCO
     from pcapkit.protocols.application.ddp import DDP
     from pcapkit.protocols.application.forces import ForCES
+    from pcapkit.protocols.application.s1ap import S1AP
+    from pcapkit.protocols.application.rua import RUA
+    from pcapkit.protocols.application.hnbap import HNBAP
+    from pcapkit.protocols.application.nbap import NBAP
+    from pcapkit.protocols.application.x2ap import X2AP
+    from pcapkit.protocols.application.sabp import SABP
+    from pcapkit.protocols.application.rna import RNA
+    from pcapkit.protocols.application.m2ap import M2AP
+    from pcapkit.protocols.application.m3ap import M3AP
+    from pcapkit.protocols.application.xwap import XwAP
+    from pcapkit.protocols.application.ngap import NGAP
+    from pcapkit.protocols.application.xnap import XnAP
+    from pcapkit.protocols.application.f1ap import F1AP
+    from pcapkit.protocols.application.e1ap import E1AP
+    from pcapkit.protocols.application.e2ap import E2AP
 
     # Base Classes
+    from pcapkit.protocols.application.ap import AP
     from pcapkit.protocols.application.dhcp import DHCP
     from pcapkit.protocols.application.http import HTTP
     from pcapkit.protocols.application.mqtt import MQTT
@@ -89,6 +104,8 @@ if TYPE_CHECKING:
 
 __all__ = [
     'APPTYPE',
+    'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
+    'XwAP', 'NGAP', 'XnAP', 'F1AP', 'E1AP', 'E2AP',
     'DDP',
     'DHCP', 'BOOTP', 'DHCPv4',
     'DHCPv6',
@@ -98,7 +115,6 @@ __all__ = [
     'HTTP', 'HTTPv1', 'HTTPv2',
     'IMAP',
     'MQTT', 'MQTTv311', 'MQTTv5',
-    'NGAP',
     'NNTP',
     'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
@@ -116,6 +132,22 @@ __all__ = [
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'Application': ('application', 'Application'),
+    'AP': ('ap', 'AP'),
+    'S1AP': ('s1ap', 'S1AP'),
+    'RUA': ('rua', 'RUA'),
+    'HNBAP': ('hnbap', 'HNBAP'),
+    'NBAP': ('nbap', 'NBAP'),
+    'X2AP': ('x2ap', 'X2AP'),
+    'SABP': ('sabp', 'SABP'),
+    'RNA': ('rna', 'RNA'),
+    'M2AP': ('m2ap', 'M2AP'),
+    'M3AP': ('m3ap', 'M3AP'),
+    'XwAP': ('xwap', 'XwAP'),
+    'NGAP': ('ngap', 'NGAP'),
+    'XnAP': ('xnap', 'XnAP'),
+    'F1AP': ('f1ap', 'F1AP'),
+    'E1AP': ('e1ap', 'E1AP'),
+    'E2AP': ('e2ap', 'E2AP'),
     'DDP': ('ddp', 'DDP'),
     'DHCP': ('dhcp', 'DHCP'),
     'BOOTP': ('bootp', 'BOOTP'),
@@ -132,7 +164,6 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'MQTT': ('mqtt', 'MQTT'),
     'MQTTv311': ('mqttv311', 'MQTTv311'),
     'MQTTv5': ('mqttv5', 'MQTTv5'),
-    'NGAP': ('ngap', 'NGAP'),
     'NNTP': ('nntp', 'NNTP'),
     'NTP': ('ntp', 'NTP'),
     'NTPMessage': ('ntp_message', 'NTPMessage'),

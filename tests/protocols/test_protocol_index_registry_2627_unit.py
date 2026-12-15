@@ -63,14 +63,19 @@ EXPECTED = {
     'pcapkit.protocols.application.dns.protocol.DNS': (APP_UDP, 53),
     'pcapkit.protocols.application.drarp.protocol.DRARP': (ETHERTYPE, 0x8035),
     'pcapkit.protocols.application.dtls.protocol.DTLS': (APP_UDP, 5684),
+    'pcapkit.protocols.application.e1ap.protocol.E1AP': (APP_SCTP, 38462),
     'pcapkit.protocols.application.enrp.protocol.ENRP': (APP_SCTP, 9901),
+    'pcapkit.protocols.application.f1ap.protocol.F1AP': (APP_SCTP, 38472),
     'pcapkit.protocols.application.forces.protocol.ForCES': (APP_SCTP, 6704),
     'pcapkit.protocols.application.ftp.protocol.FTP': (APP_TCP, 21),
     'pcapkit.protocols.application.ftp_data.protocol.FTP_DATA': (APP_TCP, 20),
+    'pcapkit.protocols.application.hnbap.protocol.HNBAP': (APP_SCTP, 29169),
     'pcapkit.protocols.application.http.protocol.HTTP': (APP_TCP, 80),
     'pcapkit.protocols.application.httpv1.protocol.HTTPv1': (APP_TCP, 80),
     'pcapkit.protocols.application.httpv2.protocol.HTTPv2': (APP_TCP, 80),
     'pcapkit.protocols.application.imap.protocol.IMAP': (APP_TCP, 143),
+    'pcapkit.protocols.application.m2ap.protocol.M2AP': (APP_SCTP, 36443),
+    'pcapkit.protocols.application.m3ap.protocol.M3AP': (APP_SCTP, 36444),
     'pcapkit.protocols.application.mqtt.protocol.MQTT': (APP_TCP, 1883),
     'pcapkit.protocols.application.mqttv311.protocol.MQTTv311': (APP_TCP, 1883),
     'pcapkit.protocols.application.mqttv5.protocol.MQTTv5': (APP_TCP, 1883),
@@ -85,6 +90,10 @@ EXPECTED = {
     'pcapkit.protocols.application.ospfv3.protocol.OSPFv3': (TRANSTYPE, 89),
     'pcapkit.protocols.application.pop3.protocol.POP3': (APP_TCP, 110),
     'pcapkit.protocols.application.rarp.protocol.RARP': (ETHERTYPE, 0x8035),
+    'pcapkit.protocols.application.rna.protocol.RNA': (APP_SCTP, 25471),
+    'pcapkit.protocols.application.rua.protocol.RUA': (APP_SCTP, 29169),
+    'pcapkit.protocols.application.s1ap.protocol.S1AP': (APP_SCTP, 36412),
+    'pcapkit.protocols.application.sabp.protocol.SABP': (APP_TCP, 3452),
     'pcapkit.protocols.application.simco.protocol.SIMCO': (APP_SCTP, 7626),
     'pcapkit.protocols.application.smtp.protocol.SMTP': (APP_TCP, 25),
     'pcapkit.protocols.application.snmp.protocol.SNMP': (APP_UDP, 161),
@@ -94,6 +103,9 @@ EXPECTED = {
     'pcapkit.protocols.application.ssh.protocol.SSH': (APP_TCP, 22),
     'pcapkit.protocols.application.sslv3.protocol.SSLv3': (APP_TCP, 443),
     'pcapkit.protocols.application.tls.protocol.TLS': (APP_TCP, 443),
+    'pcapkit.protocols.application.x2ap.protocol.X2AP': (APP_SCTP, 36422),
+    'pcapkit.protocols.application.xnap.protocol.XnAP': (APP_SCTP, 38422),
+    'pcapkit.protocols.application.xwap.protocol.XwAP': (APP_SCTP, 36462),
     'pcapkit.protocols.internet.ah.protocol.AH': (TRANSTYPE, 51),
     'pcapkit.protocols.internet.esp.protocol.ESP': (TRANSTYPE, 50),
     'pcapkit.protocols.internet.hip.protocol.HIP': (TRANSTYPE, 139),
@@ -211,14 +223,19 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
     from pcapkit.protocols.application.dns.protocol import DNS
     from pcapkit.protocols.application.dtls.protocol import DTLS
+    from pcapkit.protocols.application.e1ap.protocol import E1AP
     from pcapkit.protocols.application.enrp.protocol import ENRP
+    from pcapkit.protocols.application.f1ap.protocol import F1AP
     from pcapkit.protocols.application.forces.protocol import ForCES
     from pcapkit.protocols.application.ftp.protocol import FTP
     from pcapkit.protocols.application.ftp_data.protocol import FTP_DATA
+    from pcapkit.protocols.application.hnbap.protocol import HNBAP
     from pcapkit.protocols.application.http.protocol import HTTP
     from pcapkit.protocols.application.httpv1.protocol import HTTPv1
     from pcapkit.protocols.application.httpv2.protocol import HTTPv2
     from pcapkit.protocols.application.imap.protocol import IMAP
+    from pcapkit.protocols.application.m2ap.protocol import M2AP
+    from pcapkit.protocols.application.m3ap.protocol import M3AP
     from pcapkit.protocols.application.mqtt.protocol import MQTT
     from pcapkit.protocols.application.mqttv311.protocol import MQTTv311
     from pcapkit.protocols.application.mqttv5.protocol import MQTTv5
@@ -228,6 +245,10 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.ntp_control.protocol import NTPControl
     from pcapkit.protocols.application.ntp_message.protocol import NTPMessage
     from pcapkit.protocols.application.pop3.protocol import POP3
+    from pcapkit.protocols.application.rna.protocol import RNA
+    from pcapkit.protocols.application.rua.protocol import RUA
+    from pcapkit.protocols.application.s1ap.protocol import S1AP
+    from pcapkit.protocols.application.sabp.protocol import SABP
     from pcapkit.protocols.application.simco.protocol import SIMCO
     from pcapkit.protocols.application.smtp.protocol import SMTP
     from pcapkit.protocols.application.snmpv1.protocol import SNMPv1
@@ -236,6 +257,9 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.ssh.protocol import SSH
     from pcapkit.protocols.application.sslv3.protocol import SSLv3
     from pcapkit.protocols.application.tls.protocol import TLS
+    from pcapkit.protocols.application.x2ap.protocol import X2AP
+    from pcapkit.protocols.application.xnap.protocol import XnAP
+    from pcapkit.protocols.application.xwap.protocol import XwAP
     from pcapkit.protocols.link.l2f.protocol import L2F
     from pcapkit.protocols.link.l2tp.protocol import L2TP
     from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2
@@ -272,8 +296,6 @@ def _instances() -> 'dict[str, Any]':
         'pcapkit.protocols.application.mqtt.protocol.MQTT': MQTT(bytes.fromhex('100c00044d5154540402003c0000')),
         'pcapkit.protocols.application.mqttv311.protocol.MQTTv311': MQTTv311(b'\xc0\x00'),
         'pcapkit.protocols.application.mqttv5.protocol.MQTTv5': MQTTv5(b'\xc0\x00'),
-        # unparsed, since decoding NGAP needs the optional pycrate
-        'pcapkit.protocols.application.ngap.protocol.NGAP': object.__new__(NGAP),
         'pcapkit.protocols.application.nntp.protocol.NNTP': NNTP(b'CAPABILITIES\r\n'),
         'pcapkit.protocols.application.ntp.protocol.NTP': NTP(NTPMessage.from_fields().data),
         'pcapkit.protocols.application.ntp_control.protocol.NTPControl': NTPControl.from_fields(),
@@ -292,6 +314,9 @@ def _instances() -> 'dict[str, Any]':
         'pcapkit.protocols.link.l2f.protocol.L2F': L2F.from_fields(),
         'pcapkit.protocols.link.l2tp.protocol.L2TP': L2TP(L2TPv2.from_fields().data),
         'pcapkit.protocols.link.l2tpv2.protocol.L2TPv2': L2TPv2.from_fields(version=2, tunnel_id=1, session_id=2),
+        # an unparsed member of the AP family each, since decoding it needs the optional pycrate
+        **{f'{cls.__module__}.{cls.__qualname__}': object.__new__(cls)
+           for cls in (E1AP, F1AP, HNBAP, M2AP, M3AP, NGAP, RNA, RUA, S1AP, SABP, X2AP, XnAP, XwAP)},
     }
 
 

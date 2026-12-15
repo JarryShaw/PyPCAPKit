@@ -113,6 +113,8 @@ MOVED_HELPERS = (
 #: helpers as their own, as a family base's schema module is shared in
 #: :mod:`tests.project.test_schema_helpers_boundary_2674_unit`.
 FAMILIES = {
+    # NBAP and F1AP extend the PDU of AP, whose criticality and conversion they share (#3012).
+    'pcapkit.protocols.application.ap.protocol': ('application.f1ap', 'application.nbap'),
     # BOOTP and DHCPv4 subclass DHCP, whose header layout and magic cookie they share.
     'pcapkit.protocols.application.dhcp.const': ('application.bootp', 'application.dhcpv4'),
     # HTTP/1 and HTTP/2 subclass HTTP, whose patterns and preface they share.
@@ -147,8 +149,9 @@ KEPT = {
 #: Names a protocol's own modules bind that :func:`not_a_constant` cannot tell
 #: from a constant but that hold run-time state, by module (#2896).
 STATE = {
-    # A lock the PDU decoder is held under, not a value.
-    'pcapkit.protocols.application.ngap.protocol': ('_PDU_LOCK',),
+    # The pycrate modules loaded so far, the lock their import is held under, and
+    # the one the PDU decoder is.
+    'pcapkit.protocols.application.ap.protocol': ('_PDU_LOCK', '_PYCRATE', '_PYCRATE_LOCK'),
     # The lock the pycrate import is held under, and the one the message decoder is.
     'pcapkit.protocols.application.snmp.protocol': ('_PYCRATE_LOCK',),
     'pcapkit.protocols.application.snmpv1.protocol': ('_MESSAGE_LOCK',),
@@ -659,11 +662,11 @@ class TestProtocolConstants(unittest.TestCase):
                 'SUITES = {1: Suite()}\n'
             ),
             'pcapkit.protocols.link.ethernet.const': 'TAG = 6\n',
-            'pcapkit.protocols.application.ngap.protocol': 'import threading\n_PDU_LOCK = threading.Lock()\n',
+            'pcapkit.protocols.application.ap.protocol': 'import threading\n_PDU_LOCK = threading.Lock()\n',
         }
         trees = {module: ast.parse(text) for module, text in texts.items()}
         self.assertEqual({module: sorted(names) for module, names in own_constants(trees).items()}, {
-            'pcapkit.protocols.application.ngap.protocol': [],
+            'pcapkit.protocols.application.ap.protocol': [],
             'pcapkit.protocols.link.ethernet.schema': ['LENGTH', 'OTHER', 'PAIR', 'PATTERN', 'TABLE', 'TYPES'],
         })
         self.assertEqual(classify('pcapkit.protocols.link.ethernet.schema',

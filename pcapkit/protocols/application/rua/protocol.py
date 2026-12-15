@@ -1,0 +1,86 @@
+# -*- coding: utf-8 -*-
+"""RUA - RANAP User Adaption
+===============================
+
+.. module:: pcapkit.protocols.application.rua.protocol
+
+:mod:`pcapkit.protocols.application.rua.protocol` holds
+:class:`~pcapkit.protocols.application.rua.protocol.RUA`, the extractor for the
+RANAP User Adaption (RUA) of 3GPP TS 25.468, a member of the
+:class:`~pcapkit.protocols.application.ap.protocol.AP` family.
+
+RUA carries RANAP messages between a Home Node B and its gateway, over Iuh.
+:attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`
+dispatches PPID 19
+(:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.RUA`)
+to it, and its ``RUA-PDU`` is read through |pycrate|_'s ``pycrate_asn1dir.RUA``, as the
+family base describes.
+
+.. versionadded:: 1.12.0
+
+"""
+from typing import TYPE_CHECKING
+
+from pcapkit.const.reg.apptype.sctp import SCTP as Enum_SCTP
+from pcapkit.const.rua.procedure_code import ProcedureCode as Enum_ProcedureCode
+from pcapkit.const.rua.protocol_ie import ProtocolIE as Enum_ProtocolIE
+from pcapkit.protocols.application.ap.data import AP as Data_AP
+from pcapkit.protocols.application.ap.protocol import AP
+from pcapkit.protocols.application.ap.schema import AP as Schema_AP
+
+if TYPE_CHECKING:
+    from typing_extensions import Literal
+
+__all__ = ['RUA']
+
+
+class RUA(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
+    """This class implements RANAP User Adaption."""
+
+    ##########################################################################
+    # Defaults.
+    ##########################################################################
+
+    __asn1__ = 'RUA'
+    __procedure__ = Enum_ProcedureCode
+    __ie__ = Enum_ProtocolIE
+
+    ##########################################################################
+    # Properties.
+    ##########################################################################
+
+    @property
+    def name(self) -> 'Literal["RANAP User Adaption"]':
+        """Name of current protocol."""
+        return 'RANAP User Adaption'
+
+    ##########################################################################
+    # Methods.
+    ##########################################################################
+
+    @classmethod
+    def id(cls) -> 'tuple[Literal["RUA"]]':
+        """Index ID of the protocol.
+
+        Returns:
+            Index ID of the protocol.
+
+        """
+        return ('RUA',)
+
+    @classmethod
+    def index_member(cls) -> 'Enum_SCTP':
+        """Registry member of the protocol.
+
+        Returns:
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`SCTP.iuhsctpassoc <pcapkit.const.reg.apptype.sctp.SCTP.iuhsctpassoc>`,
+            SCTP port 29169.
+            :attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`
+            dispatches by payload protocol identifier rather than by port, so
+            this value keys no dispatch (:ref:`registry-protocol-index`).
+
+        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
+
+        """
+        return Enum_SCTP.iuhsctpassoc  # type: ignore[return-value]

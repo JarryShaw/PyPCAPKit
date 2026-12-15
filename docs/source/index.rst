@@ -167,7 +167,7 @@ alone; an extra, such as ``pypcapkit[crypto]``, also installs the vendored
 
 .. code-block:: shell
 
-   # NGAP and DHCPv6 Kerberos decoding, ESP decryption, AH's AES MACs, HIP
+   # 3GPP application protocol and DHCPv6 Kerberos decoding, ESP decryption, AH's AES MACs, HIP
    # signatures and the CLI display
    pip install pycrate cryptography gostcrypto==1.2.5 emoji
    # an engine, such as DPKT
@@ -205,7 +205,8 @@ once if needed:
        ICVs and :doc:`HIP <pcapkit/protocols/internet/hip>` signatures
    * - ``asn1``
      - |pycrate|_
-     - decoding and constructing :doc:`NGAP <pcapkit/protocols/application/ngap>`,
+     - decoding and constructing
+       :doc:`3GPP and O-RAN application protocol <pcapkit/protocols/application/ap>`,
        :doc:`SNMPv1 <pcapkit/protocols/application/snmpv1>`,
        :doc:`SNMPv2c <pcapkit/protocols/application/snmpv2c>` and
        :doc:`SNMPv3 <pcapkit/protocols/application/snmpv3>` messages and

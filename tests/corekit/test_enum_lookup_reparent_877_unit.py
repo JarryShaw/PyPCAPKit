@@ -14,8 +14,8 @@ from the base -- :class:`TransportProtocol
 :class:`Completion <pcapkit.foundation.reassembly.data.Completion>`,
 :class:`ftp.Type <pcapkit.protocols.application.ftp.protocol.Type>`,
 :class:`httpv1.Type <pcapkit.protocols.application.httpv1.protocol.Type>`,
-:class:`Criticality <pcapkit.protocols.application.ngap.protocol.Criticality>`,
-:class:`PDUKind <pcapkit.protocols.application.ngap.protocol.PDUKind>`,
+:class:`Criticality <pcapkit.protocols.application.ap.protocol.Criticality>`,
+:class:`PDUKind <pcapkit.protocols.application.ap.protocol.PDUKind>`,
 :class:`PacketDirection <pcapkit.protocols.misc.pcapng.protocol.PacketDirection>`,
 :class:`PacketReception <pcapkit.protocols.misc.pcapng.protocol.PacketReception>`,
 :class:`WireGuardKeyLabel <pcapkit.protocols.misc.pcapng.protocol.WireGuardKeyLabel>`,
@@ -117,14 +117,14 @@ class ReparentedBasesTests(unittest.TestCase):
         from aenum import IntEnum
 
         from pcapkit.corekit.enum import EnumLookup
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         self.assertEqual(Criticality.__bases__, (EnumLookup, IntEnum))
         self.assertIn(EnumLookup, Criticality.__mro__)
 
     def test_pdu_kind(self) -> None:
         from pcapkit.corekit.enum import EnumLookup
-        from pcapkit.protocols.application.ngap.protocol import PDUKind
+        from pcapkit.protocols.application.ap.protocol import PDUKind
         from pcapkit.utilities.compat import StrEnum
 
         self.assertEqual(PDUKind.__bases__, (EnumLookup, StrEnum))
@@ -233,7 +233,7 @@ class PureReparentGetTests(unittest.TestCase):
         self.assertIs(HTTPv1Type.get('response'), HTTPv1Type.RESPONSE)
 
     def test_pdu_kind_get(self) -> None:
-        from pcapkit.protocols.application.ngap.protocol import PDUKind
+        from pcapkit.protocols.application.ap.protocol import PDUKind
 
         self.assertIs(PDUKind.get('initiatingMessage'), PDUKind.INITIATING_MESSAGE)
 
@@ -331,7 +331,7 @@ class TransportProtocolGetTests(unittest.TestCase):
 
 
 class CriticalityGetTests(unittest.TestCase):
-    """:class:`~pcapkit.protocols.application.ngap.protocol.Criticality` has no ``get``
+    """:class:`~pcapkit.protocols.application.ap.protocol.Criticality` has no ``get``
     of its own (GitHub issue #923): an override would only convert the base's
     name-miss :exc:`KeyError` into a :exc:`ValueError`, a conversion #923's
     ruling retired. Every behaviour below is therefore the *inherited*
@@ -345,7 +345,7 @@ class CriticalityGetTests(unittest.TestCase):
         :meth:`~pcapkit.corekit.enum.EnumLookup.get` itself, which is what
         the rest of this class exercises."""
         from pcapkit.corekit.enum import EnumLookup
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         self.assertNotIn('get', Criticality.__dict__)
         self.assertIsInstance(inspect.getattr_static(Criticality, 'get'), classmethod)
@@ -353,14 +353,14 @@ class CriticalityGetTests(unittest.TestCase):
                       inspect.getattr_static(EnumLookup, 'get'))
 
     def test_name_lookup(self) -> None:
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         self.assertIs(Criticality.get('reject'), Criticality.reject)
         self.assertIs(Criticality.get('ignore'), Criticality.ignore)
         self.assertIs(Criticality.get('notify'), Criticality.notify)
 
     def test_value_lookup(self) -> None:
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         self.assertIs(Criticality.get(2), Criticality.notify)
 
@@ -369,7 +369,7 @@ class CriticalityGetTests(unittest.TestCase):
         needed: the base's own ``cls(key)`` call covers it -- a ``Criticality``
         is also an :class:`int` (it is an :class:`~aenum.IntEnum`), so the
         non-``str`` path hands back the identical canonical member."""
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         self.assertIs(Criticality.get(Criticality.reject), Criticality.reject)
 
@@ -377,7 +377,7 @@ class CriticalityGetTests(unittest.TestCase):
         """Deliberately the opposite of ``TransportProtocol.get`` -- nothing
         here lower-cases, so an upper-cased spelling must be refused rather
         than folded. :exc:`KeyError`-shaped, per GitHub issue #923."""
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         with self.assertRaises(KeyError) as caught:
             Criticality.get('REJECT')
@@ -395,7 +395,7 @@ class CriticalityGetTests(unittest.TestCase):
         :mod:`pcapkit.utilities.exceptions`."""
         from pcapkit.utilities.exceptions import EnumKeyError
 
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         with self.assertRaises(EnumKeyError) as caught:
             Criticality.get('NoSuchMember')
@@ -410,7 +410,7 @@ class CriticalityGetTests(unittest.TestCase):
         issue #923's "no builtin exceptions" half."""
         from pcapkit.utilities.exceptions import EnumValueError
 
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         with self.assertRaises(EnumValueError) as caught:
             Criticality.get(3)
@@ -423,7 +423,7 @@ class CriticalityGetTests(unittest.TestCase):
         ``default`` verbatim, so the base has to answer identically: a
         member-valued default
         resolves, and one naming no registered value is not honoured."""
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         self.assertIs(Criticality.get('NoSuchMember', default=Criticality.ignore),
                       Criticality.ignore)
@@ -476,7 +476,7 @@ class NoMintingTests(unittest.TestCase):
 
     def test_criticality_does_not_grow(self) -> None:
         before_names, before_values, after_names, after_values = self._sizes_before_and_after(
-            'from pcapkit.protocols.application.ngap.protocol import Criticality',
+            'from pcapkit.protocols.application.ap.protocol import Criticality',
             'Criticality',
             "cls.get('reject')",
         )

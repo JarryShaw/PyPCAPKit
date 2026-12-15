@@ -234,7 +234,7 @@ MODULE_PROVIDERS = {
     'scapy': ('scapy',),
     'pyshark': ('pyshark',),
     # ``pycrate`` ships one distribution holding every specification it has
-    # compiled; ``pycrate_asn1dir`` is the package the NGAP protocol reads.
+    # compiled; ``pycrate_asn1dir`` is the package the AP family reads.
     'pycrate_asn1dir': ('pycrate',),
     'pcapfile': ('pypcapfile',),
     # Both distributions ship a top-level ``pcap`` -- genuinely either, which

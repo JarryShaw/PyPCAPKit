@@ -23,8 +23,8 @@ _DTLS_RECORD = b'\x17\xfe\xfd\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00'
 #: A ForCES Heartbeat from CE 1 to FE 2: version 1, 24 octets, no TLV.
 _FORCES_HEARTBEAT = b'\x10\x0f\x00\x06\x40\x00\x00\x01\x00\x00\x00\x02' + bytes(12)
 
-#: The user data each registered PPID is probed with. NGAP's is a placeholder rather
-#: than an aligned PER ``NGAP-PDU``, as its ``KNOWN_DEGRADED`` entry records.
+#: The user data each registered PPID is probed with. The AP family's are placeholders
+#: rather than aligned PER PDUs, as their ``KNOWN_DEGRADED`` entries record.
 _PPID_PAYLOAD = {
     # TALI ``test``, of no data payload.
     9: b'TALItest\x00\x00',
@@ -41,12 +41,29 @@ _PPID_PAYLOAD = {
     22: _FORCES_HEARTBEAT,
     23: _FORCES_HEARTBEAT,
     47: _DTLS_RECORD,
-    60: b'ngap-pdu',
     63: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
     66: _DTLS_RECORD,
     67: _DTLS_RECORD,
     68: _DTLS_RECORD,
     69: _DTLS_RECORD,
+    # A placeholder for each PPID of the AP family, not an aligned PER PDU of its member.
+    18: b's1ap-pdu',
+    19: b'rua-pdu',
+    20: b'hnbap-pdu',
+    25: b'nbap-pdu',
+    27: b'x2ap-pdu',
+    31: b'sabp-pdu',
+    42: b'rna-pdu',
+    43: b'm2ap-pdu',
+    44: b'm3ap-pdu',
+    58: b'xwap-pdu',
+    60: b'ngap-pdu',
+    61: b'xnap-pdu',
+    62: b'f1ap-pdu',
+    64: b'e1ap-pdu',
+    70: b'e2ap-pdu',
+    71: b'e2ap-pdu',
+    72: b'e2ap-pdu',
 }
 
 
@@ -78,8 +95,40 @@ FAMILIES = (
 PINNED_TARGETS = {
     'sctp/Diameter_in_a_DTLS_SCTP_DATA_chunk':
         ('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
+    'sctp/S1_Application_Protocol':
+        ('pcapkit.protocols.application.s1ap.protocol', 'S1AP'),
+    'sctp/RUA':
+        ('pcapkit.protocols.application.rua.protocol', 'RUA'),
+    'sctp/HNBAP':
+        ('pcapkit.protocols.application.hnbap.protocol', 'HNBAP'),
+    'sctp/NBAP':
+        ('pcapkit.protocols.application.nbap.protocol', 'NBAP'),
+    'sctp/X2AP':
+        ('pcapkit.protocols.application.x2ap.protocol', 'X2AP'),
+    'sctp/Service_Area_Broadcast_Protocol':
+        ('pcapkit.protocols.application.sabp.protocol', 'SABP'),
+    'sctp/PayloadProtocolIdentifier_3GPP_RNA':
+        ('pcapkit.protocols.application.rna.protocol', 'RNA'),
+    'sctp/PayloadProtocolIdentifier_3GPP_M2AP':
+        ('pcapkit.protocols.application.m2ap.protocol', 'M2AP'),
+    'sctp/PayloadProtocolIdentifier_3GPP_M3AP':
+        ('pcapkit.protocols.application.m3ap.protocol', 'M3AP'),
+    'sctp/PayloadProtocolIdentifier_3GPP_XwAP':
+        ('pcapkit.protocols.application.xwap.protocol', 'XwAP'),
     'sctp/PayloadProtocolIdentifier_3GPP_NG_Application_Protocol':
         ('pcapkit.protocols.application.ngap.protocol', 'NGAP'),
+    'sctp/PayloadProtocolIdentifier_3GPP_Xn_Application_Protocol':
+        ('pcapkit.protocols.application.xnap.protocol', 'XnAP'),
+    'sctp/PayloadProtocolIdentifier_3GPP_F1_Application_Protocol':
+        ('pcapkit.protocols.application.f1ap.protocol', 'F1AP'),
+    'sctp/PayloadProtocolIdentifier_3GPP_E1_Application_Protocol':
+        ('pcapkit.protocols.application.e1ap.protocol', 'E1AP'),
+    'sctp/E2_CP':
+        ('pcapkit.protocols.application.e2ap.protocol', 'E2AP'),
+    'sctp/O_RAN_D2':
+        ('pcapkit.protocols.application.e2ap.protocol', 'E2AP'),
+    'sctp/E2_DU':
+        ('pcapkit.protocols.application.e2ap.protocol', 'E2AP'),
     'sctp/PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP':
         ('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
     'sctp/PayloadProtocolIdentifier_3GPP_XnAP_over_DTLS_over_SCTP':
