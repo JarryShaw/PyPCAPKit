@@ -51,14 +51,14 @@
         <mxCell id="e2" edge="1" parent="1" source="WIRE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="FN" value="yes">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e3" edge="1" parent="1" source="REG" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;dashed=1;dashPattern=3 3;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0.25;entryDx=0;entryDy=0;" target="FN" value="encapsulation only,&lt;br&gt;not evidence">
+        <mxCell id="e3" edge="1" parent="1" source="REG" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;dashed=1;dashPattern=2 2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0.25;entryDx=0;entryDy=0;fixDash=1;" target="FN" value="encapsulation only,&lt;br&gt;not evidence">
           <mxGeometry relative="1" x="-0.497087" as="geometry">
             <Array as="points">
               <mxPoint x="140" y="448" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e4" edge="1" parent="1" source="TIE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;dashed=1;dashPattern=3 3;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0.25;entryDx=0;entryDy=0;" target="FN" value="an ambiguous case">
+        <mxCell id="e4" edge="1" parent="1" source="TIE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;dashed=1;dashPattern=2 2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0.25;entryDx=0;entryDy=0;fixDash=1;" target="FN" value="an ambiguous case">
           <mxGeometry relative="1" x="-0.568966" as="geometry">
             <Array as="points">
               <mxPoint x="600" y="448" />

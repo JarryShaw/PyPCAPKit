@@ -118,14 +118,16 @@ does well:
    image cannot, so **a diagram whose nodes link to pages stays Mermaid**; the owner
    ruled so on :issue:`3721`.
 *  **draw.io** lays a diagram out precisely and carries many components, dense
-   cross-links and architecture views. Commit the source as
-   :file:`docs/source/_static/diagrams/<name>.drawio` beside its SVG export
+   cross-links and architecture views. It takes the styling of Mermaid's default
+   theme, so the two kinds look alike, as the owner ruled on :issue:`3721`. Commit the
+   source as :file:`docs/source/_static/diagrams/<name>.drawio` beside its SVG export
    :file:`<name>.svg`, embed the SVG with an ``:alt:`` saying what it shows, as
    ``.. figure:: /_static/diagrams/<name>.svg`` or ``.. image::``, and re-export it
    after every edit to the source.
    :file:`tests/project/test_docs_diagram_sources_unit.py` fails on either file
    without the other, an export not carrying an uncompressed copy of its current
-   source, an embed missing its ``:alt:`` or its export, and an export nothing embeds.
+   source, an embed missing its ``:alt:`` or its export, an export nothing embeds, and
+   a cell styled off the theme.
 
 The diagrams in the tree follow the same rule.
 

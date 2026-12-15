@@ -22,7 +22,7 @@
         <mxCell id="n_UT" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="unit-tests --&lt;br&gt;Release test gate&lt;br&gt;skipped when nothing&lt;br&gt;is publishable" vertex="1">
           <mxGeometry height="93" width="190" x="263" y="430" as="geometry" />
         </mxCell>
-        <mxCell id="n_GH" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;dashed=1;dashPattern=6 3;strokeWidth=2;" value="github -- GitHub Release&lt;br&gt;creates/attaches&lt;br&gt;the v* tag&lt;br&gt;THE ONLY APPROVAL" vertex="1">
+        <mxCell id="n_GH" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;dashed=1;dashPattern=6 3;strokeWidth=2;fixDash=1;" value="github -- GitHub Release&lt;br&gt;creates/attaches&lt;br&gt;the v* tag&lt;br&gt;THE ONLY APPROVAL" vertex="1">
           <mxGeometry height="93" width="215" x="250" y="560" as="geometry" />
         </mxCell>
         <mxCell id="n_TG" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="tag -- Conda Tag&lt;br&gt;conda-&amp;lt;version&amp;gt;+0 tag&lt;br&gt;at github.sha&lt;br&gt;then conda/build&lt;br&gt;reset on main" vertex="1">

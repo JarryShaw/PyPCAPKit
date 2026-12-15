@@ -14,6 +14,9 @@ after every edit.
   source edited without a re-export fails.
 * :class:`DiagramEmbedTests` -- each page's image of a diagram names an export that
   exists and gives it ``:alt:`` text, and each export is embedded somewhere.
+* :class:`DiagramThemeTests` -- each cell of each ``.drawio`` is styled in the docs'
+  Mermaid theme, so the two kinds of diagram look alike (#3721), bar the ``classDef``
+  overrides its Mermaid source carried.
 
 The checks read the docs tree and import nothing from pcapkit.
 
@@ -51,6 +54,35 @@ OPTION = re.compile(r'^:(?P<name>[\w-]+):\s*(?P<body>.*)$')
 #: How to re-export a diagram so it passes, named in each failure.
 REEXPORT = ('export it again from its .drawio with the diagram included and uncompressed '
             '(draw.io: --embed-diagram --uncompressed)')
+
+# The docs render Mermaid 12.4.1 in its default theme, as conf.py sets none, with the
+# classic look. Each value below is the computed style of a rendered flowchart.
+#: Every label: ``"trebuchet ms",verdana,arial,sans-serif`` at 16px in ``#333``.
+FONT = {'fontFamily': 'Trebuchet MS,Verdana,Arial,sans-serif', 'fontSize': '16', 'fontColor': '#333333'}
+#: A node (``.node rect``, ``.node polygon``) and a subgraph (``.cluster rect``), 1px.
+NODE = {'fillColor': '#ECECFF', 'strokeColor': '#9370DB', 'strokeWidth': '1', 'dashPattern': None}
+CLUSTER = {'fillColor': '#FFFFDE', 'strokeColor': '#AAAA33', 'strokeWidth': '1', 'dashPattern': None}
+#: A link (``.flowchart-link``) and its label's background (``.edgeLabel``).
+EDGE = {'strokeColor': '#333333', 'labelBackgroundColor': '#E8E8E8', 'endArrow': 'block', 'endFill': '1'}
+#: Each link's stroke width and dash, and the ``endSize`` that draws Mermaid's 8px
+#: arrowhead at that width: draw.io strokes the head at the line's width.
+LINKS = {
+    '-->': {'strokeWidth': '1', 'dashPattern': None, 'endSize': '7'},
+    '==>': {'strokeWidth': '3.5', 'dashPattern': None, 'endSize': '2'},
+    '-.->': {'strokeWidth': '1', 'dashPattern': '2 2', 'endSize': '7'},
+}
+
+#: The ``classDef`` each Mermaid source applied, by diagram and draw.io cell id.
+GATE = {'strokeWidth': '2', 'dashPattern': '6 3'}
+TRIGGER = {'fillColor': 'none', 'dashPattern': '2 2'}
+OFF = {'dashPattern': '4 2'}
+OVERRIDES = {
+    'release-pipeline': {'n_GH': GATE},
+    'unit-tests-needs': dict.fromkeys(('n_K', 'n_UO'), OFF),
+    'workflow-triggers': dict.fromkeys((
+        'PUSH', 'PUSHMAIN', 'PR', 'SAT02', 'SAT04', 'SAT06', 'SAT10', 'SAT18', 'MON0541',
+        'MON0617', 'MON0723', 'WED', 'DAILY', 'DISPATCH', 'ISSUES', 'PRT', 'TAG', 'RELEASE'), TRIGGER),
+}
 
 
 def _unpaired(directory: 'pathlib.Path') -> 'tuple[list[str], list[str]]':
@@ -130,6 +162,48 @@ def _embed_faults(docs: 'pathlib.Path', directory: 'pathlib.Path') -> 'list[str]
     used = {name for _, name, _ in embeds}
     found += [f'{path.name} is embedded by no page' for path in sorted(directory.glob(f'*{EXPORT}'))
               if path.name not in used]
+    return found
+
+
+def _look(style: 'str') -> 'dict[str, Optional[str]]':
+    """The themed keys of a draw.io ``style``, as it renders: a default is filled in.
+
+    A dash pattern counts only on a dashed cell, and only fixed, since draw.io otherwise
+    scales it by the stroke width; an unfixed one reads as ``"<pattern> scaled"``.
+    """
+    keys = dict(token.partition('=')[::2] for token in style.split(';') if token)
+    dash = None
+    if keys.get('dashed') == '1':
+        dash = keys.get('dashPattern', '3 3') + ('' if keys.get('fixDash') == '1' else ' scaled')
+    look = {key: keys.get(key) for key in (*FONT, *EDGE, 'fillColor', 'endSize')}
+    return {**look, 'strokeWidth': keys.get('strokeWidth', '1'), 'dashPattern': dash,
+            'container': keys.get('container')}
+
+
+def _off_theme(directory: 'pathlib.Path',
+               overrides: 'dict[str, dict[str, dict[str, str]]]') -> 'list[str]':
+    """Each cell of each ``.drawio`` styled off the theme, and each override naming no cell."""
+    found = []
+    for path in sorted(directory.glob(f'*{SOURCE}')):
+        extra = dict(overrides.get(path.stem, {}))
+        for cell in ET.parse(path).getroot().iter('mxCell'):
+            look = _look(cell.get('style', ''))
+            if cell.get('edge') == '1':
+                kind = next((link for link, stroke in LINKS.items() if all(
+                    look[key] == value for key, value in stroke.items() if key != 'endSize')), None)
+                if kind is None:
+                    found.append(f'{path.name}: {cell.get("id")} is no Mermaid link, at strokeWidth='
+                                 f'{look["strokeWidth"]} and dashPattern={look["dashPattern"]}')
+                    continue
+                want = {**EDGE, **FONT, **LINKS[kind]}
+            elif cell.get('vertex') == '1':
+                want = {**(CLUSTER if look['container'] == '1' else NODE), **FONT,
+                        **extra.pop(cell.get('id'), {})}
+            else:
+                continue
+            found += [f'{path.name}: {cell.get("id")} has {key}={look[key]}, not {value}'
+                      for key, value in want.items() if look[key] != value]
+        found += [f'{path.name}: the override for {name} names no cell' for name in extra]
     return found
 
 
@@ -222,6 +296,47 @@ class DiagramEmbedTests(unittest.TestCase):
                 'page.rst:7: bare.svg has no :alt: text saying what it shows',
                 'orphan.svg is embedded by no page',
             ])
+
+
+class DiagramThemeTests(unittest.TestCase):
+    """Each draw.io diagram takes the docs' Mermaid theme, so the two kinds look alike."""
+
+    def test_every_cell_is_in_the_theme(self) -> 'None':
+        self.assertEqual(_off_theme(DIAGRAMS, OVERRIDES), [])
+
+    def test_an_off_theme_cell_is_named(self) -> 'None':
+        """A changed colour, a missing font, an unknown link and a stale override each fail."""
+        font = 'fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;'
+        node = f'rounded=0;fillColor=#ECECFF;strokeColor=#9370DB;{font}'
+        link = f'strokeColor=#333333;labelBackgroundColor=#E8E8E8;endArrow=block;endFill=1;{font}'
+        cells = {
+            'node': node,
+            'box': f'container=1;fillColor=#FFFFDE;strokeColor=#AAAA33;{font}',
+            'plain': f'{link}endSize=7;',
+            'thick': f'{link}strokeWidth=3.5;endSize=2;',
+            'dotted': f'{link}dashed=1;dashPattern=2 2;fixDash=1;endSize=7;',
+            'gate': f'{node}dashed=1;dashPattern=6 3;fixDash=1;strokeWidth=2;',
+            'pink': node.replace('#ECECFF', '#FFC0CB'),
+            'helvetica': 'fillColor=#ECECFF;strokeColor=#9370DB;fontSize=16;fontColor=#333333;',
+            'wide': f'{link}strokeWidth=2.5;endSize=7;',
+            'scaled': f'{node}dashed=1;dashPattern=6 3;strokeWidth=2;',
+        }
+        body = ''.join(
+            f'<mxCell id="{name}" style="{style}" {"edge" if "endArrow" in style else "vertex"}="1"/>'
+            for name, style in cells.items())
+        with tempfile.TemporaryDirectory() as scratch:
+            directory = pathlib.Path(scratch)
+            (directory / f'page{SOURCE}').write_text(
+                f'<mxfile><diagram><mxGraphModel><root>{body}</root></mxGraphModel></diagram></mxfile>',
+                encoding='utf-8')
+            self.assertEqual(_off_theme(directory, {'page': {'gate': GATE, 'scaled': GATE}}), [
+                'page.drawio: pink has fillColor=#FFC0CB, not #ECECFF',
+                'page.drawio: helvetica has fontFamily=None, not Trebuchet MS,Verdana,Arial,sans-serif',
+                'page.drawio: wide is no Mermaid link, at strokeWidth=2.5 and dashPattern=None',
+                'page.drawio: scaled has dashPattern=6 3 scaled, not 6 3',
+            ])
+            self.assertEqual(_off_theme(directory, {'page': {'gate': GATE, 'scaled': GATE, 'gone': OFF}})[-1],
+                             'page.drawio: the override for gone names no cell')
 
 
 if __name__ == '__main__':
