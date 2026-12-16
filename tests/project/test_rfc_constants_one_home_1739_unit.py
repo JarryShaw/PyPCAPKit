@@ -755,6 +755,8 @@ UNRELATED = {
                                           'field'),
     'pcapkit/protocols/link/loopback/protocol.py': ((24, 28), 'the BSD loopback address families of IPv6 '
                                            '(NetBSD and OpenBSD 24, FreeBSD 28)'),
+    'pcapkit/protocols/link/mpls/schema.py': ((20, 24), 'the 20-bit Label of a label stack entry, and '
+                                          'the bit offsets of its TC and TTL (RFC 3032 Section 2.1)'),
     'pcapkit/protocols/link/netlink/protocol.py': ((16,), 'the nlmsghdr fixed header length (16 '
                                           'octets), not a PCAP record header'),
     'pcapkit/protocols/link/ppp/protocol.py': ((6, 12, 16, 24), 'the width of an uncompressed PPP '

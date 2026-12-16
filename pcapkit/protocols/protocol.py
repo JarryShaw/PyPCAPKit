@@ -1090,6 +1090,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'LINUXSLL2': ModuleDescriptor('pcapkit.protocols.link.linux_sll2.protocol', 'LinuxSLL2'),
         'LLC': ModuleDescriptor('pcapkit.protocols.link.llc.protocol', 'LLC'),
         'LOOPBACK': ModuleDescriptor('pcapkit.protocols.link.loopback.protocol', 'Loopback'),
+        'MPLS': ModuleDescriptor('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
         'NETLINK': ModuleDescriptor('pcapkit.protocols.link.netlink.protocol', 'Netlink'),
         'PPP': ModuleDescriptor('pcapkit.protocols.link.ppp.protocol', 'PPP'),
         'PPPOE': ModuleDescriptor('pcapkit.protocols.link.pppoe.protocol', 'PPPoE'),

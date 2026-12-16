@@ -142,6 +142,8 @@ REFUSED = {
     'IGMPV3': ('IGMPv3.read', (r'^IGMPv3: <Type\.\w+: \d+> is not an IGMPv3 message ',
                                r'^IGMPv3: unsupported message type: <Type\.Reserved_0: 0>$'),
                'classifies the message by its length, which the cut sets'),
+    'MPLS': ('MPLS.read', (r'^MPLS: the label stack runs past the end of the data \(0 octets\)$',),
+             'holds one entry at least, and its list zero-fills none from no octet'),
     'MQTTV311': ('MQTT._read_fixed_header',
                  (r'^MQTT v3\.1\.1: invalid packet: [01] octet\(s\), short of a fixed header$',),
                  'reads its packet by its Remaining Length, which the cut leaves out'),

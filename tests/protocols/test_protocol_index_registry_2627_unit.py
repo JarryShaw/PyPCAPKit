@@ -140,6 +140,7 @@ EXPECTED = {
     'pcapkit.protocols.link.linux_sll2.protocol.LinuxSLL2': (LINKTYPE, 276),
     'pcapkit.protocols.link.llc.protocol.LLC': (LINKTYPE, 100),
     'pcapkit.protocols.link.loopback.protocol.Loopback': (LINKTYPE, 0),
+    'pcapkit.protocols.link.mpls.protocol.MPLS': (ETHERTYPE, 0x8847),
     'pcapkit.protocols.link.ppp.protocol.PPP': (LINKTYPE, 9),
     'pcapkit.protocols.link.pppoe.protocol.PPPoE': (LINKTYPE, 51),
     'pcapkit.protocols.link.radiotap.protocol.Radiotap': (LINKTYPE, 127),

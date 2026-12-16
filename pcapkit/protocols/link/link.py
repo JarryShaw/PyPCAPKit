@@ -17,6 +17,7 @@ which is a base class for link layer protocols, e.g.
 :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`,
 :class:`~pcapkit.protocols.link.llc.protocol.LLC`,
 :class:`~pcapkit.protocols.link.loopback.protocol.Loopback`,
+:class:`~pcapkit.protocols.link.mpls.protocol.MPLS`,
 :class:`~pcapkit.protocols.link.ppp.protocol.PPP`,
 :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE`,
 :class:`~pcapkit.protocols.link.radiotap.protocol.Radiotap`,
@@ -71,6 +72,10 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
          - :class:`pcapkit.protocols.internet.ipx.protocol.IPX`
        * - :attr:`~pcapkit.const.reg.ethertype.EtherType.Point_to_Point_Protocol`
          - :class:`pcapkit.protocols.link.ppp.protocol.PPP`
+       * - :attr:`~pcapkit.const.reg.ethertype.EtherType.MPLS`
+         - :class:`pcapkit.protocols.link.mpls.protocol.MPLS`
+       * - :attr:`~pcapkit.const.reg.ethertype.EtherType.MPLS_with_upstream_assigned_label`
+         - :class:`pcapkit.protocols.link.mpls.protocol.MPLS`
        * - :attr:`~pcapkit.const.reg.ethertype.EtherType.PPP_over_Ethernet_Discovery_Stage`
          - :class:`pcapkit.protocols.link.pppoe.protocol.PPPoE`
        * - :attr:`~pcapkit.const.reg.ethertype.EtherType.PPP_over_Ethernet_Session_Stage`
@@ -110,6 +115,8 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
 
             Enum_EtherType.Internet_Protocol_version_6:         ModuleDescriptor('pcapkit.protocols.internet.ipv6.protocol', 'IPv6'),
             Enum_EtherType.Point_to_Point_Protocol:             ModuleDescriptor('pcapkit.protocols.link.ppp.protocol',      'PPP'),
+            Enum_EtherType.MPLS:                                ModuleDescriptor('pcapkit.protocols.link.mpls.protocol',     'MPLS'),
+            Enum_EtherType.MPLS_with_upstream_assigned_label:   ModuleDescriptor('pcapkit.protocols.link.mpls.protocol',     'MPLS'),
             Enum_EtherType.PPP_over_Ethernet_Discovery_Stage:   ModuleDescriptor('pcapkit.protocols.link.pppoe.protocol',    'PPPoE'),
             Enum_EtherType.PPP_over_Ethernet_Session_Stage:     ModuleDescriptor('pcapkit.protocols.link.pppoe.protocol',    'PPPoE'),
             Enum_EtherType.IEEE_Std_802_1X_Port_based_network_access_control:

@@ -142,6 +142,8 @@ Link Layer Registries
 
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_lsap
 
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_mpls
+
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_netlink
 
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_ppp

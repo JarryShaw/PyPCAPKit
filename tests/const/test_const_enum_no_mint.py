@@ -162,6 +162,8 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.hip.suite', 'Suite'),
     # NOTE: hip.transport.Transport is absent: its FLAG bound (0-3) leaves no
     # unassigned gap to sweep. ALL_REGISTRIES below covers its get()/register().
+    ('pcapkit.const.mpls.extended_label', 'ExtendedLabel'),
+    ('pcapkit.const.mpls.label', 'Label'),
     ('pcapkit.const.ospf.authentication', 'Authentication'),
     ('pcapkit.const.ospf.packet', 'Packet'),
     ('pcapkit.const.sctp.cause_code', 'CauseCode'),
@@ -271,6 +273,8 @@ TIER_1_REGISTRIES = (
     ('pcapkit.const.mh.traffic_selector', 'TrafficSelector'),
     ('pcapkit.const.mh.upa_status', 'UpdateNotificationACKStatus'),
     ('pcapkit.const.mh.upn_reason', 'UpdateNotificationReason'),
+    ('pcapkit.const.mpls.extended_label', 'ExtendedLabel'),
+    ('pcapkit.const.mpls.label', 'Label'),
     ('pcapkit.const.ospf.authentication', 'Authentication'),
     ('pcapkit.const.ospf.packet', 'Packet'),
     ('pcapkit.const.pcapng.block_type', 'BlockType'),

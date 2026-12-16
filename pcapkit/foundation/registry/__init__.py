@@ -33,7 +33,7 @@ __all__ = [
     'register_loopback',
     'register_arphrd', 'register_eap_type', 'register_eapol', 'register_frad',
     'register_ieee802_11_management', 'register_ieee802_11_element', 'register_ieee802_11_extension',
-    'register_lsap', 'register_netlink', 'register_ppp',
+    'register_lsap', 'register_mpls', 'register_netlink', 'register_ppp',
     'register_ppp_control', 'register_radiotap', 'register_radiotap_field',
 
     'register_transtype',

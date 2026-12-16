@@ -133,7 +133,7 @@ REGISTRAR_ENUMS = {
 }
 
 #: Registrars that also take a plain ``int``: the port, PPID, packet type,
-#: address family, NLPID or message type used, the classes whose
+#: address family, NLPID, message type or label used, the classes whose
 #: ``__proto__`` they write, and any keyword arguments they need.
 NUMBER_REGISTRARS = (
     ('register_loopback', 2, ('pcapkit.protocols.link.loopback.protocol:Loopback',), {}),
@@ -146,6 +146,7 @@ NUMBER_REGISTRARS = (
                               'pcapkit.protocols.transport.udp.protocol:UDP'), {'transport': 'tcp'}),
     ('register_frad', 0xCC, ('pcapkit.protocols.link.frad.protocol:FRAD',), {}),
     ('register_netlink', 16, ('pcapkit.protocols.link.netlink.protocol:Netlink',), {}),
+    ('register_mpls', 16, ('pcapkit.protocols.link.mpls.protocol:MPLS',), {}),
 )
 
 #: The registrars above whose registry no enum keys, so a plain ``int`` is the

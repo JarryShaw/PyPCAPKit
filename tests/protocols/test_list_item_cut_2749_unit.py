@@ -75,6 +75,7 @@ LISTS = {
     'internet.icmpv6:MLDv2Report.records': 'internet.icmpv6:MulticastAddressRecord',
     'internet.igmpv3:Report.records': 'internet.igmpv3:GroupRecord',
     'internet.mh:CGAParametersOption.parameters': 'internet.mh:CGAParameter',
+    'link.mpls:MPLS.stack': 'link.mpls:LabelEntry',
     'link.ppp:BAPPacket.options': 'link.ppp:Option',
     'transport.sctp:ForwardTSNChunk.streams': 'transport.sctp:ForwardTSNStream',
     'transport.sctp:IForwardTSNChunk.streams': 'transport.sctp:IForwardTSNStream',

@@ -64,8 +64,6 @@ class PPPCodesTests(_ledger.CodesLedger):
             'DEC_LANBridge100_Spanning_Tree',
             'Cisco_Discovery_Protocol',
             'STP_Scheduled_Transfer_Protocol',
-            'MPLS_Unicast',
-            'MPLS_Multicast',
             'IEEE_p1284_4_standard_data_packets',
             'ETSI_TETRA_Network_Protocol_Type_1',
             'Multichannel_Flow_Treatment_Protocol_0x0289',

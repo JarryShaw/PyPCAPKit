@@ -56,6 +56,7 @@ if TYPE_CHECKING:
     from pcapkit.const.m2ap import *
     from pcapkit.const.m3ap import *
     from pcapkit.const.mh import *
+    from pcapkit.const.mpls import *
     from pcapkit.const.mqtt import *
     from pcapkit.const.nbap import *
     from pcapkit.const.ngap import *
@@ -178,6 +179,8 @@ __all__ = [
     'MH_FlowBindingACKStatus', 'MH_FlowBindingAction', 'MH_QoSAttribute',
     'MH_LMAControlledMAGSuboption', 'MH_LLACode', 'MH_CGAType',
     'MH_CGAExtension', 'MH_CGASec', 'MH_BindingError',
+    # MPLS
+    'MPLS_Label', 'MPLS_ExtendedLabel',
     # MQTT
     'MQTT_PacketType', 'MQTT_QoS', 'MQTT_ConnectReturnCode', 'MQTT_SubscribeReturnCode',
     'MQTT_ReasonCode', 'MQTT_PropertyIdentifier', 'MQTT_RetainHandling',
@@ -266,8 +269,8 @@ __all__ = [
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
     'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'e1ap', 'e2ap', 'eap', 'eapol', 'esp',
     'f1ap', 'forces', 'ftp', 'hip', 'hnbap', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap',
-    'ipv4', 'ipv6', 'ipx', 'l2f', 'l2tp', 'linux', 'llc', 'm2ap', 'm3ap', 'mh', 'mqtt', 'nbap',
-    'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'radius', 'rna', 'rserpool',
+    'ipv4', 'ipv6', 'ipx', 'l2f', 'l2tp', 'linux', 'llc', 'm2ap', 'm3ap', 'mh', 'mpls', 'mqtt',
+    'nbap', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'radius', 'rna', 'rserpool',
     'rua', 's1ap', 'sabp', 'sctp', 'smtp', 'snmpv1', 'snmpv2', 'ssh', 'sslv2', 'stp', 'tcp', 'tls',
     'vlan', 'x2ap', 'xnap', 'xwap',
 ))

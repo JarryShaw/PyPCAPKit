@@ -65,6 +65,7 @@ EXPECTED = {
     'pcapkit.vendor.ppp.protocol': (('pcapkit.protocols.link.ppp.protocol', 'PPP'),),
     'pcapkit.vendor.llc.lsap': (('pcapkit.protocols.link.llc.protocol', 'LLC'),),
     'pcapkit.vendor.eapol.packet_type': (('pcapkit.protocols.link.eapol.protocol', 'EAPOL'),),
+    'pcapkit.vendor.mpls.label': (('pcapkit.protocols.link.mpls.protocol', 'MPLS'),),
 }
 
 
