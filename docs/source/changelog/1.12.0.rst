@@ -10,8 +10,8 @@ Multilink fragments, and a TLS or DTLS ``ServerKeyExchange`` and
 transforms. Its breaking changes, each marked **a breaking change to** and ending
 with how to migrate, are to an IPsec integrity suite built by hand, to where NGAP's
 decoder, enumerations, schema and data models live, to an 802.11 frame's body and
-FCS, to PPP's data model and the frames whose packets it now reads, and to a TLS or
-DTLS key exchange's ``body``.
+FCS, to PPP's data model and the frames whose packets it now reads, to a TLS or DTLS
+key exchange's ``body``, and to the aliases of the protocol classes that shared one.
 
 :mod:`pcapkit.corekit`
 ----------------------
@@ -394,6 +394,27 @@ Changed
   key exchange, where 1.11.x kept it as :class:`bytes`, and stays :class:`bytes`
   otherwise. To migrate, test whether a ``body`` is :class:`bytes` before reading it
   as octets.
+* **a breaking change to** the
+  :attr:`~pcapkit.protocols.protocol.Protocol.alias` of the protocol classes that
+  shared one with another class, so each class reads its own, before a read too, and
+  the protochain strings and message prefixes built from it change with it:
+  ``UDP:DHCP`` reads ``UDP:DHCPv4`` (:issue:`3719`, :pr:`3724`). Only the STP and NTP
+  bases share theirs, with STPv0 and NTPMessage, the members they always build.
+  ICMPv4, IGMPv1, DHCPv4 and SNMPv1 read ``ICMPv4``, ``IGMPv1``, ``DHCPv4`` and
+  ``SNMPv1``, where they read ``ICMP``, ``IGMP``, ``DHCP`` and ``SNMP``. MQTTv311
+  and MQTTv5 read ``MQTT v3.1.1`` and ``MQTT v5.0``, FTP_DATA ``FTP-DATA``,
+  NTPControl ``NTP Control Message`` for ``NTP Control``, LinuxSLL1 ``LINUX_SLL`` for
+  ``LINUX_SLL1``, C_Tag ``C-Tag`` for ``802.1Q``, and S_Tag ``S-Tag`` for
+  ``802.1ad``. The IGMP base reads ``IGMP`` where it named the
+  version, and a class whose alias names its packet's version or kind -- the ARP
+  family, SSLv3, HIP, HTTP and OSPF -- reads its own name until a read names one.
+  ``in`` and ``[]`` on a layer match its alias too, as on a
+  :class:`~pcapkit.corekit.protochain.ProtoChain`: ``'C-Tag' in frame`` is ``True``.
+  To migrate, compare an alias or a protochain string against the new names, and
+  look a protochain up by its new name or its class where it was looked up by
+  ``'NTP Control'``, ``'LINUX_SLL1'``, ``'802.1Q'`` or ``'802.1ad'``; the other old
+  names still match through the class's
+  :meth:`~pcapkit.protocols.protocol.Protocol.id`.
 * UDP port 1701 binds :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`, the family
   base, which picks :class:`~pcapkit.protocols.link.l2f.protocol.L2F`,
   :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` or
@@ -402,3 +423,27 @@ Changed
   :meth:`L2TP.index_member <pcapkit.protocols.link.l2tp.protocol.L2TP.index_member>`
   returns that port, where it raised
   :exc:`~pcapkit.utilities.exceptions.UnsupportedCall`.
+
+Project infrastructure
+----------------------
+
+Changed
+~~~~~~~
+
+* the ``docs`` extra pins ``sphinx-autodoc-typehints`` 3.17.10, where 1.11.x pinned
+  3.17.9 (:pr:`3709`).
+
+Fixed
+~~~~~
+
+* each wheel a release builds carries its leg's Python tag in its ``WHEEL`` metadata
+  and ``RECORD`` as well as its file name, where only the file name was renamed and
+  ``WHEEL`` kept ``py3-none-any``, so two legs building in the same second could give
+  byte-identical wheels, of which PyPI keeps only the first (:issue:`3720`,
+  :pr:`3723`).
+* the conda package holds a DictDumper or tbtrim installed beside it to the specifier
+  ``pyproject.toml`` gives it, ``dictdumper >=0.8.5,<1.0a0`` and
+  ``tbtrim >=0.2.1``, where it let in any version, though an installed copy shadows
+  the one it vendors: DictDumper 1.0, below which 1.11.2 caps it on PyPI, or one under
+  the floor (:issue:`3732`, :pr:`3733`). A plain conda install still uses the vendored
+  copies, and packages already uploaded stay unconstrained.
