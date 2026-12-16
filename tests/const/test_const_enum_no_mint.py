@@ -17,7 +17,10 @@ Tier 1 covers the shared ``get()`` template in :mod:`pcapkit.vendor.default`
 and the ``_missing_`` range branch :meth:`~pcapkit.vendor.
 default.Vendor.process` assembles, and so the registries that inherit both
 unmodified, which :data:`REGISTRIES_WITH_UNASSIGNED_RANGES` and
-:data:`ALL_REGISTRIES` enumerate.
+:data:`ALL_REGISTRIES` enumerate. Its ``register()`` and
+``_unregistered_member()`` sweeps reach every registry taking the shared
+template's methods, whatever generated its ``_missing_``
+(:func:`_tier_1_registries`).
 
 Tier 1 fixes the *mechanism*; tier 2 decides, registry by registry, which
 ``_missing_`` bodies mint something worth keeping. The owner's criterion,
@@ -44,8 +47,9 @@ criterion: :class:`~pcapkit.const.http.status_code.StatusCode`,
 :class:`~pcapkit.const.ftp.return_code.ReturnCode`,
 :class:`~pcapkit.const.ftp.return_code.ResponseKind`,
 :class:`~pcapkit.const.ftp.return_code.GroupingInformation` and
-:class:`~pcapkit.const.pcapng.option_type.OptionType`. Each carries a custom
-``__new__`` with extra per-member attributes, so each has its own
+:class:`~pcapkit.const.pcapng.option_type.OptionType`. :class:`StatusCode`,
+:class:`ReturnCode` and :class:`OptionType` each carry a custom ``__new__``
+with extra per-member attributes, so each has its own
 ``_unregistered_member`` override reconstructing them, and :class:`StatusCode`
 and :class:`ReturnCode` use the base's ``get()`` rather than a hand-written one
 -- see :class:`BespokeGetReplacementTests` for the ``NO_DEFAULT`` convention,
@@ -128,6 +132,7 @@ import importlib
 import importlib.util
 import inspect
 import pathlib
+import pkgutil
 import re
 import textwrap
 import unittest
@@ -149,8 +154,8 @@ if TYPE_CHECKING:
 REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.arp.hardware', 'Hardware'),
     ('pcapkit.const.arp.operation', 'Operation'),
-    # NOTE: dccp.ack_vector_state.AckVectorState is absent: like
-    # hip.transport.Transport below, its FLAG bound (0-3) leaves no gap.
+    # NOTE: dccp.ack_vector_state.AckVectorState is absent: as for hip.transport.Transport
+    # below, each value its _missing_ admits, 0 to 3, is a member.
     ('pcapkit.const.dccp.drop_code', 'DropCode'),
     ('pcapkit.const.dccp.feature', 'Feature'),
     ('pcapkit.const.dccp.option', 'Option'),
@@ -172,8 +177,8 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.hip.registration', 'Registration'),
     ('pcapkit.const.hip.registration_failure', 'RegistrationFailure'),
     ('pcapkit.const.hip.suite', 'Suite'),
-    # NOTE: hip.transport.Transport is absent: its FLAG bound (0-3) leaves no
-    # unassigned gap to sweep. ALL_REGISTRIES below covers its get()/register().
+    # NOTE: hip.transport.Transport is absent: each value its _missing_ admits, 0 to 3, is a
+    # member, so no gap is left to sweep. ALL_REGISTRIES below covers its get()/register().
     ('pcapkit.const.ipv6.srh_tlv', 'SRHTLV'),
     ('pcapkit.const.mpls.extended_label', 'ExtendedLabel'),
     ('pcapkit.const.mpls.label', 'Label'),
@@ -199,140 +204,56 @@ ALL_REGISTRIES = REGISTRIES_WITH_UNASSIGNED_RANGES + (
     ('pcapkit.const.hip.transport', 'Transport'),
 )
 
-#: Every one of tier 1's registries -- every generated ``const/`` module
-#: whose vendor crawler inherits the shared ``get()``/``register()``/
-#: ``_unregistered_member()`` template from :mod:`pcapkit.vendor.default`
-#: unmodified: every vendor file under :mod:`pcapkit.vendor` that is not one
-#: of those which replace the shared template wholesale (and not one of the
-#: ``AppType`` transport subclasses that inherit *that* bespoke template
-#: instead). :class:`TierOneListsMatchTheCensusTests` fails on a registry
-#: :data:`ALL_REGISTRIES` has to hold and this list lacks.
-TIER_1_REGISTRIES = (
-    ('pcapkit.const.arp.hardware', 'Hardware'),
-    ('pcapkit.const.arp.operation', 'Operation'),
-    ('pcapkit.const.dccp.ack_vector_state', 'AckVectorState'),
-    ('pcapkit.const.dccp.drop_code', 'DropCode'),
-    ('pcapkit.const.dccp.feature', 'Feature'),
-    ('pcapkit.const.dccp.option', 'Option'),
-    ('pcapkit.const.dccp.packet_type', 'PacketType'),
-    ('pcapkit.const.dccp.reset_code', 'ResetCode'),
-    ('pcapkit.const.dns.opcode', 'Opcode'),
-    ('pcapkit.const.eap.code', 'Code'),
-    ('pcapkit.const.eap.method_type', 'MethodType'),
-    ('pcapkit.const.esp.cipher', 'Cipher'),
-    ('pcapkit.const.esp.integrity', 'Integrity'),
-    ('pcapkit.const.hip.certificate', 'Certificate'),
-    ('pcapkit.const.hip.cipher', 'Cipher'),
-    ('pcapkit.const.hip.di', 'DITypes'),
-    ('pcapkit.const.hip.ecdsa_curve', 'ECDSACurve'),
-    ('pcapkit.const.hip.ecdsa_low_curve', 'ECDSALowCurve'),
-    ('pcapkit.const.hip.eddsa_curve', 'EdDSACurve'),
-    ('pcapkit.const.hip.esp_transform_suite', 'ESPTransformSuite'),
-    ('pcapkit.const.hip.group', 'Group'),
-    ('pcapkit.const.hip.hi_algorithm', 'HIAlgorithm'),
-    ('pcapkit.const.hip.hit_suite', 'HITSuite'),
-    ('pcapkit.const.hip.nat_traversal', 'NATTraversal'),
-    ('pcapkit.const.hip.notify_message', 'NotifyMessage'),
-    ('pcapkit.const.hip.packet', 'Packet'),
-    ('pcapkit.const.hip.parameter', 'Parameter'),
-    ('pcapkit.const.hip.registration', 'Registration'),
-    ('pcapkit.const.hip.registration_failure', 'RegistrationFailure'),
-    ('pcapkit.const.hip.suite', 'Suite'),
-    ('pcapkit.const.hip.transport', 'Transport'),
-    ('pcapkit.const.http.error_code', 'ErrorCode'),
-    ('pcapkit.const.http.frame', 'Frame'),
-    ('pcapkit.const.http.setting', 'Setting'),
-    ('pcapkit.const.ipv4.classification_level', 'ClassificationLevel'),
-    ('pcapkit.const.ipv4.option_class', 'OptionClass'),
-    ('pcapkit.const.ipv4.option_number', 'OptionNumber'),
-    ('pcapkit.const.ipv4.protection_authority', 'ProtectionAuthority'),
-    ('pcapkit.const.ipv4.qs_function', 'QSFunction'),
-    ('pcapkit.const.ipv4.router_alert', 'RouterAlert'),
-    ('pcapkit.const.ipv4.tos_del', 'ToSDelay'),
-    ('pcapkit.const.ipv4.tos_ecn', 'ToSECN'),
-    ('pcapkit.const.ipv4.tos_pre', 'ToSPrecedence'),
-    ('pcapkit.const.ipv4.tos_rel', 'ToSReliability'),
-    ('pcapkit.const.ipv4.tos_thr', 'ToSThroughput'),
-    ('pcapkit.const.ipv4.ts_flag', 'TSFlag'),
-    ('pcapkit.const.ipv6.option', 'Option'),
-    ('pcapkit.const.ipv6.option_action', 'OptionAction'),
-    ('pcapkit.const.ipv6.qs_function', 'QSFunction'),
-    ('pcapkit.const.ipv6.router_alert', 'RouterAlert'),
-    ('pcapkit.const.ipv6.routing', 'Routing'),
-    ('pcapkit.const.ipv6.seed_id', 'SeedID'),
-    ('pcapkit.const.ipv6.smf_dpd_mode', 'SMFDPDMode'),
-    ('pcapkit.const.ipv6.srh_tlv', 'SRHTLV'),
-    ('pcapkit.const.ipv6.tagger_id', 'TaggerID'),
-    ('pcapkit.const.ipx.packet', 'Packet'),
-    ('pcapkit.const.ipx.socket', 'Socket'),
-    ('pcapkit.const.l2tp.type', 'Type'),
-    ('pcapkit.const.mh.access_type', 'AccessType'),
-    ('pcapkit.const.mh.ack_status_code', 'ACKStatusCode'),
-    ('pcapkit.const.mh.ani_suboption', 'ANISuboption'),
-    ('pcapkit.const.mh.auth_subtype', 'AuthSubtype'),
-    ('pcapkit.const.mh.binding_error', 'BindingError'),
-    ('pcapkit.const.mh.binding_revocation', 'BindingRevocation'),
-    ('pcapkit.const.mh.cga_extension', 'CGAExtension'),
-    ('pcapkit.const.mh.cga_sec', 'CGASec'),
-    ('pcapkit.const.mh.cga_type', 'CGAType'),
-    ('pcapkit.const.mh.dhcp_support_mode', 'DHCPSupportMode'),
-    ('pcapkit.const.mh.dns_status_code', 'DNSStatusCode'),
-    ('pcapkit.const.mh.dsmip6_tls_packet', 'DSMIP6TLSPacket'),
-    ('pcapkit.const.mh.dsmipv6_home_address', 'DSMIPv6HomeAddress'),
-    ('pcapkit.const.mh.enumerating_algorithm', 'EnumeratingAlgorithm'),
-    ('pcapkit.const.mh.fb_ack_status', 'FlowBindingACKStatus'),
-    ('pcapkit.const.mh.fb_action', 'FlowBindingAction'),
-    ('pcapkit.const.mh.fb_indication_trigger', 'FlowBindingIndicationTrigger'),
-    ('pcapkit.const.mh.fb_type', 'FlowBindingType'),
-    ('pcapkit.const.mh.flow_id_status', 'FlowIDStatus'),
-    ('pcapkit.const.mh.flow_id_suboption', 'FlowIDSuboption'),
-    ('pcapkit.const.mh.handoff_type', 'HandoffType'),
-    ('pcapkit.const.mh.handover_ack_status', 'HandoverACKStatus'),
-    ('pcapkit.const.mh.handover_initiate_status', 'HandoverInitiateStatus'),
-    ('pcapkit.const.mh.home_address_reply', 'HomeAddressReply'),
-    ('pcapkit.const.mh.lla_code', 'LLACode'),
-    ('pcapkit.const.mh.lma_mag_suboption', 'LMAControlledMAGSuboption'),
-    ('pcapkit.const.mh.mn_group_id', 'MNGroupID'),
-    ('pcapkit.const.mh.mn_id_subtype', 'MNIDSubtype'),
-    ('pcapkit.const.mh.operator_id', 'OperatorID'),
-    ('pcapkit.const.mh.option', 'Option'),
-    ('pcapkit.const.mh.packet', 'Packet'),
-    ('pcapkit.const.mh.qos_attribute', 'QoSAttribute'),
-    ('pcapkit.const.mh.revocation_status_code', 'RevocationStatusCode'),
-    ('pcapkit.const.mh.revocation_trigger', 'RevocationTrigger'),
-    ('pcapkit.const.mh.status_code', 'StatusCode'),
-    ('pcapkit.const.mh.traffic_selector', 'TrafficSelector'),
-    ('pcapkit.const.mh.upa_status', 'UpdateNotificationACKStatus'),
-    ('pcapkit.const.mh.upn_reason', 'UpdateNotificationReason'),
-    ('pcapkit.const.mpls.extended_label', 'ExtendedLabel'),
-    ('pcapkit.const.mpls.label', 'Label'),
-    ('pcapkit.const.ospf.authentication', 'Authentication'),
-    ('pcapkit.const.ospf.packet', 'Packet'),
-    ('pcapkit.const.pcapng.block_type', 'BlockType'),
-    ('pcapkit.const.pcapng.filter_type', 'FilterType'),
-    ('pcapkit.const.pcapng.hash_algorithm', 'HashAlgorithm'),
-    ('pcapkit.const.pcapng.record_type', 'RecordType'),
-    ('pcapkit.const.pcapng.secrets_type', 'SecretsType'),
-    ('pcapkit.const.pcapng.verdict_type', 'VerdictType'),
-    ('pcapkit.const.ppp.ccp_option', 'CCPOption'),
-    ('pcapkit.const.ppp.ecp_option', 'ECPOption'),
-    ('pcapkit.const.reg.ethertype', 'EtherType'),
-    ('pcapkit.const.reg.linktype', 'LinkType'),
-    ('pcapkit.const.reg.transtype', 'TransType'),
-    ('pcapkit.const.rip.address_family', 'AddressFamily'),
-    ('pcapkit.const.rip.authentication', 'Authentication'),
-    ('pcapkit.const.rip.command', 'Command'),
-    ('pcapkit.const.rip.ripng_command', 'RIPngCommand'),
-    ('pcapkit.const.sctp.cause_code', 'CauseCode'),
-    ('pcapkit.const.sctp.chunk', 'Chunk'),
-    ('pcapkit.const.sctp.parameter', 'Parameter'),
-    ('pcapkit.const.sctp.payload_protocol_identifier', 'PayloadProtocolIdentifier'),
-    ('pcapkit.const.ssh.message_number', 'MessageNumber'),
-    ('pcapkit.const.tcp.checksum', 'Checksum'),
-    ('pcapkit.const.tcp.mp_tcp_option', 'MPTCPOption'),
-    ('pcapkit.const.tcp.option', 'Option'),
-    ('pcapkit.const.vlan.priority_level', 'PriorityLevel'),
+def _tier_1_registries() -> 'list[tuple[str, str]]':
+    """Tier 1's registries, as sorted ``(module, class name)`` pairs: every class
+    a :mod:`pcapkit.const` module defines whose ``get``, ``register`` and
+    ``_unregistered_member`` all come from :data:`_TEMPLATE_BASES`, whatever
+    generated the rest of it -- :meth:`Vendor.process <pcapkit.vendor.default.Vendor.process>`,
+    a crawler's own ``process`` or ``context``, or another registry's crawler, as
+    for :class:`~pcapkit.const.ftp.return_code.ResponseKind`. The census's
+    others are :data:`REGISTRIES_OUTSIDE_TIER_1`. Found from the tree, as
+    :mod:`tests.const.test_const_enum_get` finds its sweep, and held to
+    :mod:`tests.const.census` by :class:`TierOneSweepMatchesTheCensusTests` (#3754).
+
+    """
+    import pcapkit.const as const_pkg
+
+    found = []  # type: list[tuple[str, str]]
+    for module_info in pkgutil.walk_packages(const_pkg.__path__, const_pkg.__name__ + '.'):
+        module = importlib.import_module(module_info.name)
+        found.extend((module_info.name, obj.__qualname__) for obj in vars(module).values()
+                     if inspect.isclass(obj) and obj.__module__ == module_info.name
+                     and _takes_the_template(obj))
+    return sorted(found)
+
+
+#: The registries :mod:`tests.const.census` records that do not take every one
+#: of :data:`_TEMPLATE_METHODS` from :data:`_TEMPLATE_BASES`. Held to the census
+#: by :class:`TierOneSweepMatchesTheCensusTests`, so a registry that starts or
+#: stops taking them is named rather than joining or leaving tier 1 unseen.
+REGISTRIES_OUTSIDE_TIER_1 = (
+    ('pcapkit.const.ftp.command', 'Command'),
+    ('pcapkit.const.ftp.command', 'CommandType'),
+    ('pcapkit.const.ftp.command', 'ConformanceRequirement'),
+    ('pcapkit.const.ftp.command', 'FEATCode'),
+    ('pcapkit.const.ftp.return_code', 'ReturnCode'),
+    ('pcapkit.const.http.method', 'Method'),
+    ('pcapkit.const.http.status_code', 'StatusCode'),
+    ('pcapkit.const.imap.command', 'Command'),
+    ('pcapkit.const.imap.response_code', 'ResponseCode'),
+    ('pcapkit.const.nntp.command', 'Command'),
+    ('pcapkit.const.pcapng.option_type', 'OptionType'),
+    ('pcapkit.const.pop3.command', 'Command'),
+    ('pcapkit.const.pop3.response_code', 'ResponseCode'),
+    ('pcapkit.const.reg.apptype.apptype', 'AppType'),
+    ('pcapkit.const.reg.apptype.apptype', 'TransportProtocol'),
+    ('pcapkit.const.reg.apptype.dccp', 'DCCP'),
+    ('pcapkit.const.reg.apptype.sctp', 'SCTP'),
+    ('pcapkit.const.reg.apptype.tcp', 'TCP'),
+    ('pcapkit.const.reg.apptype.udp', 'UDP'),
+    ('pcapkit.const.smtp.command', 'Command'),
 )
+
 
 _RANGE_RE = re.compile(r'if (\d+) <= value <= (\d+):')
 
@@ -661,7 +582,7 @@ def _first_unregistered_value(cls: 'type') -> 'Optional[int]':
     return None
 
 
-def _purge_member(cls: 'type', name: 'str', value: 'int') -> 'None':
+def _purge_member(cls: 'type', name: 'str', value: 'int | str') -> 'None':
     """Undo an :func:`~aenum.extend_enum` so a test's explicit
     :meth:`register` call does not leak into the rest of the suite.
 
@@ -680,23 +601,35 @@ def _purge_member(cls: 'type', name: 'str', value: 'int') -> 'None':
     cls._value2member_map_.pop(value, None)  # type: ignore[attr-defined]
 
 
-def _mintable_value(cls: 'type', preferred: 'int') -> 'Optional[int]':
-    """``preferred`` if ``cls.register`` may mint it, else the highest value it may.
+#: What :func:`_mintable_value` offers a registry of strings: no member's value,
+#: and four printable ASCII characters, as NTP's Kiss Codes and Reference IDs take.
+STR_PROBE = 'PYPC'
 
-    ``register`` refuses what ``_validate_value`` refuses (#1816). Every
-    registry this is used on checks a range ``0`` to some top, so the top is
-    found by bisection on that hook, then stepped down past any member.
-    :obj:`None` if every value in range already has a member.
+
+def _mintable_value(cls: 'type', preferred: 'int') -> 'Optional[int | str]':
+    """A value ``cls.register`` may mint: ``preferred`` where it may.
+
+    ``register`` refuses what ``_validate_value`` refuses (#1816). A registry
+    of strings is offered :data:`STR_PROBE`. Otherwise the top of a range from
+    ``0`` is found by bisection on that hook and stepped down past any member.
+    Where that is refused -- the range starts above ``0``, as
+    :class:`~pcapkit.const.radius.extended_attribute.ExtendedAttribute`'s does,
+    has holes, as :class:`~pcapkit.const.llc.modifier_function.ModifierFunction`'s
+    bit mask leaves, or is all members -- each value within ``0x100`` of a
+    member is tried, lowest first. :obj:`None` if none may be.
 
     """
-    def legal(value: 'int') -> 'bool':
+    def legal(value: 'int | str') -> 'bool':
         try:
             cls._validate_value(value)  # type: ignore[attr-defined]
         except ValueError:
             return False
         return True
 
-    if legal(preferred) and preferred not in cls._value2member_map_:  # type: ignore[attr-defined]
+    members = cls._value2member_map_  # type: ignore[attr-defined]
+    if issubclass(cls, str):
+        return STR_PROBE if legal(STR_PROBE) and STR_PROBE not in members else None
+    if legal(preferred) and preferred not in members:
         return preferred
     low, high = 0, preferred
     while low < high:
@@ -705,9 +638,12 @@ def _mintable_value(cls: 'type', preferred: 'int') -> 'Optional[int]':
             low = mid
         else:
             high = mid - 1
-    while low in cls._value2member_map_:  # type: ignore[attr-defined]
+    while low in members:
         low -= 1
-    return low if legal(low) else None
+    if legal(low):
+        return low
+    window = range(min(members, default=0) - 0x100, max(members, default=0) + 0x101)
+    return next((value for value in window if legal(value) and value not in members), None)
 
 
 class UnassignedRangeDoesNotMintTests(unittest.TestCase):
@@ -843,6 +779,8 @@ class RegisterStillMintsTests(unittest.TestCase):
         self.assertIn(60000, Hardware._value2member_map_)  # type: ignore[attr-defined]
 
     def test_register_is_present_on_every_tier_1_registry(self) -> None:
+        # ALL_REGISTRIES rather than _tier_1_registries(), which holds only
+        # registries taking both from the template, so only a kept list can lack them.
         for module_name, class_name in ALL_REGISTRIES:
             with self.subTest(registry=class_name):
                 cls = getattr(importlib.import_module(module_name), class_name)
@@ -852,17 +790,16 @@ class RegisterStillMintsTests(unittest.TestCase):
     def test_register_actually_mints_on_every_tier_1_registry(self) -> None:
         """Exercise :meth:`register` for real -- not just ``callable()`` --
         on every one of tier 1's registries, the full set the shared
-        template reaches (:data:`TIER_1_REGISTRIES`), not only those
+        template reaches (:func:`_tier_1_registries`), not only those
         with a bounded-unassigned range. A high, fixed value is deliberately
         outside any registry's assigned codes, so this cannot collide with
         anything either the CSV seeded or a sibling test minted.
 
-        ``register`` refuses a value outside the range a registry's
-        ``_missing_`` checks (#1816), and most bound themselves to 16 bits
-        or fewer. So the fixed value is used where the range reaches it, and
-        elsewhere the highest value in range that no member carries. A
-        registry whose whole range is assigned has nothing left to mint, and
-        must refuse the fixed value instead.
+        ``register`` refuses what a registry's ``_validate_value`` refuses
+        (#1816), mostly a range of 16 bits or fewer. So the fixed value is
+        used where it may be, and elsewhere one :func:`_mintable_value` finds
+        that no member carries. A registry whose whole range is assigned has
+        nothing left to mint, and must refuse the fixed value instead.
 
         """
         from pcapkit.utilities.exceptions import EnumValueError
@@ -870,7 +807,7 @@ class RegisterStillMintsTests(unittest.TestCase):
         name = 'PyPCAPKit_775_sweep'
         preferred = 0x6E7A0001  # arbitrary, outside most registries' own domains
 
-        for module_name, class_name in TIER_1_REGISTRIES:
+        for module_name, class_name in _tier_1_registries():
             with self.subTest(registry=class_name):
                 cls = getattr(importlib.import_module(module_name), class_name)
                 value = _mintable_value(cls, preferred)
@@ -894,20 +831,21 @@ class RegisterStillMintsTests(unittest.TestCase):
 class UnregisteredMemberHelperTests(unittest.TestCase):
     """:meth:`_unregistered_member` in isolation, on every one of tier 1's
     registries -- not only those whose own ``_missing_`` happens to call it.
-    It is part of the shared template regardless, so every registry carries
-    it whether or not its own ``_missing_`` uses it (the rest keep their
-    own bespoke ``process()``-driven ``_missing_``, out of tier 1's scope),
-    and this pins that the helper itself behaves identically on all of them.
+    It is part of the shared template regardless, so every one of them
+    carries it whether or not its own ``_missing_`` uses it, and this pins
+    that the helper itself behaves identically on all of them.
 
     """
 
     def test_builds_an_absent_member_on_every_registry(self) -> None:
-        value = 0x6E7A0002  # arbitrary, distinct from the register() sweep's
         name = 'PyPCAPKit_775_unregistered'
 
-        for module_name, class_name in TIER_1_REGISTRIES:
+        for module_name, class_name in _tier_1_registries():
             with self.subTest(registry=class_name):
                 cls = getattr(importlib.import_module(module_name), class_name)
+                # Arbitrary, distinct from the register() sweep's, and a string
+                # for a registry of strings, as its _missing_ passes one.
+                value = 'PYPU' if issubclass(cls, str) else 0x6E7A0002
 
                 before = len(cls.__members__)
                 member = cls._unregistered_member(value, name)  # type: ignore[attr-defined]
@@ -927,8 +865,11 @@ class UnregisteredMemberHelperTests(unittest.TestCase):
 _TEMPLATE_BASES = frozenset({'pcapkit.corekit.enum.EnumLookup', 'pcapkit.corekit.enum.EnumRegistry'})
 _VENDOR_BASE = 'pcapkit.vendor.default.Vendor'
 
+#: What a registry takes from :data:`_TEMPLATE_BASES` to be one of tier 1's.
+_TEMPLATE_METHODS = ('get', 'register', '_unregistered_member')
+
 #: How to read a :func:`tests.const.census.compare` of a list against what
-#: :func:`_census_tier_1_lists` derives.
+#: the census gives for it.
 LIST_ADVICE = ("'not found' names a registry the list has to hold, to add in sorted order; "
                "'not in the census' one it must not hold; 'found twice' a repeated row")
 
@@ -939,17 +880,34 @@ def _defined_by(cls: 'type', attr: 'str') -> 'Optional[str]':
                  for klass in cls.__mro__ if attr in vars(klass)), None)
 
 
+def _takes_the_template(cls: 'type') -> 'bool':
+    """Whether ``cls`` takes every one of :data:`_TEMPLATE_METHODS` from :data:`_TEMPLATE_BASES`."""
+    return all(_defined_by(cls, attr) in _TEMPLATE_BASES for attr in _TEMPLATE_METHODS)
+
+
 def _names(pairs: 'Iterable[tuple[str, str]]') -> 'list[str]':
     """``(module, class name)`` pairs as the dotted names :mod:`tests.const.census` gives."""
     return [f'{module_name}.{class_name}' for module_name, class_name in pairs]
+
+
+def _census_template_users() -> 'dict[str, type]':
+    """Every :mod:`tests.const.census` registry that :func:`_takes_the_template`,
+    by the dotted name the census gives: what :func:`_tier_1_registries` has to
+    find."""
+    found = {}  # type: dict[str, type]
+    for entry in census.REGISTRIES:
+        module_name, class_name = entry.split(':')
+        cls = getattr(importlib.import_module(module_name), class_name)
+        if _takes_the_template(cls):
+            found[entry.replace(':', '.')] = cls
+    return found
 
 
 def _census_tier_1_lists() -> 'tuple[frozenset[str], frozenset[str]]':
     """What :data:`ALL_REGISTRIES` and :data:`REGISTRIES_WITH_UNASSIGNED_RANGES`
     have to hold, as dotted names, derived from :mod:`tests.const.census`.
 
-    The first is every census registry that takes ``get``, ``register`` and
-    ``_unregistered_member`` from :data:`_TEMPLATE_BASES`, and whose crawler --
+    The first is every one of :func:`_census_template_users` whose crawler --
     the :mod:`pcapkit.vendor` class of its name, in the module mirroring its own
     -- takes ``process`` from :class:`~pcapkit.vendor.default.Vendor` itself,
     neither defining it nor inheriting another crawler's, so that its
@@ -960,21 +918,36 @@ def _census_tier_1_lists() -> 'tuple[frozenset[str], frozenset[str]]':
     """
     unmodified = set()  # type: set[str]
     ranged = set()  # type: set[str]
-    for entry in census.REGISTRIES:
-        module_name, class_name = entry.split(':')
-        cls = getattr(importlib.import_module(module_name), class_name)
-        if any(_defined_by(cls, attr) not in _TEMPLATE_BASES
-               for attr in ('get', 'register', '_unregistered_member')):
-            continue
-        vendor = importlib.import_module(module_name.replace('pcapkit.const.', 'pcapkit.vendor.', 1))
-        crawler = vars(vendor).get(class_name)
+    for name, cls in _census_template_users().items():
+        vendor = importlib.import_module(cls.__module__.replace('pcapkit.const.', 'pcapkit.vendor.', 1))
+        crawler = vars(vendor).get(cls.__qualname__)
         if not (inspect.isclass(crawler) and _defined_by(crawler, 'process') == _VENDOR_BASE):
             continue
-        name = entry.replace(':', '.')
         unmodified.add(name)
         if _RANGE_RE.search(inspect.getsource(cls._missing_)):  # type: ignore[attr-defined]
             ranged.add(name)
     return frozenset(unmodified), frozenset(ranged)
+
+
+class TierOneSweepMatchesTheCensusTests(unittest.TestCase):
+    """:func:`_tier_1_registries` and :data:`REGISTRIES_OUTSIDE_TIER_1` against
+    :mod:`tests.const.census`, by name, as every const sweep is held (#3754).
+    Neither needs a crawler, so both run where
+    :class:`TierOneListsMatchTheCensusTests` is skipped.
+
+    """
+
+    #: The whole comparison, so that a failure names every registry in it.
+    maxDiff = None
+
+    def test_tier_1_registries_match_the_census(self) -> None:
+        self.assertEqual(census.compare(_names(_tier_1_registries()), _census_template_users()),
+                         census.AGREES, f'tier 1: {census.ADVICE}')
+
+    def test_registries_outside_tier_1_matches_the_census(self) -> None:
+        outside = census.names(*census.KINDS) - set(_census_template_users())
+        self.assertEqual(census.compare(_names(REGISTRIES_OUTSIDE_TIER_1), outside),
+                         census.AGREES, f'REGISTRIES_OUTSIDE_TIER_1: {LIST_ADVICE}')
 
 
 @unittest.skipUnless(importlib.util.find_spec('requests') is not None,
@@ -1006,10 +979,6 @@ class TierOneListsMatchTheCensusTests(unittest.TestCase):
     def test_registries_with_unassigned_ranges_matches_the_census(self) -> None:
         self.assertEqual(census.compare(_names(REGISTRIES_WITH_UNASSIGNED_RANGES), self.ranged),
                          census.AGREES, f'REGISTRIES_WITH_UNASSIGNED_RANGES: {LIST_ADVICE}')
-
-    def test_tier_1_registries_holds_every_one_of_all_registries(self) -> None:
-        self.assertEqual(sorted(self.unmodified - set(_names(TIER_1_REGISTRIES))), [],
-                         'TIER_1_REGISTRIES lacks these: add them in sorted order')
 
 
 def _combining_operands(expr: 'ast.expr') -> 'Optional[list[ast.expr]]':
