@@ -33,11 +33,11 @@ it. Its message (:rfc:`1058#section-3.1`) is laid out as below:
    ====== ====== ======================== =========================================
 
 At most one of the three headers is present, as the Command gives. A version over
-2 is read as version 1, its must-be-zero fields ignored and kept as captured, as
-:rfc:`1058#section-3.4` has it read. Each entry (:rfc:`1058#section-3.1`) is laid
-out as below; one of a family other than IP (``2``) and Unspecified (``0``) is kept
-as its Address Family Identifier and the 18 octets after it, as
-:class:`~pcapkit.protocols.application.ripv1.data.OtherEntry`.
+2 is read as version 1, the must-be-zero fields of :rfc:`1058` ignored and kept as
+captured, as :rfc:`1058#section-3.4` has it read. Each entry
+(:rfc:`1058#section-3.1`) is laid out as below; one of a family other than IP
+(``2``) and Unspecified (``0``) is kept as its Address Family Identifier and the 18
+octets after it, as :class:`~pcapkit.protocols.application.ripv1.data.OtherEntry`.
 
 .. table::
 
@@ -123,8 +123,9 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
       (:rfc:`1582` Section 3, :rfc:`2091` Section 5), kept as the payload.
 
     A message of a version over 2 is read as one of version 1, as
-    :rfc:`1058#section-3.4` has it read, but its must-be-zero fields are ignored:
-    neither checked nor warned of, they are kept as captured, and built as given.
+    :rfc:`1058#section-3.4` has it read, but the must-be-zero fields of :rfc:`1058`
+    are ignored: neither checked nor warned of, they are kept as captured, and built
+    as given. Those of an :rfc:`2091` header are checked as in version 1.
     The body of a command none of :rfc:`1058`, :rfc:`1582` and :rfc:`2091` gives a
     format, traceon and traceoff among them, is kept as the payload. With
     :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or ``'scapy'``, the
@@ -216,8 +217,8 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
         version = schema.version
         if not cut_on_its_own(schema, 'version') and version != 1 and version not in RIP_LATER_VERSIONS:
             raise ProtocolError(f'RIPv1: invalid version: {version}')
-        # NOTE: RFC 1058 section 3.4 checks the must-be-zero fields of version 1 alone, and
-        # has a later version's ignored.
+        # NOTE: RFC 1058 section 3.4 checks its must-be-zero fields in version 1 alone, and
+        # has a later version's ignored; an RFC 2091 header's are checked whatever the version.
         checked = version == 1
 
         command = schema.command
@@ -265,8 +266,8 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
 
         Args:
             command: Command.
-            version: Version, ``1``, or one over ``2``, whose must-be-zero fields
-                are built as given (:rfc:`1058#section-3.4`).
+            version: Version, ``1``, or one over ``2``, whose must-be-zero fields of
+                :rfc:`1058` are built as given (:rfc:`1058#section-3.4`).
             reserved: The must-be-zero field after the Version.
             trigger: The header of a Triggered Response or Triggered
                 Acknowledgement, its data model or a mapping of its fields; zeros

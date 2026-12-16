@@ -12,8 +12,9 @@ __all__ = [
     'RIP_HEADER_ONLY_COMMANDS', 'RIP_COMMANDS', 'RIP_UPDATE_VERSION', 'RIP_MIMIC',
 ]
 
-#: The Versions after RIPv2's, which RIPv1 reads, its must-be-zero fields ignored, as
-#: :rfc:`1058#section-3.4` has a version over 1 processed (:rfc:`2453#section-5`).
+#: The Versions after RIPv2's, which RIPv1 reads, the must-be-zero fields of
+#: :rfc:`1058` ignored, as :rfc:`1058#section-3.4` has a version over 1 processed
+#: (:rfc:`2453#section-5`).
 RIP_LATER_VERSIONS = range(3, 256)
 #: The octets of the header every version opens with, its Command, its Version and
 #: two more (:rfc:`1058#section-3.1`, :rfc:`2453#section-4`, :rfc:`2080#section-2.1`).

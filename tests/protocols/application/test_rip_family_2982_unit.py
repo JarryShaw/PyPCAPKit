@@ -14,6 +14,7 @@ member reads is left ``Raw`` behind UDP, quietly.
 """
 from __future__ import annotations
 
+import logging
 import struct
 import unittest
 
@@ -103,7 +104,7 @@ class RIPFamilyTests(unittest.TestCase):
     def test_a_message_no_member_reads_is_raw_behind_udp_quietly(self) -> 'None':
         """Version 0 is RFC 1058's to ignore and IANA's to discard; a datagram ends inside its entry (#2588)."""
         from pcapkit.protocols.transport.udp.protocol import UDP
-        from tests._support import VALUES, collect_protocol_warnings, mimic
+        from tests._support import VALUES, assert_no_logs, collect_protocol_warnings, mimic
 
         entries = 'octet(s) of entries on the wire, not a whole number of 20-octet entries'
         for value in VALUES:
@@ -113,7 +114,7 @@ class RIPFamilyTests(unittest.TestCase):
                     ('RIPv2 ends inside an entry', 520, V2[:20], 20, f'RIPv2: 16 {entries}'),
                     ('RIPng ends inside an entry', 521, NG[:30], 30, f'RIPng: 26 {entries}')):
                 with self.subTest(mimic=value, case=label):
-                    with mimic(value), self.assertNoLogs('pcapkit', level='DEBUG'), \
+                    with mimic(value), assert_no_logs(self, 'pcapkit', logging.DEBUG), \
                             collect_protocol_warnings() as messages:
                         layer = UDP(udp(port, port, message, wire))
                     self.assertEqual((str(layer.protochain), layer.payload.data, layer.payload.info.error, messages),

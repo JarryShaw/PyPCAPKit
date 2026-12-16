@@ -34,10 +34,11 @@ Every version opens with the same four octets, Command, Version and two more, bu
 its entries differ: a RIPv1 entry carries an address and a metric, a RIPv2 entry adds
 a route tag, a mask and a next hop, or authenticates the message, and a RIPng entry
 carries an IPv6 prefix. A version over 2, which IANA has not assigned [*]_, is
-RIPv1's to read, its must-be-zero fields ignored, as :rfc:`1058#section-3.4` has it
-read (:rfc:`2453#section-5`). Version 0 is refused, and behind UDP the message is left
-:class:`~pcapkit.protocols.misc.raw.protocol.Raw`: that section has it ignored, its
-format machine-specific, and IANA lists it as one to discard.
+RIPv1's to read, the must-be-zero fields of :rfc:`1058` ignored, as
+:rfc:`1058#section-3.4` has it read (:rfc:`2453#section-5`). Version 0 is refused,
+and behind UDP the message is left :class:`~pcapkit.protocols.misc.raw.protocol.Raw`:
+that section has it ignored, its format machine-specific, and IANA lists it as one to
+discard.
 
 .. versionadded:: 1.13.0
 
@@ -151,10 +152,11 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
    * - RIP, a Version over 2, :meth:`RIP._member_of_version
        <pcapkit.protocols.application.rip.protocol.RIP._member_of_version>`
      - unset
-     - it is read and built as RIPv1, its must-be-zero fields neither checked
-       nor warned of and kept as captured, as :rfc:`1058#section-3.4` has a
-       version over 1 read by RIPv1's specification, its must-be-zero fields
-       ignored (:rfc:`2453#section-5`); IANA has assigned none of them
+     - it is read and built as RIPv1, as :rfc:`1058#section-3.4` has a version
+       over 1 read by RIPv1's specification (:rfc:`2453#section-5`): the
+       must-be-zero fields of :rfc:`1058` neither checked nor warned of and kept
+       as captured, those of an :rfc:`2091` header checked as in version 1; IANA
+       has assigned none of these versions
    * -
      - ``wireshark``
      - as unset, as ``dissect_rip`` reads it silently, its entries laid out as

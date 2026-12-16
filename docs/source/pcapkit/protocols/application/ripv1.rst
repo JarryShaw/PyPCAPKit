@@ -34,10 +34,11 @@ message (:rfc:`1058#section-3.1`) is laid out as below:
    ====== ====== ======================== =========================================
 
 At most one of the three headers is present, as the Command gives. A version over 2
-is read as version 1, its must-be-zero fields ignored and kept as captured, as
-:rfc:`1058#section-3.4` has it read. Each entry (:rfc:`1058#section-3.1`) is laid
-out as below; one of a family other than IP (``2``) and Unspecified (``0``) is kept
-as its Address Family Identifier and the 18 octets after it, as
+is read as version 1, the must-be-zero fields of :rfc:`1058` ignored and kept as
+captured, as :rfc:`1058#section-3.4` has it read; those of an :rfc:`2091` header are
+checked as in version 1. Each entry (:rfc:`1058#section-3.1`) is laid out as below;
+one of a family other than IP (``2``) and Unspecified (``0``) is kept as its Address
+Family Identifier and the 18 octets after it, as
 :class:`~pcapkit.protocols.application.ripv1.data.OtherEntry`.
 
 .. table::

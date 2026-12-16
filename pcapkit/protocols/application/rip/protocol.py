@@ -36,10 +36,11 @@ carries an IPv6 prefix. UDP port 520 is RIP's in versions 1 and 2, so
 this base there, which picks the member by the Version octet; port 521 binds
 :class:`~pcapkit.protocols.application.ripng.protocol.RIPng`, whose version 1 the
 octet does not tell from RIPv1's. A version over 2, which IANA has not assigned
-[*]_, is RIPv1's to read, its must-be-zero fields ignored, as :rfc:`1058#section-3.4`
-has it read (:rfc:`2453#section-5`). Version 0 is refused, and behind UDP the message
-is left :class:`~pcapkit.protocols.misc.raw.protocol.Raw`: that section has it
-ignored, its format machine-specific, and IANA lists it as one to discard.
+[*]_, is RIPv1's to read, the must-be-zero fields of :rfc:`1058` ignored, as
+:rfc:`1058#section-3.4` has it read (:rfc:`2453#section-5`). Version 0 is refused,
+and behind UDP the message is left :class:`~pcapkit.protocols.misc.raw.protocol.Raw`:
+that section has it ignored, its format machine-specific, and IANA lists it as one to
+discard.
 
 .. [*] https://en.wikipedia.org/wiki/Routing_Information_Protocol
 .. [*] https://www.iana.org/assignments/rip-types/rip-types.xhtml#rip-types-2
@@ -357,8 +358,8 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             :class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1` for ``1``
             and for one of
             :data:`~pcapkit.protocols.application.rip.const.RIP_LATER_VERSIONS`,
-            which :rfc:`1058#section-3.4` has read as version 1, their must-be-zero
-            fields ignored (:rfc:`2453#section-5`), and
+            which :rfc:`1058#section-3.4` has read as version 1, the must-be-zero
+            fields of :rfc:`1058` ignored (:rfc:`2453#section-5`), and
             :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2` for ``2``.
 
         Raises:

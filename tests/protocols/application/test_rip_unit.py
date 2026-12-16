@@ -4,13 +4,13 @@
 ``RIPv1`` reads RFC 1058's message and ``RIPv2`` RFC 2453's, each with the header a
 triggered message of RFC 1582 or an update message of RFC 2091 adds, and RIPv2 its
 authentication entry (RFC 2453, section 4.1) and RFC 4822's cryptographic
-authentication and trailer. ``RIPv1`` reads a version over 2 too, its must-be-zero
-fields ignored (RFC 1058, section 3.4). A rule broken warns on a parse and a rebuild
-and is refused on a construction; under ``PCAPKIT_MIMIC`` each engine follows the
-family's Mimic Mode rows. ``TheInstalledScapyTests`` checks those of Scapy 2.8.0
-against Scapy itself, and the Wireshark mimic replays the flags tshark 5.0.0 gives
-each frame measured. Every octet string is built here, and every message rebuilds
-byte-exactly.
+authentication and trailer. ``RIPv1`` reads a version over 2 too, RFC 1058's
+must-be-zero fields ignored (section 3.4) and an RFC 2091 header's still checked. A
+rule broken warns on a parse and a rebuild and is refused on a construction; under
+``PCAPKIT_MIMIC`` each engine follows the family's Mimic Mode rows.
+``TheInstalledScapyTests`` checks those of Scapy 2.8.0 against Scapy itself, and the
+Wireshark mimic replays the flags tshark 5.0.0 gives each frame measured. Every octet
+string is built here, and every message rebuilds byte-exactly.
 
 """
 
@@ -81,6 +81,10 @@ RULES = (
       'RIPv1: a read of octets 40 to 43 runs past the 28-octet message, which Wireshark marks malformed')),
     ('RIPv1 26 entries', header(2, 1) + v1_entry() * 26, 'RIPv1: 26 entries, over 25', ()),
     ('RIPv1 Update Request must-be-zero', header(9, 1) + bytes((1, 0, 0, 1)),
+     'RIPv1: Update Request: must-be-zero octets: 0x000001',
+     ('RIPv1: octet 4: unknown address family 256, which Wireshark flags',
+      'RIPv1: a read of octets 4 to 23 runs past the 8-octet message, which Wireshark marks malformed')),
+    ('RIPv1 version 3 Update Request must-be-zero', header(9, 3) + bytes((1, 0, 0, 1)),
      'RIPv1: Update Request: must-be-zero octets: 0x000001',
      ('RIPv1: octet 4: unknown address family 256, which Wireshark flags',
       'RIPv1: a read of octets 4 to 23 runs past the 8-octet message, which Wireshark marks malformed')),
@@ -226,7 +230,7 @@ class RIPv1Tests(unittest.TestCase):
                 self.assertEqual((rebuilt, built, messages), (octets, octets, []))
 
     def test_a_later_version_is_read_as_version_1_its_must_be_zero_fields_ignored(self) -> 'None':
-        """RFC 1058, section 3.4: they are neither checked nor warned of, under every mimic, and kept."""
+        """RFC 1058, section 3.4: its must-be-zero fields are kept, neither checked nor warned of under any mimic."""
         from pcapkit.protocols.application.rip.protocol import RIP
         from pcapkit.protocols.application.ripv1.protocol import RIPv1
         from pcapkit.protocols.transport.udp.protocol import UDP
