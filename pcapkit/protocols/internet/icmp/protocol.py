@@ -25,6 +25,10 @@ import collections.abc
 import ipaddress
 from typing import TYPE_CHECKING, Generic, cast, overload
 
+from pcapkit.const.icmp.card_option_type import CARDOptionType as Enum_CARDOptionType
+from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as Enum_CXTPMessageType
+from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
+from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.icmp.const import (_SCAPY_EXTENSIONS,
@@ -107,14 +111,17 @@ if TYPE_CHECKING:
     from pcapkit.protocols.schema import Schema
 
     ObjectParser = Callable[[Schema_ExtensionObject, NamedArg(int, 'message')], Optional[Data_ExtensionObject]]
-    ObjectConstructor = Callable[[int, DefaultArg(Optional[Data_ExtensionObject]), KwArg(Any)],
+    ObjectConstructor = Callable[[Enum_ExtensionClass, DefaultArg(Optional[Data_ExtensionObject]), KwArg(Any)],
                                  Schema_ExtensionObject]
     MobilityParser = Callable[[bytes, NamedArg(int, 'message')], Tuple[Optional[Data_MobilityMessage], bytes]]
-    MobilityConstructor = Callable[[int, DefaultArg(Optional[Data_MobilityMessage]), KwArg(Any)], bytes]
+    MobilityConstructor = Callable[[Enum_MobilitySubtype, DefaultArg(Optional[Data_MobilityMessage]), KwArg(Any)],
+                                   bytes]
     CARDOptionParser = Callable[[Schema_CARDOption, NamedArg(int, 'message')], Optional[Data_CARDOption]]
-    CARDOptionConstructor = Callable[[int, DefaultArg(Optional[Data_CARDOption]), KwArg(Any)], Schema_CARDOption]
+    CARDOptionConstructor = Callable[[Enum_CARDOptionType, DefaultArg(Optional[Data_CARDOption]), KwArg(Any)],
+                                     Schema_CARDOption]
     CXTPMessageParser = Callable[[Schema_CXTPMessage, NamedArg(int, 'message')], Optional[Data_CXTPMessage]]
-    CXTPMessageConstructor = Callable[[int, DefaultArg(Optional[Data_CXTPMessage]), KwArg(Any)], bytes]
+    CXTPMessageConstructor = Callable[[Enum_CXTPMessageType, DefaultArg(Optional[Data_CXTPMessage]), KwArg(Any)],
+                                      bytes]
 
 __all__ = ['ICMP']
 
@@ -152,13 +159,13 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     __object__ = collections.defaultdict(
         lambda: 'none',
         {
-            1: 'mpls_label_stack',
-            2: 'interface_information',
-            3: 'interface_identification',
-            5: 'node_identification',
-            7: 'extended_interface_information',
+            Enum_ExtensionClass.MPLS_Label_Stack_Class: 'mpls_label_stack',
+            Enum_ExtensionClass.Interface_Information_Object: 'interface_information',
+            Enum_ExtensionClass.Interface_Identification_Object: 'interface_identification',
+            Enum_ExtensionClass.Node_Identification_Object: 'node_identification',
+            Enum_ExtensionClass.Extended_Interface_Information_Object: 'extended_interface_information',
         },
-    )  # type: DefaultDict[int, str | tuple[ObjectParser, ObjectConstructor]]
+    )  # type: DefaultDict[Enum_ExtensionClass | int, str | tuple[ObjectParser, ObjectConstructor]]
 
     #: Experimental Mobility subtype to method mapping (:rfc:`4065#section-8`),
     #: which ICMPv4 and ICMPv6 read. A :obj:`str` value names the methods
@@ -168,10 +175,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     __mobility__ = collections.defaultdict(
         lambda: 'none',
         {
-            0: 'card',
-            1: 'cxtp',
+            Enum_MobilitySubtype.CARD: 'card',
+            Enum_MobilitySubtype.CXTP: 'cxtp',
         },
-    )  # type: DefaultDict[int, str | tuple[MobilityParser, MobilityConstructor]]
+    )  # type: DefaultDict[Enum_MobilitySubtype | int, str | tuple[MobilityParser, MobilityConstructor]]
 
     #: CARD option type to method mapping (:rfc:`4066#section-5.1.2`), which
     #: ICMPv4 and ICMPv6 read. A :obj:`str` value names the methods ``_read_card_${name}``
@@ -181,10 +188,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     __card_option__ = collections.defaultdict(
         lambda: 'none',
         {
-            138: 'request',
-            139: 'reply',
+            Enum_CARDOptionType.CARD_Request_option: 'request',
+            Enum_CARDOptionType.CARD_Reply_option: 'reply',
         },
-    )  # type: DefaultDict[int, str | tuple[CARDOptionParser, CARDOptionConstructor]]
+    )  # type: DefaultDict[Enum_CARDOptionType | int, str | tuple[CARDOptionParser, CARDOptionConstructor]]
 
     #: CXTP message type to method mapping (:rfc:`4067#section-3.2`), which
     #: ICMPv4 and ICMPv6 read, for the CXTP messages ICMP carries. A :obj:`str` value
@@ -194,10 +201,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     __cxtp_message__ = collections.defaultdict(
         lambda: 'none',
         {
-            1: 'ctar',
-            2: 'ctaa',
+            Enum_CXTPMessageType.CTAR: 'ctar',
+            Enum_CXTPMessageType.CTAA: 'ctaa',
         },
-    )  # type: DefaultDict[int, str | tuple[CXTPMessageParser, CXTPMessageConstructor]]
+    )  # type: DefaultDict[Enum_CXTPMessageType | int, str | tuple[CXTPMessageParser, CXTPMessageConstructor]]
 
     ##########################################################################
     # Methods.
@@ -247,7 +254,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         raise ProtocolError('ICMP: invalid data: must be an ICMPv4 or ICMPv6 data model')
 
     @classmethod
-    def register_object(cls, code: 'int', meth: 'str | tuple[ObjectParser, ObjectConstructor]') -> 'None':
+    def register_object(cls, code: 'Enum_ExtensionClass',
+                        meth: 'str | tuple[ObjectParser, ObjectConstructor]') -> 'None':
         """Register an extension object parser.
 
         Args:
@@ -271,7 +279,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         cls.__object__[code] = meth
 
     @classmethod
-    def register_mobility(cls, code: 'int', meth: 'str | tuple[MobilityParser, MobilityConstructor]') -> 'None':
+    def register_mobility(cls, code: 'Enum_MobilitySubtype',
+                          meth: 'str | tuple[MobilityParser, MobilityConstructor]') -> 'None':
         """Register an Experimental Mobility message body parser.
 
         Args:
@@ -295,7 +304,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         cls.__mobility__[code] = meth
 
     @classmethod
-    def register_card_option(cls, code: 'int', meth: 'str | tuple[CARDOptionParser, CARDOptionConstructor]') -> 'None':
+    def register_card_option(cls, code: 'Enum_CARDOptionType',
+                             meth: 'str | tuple[CARDOptionParser, CARDOptionConstructor]') -> 'None':
         """Register a CARD option parser.
 
         Args:
@@ -319,7 +329,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         cls.__card_option__[code] = meth
 
     @classmethod
-    def register_cxtp_message(cls, code: 'int',
+    def register_cxtp_message(cls, code: 'Enum_CXTPMessageType',
                               meth: 'str | tuple[CXTPMessageParser, CXTPMessageConstructor]') -> 'None':
         """Register a CXTP message parser.
 
@@ -806,7 +816,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         if size < 4 or size > len(data):
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: CXTP message length {size}, '
                                 f'short of its header or past the {len(data)} octet(s) of the body')
-        octets, code = data[:size], data[0] & 0x1F
+        octets, code = data[:size], Enum_CXTPMessageType.get(data[0] & 0x1F)
         name = self._lookup_registry(self.__cxtp_message__, code) if data[0] >> 5 == 1 else 'none'
         if isinstance(name, str):
             meth = cast('CXTPMessageParser', getattr(self, f'_read_cxtp_{name}', self._read_cxtp_none))
@@ -979,7 +989,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         """
         return Data_UnknownCXTPMessage(
             version=schema.header['version'],
-            type=schema.header['type'],
+            type=Enum_CXTPMessageType.get(schema.header['type']),
             v=bool(schema.header['v']),
             length=schema.length,
             flags=schema.header['flags'],
@@ -1027,7 +1037,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         """
         return Data_CTARMessage(
             version=schema.header['version'],
-            type=schema.header['type'],
+            type=Enum_CXTPMessageType.get(schema.header['type']),
             v=bool(schema.header['v']),
             length=schema.length,
             a=bool(schema.header['flags'] >> 6),
@@ -1082,7 +1092,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             statuses.append(Data_ContextStatus(fpt=entry.fpt, status=entry.status, reserved=entry.reserved))
         return Data_CTAAMessage(
             version=schema.header['version'],
-            type=schema.header['type'],
+            type=Enum_CXTPMessageType.get(schema.header['type']),
             v=bool(schema.header['v']),
             length=schema.length,
             reserved=schema.header['flags'],
@@ -1090,7 +1100,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             statuses=tuple(statuses),
         )
 
-    def _make_obj_none(self, code: 'int', message: 'Optional[Data_UnknownObject]' = None, /, *,  # pylint: disable=unused-argument
+    def _make_obj_none(self, code: 'Enum_ExtensionClass', message: 'Optional[Data_UnknownObject]' = None, /, *,  # pylint: disable=unused-argument
                        c_type: 'int' = 0, data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_UnknownObject':
         """Make an extension object not decoded.
 
@@ -1117,7 +1127,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             data=data,
         )
 
-    def _make_obj_mpls_label_stack(self, code: 'int', message: 'Optional[Data_MPLSLabelStackObject]' = None, /, *,  # pylint: disable=unused-argument
+    def _make_obj_mpls_label_stack(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
+                                   message: 'Optional[Data_MPLSLabelStackObject]' = None, /, *,
                                    entries: 'Iterable[Data_LabelStackEntry | Mapping[str, Any]]' = (),
                                    **kwargs: 'Any') -> 'Schema_MPLSLabelStackObject':
         """Make the MPLS Label Stack object.
@@ -1165,7 +1176,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             data=b'',
         )
 
-    def _make_obj_interface_information(self, code: 'int',  # pylint: disable=unused-argument
+    def _make_obj_interface_information(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
                                         message: 'Optional[Data_InterfaceInformationObject]' = None, /, *,
                                         role: 'int' = 0, reserved_1: 'int' = 0, reserved_2: 'int' = 0,
                                         if_index: 'Optional[int]' = None,
@@ -1212,7 +1223,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             if_index=if_index, address=address, name=name, mtu=mtu, data=data,
         ))
 
-    def _make_obj_interface_identification(self, code: 'int',  # pylint: disable=too-many-arguments,unused-argument
+    def _make_obj_interface_identification(self, code: 'Enum_ExtensionClass',  # pylint: disable=too-many-arguments,unused-argument
                                            message: 'Optional[Data_ExtensionObject]' = None, /, *,
                                            c_type: 'Optional[int]' = None, name: 'Optional[bytes | str]' = None,
                                            if_index: 'Optional[int]' = None, afi: 'Optional[int]' = None,
@@ -1301,7 +1312,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             **fields,
         )
 
-    def _make_obj_node_identification(self, code: 'int', message: 'Optional[Data_NodeIdentificationObject]' = None,  # pylint: disable=unused-argument
+    def _make_obj_node_identification(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
+                                      message: 'Optional[Data_NodeIdentificationObject]' = None,
                                       /, *, reserved: 'int' = 0, reserved_2: 'int' = 0,
                                       address: 'Optional[Data_AddressSubObject | Mapping[str, Any] | Any]' = None,
                                       name: 'Optional[Data_NameSubObject | Mapping[str, Any] | bytes | str]' = None,
@@ -1338,7 +1350,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             Schema_NodeIdentificationObject, code, flags, address=address, name=name, data=data,
         ))
 
-    def _make_obj_extended_interface_information(self, code: 'int',  # pylint: disable=unused-argument
+    def _make_obj_extended_interface_information(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
                                                  message: 'Optional[Data_ExtendedInterfaceInformationObject]' = None,
                                                  /, *, role: 'int' = 0, if_index: 'Optional[int]' = None,
                                                  address: 'Optional[Data_AddressSubObject | Mapping[str, Any] | Any]' = None,  # pylint: disable=line-too-long
@@ -1378,7 +1390,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             if_index=if_index, address=address, name=name, mtu=mtu, data=data,
         ))
 
-    def _make_mobility_none(self, code: 'int', message: 'Optional[Data_MobilityMessage]' = None, /,  # pylint: disable=unused-argument
+    def _make_mobility_none(self, code: 'Enum_MobilitySubtype', message: 'Optional[Data_MobilityMessage]' = None, /,  # pylint: disable=unused-argument
                             **kwargs: 'Any') -> 'bytes':
         """Make the body of an Experimental Mobility message of a subtype not decoded.
 
@@ -1398,7 +1410,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         """
         raise ProtocolError(f'{self.alias}: [Subtype {code}] no layout to make a body by; give its octets as data')
 
-    def _make_mobility_card(self, code: 'int', message: 'Optional[Data_CARDMessage]' = None, /, *,  # pylint: disable=unused-argument
+    def _make_mobility_card(self, code: 'Enum_MobilitySubtype', message: 'Optional[Data_CARDMessage]' = None, /, *,  # pylint: disable=unused-argument
                             options: 'Iterable[Data_CARDOption | Mapping[str, Any]]' = (),
                             **kwargs: 'Any') -> 'bytes':
         """Make the body of a CARD message.
@@ -1423,8 +1435,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         return self._make_card_options(options)
 
     @_forwards_keywords
-    def _make_mobility_cxtp(self, code: 'int', message: 'Optional[Data_CXTPMessage]' = None, /, *,
-                            type: 'int' = 1, **kwargs: 'Any') -> 'bytes':  # pylint: disable=redefined-builtin
+    def _make_mobility_cxtp(self, code: 'Enum_MobilitySubtype', message: 'Optional[Data_CXTPMessage]' = None, /, *,
+                            type: 'Enum_CXTPMessageType | int' = Enum_CXTPMessageType.CTAR,  # pylint: disable=redefined-builtin
+                            **kwargs: 'Any') -> 'bytes':
         """Make the body of a CXTP message.
 
         Args:
@@ -1446,7 +1459,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         """
         if message is not None:
             type = message.type
-        type = self._make_uint(type, bits=5, name='CXTP message type')
+        type = self._make_index(type, Enum_CXTPMessageType, bits=5, name='CXTP message type')
         unknown = isinstance(message, Data_UnknownCXTPMessage)
         name = 'none' if unknown else self._lookup_registry(self.__cxtp_message__, type)
         if isinstance(name, str):
@@ -1458,14 +1471,15 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         self._check_builder(meth, kwargs, name=f'[Subtype {code}] [CXTP {type}]')
         return meth(type, **kwargs)
 
-    def _make_card_none(self, code: 'int', message: 'Optional[Data_UnknownCARDOption]' = None, /, *,  # pylint: disable=unused-argument
-                        data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_UnknownCARDOption':
+    def _make_card_none(self, code: 'Enum_CARDOptionType', message: 'Optional[Data_UnknownCARDOption]' = None, /, *,  # pylint: disable=unused-argument
+                        data: 'bytes' = b'\x00\x00\x00\x00\x00\x00', **kwargs: 'Any') -> 'Schema_UnknownCARDOption':
         """Make a CARD option not decoded.
 
         Args:
             code: option type
             message: option data
-            data: octets after the type and the length
+            data: octets after the type and the length, by default the zeros
+                filling one 8-octet unit
             **kwargs: arbitrary keyword arguments
 
         Returns:
@@ -1489,7 +1503,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             data=data,
         )
 
-    def _make_card_request(self, code: 'int', message: 'Optional[Data_CARDRequestOption]' = None, /, *,  # pylint: disable=unused-argument
+    def _make_card_request(self, code: 'Enum_CARDOptionType', message: 'Optional[Data_CARDRequestOption]' = None, /, *,  # pylint: disable=unused-argument
                            version: 'int' = 1, p: 'bool' = False, c: 'bool' = False, a: 'bool' = False,
                            t: 'bool' = False, reserved: 'int' = 0, sequence: 'int' = 0,
                            sub_options: 'Iterable[Data_CARDSubOption | Mapping[str, Any]]' = (),
@@ -1537,7 +1551,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             data=octets,
         )
 
-    def _make_card_reply(self, code: 'int', message: 'Optional[Data_CARDReplyOption]' = None, /, *,  # pylint: disable=unused-argument
+    def _make_card_reply(self, code: 'Enum_CARDOptionType', message: 'Optional[Data_CARDReplyOption]' = None, /, *,  # pylint: disable=unused-argument
                          version: 'int' = 1, p: 'bool' = False, u: 'bool' = False, l: 'bool' = False,
                          reserved: 'int' = 0, sequence: 'int' = 0,
                          sub_options: 'Iterable[Data_CARDSubOption | Mapping[str, Any]]' = (),
@@ -1583,7 +1597,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             data=octets,
         )
 
-    def _make_cxtp_none(self, code: 'int', message: 'Optional[Data_UnknownCXTPMessage]' = None, /, *,  # pylint: disable=unused-argument
+    def _make_cxtp_none(self, code: 'Enum_CXTPMessageType', message: 'Optional[Data_UnknownCXTPMessage]' = None, /, *,  # pylint: disable=unused-argument
                         version: 'int' = 1, v: 'bool' = False, flags: 'int' = 0, data: 'bytes' = b'',
                         **kwargs: 'Any') -> 'bytes':
         """Make a CXTP message not decoded.
@@ -1620,7 +1634,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             data=data,
         ).pack()
 
-    def _make_cxtp_ctar(self, code: 'int', message: 'Optional[Data_CTARMessage]' = None, /, *,  # pylint: disable=too-many-arguments,unused-argument
+    def _make_cxtp_ctar(self, code: 'Enum_CXTPMessageType', message: 'Optional[Data_CTARMessage]' = None, /, *,  # pylint: disable=too-many-arguments,unused-argument
                         version: 'int' = 1, a: 'bool' = False, reserved: 'int' = 0,
                         previous_address: 'Optional[IPv4Address | IPv6Address | str | bytes | int]' = None,
                         ar_address: 'Optional[IPv4Address | IPv6Address | str | bytes | int]' = None,
@@ -1677,7 +1691,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             data=octets,
         ).pack()
 
-    def _make_cxtp_ctaa(self, code: 'int', message: 'Optional[Data_CTAAMessage]' = None, /, *,  # pylint: disable=unused-argument
+    def _make_cxtp_ctaa(self, code: 'Enum_CXTPMessageType', message: 'Optional[Data_CTAAMessage]' = None, /, *,  # pylint: disable=unused-argument
                         version: 'int' = 1, reserved: 'int' = 0,
                         previous_address: 'Optional[IPv4Address | IPv6Address | str | bytes | int]' = None,
                         statuses: 'Iterable[Data_ContextStatus | Mapping[str, Any]]' = (),
@@ -2027,7 +2041,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             if isinstance(model, (Data_InterfaceInformationObject, Data_ExtendedInterfaceInformationObject)):
                 if (model.class_num, model.role) in roles:
                     nonconforming(f'{self.alias}: [TypeNo {message}] [ClassNum {model.class_num}] two objects '
-                                  f'of role {model.role}', mimic=mimic if model.class_num == 2 else None)
+                                  f'of role {model.role}',
+                                  mimic=mimic if model.class_num == Enum_ExtensionClass.Interface_Information_Object
+                                  else None)
                 roles.add((model.class_num, model.role))
 
         extension = Data_Extension(
@@ -2092,7 +2108,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             schema.checksum = compute_checksum(schema.pack())
         return schema.pack()
 
-    def _object_in_scope(self, code: 'int', message: 'int') -> 'bool':
+    def _object_in_scope(self, code: 'Enum_ExtensionClass', message: 'int') -> 'bool':
         """Tell whether the specification of an object class appends it to a message.
 
         Args:
@@ -2107,11 +2123,12 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         .. versionadded:: 1.13.0
 
         """
-        if code == 1:
+        if code == Enum_ExtensionClass.MPLS_Label_Stack_Class:
             return (self.alias, message) in MPLS_LABEL_STACK_MESSAGES
-        if code in (2, 5, 7):
+        if code in (Enum_ExtensionClass.Interface_Information_Object, Enum_ExtensionClass.Node_Identification_Object,
+                    Enum_ExtensionClass.Extended_Interface_Information_Object):
             return (self.alias, message) in INTERFACE_INFORMATION_MESSAGES
-        if code == 3:
+        if code == Enum_ExtensionClass.Interface_Identification_Object:
             return (self.alias, message) in INTERFACE_IDENTIFICATION_MESSAGES
         return True
 
@@ -2133,7 +2150,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         .. versionadded:: 1.13.0
 
         """
-        code = octets[2]
+        code = cast('Enum_ExtensionClass', octets[2])  # get() refuses class 0; an int keys a member's entry
         name = self._lookup_registry(self.__object__, code) if self._object_in_scope(code, message) else 'none'
         if isinstance(name, str):
             meth = cast('ObjectParser', getattr(self, f'_read_obj_{name}', self._read_obj_none))
@@ -2149,7 +2166,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                 # that fit, unflagged (epan/dissectors/packet-icmp.c).
                 nonconforming(f'{self.alias}: [TypeNo {message}] [ClassNum {code}] invalid format: the pieces '
                               f'its C-Type {schema.c_type:#04x} lays out run past its length of {len(octets)}',
-                              mimic=self._mimic(wireshark='accept') if code in (1, 2) else None)
+                              mimic=self._mimic(wireshark='accept') if code in (
+                                  Enum_ExtensionClass.MPLS_Label_Stack_Class,
+                                  Enum_ExtensionClass.Interface_Information_Object,
+                              ) else None)
             else:
                 model = meth(schema, message=message)
         if model is None:
@@ -2183,13 +2203,13 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         """
         if isinstance(item, Data_ExtensionObject):
-            code, fields = item.class_num, None  # type: int, Optional[dict[str, Any]]
+            code, fields = item.class_num, None  # type: Enum_ExtensionClass, Optional[dict[str, Any]]
             unknown = isinstance(item, Data_UnknownObject)
         elif isinstance(item, collections.abc.Mapping):
             fields = dict(item)
             if 'class_num' not in fields:
                 raise ProtocolError(f'{self.alias}: [TypeNo {message}] extension object has no class_num')
-            code = self._make_uint(fields.pop('class_num'), bits=8, name='class_num')
+            code = self._make_index(fields.pop('class_num'), Enum_ExtensionClass, bits=8, name='class_num')
             unknown = False
         else:
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension object: {item!r}')
@@ -2248,7 +2268,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         address = name = None
         # NOTE: Wireshark and Scapy 2.8.0 read the sub-objects of the Interface Information Object alone, checking
         # no AFI nor, but for Wireshark's flag on a zero, name length; Scapy misreads an AFI other than 1 and 2.
-        decoded = schema.class_num == 2
+        decoded = schema.class_num == Enum_ExtensionClass.Interface_Information_Object
         if schema.afi is not None:
             if schema.afi not in (1, 2):
                 nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid IP Address Sub-Object AFI: '
@@ -2276,7 +2296,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         return address, name
 
     def _make_sub_objects(self, schema: 'Type[Schema_InterfaceInformationObject | Schema_NodeIdentificationObject]',
-                         code: 'int', flags: 'int', *, if_index: 'Optional[int]' = None,
+                         code: 'Enum_ExtensionClass', flags: 'int', *, if_index: 'Optional[int]' = None,
                          address: 'Optional[Data_AddressSubObject | Mapping[str, Any] | Any]' = None,
                          name: 'Optional[Data_NameSubObject | Mapping[str, Any] | bytes | str]' = None,
                          mtu: 'Optional[int]' = None,
@@ -2399,7 +2419,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                           'the probed interface', mimic=mimic)
             return None, b''
         extension = self._read_extension(data, message=message)
-        objects = [item for item in extension.objects if item.class_num == 3]
+        objects = [item for item in extension.objects
+                   if item.class_num == Enum_ExtensionClass.Interface_Identification_Object]
         if len(objects) != 1:
             nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension structure: {len(objects)} Interface '
                           'Identification Objects, not exactly one', mimic=mimic)
@@ -2408,7 +2429,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                           'Interface Identification Object identifies no interface by address', mimic=mimic)
         return extension, b''
 
-    def _read_mobility(self, data: 'bytes', *, code: 'int', message: 'int',
+    def _read_mobility(self, data: 'bytes', *, code: 'Enum_MobilitySubtype', message: 'int',
                        cut: 'bool') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
         """Read the body of an Experimental Mobility message (:rfc:`4065#section-8`).
 
@@ -2438,7 +2459,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             meth = name[0]
         return meth(data, message=message)
 
-    def _make_mobility(self, code: 'int', body: 'Data_MobilityMessage | Mapping[str, Any]', *,
+    def _make_mobility(self, code: 'Enum_MobilitySubtype', body: 'Data_MobilityMessage | Mapping[str, Any]', *,
                        message: 'int') -> 'bytes':
         """Make the body of an Experimental Mobility message.
 
@@ -2502,7 +2523,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             if not size or offset + size > len(data):
                 raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: CARD option of '
                                     f'{size} octet(s), none or past the {len(data) - offset} octet(s) left')
-            octets, code = data[offset:offset + size], data[offset]
+            octets, code = data[offset:offset + size], Enum_CARDOptionType.get(data[offset])
             name = self._lookup_registry(self.__card_option__, code)
             if isinstance(name, str):
                 meth = cast('CARDOptionParser', getattr(self, f'_read_card_{name}', self._read_card_none))
@@ -2549,13 +2570,14 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         octets = b''
         for item in items:
             if isinstance(item, Data_CARDOption):
-                code, fields = item.type, None  # type: int, Optional[dict[str, Any]]
+                code, fields = item.type, None  # type: Enum_CARDOptionType, Optional[dict[str, Any]]
                 unknown = isinstance(item, Data_UnknownCARDOption)
             elif isinstance(item, collections.abc.Mapping):
                 fields = dict(item)
                 if 'type' not in fields:
                     raise ProtocolError(f'{self.alias}: CARD option has no type')
-                code, unknown = self._make_uint(fields.pop('type'), bits=8, name='CARD option type'), False
+                code = self._make_index(fields.pop('type'), Enum_CARDOptionType, bits=8, name='CARD option type')
+                unknown = False
             else:
                 raise ProtocolError(f'{self.alias}: invalid CARD option: {item!r}')
             name = 'none' if unknown else self._lookup_registry(self.__card_option__, code)

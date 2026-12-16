@@ -86,6 +86,8 @@ EXPECTED_TO_REJECT_ZERO = frozenset({
     # IANA's EAP Packet Codes registry lists no Code 0, nor a band holding it (#2974).
     'pcapkit.const.eap.code.Code',
     'pcapkit.const.ftp.command.ConformanceRequirement',
+    # IANA's ICMP Extension Object Classes registry lists no Class-Num 0, nor a band holding it (#3745).
+    'pcapkit.const.icmp.extension_class.ExtensionClass',
     'pcapkit.const.sctp.cause_code.CauseCode',
     'pcapkit.const.sctp.parameter.Parameter',
     'pcapkit.const.mh.mn_id_subtype.MNIDSubtype',

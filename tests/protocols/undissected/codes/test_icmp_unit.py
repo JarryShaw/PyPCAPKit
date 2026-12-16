@@ -1,35 +1,33 @@
 # -*- coding: utf-8 -*-
-"""The ICMP types and Neighbor Discovery options with no per-entry handler (#3008).
+"""The ICMP codes with no per-entry handler (#3008).
 
-The ``icmpv4-type``, ``icmpv6-type`` and ``icmpv6-nd-option`` families of
-:file:`examples/generators/option_families/icmp.py`; its other families are keyed
-by no enumeration. Each code reaches the generic
-reader: ``_read_data_type_none`` of
+The families of :file:`examples/generators/option_families/icmp.py`. Each code
+reaches the generic reader: ``_read_data_type_none`` of
 :class:`~pcapkit.protocols.internet.icmpv4.protocol.ICMPv4` or
-:class:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6`, or :meth:`ICMPv6._read_opt_none
-<pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_none>`.
+:class:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6`, :meth:`ICMPv6._read_opt_none
+<pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_none>`, or the ``_read_obj_none``,
+``_read_mobility_none``, ``_read_card_none`` or ``_read_cxtp_none`` of
+:class:`~pcapkit.protocols.internet.icmp.protocol.ICMP`.
 
 """
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from tests.protocols.undissected import _ledger
+
+if TYPE_CHECKING:
+    from typing import Any
 
 #: Test tier (#1958): a sweep over every code of these families with no per-entry handler.
 __tier__ = 'LATEST'
 
 
 class ICMPCodesTests(_ledger.CodesLedger):
-    """ICMPv4 and ICMPv6 types, and Neighbor Discovery option types."""
+    """ICMPv4 and ICMPv6 types, Neighbor Discovery option types, and the codes of
+    the extension objects and Experimental Mobility messages."""
 
     FAMILY_MODULE = 'icmp'
-
-    UNENUMERATED = {
-        'icmp-extension-object': 'keyed by Class-Num, which no enumeration of pcapkit.const lists',
-        'icmp-mobility-subtype': 'keyed by Experimental Mobility subtype, which no enumeration of pcapkit.const lists',
-        'icmp-card-option': 'keyed by CARD option type, an integer both members share, which RFC 4065 sections '
-                            '3 and 4 number from two registries',
-        'icmp-cxtp-message': 'keyed by CXTP message type, which no enumeration of pcapkit.const lists',
-    }
 
     UNDISSECTED = {
         'icmpv4-type': (),
@@ -83,6 +81,12 @@ class ICMPCodesTests(_ledger.CodesLedger):
             'CARD_Reply_option',
             'Encrypted_DNS_Option',
         ),
+        # Objects of ICMPv6 messages (RFC 8883 section 3.1, draft-ietf-6man-icmpv6-reflection-19
+        # section 5).
+        'icmp-extension-object': ('Extended_Information', 'Reflect_All'),
+        'icmp-mobility-subtype': (),
+        'icmp-card-option': ('CARD_MN_AR_signature_option',),
+        'icmp-cxtp-message': (),
     }
     FORMATLESS = {
         'icmpv4-type': {
@@ -117,3 +121,11 @@ class ICMPCodesTests(_ledger.CodesLedger):
             'Mobile_Host_Redirect': '#3044',
         },
     }
+
+    def codes(self, label: 'str') -> 'dict[str, Any]':
+        """CXTP message types as ICMP carries them: the CTAR and the CTAA (RFC 4067 section 3.2)."""
+        if label != 'icmp-cxtp-message':
+            return super().codes(label)
+        from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType
+
+        return {member.name: member for member in (CXTPMessageType.CTAR, CXTPMessageType.CTAA)}
