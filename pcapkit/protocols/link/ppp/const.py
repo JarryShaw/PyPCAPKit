@@ -30,8 +30,9 @@ PPP_LQR_LENGTH = 48
 #: below 4, as :ref:`mimic-mode-ppp` has them (:issue:`3761`): Wireshark's
 #: ``dissect_cp``, ``dissect_bap`` and ``dissect_pap`` read that Length
 #: unflagged, where ``dissect_chap`` labels it invalid and the rest have no
-#: dissector, and Scapy 2.8.0 binds only these five to ``PPP``, reading it
-#: unflagged. Any other is as unset.
+#: dissector, and Scapy 2.8.0 reads it unflagged in those it binds to
+#: ``PPP``. Any other is as unset, and a BAP Response short of its Response
+#: Code is refused under every value.
 _SILENT_SHORT_LENGTH = {
     'wireshark': frozenset({
         Enum_Protocol.Internet_Protocol_Control_Protocol,

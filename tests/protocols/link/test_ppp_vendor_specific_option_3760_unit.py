@@ -3,7 +3,7 @@
 
 RFC 2153, section 2.1, gives every PPP control protocol the Vendor-Specific option,
 type 0. IANA's OSINLCP, ATCP and IPXCP registries do not list it, nor does BACP's
-hand-written table (#3704), so the four option tables name it themselves, and the types
+hand-written table (#3704), so their option tables name it themselves, and the types
 they leave unlisted still read as Unassigned. Its data, an OUI, a Kind and a Value, stay
 octets, as every option's do. Every octet string here is built by hand, and every layer
 rebuilds byte-exactly.
@@ -46,7 +46,7 @@ def _tables():  # type: ignore[no-untyped-def]
 
 
 class TestPPPVendorSpecificOption(unittest.TestCase):
-    """Type 0 in each of the four option tables, read, rebuilt and made, and the types they leave unlisted."""
+    """Type 0 in each of those option tables, read, rebuilt and made, and the types they leave unlisted."""
 
     def test_type_0_is_vendor_specific(self) -> None:
         for _, enum, members in _tables():

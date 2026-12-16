@@ -215,15 +215,25 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read with empty data and warned of, rebuilt byte-exactly, and
        refused on a fresh construction, as LCP discards such a packet
        (:rfc:`1661#section-5`) and the other control protocols count the same
-       fields
+       fields; a BAP Response is warned of and refused, as short of its
+       Response Code
    * -
      - ``wireshark``
      - read and built silently for LCP, IPCP, IPv6CP, OSINLCP, CCP, MPLSCP,
        BACP, BAP and PAP, as ``dissect_cp``, ``dissect_bap`` and
-       ``dissect_pap`` read the Length unflagged; as unset for CHAP, whose
-       Length ``dissect_chap`` labels ``invalid, must be >= 4``, and for XNSCP,
-       DNCP, ATCP, IPXCP, ECP and the individual-link forms of ECP and CCP,
-       which Wireshark does not dissect (:file:`dissectors/packet-ppp.c`)
+       ``dissect_pap`` read the Length unflagged, but a BAP Response is
+       refused, as under every value; as unset for CHAP, whose Length
+       ``dissect_chap`` labels ``invalid, must be >= 4``, and for XNSCP, DNCP,
+       ATCP, IPXCP, ECP and the individual-link forms of ECP and CCP, which
+       Wireshark does not dissect. Where the Length leaves out a field,
+       Wireshark reads it from the octets past the Length: ``dissect_cp`` those
+       of Codes 0 and 8 to 13, such as an Echo-Request's Magic-Number,
+       ``dissect_bap`` a Response's Response Code, and ``dissect_pap`` any of
+       PAP's, such as an Authenticate-Ack's Msg-Length. :mod:`pcapkit` does not
+       follow, as those octets are padding, ignored on reception
+       (:rfc:`1661#section-5`, :rfc:`1334#section-2.2`,
+       :rfc:`2125#section-5.5`), and keeps them as ``Raw``
+       (:file:`dissectors/packet-ppp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
