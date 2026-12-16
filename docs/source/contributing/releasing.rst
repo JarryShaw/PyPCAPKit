@@ -560,47 +560,19 @@ ever drift apart, the failure is a release that did not happen, which
 The Release Pipeline
 --------------------
 
-.. mermaid::
+.. image:: /_static/diagrams/release-pipeline.svg
+   :alt: The release pipeline's jobs from top to bottom: a v* tag push and a completed
+      Vendor Update run reach version_check, then unit-tests, the github approval, tag,
+      pypi, pypi-ktlo, conda-build, its conda-test legs and conda, with release_status
+      after all of them
+   :class: only-light
 
-   ---
-   config:
-     flowchart:
-       nodeSpacing: 20
-   ---
-   flowchart TD
-       T1["push: tags v*<br/>ref_name starts with v"]
-       T2["workflow_run:<br/>Vendor Update completed<br/>ref_name = main"]
-       subgraph JOBS ["every other job"]
-           VU["vendor_update --<br/>reads whether<br/>Vendor Update's<br/>vendor-update job ran;<br/>skipped on a push"]
-           VC["version_check -- reads<br/>pcapkit.__version__<br/>computes each job's<br/>own evidence<br/>no gate, read-only"]
-           UT["unit-tests --<br/>Release test gate<br/>skipped when nothing<br/>is publishable"]
-           GH["github -- GitHub Release<br/>creates/attaches<br/>the v* tag<br/>THE ONLY APPROVAL"]
-           TG["tag -- Conda Tag<br/>conda-&lt;version&gt;+0 tag<br/>at github.sha<br/>then conda/build<br/>reset on main"]
-           PY["pypi -- build + publish<br/>OIDC trusted<br/>publishing"]
-           PYK["pypi-ktlo --<br/>pypi's steps on<br/>each KTLO Python"]
-           CB["conda-build -- one<br/>noarch package<br/>its own evidence,<br/>an artifact"]
-           CT["conda-test --<br/>installs that file<br/>on each platform and<br/>supported Python"]
-           CTK["conda-test-ktlo --<br/>installs it on<br/>each platform and<br/>KTLO Python"]
-           CD["conda -- upload<br/>once every<br/>supported leg<br/>passed"]
-       end
-       T2 --> VU
-       VU --> VC
-       T1 ---> VC
-       VC --> UT
-       UT --> GH
-       GH --> TG
-       GH --> PY
-       GH --> PYK
-       TG --> CB
-       GH --> CB
-       CB --> CT
-       CB --> CTK
-       CT --> CD
-       JOBS -->|"needs all of them"| RS["release_status --<br/>always runs<br/>reports why nothing<br/>released, or that it did"]
-       CD ~~~ RS
-       JOBS ~~~ RS
-       classDef gate stroke-dasharray:6 3,stroke-width:2px
-       class GH gate
+.. image:: /_static/diagrams/release-pipeline-dark.svg
+   :alt: The release pipeline's jobs from top to bottom: a v* tag push and a completed
+      Vendor Update run reach version_check, then unit-tests, the github approval, tag,
+      pypi, pypi-ktlo, conda-build, its conda-test legs and conda, with release_status
+      after all of them
+   :class: only-dark
 
 A transitive reduction: ``version_check`` and ``unit-tests`` are also direct
 ``needs:`` of ``tag``, ``pypi``, ``pypi-ktlo``, ``conda-build`` and ``conda``

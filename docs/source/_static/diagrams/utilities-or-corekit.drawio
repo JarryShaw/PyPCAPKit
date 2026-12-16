@@ -1,0 +1,159 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="p1">
+    <mxGraphModel grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="NEW" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="a new support module,&lt;br&gt;helper, constant&lt;br&gt;or ContextVar" vertex="1">
+          <mxGeometry height="80" width="219" x="40.5" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="CONST" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="a constant?" vertex="1">
+          <mxGeometry height="67" width="177" x="61.5" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="LAYER" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="a schema-layer&lt;br&gt;helper used&lt;br&gt;outside it?" vertex="1">
+          <mxGeometry height="168" width="219" x="40.5" y="277" as="geometry" />
+        </mxCell>
+        <mxCell id="SHARED" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="corekit.const&lt;br&gt;one module&lt;br&gt;per topic" vertex="1">
+          <mxGeometry height="80" width="147" x="341.5" y="321" as="geometry" />
+        </mxCell>
+        <mxCell id="OWNC" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="the const module&lt;br&gt;of its package&lt;br&gt;or family base" vertex="1">
+          <mxGeometry height="80" width="174" x="541" y="321" as="geometry" />
+        </mxCell>
+        <mxCell id="OWNED" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="a helper in&lt;br&gt;one protocol&#39;s&lt;br&gt;own modules?" vertex="1">
+          <mxGeometry height="168" width="219" x="40.5" y="495" as="geometry" />
+        </mxCell>
+        <mxCell id="SCHEMA" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="corekit.schema&lt;br&gt;one module&lt;br&gt;per group" vertex="1">
+          <mxGeometry height="80" width="156" x="417" y="539" as="geometry" />
+        </mxCell>
+        <mxCell id="VAR" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="a ContextVar?" vertex="1">
+          <mxGeometry height="67" width="205" x="47.5" y="744.5" as="geometry" />
+        </mxCell>
+        <mxCell id="STAY" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="stays in its&lt;br&gt;protocol&lt;br&gt;or family" vertex="1">
+          <mxGeometry height="80" width="138" x="579" y="762" as="geometry" />
+        </mxCell>
+        <mxCell id="CTX" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="utilities.&lt;br&gt;contextvars" vertex="1">
+          <mxGeometry height="61" width="129" x="15.5" y="977" as="geometry" />
+        </mxCell>
+        <mxCell id="PRIV" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="private, in&lt;br&gt;that module" vertex="1">
+          <mxGeometry height="61" width="129" x="163.5" y="977" as="geometry" />
+        </mxCell>
+        <mxCell id="UTIL" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="usable by any&lt;br&gt;code, importing&lt;br&gt;no pcapkit but&lt;br&gt;utilities?" vertex="1">
+          <mxGeometry height="219" width="233" x="323.5" y="898" as="geometry" />
+        </mxCell>
+        <mxCell id="CORE" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="corekit" vertex="1">
+          <mxGeometry height="42" width="93" x="153.5" y="1240" as="geometry" />
+        </mxCell>
+        <mxCell id="VER" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="differs by&lt;br&gt;interpreter&lt;br&gt;version?" vertex="1">
+          <mxGeometry height="168" width="177" x="351.5" y="1177" as="geometry" />
+        </mxCell>
+        <mxCell id="COMPAT" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="utilities.compat, behind&lt;br&gt;a sys.version_info gate" vertex="1">
+          <mxGeometry height="61" width="246" x="167" y="1405" as="geometry" />
+        </mxCell>
+        <mxCell id="OWN" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="a utilities module,&lt;br&gt;not compat" vertex="1">
+          <mxGeometry height="61" width="201" x="484.5" y="1405" as="geometry" />
+        </mxCell>
+        <mxCell id="e0" edge="1" parent="1" source="NEW" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;" target="CONST" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="CONST" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;" target="LAYER" value="no">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="CONST" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="SHARED" value="referenced&lt;br&gt;beyond its&lt;br&gt;protocol or family">
+          <mxGeometry relative="1" x="0.528443" as="geometry">
+            <Array as="points">
+              <mxPoint x="415" y="163.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="CONST" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="OWNC" value="referenced by its&lt;br&gt;protocol or&lt;br&gt;family alone">
+          <mxGeometry relative="1" x="0.712066" as="geometry">
+            <Array as="points">
+              <mxPoint x="628" y="163.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="LAYER" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=0.75;exitY=0.75;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="SCHEMA" value="yes">
+          <mxGeometry relative="1" x="0.178886" as="geometry">
+            <Array as="points">
+              <mxPoint x="205" y="509" />
+              <mxPoint x="495" y="509" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="LAYER" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;" target="OWNED" value="no">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="OWNED" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="SCHEMA" value="in its schema,&lt;br&gt;used beyond&lt;br&gt;its protocol&lt;br&gt;or family">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="OWNED" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=0.75;exitY=0.75;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="STAY" value="used by its&lt;br&gt;protocol or&lt;br&gt;family alone">
+          <mxGeometry relative="1" x="0.849358" as="geometry">
+            <Array as="points">
+              <mxPoint x="205" y="653" />
+              <mxPoint x="648" y="653" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="OWNED" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=0.75;exitY=0.75;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" target="UTIL" value="elsewhere,&lt;br&gt;used beyond its&lt;br&gt;protocol or family">
+          <mxGeometry relative="1" x="0.39816" as="geometry">
+            <Array as="points">
+              <mxPoint x="205" y="653" />
+              <mxPoint x="498" y="653" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="OWNED" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;" target="VAR" value="no">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="VAR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.33;entryY=0;entryDx=0;entryDy=0;" target="UTIL" value="no">
+          <mxGeometry relative="1" x="-0.449401" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="778" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="VAR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="CTX" value="set or read&lt;br&gt;by several&lt;br&gt;modules">
+          <mxGeometry relative="1" x="0.36518" as="geometry">
+            <Array as="points">
+              <mxPoint x="150" y="827.5" />
+              <mxPoint x="80" y="827.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="VAR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="PRIV" value="used by&lt;br&gt;one module&lt;br&gt;only">
+          <mxGeometry relative="1" x="0.386037" as="geometry">
+            <Array as="points">
+              <mxPoint x="150" y="827.5" />
+              <mxPoint x="228" y="827.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="UTIL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=0.25;exitY=0.75;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="CORE" value="no">
+          <mxGeometry relative="1" x="0.329624" as="geometry">
+            <Array as="points">
+              <mxPoint x="381" y="1210" />
+              <mxPoint x="200" y="1210" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="1" source="UTIL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;" target="VER" value="yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" edge="1" parent="1" source="VER" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="COMPAT" value="yes">
+          <mxGeometry relative="1" x="0.29927" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="1261" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e16" edge="1" parent="1" source="VER" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="OWN" value="no">
+          <mxGeometry relative="1" x="0.281796" as="geometry">
+            <Array as="points">
+              <mxPoint x="585" y="1261" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

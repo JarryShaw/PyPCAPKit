@@ -9,14 +9,18 @@ triggers, and one graph node per file with an edge for each ``push``,
 ``pull_request`` and ``workflow_run`` trigger, a branch trigger's from the node
 labelled with its branches (#2942). The page states no count of the
 files (#1103's ruling, #1811); the row and node per file are what keep it whole.
+The graphs are draw.io diagrams (#3721), each read from the ``.drawio`` source of
+the export the section embeds.
 
 """
 
 from __future__ import annotations
 
+import html
 import pathlib
 import re
 import unittest
+import xml.etree.ElementTree as ET
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -25,6 +29,7 @@ if TYPE_CHECKING:
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / '.github' / 'workflows'
 DOC = ROOT / 'docs' / 'source' / 'contributing' / 'workflows.rst'
+DIAGRAMS = ROOT / 'docs' / 'source' / '_static' / 'diagrams'
 
 DAYS = {'0': 'Sun', '1': 'Mon', '2': 'Tue', '3': 'Wed', '4': 'Thu', '5': 'Fri', '6': 'Sat',
         '*': 'daily'}
@@ -101,20 +106,50 @@ def table_rows(page: 'str') -> 'list[list[str]]':
     return rows[1:]
 
 
-def graph(page: 'str') -> 'tuple[dict[str, str], set[str]]':
-    """The mermaid graph's workflow nodes, by file, and its edges."""
-    section = page.split('.. mermaid::', 1)[1].split('\nThe double relationship', 1)[0]
-    nodes = {match.group(3): match.group(1)
-             for match in re.finditer(r'(?m)^ +(\w+)\["([^"<]+)<br/>([\w.-]+\.yml)"\]$', section)}
-    edges = {' '.join(line.split()) for line in section.splitlines() if '-->' in line or '==>' in line}
-    return nodes, edges
+def graph_sources(page: 'str') -> 'dict[str, str]':
+    """The ``.drawio`` source of each graph *The Graph* embeds, by name.
+
+    Only the light export is read: its dark twin only recolours it, which
+    :file:`test_docs_diagram_sources_unit.py` checks.
+    """
+    section = page.split('\nThe Graph\n---------\n', 1)[1].split('\nThe double relationship', 1)[0]
+    names = re.findall(r'(?m)^\.\. image:: /_static/diagrams/([\w-]+)\.svg$', section)
+    return {name: (DIAGRAMS / f'{name}.drawio').read_text(encoding='utf-8')
+            for name in names if not name.endswith('-dark')}
 
 
-def trigger_nodes(page: 'str') -> 'dict[str, str]':
-    """The first graph's branch-trigger nodes, by label, as ``push: main, develop``."""
-    section = page.split('.. mermaid::', 1)[1].split('\nThe double relationship', 1)[0]
-    return {match.group(2): match.group(1)
-            for match in re.finditer(r'(?m)^ +(\w+)\["((?:push|pull_request): [^"]+)"\]$', section)}
+def cells(sources: 'dict[str, str]') -> 'tuple[dict[str, str], set[str]]':
+    """Each vertex's label by id, and each edge in Mermaid's arrow notation, over the graphs.
+
+    A thick edge is ``==>``, a dashed one ``-.->`` and any other ``-->``, with its label
+    between bars; a label's line breaks read as ``<br/>`` on a vertex and a space on an edge.
+    """
+    labels = {}  # type: dict[str, str]
+    edges = set()  # type: set[str]
+    for source in sources.values():
+        for cell in ET.fromstring(source).iter('mxCell'):
+            label = ' '.join(re.sub(r'<br\s*/?>', '<br/>', html.unescape(cell.get('value', ''))).split())
+            if cell.get('vertex') == '1':
+                labels[str(cell.get('id'))] = label
+            elif cell.get('edge') == '1':
+                style = cell.get('style', '')
+                arrow = '-.->' if 'dashed=1' in style else '==>' if re.search(r'strokeWidth=[2-9]', style) else '-->'
+                text = label.replace('<br/>', ' ')
+                edges.add(f'{cell.get("source")} {arrow}{f"|{text}|" if text else ""} {cell.get("target")}')
+    return labels, edges
+
+
+def graph(sources: 'dict[str, str]') -> 'tuple[dict[str, str], set[str]]':
+    """The graphs' workflow nodes, by file, and their edges."""
+    labels, edges = cells(sources)
+    found = ((re.fullmatch(r'[^<]+<br/>([\w.-]+\.yml)', label), cid) for cid, label in labels.items())
+    return {match.group(1): cid for match, cid in found if match}, edges
+
+
+def trigger_nodes(sources: 'dict[str, str]') -> 'dict[str, str]':
+    """The branch-trigger nodes, by label, as ``push: main, develop``."""
+    return {label: cid for cid, label in cells(sources)[0].items()
+            if re.fullmatch(r'(?:push|pull_request): [^<]+', label)}
 
 
 def branch_label(event: 'str', body: 'str') -> 'str':
@@ -124,12 +159,14 @@ def branch_label(event: 'str', body: 'str') -> 'str':
     return f'{event}: ' + ', '.join(item.strip() for item in found.group(1).split(','))
 
 
-def problems(page: 'str', files: 'dict[pathlib.Path, str]') -> 'list[str]':
-    """Every way the page disagrees with the workflow files."""
+def problems(page: 'str', files: 'dict[pathlib.Path, str]',
+             diagrams: 'Optional[dict[str, str]]' = None) -> 'list[str]':
+    """Every way the page, and the graphs it embeds, disagree with the workflow files."""
     found = []  # type: list[str]
     rows = {row[1]: row for row in table_rows(page)}
-    nodes, edges = graph(page)
-    sources = trigger_nodes(page)
+    diagrams = graph_sources(page) if diagrams is None else diagrams
+    nodes, edges = graph(diagrams)
+    sources = trigger_nodes(diagrams)
     by_name = {workflow_name(text): nodes.get(path.name) for path, text in files.items()}
     for path, text in sorted(files.items()):
         want = expected_row(path, text)
@@ -177,11 +214,13 @@ class TestTheWorkflowsPage(unittest.TestCase):
         assert row is not None
         found = problems(page.replace(row.group(0), ''), FILES)
         self.assertEqual(found, ['no table row for experimental.yml'])
-        node = re.search(r'(?m)^ +\w+\["[^"<]+<br/>experimental\.yml"\]\n', page)
-        self.assertIsNotNone(node)
-        assert node is not None
+        diagrams = graph_sources(page)
+        self.assertEqual(len(diagrams), 2, 'The Graph embeds the trigger map and the workflow chains')
+        node = r'<mxCell id="EX"[^>]*?(?:/>|>.*?</mxCell>)'
+        self.assertTrue(all(re.search(node, text, re.S) for text in diagrams.values()))
+        dropped = {name: re.sub(node, '', text, flags=re.S) for name, text in diagrams.items()}
         # Each graph that draws it defines it, the second for CI Reports' edge (#2030), which then dangles too.
-        self.assertEqual(problems(page.replace(node.group(0), ''), FILES),
+        self.assertEqual(problems(page, FILES, dropped),
                          ["ci-reports.yml: no graph edge 'None ==>|workflow_run: completed| RP'",
                           'no graph node for experimental.yml'])
 

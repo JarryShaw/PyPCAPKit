@@ -314,38 +314,33 @@ reporting the pull request as ready.
 The Pull Request Lifecycle
 --------------------------
 
-.. mermaid::
+.. image:: /_static/diagrams/maintenance-issue-to-review.svg
+   :alt: Flowchart from an issue labelled pending through a dispatched worker's commit,
+      the docs-only and Actions-queue checks and the pushed pull request, to the
+      coordinator's verification, which sends the work back, pushes it straight to main
+      or starts a cross-review
+   :class: only-light
 
-   flowchart TD
-       I["Issue labelled pending"] --> D["Dispatch a worker<br/>issue becomes wip"]
-       D --> W["Worker: one commit<br/>in its own worktree,<br/>new tests, a report"]
-       W --> K{"Only docs or tests,<br/>no change to code<br/>or behaviour?"}
-       K -->|no| Q{"Actions queue<br/>under 20?"}
-       Q -->|no| H["Worker reports held,<br/>and the coordinator<br/>says so on the issue"] --> Q
-       Q -->|yes| P["Worker pushes<br/>its branch and<br/>opens the pull request:<br/>repository template,<br/>milestone, a Closes<br/>keyword per issue"]
-       P --> V{"Coordinator verifies<br/>the diff and the tests;<br/>do the new tests fail<br/>with pcapkit/ reverted?"}
-       K -->|yes| V
-       V -->|no| W
-       V -->|"yes, a direct change"| MAIN["Push straight to main,<br/>close the issue"]
-       V -->|"yes, a pull request"| R["Type label, then<br/>a cross-review<br/>on another model<br/>review: running"]
-       P --> CI["CI runs"]
+.. image:: /_static/diagrams/maintenance-issue-to-review-dark.svg
+   :alt: Flowchart from an issue labelled pending through a dispatched worker's commit,
+      the docs-only and Actions-queue checks and the pushed pull request, to the
+      coordinator's verification, which sends the work back, pushes it straight to main
+      or starts a cross-review
+   :class: only-dark
 
 From the cross-review to the merge:
 
-.. mermaid::
+.. image:: /_static/diagrams/maintenance-review-to-merge.svg
+   :alt: Flowchart from the cross-review's verdict: needs changes sends the pull request
+      back to its original worker for another round, and good to go waits for the
+      required checks before the owner merges and the post-merge routine runs
+   :class: only-light
 
-   flowchart TD
-       R["Type label, then<br/>a cross-review<br/>on another model<br/>review: running"] --> VD{"Verdict"}
-       VD -->|NEEDS CHANGES| NC["One-line verdict,<br/>review: needs-changes,<br/>the pull request's<br/>CI runs cancelled"]
-       NC --> FX["The original worker<br/>amends in its<br/>kept worktree"]
-       FX --> PU["Worker pushes at<br/>queue under 40,<br/>then the<br/>coordinator verifies<br/>review: pending"]
-       PU --> R
-       VD -->|GOOD TO GO| GG["One-line verdict<br/>review: good-to-go"]
-       GG --> RDY{"Required checks<br/>completed green,<br/>no test failing<br/>that its base<br/>branch passes?"}
-       CI["CI runs"] --> RDY
-       RDY -->|no| FX
-       RDY -->|yes| M["Reported ready;<br/>the owner merges"]
-       M --> PM["Post-merge routine"]
+.. image:: /_static/diagrams/maintenance-review-to-merge-dark.svg
+   :alt: Flowchart from the cross-review's verdict: needs changes sends the pull request
+      back to its original worker for another round, and good to go waits for the
+      required checks before the owner merges and the post-merge routine runs
+   :class: only-dark
 
 The steps that the graphs compress:
 

@@ -1,0 +1,149 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="p1">
+    <mxGraphModel grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c_JOBS" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFDE;strokeColor=#AAAA33;verticalAlign=top;container=1;collapsible=0;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="every other job" vertex="1">
+          <mxGeometry height="1133" width="694" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="n_T1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="push: tags v*&lt;br&gt;ref_name starts with v" vertex="1">
+          <mxGeometry height="56" width="200" x="40" as="geometry" />
+        </mxCell>
+        <mxCell id="n_T2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="workflow_run:&lt;br&gt;Vendor Update completed&lt;br&gt;ref_name = main" vertex="1">
+          <mxGeometry height="80" width="236" x="452" as="geometry" />
+        </mxCell>
+        <mxCell id="n_VU" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="vendor_update --&lt;br&gt;reads whether&lt;br&gt;Vendor Update&#39;s&lt;br&gt;vendor-update job ran;&lt;br&gt;skipped on a push" vertex="1">
+          <mxGeometry height="112" width="200" x="470" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="n_VC" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="version_check -- reads&lt;br&gt;pcapkit.__version__&lt;br&gt;computes each job&#39;s&lt;br&gt;own evidence&lt;br&gt;no gate, read-only" vertex="1">
+          <mxGeometry height="112" width="200" x="258" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="n_UT" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="unit-tests --&lt;br&gt;Release test gate&lt;br&gt;skipped when nothing&lt;br&gt;is publishable" vertex="1">
+          <mxGeometry height="93" width="190" x="263" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="n_GH" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;dashed=1;dashPattern=6 3;strokeWidth=2;fixDash=1;" value="github -- GitHub Release&lt;br&gt;creates/attaches&lt;br&gt;the v* tag&lt;br&gt;THE ONLY APPROVAL" vertex="1">
+          <mxGeometry height="93" width="215" x="250" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="n_TG" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="tag -- Conda Tag&lt;br&gt;conda-&amp;lt;version&amp;gt;+0 tag&lt;br&gt;at github.sha&lt;br&gt;then conda/build&lt;br&gt;reset on main" vertex="1">
+          <mxGeometry height="112" width="212" x="15" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="n_PY" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="pypi -- build + publish&lt;br&gt;OIDC trusted&lt;br&gt;publishing" vertex="1">
+          <mxGeometry height="74" width="205" x="300" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="n_PYK" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="pypi-ktlo --&lt;br&gt;pypi&#39;s steps on&lt;br&gt;each KTLO Python" vertex="1">
+          <mxGeometry height="74" width="165" x="522" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="n_CB" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="conda-build -- one&lt;br&gt;noarch package&lt;br&gt;its own evidence,&lt;br&gt;an artifact" vertex="1">
+          <mxGeometry height="93" width="175" x="170" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="n_CT" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="conda-test --&lt;br&gt;installs that file&lt;br&gt;on each platform and&lt;br&gt;supported Python" vertex="1">
+          <mxGeometry height="93" width="190" x="40" y="990" as="geometry" />
+        </mxCell>
+        <mxCell id="n_CTK" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="conda-test-ktlo --&lt;br&gt;installs it on&lt;br&gt;each platform and&lt;br&gt;KTLO Python" vertex="1">
+          <mxGeometry height="93" width="170" x="290" y="990" as="geometry" />
+        </mxCell>
+        <mxCell id="n_CD" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="conda -- upload&lt;br&gt;once every&lt;br&gt;supported leg&lt;br&gt;passed" vertex="1">
+          <mxGeometry height="93" width="150" x="60" y="1120" as="geometry" />
+        </mxCell>
+        <mxCell id="n_RS" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECECFF;strokeColor=#9370DB;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" value="release_status --&lt;br&gt;always runs&lt;br&gt;reports why nothing&lt;br&gt;released, or that it did" vertex="1">
+          <mxGeometry height="93" width="210" x="253" y="1300" as="geometry" />
+        </mxCell>
+        <mxCell id="e_t2_vu" edge="1" parent="1" source="n_T2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" target="n_VU" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_vu_vc" edge="1" parent="1" source="n_VU" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="n_VC" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="570" y="336" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_t1_vc" edge="1" parent="1" source="n_T1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="n_VC" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="140" y="336" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_vc_ut" edge="1" parent="1" source="n_VC" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" target="n_UT" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_ut_gh" edge="1" parent="1" source="n_UT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" target="n_GH" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_gh_tg" edge="1" parent="1" source="n_GH" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_TG" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="121" y="606.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_gh_py" edge="1" parent="1" source="n_GH" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.279;entryY=0;entryDx=0;entryDy=0;" target="n_PY" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_gh_pyk" edge="1" parent="1" source="n_GH" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_PYK" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="422" y="680" />
+              <mxPoint x="604.5" y="680" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_tg_cb" edge="1" parent="1" source="n_TG" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="n_CB" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="121" y="896.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_gh_cb" edge="1" parent="1" source="n_GH" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.06;exitY=1;exitDx=0;exitDy=0;entryX=0.53;entryY=0;entryDx=0;entryDy=0;" target="n_CB" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_cb_ct" edge="1" parent="1" source="n_CB" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.17;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_CT" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="200" y="965" />
+              <mxPoint x="135" y="965" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_cb_ctk" edge="1" parent="1" source="n_CB" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.83;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_CTK" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="315" y="965" />
+              <mxPoint x="375" y="965" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_ct_cd" edge="1" parent="1" source="n_CT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;" target="n_CD" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_jobs_rs" edge="1" parent="1" source="c_JOBS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;labelBackgroundColor=#E8E8E8;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_RS" value="needs all of them">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
