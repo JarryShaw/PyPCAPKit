@@ -1,12 +1,15 @@
 # -*- coding: utf-8 -*-
 """The ICMP extension object and experimental mobility crawlers render the committed modules (#3745).
 
-Seven crawlers read the CSVs of IANA's ``icmp-parameters`` registries, the extension
-object classes (RFC 4884, section 10) and the sub-types of classes 1 to 4 and 6; each
-fixture is its CSV whole, fed through the crawler's own ``request``, ``count`` and
-``context``. IANA keeps no registry of the type 41 subtypes, the CARD option types or
-the CXTP message types, so their crawlers read ``DATA`` literals transcribed from
-RFC 4065, sections 3 and 8, and RFC 4067, section 2.5. Nothing is fetched or written.
+The extension object classes (RFC 4884, section 10) and the sub-types of classes 1 to
+4 and 6 are crawled from the CSVs of IANA's ``icmp-parameters`` registries, and the
+CARD option types from the rows of RFC 4065 in two more, the Mobile IP extensions of
+ICMP Router Discovery messages and the IPv6 Neighbor Discovery options. Each fixture
+is its CSV, whole but for the second of those, fed through the crawler's own
+``request``, ``count`` and ``context``. IANA keeps no registry of the type 41
+subtypes or the CXTP message types, so their crawlers read ``DATA`` literals
+transcribed from RFC 4065, section 8, and RFC 4067, section 2.5. Nothing is fetched
+or written.
 
 """
 from __future__ import annotations
@@ -16,6 +19,7 @@ import inspect
 import textwrap
 import unittest
 from typing import TYPE_CHECKING
+from unittest import mock
 
 from tests.vendor._crawler import ROOT, import_from_checkout, make_crawler, normalize, render
 
@@ -102,6 +106,44 @@ REFLECT_ALL_SUBTYPE = _csv(
     '3-255,Unassigned,',
 )
 
+#: ``mobileip-numbers-3.csv``, the Mobile IP extensions of ICMP Router Discovery messages.
+MOBILE_IP_EXTENSION = _csv(
+    'Value,Name,Reference',
+    '0,One-byte Padding (encoded with no Length nor Data field),[RFC 5944]',
+    '1-15,Unassigned,',
+    '16,Mobility Agent Advertisement,[RFC 5944]',
+    '17-18,Unassigned,',
+    '19,Prefix-Lengths,[RFC 5944]',
+    '20,Link-Layer Address Option Format (LLA),[RFC 4988]',
+    '21,New IPv4 Address,[RFC 4988]',
+    '22,New Router Prefix Information,[RFC 4988]',
+    '23,Unassigned,',
+    '24,Challenge Extension,[RFC 4721]',
+    '25-126,Unassigned,',
+    '127,Non-skippable Adv. Extension for Experimental use,[RFC 4064]',
+    '128-135,Unassigned,',
+    '136,NAI Carrying Extension,[RFC 3846]',
+    '137,CARD MN-AR signature option,[RFC 4065]',
+    '138,CARD Request option,[RFC 4065]',
+    '139,CARD Reply option,[RFC 4065]',
+    '140,Generalized Link Layer Address Advertisement Extension,[RFC 4881]',
+    '141-254,Unassigned,',
+    '255,Skippable Adv. Extension for Experimental use,[RFC 4064]',
+)
+
+#: Rows of ``icmpv6-parameters-5.csv``, the IPv6 Neighbor Discovery options: SEND's RSA
+#: Signature option, the row IANA wraps over two lines, and those about 138 and 139.
+ND_OPTION = _csv(
+    'Type,Description,Reference',
+    '12,RSA Signature option,[RFC 3971]',
+    '20,"Neighbor Advertisement Acknowledgment   \nOption",[RFC 5568]',
+    '43-137,Unassigned,',
+    '138,CARD Request option,[RFC 4065]',
+    '139,CARD Reply option,[RFC 4065]',
+    '140-143,Unassigned,',
+    '144,Encrypted DNS Option,[RFC 9463]',
+)
+
 #: Each crawler of a CSV, as its module, its class, the CSV's name and the CSV.
 LINK_CRAWLERS = (
     ('extension_class', 'ExtensionClass', 'ext-classes', EXTENSION_CLASS),
@@ -117,9 +159,11 @@ LINK_CRAWLERS = (
 #: Each crawler of a ``DATA`` literal, as its module and its class.
 DATA_CRAWLERS = (
     ('mobility_subtype', 'MobilitySubtype'),
-    ('card_option_type', 'CARDOptionType'),
     ('cxtp_message_type', 'CXTPMessageType'),
 )
+
+#: The crawler of the CARD option types, as its module and its class.
+CARD_CRAWLER = ('card_option_type', 'CARDOptionType')
 
 
 def _committed(module: 'str') -> 'str':
@@ -157,9 +201,17 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
                 (crawler,) = import_from_checkout(self, f'pcapkit.vendor.icmp.{module}')
                 self.assertEqual(render(getattr(crawler, name)), _committed(module))
 
+    def test_card_option_types_reproduce_their_module(self) -> None:
+        """Both registries' rows of RFC 4065, a value both list once, render the committed module."""
+        from pcapkit.vendor.default import Vendor
+
+        (crawler,) = import_from_checkout(self, f'pcapkit.vendor.icmp.{CARD_CRAWLER[0]}')
+        pages = {crawler.CARDOptionType.LINK: MOBILE_IP_EXTENSION, crawler.ND_LINK: ND_OPTION}
+        with mock.patch.object(Vendor, '_request', lambda vendor: vendor.request(pages[vendor.LINK])):
+            self.assertEqual(render(crawler.CARDOptionType), _committed(CARD_CRAWLER[0]))
+
     def test_data_is_the_rfc(self) -> None:
-        """RFC 4065, sections 8 and 3, and RFC 4067, section 2.5."""
-        from pcapkit.vendor.icmp.card_option_type import DATA as OPTIONS
+        """RFC 4065, section 8, and RFC 4067, section 2.5."""
         from pcapkit.vendor.icmp.cxtp_message_type import DATA as MESSAGES
         from pcapkit.vendor.icmp.mobility_subtype import DATA as SUBTYPES
 
@@ -167,8 +219,6 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
             return {code: name for code, (name, _) in data.items()}
 
         self.assertEqual(names(SUBTYPES), {0: 'CARD', 1: 'CXTP'})
-        self.assertEqual(names(OPTIONS), {137: 'CARD MN-AR signature option', 138: 'CARD Request option',
-                                          139: 'CARD Reply option'})
         self.assertEqual(names(MESSAGES), {1: 'CTAR', 2: 'CTAA', 3: 'CTD', 4: 'PCTD', 5: 'CTDR', 6: 'CTC',
                                            7: 'CTREQ'})
 
@@ -230,8 +280,7 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
         for enum, value, name in (
                 (ExtensionClass, 0xF7, 'Reserved_for_Private_Use'), (ExtensionClass, 0xFF, 'Reserved_for_Private_Use'),
                 (MPLSLabelStackSubtype, 0xF7, 'Reserved_for_private_use'), (MobilitySubtype, 2, 'Unassigned'),
-                (CARDOptionType, 0, 'Unassigned'), (CXTPMessageType, 0, 'Unassigned'),
-                (CXTPMessageType, 0x1F, 'Unassigned'),
+                (CXTPMessageType, 0, 'Unassigned'), (CXTPMessageType, 0x1F, 'Unassigned'),
         ):
             with self.subTest(enum=enum.__name__, value=value):
                 member = enum.get(value)
@@ -243,19 +292,36 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
             with self.subTest(enum=enum.__name__, value=value), self.assertRaises(ValueError):
                 enum(value)
 
+    def test_a_value_without_a_card_row_raises(self) -> None:
+        """A value the registries give another extension or option, or none, is no CARD option type."""
+        from pcapkit.const.icmp.card_option_type import CARDOptionType
+
+        self.assertEqual([int(member) for member in CARDOptionType], [137, 138, 139])
+        # ND option 12 is SEND's RSA Signature option, and Mobile IPv4's 16, 136 and 140 are
+        # other extensions.
+        for value in (0, 12, 16, 136, 140, 141):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                CARDOptionType.get(value)
+
     def test_links(self) -> None:
+        from pcapkit.vendor.icmpv6.nd_option import NDOption
+
         for module, name, csv, _ in LINK_CRAWLERS:
             with self.subTest(crawler=name):
                 (crawler,) = import_from_checkout(self, f'pcapkit.vendor.icmp.{module}')
                 self.assertEqual(getattr(crawler, name).LINK,
                                  f'https://www.iana.org/assignments/icmp-parameters/icmp-parameters-{csv}.csv')
+        (crawler,) = import_from_checkout(self, f'pcapkit.vendor.icmp.{CARD_CRAWLER[0]}')
+        self.assertEqual(crawler.CARDOptionType.LINK,
+                         'https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers-3.csv')
+        self.assertEqual(crawler.ND_LINK, NDOption.LINK)
 
     def test_exports(self) -> None:
         import pcapkit.const.icmp as const
         import pcapkit.vendor.icmp as vendor
 
         self.assertEqual(vendor.__all__, const.__all__)
-        for crawler in LINK_CRAWLERS + DATA_CRAWLERS:
+        for crawler in LINK_CRAWLERS + DATA_CRAWLERS + (CARD_CRAWLER,):
             with self.subTest(name=crawler[1]):
                 self.assertIn(f'ICMP_{crawler[1]}', const.__all__)
         for name in vendor.__all__:

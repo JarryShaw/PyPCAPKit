@@ -26,13 +26,13 @@ __all__ = ['CARDOptionType']
 class CARDOptionType(EnumRegistry, IntEnum):
     """[CARDOptionType] CARD Option Types [:rfc:`4066`]"""
 
-    #: CARD MN-AR signature option [:rfc:`4065#section-3`][:rfc:`4066#section-6.3`]
+    #: CARD MN-AR signature option [:rfc:`4065`]
     CARD_MN_AR_signature_option = 137
 
-    #: CARD Request option [:rfc:`4065#section-3`][:rfc:`4066#section-5.1.2.1`]
+    #: CARD Request option [:rfc:`4065`]
     CARD_Request_option = 138
 
-    #: CARD Reply option [:rfc:`4065#section-3`][:rfc:`4066#section-5.1.2.2`]
+    #: CARD Reply option [:rfc:`4065`]
     CARD_Reply_option = 139
 
     @classmethod
@@ -67,4 +67,4 @@ class CARDOptionType(EnumRegistry, IntEnum):
         """
         if not (isinstance(value, int) and 0 <= value <= 255):
             raise ValueError('%r is not a valid %s' % (value, cls.__name__))
-        return cls._unregistered_member(value, 'Unassigned')
+        return super()._missing_(value)

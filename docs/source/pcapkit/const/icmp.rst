@@ -239,5 +239,6 @@ Generated from :class:`pcapkit.vendor.icmp.cxtp_message_type.CXTPMessageType`.
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-class-4
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-class-6
 .. [*] https://www.rfc-editor.org/rfc/rfc4065#section-8
-.. [*] https://www.rfc-editor.org/rfc/rfc4065#section-3
+.. [*] https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers.xhtml#mobileip-numbers-3
+   and https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-5
 .. [*] https://www.rfc-editor.org/rfc/rfc4067#section-2.5

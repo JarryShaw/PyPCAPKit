@@ -7,40 +7,37 @@
 This module contains the vendor crawler for **CARD Option Types**,
 which is automatically generating :class:`pcapkit.const.icmp.card_option_type.CARDOptionType`.
 
-The crawler reads :data:`DATA` rather than a URL: IANA keeps no registry of CARD
-option types. :rfc:`4065` takes them from two it does keep, the Mobile IPv4
-extensions of ICMP Router Discovery for IPv4 (section 3) and the Neighbor Discovery
-options for IPv6 (section 4, :class:`~pcapkit.const.icmpv6.nd_option.NDOption`),
-whose other codes are no CARD option (:rfc:`4066#section-5.1.1`). A value is the
-first octet of an option of a CARD message (:rfc:`4066#section-5.1.2`).
+The registry is the rows of :rfc:`4065` in two of IANA's, scraped from
+:attr:`CARDOptionType.LINK` and :data:`ND_LINK`: the Mobile IP extensions of ICMP
+Router Discovery messages, which section 3 takes the IPv4 option types from, and the
+IPv6 Neighbor Discovery options, which section 4 takes the IPv6 ones from. A value
+both list, as 138 and 139 are, is taken from the first. A value is the first octet of
+an option of a CARD message (:rfc:`4066#section-5.1.2`).
+
+A value without such a row raises :exc:`ValueError` rather than read as
+``Unassigned``: the other rows give it to another extension or option, or leave it
+unassigned in one registry alone. An IPv6 CARD Reply carries SEND's RSA Signature
+option, ND option 12 (:class:`~pcapkit.const.icmpv6.nd_option.NDOption`), where IPv4
+has the MN-AR signature option (:rfc:`4066#section-6.3`, which :rfc:`4065#section-3`
+cites as 6.4).
 
 .. versionadded:: 1.13.0
 
 """
 
-import collections
+import csv
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
 
 if TYPE_CHECKING:
-    from collections import Counter
+    from typing import Optional
 
 __all__ = ['CARDOptionType']
 
-#: Allocations of :rfc:`4065#section-3`, of which section 4 makes the last two
-#: for IPv6 too.
-#:
-#: Maps a value to the enumeration name it takes and the comment rendered
-#: above it.
-DATA = {
-    # NOTE: RFC 4065 s3 cites RFC 4066 s6.4 for it, but s6.3 has the option; IPv6
-    # carries it as SEND's RSA Signature option, ND option 12.
-    137: ('CARD MN-AR signature option', 'CARD MN-AR signature option [:rfc:`4065#section-3`]'
-                                         '[:rfc:`4066#section-6.3`]'),
-    138: ('CARD Request option', 'CARD Request option [:rfc:`4065#section-3`][:rfc:`4066#section-5.1.2.1`]'),
-    139: ('CARD Reply option', 'CARD Reply option [:rfc:`4065#section-3`][:rfc:`4066#section-5.1.2.2`]'),
-}  # type: dict[int, tuple[str, str]]
+#: Link to IANA's IPv6 Neighbor Discovery Option Formats registry, whose rows of
+#: :rfc:`4065` are the IPv6 CARD option types (section 4).
+ND_LINK = 'https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters-5.csv'
 
 
 class CARDOptionType(Vendor):
@@ -48,48 +45,38 @@ class CARDOptionType(Vendor):
 
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0 <= value <= 255'
+    #: Link to registry.
+    LINK = 'https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers-3.csv'
 
-    def request(self) -> 'dict[int, tuple[str, str]]':  # type: ignore[override] # pylint: disable=arguments-differ
-        """Fetch registry data.
-
-        Returns:
-            Registry data
-            (:data:`~pcapkit.vendor.icmp.card_option_type.DATA`).
-
-        """
-        return DATA
-
-    def count(self, data: 'dict[int, tuple[str, str]]') -> 'Counter[str]':  # type: ignore[override]
-        """Count field records.
+    def request(self, text: 'Optional[str]' = None) -> 'list[str]':
+        """Fetch CSV file, keeping the rows of :rfc:`4065`.
 
         Args:
-            data: Registry data.
+            text: Context from :attr:`~CARDOptionType.LINK` or :data:`ND_LINK`.
 
         Returns:
-            Field recordings.
+            Its header, then each row whose reference is :rfc:`4065`.
 
         """
-        return collections.Counter(self.safe_name(name) for name, _ in data.values())
+        data = super().request(text)
+        return data[:1] + [row for row in data[1:] if '[RFC 4065]' in next(csv.reader([row]))[2]]
 
-    def process(self, data: 'dict[int, tuple[str, str]]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
-        """Process registry data.
-
-        Args:
-            data: Registry data.
+    def _request(self) -> 'list[str]':
+        """Fetch both registries, :attr:`~CARDOptionType.LINK` then :data:`ND_LINK`.
 
         Returns:
-            Enumeration fields and missing fields, the latter resolving the values
-            :rfc:`4065` allocates to no CARD option.
+            What :meth:`request` keeps of the first, then the rows it keeps of the
+            second for values the first lacks.
 
         """
-        enum = []  # type: list[str]
-        for code, (name, desc) in data.items():
-            renm = self.rename(name, str(code))
-            enum.append(f'#: {self.wrap_comment(desc)}\n    {renm} = {code}')
-        miss = [
-            "return cls._unregistered_member(value, 'Unassigned')",
-        ]
-        return enum, miss
+        data = super()._request()
+        self.LINK = ND_LINK
+        try:
+            more = super()._request()
+        finally:
+            del self.LINK
+        codes = {next(csv.reader([row]))[0] for row in data[1:]}
+        return data + [row for row in more[1:] if next(csv.reader([row]))[0] not in codes]
 
 
 if __name__ == '__main__':

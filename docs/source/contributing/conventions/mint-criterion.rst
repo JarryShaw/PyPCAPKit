@@ -67,10 +67,11 @@ Measured against the tree, by class:
   reaches ``_create_pseudo_member_`` and ends in
   ``cls._value2member_map_.setdefault(value, pseudo_member)``.
 * **Raise for any unknown value**: :class:`~pcapkit.const.reg.apptype.apptype.AppType`,
-  :class:`~pcapkit.const.ipv6.extension_header.ExtensionHeader`,
-  :class:`~pcapkit.const.pcapng.tls_key_label.TLSKeyLabel`,
+  :class:`~pcapkit.const.ipv6.extension_header.ExtensionHeader` and
+  :class:`~pcapkit.const.pcapng.tls_key_label.TLSKeyLabel`;
+  :class:`~pcapkit.const.icmp.card_option_type.CARDOptionType` and
   :class:`~pcapkit.const.icmp.extended_information_subtype.ExtendedInformationSubtype`,
-  whose values without a row reach ``super()._missing_`` and so raise, and
+  whose values without a row reach ``super()._missing_`` and so raise; and
   :class:`~pcapkit.const.hip.transport.Transport`,
   :class:`~pcapkit.const.icmp.interface_role.InterfaceRole`,
   :class:`~pcapkit.const.ieee802_11.type.Type` and
@@ -209,6 +210,7 @@ finds no unmint:
    :class:`~pcapkit.const.reg.apptype.apptype.AppType` as an unmint although it raises,
    prints nothing for the flag registries,
    :class:`~pcapkit.const.hip.transport.Transport`,
+   :class:`~pcapkit.const.icmp.card_option_type.CARDOptionType`,
    :class:`~pcapkit.const.icmp.extended_information_subtype.ExtendedInformationSubtype`,
    :class:`~pcapkit.const.icmp.interface_role.InterfaceRole`,
    :class:`~pcapkit.const.ieee802_11.type.Type` and
