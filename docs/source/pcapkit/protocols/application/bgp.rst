@@ -204,10 +204,10 @@ whose prefixes carry a Path Identifier (:rfc:`7911#section-3`). A
 
 Without one, the octets of an AS number are those that alone lay out an UPDATE's
 first AS_PATH, an AGGREGATOR of six or eight octets picking where both do; where
-nothing picks, an AS_PATH is kept as raw octets, and an empty one is read at two.
-Under :envvar:`PCAPKIT_MIMIC` ``wireshark`` and ``scapy``, they are those its engine
-takes, as :ref:`mimic-mode-bgp` has it. A Length up to 65535 is taken, and no
-prefix carries a Path Identifier.
+nothing picks, an AS_PATH is kept as raw octets, and an empty one is read at
+two. Under :envvar:`PCAPKIT_MIMIC` ``wireshark`` and ``scapy``, they are those
+its engine takes, as :ref:`mimic-mode-bgp` has it. A Length up to 65535 is
+taken, and no prefix carries a Path Identifier.
 
 .. autoclass:: pcapkit.protocols.application.bgp.protocol.BGPContext
    :no-members:
@@ -654,17 +654,21 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
        (:data:`~pcapkit.protocols.application.bgp.const.BGP_SCAPY_ATTRIBUTE_FIXED`),
        an AS_PATH leaves octets over that are no whole AS number of the width
        it takes, as below, an AS4_PATH or CLUSTER_LIST is not of whole
-       four-octet numbers past the header it reads, an extended community is cut short of the class it
-       names or names none of 0x81 or 0x82
+       four-octet numbers past the header it reads, an extended community is
+       cut short of the class it names or names none of 0x81 or 0x82
        (:data:`~pcapkit.protocols.application.bgp.const.BGP_SCAPY_EXTENDED_COMMUNITY_FIXED`),
        or an MP_REACH_NLRI or MP_UNREACH_NLRI is cut short of the fields it
-       reads; as unset where it keeps the value as ``Raw``, of a Type Code
-       outside
-       :data:`~pcapkit.protocols.application.bgp.const.BGP_SCAPY_ATTRIBUTES`
-       or an MP_REACH_NLRI whose next hop or NLRI it does not read
+       reads; otherwise it is kept as raw octets, and read and built silently,
+       as Scapy reads it without a warning (:file:`scapy/contrib/bgp.py`): as
+       ``Raw`` where its Type Code is outside
+       :data:`~pcapkit.protocols.application.bgp.const.BGP_SCAPY_ATTRIBUTES`,
+       and elsewhere by that class, which :mod:`pcapkit` does not follow, as no
+       data model holds the value so read, such as a segment read on past it or
+       an MP_REACH_NLRI's Reserved read from its next hop
        (:data:`~pcapkit.protocols.application.bgp.const.BGP_SCAPY_NEXT_HOPS`),
-       or reads a segment on past it; read and built silently otherwise
-       (:file:`scapy/contrib/bgp.py`)
+       a segment's Length counting its AS numbers and an MP_REACH_NLRI's Length
+       of Next Hop Network Address its next hop's octets
+       (:rfc:`4271#section-4.3`, :rfc:`4760#section-3`)
    * - BGP, an ORIGIN IANA leaves unassigned, AS number 0 in an AS path or an
        aggregator, a confederation segment in an AS4_PATH, or an
        MP_REACH_NLRI's non-zero Reserved or second next hop that is no
@@ -685,10 +689,9 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
    * -
      - ``scapy``
-     - each is read and built silently where Scapy 2.8.0 reads the value by
-       its fields, as it checks none of them; it is refused where Scapy fails
-       on the value, and as unset where it keeps it as ``Raw`` or reads a
-       segment on past it, as above (:file:`scapy/contrib/bgp.py`)
+     - each is read and built silently, as Scapy 2.8.0 checks none of them
+       and reads the value without a warning; it is refused where Scapy fails
+       on the value, as above (:file:`scapy/contrib/bgp.py`)
    * - BGP, an attribute value breaking no rule, :meth:`BGP._check_bgp_attribute
        <pcapkit.protocols.application.bgp.protocol.BGP._check_bgp_attribute>`
      - unset
@@ -800,18 +803,14 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
      - an AS_PATH's are those the
        :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext` gives,
        as the ``bgp_asn_len`` preference sets them; without it, those
-       ``heuristic_as2_or_4_from_as_path`` guesses for an UPDATE's first
-       AS_PATH, as
+       ``heuristic_as2_or_4_from_as_path`` guesses for each AS_PATH, as
        :func:`~pcapkit.protocols.application.bgp.protocol._wireshark_as_width`
        works out, the AS_PATH being kept as raw octets where its segments at
        them do not end at its end, which Wireshark flags with
-       ``ei_bgp_attr_as_path_as_len_err``, and an empty one's two, as unset. A
-       later AS_PATH is read at the first's, departing from the heuristic,
-       which guesses for each, which :mod:`pcapkit` does not follow, as it
-       settles one width for an UPDATE, a speaker discarding all but the first
-       (:rfc:`7606#section-3`). An AGGREGATOR's are those its own length
-       gives, as ``dissect_bgp_path_attr`` reads it whatever the preference; a
-       value breaking its format at them is as above
+       ``ei_bgp_attr_as_path_as_len_err``, and an empty one's two, as unset;
+       a construction builds each at its own. An AGGREGATOR's are those its
+       own length gives, as ``dissect_bgp_path_attr`` reads it whatever the
+       preference; a value breaking its format at them is as above
        (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
@@ -823,7 +822,9 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
        :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext` gives,
        as setting or clearing it does; an AGGREGATOR's are two whatever it is,
        as ``BGPPAAggregator`` reads a ``ShortField``; a value breaking its
-       format at them is as above (:file:`scapy/contrib/bgp.py`)
+       format at them, as an AS_PATH of four-octet ones does, is kept as raw
+       octets and read and built silently, or refused where Scapy fails on
+       it, as above (:file:`scapy/contrib/bgp.py`)
    * - BGP, prefixes carrying a Path Identifier, :meth:`BGP._bgp_add_path
        <pcapkit.protocols.application.bgp.protocol.BGP._bgp_add_path>`
      - unset

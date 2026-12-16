@@ -542,48 +542,40 @@ def _scapy_capability(code: 'int', size: 'int', index: 'int', room: 'int') -> 'V
     return 'accept'
 
 
-def _scapy_attribute(code: 'int', data: 'bytes', parsed: 'bool', width: 'int' = 2) -> 'Verdict':
+def _scapy_attribute(code: 'int', data: 'bytes', width: 'int' = 2) -> 'Verdict':
     """What Scapy 2.8.0 does with an attribute value.
 
     Args:
         code: Attribute Type Code.
         data: Value.
-        parsed: Whether it parsed, so that its rules are checked rather than its
-            format.
         width: The octets of an AS number it reads an AS_PATH at: two, as
             ``bgp_module_conf.use_2_bytes_asn`` has it by default, or four with
             it cleared.
 
     Returns:
-        :obj:`None` where ``_PathAttrPacketField`` keeps it as ``Raw``, where its
-        class reads a segment on past it, and where ``BGPPAMPReachNLRI`` reads no
-        next hop, or its NLRI as ``Raw`` (:file:`scapy/contrib/bgp.py`);
         ``'refuse'`` where its class reads a field past it, which fails Scapy's
-        dissector; ``'accept'`` otherwise.
+        dissector (:file:`scapy/contrib/bgp.py`); ``'accept'`` otherwise, as
+        Scapy reads the value without a warning, even where
+        ``_PathAttrPacketField`` keeps it as ``Raw``, its class reads a segment
+        on past it, ``BGPPAMPReachNLRI`` reads no next hop, or it or
+        ``BGPPAMPUnreachNLRI`` keeps the prefixes as ``Raw``.
 
     """
-    if code not in BGP_SCAPY_ATTRIBUTES:
-        return None
-    if not data:
+    if code not in BGP_SCAPY_ATTRIBUTES or not data:
         return 'accept'
     if code == Enum_PathAttribute.AS_PATH:
         # NOTE: ``ASPathSegmentPacketListField`` reads each segment as far as the value
         # holds it, failing on octets over that are no whole AS number.
-        verdict = 'accept'  # type: Verdict
         offset = 0
         while offset < len(data):
             end = offset + 2 + width * data[offset + 1] if offset + 2 <= len(data) else len(data) + 1
-            if end > len(data):
-                if (len(data) - offset - 2) % width:
-                    return 'refuse'
-                verdict = None
+            if end > len(data) and (len(data) - offset - 2) % width:
+                return 'refuse'
             offset = end
-        return verdict
+        return 'accept'
     if code == Enum_PathAttribute.AS4_PATH:
         # NOTE: ``BGPPAAS4Path`` reads one segment, its AS numbers to the end of the value.
-        if len(data) < 2 or (len(data) - 2) % 4:
-            return 'refuse'
-        return 'accept' if 2 + 4 * data[1] == len(data) else None
+        return 'refuse' if len(data) < 2 or (len(data) - 2) % 4 else 'accept'
     if code == Enum_PathAttribute.CLUSTER_LIST:
         return 'refuse' if len(data) % 4 else 'accept'
     if code == Enum_PathAttribute.EXTENDED_COMMUNITIES:
@@ -600,17 +592,10 @@ def _scapy_attribute(code: 'int', data: 'bytes', parsed: 'bool', width: 'int' = 
     if code == Enum_PathAttribute.MP_REACH_NLRI:
         if len(data) < 4:
             return 'refuse'
-        afi, safi = int.from_bytes(data[:2], 'big'), data[2]
-        hop = data[3] if (afi, data[3]) in BGP_SCAPY_NEXT_HOPS else 0
-        if len(data) < 5 + hop:
-            return 'refuse'
-        if not hop:
-            return None
-        return 'accept' if parsed or (afi, safi) == (2, 1) else None
+        hop = data[3] if (int.from_bytes(data[:2], 'big'), data[3]) in BGP_SCAPY_NEXT_HOPS else 0
+        return 'refuse' if len(data) < 5 + hop else 'accept'
     if code == Enum_PathAttribute.MP_UNREACH_NLRI:
-        if len(data) < 3:
-            return 'refuse'
-        return 'accept' if parsed or int.from_bytes(data[:2], 'big') == 2 else None
+        return 'refuse' if len(data) < 3 else 'accept'
     return 'refuse' if len(data) < BGP_SCAPY_ATTRIBUTE_FIXED.get(code, 0) else 'accept'
 
 
@@ -1019,8 +1004,8 @@ class BGP(Application[Data_BGP, Schema_BGP],
             which reads nothing back, makes it.
 
         """
-        # NOTE: A construction reads its UPDATE back at the AS number width and the Path
-        # Identifiers it built, not at those the context gives.
+        # NOTE: A construction reads its UPDATE back at the AS number width it records and the
+        # Path Identifiers it built, not at those the context gives.
         self._asn_length = None
         self._add_path = {}
 
@@ -1739,7 +1724,9 @@ class BGP(Application[Data_BGP, Schema_BGP],
 
         Returns:
             Parsed value, at the AS number width :meth:`_read_bgp_width` settles
-            for an AS_PATH, of four octets for an AS4_PATH; ``data`` itself for an
+            for an AS_PATH, else, under :envvar:`PCAPKIT_MIMIC` ``wireshark``, at
+            that :func:`_wireshark_as_width` guesses for it where its segments at
+            it fill it, and of four octets for an AS4_PATH; ``data`` itself for an
             AS_PATH nothing settles the width of, but an empty one.
 
         Raises:
@@ -1756,9 +1743,13 @@ class BGP(Application[Data_BGP, Schema_BGP],
             # two, as AS numbers are of four only where both speakers advertise it (RFC 6793 s4).
             width = 2
         elif width is None:
-            if _lays_out(data, 2) or _lays_out(data, 4):
-                return data
-            raise ProtocolError(f'{self.alias}: {name} invalid AS path: no AS number width lays it out')
+            # NOTE: ``dissect_bgp_path_attr`` has ``heuristic_as2_or_4_from_as_path`` guess for
+            # each AS_PATH, not once for an UPDATE.
+            width = _wireshark_as_width(data) if config.MIMIC == 'wireshark' else None
+            if width is None or _as_path_segments(data, width) is None:
+                if _lays_out(data, 2) or _lays_out(data, 4):
+                    return data
+                raise ProtocolError(f'{self.alias}: {name} invalid AS path: no AS number width lays it out')
 
         segments = _as_path_segments(data, width)
         if segments is None:
@@ -2364,7 +2355,8 @@ class BGP(Application[Data_BGP, Schema_BGP],
             data: Value fields, i.e. ``segments``, each its ``type``,
                 AS_SEQUENCE by default, ``asns`` and optionally ``length``, and
                 ``asn_length``, as :meth:`_make_bgp_width` resolves it for an
-                AS_PATH and 4 for an AS4_PATH.
+                AS_PATH, as its own under :envvar:`PCAPKIT_MIMIC` ``wireshark``
+                where no :class:`BGPContext` gives it, and 4 for an AS4_PATH.
 
         Returns:
             Value.
@@ -2383,7 +2375,10 @@ class BGP(Application[Data_BGP, Schema_BGP],
             if width != 4 or isinstance(width, bool):
                 raise ProtocolError(f'{self.alias}: {name} invalid AS number length: {width!r}, not 4')
         else:
-            width = self._make_bgp_width(data.get('asn_length'), name)
+            # NOTE: Where no preference sets it, Wireshark guesses the width of each AS_PATH, so
+            # each is built at its own, as ``_read_attr_as_path`` reads it.
+            width = self._make_bgp_width(data.get('asn_length'), name,
+                                         record=config.MIMIC != 'wireshark' or self._bgp_context_width() is not None)
 
         out = bytearray()
         for segment in self._bgp_sequence(data.get('segments', ()), f'{name} segments', entries=True):
@@ -3191,25 +3186,18 @@ class BGP(Application[Data_BGP, Schema_BGP],
 
         Returns:
             Those a construction built at; those the :class:`BGPContext` gives;
-            else, under :envvar:`PCAPKIT_MIMIC` ``wireshark``, those
-            :func:`_wireshark_as_width` guesses for the first AS_PATH where
-            Wireshark reads it unflagged, and under ``scapy`` two; else the one
-            width that alone lays out the first AS_PATH, or where both do, that of
-            the first AGGREGATOR of six or eight octets; :obj:`None` where none of
-            these settles them.
+            else :obj:`None` under :envvar:`PCAPKIT_MIMIC` ``wireshark``, as
+            :meth:`_read_attr_as_path` takes those Wireshark guesses for each
+            AS_PATH, and two under ``scapy``; else the one width that alone lays
+            out the first AS_PATH, or where both do, that of the first AGGREGATOR
+            of six or eight octets; :obj:`None` where none of these settles them.
 
         """
         if self._asn_length is not None:
             return self._asn_length
         width = self._bgp_context_width()
-        if width is not None:
+        if width is not None or config.MIMIC == 'wireshark':
             return width
-        if config.MIMIC == 'wireshark':
-            first = next(((octets, rest) for _, code, _, octets, rest in entries
-                          if code == Enum_PathAttribute.AS_PATH), None)
-            if first is None or _wireshark_as_path(*first, None) != 'accept':
-                return None
-            return _wireshark_as_width(first[0])
         if config.MIMIC == 'scapy':
             return 2
 
@@ -3326,7 +3314,7 @@ class BGP(Application[Data_BGP, Schema_BGP],
             with CaughtByCaller(ProtocolError):
                 value = parser(code, data)
         except ProtocolError as exc:
-            scapy = _scapy_attribute(int(code), data, False, self._bgp_context_width() or 2)
+            scapy = _scapy_attribute(int(code), data, self._bgp_context_width() or 2)
             nonconforming(str(exc), mimic=self._mimic(wireshark=self._mimic_bgp_attribute(code, data, rest),
                                                       scapy=scapy))
             return data
@@ -3414,7 +3402,7 @@ class BGP(Application[Data_BGP, Schema_BGP],
         # NOTE: Where the engine flags or refuses a value it reads, its rules are as unset or refused
         # there (#3316, #3296); a value only Wireshark flags warns, and is built (#3359).
         wireshark = self._mimic_bgp_attribute(code, data, rest) if config.MIMIC == 'wireshark' else 'accept'
-        scapy = _scapy_attribute(int(code), data, True, self._bgp_context_width() or 2) \
+        scapy = _scapy_attribute(int(code), data, self._bgp_context_width() or 2) \
             if config.MIMIC == 'scapy' else 'accept'
         for message in messages:
             nonconforming(message, mimic=self._mimic(wireshark=wireshark, scapy=scapy))

@@ -314,9 +314,8 @@ CASES = (
      *same(('[Attribute 1] invalid length: 2 octet(s)',))[:2], ()),
     ('origin 3', update(attr(0x40, 1, b'\x03') + AS_PATH + NEXT_HOP), ('[Attribute 1] invalid origin: 3',), (), ()),
     ('as_path AS 0', path(b'\x02\x01\x00\x00'), ('[Attribute 2] invalid AS number: 0',), (), ()),
-    ('as_path of 4-octet AS numbers', path(b'\x02\x01\x00\x00\xfd\xe9'), (), (), (AT_TWO.format(6),)),
-    ('as_path of two 4-octet segments', path(b'\x02\x01\x00\x00\xfd\xe9\x01\x01\x00\x00\xfd\xea'), (), (),
-     (AT_TWO.format(12),)),
+    ('as_path of 4-octet AS numbers', path(b'\x02\x01\x00\x00\xfd\xe9'), *same(())),
+    ('as_path of two 4-octet segments', path(b'\x02\x01\x00\x00\xfd\xe9\x01\x01\x00\x00\xfd\xea'), *same(())),
     ('as_path of either width', path(EITHER), *same(())),
     ('as_path of either width, an aggregator of 6', path(EITHER, attr(0xc0, 7, b'\xfd\xe9\x0a\x00\x00\x01')),
      *same(())),
@@ -327,7 +326,12 @@ CASES = (
     ('as_path segment type 9', path(b'\x09\x01\xfd\xe9'), (WIDTHS,), (), ()),
     ('as_path segment of no AS', path(b'\x02\x00'), (WIDTHS,), (), ()),
     ('as_path of 1', path(b'\x02'), (WIDTHS,), Refused(WIDTHS), Refused(AT_TWO.format(1))),
-    ('as_path segment past', path(b'\x02\x03\xfd\xe9'), (WIDTHS,), (WIDTHS,), (AT_TWO.format(4),)),
+    ('as_path segment past', path(b'\x02\x03\xfd\xe9'), *same((WIDTHS,))[:2], ()),
+    ('as_path last', update(ORIGIN + NEXT_HOP + AS_PATH, nlri=b''),
+     (), Refused('[Attribute 2] read past the message, as Wireshark reads it'), ()),
+    ('as_path of a stray octet, last',
+     update(ORIGIN + NEXT_HOP + attr(0x40, 2, b'\x02\x01\x00\x00\xfd\xe9\x02'), nlri=b''),
+     (WIDTHS,), Refused(WIDTHS), Refused(AT_TWO.format(7))),
     ('next_hop of 0', update(ORIGIN + AS_PATH + attr(0x40, 3, b'')),
      *same(('[Attribute 3] invalid length: 0 octet(s)',))[:2], ()),
     ('next_hop of 3', update(ORIGIN + AS_PATH + attr(0x40, 3, bytes(3))), ('[Attribute 3] invalid length: 3 octet(s)',),
@@ -346,7 +350,7 @@ CASES = (
     ('aggregator of 7', extra(attr(0xc0, 7, bytes(7))), *same(('[Attribute 7] invalid length: 7 octet(s)',))[:2], ()),
     ('aggregator of 6 at 4-octet AS numbers',
      path(b'\x02\x01\x00\x00\xfd\xe9', attr(0xc0, 7, b'\xfd\xe9\x0a\x00\x00\x01')),
-     ('[Attribute 7] invalid length: 6 octet(s)',), (), (AT_TWO.format(6),)),
+     ('[Attribute 7] invalid length: 6 octet(s)',), (), ()),
     ('aggregator AS 0', extra(attr(0xc0, 7, b'\x00\x00\x0a\x00\x00\x01')), ('[Attribute 7] invalid AS number: 0',),
      (), ()),
     ('communities of 0', extra(attr(0xc0, 8, b'')), ('[Attribute 8] invalid length: 0 octet(s)',), (), ()),
@@ -395,21 +399,22 @@ CASES = (
      ('[Attribute 17] invalid AS path: 5 octet(s) at 4-octet AS numbers',), (),
      Refused('[Attribute 17] invalid AS path: 5 octet(s) at 4-octet AS numbers')),
     ('as4_path segment past', extra(attr(0xc0, 17, b'\x02\x02\x00\x00\xfd\xe9')),
-     ('[Attribute 17] invalid AS path: 6 octet(s) at 4-octet AS numbers',), (),
-     ('[Attribute 17] invalid AS path: 6 octet(s) at 4-octet AS numbers',)),
+     ('[Attribute 17] invalid AS path: 6 octet(s) at 4-octet AS numbers',), (), ()),
     ('as4_path at 4-octet AS numbers', path(b'\x02\x01\x00\x00\xfd\xe9', attr(0xc0, 17, b'\x02\x01\x00\x00\xfd\xe9')),
-     ('[Attribute 17] carried where AS numbers are of four octets',), (), (AT_TWO.format(6),)),
+     ('[Attribute 17] carried where AS numbers are of four octets',), (), ()),
     ('as4_aggregator', extra(attr(0xc0, 18, b'\xfa\x56\xea\x00\x0a\x00\x00\x01')), *same(())),
-    ('as4_aggregator of 3', extra(attr(0xc0, 18, bytes(3))), *same(('[Attribute 18] invalid length: 3 octet(s)',))),
-    ('as4_aggregator of 7', extra(attr(0xc0, 18, bytes(7))), *same(('[Attribute 18] invalid length: 7 octet(s)',))),
+    ('as4_aggregator of 3', extra(attr(0xc0, 18, bytes(3))),
+     *same(('[Attribute 18] invalid length: 3 octet(s)',))[:2], ()),
+    ('as4_aggregator of 7', extra(attr(0xc0, 18, bytes(7))),
+     *same(('[Attribute 18] invalid length: 7 octet(s)',))[:2], ()),
     ('as4_aggregator at 4-octet AS numbers',
      path(b'\x02\x01\x00\x00\xfd\xe9', attr(0xc0, 18, b'\xfa\x56\xea\x00\x0a\x00\x00\x01')),
-     ('[Attribute 18] carried where AS numbers are of four octets',), (), (AT_TWO.format(6),)),
+     ('[Attribute 18] carried where AS numbers are of four octets',), (), ()),
     ('large communities', extra(attr(0xc0, 32, bytes(range(12)))), *same(())),
     ('large communities of 1', extra(attr(0xc0, 32, bytes(1))), ('[Attribute 32] invalid length: 1 octet(s)',), (), ()),
     ('large communities of 13', extra(attr(0xc0, 32, bytes(13))),
      ('[Attribute 32] invalid length: 13 octet(s)',), (), ()),
-    ('otc of 3', extra(attr(0xc0, 35, bytes(3))), *same(('[Attribute 35] invalid length: 3 octet(s)',))),
+    ('otc of 3', extra(attr(0xc0, 35, bytes(3))), *same(('[Attribute 35] invalid length: 3 octet(s)',))[:2], ()),
     # MP_REACH_NLRI and MP_UNREACH_NLRI.
     ('mp_reach_nlri', mp(mp_reach()), *same(())),
     ('mp_reach_nlri, an ipv6 next hop', mp(mp_reach(1, 1, GL)), *same(())),
@@ -420,9 +425,9 @@ CASES = (
     ('mp_reach_nlri reserved 1', mp(mp_reach(reserved=1, nlri=b'')), ('[Attribute 14] invalid reserved: 1',),
      Refused('[Attribute 14] invalid reserved: 1'), ()),
     ('mp_reach_nlri next hop of 5', mp(mp_reach(next_hop=bytes(5))),
-     *same(('[Attribute 14] invalid next hop length: 5',))),
+     *same(('[Attribute 14] invalid next hop length: 5',))[:2], ()),
     ('mp_reach_nlri prefix 33', mp(mp_reach(nlri=bytes((33,)) + bytes(5))),
-     ('[Attribute 14] NLRI invalid prefix length: 33',), (), ('[Attribute 14] NLRI invalid prefix length: 33',)),
+     ('[Attribute 14] NLRI invalid prefix length: 33',), (), ()),
     ('mp_reach_nlri ipv6 prefix 129', mp(mp_reach(2, 1, GL + LL, nlri=bytes((129,)) + bytes(17))),
      ('[Attribute 14] NLRI invalid prefix length: 129',), Refused('[Attribute 14] NLRI invalid prefix length: 129'),
      ()),
@@ -442,8 +447,7 @@ CASES = (
     ('mp_unreach_nlri of 2', unreach(b'\x00\x01', ORIGIN), ('[Attribute 15] invalid length: 2 octet(s)',),
      ('[Attribute 15] invalid length: 2 octet(s)',), Refused('[Attribute 15] invalid length: 2 octet(s)')),
     ('mp_unreach_nlri prefix 33', unreach(b'\x00\x01\x01' + bytes((33,)) + bytes(5)),
-     ('[Attribute 15] Withdrawn Routes invalid prefix length: 33',), (),
-     ('[Attribute 15] Withdrawn Routes invalid prefix length: 33',)),
+     ('[Attribute 15] Withdrawn Routes invalid prefix length: 33',), (), ()),
     # Values of a format pcapkit does not decode.
     ('orf capability', open_(caps(cap(3, b'\x00\x01\x00\x01\x01\x40\x03'))), *same(())),
     ('orf capability of 1', open_(caps(cap(3, b'\x00'))), *same(())),
@@ -1218,9 +1222,9 @@ class BGPWidthTests(BGPTestCase):
     """The octets of an AS number, as each value of ``PCAPKIT_MIMIC`` reads them (RFC 6793 section 4)."""
 
     @staticmethod
-    def as_path(layer: 'Any') -> 'Any':
-        """The AS_PATH of ``layer``: its width and each segment's AS numbers, or its raw octets."""
-        value = layer.info.message.path_attributes[1].value
+    def as_path(layer: 'Any', index: int = 1) -> 'Any':
+        """The AS_PATH at ``index`` of ``layer``: its width and each segment's AS numbers, or its raw octets."""
+        value = layer.info.message.path_attributes[index].value
         return value if isinstance(value, bytes) else (value.asn_length, [segment.asns for segment in value.segments])
 
     @staticmethod
@@ -1273,6 +1277,34 @@ class BGPWidthTests(BGPTestCase):
                 layer = self.assertClean(raw, context)
                 self.assertEqual((self.as_path(layer), self.aggregator(layer)), expected)
 
+    def test_wireshark_guesses_each_as_path(self) -> None:
+        from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
+
+        # NOTE: ``dissect_bgp_path_attr`` has the heuristic guess for each AS_PATH, as tshark 5.0.0
+        # reads EITHER as AS2 65001 65002 65003 and FOUR as AS4 65001 in either order.
+        two, four = (2, [(65001, 65002), (65003,)]), (4, [(65001,)])
+        values = {2: {'segments': [{'asns': [65001, 65002]}, {'asns': [65003]}], 'asn_length': 2},
+                  4: {'segments': [{'asns': [65001]}], 'asn_length': 4}}
+        for (first, second), (one, other) in (((EITHER, FOUR), (two, four)), ((FOUR, EITHER), (four, two))):
+            raw = path(first, attr(0x40, 2, second))
+            message = {'path_attributes': [WELL_KNOWN[0], {'type': 2, 'value': values[one[0]]}, WELL_KNOWN[2],
+                                           {'type': 2, 'value': values[other[0]]}],
+                       'nlri': [{'prefix': '192.0.2.0/24'}]}
+            with self.subTest(widths=(one[0], other[0])), mimic('wireshark'):
+                layer = self.assertClean(raw)
+                self.assertEqual((self.as_path(layer), self.as_path(layer, 3)), (one, other))
+                built = BGP.from_fields(type=2, message=message)
+                self.assertEqual((built.data, self.as_path(built), self.as_path(built, 3)), (raw, one, other))
+                # NOTE: A context sets one width for all, as the ``bgp_asn_len`` preference does.
+                wide = {EITHER: (4, [(0xFDE9FDEA, 0x0201FDEB)]), FOUR: four}
+                layer = self.assertClean(raw, BGPContext(four_octet_as=True))
+                self.assertEqual((self.as_path(layer), self.as_path(layer, 3)), (wide[first], wide[second]))
+                self.assertOutcome(raw, Refused(AT_TWO.format(6)), BGPContext(four_octet_as=False))
+            # NOTE: Unset, AS numbers are of one width for an UPDATE, as for a session (RFC 6793 section 4).
+            with self.subTest(widths=(one[0], other[0]), mimic=None), mimic(None):
+                self.assertRefuses(f'[Attribute 2] AS numbers of {other[0]} octets, not the {one[0]} of the message',
+                                   type=2, message=message)
+
     def test_scapy_takes_two(self) -> None:
         from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
 
@@ -1281,7 +1313,7 @@ class BGPWidthTests(BGPTestCase):
         four = BGPContext(four_octet_as=True)
         for label, raw, context, as_path, aggregator, warned in (
             ('either width', path(EITHER), None, (2, [(65001, 65002), (65003,)]), None, ()),
-            ('4-octet AS numbers', path(FOUR), None, FOUR, None, (AT_TWO.format(6),)),
+            ('4-octet AS numbers', path(FOUR), None, FOUR, None, ()),
             ('4-octet AS numbers, a context of four', path(FOUR), four, (4, [(65001,)]), None, ()),
             ('an aggregator of eight', path(EITHER, AGGREGATOR_8), None, (2, [(65001, 65002), (65003,)]),
              AGGREGATOR_8[3:], ()),
