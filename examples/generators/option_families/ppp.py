@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The ``ppp-control`` family: the control packets PPP reads (#2817, #2978).
+"""The ``ppp-control`` family: the control packets PPP reads (#2817, #2978, #3546).
 
 Each case is one protocol number of ``PPP.__control__``, built as a PPP frame
 carrying one control packet of that protocol, then rebuilt from the control
@@ -35,11 +35,15 @@ def _ppp_control_overrides() -> 'dict[Any, dict[str, Any]]':
     # A Configure-Request with Maximum-Receive-Unit 1500 (RFC 1661 Section 6.1),
     # an IP-Address of 10.0.0.1 (RFC 1332 Section 3.3), an Interface-Identifier
     # (RFC 5072 Section 4.1), an Authenticate-Request (RFC 1334 Section 2.2.1)
-    # and a Challenge (RFC 1994 Section 4.1). ECP's offer DESE-bis (RFC 2419),
-    # CCP's Deflate (RFC 1979), MPLSCP's no option (RFC 3032 Section 4.4) and
-    # BACP's a Favored-Peer (RFC 2125 Section 4.1); BAP's is a Call-Request
-    # with a Link-Type (RFC 2125 Section 6.1), and the Link-Quality-Report
-    # (RFC 1989 Section 2.6) has no Length to fill in.
+    # and a Challenge (RFC 1994 Section 4.1). OSINLCP's offer Align-NPDU
+    # (RFC 1377 Section 3.1), ATCP's an AppleTalk-Address (RFC 1378 Section
+    # 3.1), IPXCP's an IPX-Network-Number (RFC 1552 Section 3.1), ECP's
+    # DESE-bis (RFC 2419), CCP's Deflate (RFC 1979) and BACP's a Favored-Peer
+    # (RFC 2125 Section 4.1), and those of XNSCP, DNCP and MPLSCP no option,
+    # as they define none (RFC 1764 Section 2, RFC 1762 Section 3, RFC 3032
+    # Section 4.4); BAP's is a Call-Request with a Link-Type (RFC 2125 Section
+    # 6.1), and the Link-Quality-Report (RFC 1989 Section 2.6) has no Length to
+    # fill in.
     dese = [{'type': 3, 'data': bytes.fromhex('0102030405060708')}]
     deflate = [{'type': 26, 'data': bytes.fromhex('7800')}]
     return {
@@ -52,6 +56,14 @@ def _ppp_control_overrides() -> 'dict[Any, dict[str, Any]]':
                                                          'data': bytes.fromhex('01750170')},
         Enum_Protocol.Challenge_Handshake_Authentication_Protocol: {'code': 1, 'identifier': 5,
                                                                     'data': bytes.fromhex('0401020304')},
+        Enum_Protocol.OSI_Network_Layer_Control_Protocol: {
+            'code': 1, 'identifier': 13, 'options': [{'type': 1, 'data': bytes.fromhex('01')}]},
+        Enum_Protocol.Xerox_NS_IDP_Control_Protocol: {'code': 1, 'identifier': 14, 'options': []},
+        Enum_Protocol.DECnet_Phase_IV_Control_Protocol: {'code': 1, 'identifier': 15, 'options': []},
+        Enum_Protocol.Appletalk_Control_Protocol: {
+            'code': 1, 'identifier': 16, 'options': [{'type': 1, 'data': bytes.fromhex('00000102')}]},
+        Enum_Protocol.Novell_IPX_Control_Protocol: {
+            'code': 1, 'identifier': 17, 'options': [{'type': 1, 'data': bytes.fromhex('00000001')}]},
         Enum_Protocol.Encryption_Control_Protocol: {'code': 1, 'identifier': 6, 'options': dese},
         Enum_Protocol.Individual_Link_Encryption_Control_Protocol: {'code': 1, 'identifier': 7,
                                                                     'options': dese},

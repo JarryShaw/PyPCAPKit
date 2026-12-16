@@ -300,7 +300,12 @@ class Option(Schema):
 
 
 @schema_final
-class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.Encryption_Control_Protocol,
+class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.OSI_Network_Layer_Control_Protocol,
+                                           Enum_Protocol.Xerox_NS_IDP_Control_Protocol,
+                                           Enum_Protocol.DECnet_Phase_IV_Control_Protocol,
+                                           Enum_Protocol.Appletalk_Control_Protocol,
+                                           Enum_Protocol.Novell_IPX_Control_Protocol,
+                                           Enum_Protocol.Encryption_Control_Protocol,
                                            Enum_Protocol.Individual_Link_Encryption_Control_Protocol,
                                            Enum_Protocol.single_link_compression_in_multilink_control,
                                            Enum_Protocol.Compression_Control_Protocol,
@@ -308,11 +313,14 @@ class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.Encryption_Control_Prot
                                            Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol]):
     """Header schema for a packet of a control protocol in LCP's packet format.
 
-    ECP (:rfc:`1968#section-2`), CCP (:rfc:`1962#section-2`), MPLSCP
-    (:rfc:`3032#section-4.2`) and BACP (:rfc:`2125#section-3`) are LCP but for
-    their protocol numbers, their Codes and their Configuration Options, so
-    their packets have LCP's format (:rfc:`1661#section-5`): the Configure
-    packets carry Configuration Options, and any other Code data.
+    OSINLCP (:rfc:`1377#section-2`), XNSCP (:rfc:`1764#section-2`), DNCP
+    (:rfc:`1762#section-3`), ATCP (:rfc:`1378#section-2`), IPXCP
+    (:rfc:`1552#section-2`), ECP (:rfc:`1968#section-2`), CCP
+    (:rfc:`1962#section-2`), MPLSCP (:rfc:`3032#section-4.2`) and BACP
+    (:rfc:`2125#section-3`) are LCP but for their protocol numbers, their Codes
+    and their Configuration Options, so their packets have LCP's format
+    (:rfc:`1661#section-5`): the Configure packets carry Configuration Options,
+    and any other Code data.
 
     .. versionadded:: 1.12.0
 

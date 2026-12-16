@@ -19,6 +19,12 @@ enumerations include:
      - PPP ECP Configuration Option Types [*]_
    * - :class:`PPP_CCPOption <pcapkit.vendor.ppp.ccp_option.CCPOption>`
      - PPP CCP Configuration Option Types [*]_
+   * - :class:`PPP_ATCPOption <pcapkit.vendor.ppp.atcp_option.ATCPOption>`
+     - PPP ATCP Configuration Option Types [*]_
+   * - :class:`PPP_OSINLCPOption <pcapkit.vendor.ppp.osinlcp_option.OSINLCPOption>`
+     - PPP OSINLCP Configuration Option Types [*]_
+   * - :class:`PPP_IPXCPOption <pcapkit.vendor.ppp.ipxcp_option.IPXCPOption>`
+     - PPP (IPXCP) Configuration Options [*]_
    * - :class:`PPP_BACPOption <pcapkit.vendor.ppp.bacp_option.BACPOption>`
      - PPP BACP Configuration Option Types [*]_
    * - :class:`PPP_BAPType <pcapkit.vendor.ppp.bap_type.BAPType>`
@@ -32,6 +38,9 @@ enumerations include:
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-6
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-7
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-13
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-14
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-19
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-4
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
@@ -39,6 +48,7 @@ enumerations include:
 
 """
 
+from pcapkit.vendor.ppp.atcp_option import ATCPOption as PPP_ATCPOption
 from pcapkit.vendor.ppp.bacp_option import BACPOption as PPP_BACPOption
 from pcapkit.vendor.ppp.bap_option import BAPOption as PPP_BAPOption
 from pcapkit.vendor.ppp.bap_response_code import BAPResponseCode as PPP_BAPResponseCode
@@ -46,7 +56,10 @@ from pcapkit.vendor.ppp.bap_type import BAPType as PPP_BAPType
 from pcapkit.vendor.ppp.ccp_option import CCPOption as PPP_CCPOption
 from pcapkit.vendor.ppp.code import Code as PPP_Code
 from pcapkit.vendor.ppp.ecp_option import ECPOption as PPP_ECPOption
+from pcapkit.vendor.ppp.ipxcp_option import IPXCPOption as PPP_IPXCPOption
+from pcapkit.vendor.ppp.osinlcp_option import OSINLCPOption as PPP_OSINLCPOption
 from pcapkit.vendor.ppp.protocol import Protocol as PPP_Protocol
 
-__all__ = ['PPP_Protocol', 'PPP_Code', 'PPP_ECPOption', 'PPP_CCPOption', 'PPP_BACPOption',
-           'PPP_BAPType', 'PPP_BAPResponseCode', 'PPP_BAPOption']
+__all__ = ['PPP_Protocol', 'PPP_Code', 'PPP_ECPOption', 'PPP_CCPOption', 'PPP_ATCPOption',
+           'PPP_OSINLCPOption', 'PPP_IPXCPOption', 'PPP_BACPOption', 'PPP_BAPType',
+           'PPP_BAPResponseCode', 'PPP_BAPOption']

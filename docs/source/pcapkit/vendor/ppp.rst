@@ -14,6 +14,12 @@
      - PPP ECP Configuration Option Types [*]_
    * - :class:`PPP_CCPOption <pcapkit.vendor.ppp.ccp_option.CCPOption>`
      - PPP CCP Configuration Option Types [*]_
+   * - :class:`PPP_ATCPOption <pcapkit.vendor.ppp.atcp_option.ATCPOption>`
+     - PPP ATCP Configuration Option Types [*]_
+   * - :class:`PPP_OSINLCPOption <pcapkit.vendor.ppp.osinlcp_option.OSINLCPOption>`
+     - PPP OSINLCP Configuration Option Types [*]_
+   * - :class:`PPP_IPXCPOption <pcapkit.vendor.ppp.ipxcp_option.IPXCPOption>`
+     - PPP (IPXCP) Configuration Options [*]_
    * - :class:`PPP_BACPOption <pcapkit.vendor.ppp.bacp_option.BACPOption>`
      - PPP BACP Configuration Option Types [*]_
    * - :class:`PPP_BAPType <pcapkit.vendor.ppp.bap_type.BAPType>`
@@ -78,6 +84,45 @@ PPP CCP Configuration Option Types
 Generates :class:`pcapkit.const.ppp.ccp_option.CCPOption`.
 
 .. autoclass:: pcapkit.vendor.ppp.ccp_option.CCPOption
+   :members: FLAG, LINK
+   :show-inheritance:
+
+PPP ATCP Configuration Option Types
+===================================
+
+.. module:: pcapkit.vendor.ppp.atcp_option
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.ppp.atcp_option.ATCPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.atcp_option.ATCPOption
+   :members: FLAG, LINK
+   :show-inheritance:
+
+PPP OSINLCP Configuration Option Types
+======================================
+
+.. module:: pcapkit.vendor.ppp.osinlcp_option
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.ppp.osinlcp_option.OSINLCPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.osinlcp_option.OSINLCPOption
+   :members: FLAG, LINK
+   :show-inheritance:
+
+PPP (IPXCP) Configuration Options
+=================================
+
+.. module:: pcapkit.vendor.ppp.ipxcp_option
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.ppp.ipxcp_option.IPXCPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.ipxcp_option.IPXCPOption
    :members: FLAG, LINK
    :show-inheritance:
 
@@ -151,6 +196,9 @@ Generates :class:`pcapkit.const.ppp.bap_option.BAPOption`.
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-6
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-7
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-13
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-14
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-19
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-4
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5

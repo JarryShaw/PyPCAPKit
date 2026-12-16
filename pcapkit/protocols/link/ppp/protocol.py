@@ -32,6 +32,7 @@ import collections
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING
 
+from pcapkit.const.ppp.atcp_option import ATCPOption as Enum_ATCPOption
 from pcapkit.const.ppp.bacp_option import BACPOption as Enum_BACPOption
 from pcapkit.const.ppp.bap_option import BAPOption as Enum_BAPOption
 from pcapkit.const.ppp.bap_response_code import BAPResponseCode as Enum_BAPResponseCode
@@ -39,6 +40,8 @@ from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
 from pcapkit.const.ppp.ccp_option import CCPOption as Enum_CCPOption
 from pcapkit.const.ppp.code import Code as Enum_Code
 from pcapkit.const.ppp.ecp_option import ECPOption as Enum_ECPOption
+from pcapkit.const.ppp.ipxcp_option import IPXCPOption as Enum_IPXCPOption
+from pcapkit.const.ppp.osinlcp_option import OSINLCPOption as Enum_OSINLCPOption
 from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.context import ProtocolContext
@@ -87,7 +90,8 @@ if TYPE_CHECKING:
     #: model or mapping of its ``type``, ``data`` and optionally ``length``.
     OptionArg = Union[Data_Option, 'Mapping[str, Any]', 'tuple[OptionType, bytes]']
     #: Enumeration of a control protocol's option types.
-    OptionNamespace = Type[Union[Enum_CCPOption, Enum_ECPOption, Enum_BACPOption, Enum_BAPOption]]
+    OptionNamespace = Type[Union[Enum_OSINLCPOption, Enum_ATCPOption, Enum_IPXCPOption, Enum_CCPOption,
+                                 Enum_ECPOption, Enum_BACPOption, Enum_BAPOption]]
 
 __all__ = ['PPP', 'PPPContext']
 
@@ -171,12 +175,15 @@ class PPP(Link[Data_PPP, Schema_PPP],
 
     * LCP, IPCP, IPv6CP, PAP and CHAP at header level, their Code, Identifier
       and Length;
-    * ECP and its individual-link form (:rfc:`1968#section-2`), CCP and its
-      individual-link form (:rfc:`1962#section-2`), MPLSCP
-      (:rfc:`3032#section-4.2`) and BACP (:rfc:`2125#section-3`) in LCP's
-      packet format (:rfc:`1661#section-5`), a Configure packet's
-      Configuration Options typed by the protocol's own option registry, and
-      MPLSCP's, which has none, kept as numbers;
+    * OSINLCP (:rfc:`1377#section-2`), XNSCP (:rfc:`1764#section-2`), DNCP
+      (:rfc:`1762#section-3`), ATCP (:rfc:`1378#section-2`), IPXCP
+      (:rfc:`1552#section-2`), ECP and its individual-link form
+      (:rfc:`1968#section-2`), CCP and its individual-link form
+      (:rfc:`1962#section-2`), MPLSCP (:rfc:`3032#section-4.2`) and BACP
+      (:rfc:`2125#section-3`) in LCP's packet format (:rfc:`1661#section-5`), a
+      Configure packet's Configuration Options typed by the protocol's own
+      option registry, and those of XNSCP, DNCP and MPLSCP, which have none,
+      kept as numbers;
     * BAP datagrams, with their Response Code and BAP Datagram Options
       (:rfc:`2125#section-5.5`);
     * Link-Quality-Reports (:rfc:`1989#section-2.6`).
@@ -226,6 +233,10 @@ class PPP(Link[Data_PPP, Schema_PPP],
        ECP, CCP, MPLSCP, BACP, BAP and Link-Quality-Report packets, Multilink
        fragments, IPX and EAP are read (:issue:`2978`).
 
+    .. versionchanged:: 1.13.0
+
+       OSINLCP, XNSCP, DNCP, ATCP and IPXCP packets are read (:issue:`3546`).
+
     """
 
     ##########################################################################
@@ -271,6 +282,11 @@ class PPP(Link[Data_PPP, Schema_PPP],
         lambda: 'header',
         {
             Enum_Protocol.Internet_Protocol_Control_Protocol: 'header',
+            Enum_Protocol.OSI_Network_Layer_Control_Protocol: 'osinlcp',
+            Enum_Protocol.Xerox_NS_IDP_Control_Protocol: 'xnscp',
+            Enum_Protocol.DECnet_Phase_IV_Control_Protocol: 'dncp',
+            Enum_Protocol.Appletalk_Control_Protocol: 'atcp',
+            Enum_Protocol.Novell_IPX_Control_Protocol: 'ipxcp',
             Enum_Protocol.Encryption_Control_Protocol: 'ecp',
             Enum_Protocol.Individual_Link_Encryption_Control_Protocol: 'ecp',
             Enum_Protocol.IPv6_Control_Protocol: 'header',
@@ -781,6 +797,79 @@ class PPP(Link[Data_PPP, Schema_PPP],
             data=packet.data,
         )
 
+    def _read_control_osinlcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                              packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read an OSINLCP packet (:rfc:`1377#section-2`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.osinlcp_option.OSINLCPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_OSINLCPOption)
+
+    def _read_control_xnscp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                            packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read an XNSCP packet (:rfc:`1764#section-2`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by number, as XNSCP defines none.
+
+        """
+        return self._read_lcp_format(packet, None)
+
+    def _read_control_dncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read a DNCP packet (:rfc:`1762#section-3`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by number, as DNCP defines none.
+
+        """
+        return self._read_lcp_format(packet, None)
+
+    def _read_control_atcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read an ATCP packet (:rfc:`1378#section-2`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.atcp_option.ATCPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_ATCPOption)
+
+    def _read_control_ipxcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                            packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read an IPXCP packet (:rfc:`1552#section-2`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.ipxcp_option.IPXCPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_IPXCPOption)
+
     def _read_control_ecp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
         """Read an ECP packet (:rfc:`1968#section-2`).
@@ -925,6 +1014,81 @@ class PPP(Link[Data_PPP, Schema_PPP],
                                 f'{4 + len(data)} octet(s)')
         layout = Schema_ControlPacket.registry[protocol]  # pylint: disable=unsubscriptable-object
         return layout(code=code, identifier=identifier, length=length, data=data)
+
+    def _make_control_osinlcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                              packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make an OSINLCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.osinlcp_option.OSINLCPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_OSINLCPOption)
+
+    def _make_control_xnscp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                            packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make an XNSCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types as numbers.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, None)
+
+    def _make_control_dncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make a DNCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types as numbers.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, None)
+
+    def _make_control_atcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make an ATCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.atcp_option.ATCPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_ATCPOption)
+
+    def _make_control_ipxcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                            packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make an IPXCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.ipxcp_option.IPXCPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_IPXCPOption)
 
     def _make_control_ecp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':

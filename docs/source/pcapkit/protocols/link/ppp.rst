@@ -44,12 +44,15 @@ The control packets are read as ``ppp.control_packet``:
 
 * LCP, IPCP, IPv6CP, PAP and CHAP at header level, their Code, Identifier and
   Length;
-* ECP and its individual-link form (:rfc:`1968#section-2`), CCP and its
-  individual-link form (:rfc:`1962#section-2`), MPLSCP (:rfc:`3032#section-4.2`)
-  and BACP (:rfc:`2125#section-3`) in LCP's packet format (:rfc:`1661#section-5`):
-  a Configure packet's Configuration Options are typed by the protocol's own
-  registry, MPLSCP's, which defines none (:rfc:`3032#section-4.4`), by number, and
-  any other Code's data kept as octets;
+* OSINLCP (:rfc:`1377#section-2`), XNSCP (:rfc:`1764#section-2`), DNCP
+  (:rfc:`1762#section-3`), ATCP (:rfc:`1378#section-2`), IPXCP
+  (:rfc:`1552#section-2`), ECP and its individual-link form (:rfc:`1968#section-2`),
+  CCP and its individual-link form (:rfc:`1962#section-2`), MPLSCP
+  (:rfc:`3032#section-4.2`) and BACP (:rfc:`2125#section-3`) in LCP's packet format
+  (:rfc:`1661#section-5`): a Configure packet's Configuration Options are typed by
+  the protocol's own registry, or by number for XNSCP, DNCP and MPLSCP
+  (:rfc:`3032#section-4.4`), which define none, and any other Code's data kept as
+  octets;
 * BAP datagrams, with their Response Code and BAP Datagram Options
   (:rfc:`2125#section-5.5`);
 * Link-Quality-Reports, whose fields fill 48 octets and have no Length
@@ -86,6 +89,10 @@ other fragment is kept raw, as no fragment is reassembled.
 
    ECP, CCP, MPLSCP, BACP, BAP and Link-Quality-Report packets, Multilink
    fragments, IPX and EAP are read (:issue:`2978`).
+
+.. versionchanged:: 1.13.0
+
+   OSINLCP, XNSCP, DNCP, ATCP and IPXCP packets are read (:issue:`3546`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -125,6 +132,11 @@ other fragment is kept raw, as no fragment is reassembled.
    .. automethod:: _read_multilink
    .. automethod:: _make_multilink
    .. automethod:: _read_control_header
+   .. automethod:: _read_control_osinlcp
+   .. automethod:: _read_control_xnscp
+   .. automethod:: _read_control_dncp
+   .. automethod:: _read_control_atcp
+   .. automethod:: _read_control_ipxcp
    .. automethod:: _read_control_ecp
    .. automethod:: _read_control_ccp
    .. automethod:: _read_control_mplscp
@@ -132,6 +144,11 @@ other fragment is kept raw, as no fragment is reassembled.
    .. automethod:: _read_control_bacp
    .. automethod:: _read_control_bap
    .. automethod:: _make_control_header
+   .. automethod:: _make_control_osinlcp
+   .. automethod:: _make_control_xnscp
+   .. automethod:: _make_control_dncp
+   .. automethod:: _make_control_atcp
+   .. automethod:: _make_control_ipxcp
    .. automethod:: _make_control_ecp
    .. automethod:: _make_control_ccp
    .. automethod:: _make_control_mplscp

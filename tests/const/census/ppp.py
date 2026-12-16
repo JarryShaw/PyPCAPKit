@@ -3,6 +3,7 @@
 
 #: Each registry, as ``module:QualName``, and its kind.
 REGISTRIES = {
+    'pcapkit.const.ppp.atcp_option:ATCPOption': 'int',
     'pcapkit.const.ppp.bacp_option:BACPOption': 'int',
     'pcapkit.const.ppp.bap_option:BAPOption': 'int',
     'pcapkit.const.ppp.bap_response_code:BAPResponseCode': 'int',
@@ -10,5 +11,7 @@ REGISTRIES = {
     'pcapkit.const.ppp.ccp_option:CCPOption': 'int',
     'pcapkit.const.ppp.code:Code': 'int',
     'pcapkit.const.ppp.ecp_option:ECPOption': 'int',
+    'pcapkit.const.ppp.ipxcp_option:IPXCPOption': 'int',
+    'pcapkit.const.ppp.osinlcp_option:OSINLCPOption': 'int',
     'pcapkit.const.ppp.protocol:Protocol': 'int',
 }

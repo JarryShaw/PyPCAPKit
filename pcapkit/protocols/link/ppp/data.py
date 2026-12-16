@@ -9,6 +9,7 @@ from pcapkit.protocols.data import Data, Protocol
 if TYPE_CHECKING:
     from typing import Optional, Union
 
+    from pcapkit.const.ppp.atcp_option import ATCPOption as Enum_ATCPOption
     from pcapkit.const.ppp.bacp_option import BACPOption as Enum_BACPOption
     from pcapkit.const.ppp.bap_option import BAPOption as Enum_BAPOption
     from pcapkit.const.ppp.bap_response_code import BAPResponseCode as Enum_BAPResponseCode
@@ -16,11 +17,14 @@ if TYPE_CHECKING:
     from pcapkit.const.ppp.ccp_option import CCPOption as Enum_CCPOption
     from pcapkit.const.ppp.code import Code as Enum_Code
     from pcapkit.const.ppp.ecp_option import ECPOption as Enum_ECPOption
+    from pcapkit.const.ppp.ipxcp_option import IPXCPOption as Enum_IPXCPOption
+    from pcapkit.const.ppp.osinlcp_option import OSINLCPOption as Enum_OSINLCPOption
     from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 
     #: Type of an option, by the enumeration of the protocol carrying it; a plain
-    #: :obj:`int` for MPLSCP's, which defines none.
-    OptionType = Union[Enum_CCPOption, Enum_ECPOption, Enum_BACPOption, Enum_BAPOption, int]
+    #: :obj:`int` for those of XNSCP, DNCP and MPLSCP, which define none.
+    OptionType = Union[Enum_OSINLCPOption, Enum_ATCPOption, Enum_IPXCPOption, Enum_CCPOption,
+                       Enum_ECPOption, Enum_BACPOption, Enum_BAPOption, int]
 
 __all__ = [
     'PPP', 'MultilinkHeader',
