@@ -6,9 +6,9 @@ section 8.1 takes the pseudo-header destination from the final destination, so b
 SRH with segments left a checksum is verified and computed over Segment List[0], under
 every mimic value and whatever Segments Left counts against Last Entry. A Segment List the
 capture or Hdr Ext Len cuts gives none. A CRH's SIDs name CRH-FIB entries, not addresses
-(RFC 9631 section 4), so it gives none either and ``dst`` stays to be given. Neither dpkt's
-nor Scapy's derivation is followed. Every case builds its own octets, so this is the unit
-tier.
+(RFC 9631 section 4), so it gives none either and ``dst`` stays to be given. dpkt's
+derivation, the IPv6 Destination Address, is followed behind neither header, nor Scapy's
+behind a CRH. Every case builds its own octets, so this is the unit tier.
 
 """
 from __future__ import annotations
