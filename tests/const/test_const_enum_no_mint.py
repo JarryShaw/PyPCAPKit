@@ -125,6 +125,7 @@ from __future__ import annotations
 
 import ast
 import importlib
+import importlib.util
 import inspect
 import pathlib
 import re
@@ -134,19 +135,30 @@ from typing import TYPE_CHECKING
 
 from tests._support import (ISOLATED_PREFIXES, purge_modules, reimport_once_per_class,
                             restore_modules, snapshot_modules)
+from tests.const import census
 
 if TYPE_CHECKING:
-    from typing import Optional
+    from typing import Iterable, Optional
 
 #: (module, class name) for every one of tier 1's registries whose vendor
 #: crawler inherits :mod:`pcapkit.vendor.default`'s ``process()`` unmodified,
 #: so their ``_missing_`` range branches are in scope for the mint fix too --
-#: not just their ``get()``. Derived by AST from pcapkit/vendor/*.py: these are
-#: exactly the in-scope vendor files with no ``def process`` override of their
-#: own.
+#: not just their ``get()``. :class:`TierOneListsMatchTheCensusTests` holds this
+#: list and :data:`ALL_REGISTRIES` to what it derives from
+#: :mod:`tests.const.census` (#3754).
 REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.arp.hardware', 'Hardware'),
     ('pcapkit.const.arp.operation', 'Operation'),
+    # NOTE: dccp.ack_vector_state.AckVectorState is absent: like
+    # hip.transport.Transport below, its FLAG bound (0-3) leaves no gap.
+    ('pcapkit.const.dccp.drop_code', 'DropCode'),
+    ('pcapkit.const.dccp.feature', 'Feature'),
+    ('pcapkit.const.dccp.option', 'Option'),
+    ('pcapkit.const.dccp.packet_type', 'PacketType'),
+    ('pcapkit.const.dccp.reset_code', 'ResetCode'),
+    ('pcapkit.const.dns.opcode', 'Opcode'),
+    ('pcapkit.const.eap.code', 'Code'),
+    ('pcapkit.const.eap.method_type', 'MethodType'),
     ('pcapkit.const.hip.certificate', 'Certificate'),
     ('pcapkit.const.hip.cipher', 'Cipher'),
     ('pcapkit.const.hip.di', 'DITypes'),
@@ -167,29 +179,46 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.mpls.label', 'Label'),
     ('pcapkit.const.ospf.authentication', 'Authentication'),
     ('pcapkit.const.ospf.packet', 'Packet'),
+    ('pcapkit.const.ppp.ccp_option', 'CCPOption'),
+    ('pcapkit.const.ppp.ecp_option', 'ECPOption'),
+    ('pcapkit.const.rip.address_family', 'AddressFamily'),
+    ('pcapkit.const.rip.authentication', 'Authentication'),
+    ('pcapkit.const.rip.command', 'Command'),
+    ('pcapkit.const.rip.ripng_command', 'RIPngCommand'),
     ('pcapkit.const.sctp.cause_code', 'CauseCode'),
     ('pcapkit.const.sctp.chunk', 'Chunk'),
     ('pcapkit.const.sctp.parameter', 'Parameter'),
     ('pcapkit.const.sctp.payload_protocol_identifier', 'PayloadProtocolIdentifier'),
+    ('pcapkit.const.ssh.message_number', 'MessageNumber'),
 )
 
-#: Adds the one range-less registry back in, for the tests that only need
+#: Adds the range-less registries back in, for the tests that only need
 #: get()/register()/_unregistered_member rather than an unassigned value.
 ALL_REGISTRIES = REGISTRIES_WITH_UNASSIGNED_RANGES + (
+    ('pcapkit.const.dccp.ack_vector_state', 'AckVectorState'),
     ('pcapkit.const.hip.transport', 'Transport'),
 )
 
 #: Every one of tier 1's registries -- every generated ``const/`` module
 #: whose vendor crawler inherits the shared ``get()``/``register()``/
 #: ``_unregistered_member()`` template from :mod:`pcapkit.vendor.default`
-#: unmodified. Derived the same way as :data:`ALL_REGISTRIES` above, just
-#: without narrowing to those with an unassigned range: every vendor file
-#: under :mod:`pcapkit.vendor` that is not one of those which replace the
-#: shared template wholesale (and not one of the ``AppType`` transport
-#: subclasses that inherit *that* bespoke template instead).
+#: unmodified: every vendor file under :mod:`pcapkit.vendor` that is not one
+#: of those which replace the shared template wholesale (and not one of the
+#: ``AppType`` transport subclasses that inherit *that* bespoke template
+#: instead). :class:`TierOneListsMatchTheCensusTests` fails on a registry
+#: :data:`ALL_REGISTRIES` has to hold and this list lacks.
 TIER_1_REGISTRIES = (
     ('pcapkit.const.arp.hardware', 'Hardware'),
     ('pcapkit.const.arp.operation', 'Operation'),
+    ('pcapkit.const.dccp.ack_vector_state', 'AckVectorState'),
+    ('pcapkit.const.dccp.drop_code', 'DropCode'),
+    ('pcapkit.const.dccp.feature', 'Feature'),
+    ('pcapkit.const.dccp.option', 'Option'),
+    ('pcapkit.const.dccp.packet_type', 'PacketType'),
+    ('pcapkit.const.dccp.reset_code', 'ResetCode'),
+    ('pcapkit.const.dns.opcode', 'Opcode'),
+    ('pcapkit.const.eap.code', 'Code'),
+    ('pcapkit.const.eap.method_type', 'MethodType'),
     ('pcapkit.const.esp.cipher', 'Cipher'),
     ('pcapkit.const.esp.integrity', 'Integrity'),
     ('pcapkit.const.hip.certificate', 'Certificate'),
@@ -285,13 +314,20 @@ TIER_1_REGISTRIES = (
     ('pcapkit.const.pcapng.record_type', 'RecordType'),
     ('pcapkit.const.pcapng.secrets_type', 'SecretsType'),
     ('pcapkit.const.pcapng.verdict_type', 'VerdictType'),
+    ('pcapkit.const.ppp.ccp_option', 'CCPOption'),
+    ('pcapkit.const.ppp.ecp_option', 'ECPOption'),
     ('pcapkit.const.reg.ethertype', 'EtherType'),
     ('pcapkit.const.reg.linktype', 'LinkType'),
     ('pcapkit.const.reg.transtype', 'TransType'),
+    ('pcapkit.const.rip.address_family', 'AddressFamily'),
+    ('pcapkit.const.rip.authentication', 'Authentication'),
+    ('pcapkit.const.rip.command', 'Command'),
+    ('pcapkit.const.rip.ripng_command', 'RIPngCommand'),
     ('pcapkit.const.sctp.cause_code', 'CauseCode'),
     ('pcapkit.const.sctp.chunk', 'Chunk'),
     ('pcapkit.const.sctp.parameter', 'Parameter'),
     ('pcapkit.const.sctp.payload_protocol_identifier', 'PayloadProtocolIdentifier'),
+    ('pcapkit.const.ssh.message_number', 'MessageNumber'),
     ('pcapkit.const.tcp.checksum', 'Checksum'),
     ('pcapkit.const.tcp.mp_tcp_option', 'MPTCPOption'),
     ('pcapkit.const.tcp.option', 'Option'),
@@ -883,6 +919,97 @@ class UnregisteredMemberHelperTests(unittest.TestCase):
                 self.assertEqual(before, after)
                 self.assertNotIn(value, cls._value2member_map_)  # type: ignore[attr-defined]
                 self.assertNotIn(name, cls.__members__)
+
+
+#: Where the shared template's ``get``, ``register`` and ``_unregistered_member``
+#: are defined, and the crawlers' base, by dotted name, which holds whichever
+#: generation of :mod:`pcapkit` a purging sweep left loaded.
+_TEMPLATE_BASES = frozenset({'pcapkit.corekit.enum.EnumLookup', 'pcapkit.corekit.enum.EnumRegistry'})
+_VENDOR_BASE = 'pcapkit.vendor.default.Vendor'
+
+#: How to read a :func:`tests.const.census.compare` of a list against what
+#: :func:`_census_tier_1_lists` derives.
+LIST_ADVICE = ("'not found' names a registry the list has to hold, to add in sorted order; "
+               "'not in the census' one it must not hold; 'found twice' a repeated row")
+
+
+def _defined_by(cls: 'type', attr: 'str') -> 'Optional[str]':
+    """The dotted name of the first class in ``cls``'s MRO that defines ``attr``."""
+    return next((f'{klass.__module__}.{klass.__qualname__}'
+                 for klass in cls.__mro__ if attr in vars(klass)), None)
+
+
+def _names(pairs: 'Iterable[tuple[str, str]]') -> 'list[str]':
+    """``(module, class name)`` pairs as the dotted names :mod:`tests.const.census` gives."""
+    return [f'{module_name}.{class_name}' for module_name, class_name in pairs]
+
+
+def _census_tier_1_lists() -> 'tuple[frozenset[str], frozenset[str]]':
+    """What :data:`ALL_REGISTRIES` and :data:`REGISTRIES_WITH_UNASSIGNED_RANGES`
+    have to hold, as dotted names, derived from :mod:`tests.const.census`.
+
+    The first is every census registry that takes ``get``, ``register`` and
+    ``_unregistered_member`` from :data:`_TEMPLATE_BASES`, and whose crawler --
+    the :mod:`pcapkit.vendor` class of its name, in the module mirroring its own
+    -- takes ``process`` from :class:`~pcapkit.vendor.default.Vendor` itself,
+    neither defining it nor inheriting another crawler's, so that its
+    ``_missing_`` is the one :meth:`Vendor.process <pcapkit.vendor.default.Vendor.process>`
+    assembles. The second is those of the first whose ``_missing_`` has a range
+    branch.
+
+    """
+    unmodified = set()  # type: set[str]
+    ranged = set()  # type: set[str]
+    for entry in census.REGISTRIES:
+        module_name, class_name = entry.split(':')
+        cls = getattr(importlib.import_module(module_name), class_name)
+        if any(_defined_by(cls, attr) not in _TEMPLATE_BASES
+               for attr in ('get', 'register', '_unregistered_member')):
+            continue
+        vendor = importlib.import_module(module_name.replace('pcapkit.const.', 'pcapkit.vendor.', 1))
+        crawler = vars(vendor).get(class_name)
+        if not (inspect.isclass(crawler) and _defined_by(crawler, 'process') == _VENDOR_BASE):
+            continue
+        name = entry.replace(':', '.')
+        unmodified.add(name)
+        if _RANGE_RE.search(inspect.getsource(cls._missing_)):  # type: ignore[attr-defined]
+            ranged.add(name)
+    return frozenset(unmodified), frozenset(ranged)
+
+
+@unittest.skipUnless(importlib.util.find_spec('requests') is not None,
+                     'pcapkit.vendor needs requests')
+class TierOneListsMatchTheCensusTests(unittest.TestCase):
+    """Tier 1's lists against :mod:`tests.const.census` (#3754).
+
+    The census's own sweeps hold it to every registry the tree defines, so a
+    registry whose crawler leaves ``process`` alone fails here, by name, until
+    the lists hold it.
+
+    """
+
+    if TYPE_CHECKING:
+        unmodified: 'frozenset[str]'
+        ranged: 'frozenset[str]'
+
+    #: The whole comparison, so that a failure names every registry in it.
+    maxDiff = None
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.unmodified, cls.ranged = _census_tier_1_lists()
+
+    def test_all_registries_matches_the_census(self) -> None:
+        self.assertEqual(census.compare(_names(ALL_REGISTRIES), self.unmodified),
+                         census.AGREES, f'ALL_REGISTRIES: {LIST_ADVICE}')
+
+    def test_registries_with_unassigned_ranges_matches_the_census(self) -> None:
+        self.assertEqual(census.compare(_names(REGISTRIES_WITH_UNASSIGNED_RANGES), self.ranged),
+                         census.AGREES, f'REGISTRIES_WITH_UNASSIGNED_RANGES: {LIST_ADVICE}')
+
+    def test_tier_1_registries_holds_every_one_of_all_registries(self) -> None:
+        self.assertEqual(sorted(self.unmodified - set(_names(TIER_1_REGISTRIES))), [],
+                         'TIER_1_REGISTRIES lacks these: add them in sorted order')
 
 
 def _combining_operands(expr: 'ast.expr') -> 'Optional[list[ast.expr]]':
