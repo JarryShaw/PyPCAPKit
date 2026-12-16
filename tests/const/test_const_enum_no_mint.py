@@ -199,6 +199,12 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.icmp.interface_identification_subtype', 'InterfaceIdentificationSubtype'),
     ('pcapkit.const.icmp.mpls_label_stack_subtype', 'MPLSLabelStackSubtype'),
     ('pcapkit.const.icmp.reflect_all_subtype', 'ReflectAllSubtype'),
+    ('pcapkit.const.icmpv6.aro_status', 'AROStatus'),
+    ('pcapkit.const.icmpv6.duplicate_address_confirmation_code_suffix', 'DuplicateAddressConfirmationCodeSuffix'),
+    ('pcapkit.const.icmpv6.duplicate_address_request_code_suffix', 'DuplicateAddressRequestCodeSuffix'),
+    # NOTE: icmpv6.p_field.PField is absent: as for hip.transport.Transport, each value
+    # its _missing_ admits, 0 to 3, is a member.
+    ('pcapkit.const.icmpv6.qtype', 'Qtype'),
     ('pcapkit.const.ipv6.srh_tlv', 'SRHTLV'),
     ('pcapkit.const.mpls.extended_label', 'ExtendedLabel'),
     ('pcapkit.const.mpls.label', 'Label'),
@@ -225,6 +231,7 @@ ALL_REGISTRIES = REGISTRIES_WITH_UNASSIGNED_RANGES + (
     ('pcapkit.const.icmp.card_option_type', 'CARDOptionType'),
     ('pcapkit.const.icmp.extended_information_subtype', 'ExtendedInformationSubtype'),
     ('pcapkit.const.icmp.interface_role', 'InterfaceRole'),
+    ('pcapkit.const.icmpv6.p_field', 'PField'),
 )
 
 def _tier_1_registries() -> 'list[tuple[str, str]]':
