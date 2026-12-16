@@ -79,6 +79,27 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_srh_tlvs
    .. automethod:: _verify_hmac
 
+.. _srh-reduced:
+
+Reduced Segment Routing Headers
+-------------------------------
+
+A reduced SRH leaves the first segment of its SR Policy out of the Segment
+List (:rfc:`8754#section-4.1.1`), and :rfc:`8754` Errata ID 7081 (verified)
+adds: "When an SRH includes TLVs and only one 128-bit Segment, the reduced SRH
+MUST NOT be used to avoid errors of SRH TLV processing defined in section
+2.1." Its notes give the error: the reduced SRH of a one-segment SR Policy
+holds no segment, but ``Last Entry`` cannot fall below ``0``, so a node reads
+the first 16 octets of its TLVs as ``Segment List[0]``.
+
+* :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_srh`
+  refuses an empty Segment List, so a construction never builds one.
+* A parse cannot tell one from a header holding a segment, so reads it as that
+  node does.
+* A reduced SRH that holds one segment, ``Last Entry`` ``0`` with
+  ``Segments Left`` ``1``, is not flagged: its TLVs are where ``Last Entry``
+  puts them, and the erratum's notes find no error in it (:issue:`3764`).
+
 .. _srh-hmac-verification:
 
 HMAC Verification

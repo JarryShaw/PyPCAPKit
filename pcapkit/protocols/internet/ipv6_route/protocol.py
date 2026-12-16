@@ -2090,7 +2090,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             segments_val = list(route.segments)  # type: list[IPv6Address | str | int | bytes]
             tlvs = route.tlvs
         else:
-            # NOTE: RFC 8754 s2 counts Last Entry as an index, so a header always carries Segment List[0].
+            # NOTE: RFC 8754 s2 counts Last Entry as an index, so a header always carries Segment List[0]; one
+            # carrying none is a one-segment SR Policy's reduced SRH, which erratum 7081 forbids with TLVs (#3764).
             if not segments:
                 raise ProtocolError(f'{self.alias}: [TypeNo {type}] Segment Routing Header needs at least '
                                     'one segment')
