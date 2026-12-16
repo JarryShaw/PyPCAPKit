@@ -229,6 +229,12 @@ Application Layer Registries
 
 .. module:: pcapkit.foundation.registry.protocols.application
 
+.. autofunction:: pcapkit.foundation.registry.protocols.application.register_bgp_message
+
+.. autofunction:: pcapkit.foundation.registry.protocols.application.register_bgp_capability
+
+.. autofunction:: pcapkit.foundation.registry.protocols.application.register_bgp_attribute
+
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_dhcp_option
 
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_dhcpv6_option

@@ -15,7 +15,7 @@
    this package (:issue:`2730`).
 
 """
-# TODO: Implements BGP, LDAP,
+# TODO: Implements LDAP,
 #       ONC:RPC, RTP, SIP,
 #       TELNET, XMPP.
 #
@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.application import Application
 
     # Application Layer Protocols
+    from pcapkit.protocols.application.bgp import BGP
     from pcapkit.protocols.application.bootp import BOOTP
     from pcapkit.protocols.application.dhcpv4 import DHCPv4
     from pcapkit.protocols.application.dhcpv6 import DHCPv6
@@ -111,6 +112,7 @@ __all__ = [
     'APPTYPE',
     'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
     'XwAP', 'NGAP', 'XnAP', 'F1AP', 'E1AP', 'E2AP',
+    'BGP',
     'DDP',
     'DHCP', 'BOOTP', 'DHCPv4',
     'DHCPv6',
@@ -155,6 +157,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'F1AP': ('f1ap', 'F1AP'),
     'E1AP': ('e1ap', 'E1AP'),
     'E2AP': ('e2ap', 'E2AP'),
+    'BGP': ('bgp', 'BGP'),
     'DDP': ('ddp', 'DDP'),
     'DHCP': ('dhcp', 'DHCP'),
     'BOOTP': ('bootp', 'BOOTP'),

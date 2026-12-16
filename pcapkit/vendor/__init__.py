@@ -105,6 +105,7 @@ else:
 
     # per protocol
     from pcapkit.vendor.arp import *
+    from pcapkit.vendor.bgp import *
     from pcapkit.vendor.dccp import *
     from pcapkit.vendor.dhcp import *
     from pcapkit.vendor.dhcpv6 import *
@@ -178,6 +179,11 @@ __all__ = [
     'AppType_TCP', 'AppType_UDP', 'AppType_SCTP', 'AppType_DCCP',
     # ARP
     'ARP_Hardware', 'ARP_Operation',
+    # BGP
+    'BGP_MessageType', 'BGP_PathAttribute', 'BGP_ErrorCode', 'BGP_MessageHeaderError',
+    'BGP_OpenMessageError', 'BGP_UpdateMessageError', 'BGP_FSMError', 'BGP_Cease',
+    'BGP_RouteRefreshError', 'BGP_OptionalParameter', 'BGP_Capability', 'BGP_RouteRefreshSubtype',
+    'BGP_AFI', 'BGP_SAFI', 'BGP_Origin', 'BGP_ASPathSegment',
     # DCCP
     'DCCP_PacketType', 'DCCP_ResetCode', 'DCCP_Option', 'DCCP_Feature',
     'DCCP_AckVectorState', 'DCCP_DropCode',

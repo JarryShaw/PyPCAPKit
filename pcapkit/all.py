@@ -135,6 +135,7 @@ __all__ = [
     'register_tcp_option', 'register_tcp_mp_option',
     'register_sctp_chunk', 'register_sctp_parameter', 'register_sctp_cause',
     'register_dccp_option',
+    'register_bgp_message', 'register_bgp_capability', 'register_bgp_attribute',
     'register_dhcp_option', 'register_dhcpv6_option',
     'register_dns_rdata', 'register_dns_option',
     'register_http_frame',
@@ -171,8 +172,8 @@ __all__ = [
                                                             # IPv6 Extension Header
     'IP_Pseudo',                                            # IP Pseudo-Header
     'DCCP', 'TCP', 'UDP', 'SCTP',                           # Transport Layer
-    'DHCP', 'BOOTP', 'DHCPv4', 'DHCPv6', 'DNS', 'FTP',      # Application Layer
-    'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'MQTT', 'MQTTv311', 'MQTTv5', 'NNTP',
+    'BGP', 'DHCP', 'BOOTP', 'DHCPv4', 'DHCPv6', 'DNS',      # Application Layer
+    'FTP', 'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'MQTT', 'MQTTv311', 'MQTTv5', 'NNTP',
     'NTP', 'NTPMessage', 'NTPControl', 'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3', 'RADIUS',
     'RARP', 'DRARP', 'RIP', 'RIPv1', 'RIPv2', 'RIPng',
     'SMTP', 'SNMP', 'SNMPv1', 'SNMPv2c', 'SNMPv3', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS',

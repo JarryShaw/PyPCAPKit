@@ -210,6 +210,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
          - :class:`pcapkit.protocols.application.nntp.protocol.NNTP`
        * - 143
          - :class:`pcapkit.protocols.application.imap.protocol.IMAP`
+       * - 179
+         - :class:`pcapkit.protocols.application.bgp.protocol.BGP`
        * - 443
          - :class:`pcapkit.protocols.application.tls.protocol.TLS`
        * - 587
@@ -445,6 +447,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
        :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT`
        (:issue:`2977`).
 
+    .. versionchanged:: 1.13.0
+
+       Port 179 binds
+       :class:`~pcapkit.protocols.application.bgp.protocol.BGP`
+       (:issue:`2981`).
+
     """
 
     ##########################################################################
@@ -471,6 +479,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             #   110   pop3       Post Office Protocol - Version 3
             #   119   nntp       Network News Transfer Protocol
             #   143   imap       Internet Message Access Protocol
+            #   179   bgp        Border Gateway Protocol
             #   443   https      http protocol over TLS/SSL
             #   587   submission Message Submission
             #   1883  mqtt       Message Queuing Telemetry Transport Protocol
@@ -492,6 +501,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             110: ModuleDescriptor('pcapkit.protocols.application.pop3.protocol', 'POP3'),
             119: ModuleDescriptor('pcapkit.protocols.application.nntp.protocol', 'NNTP'),
             143: ModuleDescriptor('pcapkit.protocols.application.imap.protocol', 'IMAP'),
+            179: ModuleDescriptor('pcapkit.protocols.application.bgp.protocol', 'BGP'),
             443: ModuleDescriptor('pcapkit.protocols.application.tls.protocol', 'TLS'),
             587: ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
             1883: ModuleDescriptor('pcapkit.protocols.application.mqtt.protocol', 'MQTT'),

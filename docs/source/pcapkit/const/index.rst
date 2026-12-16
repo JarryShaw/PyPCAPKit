@@ -111,6 +111,7 @@ Application Layer
 .. toctree::
    :maxdepth: 2
 
+   bgp
    dhcp
    dhcpv6
    dns

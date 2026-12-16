@@ -56,6 +56,7 @@ APPTYPES = (APP_TCP, APP_UDP, APP_SCTP)
 #: number, or the IANA port the class is bound at.
 EXPECTED = {
     'pcapkit.protocols.application.asap.protocol.ASAP': (APP_SCTP, 3863),
+    'pcapkit.protocols.application.bgp.protocol.BGP': (APP_TCP, 179),
     'pcapkit.protocols.application.bootp.protocol.BOOTP': (APP_UDP, 67),
     'pcapkit.protocols.application.dhcp.protocol.DHCP': (APP_UDP, 67),
     'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': (APP_UDP, 67),
@@ -223,6 +224,7 @@ def _instances() -> 'dict[str, Any]':
     """An instance of each AppType-valued class in :data:`EXPECTED`, by its path."""
     from pcapkit.const.http.frame import Frame
     from pcapkit.protocols.application.asap.protocol import ASAP
+    from pcapkit.protocols.application.bgp.protocol import BGP
     from pcapkit.protocols.application.bootp.protocol import BOOTP
     from pcapkit.protocols.application.dhcp.protocol import DHCP
     from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
@@ -287,6 +289,7 @@ def _instances() -> 'dict[str, Any]':
 
     return {
         'pcapkit.protocols.application.asap.protocol.ASAP': ASAP.from_fields(type=8),
+        'pcapkit.protocols.application.bgp.protocol.BGP': BGP.from_fields(),
         'pcapkit.protocols.application.bootp.protocol.BOOTP': BOOTP.from_fields(),
         'pcapkit.protocols.application.dhcp.protocol.DHCP': DHCP(discover.data),
         'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': discover,

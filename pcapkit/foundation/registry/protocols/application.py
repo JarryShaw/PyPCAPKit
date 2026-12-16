@@ -16,6 +16,9 @@ This module provides the registries of the application layer protocols in
 """
 from typing import TYPE_CHECKING
 
+from pcapkit.const.bgp.capability import Capability as BGP_Capability
+from pcapkit.const.bgp.message_type import MessageType as BGP_MessageType
+from pcapkit.const.bgp.path_attribute import PathAttribute as BGP_PathAttribute
 from pcapkit.const.dhcp.option import Option as DHCP_Option
 from pcapkit.const.dhcpv6.option import Option as DHCPv6_Option
 from pcapkit.const.dns.option import Option as DNS_Option
@@ -26,6 +29,7 @@ from pcapkit.const.radius.extended_attribute import ExtendedAttribute as RADIUS_
 from pcapkit.const.tls.extension_type import ExtensionType as TLS_ExtensionType
 from pcapkit.const.tls.handshake_type import HandshakeType as TLS_HandshakeType
 from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth
+from pcapkit.protocols.application.bgp.protocol import BGP
 from pcapkit.protocols.application.dhcp.protocol import DHCP
 from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
 from pcapkit.protocols.application.dns.protocol import DNS
@@ -40,6 +44,15 @@ from pcapkit.utilities.logging import get_logger
 if TYPE_CHECKING:
     from typing import Optional, Type
 
+    from pcapkit.protocols.application.bgp.protocol import \
+        AttributeConstructor as BGP_AttributeConstructor
+    from pcapkit.protocols.application.bgp.protocol import AttributeParser as BGP_AttributeParser
+    from pcapkit.protocols.application.bgp.protocol import \
+        CapabilityConstructor as BGP_CapabilityConstructor
+    from pcapkit.protocols.application.bgp.protocol import CapabilityParser as BGP_CapabilityParser
+    from pcapkit.protocols.application.bgp.protocol import \
+        MessageConstructor as BGP_MessageConstructor
+    from pcapkit.protocols.application.bgp.protocol import MessageParser as BGP_MessageParser
     from pcapkit.protocols.application.dhcp.protocol import \
         OptionConstructor as DHCP_OptionConstructor
     from pcapkit.protocols.application.dhcp.protocol import OptionParser as DHCP_OptionParser
@@ -66,6 +79,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.ssl.protocol import HandshakeParser as TLS_HandshakeParser
 
 __all__ = [
+    'register_bgp_message', 'register_bgp_capability', 'register_bgp_attribute',
     'register_dhcp_option',
     'register_dhcpv6_option',
     'register_dns_rdata', 'register_dns_option',
@@ -82,6 +96,111 @@ logger = get_logger(__name__)
 ###############################################################################
 # Application Layer Registries
 ###############################################################################
+
+
+# NOTE: pcapkit.protocols.application.bgp.protocol.BGP.__message__
+def register_bgp_message(code: 'BGP_MessageType',
+                         meth: 'str | tuple[BGP_MessageParser, BGP_MessageConstructor]') -> 'None':
+    """Register a message parser.
+
+    The function will register the given message parser to the
+    :data:`pcapkit.protocols.application.bgp.protocol.BGP.__message__` registry.
+
+    Args:
+        code: Message type as in :class:`~pcapkit.const.bgp.message_type.MessageType`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the message past its header. A name names the
+            ``_read_msg_*`` and ``_make_msg_*`` methods, and has to name an
+            existing ``_read_msg_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is not a
+            :class:`~pcapkit.const.bgp.message_type.MessageType` member, e.g. a
+            member of another enum, or ``meth`` is a name with no matching
+            ``_read_msg_*`` method, or neither a name nor a pair of two
+            callables.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, BGP_MessageType, BGP)
+    _check_meth(meth, BGP)
+    if isinstance(meth, str) and not hasattr(BGP, f'_read_msg_{meth}'):
+        raise RegistryError('method must be a valid BGP message parser function')
+
+    BGP.register_message(code, meth)
+    logger.debug('registered BGP message parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.application.bgp.protocol.BGP.__capability__
+def register_bgp_capability(code: 'BGP_Capability',
+                            meth: 'str | tuple[BGP_CapabilityParser, BGP_CapabilityConstructor]') -> 'None':
+    """Register a capability value parser.
+
+    The function will register the given capability value parser to the
+    :data:`pcapkit.protocols.application.bgp.protocol.BGP.__capability__`
+    registry.
+
+    Args:
+        code: Capability code as in :class:`~pcapkit.const.bgp.capability.Capability`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the capability's value. A name names the
+            ``_read_cap_*`` and ``_make_cap_*`` methods, and has to name an
+            existing ``_read_cap_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is not a
+            :class:`~pcapkit.const.bgp.capability.Capability` member, e.g. a
+            member of another enum, or ``meth`` is a name with no matching
+            ``_read_cap_*`` method, or neither a name nor a pair of two
+            callables.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, BGP_Capability, BGP)
+    _check_meth(meth, BGP)
+    if isinstance(meth, str) and not hasattr(BGP, f'_read_cap_{meth}'):
+        raise RegistryError('method must be a valid BGP capability parser function')
+
+    BGP.register_capability(code, meth)
+    logger.debug('registered BGP capability parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.application.bgp.protocol.BGP.__attribute__
+def register_bgp_attribute(code: 'BGP_PathAttribute',
+                           meth: 'str | tuple[BGP_AttributeParser, BGP_AttributeConstructor]') -> 'None':
+    """Register a path attribute value parser.
+
+    The function will register the given path attribute value parser to the
+    :data:`pcapkit.protocols.application.bgp.protocol.BGP.__attribute__`
+    registry.
+
+    Args:
+        code: Attribute type code as in
+            :class:`~pcapkit.const.bgp.path_attribute.PathAttribute`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the attribute's value. A name names the
+            ``_read_attr_*`` and ``_make_attr_*`` methods, and has to name an
+            existing ``_read_attr_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is not a
+            :class:`~pcapkit.const.bgp.path_attribute.PathAttribute` member,
+            e.g. a member of another enum, or ``meth`` is a name with no
+            matching ``_read_attr_*`` method, or neither a name nor a pair of
+            two callables.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, BGP_PathAttribute, BGP)
+    _check_meth(meth, BGP)
+    if isinstance(meth, str) and not hasattr(BGP, f'_read_attr_{meth}'):
+        raise RegistryError('method must be a valid BGP path attribute parser function')
+
+    BGP.register_attribute(code, meth)
+    logger.debug('registered BGP path attribute parser: %s', code.name)
 
 
 # NOTE: pcapkit.protocols.application.dhcp.protocol.DHCP.__option__

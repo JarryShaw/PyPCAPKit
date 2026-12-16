@@ -115,6 +115,8 @@ NOT_CUT = {
 REFUSED = {
     'ASAP': ('RSerPool._read_header', (r'^ASAP: invalid format: \d+ octet\(s\) for the message header$',),
              'reads its message by the Message Length the cut leaves out'),
+    'BGP': ('BGP.read', (r'^BGP: invalid format: \d+ octet\(s\) for the header$',),
+            'reads its message by the Length and Type the cut leaves out'),
     'DDP': ('DDP.read', (r'^DDP: invalid format: \d+ octet\(s\) for the DDP-SSN$',
                          r'^DDP: invalid format: \d+ octet\(s\) for the DDP header$'),
             'reads its segment by the DDP header the cut leaves short, whose ULP Payload has no length'),
