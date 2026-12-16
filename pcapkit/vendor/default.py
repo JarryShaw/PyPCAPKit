@@ -148,6 +148,30 @@ def render_proto_dest(descriptors: 'tuple[ModuleDescriptor[Any], ...]') -> 'str'
             '\n')
 
 
+def render_missing(miss: 'list[str]') -> 'str':
+    """Render the body of the generated ``_missing_`` from a crawler's missing fields.
+
+    Each field is a line of that body or a comment :meth:`Vendor.wrap_comment`
+    wrapped. A comment's ``#:`` continuation lines take its first line's indent
+    wherever it sits (:issue:`3741`), any other line keeps its own, and every
+    line goes eight spaces in, under the body.
+
+    .. versionadded:: 1.13.0
+
+    Args:
+        miss: The missing fields :meth:`Vendor.process` returns.
+
+    Returns:
+        The body, its first line's indent left to the template.
+
+    """
+    lines = []  # type: list[str]
+    for field in miss:
+        lead = field[:len(field) - len(field.lstrip(' '))]
+        lines.append(re.sub(r'\n *(?=#:)', f'\n{lead}', field.rstrip()))
+    return '\n'.join(lines).replace('\n', '\n        ').strip()
+
+
 #: Default constant template of enumeration registry from IANA CSV.
 #:
 #: ``DEST`` is the crawler's :attr:`Vendor.PROTO_DEST` and defaults to empty, so
@@ -391,6 +415,10 @@ class Vendor(metaclass=VendorMeta):
         A line never breaks at a hyphen, which would render ``run-time`` as
         ``run- time``. Only a word longer than a whole line is split inside.
 
+        A continuation line takes a member comment's four-space indent, and
+        :func:`render_missing` gives a ``_missing_`` comment's its own
+        (:issue:`3741`).
+
         .. versionchanged:: 1.5.0
 
            Spaces a URL reference off the bracket after it and escapes a
@@ -587,6 +615,12 @@ class Vendor(metaclass=VendorMeta):
     def context(self, data: 'list[str]') -> 'str':
         """Generate constant context.
 
+        .. versionchanged:: 1.13.0
+
+           Renders the ``_missing_`` body with :func:`render_missing`, so a wrapped
+           comment's continuation keeps its comment's indent there rather than a
+           member's (:issue:`3741`).
+
         Args:
             data: CSV data.
 
@@ -597,7 +631,7 @@ class Vendor(metaclass=VendorMeta):
         enum, miss = self.process(data)
 
         ENUM = '\n\n    '.join(map(lambda s: s.rstrip(), enum)).strip()
-        MISS = '\n        '.join(map(lambda s: s.rstrip(), miss)).strip()
+        MISS = render_missing(miss)
 
         return LINE(self.NAME, self.DOCS, self.FLAG, ENUM, MISS, self.__module__, self.PROTO_DEST)
 

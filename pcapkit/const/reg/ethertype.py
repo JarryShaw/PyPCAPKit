@@ -570,7 +570,7 @@ class EtherType(EnumRegistry, IntEnum):
             raise ValueError('%r is not a valid %s' % (value, cls.__name__))
         if 0x0101 <= value <= 0x01FF:
             #: Old Xerox Experimental values. Invalid as an Ethertype since 1983. [Neil
-    #: Sembower]
+            #: Sembower]
             return cls._unregistered_member(value, 'Old_Xerox_Experimental_values_Invalid_as_an_Ethertype_since_1983')
         if 0x0000 <= value <= 0x05DC:
             #: IEEE802.3 Length Field [IEEE Std 802.3]

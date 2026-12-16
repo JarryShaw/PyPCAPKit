@@ -78,6 +78,6 @@ class ExtendedLabel(EnumRegistry, IntEnum):
             return cls._unregistered_member(value, 'Reserved_for_Experimental_Use')
         if 256 <= value <= 1048575:
             #: Reserved. Not to be made available for allocation without a new Standards
-    #: Track RFC to define an allocation policy. [:rfc:`7274`]
+            #: Track RFC to define an allocation policy. [:rfc:`7274`]
             return cls._unregistered_member(value, 'Reserved')
         return super()._missing_(value)

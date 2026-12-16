@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.utilities.warnings import VendorRuntimeWarning, warn
-from pcapkit.vendor.default import Vendor
+from pcapkit.vendor.default import Vendor, render_missing
 
 if TYPE_CHECKING:
     from collections import Counter, OrderedDict
@@ -1341,7 +1341,7 @@ class AppType(Vendor):
         TABLE = self.table(data)
 
         if self.TRANSPORT is None:
-            MISS = '\n        '.join(map(lambda s: s.rstrip(), miss)).strip()
+            MISS = render_missing(miss)
             return BASE(self.NAME, self.DOCS, self.FLAG, TABLE, MISS, self.__module__)
 
         ENUM = '\n\n    '.join(map(lambda s: s.rstrip(), enum)).strip()
