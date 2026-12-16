@@ -188,13 +188,22 @@ the Experimental Mobility messages, whose rules have no site.
    * -
      - ``wireshark``
      - an attribute short of 128 octets before more of the field is read silently and
-       built, no structure after it, as ``dissect_icmp`` checks no attribute; any
-       other is as unset, by design: in a message over 136 octets, ``dissect_icmp``
-       looks for a structure at the larger of the attribute and 128 octets, a zero
-       included, and only after a quoted datagram whose Total Length is at most 128,
-       so an attribute it reads silently can place the structure elsewhere or
-       nowhere, and following it would read or build a structure Wireshark does not
-       find; the attribute alone places it (:file:`dissectors/packet-icmp.c`)
+       built, as ``dissect_icmp`` checks no attribute; any other is as unset. In a
+       message over 136 octets, after a quoted datagram whose Total Length is at most
+       128, ``dissect_icmp`` reads a structure at the larger of the attribute and 128
+       octets (:file:`dissectors/packet-icmp.c`). :mod:`pcapkit` reads the same one
+       after an attribute of 32 words or more, and none after a short or zero
+       attribute. After a longer quoted datagram, ``dissect_icmp`` reads none while
+       its ``favor_icmp_mpls`` preference is off, as by default, and :mod:`pcapkit`
+       the one the attribute places. In a message of 136 octets or fewer neither
+       reads one. Where they differ, :mod:`pcapkit` does not follow
+       ``dissect_icmp``, as :rfc:`4884#section-5.4` has a compliant application
+       examine the attribute, and the parse at a fixed location, which assumes a
+       128-octet field, is a non-default TRACEROUTE mode for a message that
+       specifies no length attribute (:rfc:`4884#section-5.5`); so the attribute
+       alone places a structure, and the octets a fixed lookup would read stay in
+       the field, with no superset decoding, ruled in review of :pr:`2874`
+       (:issue:`2853`)
    * -
      - ``dpkt``
      - as unset: ``ICMP`` reads no extension structure
@@ -202,12 +211,21 @@ the Experimental Mobility messages, whose rules have no site.
    * -
      - ``scapy``
      - an attribute short of 128 octets before more of the field is read silently and
-       built, no structure after it, as Scapy checks no attribute; any other is as
-       unset, by design: ``_ICMPExtensionField`` reads a structure at octet 136 of a
-       message of 144 octets or more, whatever the attribute, and decodes its first
-       object alone, so following it would read or build a structure Scapy does not
-       find; under ``scapy`` the attribute places the structure and every object is
-       read (:file:`scapy/layers/inet.py`)
+       built, as Scapy checks no attribute; any other is as unset. In a message of
+       144 octets or more, ``_ICMPExtensionField`` reads a structure at octet 136
+       whatever the attribute. :mod:`pcapkit` reads the same one after an attribute
+       of 32 words, none after a short or zero attribute, and after a longer
+       attribute the one it places. In a message under 144 octets Scapy reads none,
+       as :mod:`pcapkit` does after a short or zero attribute. Where they differ,
+       :mod:`pcapkit` does not follow Scapy, as :rfc:`4884#section-5.4` has a
+       compliant application examine the attribute, and the parse at a fixed
+       location, which assumes a 128-octet field, is a non-default TRACEROUTE mode
+       for a message that specifies no length attribute (:rfc:`4884#section-5.5`);
+       so the attribute alone places a structure, and the octets a fixed lookup
+       would read stay in the field, with no superset decoding, ruled in review of
+       :pr:`2874` (:issue:`2853`). Scapy decodes no object after the first, while
+       :mod:`pcapkit` reads each, as a structure holds one or more
+       (:rfc:`4884#section-7`, :file:`scapy/layers/inet.py`)
    * - ICMP, an extension version other than 2, :meth:`ICMP._read_extension
        <pcapkit.protocols.internet.icmp.protocol.ICMP._read_extension>`
      - unset
