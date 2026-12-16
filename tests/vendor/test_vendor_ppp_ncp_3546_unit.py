@@ -4,7 +4,8 @@
 The fixtures are IANA's ``ppp-numbers-14.csv``, ``-13.csv`` and ``-19.csv``, fed
 through the crawler's own ``request``, ``count`` and ``process`` with no network
 call. None of the three lists an unassigned range, so each crawler resolves every
-value it does not list as Unassigned.
+value it does not list as Unassigned. Nor does any list type 0, which each crawler
+names Vendor-Specific, as RFC 2153 section 2.1 gives it every control protocol (#3760).
 
 """
 from __future__ import annotations
@@ -58,6 +59,8 @@ PPP_IPXCP = (
 
 #: The fallback of a crawler past every value it lists.
 UNASSIGNED = "return cls._unregistered_member(value, 'Unassigned')"
+#: The member each crawler adds for type 0, and its comment (#3760).
+VENDOR_SPECIFIC = '#: Vendor-Specific [:rfc:`2153#section-2.1`]\n    Vendor_Specific = 0'
 
 
 @unittest.skipUnless(HAS_VENDOR_DEPS, f'vendor extra not installed ({", ".join(VENDOR_DEPS)})')
@@ -96,10 +99,22 @@ class PPPNetworkControlCrawlerTests(unittest.TestCase):
         for cls, data, members in cases:
             with self.subTest(crawler=cls.__name__):
                 enum, miss = self._process(cls, data)
-                self.assertEqual(self._members(enum), members)
+                self.assertEqual(enum[0], VENDOR_SPECIFIC)
+                self.assertEqual(self._members(enum[1:]), members)
                 self.assertEqual(miss, [UNASSIGNED])
         enum, _ = self._process(ATCPOption, PPP_ATCP)
-        self.assertEqual(enum[0].split('\n')[0], '#: AppleTalk-Address [:rfc:`1378`]')
+        self.assertEqual(enum[1].split('\n')[0], '#: AppleTalk-Address [:rfc:`1378`]')
+
+    def test_a_listed_type_0_is_kept(self) -> None:
+        """The Vendor-Specific row is added only where the registry lists no type 0."""
+        from pcapkit.vendor.ppp.osinlcp_option import OSINLCPOption
+
+        data = PPP_OSINLCP.replace('\r\n', '\r\n0,Vendor-Specific,[RFC 2153]\r\n', 1)
+        enum, _ = self._process(OSINLCPOption, data)
+        self.assertEqual(enum, ['#: Vendor-Specific [:rfc:`2153`]\n    Vendor_Specific = 0',
+                                '#: Align-NPDU [:rfc:`1377`]\n    Align_NPDU = 1'])
+        # NOTE: No text is no data, and gains no row.
+        self.assertEqual(OSINLCPOption.__new__(OSINLCPOption).request(None), [])
 
     def test_a_listed_range_keeps_its_own_fallback(self) -> None:
         """The catch-all is added only where the registry lists no unassigned range."""

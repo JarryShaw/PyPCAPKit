@@ -10,11 +10,19 @@ which is automatically generating :class:`pcapkit.const.ppp.osinlcp_option.OSINL
 A value is the Type of a Configuration Option of the OSI Network Layer Control
 Protocol (:rfc:`1377#section-3`). The registry lists no unassigned range, and
 neither do those of the other network control protocols, whose crawlers inherit
-:meth:`OSINLCPOption.process`.
+:meth:`OSINLCPOption.process`. Nor do they list type 0, the Vendor-Specific option
+:rfc:`2153#section-2.1` gives every control protocol, which
+:meth:`OSINLCPOption.request` adds for all of them.
 
 """
 
+import csv
+from typing import TYPE_CHECKING
+
 from pcapkit.vendor.default import Vendor
+
+if TYPE_CHECKING:
+    from typing import Optional
 
 __all__ = ['OSINLCPOption']
 
@@ -26,6 +34,23 @@ class OSINLCPOption(Vendor):
     FLAG = 'isinstance(value, int) and 0 <= value <= 255'
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ppp-numbers/ppp-numbers-14.csv'
+
+    def request(self, text: 'Optional[str]' = None) -> 'list[str]':
+        """Fetch CSV file.
+
+        Args:
+            text: Context from :attr:`~pcapkit.vendor.default.Vendor.LINK`.
+
+        Returns:
+            CSV data, with a first row naming type 0 the Vendor-Specific
+            option (:rfc:`2153#section-2.1`) where the registry lists no type
+            0 (:issue:`3760`).
+
+        """
+        data = super().request(text)
+        if data and all(row[:1] != ['0'] for row in csv.reader(data[1:])):
+            data.insert(1, '0,Vendor-Specific,"[RFC2153, Section 2.1]"')
+        return data
 
     def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
         """Process CSV data.

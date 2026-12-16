@@ -116,7 +116,7 @@ class PPPControlCrawlerTests(unittest.TestCase):
         from pcapkit.vendor.ppp.bap_type import BAPType
 
         cases = (
-            (BACPOption, ['Favored_Peer = 1']),
+            (BACPOption, ['Vendor_Specific = 0', 'Favored_Peer = 1']),
             (BAPType, ['Call_Request = 1', 'Call_Response = 2', 'Callback_Request = 3',
                        'Callback_Response = 4', 'Link_Drop_Query_Request = 5',
                        'Link_Drop_Query_Response = 6', 'Call_Status_Indication = 7',

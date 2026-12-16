@@ -26,6 +26,9 @@ __all__ = ['OSINLCPOption']
 class OSINLCPOption(EnumRegistry, IntEnum):
     """[OSINLCPOption] PPP OSINLCP Configuration Option Types"""
 
+    #: Vendor-Specific [:rfc:`2153#section-2.1`]
+    Vendor_Specific = 0
+
     #: Align-NPDU [:rfc:`1377`]
     Align_NPDU = 1
 

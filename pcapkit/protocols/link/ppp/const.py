@@ -7,6 +7,7 @@
 
 from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
 from pcapkit.const.ppp.code import Code as Enum_Code
+from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 
 __all__ = ['PPP_CONFIGURE_CODES', 'PPP_BAP_RESPONSES', 'PPP_LQR_LENGTH']
 
@@ -23,3 +24,31 @@ PPP_BAP_RESPONSES = (Enum_BAPType.Call_Response, Enum_BAPType.Callback_Response,
 #: The octets of a Link-Quality-Report packet, twelve four-octet fields
 #: (:rfc:`1989#section-2.6`).
 PPP_LQR_LENGTH = 48
+
+#: The control protocols whose packets each engine
+#: :data:`~pcapkit.utilities.config.MIMIC` names reads silently with a Length
+#: below 4, as :ref:`mimic-mode-ppp` has them (:issue:`3761`): Wireshark's
+#: ``dissect_cp``, ``dissect_bap`` and ``dissect_pap`` read that Length
+#: unflagged, where ``dissect_chap`` labels it invalid and the rest have no
+#: dissector, and Scapy 2.8.0 binds only these five to ``PPP``, reading it
+#: unflagged. Any other is as unset.
+_SILENT_SHORT_LENGTH = {
+    'wireshark': frozenset({
+        Enum_Protocol.Internet_Protocol_Control_Protocol,
+        Enum_Protocol.OSI_Network_Layer_Control_Protocol,
+        Enum_Protocol.IPv6_Control_Protocol,
+        Enum_Protocol.Compression_Control_Protocol,
+        Enum_Protocol.MPLSCP,
+        Enum_Protocol.Link_Control_Protocol,
+        Enum_Protocol.Password_Authentication_Protocol,
+        Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol,
+        Enum_Protocol.BAP,
+    }),
+    'scapy': frozenset({
+        Enum_Protocol.Internet_Protocol_Control_Protocol,
+        Enum_Protocol.Encryption_Control_Protocol,
+        Enum_Protocol.Link_Control_Protocol,
+        Enum_Protocol.Password_Authentication_Protocol,
+        Enum_Protocol.Challenge_Handshake_Authentication_Protocol,
+    }),
+}  # type: dict[str, frozenset[int]]

@@ -26,6 +26,9 @@ __all__ = ['ATCPOption']
 class ATCPOption(EnumRegistry, IntEnum):
     """[ATCPOption] PPP ATCP Configuration Option Types"""
 
+    #: Vendor-Specific [:rfc:`2153#section-2.1`]
+    Vendor_Specific = 0
+
     #: AppleTalk-Address [:rfc:`1378`]
     AppleTalk_Address = 1
 
