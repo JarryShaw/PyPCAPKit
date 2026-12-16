@@ -43,9 +43,9 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
 #. **One central changelog pull request opens first**, for ``X.Y.0`` with the line's
    milestone and view. It alone edits :file:`CHANGELOG.md` and
    :file:`docs/source/changelog/`: feature pull requests carry no changelog edits
-   (:issue:`2449`), and each one's entry is folded into it once it merges
-   (:doc:`maintenance`). A patch release of a single change may carry its entry in
-   that change's own pull request instead.
+   (:issue:`2449`), and each one's entry, or each issue's for a pair, is folded into
+   it once it merges (:doc:`maintenance`). A patch release of a single change may
+   carry its entry in that change's own pull request instead.
 #. **The release's other issues and pull requests close.**
 #. **A docs sweep** runs once they have closed and before the bump: the documentation
    re-checked against the code and the rules on :ref:`documentation`. It also brings
@@ -57,7 +57,12 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
    ``develop`` merges into ``main``. Each keeps the coverage of every :mod:`pcapkit`
    module it touches, and drops a test only when a named mutation shows another still
    catches what it guarded.
-#. **At a minor release,** ``develop`` **merges into** ``main`` (:issue:`2942`).
+#. **At a minor release,** ``develop`` **merges into** ``main`` (:issue:`2942`) through
+   a pull request from ``merge/develop-X.Y.0``, a copy of ``develop`` kept at its tip
+   until the merge; Milestone reads that name as ``develop``'s own (:doc:`workflows`).
+   The repository deletes a merged pull request's head branch (:issue:`3693`), which
+   removes the copy and leaves ``develop``, so nothing is deleted by hand
+   (:issue:`3737`).
 #. **The version-bump push** (`The One Manual Step`_) starts the release. The changelog
    pull request merges no later than that push, since the release ships its run's
    commit, whose :file:`CHANGELOG.md` leads the release body.

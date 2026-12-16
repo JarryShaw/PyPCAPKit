@@ -1227,8 +1227,9 @@ pull request is neither rebased nor updated: its head, <code class="docutils lit
 survives until <code class="docutils literal notranslate"><span class="pre">main</span></code> moves, and the owner merges it with a merge commit, never a
 squash, which would leave <code class="docutils literal notranslate"><span class="pre">main</span></code> out of <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s history and every later
 sync conflicting (<a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3075">#3075</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3390">#3390</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3470">#3470</a>, <a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p></li>
-<li><p><strong>The changelog fold</strong>: the merged pull request’s entry is written into the
-release’s central changelog pull request (<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>).</p></li>
+<li><p><strong>The changelog fold</strong>: the merged pull request’s entry, or each issue’s for a
+pair, is written into the release’s central changelog pull request
+(<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>).</p></li>
 <li><p><strong>Worktrees and branch</strong>: the merged pull request’s worktrees become prunable, and
 its branch is deleted (<a class="reference internal" href="#remote-branch-cleanup">Remote Branch Cleanup</a>).</p></li>
 </ol>
@@ -1359,7 +1360,9 @@ own. A state change the agent did not make looks to it like a fault.</p></li>
 <p>As ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3693">#3693</a>:</p>
 <ul class="simple">
 <li><p><strong>A pull request’s branch is deleted when it merges</strong>: the repository deletes head
-branches automatically.</p></li>
+branches automatically, <code class="docutils literal notranslate"><span class="pre">develop</span></code> included. So <code class="docutils literal notranslate"><span class="pre">develop</span></code> is never a pull
+request’s head: a minor release merges a copy of it into <code class="docutils literal notranslate"><span class="pre">main</span></code>
+(<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3737">#3737</a>).</p></li>
 <li><p><strong>The sweep deletes the branch of a pull request closed unmerged</strong>, one branch per
 call, through the REST API:
 <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">api</span> <span class="pre">-X</span> <span class="pre">DELETE</span> <span class="pre">repos/JarryShaw/PyPCAPKit/git/refs/heads/&lt;branch&gt;</span></code>. A

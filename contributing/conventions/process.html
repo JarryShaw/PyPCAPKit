@@ -1143,7 +1143,7 @@ closes take the released line’s milestone</strong>, the one <code class="docut
 open or closed, so a patch fix is not counted against the next minor: ruled in review
 of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3637">#3637</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3634">#3634</a>). An issue stays there only while such a pull request
 closes it, so one closed unmerged hands its issues back to the lowest open milestone.
-<code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> at a minor release carries the next
+A minor release’s merge into <code class="docutils literal notranslate"><span class="pre">main</span></code>, from a copy of <code class="docutils literal notranslate"><span class="pre">develop</span></code>, carries the next
 line’s work, so the rule leaves it out. Work closed without shipping – an unmerged
 pull request, an issue closed as not planned – takes no milestone.
 <code class="file docutils literal notranslate"><span class="pre">.github/workflows/milestone.yml</span></code> gives an item the open milestone as it opens,

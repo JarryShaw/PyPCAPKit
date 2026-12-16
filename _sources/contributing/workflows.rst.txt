@@ -606,8 +606,8 @@ closes, by the rule under "Milestones and the Project Board" in
   closed -- ``1.10.1`` gives ``PyPCAPKit v1.10`` (``line_milestone``) -- and each
   issue it closes that the rule above gives a milestone moves there with it, as the
   pull request opens, reopens and merges (:issue:`3639`). ``develop``'s own pull
-  request into ``main``, a minor release's merge, keeps the rule above
-  (``ships_in_released_line``);
+  request into ``main``, or one from a copy of it named ``merge/develop-*``, a minor
+  release's merge, keeps the rule above (``ships_in_released_line``, :issue:`3737`);
 * a pull request closed unmerged, or an issue closed as not planned or as a
   duplicate, loses any milestone it has;
 * an issue closed with no reason recorded is left as it is.
