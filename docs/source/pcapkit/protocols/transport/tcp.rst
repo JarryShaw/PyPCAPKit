@@ -103,7 +103,10 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_mptcp_prio
    .. automethod:: _read_mptcp_fail
    .. automethod:: _read_mptcp_fastclose
+   .. automethod:: _read_mptcp_tcprst
    .. automethod:: _read_mode_fastopen
+   .. automethod:: _read_mode_eno
+   .. automethod:: _read_mode_accecn
    .. automethod:: _make_mode_donone
    .. automethod:: _make_mode_eool
    .. automethod:: _make_mode_nop
@@ -135,7 +138,10 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_mptcp_prio
    .. automethod:: _make_mptcp_fail
    .. automethod:: _make_mptcp_fastclose
+   .. automethod:: _make_mptcp_tcprst
    .. automethod:: _make_mode_fastopen
+   .. automethod:: _make_mode_eno
+   .. automethod:: _make_mode_accecn
    .. automethod:: _verify_pseudo_checksum
    .. automethod:: _read_join_syn
    .. automethod:: _read_join_synack
@@ -171,9 +177,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - as unset, as ``tcp_option_len_check`` flags it (:issue:`3316`); a
        Partial Order or Alternate Checksum Request option is read and built
        silently, as ``tcp.option`` registers no dissector for it; a Multipath
-       TCP option is read and built silently, but a short DSS, MP_FAIL or
-       MP_FASTCLOSE, or another subtype whose Length ends before its subtype's
-       octet, or MP_CAPABLE's before its flags, is refused, as
+       TCP option is read and built silently, but a short DSS, MP_FAIL,
+       MP_FASTCLOSE or MP_TCPRST, or another subtype whose Length ends before its
+       subtype's octet, or MP_CAPABLE's before its flags, is refused, as
        ``dissect_tcpopt_mptcp`` reads those within the Length
        (:file:`dissectors/packet-tcp.c`)
    * -
@@ -185,6 +191,65 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read and built silently, as ``TCPOptionsField.m2i`` steps over
        each option by its Length and keeps a value of another size as octets
        (:file:`scapy/layers/inet.py`)
+   * - TCP, a TCP-ENO option in a SYN segment, :meth:`TCP._read_mode_eno
+       <pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_eno>`
+     - unset
+     - a second TCP-ENO option (:rfc:`8547#section-4.1`), a second global
+       suboption, one with a zero bit set (:rfc:`8547#section-4.2`), and a
+       length byte that runs past the option or is followed by no TEP
+       identifier with data each warn on a parse and are refused on a
+       construction; after such a length byte the option, one a host ignores,
+       keeps its contents as octets (:rfc:`8547#section-4.4`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``tcp.option`` registers no dissector
+       for kind 69 and ``dissect_tcpopt_unknown`` keeps it as octets
+       (:file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``TCP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``TCPOptionsField.m2i`` keeps an option
+       ``TCPOptions`` does not name as octets (:file:`scapy/layers/inet.py`)
+   * - TCP, an AccECN option's Length, :meth:`TCP._read_mode_accecn
+       <pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_accecn>`
+     - unset
+     - one other than ``2``, ``5``, ``8`` or ``11`` warns on a parse and is
+       refused on a construction, and the option is read as the whole fields
+       that fit, the octets past them padding (:rfc:`9768#section-3.2.3`)
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_tcpopt_acc_ecn`` flags it with
+       ``ei_tcp_opt_len_invalid`` (:issue:`3316`, :file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``TCP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``TCPOptionsField.m2i`` keeps an option
+       ``TCPOptions`` does not name as octets (:file:`scapy/layers/inet.py`)
+   * - TCP, an MP_TCPRST option's ``U``, ``V`` and ``W`` flags,
+       :meth:`TCP._read_mptcp_tcprst
+       <pcapkit.protocols.transport.tcp.protocol.TCP._read_mptcp_tcprst>`
+     - unset
+     - one set warns on a parse and is refused on a construction
+       (:rfc:`8684#section-3.6`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_tcpopt_mptcp`` reads the
+       flags with ``tcp_option_mptcp_tcprst_flags`` and flags none
+       (:file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``TCP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``TCPOptionsField.m2i`` keeps an option
+       ``TCPOptions`` does not name as octets (:file:`scapy/layers/inet.py`)
 
 Header Schemas
 --------------
@@ -311,6 +376,14 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.transport.tcp.schema.EncryptionNegotiation
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.schema.AccurateECN
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.transport.tcp.schema._MPTCP
    :members:
    :show-inheritance:
@@ -364,6 +437,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.transport.tcp.schema.MPTCPFastclose
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.schema.MPTCPSubflowReset
    :members:
    :show-inheritance:
 
@@ -423,6 +500,10 @@ Type Stubs
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.transport.tcp.schema.MPTCPSubtypePriority
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.schema.MPTCPSubtypeReset
    :members:
    :show-inheritance:
 
@@ -555,6 +636,26 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.transport.tcp.data.ENOSuboption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.ENOGlobalSuboption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.ENOTEPSuboption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.EncryptionNegotiation
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.AccurateECN
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.transport.tcp.data.MPTCP
    :members:
    :show-inheritance:
@@ -608,6 +709,10 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.transport.tcp.data.MPTCPFastclose
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.MPTCPSubflowReset
    :members:
    :show-inheritance:
 

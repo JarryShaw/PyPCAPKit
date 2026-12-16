@@ -64,6 +64,13 @@ def _tcp_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Option.TCP_Alternate_Checksum_Data: {'data': b'\x01\x02'},
         Enum_Option.TCP_Authentication_Option: {'mac': b'\x01\x02\x03\x04'},
         Enum_Option.TCP_Fast_Open_Cookie: {'cookie': b'\x01\x02\x03\x04\x05\x06\x07\x08'},
+        # A global suboption, then a TEP identifier without data, one whose data
+        # a length byte sizes, and one whose data runs to the end (RFC 8547).
+        Enum_Option.Encryption_Negotiation: {'suboptions': [
+            {'aware': True}, {'tep': 0x21}, {'tep': 0x22, 'data': b'\x01\x02', 'explicit': True},
+            {'tep': 0x23, 'data': b'\x03'}]},
+        Enum_Option.Accurate_ECN_Order_0: {'ee0b': 1, 'eceb': 2, 'ee1b': 3},
+        Enum_Option.Accurate_ECN_Order_1: {'ee1b': 4, 'eceb': 5},
     }
 
 
@@ -102,6 +109,7 @@ def _mptcp_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_MPTCPOption.MP_PRIO: {'addr_id': 1},
         Enum_MPTCPOption.MP_FAIL: {'dsn': 7},
         Enum_MPTCPOption.MP_FASTCLOSE: {'key': 9},
+        Enum_MPTCPOption.MP_TCPRST: {'transient': True, 'reason': 2},
     }
 
 

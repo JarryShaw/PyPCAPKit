@@ -42,7 +42,7 @@ FIXED = {
         'User_Timeout_Option', 'Window_Scale',
     },
     'tcp-mptcp': {
-        'ADD_ADDR', 'DSS', 'MP_CAPABLE', 'MP_FAIL', 'MP_FASTCLOSE', 'MP_JOIN', 'MP_PRIO', 'REMOVE_ADDR',
+        'ADD_ADDR', 'DSS', 'MP_CAPABLE', 'MP_FAIL', 'MP_FASTCLOSE', 'MP_JOIN', 'MP_PRIO', 'MP_TCPRST', 'REMOVE_ADDR',
     },
     'ipv4-option': {
         'E_SEC', 'LSR', 'MTUP', 'MTUR', 'QS', 'RR', 'RTRALT', 'SEC', 'SID', 'SSR', 'TR', 'TS',
