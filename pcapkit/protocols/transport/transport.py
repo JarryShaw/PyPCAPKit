@@ -149,7 +149,9 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
             Parsed payload as a :class:`~pcapkit.protocols.protocol.ProtocolBase`
             instance, looked up by the port :meth:`_decode_next_layer` looks a
             frame's next layer up by: the lower one, unless only the higher one is
-            registered. A payload that fails to parse is kept as
+            registered, or a destination port
+            :attr:`UDP.__dstport__ <pcapkit.protocols.transport.udp.protocol.UDP.__dstport__>`
+            holds, in that registry. A payload that fails to parse is kept as
             :meth:`Protocol.analyze <pcapkit.protocols.protocol.Protocol.analyze>`
             keeps one, its ``protocol`` that port, as an :obj:`int`, as a frame's
             fallback records it. An empty payload is
@@ -223,8 +225,9 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
         else:
             port = numbers[0] if numbers else ports[1]
         code = int(port) if isinstance(port, Enum_AppType) else port
+        registry = cls._next_layer_registry(code, ports)
         klass = (cls._analyze_stop(layer, protocol)
-                 or cls._dispatch_family(cls._lookup_next_layer(cls.__proto__, code), payload, len(payload)))
+                 or cls._dispatch_family(cls._lookup_next_layer(registry, code), payload, len(payload)))
         return cls._analyze_next_layer(klass, payload, code, layer=layer, protocol=protocol, context=context)
 
     @classmethod
@@ -376,7 +379,10 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
 
         The next layer is looked up by port number. The lower of the two ports
         is the primary key; the higher one is used only when it alone is
-        registered.
+        registered. :class:`~pcapkit.protocols.transport.udp.protocol.UDP` looks
+        its destination port up in
+        :attr:`UDP.__dstport__ <pcapkit.protocols.transport.udp.protocol.UDP.__dstport__>`
+        first (:issue:`3763`).
 
         Arguments:
             dict_: info buffer
@@ -422,3 +428,20 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
         if low not in cls.__proto__ and high in cls.__proto__:
             return high
         return low
+
+    @classmethod
+    def _next_layer_registry(cls, port: 'int', ports: 'tuple[Any, Any]'  # pylint: disable=unused-argument
+                             ) -> 'DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]':
+        """The registry a next layer is looked up in.
+
+        Arguments:
+            port: the port it is looked up by
+            ports: source & destination ports
+
+        Returns:
+            :attr:`__proto__`, which :meth:`analyze` reads as a frame's next layer
+            does; :class:`~pcapkit.protocols.transport.udp.protocol.UDP` looks a
+            destination port up in a registry of its own (:issue:`3763`).
+
+        """
+        return cls.__proto__

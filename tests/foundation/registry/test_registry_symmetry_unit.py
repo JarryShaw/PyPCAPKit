@@ -521,6 +521,8 @@ class TestRegistrySymmetry(harness.RoundTripBase):
                                      'test_mh_payload_registry_2937_unit',
             'register_mh_selector': 'not a __proto__ map; override and restore are in '
                                     'test_mh_payload_registry_2937_unit',
+            'register_udp_dstport': 'not a __proto__ map; override and restore are in '
+                                    'test_udp_dstport_3763_unit',
             'register_ipx': 'IPX.__proto__ ships no entry, so an override has nothing to be restored to',
             'register_netlink': 'Netlink.__proto__ ships no entry, so there is none to restore',
             'register_dccp': 'DCCP.__proto__ ships no entry, so there is none to restore',

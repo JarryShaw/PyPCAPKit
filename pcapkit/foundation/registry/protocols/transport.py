@@ -67,6 +67,7 @@ __all__ = [
     'register_apptype',
     'register_tcp', 'register_udp', 'register_sctp', 'register_dccp',
     'register_tcp_option', 'register_tcp_mp_option',
+    'register_udp_dstport',
     'register_sctp_chunk', 'register_sctp_parameter', 'register_sctp_cause',
     'register_dccp_option',
 ]
@@ -339,6 +340,37 @@ def register_udp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Protoco
     if isinstance(protocol, ModuleDescriptor):
         protocol = protocol.klass
     _register_name(protocol, (UDP, code))
+
+
+# NOTE: pcapkit.protocols.transport.udp.protocol.UDP.__dstport__
+def register_udp_dstport(code: 'int | Enum_AppType',
+                         protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    r"""Register a new protocol class for a destination port.
+
+    The function will register the given protocol class to the
+    :data:`pcapkit.protocols.transport.udp.protocol.UDP.__dstport__` registry.
+
+    Arguments:
+        code: destination port number
+        protocol: module descriptor or a
+            :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass
+
+    Raises:
+        RegistryError: If ``code`` is neither an :class:`int` (a :class:`bool`
+            is not accepted, even though it is one) nor an
+            :class:`~pcapkit.const.reg.apptype.apptype.AppType` member, e.g. a
+            member of another enum, or ``protocol`` is not a
+            :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, Enum_AppType, UDP, number=True)
+    if isinstance(code, Enum_AppType):
+        code = code.port
+
+    UDP.register_dstport(code, protocol)
+    logger.debug('registered UDP destination port: %s', code)
 
 
 # NOTE: pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__

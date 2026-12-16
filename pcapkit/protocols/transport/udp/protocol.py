@@ -27,20 +27,23 @@ from typing import TYPE_CHECKING
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.protocols.transport.udp.data import UDP as Data_UDP
 from pcapkit.protocols.transport.udp.schema import UDP as Schema_UDP
 from pcapkit.utilities import config
+from pcapkit.utilities.exceptions import RegistryError
+from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, ClassVar, Optional, Type
+    from typing import Any, ClassVar, DefaultDict, Optional, Type
 
     from typing_extensions import Literal
 
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
-    from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
 __all__ = ['UDP']
@@ -86,10 +89,12 @@ class UDP(Transport[Data_UDP, Schema_UDP],
          - :class:`pcapkit.protocols.application.radius.protocol.RADIUS`
        * - 5684
          - :class:`pcapkit.protocols.application.dtls.protocol.DTLS`
-       * - 6635
-         - :class:`pcapkit.protocols.link.mpls.protocol.MPLS`
        * - 8080
          - :class:`pcapkit.protocols.application.http.protocol.HTTP`
+
+    The :attr:`self.__dstport__ <pcapkit.protocols.transport.udp.protocol.UDP.__dstport__>`
+    registry binds destination port 6635 to
+    :class:`pcapkit.protocols.link.mpls.protocol.MPLS`, whatever the source port.
 
     Note:
         :class:`~pcapkit.protocols.application.http.protocol.HTTP`, bound as in
@@ -179,8 +184,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
          :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2`, and port 521
          :class:`~pcapkit.protocols.application.ripng.protocol.RIPng`
          (:issue:`2982`).
-       * Port 6635 binds :class:`~pcapkit.protocols.link.mpls.protocol.MPLS`
-         (:issue:`3742`).
+       * Destination port 6635 binds
+         :class:`~pcapkit.protocols.link.mpls.protocol.MPLS`, in :attr:`__dstport__`,
+         which :meth:`register_dstport` writes (:issue:`3742`, :issue:`3763`).
 
     """
 
@@ -216,7 +222,6 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             #   1813  radius-acct  RADIUS Accounting
             #   3799  radius-dynauth  RADIUS Dynamic Authorization
             #   5684  coaps      CoAP over DTLS
-            #   6635  mpls-udp   Encapsulate MPLS packets in UDP tunnels.
             #   8080  http-alt   HTTP Alternate (see port 80)
             #
             # The HTTP entries bind the version-dispatching HTTP base, as TCP's
@@ -261,9 +266,6 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             # pcapkit.protocols.application.dtls.protocol.
             5684: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
 
-            # MPLS-in-UDP, which RFC 7510 s3 sends to this port.
-            6635: ModuleDescriptor('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
-
             8080: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
         },
     )
@@ -277,6 +279,21 @@ class UDP(Transport[Data_UDP, Schema_UDP],
     #: :class:`~pcapkit.const.reg.apptype.apptype.AppType` member carries
     #: (:issue:`2268`).
     __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_AppType, True)
+
+    #: Protocol index mapping for decoding next layer by destination port, for a
+    #: protocol whose RFC assigns it that port alone. A datagram to a port held
+    #: here is parsed as its protocol, whatever its source port, before
+    #: :attr:`__proto__` is looked up by either port; under
+    #: :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a port held here is
+    #: looked up by either port too, as :attr:`__proto__`'s are (:issue:`3763`).
+    __dstport__ = collections.defaultdict(
+        lambda: ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw'),
+        {
+            # IANA's mpls-udp: MPLS-in-UDP, sent to this port from "a 16-bit entropy
+            # value" (RFC 7510 s3).
+            6635: ModuleDescriptor('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
+        },
+    )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 
     #: Whether :meth:`make` left the checksum for the enclosing IP layer to
     #: compute, see :mod:`pcapkit.protocols.misc.checksum.ip_pseudo.protocol`.
@@ -434,6 +451,38 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         return schema
 
     @classmethod
+    def register_dstport(cls, code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+        """Register a new protocol class for a destination port, see :attr:`__dstport__`.
+
+        Arguments:
+            code: destination port number
+            protocol: module descriptor or a
+                :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass
+
+        Raises:
+            pcapkit.utilities.exceptions.RegistryError: If ``protocol`` is not a
+                :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass.
+
+        Warns:
+            pcapkit.utilities.warnings.RegistryWarning: If a different entry is
+                already registered for ``code``; it is overwritten. Handing back the
+                entry already stored, or one equal to it, is a silent no-op.
+
+        .. versionadded:: 1.13.0
+
+        """
+        klass = protocol.klass if isinstance(protocol, ModuleDescriptor) else protocol
+        if not (isinstance(klass, type) and issubclass(klass, ProtocolBase)):
+            raise RegistryError(f'{cls.__name__}: protocol must be a Protocol subclass, not {protocol!r}')
+        incumbent = cls.__dstport__.get(code)
+        if incumbent is protocol or incumbent == protocol:
+            return
+        if incumbent is not None:
+            warn(f'destination port {code} already registered, overwriting {incumbent!r} with {protocol!r}',
+                 RegistryWarning)
+        cls.__dstport__[code] = protocol
+
+    @classmethod
     def index_member(cls) -> 'Enum_TransType':
         """Registry member of the protocol.
 
@@ -506,3 +555,83 @@ class UDP(Transport[Data_UDP, Schema_UDP],
                                      prefix=pseudo.data, absent=b'\x00\x00' if pseudo.version == 4 else None,
                                      offload=(partial_checksum(pseudo.data),))
         self._info.__update__(checksum_status=status)
+
+    @beholder  # type: ignore[arg-type]
+    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
+                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+        """Import next layer extractor.
+
+        Arguments:
+            proto: next layer protocol index, the port :meth:`_next_layer_port` picks
+            length: valid (*non-padding*) length
+            packet: packet info (passed from :meth:`self.unpack
+                <pcapkit.protocols.protocol.Protocol.unpack>`)
+
+        Returns:
+            Instance of next layer, looked up by ``proto`` in the registry
+            :meth:`_next_layer_registry` names for this datagram's ports.
+
+        """
+        file_ = self._get_payload()
+        if length is None:
+            length = len(file_)
+
+        if TYPE_CHECKING:
+            protocol: 'Type[ProtocolBase]'
+        empty = self._empty_next_layer(file_, length)
+        if empty is not None:
+            protocol = empty
+        elif self._sigterm:
+            from pcapkit.protocols.misc.raw.protocol import Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
+        else:
+            header = self.__header__
+            protocol = self._lookup_next_layer(self._next_layer_registry(proto, (header.srcport, header.dstport)),
+                                               proto)
+
+        return self._parse_next_layer(protocol, file_, length, alias=proto, packet=packet,
+                                      layer=self._exlayer, protocol=self._exproto,
+                                      context=self._exctx)
+
+    @classmethod
+    def _next_layer_port(cls, ports: 'tuple[int, int]') -> 'int':
+        """The port a next layer is looked up by.
+
+        Arguments:
+            ports: source & destination ports, as port numbers or as
+                :class:`~pcapkit.const.reg.apptype.apptype.AppType` members
+
+        Returns:
+            The destination port if :attr:`__dstport__` holds it, and otherwise the
+            port :meth:`Transport._next_layer_port
+            <pcapkit.protocols.transport.transport.Transport._next_layer_port>`
+            picks, for a frame's next layer and :meth:`analyze` alike. Under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, the lower
+            port, unless only the higher one is in either registry, as
+            ``decode_udp_ports`` tries the lower port, then the higher.
+
+        """
+        if config.MIMIC != 'wireshark':
+            return ports[1] if ports[1] in cls.__dstport__ else super()._next_layer_port(ports)
+        bound = cls.__proto__.keys() | cls.__dstport__.keys()
+        low, high = sorted(ports)
+        return high if low not in bound and high in bound else low
+
+    @classmethod
+    def _next_layer_registry(cls, port: 'int', ports: 'tuple[Any, Any]'
+                             ) -> 'DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]':
+        """The registry a next layer is looked up in.
+
+        Arguments:
+            port: the port it is looked up by
+            ports: source & destination ports
+
+        Returns:
+            :attr:`__dstport__` if it holds ``port`` and ``port`` is the
+            destination port, or either port under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``; otherwise
+            :attr:`__proto__`.
+
+        """
+        if port in cls.__dstport__ and (config.MIMIC == 'wireshark' or port == ports[1]):
+            return cls.__dstport__
+        return cls.__proto__

@@ -103,6 +103,9 @@ UNCOVERED = {
     'pcapkit.protocols.protocol.ProtocolBase.__registry__':
         'the by-name protocol registry, keyed by class name rather than by an option code; '
         'tests/protocols/test_protocol_registry_2763_unit.py covers it (#2763)',
+    'pcapkit.protocols.transport.udp.protocol.UDP.__dstport__':
+        "UDP's next layer by destination port, a dispatch table as __proto__ is; the udp-dstport "
+        'family of examples/generators/dispatch_families/udp.py covers it (#3763)',
 }  # type: dict[str, str]
 
 

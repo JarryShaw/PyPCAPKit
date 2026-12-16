@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""The ``udp`` family: ``UDP.__proto__``, keyed by port (#496).
+"""The ``udp`` family: ``UDP.__proto__``, keyed by port (#496); and ``udp-dstport``:
+``UDP.__dstport__``, keyed by destination port (#3763).
 
 A family module of :file:`examples/generators/dispatch.py`, which loads it by
 path and binds ``generator`` to itself before this body runs (#2615).
@@ -65,7 +66,7 @@ _RIPNG_REQUEST = bytes.fromhex('01010000') + bytes(16) + bytes.fromhex('00000010
 #: then a payload that, as no binding names label 16, stays raw (RFC 3032 section 2.2).
 _MPLS_STACK = bytes.fromhex('00010140') + b'\x01\x02\x03\x04'
 
-#: The payload each registered port is probed with.
+#: The payload each registered port is probed with, as a datagram's destination port.
 _PORT_PAYLOAD = {
     53: _DNS_MESSAGE,
     67: _DHCP_MESSAGE,
@@ -93,6 +94,11 @@ def _registry() -> 'Any':
     return UDP.__proto__
 
 
+def _dstport_registry() -> 'Any':
+    from pcapkit.protocols.transport.udp.protocol import UDP
+    return UDP.__dstport__
+
+
 def _build(port: 'int') -> 'Any':
     payload = _PORT_PAYLOAD.get(port)
     if payload is None:
@@ -104,6 +110,7 @@ def _build(port: 'int') -> 'Any':
 #: The families this module adds.
 FAMILIES = (
     generator.Family('udp', _registry, _build),
+    generator.Family('udp-dstport', _dstport_registry, _build),
 )
 
 #: The class each case of :data:`FAMILIES` is pinned to, as
@@ -125,6 +132,6 @@ PINNED_TARGETS = {
     'udp/1813': ('pcapkit.protocols.application.radius.protocol', 'RADIUS'),
     'udp/3799': ('pcapkit.protocols.application.radius.protocol', 'RADIUS'),
     'udp/5684': ('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
-    'udp/6635': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
     'udp/8080': ('pcapkit.protocols.application.http.protocol', 'HTTP'),
+    'udp-dstport/6635': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
 }

@@ -212,6 +212,8 @@ Transport Layer Registries
 
 .. autofunction:: pcapkit.foundation.registry.protocols.transport.register_udp
 
+.. autofunction:: pcapkit.foundation.registry.protocols.transport.register_udp_dstport
+
 .. autofunction:: pcapkit.foundation.registry.protocols.transport.register_sctp
 
 .. autofunction:: pcapkit.foundation.registry.protocols.transport.register_sctp_chunk

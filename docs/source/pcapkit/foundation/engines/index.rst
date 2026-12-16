@@ -221,7 +221,7 @@ for each value, unset first:
        :ref:`IPv6-Route <mimic-mode-ipv6-route>`, :ref:`MH <mimic-mode-mh>`
    * - Transport
      - :ref:`DCCP <mimic-mode-dccp>`, :ref:`SCTP <mimic-mode-sctp>`,
-       :ref:`TCP <mimic-mode-tcp>`
+       :ref:`TCP <mimic-mode-tcp>`, :ref:`UDP <mimic-mode-udp>`
    * - Application
      - :ref:`ASAP <mimic-mode-asap>`, :ref:`BGP-4 <mimic-mode-bgpv4>`,
        :ref:`DDP <mimic-mode-ddp>`,
