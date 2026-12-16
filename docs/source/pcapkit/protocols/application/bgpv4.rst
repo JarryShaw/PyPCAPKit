@@ -206,12 +206,13 @@ Mimic Mode
 
 Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
 by the rules on :ref:`Engine Support <mimic-mode>`. Wireshark's dissector reads
-BGP at TCP port 179 (``proto_reg_handoff_bgp``, :file:`dissectors/packet-bgp.c`),
-as Scapy 2.8.0's does (:file:`scapy/contrib/bgp.py`), and DPKT's at none: its
-``TCP`` keeps its payload as octets, dispatching no port to its ``BGP``
-(:file:`dpkt/tcp.py`). Where an engine reads a value by a layout of its own, as
-Wireshark and Scapy take the octets of an AS number and Wireshark detects Path
-Identifiers, a rule the value breaks is judged as that engine reads it.
+BGP at TCP port 179 (``proto_reg_handoff_bgp``,
+:file:`dissectors/packet-bgp.c`), as Scapy 2.8.0's does
+(:file:`scapy/contrib/bgp.py`), and DPKT's at none: its ``TCP`` keeps its
+payload as octets, dispatching no port to its ``BGP`` (:file:`dpkt/tcp.py`).
+Where an engine reads a value by a layout of its own, as Wireshark and Scapy
+take the octets of an AS number and Wireshark detects Path Identifiers, a rule
+the value breaks is judged as that engine reads it.
 
 .. list-table::
    :header-rows: 1
@@ -384,7 +385,8 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
        ``dissect_bgp_open`` reads their Parameter Lengths as of one octet, so
        misreads each, taken as flagging it; it throws on a well-formed one
        carrying a capability, which :mod:`pcapkit` does not follow, as
-       :rfc:`9072#section-2` defines the format (:file:`dissectors/packet-bgp.c`)
+       :rfc:`9072#section-2` defines the format
+       (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
@@ -773,9 +775,14 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
        works out, the AS_PATH being kept as raw octets where its segments at
        them do not end at its end, which Wireshark flags with
        ``ei_bgp_attr_as_path_as_len_err``, and an empty one's two, as unset;
-       a construction builds each at its own. An AGGREGATOR's are those its
-       own length gives, as ``dissect_bgp_path_attr`` reads it whatever the
-       preference; a value breaking its format at them is as above
+       a construction builds each at its own, so, without it, one of a single
+       AS number of 65536 or more whose third octet is 1 to 4, built at four,
+       reads back as raw octets, as the heuristic guesses two: Wireshark reads
+       65792, ``0201 0001 0100``, as AS 1 and an empty AS_SET, which breaks
+       the format (:rfc:`7606#section-7.2`), and flags 197000,
+       ``0201 0003 0188``, as above. An AGGREGATOR's are those its own length
+       gives, as ``dissect_bgp_path_attr`` reads it whatever the preference; a
+       value breaking its format at them is as above
        (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
