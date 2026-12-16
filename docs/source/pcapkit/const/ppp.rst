@@ -14,6 +14,12 @@
      - PPP ECP Configuration Option Types [*]_
    * - :class:`PPP_CCPOption <pcapkit.const.ppp.ccp_option.CCPOption>`
      - PPP CCP Configuration Option Types [*]_
+   * - :class:`PPP_ATCPOption <pcapkit.const.ppp.atcp_option.ATCPOption>`
+     - PPP ATCP Configuration Option Types [*]_
+   * - :class:`PPP_OSINLCPOption <pcapkit.const.ppp.osinlcp_option.OSINLCPOption>`
+     - PPP OSINLCP Configuration Option Types [*]_
+   * - :class:`PPP_IPXCPOption <pcapkit.const.ppp.ipxcp_option.IPXCPOption>`
+     - PPP (IPXCP) Configuration Options [*]_
    * - :class:`PPP_BACPOption <pcapkit.const.ppp.bacp_option.BACPOption>`
      - PPP BACP Configuration Option Types [*]_
    * - :class:`PPP_BAPType <pcapkit.const.ppp.bap_type.BAPType>`
@@ -73,6 +79,48 @@ PPP CCP Configuration Option Types
 Generated from :class:`pcapkit.vendor.ppp.ccp_option.CCPOption`.
 
 .. autoclass:: pcapkit.const.ppp.ccp_option.CCPOption
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+PPP ATCP Configuration Option Types
+===================================
+
+.. module:: pcapkit.const.ppp.atcp_option
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.ppp.atcp_option.ATCPOption`.
+
+.. autoclass:: pcapkit.const.ppp.atcp_option.ATCPOption
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+PPP OSINLCP Configuration Option Types
+======================================
+
+.. module:: pcapkit.const.ppp.osinlcp_option
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.ppp.osinlcp_option.OSINLCPOption`.
+
+.. autoclass:: pcapkit.const.ppp.osinlcp_option.OSINLCPOption
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+PPP (IPXCP) Configuration Options
+=================================
+
+.. module:: pcapkit.const.ppp.ipxcp_option
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.ppp.ipxcp_option.IPXCPOption`.
+
+.. autoclass:: pcapkit.const.ppp.ipxcp_option.IPXCPOption
    :members:
    :undoc-members:
    :show-inheritance:
@@ -139,6 +187,9 @@ Generated from :class:`pcapkit.vendor.ppp.bap_option.BAPOption`.
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-6
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-7
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-13
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-14
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-19
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-4
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5

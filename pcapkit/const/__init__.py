@@ -201,8 +201,9 @@ __all__ = [
     # POP3
     'POP3_Command', 'POP3_ResponseCode',
     # PPP
-    'PPP_Protocol', 'PPP_Code', 'PPP_ECPOption', 'PPP_CCPOption', 'PPP_BACPOption',
-    'PPP_BAPType', 'PPP_BAPResponseCode', 'PPP_BAPOption',
+    'PPP_Protocol', 'PPP_Code', 'PPP_ECPOption', 'PPP_CCPOption', 'PPP_ATCPOption',
+    'PPP_OSINLCPOption', 'PPP_IPXCPOption', 'PPP_BACPOption', 'PPP_BAPType', 'PPP_BAPResponseCode',
+    'PPP_BAPOption',
     # PPPoE
     'PPPoE_Code', 'PPPoE_Tag',
     # Radiotap
