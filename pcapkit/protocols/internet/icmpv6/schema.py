@@ -6,6 +6,7 @@ from contextvars import ContextVar
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+from pcapkit.const.icmpv6.fmipv6_message_type import FMIPv6MessageType as Enum_FMIPv6MessageType
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
@@ -15,7 +16,9 @@ from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
-from pcapkit.protocols.internet.icmpv6.const import MLD_FIXED_LENGTH, ND_OPTIONS_OFFSET
+from pcapkit.protocols.internet.icmpv6.const import (FMIPV6_OPTIONS_OFFSET, MIPV6_FIXED_LENGTH,
+                                                     MLD_FIXED_LENGTH, ND_OPTIONS_OFFSET,
+                                                     SEND_OPTIONS_OFFSET)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import frame_depth, scapy_nd_option_reader, scapy_reads_captured
@@ -28,8 +31,11 @@ __all__ = [
     'ICMPv6Type', 'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
-    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+    'Redirect', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
+    'HomeAgentAddressDiscoveryReply', 'MobilePrefixSolicitation', 'MobilePrefixAdvertisement',
+    'CertificationPathSolicitation', 'CertificationPathAdvertisement', 'ExperimentalMobility',
+    'MulticastRouterAdvertisement', 'MulticastRouterDiscovery', 'FMIPv6', 'ILNPv6LocatorUpdate',
+    'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MLDv2QueryExtension', 'MulticastAddressRecord',
 
@@ -144,6 +150,32 @@ if TYPE_CHECKING:
         #: Prefix Length Code.
         plc: int
 
+    class HAADFlags(TypedDict):
+        """Home Agent Address Discovery flags and Reserved (:rfc:`3963#section-7.1`, :rfc:`3963#section-7.2`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Mobile Router Support flag.
+        r_flag: int
+        #: Reserved.
+        reserved: int
+
+    class MPAFlags(TypedDict):
+        """Mobile Prefix Advertisement flags and Reserved (:rfc:`6275#section-6.8`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Managed Address Configuration flag.
+        m_flag: int
+        #: Other Stateful Configuration flag.
+        o_flag: int
+        #: Reserved.
+        reserved: int
+
     class ExtendedEchoRequestFlags(TypedDict):
         """Reserved bits and L bit of an Extended Echo Request message (:rfc:`8335#section-2`).
 
@@ -192,9 +224,13 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     # NOTE: ``type``, ``code`` and ``checksum`` have already been deducted
     # from ``__length__``, so it is exactly the message body length.
     length = cast('int', pkt['__length__'])
-    fixed = ND_OPTIONS_OFFSET.get(type, MLD_FIXED_LENGTH.get(type))
+    fixed = ND_OPTIONS_OFFSET.get(type, MLD_FIXED_LENGTH.get(type, MIPV6_FIXED_LENGTH.get(
+        type, SEND_OPTIONS_OFFSET.get(type))))
+    if type == Enum_Type.FMIPv6_Messages:
+        # NOTE: Its fixed part turns on its Subtype, which the body holds, so the longest is taken (#3751).
+        fixed = max(FMIPV6_OPTIONS_OFFSET.values())
     # NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848), and
-    # an ND or MLD message they declare short of its fixed part ends there, its fields past it read as cut (#3516).
+    # a message they declare short of its fixed part ends there, its fields past it read as cut (#3516, #3751).
     cut = not frame_depth.get() or fixed is not None and length < fixed - 4
     packet = {'__data_end__': True} if cut else {}
     return SchemaField(length=length, schema=schema, packet=packet)
@@ -747,6 +783,46 @@ def _scapy_address_length(pkt: 'dict[str, Any]', length: 'int') -> 'int':
     if _scapy_to_length.get() or _capture_cut(pkt) and not scapy_reads_captured.get():
         return length
     return min(length, _scapy_octets_left(pkt, 'data') // 16 * 16)
+
+
+def haad_address_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`HomeAgentAddressDiscoveryReply.addresses`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        16 octets for each whole address the message has left, as its
+        remaining length gives their number (:rfc:`6275#section-6.6`), the
+        rest left to :attr:`HomeAgentAddressDiscoveryReply.data`. Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, of a message the
+        capture cuts, those of the whole addresses captured, as Scapy 2.8.0's
+        ``IP6ListField`` reads ``ICMPv6HAADReply``'s ``addresses`` from the
+        octets captured as the whole message.
+
+    .. versionadded:: 1.13.0
+
+    """
+    if config.MIMIC == 'scapy':
+        return _scapy_octets_left(pkt, 'data') // 16 * 16
+    return max(cast('int', pkt['__length__']), 0) // 16 * 16
+
+
+def fmipv6_message_present(pkt: 'dict[str, Any]') -> 'bool':
+    """Test function for the fields of :class:`FMIPv6` past its Subtype.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        Whether the Subtype is one
+        :data:`~pcapkit.protocols.internet.icmpv6.const.FMIPV6_OPTIONS_OFFSET`
+        holds (:rfc:`5568#section-6.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+    return pkt['subtype'] in FMIPV6_OPTIONS_OFFSET
 
 
 @schema_final
@@ -2046,6 +2122,142 @@ class InverseNeighborDiscovery(ICMPv6Type, code=[Enum_Type.Inverse_Neighbor_Disc
 
 
 @schema_final
+class HomeAgentAddressDiscoveryRequest(ICMPv6Type, code=Enum_Type.Home_Agent_Address_Discovery_Request_Message):
+    """Header schema for Home Agent Address Discovery Request messages (:rfc:`6275#section-6.5`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Mobile Router Support flag (:rfc:`3963#section-7.1`) and Reserved.
+    flags: 'HAADFlags' = BitField(length=2, namespace={
+        'r_flag': (0, 1),
+        'reserved': (1, 15),
+    })
+    #: Octets past the eight :rfc:`6275#section-6.5` defines, what the message
+    #: leaves.
+    data: 'bytes' = PayloadField()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', flags: 'HAADFlags', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@schema_final
+class HomeAgentAddressDiscoveryReply(ICMPv6Type, code=Enum_Type.Home_Agent_Address_Discovery_Reply_Message):
+    """Header schema for Home Agent Address Discovery Reply messages (:rfc:`6275#section-6.6`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Mobile Router Support flag (:rfc:`3963#section-7.2`) and Reserved.
+    flags: 'HAADFlags' = BitField(length=2, namespace={
+        'r_flag': (0, 1),
+        'reserved': (1, 15),
+    })
+    #: Home Agent Addresses, see :func:`haad_address_length`.
+    addresses: 'list[IPv6Address]' = ListField(
+        length=haad_address_length,
+        item_type=IPv6AddressField(),
+    )
+    #: Octets past the whole addresses, what the message leaves.
+    data: 'bytes' = PayloadField()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', flags: 'HAADFlags',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     addresses: 'list[IPv6Address | str | bytes | int]', data: 'bytes') -> 'None': ...
+
+
+@schema_final
+class MobilePrefixSolicitation(ICMPv6Type, code=Enum_Type.Mobile_Prefix_Solicitation):
+    """Header schema for Mobile Prefix Solicitation messages (:rfc:`6275#section-6.7`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=2)
+    #: Options.
+    options: 'list[NDOption]' = nd_options()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@schema_final
+class MobilePrefixAdvertisement(ICMPv6Type, code=Enum_Type.Mobile_Prefix_Advertisement):
+    """Header schema for Mobile Prefix Advertisement messages (:rfc:`6275#section-6.8`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Managed and Other flags, and Reserved.
+    flags: 'MPAFlags' = BitField(length=2, namespace={
+        'm_flag': (0, 1),
+        'o_flag': (1, 1),
+        'reserved': (2, 14),
+    })
+    #: Options.
+    options: 'list[NDOption]' = nd_options()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', flags: 'MPAFlags', options: 'list[NDOption | bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@schema_final
+class CertificationPathSolicitation(ICMPv6Type, code=Enum_Type.Certification_Path_Solicitation_Message):
+    """Header schema for Certification Path Solicitation messages (:rfc:`3971#section-6.4.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Component.
+    component: 'int' = UInt16Field()
+    #: Options.
+    options: 'list[NDOption]' = nd_options()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', component: 'int', options: 'list[NDOption | bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@schema_final
+class CertificationPathAdvertisement(ICMPv6Type, code=Enum_Type.Certification_Path_Advertisement_Message):
+    """Header schema for Certification Path Advertisement messages (:rfc:`3971#section-6.4.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: All Components.
+    all_components: 'int' = UInt16Field()
+    #: Component.
+    component: 'int' = UInt16Field()
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=2)
+    #: Options.
+    options: 'list[NDOption]' = nd_options()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', all_components: 'int', component: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...
+
+
+@schema_final
 class ExperimentalMobility(ICMPv6Type,
                            code=Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby):
     """Header schema for ICMPv6 Experimental Mobility message (:rfc:`4065#section-8`).
@@ -2100,6 +2312,35 @@ class MulticastRouterDiscovery(ICMPv6Type, code=[Enum_Type.Multicast_Router_Soli
 
     if TYPE_CHECKING:
         def __init__(self, data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+
+
+@schema_final
+class FMIPv6(ICMPv6Type, code=Enum_Type.FMIPv6_Messages):
+    """Header schema for FMIPv6 messages (:rfc:`5568#section-6.1`).
+
+    The fields past the Subtype are those of a Subtype
+    :data:`~pcapkit.protocols.internet.icmpv6.const.FMIPV6_OPTIONS_OFFSET`
+    holds, see :func:`fmipv6_message_present`; another keeps its octets in
+    :attr:`data`.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Subtype.
+    subtype: 'Enum_FMIPv6MessageType' = EnumField(length=1, namespace=Enum_FMIPv6MessageType)
+    #: Reserved, :data:`None` for another Subtype.
+    reserved: 'Optional[bytes]' = ConditionalField(BytesField(length=1), fmipv6_message_present)
+    #: Identifier, :data:`None` for another Subtype.
+    id: 'Optional[int]' = ConditionalField(UInt16Field(), fmipv6_message_present)
+    #: Options, :data:`None` for another Subtype.
+    options: 'Optional[list[NDOption]]' = ConditionalField(nd_options(), fmipv6_message_present)
+    #: Octets past the Subtype of another Subtype, what the message leaves.
+    data: 'bytes' = PayloadField()
+
+    if TYPE_CHECKING:
+        def __init__(self, subtype: 'Enum_FMIPv6MessageType | int', reserved: 'Optional[bytes]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     id: 'Optional[int]', options: 'Optional[list[NDOption | bytes]]', data: 'bytes') -> 'None': ...
 
 
 @schema_final

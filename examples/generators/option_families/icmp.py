@@ -72,6 +72,9 @@ MLDV1 = {'max_resp_delay': 0x1234, 'multicast_address': MLD_GROUP}
 
 #: A Source Link-layer Address option, on Ethernet [:rfc:`4861#section-4.6.1`].
 ND_SLLA = (1, {'link_layer_address': bytes.fromhex('001122334455')})
+#: A Prefix Information option's arguments, the L and A flags set [:rfc:`4861#section-4.6.2`].
+ND_PREFIX = {'prefix_length': 64, 'l_flag': True, 'a_flag': True, 'valid_lifetime': 2592000,
+             'preferred_lifetime': 604800, 'prefix': '2001:db8:1::'}
 #: A neighbor's address and a destination redirected [:rfc:`4861#section-4.5`].
 ND_TARGET = 'fe80::1'
 ND_DESTINATION = '2001:db8::1'
@@ -203,12 +206,26 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: {
             'options': [ND_SLLA, (2, ND_SLLA[1]), (10, {'addresses': [ND_DESTINATION]})],
         },
+        # Mobile IPv6 [RFC 6275 sections 6.5 to 6.8], the R flag a mobile router sets
+        # [RFC 3963 section 7.1]; a Mobile Prefix Advertisement carries a prefix.
+        Enum_Type.Home_Agent_Address_Discovery_Request_Message: {'id': 0x1234, 'r_flag': True},
+        Enum_Type.Home_Agent_Address_Discovery_Reply_Message: {'id': 0x1234, 'r_flag': True,
+                                                               'addresses': [ND_DESTINATION]},
+        Enum_Type.Mobile_Prefix_Solicitation: {'id': 0x1234},
+        Enum_Type.Mobile_Prefix_Advertisement: {'id': 0x1234, 'm_flag': True, 'o_flag': True,
+                                                'options': [(3, dict(ND_PREFIX))]},
+        # SEND [RFC 3971 sections 6.4.1 and 6.4.2]: a Solicitation's Identifier is not zero, and
+        # its Component of 65535 asks for every certificate of the path.
+        Enum_Type.Certification_Path_Solicitation_Message: {'id': 0x1234, 'component': 0xFFFF},
+        Enum_Type.Certification_Path_Advertisement_Message: {'id': 0x1234, 'all_components': 1},
         Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby: {
             'subtype': 0, 'body': {'options': [dict(ICMPV4_CARD)]},
         },
         # The default Advertisement Interval [RFC 4286 section 3.1.1], and MLD's
         # default Query Interval and Robustness Variable.
         Enum_Type.Multicast_Router_Advertisement: {'interval': 20, 'query_interval': 125, 'robustness': 2},
+        # A Router Solicitation for Proxy Advertisement [RFC 5568 section 6.1.1].
+        Enum_Type.FMIPv6_Messages: {'subtype': 2, 'id': 0x1234, 'options': [ND_SLLA]},
         # A Locator Update Advertisement of one locator [RFC 6743 section 2].
         Enum_Type.ILNPv6_Locator_Update_Message: {'locators': [
             {'locator': 0x20010DB800000001, 'preference': 10, 'lifetime': 3600},
@@ -256,9 +273,7 @@ def _nd_option_overrides() -> 'dict[Any, dict[str, Any]]':
     return {
         Enum_NDOption.Source_Link_layer_Address: dict(ND_SLLA[1]),
         Enum_NDOption.Target_Link_layer_Address: dict(ND_SLLA[1]),
-        Enum_NDOption.Prefix_Information: {'prefix_length': 64, 'l_flag': True, 'a_flag': True,
-                                           'valid_lifetime': 2592000, 'preferred_lifetime': 604800,
-                                           'prefix': '2001:db8:1::'},
+        Enum_NDOption.Prefix_Information: dict(ND_PREFIX),
         Enum_NDOption.Redirected_Header: {'data': ICMPV6_QUOTED},
         Enum_NDOption.MTU: {'mtu': 1500},
         Enum_NDOption.Advertisement_Interval_Option: {'interval': 600000},

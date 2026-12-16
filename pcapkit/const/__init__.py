@@ -144,7 +144,7 @@ __all__ = [
     'ICMP_ReflectAllSubtype', 'ICMP_MobilitySubtype', 'ICMP_CARDOptionType', 'ICMP_CXTPMessageType',
     # ICMPv6
     'ICMPv6_Type', 'ICMPv6_DestinationUnreachableCode', 'ICMPv6_TimeExceededCode',
-    'ICMPv6_ParameterProblemCode', 'ICMPv6_NDOption', 'ICMPv6_RouterPreference',
+    'ICMPv6_ParameterProblemCode', 'ICMPv6_FMIPv6MessageType', 'ICMPv6_NDOption', 'ICMPv6_RouterPreference',
     'ICMPv6_Qtype', 'ICMPv6_AROStatus', 'ICMPv6_DuplicateAddressRequestCodeSuffix',
     'ICMPv6_DuplicateAddressConfirmationCodeSuffix', 'ICMPv6_PField',
     # IEEE 802.11

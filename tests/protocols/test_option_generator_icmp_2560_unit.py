@@ -131,7 +131,9 @@ ND_DESTINATION = bytes.fromhex('20010db8' + '0' * 22 + '01')
 
 #: ICMPv6 type -> the data model it parses into, and its body after the 4-octet
 #: header (:rfc:`4443#section-3`, :rfc:`4443#section-4`, :rfc:`2710#section-3`,
-#: :rfc:`9777#section-5`, :rfc:`4861#section-4`, :rfc:`3122#section-2`).
+#: :rfc:`9777#section-5`, :rfc:`4861#section-4`, :rfc:`3122#section-2`,
+#: :rfc:`6275#section-6.5` to :rfc:`6275#section-6.8`, :rfc:`3971#section-6.4`,
+#: :rfc:`5568#section-6.1.1`).
 ICMPV6 = {
     # A zero Length, unused (RFC 4884 section 4.4)
     1: ('DestinationUnreachable', bytes(4) + QUOTED6),
@@ -165,6 +167,16 @@ ICMPV6 = {
     # Flags, one record: type 4, one word of aux data, one source.
     143: ('MLDv2Report', bytes.fromhex('8000' '0001' '04' '01' '0001') + MLD_GROUP + MLD_SOURCE
           + b'AUX!'),
+    # Identifier, then the R flag and 15 reserved bits; a Reply's one home agent.
+    144: ('HomeAgentAddressDiscoveryRequest', bytes.fromhex('1234' '8000')),
+    145: ('HomeAgentAddressDiscoveryReply', bytes.fromhex('1234' '8000') + ND_DESTINATION),
+    146: ('MobilePrefixSolicitation', bytes.fromhex('1234' '0000')),  # Identifier, Reserved
+    # Identifier, M and O; a Prefix Information option: /64, L and A, the lifetimes, a prefix.
+    147: ('MobilePrefixAdvertisement', bytes.fromhex('1234' 'c000' '0304' '40' 'c0' '00278d00' '00093a80'
+                                                    '00000000' '20010db80001' + '0' * 20)),
+    148: ('CertificationPathSolicitation', bytes.fromhex('1234' 'ffff')),  # Identifier, Component
+    # Identifier, All Components, Component, Reserved.
+    149: ('CertificationPathAdvertisement', bytes.fromhex('1234' '0001' '0000' '0000')),
     # Subtype 0, CARD, and Reserved; a CARD Request option: Type 138, Length 1, Version 1
     # and the C flag, Sequence Number 1 (RFC 4065 section 8, RFC 4066 section 5.1.2.1).
     150: ('ExperimentalMobility', bytes.fromhex('00' '000000' '8a' '01' '2800' '00000001')),
@@ -173,6 +185,7 @@ ICMPV6 = {
     151: ('MulticastRouterAdvertisement', bytes.fromhex('007d' '0002')),
     152: ('MulticastRouterDiscovery', b''),                   # Multicast Router Solicitation
     153: ('MulticastRouterDiscovery', b''),                   # Multicast Router Termination
+    154: ('FMIPv6', bytes.fromhex('02' '00' '1234') + ND_LLA),  # Subtype RtSolPr, Reserved, Identifier
     # Num of Locs 1, a Locator Update Advertisement, Reserved; the locator, Preference
     # 10, Lifetime 3600 (RFC 6743 section 2).
     156: ('ILNPv6LocatorUpdate', bytes.fromhex('01' '01' '0000' '20010db800000001' '000a' '0e10')),

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+    from pcapkit.const.icmpv6.fmipv6_message_type import FMIPv6MessageType as Enum_FMIPv6MessageType
     from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
     from pcapkit.const.icmpv6.router_preference import RouterPreference as Enum_RouterPreference
     from pcapkit.const.icmpv6.type import Type as Enum_Type
@@ -29,8 +30,11 @@ __all__ = [
     'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDv1', 'MLDv2Query', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
-    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+    'Redirect', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
+    'HomeAgentAddressDiscoveryReply', 'MobilePrefixSolicitation', 'MobilePrefixAdvertisement',
+    'CertificationPathSolicitation', 'CertificationPathAdvertisement', 'ExperimentalMobility',
+    'MulticastRouterAdvertisement', 'MulticastRouterDiscovery', 'FMIPv6', 'ILNPv6LocatorUpdate',
+    'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MulticastAddressRecord', 'ILNPLocator', 'MPLSeedInfo',
 
@@ -541,6 +545,143 @@ class InverseNeighborDiscovery(ICMPv6):
 
 
 @info_final
+class HomeAgentAddressDiscoveryRequest(ICMPv6):
+    """Data model for a Home Agent Address Discovery Request (type 144, :rfc:`6275#section-6.5`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: Mobile Router Support flag (:rfc:`3963#section-7.1`).
+    r_flag: 'bool'
+    #: Reserved, the 15 bits after the flag, as captured.
+    reserved: 'int'
+    #: Octets past the eight :rfc:`6275#section-6.5` defines, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', r_flag: 'bool', reserved: 'int', data: 'bytes') -> 'None': ...
+
+
+@info_final
+class HomeAgentAddressDiscoveryReply(ICMPv6):
+    """Data model for a Home Agent Address Discovery Reply (type 145, :rfc:`6275#section-6.6`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: Mobile Router Support flag (:rfc:`3963#section-7.2`).
+    r_flag: 'bool'
+    #: Reserved, the 15 bits after the flag, as captured.
+    reserved: 'int'
+    #: Home Agent Addresses.
+    addresses: 'tuple[IPv6Address, ...]'
+    #: Octets past the whole addresses, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', r_flag: 'bool', reserved: 'int', addresses: 'tuple[IPv6Address, ...]',
+                     data: 'bytes') -> 'None': ...
+
+
+@info_final
+class MobilePrefixSolicitation(ICMPv6):
+    """Data model for a Mobile Prefix Solicitation (type 146, :rfc:`6275#section-6.7`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: Options (:rfc:`4861#section-4.6`).
+    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', reserved: 'bytes', options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+
+
+@info_final
+class MobilePrefixAdvertisement(ICMPv6):
+    """Data model for a Mobile Prefix Advertisement (type 147, :rfc:`6275#section-6.8`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: Managed Address Configuration flag.
+    m_flag: 'bool'
+    #: Other Stateful Configuration flag.
+    o_flag: 'bool'
+    #: Reserved, the 14 bits after the flags, as captured.
+    reserved: 'int'
+    #: Options (:rfc:`4861#section-4.6`).
+    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', m_flag: 'bool', o_flag: 'bool', reserved: 'int',
+                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+
+
+@info_final
+class CertificationPathSolicitation(ICMPv6):
+    """Data model for a Certification Path Solicitation (type 148, :rfc:`3971#section-6.4.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: Component, 65535 for all certificates.
+    component: 'int'
+    #: Options (:rfc:`4861#section-4.6`).
+    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', component: 'int', options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+
+
+@info_final
+class CertificationPathAdvertisement(ICMPv6):
+    """Data model for a Certification Path Advertisement (type 149, :rfc:`3971#section-6.4.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: All Components, the certificates in the path.
+    all_components: 'int'
+    #: Component, the certificate sent; zero for the last.
+    component: 'int'
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: Options (:rfc:`4861#section-4.6`).
+    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', all_components: 'int', component: 'int', reserved: 'bytes',
+                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+
+
+@info_final
 class ExperimentalMobility(ICMPv6):
     """Data model for ICMPv6 messages utilized by experimental mobility protocols (type 150).
 
@@ -605,6 +746,36 @@ class MulticastRouterDiscovery(ICMPv6):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class FMIPv6(ICMPv6):
+    """Data model for an FMIPv6 message (type 154, :rfc:`5568#section-6.1`).
+
+    The fields past :attr:`subtype` are :data:`None` for a Subtype other than
+    those
+    :data:`~pcapkit.protocols.internet.icmpv6.const.FMIPV6_OPTIONS_OFFSET`
+    holds, whose octets :attr:`data` keeps.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Subtype.
+    subtype: 'Enum_FMIPv6MessageType'
+    #: Reserved, as captured.
+    reserved: 'Optional[bytes]'
+    #: Identifier.
+    id: 'Optional[int]'
+    #: Options (:rfc:`4861#section-4.6`).
+    options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
+    #: Octets past the Subtype of another Subtype, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     subtype: 'Enum_FMIPv6MessageType', reserved: 'Optional[bytes]', id: 'Optional[int]',
+                     options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]', data: 'bytes') -> 'None': ...
 
 
 @info_final

@@ -75,6 +75,7 @@ LISTS = frozenset({
     'internet.hip:TransportFormatListParameter.formats',
     'internet.hip:ViaRVSParameter.address',
     'internet.icmpv6:AddressListOption.addresses',
+    'internet.icmpv6:HomeAgentAddressDiscoveryReply.addresses',
     'internet.icmpv6:MLDv2QueryExtension.sources',
     'internet.icmpv6:MulticastAddressRecord.sources',
     'internet.icmpv6:RDNSSOption.addresses',

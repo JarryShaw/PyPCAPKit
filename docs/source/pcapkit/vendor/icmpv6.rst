@@ -14,6 +14,8 @@
      - ICMPv6 Time Exceeded Codes [*]_
    * - :class:`ICMPv6_ParameterProblemCode <pcapkit.vendor.icmpv6.parameter_problem_code.ParameterProblemCode>`
      - ICMPv6 Parameter Problem Codes [*]_
+   * - :class:`ICMPv6_FMIPv6MessageType <pcapkit.vendor.icmpv6.fmipv6_message_type.FMIPv6MessageType>`
+     - FMIPv6 Message Types [*]_
    * - :class:`ICMPv6_NDOption <pcapkit.vendor.icmpv6.nd_option.NDOption>`
      - IPv6 Neighbor Discovery Option Formats [*]_
    * - :class:`ICMPv6_RouterPreference <pcapkit.vendor.icmpv6.router_preference.RouterPreference>`
@@ -73,6 +75,19 @@ Generates :class:`pcapkit.const.icmpv6.parameter_problem_code.ParameterProblemCo
 
 .. autoclass:: pcapkit.vendor.icmpv6.parameter_problem_code.ParameterProblemCode
    :members: FLAG
+   :show-inheritance:
+
+FMIPv6 Message Types
+====================
+
+.. module:: pcapkit.vendor.icmpv6.fmipv6_message_type
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.icmpv6.fmipv6_message_type.FMIPv6MessageType`.
+
+.. autoclass:: pcapkit.vendor.icmpv6.fmipv6_message_type.FMIPv6MessageType
+   :members: FLAG, LINK
    :show-inheritance:
 
 IPv6 Neighbor Discovery Option Formats
@@ -172,6 +187,7 @@ Generates :class:`pcapkit.const.icmpv6.p_field.PField`.
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-type-1
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-type-3
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-type-4
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-4
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-5
 .. [*] https://www.rfc-editor.org/rfc/rfc4191.html#section-2.1
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-10
