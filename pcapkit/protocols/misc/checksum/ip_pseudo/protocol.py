@@ -61,6 +61,7 @@ from typing import TYPE_CHECKING, cast, overload
 from pcapkit.const.ipv4.option_number import OptionNumber as Enum_IPv4Option
 from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_ExtensionHeader
 from pcapkit.const.ipv6.option import Option as Enum_Option
+from pcapkit.const.ipv6.routing import Routing as Enum_Routing
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH, IPV6_HEADER_LEN
 from pcapkit.corekit.module import ModuleDescriptor
@@ -233,8 +234,9 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         yet exhausted; ``protocol`` and ``upper_length`` lie past the extension
         headers, a UDP upper layer giving its Length field (:rfc:`768`) and a
         jumbogram its Jumbo Payload Length (:rfc:`2675`). Values ``ip`` lacks are
-        to be given: an unparsed Routing destination (:rfc:`8754`), a fragment's
-        length, or an upper layer behind an unparsed header such as ESP.
+        to be given: a Routing destination not parsed, or not carried, as a
+        CRH's (:rfc:`9631#section-4`), a fragment's length, or an upper layer
+        behind an unparsed header such as ESP.
 
         Args:
             ip: Parsed or constructed IP layer enclosing the upper layer.
@@ -450,12 +452,15 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         Returns:
             The last address still to be visited of a source route
             (:rfc:`791`) not yet exhausted, or of a Routing header with
-            segments left; the destination address otherwise.
+            segments left, which a Segment Routing Header lists first, as
+            ``Segment List[0]`` (:rfc:`8754#section-2`); the destination
+            address otherwise.
 
         Raises:
             ProtocolError: If a source route or Routing header is not parsed,
                 or a Routing header with segments left has no parsed last
-                address.
+                address, as a CRH has none, its SIDs naming CRH-FIB entries
+                (:rfc:`9631#section-4`).
 
         """
         dst = ip.info.dst
@@ -480,11 +485,16 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
                 raise ProtocolError(f'{self.alias}: Routing header of {ip.alias} not parsed; give dst')
             if not seg_left:
                 continue
-            # NOTE: Type 2 carries one address, the source routes a tuple. A
-            # truncated RPL address stays bytes; unparsed types carry none.
-            final = route.get('ip')
+            # NOTE: A CRH's SIDs name CRH-FIB entries, which hold the addresses the packet does not (RFC 9631 s4).
+            if route.type in (Enum_Routing.CRH_16, Enum_Routing.CRH_32):
+                raise ProtocolError(f'{self.alias}: final destination of Routing type {route.type} is in '
+                                    'the CRH-FIB, not the packet (RFC 9631 s4); give dst')
+            # NOTE: An SRH lists its last segment first (RFC 8754 s2), Type 2 carries one address and the source
+            # routes a tuple. A truncated RPL address stays bytes; unparsed types carry none.
+            srh = route.type == Enum_Routing.Segment_Routing_Header
+            final = route.get('segments' if srh else 'ip')
             if isinstance(final, tuple) and final:
-                final = final[-1]
+                final = final[0 if srh else -1]
             # NOTE: A Type 2 home address or a Source Route's last address its Hdr Ext Len cuts is no address
             # either, but its routing data's short read; the last whole address is not the last (#3429, #3439).
             if not isinstance(final, ipaddress.IPv6Address) or route.get('__short_read__') is not None:

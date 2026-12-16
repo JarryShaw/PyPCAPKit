@@ -287,15 +287,13 @@ class IPPseudoBoundaryTests(unittest.TestCase):
 
     def test_segment_routing_header(self) -> None:
         from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
-        from pcapkit.utilities.exceptions import ProtocolError
 
-        # Segment Routing Header, Segment List[0] 2001:db8::99, one segment left.
+        # Segment Routing Header, one segment left: Segment List[0] 2001:db8::99 is the last (#3747).
         srh = bytes.fromhex('1104' '0401' '01000000'
                             '20010db8000000000000000000000099' '20010db8000000000000000000000002')
         ip = self.ipv6(0x2B, srh + self.UDP)
-        with self.assertRaisesRegex(ProtocolError, 'Routing type 4 not parsed; give dst'):
-            IP_Pseudo.from_fields(ip=ip)
-        self.assertEqual(IP_Pseudo.from_fields(ip=ip, dst='2001:db8::99').data[16:32], srh[8:24])
+        self.assertEqual(IP_Pseudo.from_fields(ip=ip).data[16:32], srh[8:24])
+        self.assertEqual(IP_Pseudo.from_fields(ip=ip, dst='2001:db8::2').data[16:32], srh[24:40])
 
         done = bytearray(srh)
         done[3] = 0

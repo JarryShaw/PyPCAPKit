@@ -22,6 +22,8 @@
      - Seed-ID Types
    * - :class:`IPv6_SMFDPDMode <pcapkit.vendor.ipv6.smf_dpd_mode.SMFDPDMode>`
      - Simplified Multicast Forwarding Duplicate Packet Detection (``SMF_DPD``) Options
+   * - :class:`IPv6_SRHTLV <pcapkit.vendor.ipv6.srh_tlv.SRHTLV>`
+     - Segment Routing Header TLVs [*]_
    * - :class:`IPv6_TaggerID <pcapkit.vendor.ipv6.tagger_id.TaggerID>`
      - Tagger-ID Types [*]_
 
@@ -113,6 +115,19 @@ Generates :class:`pcapkit.const.ipv6.smf_dpd_mode.SMFDPDMode`.
    :members: FLAG
    :show-inheritance:
 
+Segment Routing Header TLVs
+===========================
+
+.. module:: pcapkit.vendor.ipv6.srh_tlv
+
+Generates :class:`pcapkit.const.ipv6.srh_tlv.SRHTLV`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.vendor.ipv6.srh_tlv.SRHTLV
+   :members: FLAG, LINK
+   :show-inheritance:
+
 TaggerID Types
 ==============
 
@@ -131,4 +146,5 @@ Generates :class:`pcapkit.const.ipv6.tagger_id.TaggerID`.
 .. [*] https://www.rfc-editor.org/rfc/rfc8200#section-4.2
 .. [*] https://www.iana.org/assignments/ipv6-routeralert-values/ipv6-routeralert-values.xhtml#ipv6-routeralert-values-1
 .. [*] https://www.iana.org/assignments/ipv6-parameters/ipv6-parameters.xhtml#ipv6-parameters-3
+.. [*] https://www.iana.org/assignments/ipv6-parameters/ipv6-parameters.xhtml#segment-routing-header-tlvs
 .. [*] https://www.iana.org/assignments/ipv6-parameters/ipv6-parameters.xhtml#taggerId-types

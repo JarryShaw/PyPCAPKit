@@ -23,6 +23,7 @@ from pcapkit.const.icmpv6.type import Type as ICMPv6_Type
 from pcapkit.const.ipv4.option_number import OptionNumber as IPv4_OptionNumber
 from pcapkit.const.ipv6.option import Option as IPv6_Option
 from pcapkit.const.ipv6.routing import Routing as IPv6_Routing
+from pcapkit.const.ipv6.srh_tlv import SRHTLV as IPv6_SRHTLV
 from pcapkit.const.ipx.packet import Packet as IPX_Packet
 from pcapkit.const.mh.cga_extension import CGAExtension as MH_CGAExtension
 from pcapkit.const.mh.option import Option as MH_Option
@@ -48,6 +49,7 @@ from pcapkit.protocols.internet.ipv4.schema import Option as Schema_IPv4_Option
 from pcapkit.protocols.internet.ipv6_opts.protocol import IPv6_Opts
 from pcapkit.protocols.internet.ipv6_opts.schema import Option as Schema_IPv6_Opts_Option
 from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
+from pcapkit.protocols.internet.ipv6_route.schema import TLV as Schema_IPv6_Route_TLV
 from pcapkit.protocols.internet.ipv6_route.schema import \
     RoutingType as Schema_IPv6_Route_RoutingType
 from pcapkit.protocols.internet.ipx.protocol import IPX
@@ -88,6 +90,9 @@ if TYPE_CHECKING:
         OptionConstructor as IPv6_Opts_OptionConstructor
     from pcapkit.protocols.internet.ipv6_opts.protocol import OptionParser as IPv6_Opts_OptionParser
     from pcapkit.protocols.internet.ipv6_route.protocol import \
+        TLVConstructor as IPv6_Route_TLVConstructor
+    from pcapkit.protocols.internet.ipv6_route.protocol import TLVParser as IPv6_Route_TLVParser
+    from pcapkit.protocols.internet.ipv6_route.protocol import \
         TypeConstructor as IPv6_Route_TypeConstructor
     from pcapkit.protocols.internet.ipv6_route.protocol import TypeParser as IPv6_Route_TypeParser
     from pcapkit.protocols.internet.mh.protocol import \
@@ -105,7 +110,7 @@ __all__ = [
     'register_icmp_type', 'register_icmpv6_option',
     'register_icmp_object', 'register_icmp_mobility', 'register_icmp_card_option', 'register_icmp_cxtp_message',
     'register_ipv4_option', 'register_hip_parameter', 'register_hopopt_option',
-    'register_ipv6_opts_option', 'register_ipv6_route_routing',
+    'register_ipv6_opts_option', 'register_ipv6_route_routing', 'register_ipv6_route_srh_tlv',
     'register_mh_message', 'register_mh_option', 'register_mh_extension',
     'register_mh_selector', 'register_mh_multicast',
 ]
@@ -589,6 +594,45 @@ def register_ipv6_route_routing(code: 'IPv6_Routing', meth: 'str | tuple[IPv6_Ro
     if schema is not None:
         Schema_IPv6_Route_RoutingType.register(code, schema)
     logger.debug('registered IPv6-Route routing data parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.__srh_tlv__
+def register_ipv6_route_srh_tlv(code: 'IPv6_SRHTLV', meth: 'str | tuple[IPv6_Route_TLVParser, IPv6_Route_TLVConstructor]', *,
+                                schema: 'Optional[Type[Schema_IPv6_Route_TLV]]' = None) -> 'None':
+    """Register a Segment Routing Header TLV parser.
+
+    The function will register the given TLV parser to the
+    :data:`pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.__srh_tlv__` registry.
+
+    Args:
+        code: :class:`IPv6-Route <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route>`
+            Segment Routing Header TLV type code as in
+            :class:`~pcapkit.const.ipv6.srh_tlv.SRHTLV`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the TLV. A name names the
+            ``_read_srh_tlv_*`` and ``_make_srh_tlv_*`` methods, and has to name
+            an existing ``_read_srh_tlv_*`` one.
+        schema: :class:`~pcapkit.protocols.schema.Schema` class for the TLV.
+            It should be a subclass of :class:`pcapkit.protocols.internet.ipv6_route.schema.TLV`.
+
+    Raises:
+        RegistryError: If ``code`` is not a :class:`~pcapkit.const.ipv6.srh_tlv.SRHTLV`
+            member, e.g. a member of another enum, or ``meth``
+            is a name with no matching ``_read_srh_tlv_*`` method, or neither a name
+            nor a pair of two callables.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, IPv6_SRHTLV, IPv6_Route)
+    _check_meth(meth, IPv6_Route)
+    if isinstance(meth, str) and not hasattr(IPv6_Route, f'_read_srh_tlv_{meth}'):
+        raise RegistryError('method must be a valid IPv6-Route Segment Routing Header TLV parser function')
+
+    IPv6_Route.register_srh_tlv(code, meth)
+    if schema is not None:
+        Schema_IPv6_Route_TLV.register(code, schema)
+    logger.debug('registered IPv6-Route Segment Routing Header TLV parser: %s', code.name)
 
 
 # NOTE: pcapkit.protocols.internet.mh.protocol.MH.__message__

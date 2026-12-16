@@ -73,8 +73,9 @@ EVEN = {
     'Type 5, Hdr Ext Len 2': routing(5, 2),
     'Type 253, Hdr Ext Len 4': routing(253, 4),
 }
-#: An odd Segment Routing Header, which Scapy reads as ``IPv6ExtHdrSegmentRouting``.
-SRH = routing(4, 3)
+#: An odd Segment Routing Header, which Scapy reads as ``IPv6ExtHdrSegmentRouting``: Segment List[0]
+#: and an unassigned TLV, its octets counting up, as pcapkit reads it by its fields (#2984).
+SRH = routing(4, 3)[:24] + bytes([7, 6]) + bytes(range(17, 23))
 
 
 def cut(route: bytes) -> bytes:

@@ -27,6 +27,7 @@ SCHEMA_REGISTRARS = (
     'register_ipv4_option',
     'register_ipv6_opts_option',
     'register_ipv6_route_routing',
+    'register_ipv6_route_srh_tlv',
     'register_mh_extension',
     'register_mh_message',
     'register_mh_option',
@@ -872,6 +873,7 @@ class ProtocolRegistryTests(unittest.TestCase):
         from pcapkit.const.ipv4.option_number import OptionNumber
         from pcapkit.const.ipv6.option import Option as IPv6Option
         from pcapkit.const.ipv6.routing import Routing
+        from pcapkit.const.ipv6.srh_tlv import SRHTLV
         from pcapkit.const.mh.cga_extension import CGAExtension
         from pcapkit.const.mh.option import Option as MHOption
         from pcapkit.const.mh.packet import Packet as MHPacket
@@ -904,6 +906,8 @@ class ProtocolRegistryTests(unittest.TestCase):
              reg_internet.Schema_IPv6_Opts_Option, 'register_option', IPv6Option.Pad1),
             (registry.register_ipv6_route_routing, reg_internet.IPv6_Route, '_read_data_type_unit',
              reg_internet.Schema_IPv6_Route_RoutingType, 'register_routing', Routing.Source_Route),
+            (registry.register_ipv6_route_srh_tlv, reg_internet.IPv6_Route, '_read_srh_tlv_unit',
+             reg_internet.Schema_IPv6_Route_TLV, 'register_srh_tlv', SRHTLV.HMAC_TLV),
             (registry.register_mh_message, reg_internet.MH, '_read_msg_unit',
              reg_internet.Schema_MH_Packet, 'register_message', MHPacket.Binding_Refresh_Request),
             (registry.register_mh_option, reg_internet.MH, '_read_opt_unit',

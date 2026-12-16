@@ -38,6 +38,7 @@ NO_ITEM = {
     ('ipv4-option', 'NOP'): 'a header holding only padding parses to no options',
     ('hopopt-option', 'Pad1'): 'Pad1 is padding the options parsed leave out',
     ('ipv6-opts-option', 'Pad1'): 'Pad1 is padding the options parsed leave out',
+    ('ipv6-route-srh-tlv', 'Pad1_TLV'): 'Pad1 is padding a list of fresh TLVs drops, and one segment needs none',
 }
 
 

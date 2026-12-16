@@ -185,6 +185,8 @@ Internet Layer Registries
 
 .. autofunction:: pcapkit.foundation.registry.protocols.internet.register_ipv6_route_routing
 
+.. autofunction:: pcapkit.foundation.registry.protocols.internet.register_ipv6_route_srh_tlv
+
 .. autofunction:: pcapkit.foundation.registry.protocols.internet.register_mh_message
 
 .. autofunction:: pcapkit.foundation.registry.protocols.internet.register_mh_option
