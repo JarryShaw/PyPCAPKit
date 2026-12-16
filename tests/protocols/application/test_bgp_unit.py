@@ -20,7 +20,8 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import HAS_SCAPY, close_extractor, collect_protocol_warnings, mimic, skip_unless_pinned
+from tests._support import (HAS_SCAPY, assert_no_logs, close_extractor, collect_protocol_warnings, mimic,
+                            skip_unless_pinned)
 
 if TYPE_CHECKING:
     from typing import Any, Optional, Union
@@ -199,36 +200,39 @@ CASES = (
     ('parameter 3, empty', open_(param(3)), ('[Type 1] unsupported parameter: 3',), (), ()),
     ('empty capabilities', open_(param(2)), ('[Type 1] empty Capabilities parameter',), (), ()),
     # A capability past its parameter.
-    ('capability past', open_(param(2, b'\x02\x02') + param(2, b'\x02\x00')), *same((CAP_PAST.format(0),))),
+    ('capability past', open_(param(2, b'\x02\x02') + param(2, b'\x02\x00')), *same((CAP_PAST.format(0),))[:2], ()),
     ('capability past the message', open_(param(2, b'\x41\x04\x00')),
      (CAP_PAST.format(0),), Refused(CAP_PAST.format(0)), Refused(CAP_PAST.format(0))),
     ('capability cut', open_(param(2, b'\x02')),
      (CAP_PAST.format(0),), Refused(CAP_PAST.format(0)), Refused(CAP_PAST.format(0))),
     ('second capability cut', open_(param(2, b'\x02\x00\x02')),
-     (CAP_PAST.format(2),), Refused(CAP_PAST.format(2)), (CAP_PAST.format(2),)),
+     (CAP_PAST.format(2),), Refused(CAP_PAST.format(2)), ()),
     ('multiprotocol past', open_(param(2, b'\x01\x04\x00\x01\x00') + param(2, b'\x02\x00')),
      (CAP_PAST.format(0),), (CAP_PAST.format(0),), Refused(CAP_PAST.format(0))),
     ('capability past, after another', open_(caps(cap(64, b'\x00\xb4'), b'\x02')),
-     (CAP_PAST.format(4),), Refused(CAP_PAST.format(4)), (CAP_PAST.format(4),)),
+     (CAP_PAST.format(4),), Refused(CAP_PAST.format(4)), ()),
+    ('orf capability past', open_(param(2, b'\x03\x06\x00\x01\x00') + param(2, b'\x02\x00')),
+     *same((CAP_PAST.format(0),))[:2], ()),
     # A capability value breaking its format.
     ('multiprotocol of 3', open_(caps(cap(1, b'\x00\x01\x00'))), ('[Capability 1] invalid length: 3 octet(s)',),
      ('[Capability 1] invalid length: 3 octet(s)',), Refused('[Capability 1] invalid length: 3 octet(s)')),
     ('multiprotocol of 3, then more', open_(caps(cap(1, b'\x00\x01\x00'), cap(2))),
-     *same(('[Capability 1] invalid length: 3 octet(s)',))),
+     *same(('[Capability 1] invalid length: 3 octet(s)',))[:2], ()),
     ('multiprotocol of 3, after another', open_(caps(cap(2), cap(1, b'\x00\x01\x00'))),
-     *same(('[Capability 1] invalid length: 3 octet(s)',))),
+     *same(('[Capability 1] invalid length: 3 octet(s)',))[:2], ()),
     ('multiprotocol of 3, then a parameter', open_(caps(cap(1, b'\x00\x01\x00')) + caps(cap(2))),
      ('[Capability 1] invalid length: 3 octet(s)',), ('[Capability 1] invalid length: 3 octet(s)',),
      Refused('[Capability 1] invalid length: 3 octet(s)')),
     ('multiprotocol of 5', open_(caps(cap(1, b'\x00\x01\x00\x01\x00'))),
      ('[Capability 1] invalid length: 5 octet(s)',), ('[Capability 1] invalid length: 5 octet(s)',), ()),
-    ('route refresh of 1', open_(caps(cap(2, b'\x00'))), *same(('[Capability 2] invalid length: 1 octet(s)',))),
+    ('route refresh of 1', open_(caps(cap(2, b'\x00'))),
+     *same(('[Capability 2] invalid length: 1 octet(s)',))[:2], ()),
     ('4-octet AS of 2', open_(caps(cap(65, b'\xfd\xe9'))), ('[Capability 65] invalid length: 2 octet(s)',),
      ('[Capability 65] invalid length: 2 octet(s)',), Refused('[Capability 65] invalid length: 2 octet(s)')),
     ('graceful restart of 0', open_(caps(cap(64))), ('[Capability 64] invalid length: 0 octet(s)',),
      ('[Capability 64] invalid length: 0 octet(s)',), Refused('[Capability 64] invalid length: 0 octet(s)')),
     ('graceful restart of 0, then more', open_(caps(cap(64), cap(2))),
-     *same(('[Capability 64] invalid length: 0 octet(s)',))),
+     *same(('[Capability 64] invalid length: 0 octet(s)',))[:2], ()),
     ('graceful restart of 1', open_(caps(cap(64, b'\x00'))), ('[Capability 64] invalid length: 1 octet(s)',),
      ('[Capability 64] invalid length: 1 octet(s)',), Refused('[Capability 64] invalid length: 1 octet(s)')),
     ('graceful restart of 3', open_(caps(cap(64, b'\x00\xb4\x00'))),
@@ -236,9 +240,9 @@ CASES = (
     ('graceful restart of 7', open_(caps(cap(64, b'\x00\xb4\x00\x01\x01\x80\x00'))),
      ('[Capability 64] invalid length: 7 octet(s)',), Refused('[Capability 64] invalid length: 7 octet(s)'), ()),
     ('graceful restart of 7, then more', open_(caps(cap(64, b'\x00\xb4\x00\x01\x01\x80\x00'), cap(2), cap(2))),
-     *same(('[Capability 64] invalid length: 7 octet(s)',))),
+     *same(('[Capability 64] invalid length: 7 octet(s)',))[:2], ()),
     ('add-path of 5', open_(caps(cap(69, b'\x00\x01\x01\x03\x00'))),
-     *same(('[Capability 69] invalid length: 5 octet(s)',))),
+     *same(('[Capability 69] invalid length: 5 octet(s)',))[:2], ()),
     ('4-octet AS 0, then multiprotocol of 3', open_(caps(cap(65, bytes(4))) + caps(cap(1, b'\x00\x01\x00'))),
      ('[Capability 65] invalid AS number: 0', '[Capability 1] invalid length: 3 octet(s)'),
      ('[Capability 1] invalid length: 3 octet(s)',), Refused('[Capability 1] invalid length: 3 octet(s)')),
@@ -250,24 +254,26 @@ CASES = (
     ('flags for address family', open_(caps(cap(64, b'\x00\xb4\x00\x01\x01\x81'))),
      ('[Capability 64] invalid flags for address family: 0x81',), (), ()),
     ('send/receive 4', open_(caps(cap(69, b'\x00\x01\x01\x04'))),
-     ('[Capability 69] invalid Send/Receive: 4',), (), ('[Capability 69] invalid Send/Receive: 4',)),
+     ('[Capability 69] invalid Send/Receive: 4',), (), ()),
     ('4-octet AS 0', open_(caps(cap(65, bytes(4)))), ('[Capability 65] invalid AS number: 0',), (), ()),
     ('4-octet AS 0, second', open_(caps(cap(2), cap(65, bytes(4)))),
-     ('[Capability 65] invalid AS number: 0',), (), ('[Capability 65] invalid AS number: 0',)),
+     ('[Capability 65] invalid AS number: 0',), (), ()),
     ('4-octet AS 0, own parameter', open_(caps(cap(2)) + caps(cap(65, bytes(4)))),
      ('[Capability 65] invalid AS number: 0',), (), ()),
     # The extended format.
     ('extended open', open_ext(ext_param(2, cap(65, struct.pack('!I', 65001)))), *same(())),
     ('extended open, no parameters', open_ext(), *same(())),
-    ('extended, empty capabilities', open_ext(ext_param(2)), *same(('[Type 1] empty Capabilities parameter',))),
+    ('extended, empty capabilities', open_ext(ext_param(2)),
+     *same(('[Type 1] empty Capabilities parameter',))[:2], ()),
     ('extended, 4-octet AS 0', open_ext(ext_param(2, cap(65, bytes(4)))),
-     *same(('[Capability 65] invalid AS number: 0',))),
+     *same(('[Capability 65] invalid AS number: 0',))[:2], ()),
     ('extended, graceful restart of no family', open_ext(ext_param(2, cap(64, b'\x00\xb4'))), *same(())),
     ('extended, multiprotocol of 3', open_ext(ext_param(2, cap(1, b'\x00\x01\x00'))),
-     *same(('[Capability 1] invalid length: 3 octet(s)',))),
-    ('extended, capability past', open_ext(ext_param(2, b'\x02\x02')), *same((CAP_PAST.format(0),))),
-    ('extended, authentication', open_ext(ext_param(1, b'\x01abc')), *same(('[Type 1] deprecated parameter: 1',))),
-    ('extended, parameter 3', open_ext(ext_param(3)), *same(('[Type 1] unsupported parameter: 3',))),
+     *same(('[Capability 1] invalid length: 3 octet(s)',))[:2], ()),
+    ('extended, capability past', open_ext(ext_param(2, b'\x02\x02')), *same((CAP_PAST.format(0),))[:2], ()),
+    ('extended, authentication', open_ext(ext_param(1, b'\x01abc')),
+     *same(('[Type 1] deprecated parameter: 1',))[:2], ()),
+    ('extended, parameter 3', open_ext(ext_param(3)), *same(('[Type 1] unsupported parameter: 3',))[:2], ()),
     ('extended length cut', msg(1, b'\x04' + struct.pack('!HHI', 65001, 180, 1) + b'\xff\xff'),
      *same(Refused('[Type 1] Extended Opt. Parm. Length past the message'))),
     ('extended parameter cut', open_ext(b'\x02\x00'), *same(Refused('[Type 1] Optional Parameter cut at octet 0'))),
@@ -1527,13 +1533,14 @@ class BGPProtocolTests(BGPTestCase):
 DEPARTURES = frozenset({
     'length 18', 'length past the wire', 'version 3', 'optional parameters past', 'parameter past',
     'path attributes past', 'attribute past', 'extended open, no parameters', 'orf capability of 1',
-    'attribute 25 of 3',
+    'orf capability past', 'attribute 25 of 3',
 })
 
 
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
 class TheInstalledScapyTests(unittest.TestCase):
-    """Scapy itself fails on a message exactly where the mimic refuses it, but where it departs."""
+    """Scapy itself fails on a message exactly where the mimic refuses it, but where it departs, and
+    flags none, as the mimic warns of none."""
 
     def setUp(self) -> None:
         logger = logging.getLogger('scapy')
@@ -1562,3 +1569,14 @@ class TheInstalledScapyTests(unittest.TestCase):
         for label, raw, _, _, scapy in CASES:
             with self.subTest(case=label):
                 self.assertEqual(self.fails(raw), isinstance(scapy, Refused) != (label in DEPARTURES))
+
+    def test_it_flags_nothing_the_mimic_reads(self) -> None:
+        # NOTE: Scapy flags a value by the warning it logs (rfc-conformance.rst), and logs none on
+        # these, so each the mimic does not refuse reads silently under scapy (#2981).
+        from scapy.layers.inet import TCP
+
+        for label, raw, _, _, scapy in CASES:
+            with self.subTest(case=label):
+                with assert_no_logs(self, 'scapy', logging.WARNING):
+                    TCP(_segment(raw))
+                self.assertTrue(isinstance(scapy, Refused) or not scapy)

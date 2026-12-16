@@ -504,34 +504,29 @@ def _wireshark_orfs(data: 'bytes') -> 'Verdict':
     return None if flagged else 'accept'
 
 
-def _scapy_capability(code: 'int', size: 'int', index: 'int', room: 'int') -> 'Verdict':
-    """What Scapy 2.8.0 does with a capability.
+def _scapy_capability(code: 'int', room: 'int') -> 'Verdict':
+    """What Scapy 2.8.0 does with the first capability of a Capabilities parameter.
+
+    ``BGPOptParam`` reads a parameter's first capability alone, keeping the rest
+    as ``Raw``, and Scapy knows no extended format, so it reads every other
+    capability silently.
 
     Args:
         code: Capability Code.
-        size: Capability Length.
-        index: Where it stands in its parameter, from zero.
-        room: Octets of its parameter from its Capability Code on.
+        room: Octets of the parameter's value.
 
     Returns:
-        :obj:`None` where ``BGPOptParam`` keeps it as ``Raw``, as it reads a
-        parameter's first capability alone, where ``BGPCapGeneric`` keeps its
-        value as octets, and where its class reads its fields on past its Length;
-        ``'refuse'`` where they run past the parameter, which fails Scapy's
-        dissector (:file:`scapy/contrib/bgp.py`); ``'accept'`` otherwise.
+        ``'refuse'`` where the parameter is short of the Capability Code and
+        Length, or of the fixed fields the class it reads the capability by
+        reads (:data:`~pcapkit.protocols.application.bgpv4.const.BGP_SCAPY_CAPABILITY_FIXED`),
+        which fails Scapy's dissector (:file:`scapy/contrib/bgp.py`); ``'accept'``
+        otherwise, as Scapy reads it without a warning, even where that class
+        reads its fields on past its Length or ``BGPCapGeneric`` keeps its value
+        as octets. Where ``BGPCapORF`` fails on an Outbound Route Filtering
+        capability, :mod:`pcapkit` departs from it, decoding no format of one.
 
     """
-    if index:
-        return None
-    fixed = BGP_SCAPY_CAPABILITY_FIXED.get(code)
-    if fixed is None:
-        return None
-    if room < 2 + fixed:
-        return 'refuse'
-    # NOTE: ``BGPCapGracefulRestart`` reads address families to the end of the parameter.
-    if size < fixed or (code == Enum_Capability.Graceful_Restart_Capability and room > 2 + size):
-        return None
-    return 'accept'
+    return 'refuse' if room < 2 + BGP_SCAPY_CAPABILITY_FIXED.get(code, 0) else 'accept'
 
 
 def _scapy_attribute(code: 'int', data: 'bytes', width: 'int' = 2) -> 'Verdict':
@@ -2645,9 +2640,10 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         """
         head = 3 if extended else 2
-        # NOTE: Wireshark reads a Parameter Length of one octet in the extended format too, and
-        # Scapy knows no such format, so each misreads every parameter there, as flagging it.
-        verdict = None if extended else 'accept'  # type: Verdict
+        # NOTE: Wireshark reads a Parameter Length of one octet in the extended format too, so it
+        # misreads every parameter there, as flagging it; Scapy, which knows no such format, reads
+        # the octets by the other format, flagging nothing.
+        wireshark = None if extended else 'accept'  # type: Verdict
         parameters = []  # type: list[Data_OptionalParameter]
         offset = 0
         while offset < len(data):
@@ -2664,12 +2660,12 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 octets = self._read_bgp_capabilities(octets, data[end:] + after, extended)
             elif type_ == Enum_OptionalParameter.Authentication:
                 nonconforming(f'{self.alias}: [Type 1] deprecated parameter: {int(type_)}',
-                              mimic=self._mimic(wireshark=verdict, scapy=verdict))
+                              mimic=self._mimic(wireshark=wireshark))
             else:
                 # NOTE: Wireshark never steps past an unknown parameter's value, so it misreads one
                 # that is not empty as further parameters, which is taken as flagging it.
                 nonconforming(f'{self.alias}: [Type 1] unsupported parameter: {int(type_)}',
-                              mimic=self._mimic(wireshark=None if size else verdict, scapy=verdict))
+                              mimic=self._mimic(wireshark=None if size else wireshark))
             parameters.append(Data_OptionalParameter(type=type_, length=size, value=octets))
             offset = end
         return tuple(parameters)
@@ -2747,28 +2743,29 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 capability runs past, and as :meth:`_read_bgp_capability` warns.
 
         """
-        verdict = None if extended else 'accept'  # type: Verdict
+        wireshark = None if extended else 'accept'  # type: Verdict
         if not data:
             nonconforming(f'{self.alias}: [Type 1] empty Capabilities parameter',
-                          mimic=self._mimic(wireshark=verdict, scapy=verdict))
+                          mimic=self._mimic(wireshark=wireshark))
             return ()
 
+        # NOTE: Scapy reads the first capability of a parameter of the other format by its class,
+        # which can fail short of its fields, and every other silently.
+        first = 'accept' if extended else _scapy_capability(data[0], len(data))  # type: Verdict
         entries = []  # type: list[tuple[Enum_Capability, int, bytes, bytes, Verdict]]
         offset = 0
         while offset < len(data):
             end = offset + 2 + data[offset + 1] if offset + 2 <= len(data) else len(data) + 1
             if end > len(data):
                 # NOTE: Wireshark reads the capability on past the parameter, throwing only past the
-                # message; Scapy so reads a parameter's first, throwing past the parameter (#3296).
+                # message; Scapy so reads a parameter's first, to the end of the parameter (#3296).
                 past = offset + 2 > len(data) + len(after) or end > len(data) + len(after)
-                cut = not extended and not offset and len(data) < 2 + BGP_SCAPY_CAPABILITY_FIXED.get(data[0], 0)
                 nonconforming(f'{self.alias}: [Type 1] capability past the Capabilities parameter at octet '
                               f'{offset}', mimic=self._mimic(wireshark=None if extended or not past else 'refuse',
-                                                             scapy='refuse' if cut else None))
+                                                             scapy='accept' if offset else first))
                 return data
             entries.append((Enum_Capability.get(data[offset]), data[offset + 1], data[offset + 2:end],
-                            data[end:] + after, None if extended else _scapy_capability(
-                                data[offset], data[offset + 1], len(entries), len(data) - offset)))
+                            data[end:] + after, 'accept' if entries else first))
             offset = end
         return tuple(Data_Capability(
             code=code,
@@ -2822,8 +2819,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             data: Value.
             rest: The octets after it, to the end of the message.
             extended: Whether the OPEN is of the extended format.
-            scapy: What Scapy does with it, as :func:`_scapy_capability` works
-                out.
+            scapy: What Scapy does with it, as :meth:`_read_bgp_capabilities`
+                works out.
 
         Returns:
             Parsed value; ``data`` itself where it breaks its format.
@@ -2946,8 +2943,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             code: Capability Code.
             value: Parsed value.
             extended: Whether the OPEN is of the extended format.
-            scapy: What Scapy does with it, as :func:`_scapy_capability` works
-                out.
+            scapy: What Scapy does with it, as :meth:`_read_bgp_capabilities`
+                works out.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, for a Send/Receive outside 1

@@ -390,11 +390,11 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
    * -
      - ``scapy``
-     - a rule its parameters or capabilities break is as unset, as Scapy 2.8.0
-       knows no such format and misreads each likewise; it fails on some
-       well-formed ones, one of no parameters among them, which :mod:`pcapkit`
-       does not follow, as :rfc:`9072#section-2` defines the format
-       (:file:`scapy/contrib/bgp.py`)
+     - a rule its parameters or capabilities break is read and built silently,
+       as Scapy 2.8.0 knows no such format and reads the octets by the other,
+       flagging nothing; it fails on some well-formed ones, one of no
+       parameters among them, which :mod:`pcapkit` does not follow, as
+       :rfc:`9072#section-2` defines the format (:file:`scapy/contrib/bgp.py`)
    * - BGP-4, octets past an OPEN's Optional Parameters, :meth:`BGPv4._read_msg_open
        <pcapkit.protocols.application.bgpv4.protocol.BGPv4._read_msg_open>`
      - unset
@@ -431,8 +431,10 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
    * -
      - ``scapy``
-     - it is read and built silently, as ``BGPOptParam`` keeps its value as
-       octets (:file:`scapy/contrib/bgp.py`)
+     - it is read and built silently, as ``BGPOptParam`` reads Authentication
+       Information by ``BGPAuthenticationInformation`` and keeps another's
+       value as ``Raw``, flagging neither, and in the extended format, as above
+       (:file:`scapy/contrib/bgp.py`)
    * - BGP-4, an empty Capabilities parameter, :meth:`BGPv4._read_bgp_capabilities
        <pcapkit.protocols.application.bgpv4.protocol.BGPv4._read_bgp_capabilities>`
      - unset
@@ -449,7 +451,8 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
    * -
      - ``scapy``
      - it is read and built silently, as ``BGPOptParam`` reads no capability
-       from it; as unset in the extended format (:file:`scapy/contrib/bgp.py`)
+       from it, and in the extended format, as above
+       (:file:`scapy/contrib/bgp.py`)
    * - BGP-4, a capability running past its Capabilities parameter,
        :meth:`BGPv4._read_bgp_capabilities
        <pcapkit.protocols.application.bgpv4.protocol.BGPv4._read_bgp_capabilities>`
@@ -471,9 +474,12 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
        short of its Capability Code and Length or of the fixed fields Scapy
        2.8.0 reads it by
        (:data:`~pcapkit.protocols.application.bgpv4.const.BGP_SCAPY_CAPABILITY_FIXED`),
-       as those fail; as unset otherwise, as ``BGPOptParam`` keeps a
-       parameter's later capabilities as ``Raw`` and ``BGPCapGeneric`` reads a
-       value on past the parameter (:file:`scapy/contrib/bgp.py`)
+       as those fail; read and built silently otherwise, and in the extended
+       format, as above, as ``BGPOptParam`` reads a parameter's first
+       capability no further than the parameter and keeps the rest as
+       ``Raw``, flagging neither; where ``BGPCapORF`` fails on an Outbound
+       Route Filtering capability, :mod:`pcapkit` does not follow, decoding no
+       format of one, as below (:file:`scapy/contrib/bgp.py`)
    * - BGP-4, a capability value breaking its format,
        :meth:`BGPv4._read_bgp_capability
        <pcapkit.protocols.application.bgpv4.protocol.BGPv4._read_bgp_capability>`
@@ -499,10 +505,10 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
      - it is refused where it is its parameter's first, of a code
        :data:`~pcapkit.protocols.application.bgpv4.const.BGP_SCAPY_CAPABILITY_FIXED`
        lists, and the parameter is short of the fixed fields Scapy 2.8.0 reads
-       it by, as those fail; as unset where ``BGPOptParam`` keeps it as
-       ``Raw``, not being its parameter's first, ``BGPCapGeneric`` keeps it as
-       octets, or its class reads its fields on past its Length, and in the
-       extended format; read and built silently otherwise
+       it by, as those fail; read and built silently otherwise, and in the
+       extended format, as above, as Scapy flags nothing where ``BGPOptParam``
+       keeps it as ``Raw``, not being its parameter's first, ``BGPCapGeneric``
+       keeps it as octets, or its class reads its fields on past its Length
        (:file:`scapy/contrib/bgp.py`)
    * - BGP-4, a capability's Send/Receive outside 1 to 3, AS number 0, or
        Graceful Restart reserved bits set, :meth:`BGPv4._check_bgp_capability
@@ -520,10 +526,10 @@ Identifiers, a rule the value breaks is judged as that engine reads it.
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
    * -
      - ``scapy``
-     - each is read and built silently where Scapy 2.8.0 reads the capability
-       by its fields, as it checks none of them; as unset where it keeps the
-       capability as octets or reads on past its Length, as above, and in the
-       extended format (:file:`scapy/contrib/bgp.py`)
+     - each is read and built silently, as Scapy 2.8.0 checks none of them,
+       whether it reads the capability by its fields, keeps it as octets or as
+       ``Raw``, or reads on past its Length, and in the extended format, as
+       above (:file:`scapy/contrib/bgp.py`)
    * - BGP-4, a Graceful Restart capability of no address family,
        :meth:`BGPv4._check_bgp_capability
        <pcapkit.protocols.application.bgpv4.protocol.BGPv4._check_bgp_capability>`
