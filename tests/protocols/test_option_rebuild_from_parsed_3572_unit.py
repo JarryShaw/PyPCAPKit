@@ -146,6 +146,7 @@ TO_DICT_FORMS = {
     'ieee802_11-management': _from_ppp,
     'ipv4-option': _from_pairs,
     'ipv6-opts-option': _from_pairs,
+    'ipv6-route-srh-tlv': _from_pairs,
     'ipv6-route-type': _from_ipv6_route,
     'mh-extension': _from_pairs,
     'mh-message': _from_mh_message,

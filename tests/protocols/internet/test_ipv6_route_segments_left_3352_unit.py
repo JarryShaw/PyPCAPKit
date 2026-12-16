@@ -257,7 +257,8 @@ class SegmentsLeftTests(unittest.TestCase):
     def test_another_routing_type_is_not_checked(self) -> None:
         from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
-        for type_ in (4, 5, 253):
+        # Nimrod stays generic, and a Segment Routing Header and a CRH have rules of their own (#2984)
+        for type_ in (1, 253):
             data = bytes([6, 2, type_, 255]) + bytes(20) + TCP
             with self.subTest(type=type_):
                 _, parsed, octets, rebuilt = read(IPv6_Route, data)

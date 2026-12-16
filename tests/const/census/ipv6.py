@@ -11,5 +11,6 @@ REGISTRIES = {
     'pcapkit.const.ipv6.routing:Routing': 'int',
     'pcapkit.const.ipv6.seed_id:SeedID': 'int',
     'pcapkit.const.ipv6.smf_dpd_mode:SMFDPDMode': 'int',
+    'pcapkit.const.ipv6.srh_tlv:SRHTLV': 'int',
     'pcapkit.const.ipv6.tagger_id:TaggerID': 'int',
 }

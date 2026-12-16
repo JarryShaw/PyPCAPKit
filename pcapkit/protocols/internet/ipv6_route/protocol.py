@@ -24,36 +24,53 @@ Octets      Bits        Name                    Description
 """
 import collections
 import functools
+import itertools
 import math
 from typing import TYPE_CHECKING, cast, overload
 
 from pcapkit.const.ipv6.routing import Routing as Enum_Routing
+from pcapkit.const.ipv6.srh_tlv import SRHTLV as Enum_SRHTLV
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
-from pcapkit.corekit.schema.declared_length import check_declared, keep_declared, replay_declared
+from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.declared_length import (check_declared, declared_octets, keep_declared,
+                                                    replay_declared)
 from pcapkit.corekit.schema.ext_len import octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+from pcapkit.protocols.internet.ipv6_route.data import CRH as Data_CRH
+from pcapkit.protocols.internet.ipv6_route.data import HMACTLV as Data_HMACTLV
 from pcapkit.protocols.internet.ipv6_route.data import RPL as Data_RPL
+from pcapkit.protocols.internet.ipv6_route.data import SRH as Data_SRH
 from pcapkit.protocols.internet.ipv6_route.data import IPv6_Route as Data_IPv6_Route
+from pcapkit.protocols.internet.ipv6_route.data import PadTLV as Data_PadTLV
 from pcapkit.protocols.internet.ipv6_route.data import SourceRoute as Data_SourceRoute
+from pcapkit.protocols.internet.ipv6_route.data import SRHFlags as Data_SRHFlags
 from pcapkit.protocols.internet.ipv6_route.data import Type2 as Data_Type2
+from pcapkit.protocols.internet.ipv6_route.data import UnknownTLV as Data_UnknownTLV
 from pcapkit.protocols.internet.ipv6_route.data import UnknownType as Data_UnknownType
+from pcapkit.protocols.internet.ipv6_route.schema import CRH16 as Schema_CRH16
+from pcapkit.protocols.internet.ipv6_route.schema import CRH32 as Schema_CRH32
+from pcapkit.protocols.internet.ipv6_route.schema import HMACTLV as Schema_HMACTLV
 from pcapkit.protocols.internet.ipv6_route.schema import RPL as Schema_RPL
+from pcapkit.protocols.internet.ipv6_route.schema import SRH as Schema_SRH
 from pcapkit.protocols.internet.ipv6_route.schema import IPv6_Route as Schema_IPv6_Route
+from pcapkit.protocols.internet.ipv6_route.schema import PadTLV as Schema_PadTLV
 from pcapkit.protocols.internet.ipv6_route.schema import RoutingType as Schema_RoutingType
 from pcapkit.protocols.internet.ipv6_route.schema import SourceRoute as Schema_SourceRoute
 from pcapkit.protocols.internet.ipv6_route.schema import Type2 as Schema_Type2
+from pcapkit.protocols.internet.ipv6_route.schema import UnknownTLV as Schema_UnknownTLV
 from pcapkit.protocols.internet.ipv6_route.schema import UnknownType as Schema_UnknownType
 from pcapkit.protocols.internet.ipv6_route.schema import (ipv6_route_data_length,
                                                           ipv6_route_header_length,
-                                                          ipv6_route_scapy_tail)
+                                                          ipv6_route_scapy_tail, srh_tlv_length)
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import constructing
-from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
+from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
+from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -64,11 +81,17 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.corekit.protochain import ProtoChain
+    from pcapkit.protocols.internet.ipv6_route.data import TLV as Data_TLV
+    from pcapkit.protocols.internet.ipv6_route.schema import TLV as Schema_TLV
     from pcapkit.protocols.protocol import ProtocolBase
 
     TypeParser = Callable[[Schema_RoutingType, NamedArg(Schema_IPv6_Route, 'header')], Data_IPv6_Route]
     TypeConstructor = Callable[[Enum_Routing, DefaultArg(Optional[Data_IPv6_Route]),
                                 NamedArg(Optional[IPv6Address], 'dst'), KwArg(Any)], Schema_RoutingType]
+
+    TLVs = OrderedMultiDict[Enum_SRHTLV, Data_TLV]
+    TLVParser = Callable[[Schema_TLV, NamedArg(TLVs, 'tlvs')], Data_TLV]
+    TLVConstructor = Callable[[Enum_SRHTLV, DefaultArg(Optional[Data_TLV]), KwArg(Any)], Schema_TLV]
 
 __all__ = ['IPv6_Route']
 
@@ -115,6 +138,35 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
        * - :attr:`~pcapkit.const.ipv6.routing.Routing.RPL_Source_Route_Header`
          - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_rpl`
          - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_rpl`
+       * - :attr:`~pcapkit.const.ipv6.routing.Routing.Segment_Routing_Header`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_srh`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_srh`
+       * - :attr:`~pcapkit.const.ipv6.routing.Routing.CRH_16`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_crh`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_crh`
+       * - :attr:`~pcapkit.const.ipv6.routing.Routing.CRH_32`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_crh`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_crh`
+
+    and the following Segment Routing Header TLVs, which are registered in the
+    :attr:`self.__srh_tlv__ <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.__srh_tlv__>`
+    attribute:
+
+    .. list-table::
+       :header-rows: 1
+
+       * - TLV Type
+         - TLV Parser
+         - TLV Constructor
+       * - :attr:`~pcapkit.const.ipv6.srh_tlv.SRHTLV.Pad1_TLV`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_srh_tlv_pad`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_srh_tlv_pad`
+       * - :attr:`~pcapkit.const.ipv6.srh_tlv.SRHTLV.PadN_TLV`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_srh_tlv_pad`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_srh_tlv_pad`
+       * - :attr:`~pcapkit.const.ipv6.srh_tlv.SRHTLV.HMAC_TLV`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_srh_tlv_hmac`
+         - :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_srh_tlv_hmac`
 
     .. versionchanged:: 1.3.4
 
@@ -209,6 +261,13 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
          last address an odd ``Hdr Ext Len`` cuts of a Source Route header,
          for which it took the last whole address (:issue:`3439`).
 
+    .. versionchanged:: 1.13.0
+
+       A Segment Routing Header (:rfc:`8754`), its TLVs included, and a CRH-16
+       or CRH-32 header (:rfc:`9631`) are read and built by their fields,
+       where their routing data was kept as octets, and their rules are
+       checked as :ref:`mimic-mode-ipv6-route` lists (:issue:`2984`).
+
     """
 
     ##########################################################################
@@ -225,8 +284,27 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             Enum_Routing.Source_Route: 'src',             # [RFC 5095] DEPRECATED
             Enum_Routing.Type_2_Routing_Header: '2',      # [RFC 6275]
             Enum_Routing.RPL_Source_Route_Header: 'rpl',  # [RFC 6554]
+            Enum_Routing.Segment_Routing_Header: 'srh',   # [RFC 8754]
+            Enum_Routing.CRH_16: 'crh',                   # [RFC 9631]
+            Enum_Routing.CRH_32: 'crh',                   # [RFC 9631]
         },
     )  # type: DefaultDict[Enum_Routing | int, str | tuple[TypeParser, TypeConstructor]]
+
+    #: Segment Routing Header TLV type code to method mapping. A :obj:`str`
+    #: value names the methods ``_read_srh_tlv_${name}`` and
+    #: ``_make_srh_tlv_${name}``, falling back to ``_read_srh_tlv_none`` /
+    #: ``_make_srh_tlv_none`` when they do not exist; any other value is a
+    #: ``(parser, constructor)`` pair of callables.
+    #:
+    #: .. versionadded:: 1.13.0
+    __srh_tlv__ = collections.defaultdict(
+        lambda: 'none',
+        {
+            Enum_SRHTLV.Pad1_TLV: 'pad',   # [RFC 8754]
+            Enum_SRHTLV.PadN_TLV: 'pad',   # [RFC 8754]
+            Enum_SRHTLV.HMAC_TLV: 'hmac',  # [RFC 8754]
+        },
+    )  # type: DefaultDict[Enum_SRHTLV | int, str | tuple[TLVParser, TLVConstructor]]
 
     ##########################################################################
     # Properties.
@@ -545,6 +623,33 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if incumbent is not None:
             warn(f'routing {code} already registered, overwriting', RegistryWarning)
         cls.__routing__[code] = meth
+
+    @classmethod
+    def register_srh_tlv(cls, code: 'Enum_SRHTLV', meth: 'str | tuple[TLVParser, TLVConstructor]') -> 'None':
+        """Register a Segment Routing Header TLV parser.
+
+        Args:
+            code: Segment Routing Header TLV type code.
+            meth: Name ``X`` of the ``_read_srh_tlv_X`` and ``_make_srh_tlv_X``
+                methods, or a ``(parser, constructor)`` pair of callables, see
+                :attr:`__srh_tlv__`.
+
+        Warns:
+            RegistryWarning: If a different entry is already registered for
+                ``code``; it is overwritten. Handing back the entry already
+                stored, or one equal to it, is a silent no-op. The entry
+                ``code`` shipped with is accepted like any other, so an
+                override can be undone (:issue:`1362`, :issue:`1363`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        incumbent = cls.__srh_tlv__.get(code)
+        if incumbent is not None and incumbent == meth:
+            return
+        if incumbent is not None:
+            warn(f'SRH TLV {code} already registered, overwriting', RegistryWarning)
+        cls.__srh_tlv__[code] = meth
 
     @classmethod
     def id(cls) -> 'tuple[Literal["IPv6_Route"]]':  # type: ignore[override]
@@ -1042,6 +1147,370 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         )
         return ipv6_route
 
+    def _read_data_type_srh(self, schema: 'Schema_SRH', *, header: 'Schema_IPv6_Route') -> 'Data_SRH':
+        """Read IPv6-Route Segment Routing Header data.
+
+        Structure of IPv6-Route Segment Routing Header data [:rfc:`8754`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           | Next Header   |  Hdr Ext Len  | Routing Type  | Segments Left |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |  Last Entry   |     Flags     |              Tag              |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           |            Segment List[0] (128-bit IPv6 address)             |
+           |                                                               |
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           .                               .                               .
+           .                               .                               .
+           .                               .                               .
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           |            Segment List[n] (128-bit IPv6 address)             |
+           |                                                               |
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           //                                                             //
+           //         Optional Type Length Value objects (variable)       //
+           //                                                             //
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed routing data schema
+            header: parsed IPv6-Route header schema
+
+        Returns:
+            Parsed route data.
+
+        Raises:
+            ProtocolError: If the Segment List ``Last Entry`` gives runs past
+                ``Hdr Ext Len``, which the header then cannot hold, whatever
+                ``Segments Left`` is, though :rfc:`8754#section-4.3.1.1` checks
+                it only where ``Segments Left`` is not ``0``; or as
+                :meth:`_read_srh_tlvs` refuses a TLV; or, on a construction,
+                if ``Segments Left`` exceeds ``Last Entry`` plus one, or a flag
+                the IANA registry leaves unassigned is set, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it, as :ref:`mimic-mode-ipv6-route` lists.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, ``Segments Left``
+                exceeds ``Last Entry`` plus one (:rfc:`8754#section-4.3.1.1`),
+                or a flag the IANA registry leaves unassigned is set
+                (:rfc:`8754#section-2`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it. Neither ``Last Entry`` rule is checked where the
+                capture cut ``Last Entry``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: ``Last Entry`` is the data's first octet, so where the capture cut it the rules on it are not
+        # checked, and the cut is the short read's.
+        record = header.__dict__.get('__short_read__')
+        if record is None or (record[0] == 'data' and record[1] >= 1):
+            # NOTE: A Segment List past Hdr Ext Len is structural (#3234) whatever Segments Left is;
+            # RFC 8754 s4.3.1.1 refuses such a Last Entry only where Segments Left is not 0.
+            if (schema.last_entry + 1) * 16 > header.length * 8:
+                raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid format: '
+                                    f'Last Entry {schema.last_entry} runs past Hdr Ext Len {header.length}')
+
+            # NOTE: Wireshark's ``dissect_routing6_srh`` flags it and reads on, so it is as unset (#3316).
+            if header.seg_left > schema.last_entry + 1:
+                nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
+                              f'Segments Left {header.seg_left}, more than {schema.last_entry + 1} segment(s)',
+                              mimic=self._mimic(None))
+
+        # NOTE: RFC 9259 s2 assigns the O-flag alone, and RFC 8754 s2 has the rest sent as 0; the dissectors
+        # read the octet as a number.
+        unassigned = (schema.flags['reserved1'] << 6) | schema.flags['reserved2']
+        if unassigned:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
+                          f'unassigned Flags {unassigned:#04x} set',
+                          mimic=self._mimic('accept'))
+
+        ipv6_route = Data_SRH(
+            next=header.next,
+            length=ipv6_route_header_length(header.length),
+            type=header.type,
+            seg_left=header.seg_left,
+            last_entry=schema.last_entry,
+            flags=Data_SRHFlags(
+                oam=bool(schema.flags['oam']),
+                unassigned=unassigned,
+            ),
+            tag=schema.tag,
+            segments=tuple(schema.segments),
+            tlvs=self._read_srh_tlvs(schema, header=header),
+        )
+        return ipv6_route
+
+    def _read_data_type_crh(self, schema: 'Schema_CRH16 | Schema_CRH32', *,
+                            header: 'Schema_IPv6_Route') -> 'Data_CRH':
+        """Read IPv6-Route CRH-16 and CRH-32 data.
+
+        Structure of IPv6-Route CRH-16 and CRH-32 data [:rfc:`9631`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |  Next Header  |  Hdr Ext Len  | Routing Type  | Segments Left |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |             SID[0]            |          SID[1]               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                          .........
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-
+
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |  Next Header  |  Hdr Ext Len  | Routing Type  | Segments Left |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           +                             SID[0]                            +
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           +                             SID[1]                            +
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                          .........
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-
+
+        Args:
+            schema: parsed routing data schema
+            header: parsed IPv6-Route header schema
+
+        Returns:
+            Parsed route data.
+
+        Raises:
+            ProtocolError: On a construction, if ``Segments Left`` exceeds the
+                SIDs ``Hdr Ext Len`` holds, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine that
+                accepts it; on a parse too, under one that refuses it, or that
+                refuses one equal to them, as :ref:`mimic-mode-ipv6-route` lists.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, ``Segments Left``
+                exceeds the SIDs ``Hdr Ext Len`` holds, which
+                :rfc:`9631#section-5` refuses as a minimum CRH length past
+                ``Hdr Ext Len``, unless :data:`~pcapkit.utilities.config.MIMIC`
+                names an engine that accepts or refuses it.
+
+        Note:
+            Every octet ``Hdr Ext Len`` declares past the fixed fields is read
+            as SIDs, padding included, so padding other than ``0``
+            (:rfc:`9631#section-3`) is not checked: the header counts no SIDs,
+            and :rfc:`9631#section-9` gives a SID of ``0`` a representation, so
+            a CRH-16 of 5 SIDs and its 2 octets of padding cannot be told from
+            one of 6.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: RFC 9631 s5.1's minimum length exceeds Hdr Ext Len where Segments Left exceeds the SIDs the
+        # data holds; a field the capture cut reads as 0, which exceeds none.
+        width = 2 if header.type == Enum_Routing.CRH_16 else 4
+        count = ipv6_route_data_length(header.length) // width
+        if header.seg_left > count:
+            # NOTE: Wireshark's ``dissect_routing6_crh`` flags it, then throws reading SID[Segments Left].
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
+                          f'Segments Left {header.seg_left}, more than {count} SID(s)',
+                          mimic=self._mimic('refuse'))
+        elif header.seg_left == count and config.MIMIC == 'wireshark':
+            # NOTE: The RFC decrements Segments Left before it indexes the SIDs, so this one is valid, but
+            # Wireshark reads SID[Segments Left] first and throws past the data.
+            anomalous(f'{self.alias}: [TypeNo {header.type}] invalid format: '
+                      f'Segments Left {header.seg_left} indexes past {count} SID(s)',
+                      mimic='refuse')
+
+        ipv6_route = Data_CRH(
+            next=header.next,
+            length=ipv6_route_header_length(header.length),
+            type=header.type,
+            seg_left=header.seg_left,
+            sids=tuple(schema.sids),
+        )
+        return ipv6_route
+
+    def _read_srh_tlv_none(self, schema: 'Schema_UnknownTLV', *,
+                           tlvs: 'TLVs') -> 'Data_UnknownTLV':  # pylint: disable=unused-argument
+        """Read IPv6-Route Segment Routing Header TLVs of no format of their own.
+
+        Structure of IPv6-Route Segment Routing Header TLVs [:rfc:`8754`]:
+
+        .. code-block:: text
+
+            0                   1
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-----------------------
+           |     Type      |    Length     | Variable-length data
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-----------------------
+
+        Args:
+            schema: parsed TLV schema
+            tlvs: extracted TLVs
+
+        Returns:
+            Parsed TLV data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        tlv = Data_UnknownTLV(
+            type=schema.type,
+            change=bool(schema.type & 0x80),
+            length=schema.len + 2,
+            data=schema.data,
+        )
+        return tlv
+
+    def _read_srh_tlv_pad(self, schema: 'Schema_PadTLV', *, tlvs: 'TLVs') -> 'Data_PadTLV':
+        """Read IPv6-Route Segment Routing Header padding TLVs.
+
+        Structure of IPv6-Route Segment Routing Header padding TLVs
+        [:rfc:`8754`]:
+
+        * ``Pad1`` TLV:
+
+          .. code-block:: text
+
+              0 1 2 3 4 5 6 7
+             +-+-+-+-+-+-+-+-+
+             |     Type      |
+             +-+-+-+-+-+-+-+-+
+
+        * ``PadN`` TLV:
+
+          .. code-block:: text
+
+              0                   1                   2                   3
+              0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+             +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+             |     Type      |    Length     |      Padding (variable)       |
+             +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+             //                    Padding (variable)                       //
+             +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed TLV schema
+            tlvs: extracted TLVs
+
+        Returns:
+            Parsed TLV data.
+
+        Raises:
+            ProtocolError: On a construction, as the warning below reports, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine, every one
+                of which accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a ``PadN`` TLV's
+                ``Length`` is above ``5`` or its padding not zero
+                (:rfc:`8754#section-2.1.1.2`), or a run of padding TLVs holds a
+                ``Pad1`` TLV, as more than one octet of padding
+                (:rfc:`8754#section-2.1.1.1`), once for the run, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine.
+
+        .. versionadded:: 1.13.0
+
+        """
+        code = schema.type
+        if code == Enum_SRHTLV.Pad1_TLV:
+            length = 1
+        else:
+            length = schema.len + 2
+            if schema.len > 5:
+                nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: Length {schema.len}, more than 5',
+                              mimic=self._mimic('accept'))
+            if any(schema.padding):
+                nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: padding {schema.padding.hex()} '
+                              'is not zero', mimic=self._mimic('accept'))
+
+        # NOTE: More than one octet of padding is a PadN's, never a Pad1's, so a run of padding TLVs
+        # holding a Pad1 breaks the rule, once: it is warned of at the TLV that first breaks it.
+        run = list(itertools.takewhile(lambda tlv: isinstance(tlv, Data_PadTLV),
+                                       reversed([tlv for _, tlv in tlvs.items(multi=True)])))
+        held = any(tlv.type == Enum_SRHTLV.Pad1_TLV for tlv in run)
+        if run and (held or code == Enum_SRHTLV.Pad1_TLV) and not (len(run) > 1 and held):
+            nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: Pad1 next to another padding TLV',
+                          mimic=self._mimic('accept'))
+
+        tlv = Data_PadTLV(
+            type=code,
+            change=bool(code & 0x80),
+            length=length,
+            padding=schema.padding,
+        )
+        return tlv
+
+    def _read_srh_tlv_hmac(self, schema: 'Schema_HMACTLV', *,
+                           tlvs: 'TLVs') -> 'Data_HMACTLV':  # pylint: disable=unused-argument
+        """Read IPv6-Route Segment Routing Header HMAC TLVs.
+
+        Structure of IPv6-Route Segment Routing Header HMAC TLVs
+        [:rfc:`8754`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |      Type     |     Length    |D|        RESERVED             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                      HMAC Key ID (4 octets)                   |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                              //
+           |                      HMAC (variable)                         //
+           |                                                              //
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed TLV schema
+            tlvs: extracted TLVs
+
+        Returns:
+            Parsed TLV data.
+
+        Raises:
+            ProtocolError: On a construction, as the warning below reports, unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine, every one
+                of which accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, ``RESERVED`` is not
+                zero, or the HMAC a ``Length`` of at least ``6`` gives is not a
+                multiple of 8 octets up to 32 (:rfc:`8754#section-2.1.2`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine.
+
+        .. versionadded:: 1.13.0
+
+        """
+        code = schema.type
+        reserved = schema.flags['reserved']
+        if reserved:
+            nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: RESERVED {reserved:#06x}, not zero',
+                          mimic=self._mimic('accept'))
+
+        # NOTE: A Length below 6 ends inside the fixed fields, which the TLV list reports.
+        size = schema.len - 6
+        if size >= 0 and (size % 8 or size > 32):
+            nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: HMAC of {size} octet(s), '
+                          'not a multiple of 8 up to 32', mimic=self._mimic('accept'))
+
+        tlv = Data_HMACTLV(
+            type=code,
+            change=bool(code & 0x80),
+            length=schema.len + 2,
+            dst_disabled=bool(schema.flags['dst_disabled']),
+            reserved=reserved,
+            key_id=schema.key_id,
+            hmac=schema.hmac,
+        )
+        return tlv
+
     def _make_data_type_none(self, type: 'Enum_Routing', route: 'Optional[Data_UnknownType]' = None, /, *,
                              dst: 'Optional[IPv6Address]' = None,
                              data: 'bytes' = b'\x00\x00\x00\x00',
@@ -1346,6 +1815,491 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             schema.__dict__['__short_read__'] = ('padding', len(padding))
         return schema
 
+    @keyword_aliases({'flags': {'oam': 'oam', 'unassigned': 'unassigned'}})
+    def _make_data_type_srh(self, type: 'Enum_Routing', route: 'Optional[Data_SRH]' = None, /, *,
+                            dst: 'Optional[IPv6Address]' = None,
+                            last_entry: 'Optional[int]' = None,
+                            oam: 'bool' = False,
+                            unassigned: 'int' = 0,
+                            tag: 'int' = 0,
+                            segments: 'Optional[list[IPv6Address | str | bytes | int]]' = None,
+                            tlvs: 'Optional[list[Schema_TLV | tuple[Enum_SRHTLV | int, dict[str, Any]] | bytes] | TLVs]' = None,  # pylint: disable=line-too-long
+                            **kwargs: 'Any') -> 'Schema_SRH':
+        """Make IPv6-Route Segment Routing Header data.
+
+        Args:
+            type: routing type
+            route: route data
+            dst: destination IPv6 address
+            last_entry: ``Last Entry``, the index of the last segment;
+                :obj:`None`, the default, gives that of ``segments``
+            oam: O-flag
+            unassigned: the flag bits the IANA registry leaves unassigned, as an
+                integer over the flags octet
+            tag: ``Tag``
+            segments: Segment List, ``Segment List[0]`` first
+            tlvs: TLVs, as :meth:`_make_srh_tlvs` takes them
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed route data schema.
+
+        Raises:
+            FieldValueError: If an entry of ``segments`` is a :obj:`bool` (see
+                :func:`~pcapkit.corekit.schema.ipaddress.parse_ip_address`).
+            ProtocolError: If ``segments`` is empty, or ``last_entry`` is not
+                the index of its last entry; if a value does not fit its field,
+                or ``unassigned`` sets the O-flag's bit; or as
+                :meth:`_make_srh_tlvs` refuses ``tlvs``.
+
+        Note:
+            A rebuild of ``route`` writes the segments it holds, which a capture
+            cut short holds fewer of than ``Last Entry`` gives, and the rebuild
+            is cut back to the octets captured.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if route is not None:
+            last_entry = route.last_entry
+            oam = route.flags.oam
+            unassigned = route.flags.unassigned
+            tag = route.tag
+            segments_val = list(route.segments)  # type: list[IPv6Address | str | int | bytes]
+            tlvs = route.tlvs
+        else:
+            # NOTE: RFC 8754 s2 counts Last Entry as an index, so a header always carries Segment List[0].
+            if not segments:
+                raise ProtocolError(f'{self.alias}: [TypeNo {type}] Segment Routing Header needs at least '
+                                    'one segment')
+            descr = f'{self.alias}: invalid Segment Routing Header segment'
+            segments_val = [cast('IPv6Address', parse_ip_address(addr, descr, version=6)) for addr in segments]
+            if last_entry is None:
+                last_entry = len(segments_val) - 1
+
+        last_entry = self._make_uint(last_entry, bits=8, name='Last Entry')
+        if route is None and last_entry != len(segments_val) - 1:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid Last Entry: {last_entry}, not '
+                                f'{len(segments_val) - 1}, the index of the last segment')
+        unassigned = self._make_uint(unassigned, bits=8, name='Segment Routing Header unassigned flags')
+        if unassigned & 0x20:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid unassigned flags: {unassigned:#04x} '
+                                'sets the O-flag')
+
+        return Schema_SRH(
+            last_entry=last_entry,
+            flags={
+                'reserved1': unassigned >> 6,
+                'oam': self._make_uint(oam, bits=1, name='O-flag'),
+                'reserved2': unassigned & 0x1F,
+            },
+            tag=self._make_uint(tag, bits=16, name='Tag'),
+            segments=segments_val,
+            tlvs=self._make_srh_tlvs([] if tlvs is None else tlvs)[0],
+        )
+
+    def _make_data_type_crh(self, type: 'Enum_Routing', route: 'Optional[Data_CRH]' = None, /, *,
+                            dst: 'Optional[IPv6Address]' = None,
+                            sids: 'Optional[list[int]]' = None,
+                            **kwargs: 'Any') -> 'Schema_CRH16 | Schema_CRH32':
+        """Make IPv6-Route CRH-16 and CRH-32 data.
+
+        Args:
+            type: routing type
+            route: route data
+            dst: destination IPv6 address
+            sids: Segment Identifiers, ``SID[0]`` first, which zero ones pad to
+                the 8-octet units of ``Hdr Ext Len`` [:rfc:`9631#section-3`]
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed route data schema.
+
+        Raises:
+            ProtocolError: If an entry of ``sids`` does not fit the 16 or 32 bits
+                of a SID of ``type``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if route is not None:
+            sids = list(route.sids)
+        width = 2 if type == Enum_Routing.CRH_16 else 4
+        sids_val = [self._make_uint(sid, bits=width * 8, name='SID') for sid in ([] if sids is None else sids)]
+
+        # NOTE: SID 0 is valid (RFC 9631 s9), so the zeros that pad the header read back as SIDs.
+        while (4 + len(sids_val) * width) % 8:
+            sids_val.append(0)
+
+        if type == Enum_Routing.CRH_16:
+            return Schema_CRH16(sids=sids_val)
+        return Schema_CRH32(sids=sids_val)
+
+    def _make_srh_tlv_none(self, code: 'Enum_SRHTLV', tlv: 'Optional[Data_UnknownTLV]' = None, *,
+                           data: 'bytes' = b'',
+                           **kwargs: 'Any') -> 'Schema_UnknownTLV':
+        """Make IPv6-Route Segment Routing Header TLVs of no format of their own.
+
+        Args:
+            code: TLV type
+            tlv: TLV data
+            data: TLV data in :obj:`bytes`
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed TLV schema.
+
+        Raises:
+            ProtocolError: If ``data`` is not :obj:`bytes`, or is too long for
+                the one-octet ``Length``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if tlv is not None:
+            data = tlv.data
+        if not isinstance(data, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: [TLVNo {code}] invalid data: must be bytes, not {data!r}')
+
+        return Schema_UnknownTLV(
+            type=code,
+            len=self._make_uint(len(data), bits=8, name='TLV Length'),
+            data=bytes(data),
+        )
+
+    def _make_srh_tlv_pad(self, code: 'Enum_SRHTLV', tlv: 'Optional[Data_PadTLV]' = None, *,
+                          length: 'Optional[int]' = None,
+                          padding: 'bytes' = b'',
+                          **kwargs: 'Any') -> 'Schema_PadTLV':
+        """Make IPv6-Route Segment Routing Header padding TLVs.
+
+        Args:
+            code: TLV type
+            tlv: TLV data
+            length: octets of the whole TLV, as its data model's ``length``
+                counts them: ``1`` for a ``Pad1``, and the ``N`` of a ``PadN``
+                of ``N`` octets, whose ``Length`` is ``N - 2``
+                [:rfc:`8754#section-2.1.1`]; :obj:`None`, the default, sizes a
+                ``PadN`` from ``padding``
+            padding: the ``PadN`` padding, truncated or zero-filled to the
+                ``length - 2`` octets after its type and ``Length``
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed TLV schema.
+
+        Raises:
+            ProtocolError: If ``padding`` is not :obj:`bytes`, or ``length`` is
+                not a ``Pad1``'s ``1``, or not a ``PadN``'s ``2`` to the ``257``
+                its one-octet ``Length`` carries.
+
+        Note:
+            A ``Length`` above ``5`` or a non-zero padding is not refused here but
+            by :meth:`_read_srh_tlv_pad`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` accepts it, and a
+            rebuild of a parse that read one round-trips.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if tlv is not None:
+            code = tlv.type
+            length = tlv.length
+            padding = tlv.padding
+        if not isinstance(padding, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: [TLVNo {code}] invalid padding: must be bytes, not {padding!r}')
+        if length is None:
+            length = 1 if code == Enum_SRHTLV.Pad1_TLV else len(padding) + 2
+
+        if code == Enum_SRHTLV.Pad1_TLV:
+            # NOTE: A Pad1 TLV has no Length to carry another (RFC 8754 s2.1.1.1).
+            if isinstance(length, bool) or length != 1:
+                raise ProtocolError(f'{self.alias}: [TLVNo {code}] invalid length: must be 1 for a Pad1 TLV, '
+                                    f'not {length!r}')
+            return Schema_PadTLV(type=code, len=0, padding=b'')
+        if isinstance(length, bool) or not isinstance(length, int) or not 2 <= length <= 257:
+            raise ProtocolError(f'{self.alias}: [TLVNo {code}] invalid length: {length!r}')
+
+        return Schema_PadTLV(
+            type=code,
+            len=length - 2,
+            padding=bytes(padding),
+        )
+
+    def _make_srh_tlv_hmac(self, code: 'Enum_SRHTLV', tlv: 'Optional[Data_HMACTLV]' = None, *,
+                           dst_disabled: 'bool' = False,
+                           reserved: 'int' = 0,
+                           key_id: 'int' = 0,
+                           hmac: 'bytes' = b'',
+                           **kwargs: 'Any') -> 'Schema_HMACTLV':
+        """Make IPv6-Route Segment Routing Header HMAC TLVs.
+
+        Args:
+            code: TLV type
+            tlv: TLV data
+            dst_disabled: ``D`` flag
+            reserved: ``RESERVED`` bits
+            key_id: HMAC Key ID
+            hmac: HMAC
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed TLV schema.
+
+        Raises:
+            ProtocolError: If ``hmac`` is not :obj:`bytes`, or is too long for
+                the one-octet ``Length``, or a value does not fit its field.
+
+        Note:
+            A non-zero ``reserved``, or an ``hmac`` other than a multiple of 8
+            octets up to 32, is not refused here but by
+            :meth:`_read_srh_tlv_hmac`, so
+            :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it,
+            unless :data:`~pcapkit.utilities.config.MIMIC` accepts it, and a
+            rebuild of a parse that read one round-trips.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if tlv is not None:
+            dst_disabled = tlv.dst_disabled
+            reserved = tlv.reserved
+            key_id = tlv.key_id
+            hmac = tlv.hmac
+        if not isinstance(hmac, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: [TLVNo {code}] invalid HMAC: must be bytes, not {hmac!r}')
+
+        return Schema_HMACTLV(
+            type=code,
+            len=self._make_uint(len(hmac) + 6, bits=8, name='TLV Length'),
+            flags={
+                'dst_disabled': self._make_uint(dst_disabled, bits=1, name='HMAC D flag'),
+                'reserved': self._make_uint(reserved, bits=15, name='HMAC RESERVED bits'),
+            },
+            key_id=self._make_uint(key_id, bits=32, name='HMAC Key ID'),
+            hmac=bytes(hmac),
+        )
+
+    def _read_srh_tlvs(self, schema: 'Schema_SRH', *, header: 'Schema_IPv6_Route') -> 'TLVs':  # pylint: disable=unused-argument
+        """Read IPv6-Route Segment Routing Header TLVs.
+
+        Args:
+            schema: parsed routing data schema
+            header: parsed IPv6-Route header schema
+
+        Returns:
+            Extracted TLVs.
+
+        Raises:
+            ProtocolError: If the capture cut a TLV short and its parser refuses
+                the zeros it lacks, or its maker does not write the octets
+                captured back; or, on a construction, as the warning below
+                reports, unless :data:`~pcapkit.utilities.config.MIMIC` names an
+                engine, every one of which accepts it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, an HMAC TLV does not
+                start a multiple of 8 octets from the start of the header, the
+                alignment :rfc:`8754#section-2.1.2` gives it and source nodes
+                keep (:rfc:`8754#section-2.1`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` names an engine.
+
+        Note:
+            A TLV whose ``Length`` disagrees with its fields, which the TLV list
+            warns of, is read from its fields, and its data keeps the octets
+            that ``Length`` declares for the rebuild to write, through
+            :func:`~pcapkit.corekit.schema.declared_length.keep_declared`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        tlvs = OrderedMultiDict()  # type: TLVs
+        # NOTE: The TLVs start after the 8 fixed octets and the 16-octet segments, so a TLV's offset among
+        # them is aligned as its offset from the start of the header is; each ends where its Length says.
+        offset = 0
+        for tlv in schema.tlvs:
+            code = tlv.type
+            name = self._lookup_registry(self.__srh_tlv__, code)
+            if isinstance(name, str):
+                meth = cast('TLVParser', getattr(self, f'_read_srh_tlv_{name}', self._read_srh_tlv_none))
+                maker = cast('TLVConstructor', getattr(self, f'_make_srh_tlv_{name}', self._make_srh_tlv_none))
+            else:
+                meth, maker = name
+
+            # NOTE: RFC 8754 s2.1.2 aligns an HMAC TLV 8n, as source nodes build it (s2.1); no engine checks it.
+            if code == Enum_SRHTLV.HMAC_TLV and offset % 8:
+                nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: offset '
+                              f'{8 + (schema.last_entry + 1) * 16 + offset} from the start of the header, '
+                              'not a multiple of 8', mimic=self._mimic('accept'))
+
+            # NOTE: A capture-cut TLV reads its missing octets as zeros; it stands if its parser takes them
+            # and its maker writes the captured ones back, as a HOPOPT option does (#2694).
+            declared = declared_octets(tlv, srh_tlv_length)
+            if '__short_read__' in tlv.__dict__ and declared is None:
+                try:
+                    with CaughtByCaller(BaseError):
+                        data = meth(tlv, tlvs=tlvs)
+                        made = maker(code, data).pack()[:len(tlv)]
+                except BaseError as error:
+                    raise ProtocolError(f'{self.alias}: [TLVNo {code}] TLV cut short: {error}') from error
+                if made != bytes(tlv):
+                    raise ProtocolError(f'{self.alias}: [TLVNo {code}] TLV cut short does not rebuild as captured')
+            else:
+                data = meth(tlv, tlvs=tlvs)
+            tlvs.add(code, keep_declared(data, declared))
+            offset += srh_tlv_length(tlv)
+        return tlvs
+
+    def _make_srh_tlvs(self, tlvs: 'list[Schema_TLV | tuple[Enum_SRHTLV | int, dict[str, Any]] | bytes] | TLVs') -> 'tuple[list[Schema_TLV | bytes], int]':  # pylint: disable=line-too-long
+        """Make IPv6-Route Segment Routing Header TLVs.
+
+        Args:
+            tlvs: TLVs
+
+        Returns:
+            Tuple of TLVs and total length of TLVs.
+
+        Raises:
+            ProtocolError: If the type of a TLV, given in a ``(type, kwargs)``
+                pair or as the key of a container, is a name, a :obj:`bool` or a
+                code its field cannot carry, or if a TLV given as raw octets is
+                empty; or, on a construction, if a TLV's ``__declared__`` octets
+                read as other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            UnexpectedKeyword: If a keyword given for a TLV is none its builder
+                declares.
+
+        Note:
+            TLVs given as a :obj:`list` are fresh input: padding TLVs in it are
+            dropped, and padding is inserted after each TLV to align the next
+            to 8 octets, as an HMAC TLV is [:rfc:`8754#section-2.1.2`]. TLVs
+            given as a mapping, such as the
+            :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo` of parsed data,
+            are emitted in order with their own padding TLVs kept, and padding
+            is added only at the end if the header is not aligned.
+
+        .. versionadded:: 1.13.0
+
+        """
+        total_length = 0
+        tlvs_list = []  # type: list[Schema_TLV | bytes]
+        if isinstance(tlvs, list):
+            for item in tlvs:
+                if isinstance(item, bytes):
+                    if not item:
+                        raise ProtocolError(f'{self.alias}: invalid TLV: {item!r} holds no type octet')
+                    code = Enum_SRHTLV.get(item[0])
+                    if code in (Enum_SRHTLV.Pad1_TLV, Enum_SRHTLV.PadN_TLV):  # ignore padding TLVs by default
+                        continue
+
+                    tlv = item  # type: bytes | Schema_TLV
+                    tlv_len = len(item)
+                elif isinstance(item, Schema):
+                    code = item.type
+                    if code in (Enum_SRHTLV.Pad1_TLV, Enum_SRHTLV.PadN_TLV):  # ignore padding TLVs by default
+                        continue
+
+                    tlv = item
+                    tlv_len = len(item.pack())
+                else:
+                    kind, args = cast('tuple[Enum_SRHTLV | int, dict[str, Any]]', item)
+                    code = self._make_index(kind, Enum_SRHTLV, bits=8, name='TLV type')
+
+                    name = self._lookup_registry(self.__srh_tlv__, code)
+                    if isinstance(name, str):
+                        meth = cast('TLVConstructor', getattr(self, f'_make_srh_tlv_{name}', self._make_srh_tlv_none))
+                    else:
+                        meth = name[1]
+
+                    self._check_builder(meth, args, name=f'[TLVNo {code}]')
+                    # NOTE: Checked before it is skipped, so that it refuses a misspelt keyword too (#3572).
+                    if code in (Enum_SRHTLV.Pad1_TLV, Enum_SRHTLV.PadN_TLV):  # ignore padding TLVs by default
+                        continue
+
+                    tlv = meth(code, **args)
+                    tlv_len = len(tlv.pack())
+
+                tlvs_list.append(tlv)
+                total_length += tlv_len
+
+                # NOTE: The area starts on the header's 8-octet units, so aligning it aligns the TLV after.
+                pad_tlvs, pad_len = self._make_srh_pad_tlvs(total_length)
+                tlvs_list.extend(pad_tlvs)
+                total_length += pad_len
+            return tlvs_list, total_length
+
+        # NOTE: Parsed TLVs are emitted as they are, padding in place, so a parsed header rebuilds byte for
+        # byte; only one short of alignment gets trailing padding.
+        for key, value in tlvs.items(multi=True):
+            code = self._make_index(key, Enum_SRHTLV, bits=8, name='TLV type')
+            name = self._lookup_registry(self.__srh_tlv__, code)
+            if isinstance(name, str):
+                meth = cast('TLVConstructor', getattr(self, f'_make_srh_tlv_{name}', self._make_srh_tlv_none))
+            else:
+                meth = name[1]
+
+            # NOTE: One whose Length disagreed with its fields is the octets that Length declared, which a
+            # construction reads again (#3519).
+            declared = check_declared(value, f'{self.alias}: [TLVNo {code}]', self._reread_srh_tlv,
+                                      lambda read, meth=meth, code=code: meth(code, read).pack())
+            if declared is not None:
+                tlvs_list.append(declared)
+                total_length += len(declared)
+                continue
+
+            tlv = meth(code, value)
+            tlvs_list.append(tlv)
+            total_length += len(tlv.pack())
+
+        pad_tlvs, pad_len = self._make_srh_pad_tlvs(total_length)
+        tlvs_list.extend(pad_tlvs)
+        total_length += pad_len
+        return tlvs_list, total_length
+
+    def _make_srh_pad_tlvs(self, offset: 'int') -> 'tuple[list[Schema_PadTLV], int]':
+        """Make the padding TLVs needed to align a Segment Routing Header to 8 octets.
+
+        Args:
+            offset: Octets of TLVs emitted so far.
+
+        Returns:
+            Tuple of the padding TLV schemas and the octets they occupy.
+
+        Note:
+            One octet is padded with a ``Pad1`` TLV, and more with one ``PadN``
+            TLV, as a ``Pad1`` TLV is not used for more than one octet of
+            padding [:rfc:`8754#section-2.1.1.1`].
+
+        .. versionadded:: 1.13.0
+
+        """
+        pad_len = pad_length(offset, 8)
+        if not pad_len:
+            return [], 0
+        if pad_len == 1:
+            return [self._make_srh_tlv_pad(Enum_SRHTLV.Pad1_TLV)], pad_len  # type: ignore[arg-type]
+        return [self._make_srh_tlv_pad(Enum_SRHTLV.PadN_TLV, length=pad_len)], pad_len  # type: ignore[arg-type]
+
+    def _reread_srh_tlv(self, octets: 'bytes') -> 'Optional[Data_TLV]':
+        """Read the octets of one TLV as a Segment Routing Header holding them alone reads them.
+
+        Args:
+            octets: Octets of the TLV.
+
+        Returns:
+            The first TLV they read as, or :data:`None` where they read as none.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: Written out, as a fresh TLV list drops a padding TLV; the header holds one segment, and
+        # its next header is No Next Header.
+        area = octets + b''.join(pad.pack() for pad in self._make_srh_pad_tlvs(len(octets))[0])
+        fixed = bytes([59, (16 + len(area)) // 8, Enum_Routing.Segment_Routing_Header, 0, 0, 0, 0, 0])
+        header = type(self)(fixed + bytes(16) + area, extension=True)
+        return next((tlv for _, tlv in cast('Data_SRH', header.info).tlvs.items(multi=True)), None)
+
     @staticmethod
     def _mimic(wireshark: 'Optional[Literal["accept", "refuse"]]') -> 'Optional[Literal["accept", "refuse"]]':
         """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a header breaking a rule.
@@ -1358,8 +2312,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         Returns:
             ``wireshark`` under ``'wireshark'``; ``'accept'`` under ``'dpkt'``
             and ``'scapy'``, as ``IP6RoutingHeader.unpack`` in
-            :file:`dpkt/ip6.py` and ``IPv6ExtHdrRouting`` in
-            :file:`scapy/layers/inet6.py` check none of these rules;
+            :file:`dpkt/ip6.py`, and ``IPv6ExtHdrRouting`` and
+            ``IPv6ExtHdrSegmentRouting`` in :file:`scapy/layers/inet6.py`,
+            check none of these rules;
             :obj:`None` unset. Scapy's refusal of an odd ``Hdr Ext Len`` the
             capture cut is :meth:`read`'s.
 

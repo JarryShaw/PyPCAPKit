@@ -25,6 +25,7 @@ SITES = (
     ('pcapkit.protocols.internet.hopopt.protocol', 'HOPOPT', 'register_option', '__option__'),
     ('pcapkit.protocols.internet.ipv6_opts.protocol', 'IPv6_Opts', 'register_option', '__option__'),
     ('pcapkit.protocols.internet.ipv6_route.protocol', 'IPv6_Route', 'register_routing', '__routing__'),
+    ('pcapkit.protocols.internet.ipv6_route.protocol', 'IPv6_Route', 'register_srh_tlv', '__srh_tlv__'),
     ('pcapkit.protocols.internet.hip.protocol', 'HIP', 'register_parameter', '__parameter__'),
     ('pcapkit.protocols.internet.mh.protocol', 'MH', 'register_message', '__message__'),
     ('pcapkit.protocols.internet.mh.protocol', 'MH', 'register_option', '__option__'),

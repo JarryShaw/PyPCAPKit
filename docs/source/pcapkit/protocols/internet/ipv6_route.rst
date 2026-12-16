@@ -27,6 +27,8 @@ Octets      Bits        Name                    Description
 
    .. autoattribute:: __routing__
       :no-value:
+   .. autoattribute:: __srh_tlv__
+      :no-value:
 
    .. rubric:: Properties
 
@@ -42,6 +44,7 @@ Octets      Bits        Name                    Description
    .. automethod:: read
    .. automethod:: make
    .. automethod:: register_routing
+   .. automethod:: register_srh_tlv
    .. automethod:: id
    .. automethod:: index_member
 
@@ -57,10 +60,22 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_src
    .. automethod:: _read_data_type_2
    .. automethod:: _read_data_type_rpl
+   .. automethod:: _read_data_type_srh
+   .. automethod:: _read_data_type_crh
+   .. automethod:: _read_srh_tlv_none
+   .. automethod:: _read_srh_tlv_pad
+   .. automethod:: _read_srh_tlv_hmac
    .. automethod:: _make_data_type_none
    .. automethod:: _make_data_type_src
    .. automethod:: _make_data_type_2
    .. automethod:: _make_data_type_rpl
+   .. automethod:: _make_data_type_srh
+   .. automethod:: _make_data_type_crh
+   .. automethod:: _make_srh_tlv_none
+   .. automethod:: _make_srh_tlv_pad
+   .. automethod:: _make_srh_tlv_hmac
+   .. automethod:: _read_srh_tlvs
+   .. automethod:: _make_srh_tlvs
 
 .. _mimic-mode-ipv6-route:
 
@@ -110,8 +125,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``IPv6ExtHdrSegmentRouting`` fail there. Past them a Segment Routing
        Header is as unset, as ``IPv6ExtHdrSegmentRouting`` reads it by its own
        fields, which end with its ``Hdr Ext Len`` while ``Last Entry``'s
-       addresses fit in it; past that :mod:`pcapkit` does not follow it, as it
-       has no reader of that type (:file:`scapy/layers/inet6.py`)
+       addresses fit in it; past that it is refused, as its ``Last Entry``
+       below is (:file:`scapy/layers/inet6.py`)
    * - IPv6-Route, a Source Route header, :meth:`IPv6_Route._read_data_type_src
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_src>`
      - unset
@@ -320,6 +335,210 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``scapy``
      - as for a Source Route header's
+   * - IPv6-Route, a Segment Routing Header's ``Last Entry``,
+       :meth:`IPv6_Route._read_data_type_srh
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_srh>`
+     - unset
+     - one whose Segment List runs past ``Hdr Ext Len`` is a structural
+       failure, as the header cannot hold the list, so the layer is kept as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` whatever
+       ``Segments Left`` is, though :rfc:`8754#section-4.3.1.1` refuses such a
+       ``Last Entry``, one above ``max_last_entry``, only where
+       ``Segments Left`` is not ``0``; it is not checked where the capture cut
+       ``Last Entry``
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_routing6_srh`` throws reading a segment past the
+       octets ``Hdr Ext Len`` gives it (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, though ``IP6RoutingHeader.unpack`` reads ``Hdr Ext Len // 2``
+       addresses of any routing type and no ``Last Entry``, as such a Segment
+       List is a structural failure (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, though ``IPv6ExtHdrSegmentRouting`` reads ``Last Entry + 1``
+       addresses on into the next layer, as such a Segment List is a
+       structural failure (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Segment Routing Header's ``Segments Left``,
+       :meth:`IPv6_Route._read_data_type_srh
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_srh>`
+     - unset
+     - one greater than ``Last Entry`` plus ``1`` (:rfc:`8754#section-4.3.1.1`)
+       warns on a parse and is refused on a construction; it is not checked
+       where the capture cut ``Last Entry``
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_routing6_srh`` reads on but flags it with
+       ``ei_ipv6_routing_invalid_segleft`` (:file:`dissectors/packet-ipv6.c`,
+       :issue:`3316`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader`` reads
+       ``segs_left`` as a plain octet and checks it nowhere (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``IPv6ExtHdrSegmentRouting`` reads
+       ``segleft`` as a plain ``ByteField`` and checks it nowhere
+       (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Segment Routing Header's ``Flags``,
+       :meth:`IPv6_Route._read_data_type_srh
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_srh>`
+     - unset
+     - a flag but the O-flag (:rfc:`9259#section-2`), which the IANA registry
+       leaves unassigned and :rfc:`8754#section-2` has sent as ``0``, warns on
+       a parse and is refused on a construction
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_routing6_srh`` reads
+       ``Flags`` as a plain octet (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader.unpack`` reads the
+       octet as part of a Type 0 header's ``sl_bits`` (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``IPv6ExtHdrSegmentRouting`` reads the
+       octet as the flags of draft-ietf-6man-segment-routing-header-06 and
+       checks none. :mod:`pcapkit` names the O-flag alone, as
+       :rfc:`8754#section-2` keeps none of the draft's
+       (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Segment Routing Header's TLVs,
+       :meth:`IPv6_Route._read_srh_tlvs
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_srh_tlvs>`
+     - unset
+     - each is read by the layout :rfc:`8754#section-2.1` gives its type, and
+       one of no format of its own as its type, ``Length`` and data. One whose
+       ``Length`` falls short of its fields, as an HMAC TLV's below ``6`` does,
+       warns on a parse and a rebuild and is refused on a construction, and a
+       rebuild writes the octets its ``Length`` declares; one past the header,
+       which the RFC has hold each TLV whole, is a structural failure
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_routing6_srh`` reads on past the octets an HMAC
+       TLV's ``Length`` below ``6`` declares, but flags it with
+       ``ei_ipv6_routing_invalid_length`` (:issue:`3316`). It flags one past
+       the header and reads no TLV after it, which :mod:`pcapkit` does not
+       follow, as such a TLV is a structural failure
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - a ``Length`` short of its fields is read and built silently, as
+       ``IP6RoutingHeader.unpack`` reads the octets past the fixed fields as
+       Type 0 addresses and no TLV; one past the header is refused, as unset,
+       though it reads no TLV: such a TLV is a structural failure
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - a ``Length`` short of its fields is read and built silently, as the
+       ``IPv6ExtHdrSegmentRoutingTLV`` classes check none; one past the header
+       is refused, as unset, though Scapy 2.8.0 reads it silently, its data
+       cut where ``Hdr Ext Len`` ends, as such a TLV is a structural failure.
+       Types ``1`` and ``2`` Scapy reads as the Ingress and Egress Node TLVs of
+       draft-ietf-6man-segment-routing-header-06, which :mod:`pcapkit` does not
+       follow, as :rfc:`8754#section-8.2` reserves them
+       (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Segment Routing Header's padding TLVs,
+       :meth:`IPv6_Route._read_srh_tlv_pad
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_srh_tlv_pad>`
+     - unset
+     - a PadN TLV's ``Length`` above ``5`` or padding other than ``0``
+       (:rfc:`8754#section-2.1.1.2`), and a run of padding TLVs holding a Pad1
+       TLV, as more than one octet of padding (:rfc:`8754#section-2.1.1.1`),
+       warn on a parse, a run once, and are refused on a construction
+   * -
+     - ``wireshark``
+     - they are read and built silently, as ``dissect_routing6_srh`` reads a
+       PadN TLV's padding as given and checks neither rule
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - they are read and built silently, as ``IP6RoutingHeader.unpack`` reads
+       no TLV (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - they are read and built silently, as ``IPv6ExtHdrSegmentRoutingTLVPadN``
+       reads its padding as given and checks neither rule
+       (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Segment Routing Header's HMAC TLV,
+       :meth:`IPv6_Route._read_srh_tlv_hmac
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_srh_tlv_hmac>`
+     - unset
+     - a ``RESERVED`` other than ``0``, or an HMAC other than a multiple of 8
+       octets up to 32 (:rfc:`8754#section-2.1.2`), warns on a parse and is
+       refused on a construction
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_routing6_srh`` reads
+       ``RESERVED`` and the HMAC as given (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader.unpack`` reads no
+       TLV (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``IPv6ExtHdrSegmentRoutingTLVHMAC``
+       checks neither rule. It reads ``Length`` as two octets, taking the next
+       one, which holds the ``D`` flag, as their low octet, so a ``Length`` of
+       ``14`` with ``D`` clear reads as ``3584``, and the HMAC as
+       ``Length - 48`` octets. :mod:`pcapkit` follows neither, as the
+       ``Length`` is one octet and counts the HMAC and the 6 octets before it
+       (:rfc:`8754#section-2.1.2`, :file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Segment Routing Header's HMAC TLV's offset,
+       :meth:`IPv6_Route._read_srh_tlvs
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_srh_tlvs>`
+     - unset
+     - one other than a multiple of 8 octets from the start of the header,
+       the TLV's alignment of ``8n`` (:rfc:`8754#section-2.1.2`), which source
+       nodes keep (:rfc:`8754#section-2.1`), warns on a parse and is refused on
+       a construction; :meth:`IPv6_Route._make_srh_tlvs
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_srh_tlvs>`
+       aligns the TLVs of a list
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_routing6_srh`` reads each
+       TLV where the last ends and checks no alignment
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader.unpack`` reads no
+       TLV (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``IPv6ExtHdrSegmentRouting`` reads
+       each TLV where the last ends and checks no alignment
+       (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a CRH's ``Segments Left``,
+       :meth:`IPv6_Route._read_data_type_crh
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_crh>`
+     - unset
+     - one greater than the SIDs ``Hdr Ext Len`` holds, where the minimum
+       length of :rfc:`9631#section-5.1` exceeds it (:rfc:`9631#section-5`),
+       warns on a parse and is refused on a construction; one equal to them is
+       read and built silently, as the RFC decrements ``Segments Left`` before
+       it indexes the SIDs. Those SIDs are every octet past the fixed fields,
+       padding included, so padding other than ``0`` (:rfc:`9631#section-3`)
+       is not checked: the header counts no SIDs, and :rfc:`9631#section-9`
+       gives a SID of ``0`` a representation, so a CRH-16 of 5 SIDs and its 2
+       octets of padding cannot be told from one of 6
+   * -
+     - ``wireshark``
+     - both are refused, as ``dissect_routing6_crh`` flags the first with
+       ``ei_ipv6_routing_invalid_length``, then, as for the second, reads
+       ``SID[Segments Left]`` past the octets ``Hdr Ext Len`` gives it and
+       throws. Its SID list stops at a SID of ``0``, which :mod:`pcapkit` does
+       not follow, as :rfc:`9631#section-9` gives such a SID a representation
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``IP6RoutingHeader`` reads
+       ``segs_left`` as a plain octet and checks it nowhere (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``IPv6ExtHdrRouting`` reads
+       ``segleft`` as a plain ``ByteField`` and checks it nowhere; an odd
+       ``Hdr Ext Len`` leaves the header's last eight octets to the next layer,
+       as Scapy 2.8.0 reads any (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -355,6 +574,34 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.schema.TLV
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.schema.UnknownTLV
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.schema.PadTLV
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.schema.HMACTLV
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.schema.SRH
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.schema.CRH16
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.schema.CRH32
+   :members:
+   :show-inheritance:
+
 Type Stubs
 ~~~~~~~~~~
 
@@ -366,6 +613,14 @@ Type Stubs
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.schema.SRHFlags
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.schema.HMACFlags
+   :members:
+   :show-inheritance:
+
 Auxiliary Functions
 ~~~~~~~~~~~~~~~~~~~
 
@@ -373,6 +628,8 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_data_length
 .. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_header_length
 .. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail
+.. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.srh_tlv_length
+.. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.srh_tlv_length_mimic
 
 Data Models
 -----------
@@ -401,6 +658,34 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.ipv6_route.data.RPL
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.data.SRHFlags
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.data.SRH
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.data.CRH
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.data.TLV
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.data.UnknownTLV
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.data.PadTLV
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.data.HMACTLV
    :members:
    :show-inheritance:
 

@@ -162,6 +162,7 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.hip.suite', 'Suite'),
     # NOTE: hip.transport.Transport is absent: its FLAG bound (0-3) leaves no
     # unassigned gap to sweep. ALL_REGISTRIES below covers its get()/register().
+    ('pcapkit.const.ipv6.srh_tlv', 'SRHTLV'),
     ('pcapkit.const.mpls.extended_label', 'ExtendedLabel'),
     ('pcapkit.const.mpls.label', 'Label'),
     ('pcapkit.const.ospf.authentication', 'Authentication'),
@@ -231,6 +232,7 @@ TIER_1_REGISTRIES = (
     ('pcapkit.const.ipv6.routing', 'Routing'),
     ('pcapkit.const.ipv6.seed_id', 'SeedID'),
     ('pcapkit.const.ipv6.smf_dpd_mode', 'SMFDPDMode'),
+    ('pcapkit.const.ipv6.srh_tlv', 'SRHTLV'),
     ('pcapkit.const.ipv6.tagger_id', 'TaggerID'),
     ('pcapkit.const.ipx.packet', 'Packet'),
     ('pcapkit.const.ipx.socket', 'Socket'),

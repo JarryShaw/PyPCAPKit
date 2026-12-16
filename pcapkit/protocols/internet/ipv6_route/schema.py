@@ -6,11 +6,12 @@ import ipaddress
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.ipv6.routing import Routing as Enum_Routing
+from pcapkit.const.ipv6.srh_tlv import SRHTLV as Enum_SRHTLV
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
-from pcapkit.corekit.fields.collections import ListField
+from pcapkit.corekit.fields.collections import ListField, OptionField
 from pcapkit.corekit.fields.ipaddress import IPv6AddressField
-from pcapkit.corekit.fields.misc import PayloadField, SchemaField, SwitchField
-from pcapkit.corekit.fields.numbers import EnumField, UInt8Field
+from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
+from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
@@ -21,13 +22,19 @@ __all__ = [
     'IPv6_Route',
 
     'RoutingType',
-    'UnknownType', 'SourceRoute', 'Type2', 'RPL',
+    'UnknownType', 'SourceRoute', 'Type2', 'RPL', 'SRH', 'CRH16', 'CRH32',
+
+    'TLV',
+    'UnknownTLV', 'PadTLV', 'HMACTLV',
 ]
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
     from typing import Any, Optional
 
+    from typing_extensions import Literal
+
+    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -44,6 +51,24 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         """Padding length and reserved."""
 
         pad_len: int
+        reserved: int
+
+    class SRHFlags(TypedDict):
+        """Segment Routing Header flags."""
+
+        #: Unassigned, the high-order 2 bits.
+        reserved1: int
+        #: O-flag.
+        oam: int
+        #: Unassigned, the low-order 5 bits.
+        reserved2: int
+
+    class HMACFlags(TypedDict):
+        """HMAC TLV ``D`` flag and ``RESERVED`` bits."""
+
+        #: D flag.
+        dst_disabled: int
+        #: Reserved bits.
         reserved: int
 
 
@@ -126,6 +151,45 @@ def ipv6_route_scapy_tail(hdr_ext_len: 'int', type: 'Enum_Routing | int', *, hel
     if held is None or held < 8:
         return 8
     return total - 8 - (min(held, total) - 8) // 16 * 16
+
+
+def srh_tlv_length(tlv: 'Schema') -> 'int':
+    """Return the octets a Segment Routing Header TLV takes, as its ``Length`` declares them.
+
+    Args:
+        tlv: TLV unpacked schema.
+
+    Returns:
+        ``Length`` and the two octets of ``Type`` and itself, or one octet for a
+        ``Pad1`` TLV, which has neither [:rfc:`8754#section-2.1`].
+
+    .. versionadded:: 1.13.0
+
+    """
+    if tlv['type'] == Enum_SRHTLV.Pad1_TLV:
+        return 1
+    return cast('int', tlv['len']) + 2
+
+
+def srh_tlv_length_mimic(engine: 'str', tlv: 'Schema',  # pylint: disable=unused-argument
+                         mismatch: 'LengthMismatch',  # pylint: disable=unused-argument
+                         ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with a TLV whose ``Length`` disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        tlv: TLV unpacked schema, by its fields.
+        mismatch: How its ``Length`` disagrees with them.
+
+    Returns:
+        As :ref:`mimic-mode-ipv6-route` lists for an HMAC TLV, the one whose
+        fields a ``Length`` can disagree with: Wireshark flags it, and DPKT and
+        Scapy read it silently.
+
+    .. versionadded:: 1.13.0
+
+    """
+    return None if engine == 'wireshark' else 'accept'
 
 
 def ipv6_route_data_selector(pkt: 'dict[str, Any]') -> 'Field':
@@ -387,3 +451,168 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
 
         def __init__(self, cmpr: 'CmprInfo', pad: 'PadInfo',
                      addresses: 'list[bytes]', padding: 'bytes') -> 'None': ...
+
+
+class TLV(EnumSchema[Enum_SRHTLV]):
+    """Header schema for IPv6-Route Segment Routing Header TLVs.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    __default__ = lambda: UnknownTLV
+
+    #: Type.
+    type: 'Enum_SRHTLV' = EnumField(length=1, namespace=Enum_SRHTLV)
+    #: Length, which a ``Pad1`` TLV does not have.
+    len: 'int' = ConditionalField(
+        UInt8Field(default=0),
+        lambda pkt: pkt['type'] != Enum_SRHTLV.Pad1_TLV,
+    )
+
+    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+        """Revise ``schema`` data after unpacking process.
+
+        Args:
+            packet: Unpacked data.
+
+        Returns:
+            Revised schema.
+
+        """
+        if self.type == Enum_SRHTLV.Pad1_TLV:
+            self.len = 0
+        return self
+
+
+@schema_final
+class UnknownTLV(TLV):
+    """Header schema for IPv6-Route Segment Routing Header TLVs of no format of their own.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Variable-length data.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['len'])
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_SRHTLV', len: 'int', data: 'bytes') -> 'None': ...
+
+
+@schema_final
+class PadTLV(TLV, code=[Enum_SRHTLV.Pad1_TLV, Enum_SRHTLV.PadN_TLV]):
+    """Header schema for IPv6-Route Segment Routing Header padding TLVs.
+
+    A ``Pad1`` TLV is its type octet alone, a ``PadN`` one its type, its
+    ``Length`` and that many octets of padding [:rfc:`8754#section-2.1.1`].
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Padding.
+    padding: 'bytes' = PaddingField(
+        length=lambda pkt: 0 if pkt['type'] == Enum_SRHTLV.Pad1_TLV else pkt['len'],
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_SRHTLV', len: 'int', padding: 'bytes') -> 'None': ...
+
+
+@schema_final
+class HMACTLV(TLV, code=Enum_SRHTLV.HMAC_TLV):
+    """Header schema for IPv6-Route Segment Routing Header HMAC TLVs.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: ``D`` flag and ``RESERVED`` bits.
+    flags: 'HMACFlags' = BitField(length=2, namespace={
+        'dst_disabled': (0, 1),
+        'reserved': (1, 15),
+    })
+    #: HMAC Key ID.
+    key_id: 'int' = UInt32Field()
+    #: HMAC, the octets ``Length`` declares past the Key ID.
+    hmac: 'bytes' = BytesField(length=lambda pkt: max(pkt['len'] - 6, 0))
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_SRHTLV', len: 'int', flags: 'HMACFlags', key_id: 'int',
+                     hmac: 'bytes') -> 'None': ...
+
+
+@schema_final
+class SRH(RoutingType, code=Enum_Routing.Segment_Routing_Header):
+    """Header schema for IPv6-Route Segment Routing Header routing data.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Last Entry, the index of the last element of the Segment List.
+    last_entry: 'int' = UInt8Field()
+    #: Flags, of which the O-flag (:rfc:`9259#section-2`) alone is assigned.
+    flags: 'SRHFlags' = BitField(length=1, namespace={
+        'reserved1': (0, 2),
+        'oam': (2, 1),
+        'reserved2': (3, 5),
+    })
+    #: Tag.
+    tag: 'int' = UInt16Field()
+    #: Segment List, ``Last Entry`` plus one addresses.
+    segments: 'list[IPv6Address]' = ListField(
+        length=lambda pkt: (pkt['last_entry'] + 1) * 16,
+        item_type=IPv6AddressField(),
+    )
+    #: TLVs, the octets ``Hdr Ext Len`` declares past the Segment List.
+    tlvs: 'list[TLV]' = OptionField(
+        length=lambda pkt: pkt['__length__'],
+        base_schema=TLV,
+        type_name='type',
+        registry=TLV.registry,
+        option_length=srh_tlv_length,
+        length_mimic=srh_tlv_length_mimic,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, last_entry: 'int', flags: 'SRHFlags', tag: 'int',
+                     segments: 'list[IPv6Address | str | int | bytes]',
+                     tlvs: 'list[TLV | bytes]') -> 'None': ...
+
+
+@schema_final
+class CRH16(RoutingType, code=Enum_Routing.CRH_16):
+    """Header schema for IPv6-Route CRH-16 routing data.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Segment Identifiers, 16 bits each.
+    sids: 'list[int]' = ListField(
+        length=lambda pkt: pkt['__length__'],
+        item_type=UInt16Field(),
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, sids: 'list[int]') -> 'None': ...
+
+
+@schema_final
+class CRH32(RoutingType, code=Enum_Routing.CRH_32):
+    """Header schema for IPv6-Route CRH-32 routing data.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Segment Identifiers, 32 bits each.
+    sids: 'list[int]' = ListField(
+        length=lambda pkt: pkt['__length__'],
+        item_type=UInt32Field(),
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, sids: 'list[int]') -> 'None': ...
