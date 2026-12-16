@@ -313,8 +313,8 @@ And :class:`~pcapkit.protocols.application.application.Application`:
                RARP --> DRARP
            end
 
-           %% Mermaid points the edge into this box at the first node of the
-           %% subgraph defined last in it, so FTP Family, on the top row, is last.
+           %% Mermaid's getData and findNonClusterChild end the edge into this box at the
+           %% first node of the subgraph defined last in it, so FTP Family, on the top row, is last.
            subgraph ftp [FTP Family]
                FTP & FTP_DATA["FTP-DATA"]
            end

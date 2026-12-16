@@ -19,7 +19,8 @@ after every edit.
   overrides its Mermaid source carried. Each diagram ships a light export and a
   ``<name>-dark`` twin in Mermaid's dark theme, which only recolours the light
   ``.drawio``, and each page shows the two as furo's ``only-light`` and ``only-dark``
-  pair.
+  pair. The drawn body of each export, beside its ``content`` copy, paints only in its
+  palette, and the dark body only recolours the light one.
 
 The checks read the docs tree and import nothing from pcapkit.
 
@@ -94,6 +95,14 @@ PALETTES = {
 }
 #: The style keys a palette sets, which alone may differ between a diagram's two exports.
 COLOURS = frozenset(key for palette in PALETTES.values() for role in palette.values() for key in role)
+#: The SVG properties an export paints a colour with, as an attribute or inside a ``style``,
+#: and the one it writes a palette's ``strokeOpacity`` as.
+PAINTS = frozenset(('fill', 'stroke', 'color', 'background-color', 'stop-color'))
+OPACITY = 'stroke-opacity'
+#: Each light colour and the dark one that replaces it in the same role; ``none`` paints nothing.
+SWAPS = frozenset({('none', 'none')} | {
+    (role[key], PALETTES[DARK][name][key]) for name, role in PALETTES[''].items()
+    for key in role if key != 'strokeOpacity' and role[key] is not None})
 #: Each link's stroke width and dash, and the ``endSize`` that draws Mermaid's 8px
 #: arrowhead at that width: draw.io strokes the head at the line's width.
 LINKS = {
@@ -298,6 +307,96 @@ def _drift(directory: 'pathlib.Path') -> 'list[str]':
         ours, theirs = cells(dark), cells(light)
         found += [f'{dark.name}: {cell} differs from {light.name} beyond its colours'
                   for cell in sorted(ours.keys() | theirs.keys()) if ours.get(cell) != theirs.get(cell)]
+    return found
+
+
+def _colour(value: 'str') -> 'str':
+    """A colour as a palette writes it: ``#333`` is ``#333333``, in upper case."""
+    value = value.strip()
+    if re.fullmatch(r'#[0-9a-fA-F]{3}', value):
+        value = '#' + ''.join(digit * 2 for digit in value[1:])
+    return value.upper() if value.startswith('#') else value.lower()
+
+
+def _paints(element: 'ET.Element') -> 'list[tuple[str, str]]':
+    """Each colour and opacity an element of an export's drawn body sets, in document order.
+
+    Both its attributes and its ``style`` declarations count; the ``content`` copy of the
+    diagram is no paint.
+    """
+    found = [(key, value.strip()) for key, value in element.attrib.items() if key in PAINTS or key == OPACITY]
+    for declaration in element.get('style', '').split(';'):
+        name, _, value = declaration.partition(':')
+        name = name.strip().lower()
+        if name in PAINTS or name == OPACITY:
+            found.append((name, value.strip()))
+    return found
+
+
+def _off_palette(directory: 'pathlib.Path') -> 'list[str]':
+    """Each colour or opacity an export's drawn body paints with off its palette.
+
+    A ``<name>-dark.svg`` takes the dark palette and any other the light one, as its
+    ``.drawio`` does.
+    """
+    found = []
+    for path in sorted(directory.glob(f'*{EXPORT}')):
+        palette = _palette(path)[1]
+        colours = {'none'} | {_colour(value) for role in palette.values()
+                              for key, value in role.items() if key != 'strokeOpacity' and value is not None}
+        opacities = {f'{int(role["strokeOpacity"]) / 100:g}' for role in palette.values() if role['strokeOpacity']}
+        off = {(key, value) for element in ET.parse(path).getroot().iter() for key, value in _paints(element)
+               if (value not in opacities if key == OPACITY else _colour(value) not in colours)}
+        variant = 'dark' if path.stem.endswith(DARK) else 'light'
+        found += [f'{path.name}: paints {key}={value}, off the {variant} palette' for key, value in sorted(off)]
+    return found
+
+
+def _redrawn(directory: 'pathlib.Path') -> 'list[str]':
+    """Each ``<name>-dark.svg`` whose drawn body differs from ``<name>.svg`` beyond its colours.
+
+    Every element, attribute and text must match once each colour is masked and the
+    opacity dropped, and each dark colour must replace the light one in its palette role,
+    so the dark export is the light one recoloured, as its ``.drawio`` is.
+    """
+
+    def body(path: 'pathlib.Path') -> 'list[tuple[tuple, list[str]]]':
+        drawn = []
+
+        def walk(element: 'ET.Element', depth: 'int') -> 'None':
+            attrib = {key: '*' if key in PAINTS else value for key, value in element.attrib.items()
+                      if key not in ('content', OPACITY)}
+            if 'style' in attrib:
+                kept = []
+                for declaration in attrib['style'].split(';'):
+                    name = declaration.partition(':')[0].strip().lower()
+                    if name != OPACITY:
+                        kept.append(f'{name}:*' if name in PAINTS else declaration)
+                attrib['style'] = ';'.join(kept)
+            colours = [_colour(value) for key, value in _paints(element) if key != OPACITY]
+            drawn.append(((depth, element.tag, tuple(sorted(attrib.items())), element.text, element.tail), colours))
+            for child in element:
+                walk(child, depth + 1)
+
+        walk(ET.parse(path).getroot(), 0)
+        return drawn
+
+    found = []
+    for dark in sorted(directory.glob(f'*{DARK}{EXPORT}')):
+        light = dark.with_name(dark.name[:-len(DARK + EXPORT)] + EXPORT)
+        if not light.is_file():
+            continue
+        ours, theirs = body(dark), body(light)
+        index = next((index for index, (mine, its) in enumerate(zip(ours, theirs)) if mine[0] != its[0]),
+                     None if len(ours) == len(theirs) else min(len(ours), len(theirs)))
+        if index is not None:
+            tag = (ours if index < len(ours) else theirs)[index][0][1].rpartition('}')[2]
+            found.append(f'{dark.name}: element {index} (<{tag}>) differs from {light.name} beyond its colours')
+            continue
+        swaps = {(its, mine) for (_, mine_colours), (_, its_colours) in zip(ours, theirs)
+                 for mine, its in zip(mine_colours, its_colours)}
+        found += [f'{dark.name}: paints {mine} where {light.name} paints {its}, in no palette role'
+                  for its, mine in sorted(swaps - SWAPS)]
     return found
 
 
@@ -528,6 +627,67 @@ class DiagramThemeTests(unittest.TestCase):
                 'page-dark.drawio: moved differs from page.drawio beyond its colours',
                 'page-dark.drawio: relabelled differs from page.drawio beyond its colours',
                 'page-dark.drawio: reshaped differs from page.drawio beyond its colours',
+            ])
+
+    def test_every_export_body_paints_in_its_palette(self) -> 'None':
+        self.assertEqual(_off_palette(DIAGRAMS), [])
+
+    def test_an_off_palette_body_is_named(self) -> 'None':
+        """An off colour in an attribute or a style, a light colour in a dark body and a stray opacity each fail.
+
+        The ``content`` copy is no paint, and a short or lower-case hex colour matches.
+        """
+        content = '&lt;mxfile fillColor=#123456/&gt;'
+        with tempfile.TemporaryDirectory() as scratch:
+            directory = pathlib.Path(scratch)
+            (directory / f'page{EXPORT}').write_text(
+                f'<svg xmlns="http://www.w3.org/2000/svg" content="{content}">'
+                '<rect fill="#ececff" stroke="#9370DB" style="fill:#ECECFF;stroke:#9370db"/>'
+                '<path fill="none" stroke="#333" stroke-opacity="0.25"/>'
+                '<div style="color: #333333; background-color: #E8E8E8"/><stop stop-color="#FFC0CB"/></svg>',
+                encoding='utf-8')
+            (directory / f'page{DARK}{EXPORT}').write_text(
+                f'<svg xmlns="http://www.w3.org/2000/svg" content="{content}">'
+                '<rect fill="#1f2020" stroke="#ccc" style="fill:#ECECFF"/>'
+                '<rect fill="#474949" stroke="#fff" stroke-opacity="0.25" style="color:#F9FFFE"/></svg>',
+                encoding='utf-8')
+            self.assertEqual(_off_palette(directory), [
+                'page-dark.svg: paints fill=#ECECFF, off the dark palette',
+                'page.svg: paints stop-color=#FFC0CB, off the light palette',
+                'page.svg: paints stroke-opacity=0.25, off the light palette',
+            ])
+
+    def test_every_dark_body_only_recolours_its_light_body(self) -> 'None':
+        self.assertEqual(_redrawn(DIAGRAMS), [])
+
+    def test_a_redrawn_body_is_named(self) -> 'None':
+        """A moved shape, a changed label, a colour from another role and a dropped element each fail."""
+
+        def svg(fill: 'str', stroke: 'str', text: 'str', x: 'str' = '0', extra: 'str' = '<g/>',
+                opacity: 'str' = '') -> 'str':
+            return (f'<svg xmlns="http://www.w3.org/2000/svg" content="copy {fill}"><g>'
+                    f'<rect x="{x}" width="80" fill="{fill}" stroke="{stroke}"{opacity}/>'
+                    f'<div style="color:{text};display:flex">label</div>{extra}</g></svg>')
+
+        light = svg('#ECECFF', '#9370DB', '#333333')
+        cases = {
+            'same': svg('#1f2020', '#ccc', '#CCCCCC', opacity=' stroke-opacity="0.25"'),
+            'moved': svg('#1F2020', '#CCCCCC', '#CCCCCC', x='10'),
+            'relabelled': svg('#1F2020', '#CCCCCC', '#CCCCCC').replace('label<', 'other<'),
+            'swapped': svg('#474949', '#CCCCCC', '#CCCCCC'),
+            'dropped': svg('#1F2020', '#CCCCCC', '#CCCCCC', extra=''),
+        }
+        with tempfile.TemporaryDirectory() as scratch:
+            directory = pathlib.Path(scratch)
+            for name, dark in cases.items():
+                (directory / f'{name}{EXPORT}').write_text(light, encoding='utf-8')
+                (directory / f'{name}{DARK}{EXPORT}').write_text(dark, encoding='utf-8')
+            (directory / f'lone{DARK}{EXPORT}').write_text(light, encoding='utf-8')
+            self.assertEqual(_redrawn(directory), [
+                'dropped-dark.svg: element 4 (<g>) differs from dropped.svg beyond its colours',
+                'moved-dark.svg: element 2 (<rect>) differs from moved.svg beyond its colours',
+                'relabelled-dark.svg: element 3 (<div>) differs from relabelled.svg beyond its colours',
+                'swapped-dark.svg: paints #474949 where swapped.svg paints #ECECFF, in no palette role',
             ])
 
     def test_every_embed_is_a_light_and_dark_pair(self) -> 'None':
