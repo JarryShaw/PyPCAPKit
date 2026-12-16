@@ -177,6 +177,12 @@ Known Limitations
   it is, a direct copy. :rfc:`10094#section-3.3` lets the address be mapped from
   it by another function, such as the compressed SIDs of :rfc:`9800`, which
   :mod:`pcapkit` does not expand, so such a header is ``DST_MISMATCH``.
+* Linux's ``seg6_hmac_compute`` (``net/ipv6/seg6_hmac.c``) leaves
+  "SRH: HMAC 16 bits following Length" out of its Text, so an HMAC it computes
+  is ``AUTH_FAILED`` here, even when those bits are zero. :mod:`pcapkit` keeps
+  the Text of :rfc:`8754#section-2.1.2.1`, since those bits hold the ``D`` bit,
+  which can disable the Destination Address check, and a Text without them
+  leaves that bit unauthenticated.
 * As for AH, a failure is reported rather than raised.
 
 .. autoclass:: pcapkit.protocols.internet.ipv6_route.protocol.SRHAuthStatus
