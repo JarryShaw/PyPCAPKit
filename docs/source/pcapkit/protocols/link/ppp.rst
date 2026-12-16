@@ -38,7 +38,7 @@ number then decides what follows:
        MH --> W{"B and E set, and no<br/>0xFF 0x03 next?"}
        W -->|yes| IN["the packet, as PPP"]
        W -->|no| RAW["Raw"]
-       M -->|no| NL["PPP.__proto__: IPv4, IPX,<br/>IPv6, EAP; else Raw"]
+       M -->|no| NL["PPP.__proto__: IPv4, IPX,<br/>IPv6, MPLS, EAP; else Raw"]
 
 The control packets are read as ``ppp.control_packet``:
 

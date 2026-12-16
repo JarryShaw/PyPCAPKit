@@ -36,6 +36,7 @@ Link Layer
    linux_sll2
    llc
    loopback
+   mpls
    netlink
    ppp
    pppoe

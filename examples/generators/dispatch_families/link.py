@@ -65,6 +65,9 @@ def _payload(code: 'int') -> 'bytes':
         from pcapkit.const.eapol.packet_type import PacketType
         from pcapkit.protocols.link.eapol.protocol import EAPOL
         return bytes(EAPOL.from_fields(version=2, type=PacketType.EAPOL_Start))
+    if code in (EtherType.MPLS, EtherType.MPLS_with_upstream_assigned_label):
+        from pcapkit.protocols.link.mpls.protocol import MPLS
+        return bytes(MPLS.from_fields(stack=[{'label': 0, 'ttl': 64}], payload=generator._ip4(6, generator._tcp(9999))))
     raise LookupError(f'link: no payload builder for {code!r}')  # pragma: no cover
 
 
@@ -98,4 +101,6 @@ PINNED_TARGETS = {
     'link/PPP_over_Ethernet_Session_Stage': ('pcapkit.protocols.link.pppoe.protocol', 'PPPoE'),
     'link/IEEE_Std_802_1X_Port_based_network_access_control': ('pcapkit.protocols.link.eapol.protocol',
                                                                 'EAPOL'),
+    'link/MPLS': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
+    'link/MPLS_with_upstream_assigned_label': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
 }

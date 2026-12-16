@@ -135,6 +135,7 @@ else:
     from pcapkit.vendor.m2ap import *
     from pcapkit.vendor.m3ap import *
     from pcapkit.vendor.mh import *
+    from pcapkit.vendor.mpls import *
     from pcapkit.vendor.mqtt import *
     from pcapkit.vendor.nbap import *
     from pcapkit.vendor.ngap import *
@@ -262,6 +263,8 @@ __all__ = [
     'MH_FlowBindingACKStatus', 'MH_FlowBindingAction', 'MH_QoSAttribute',
     'MH_LMAControlledMAGSuboption', 'MH_LLACode', 'MH_CGAType',
     'MH_CGAExtension', 'MH_CGASec', 'MH_BindingError',
+    # MPLS
+    'MPLS_Label', 'MPLS_ExtendedLabel',
     # MQTT
     'MQTT_PacketType', 'MQTT_QoS', 'MQTT_ConnectReturnCode', 'MQTT_SubscribeReturnCode',
     'MQTT_ReasonCode', 'MQTT_PropertyIdentifier', 'MQTT_RetainHandling',

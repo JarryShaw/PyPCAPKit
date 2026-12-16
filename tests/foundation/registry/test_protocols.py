@@ -507,6 +507,7 @@ class ProtocolRegistryTests(unittest.TestCase):
             (registry.register_arphrd, ARPHRD.FRAD, [(reg_link.LinuxSLL, 'register')]),
             (registry.register_frad, 0xCC, [(reg_link.FRAD, 'register')]),
             (registry.register_netlink, 16, [(reg_link.Netlink, 'register')]),
+            (registry.register_mpls, 16, [(reg_link.MPLS, 'register')]),
             (registry.register_radiotap, LinkType.IEEE802_11, [(reg_link.Radiotap, 'register')]),
             (registry.register_transtype, TransType.TCP, [(reg_internet.Internet, 'register')]),
             (registry.register_ipx, IPXPacket.NCP, [(reg_internet.IPX, 'register')]),

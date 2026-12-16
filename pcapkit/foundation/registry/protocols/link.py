@@ -25,6 +25,7 @@ from pcapkit.const.ieee802_11.management_subtype import \
     ManagementSubtype as IEEE802_11_ManagementSubtype
 from pcapkit.const.linux.arphrd import ARPHRD as Enum_ARPHRD
 from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
+from pcapkit.const.mpls.label import Label as Enum_MPLS_Label
 from pcapkit.const.ppp.protocol import Protocol as Enum_PPP_Protocol
 from pcapkit.const.radiotap.field_type import FieldType as Radiotap_FieldType
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
@@ -39,6 +40,7 @@ from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.linux_sll.protocol import LinuxSLL
 from pcapkit.protocols.link.llc.protocol import LLC
 from pcapkit.protocols.link.loopback.protocol import Loopback
+from pcapkit.protocols.link.mpls.protocol import MPLS
 from pcapkit.protocols.link.netlink.protocol import Netlink
 from pcapkit.protocols.link.ppp.protocol import PPP
 from pcapkit.protocols.link.ppp.schema import ControlPacket as Schema_PPP_ControlPacket
@@ -76,7 +78,7 @@ __all__ = [
     'register_loopback',
     'register_arphrd', 'register_eap_type', 'register_eapol', 'register_frad',
     'register_ieee802_11_management', 'register_ieee802_11_element', 'register_ieee802_11_extension',
-    'register_lsap', 'register_netlink', 'register_ppp',
+    'register_lsap', 'register_mpls', 'register_netlink', 'register_ppp',
     'register_ppp_control', 'register_radiotap', 'register_radiotap_field',
 ]
 
@@ -436,6 +438,40 @@ def register_lsap(code: 'Enum_LSAP', protocol: 'ModuleDescriptor[ProtocolBase] |
     if isinstance(protocol, ModuleDescriptor):
         protocol = protocol.klass
     _register_name(protocol, (LLC, code))
+
+
+# NOTE: pcapkit.protocols.link.mpls.protocol.MPLS.__proto__
+def register_mpls(code: 'Enum_MPLS_Label | int',
+                  protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    r"""Register a new protocol class.
+
+    The function will register the given protocol class to the
+    :data:`pcapkit.protocols.link.mpls.protocol.MPLS.__proto__` registry.
+
+    Arguments:
+        code: label at the bottom of the stack, as in
+            :class:`~pcapkit.const.mpls.label.Label` or an :class:`int`
+        protocol: module descriptor or a
+            :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass
+
+    Raises:
+        RegistryError: If ``code`` is neither a :class:`~pcapkit.const.mpls.label.Label`
+            member nor an :class:`int` (a :class:`bool` is not accepted, even
+            though it is one), or ``protocol`` is not a
+            :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, Enum_MPLS_Label, MPLS, number=True)
+
+    MPLS.register(code, protocol)
+    logger.debug('registered MPLS label: %s', code)
+
+    # register protocol to protocol registry
+    if isinstance(protocol, ModuleDescriptor):
+        protocol = protocol.klass
+    _register_name(protocol, (MPLS, code))
 
 
 # NOTE: pcapkit.protocols.link.netlink.protocol.Netlink.__proto__

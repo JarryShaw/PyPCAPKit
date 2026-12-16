@@ -212,6 +212,10 @@ class PPP(Link[Data_PPP, Schema_PPP],
          - :class:`pcapkit.protocols.link.ppp.protocol.PPP`
        * - :attr:`~pcapkit.const.ppp.protocol.Protocol.Internet_Protocol_version_6`
          - :class:`pcapkit.protocols.internet.ipv6.protocol.IPv6`
+       * - :attr:`~pcapkit.const.ppp.protocol.Protocol.MPLS_Unicast`
+         - :class:`pcapkit.protocols.link.mpls.protocol.MPLS`
+       * - :attr:`~pcapkit.const.ppp.protocol.Protocol.MPLS_Multicast`
+         - :class:`pcapkit.protocols.link.mpls.protocol.MPLS`
        * - :attr:`~pcapkit.const.ppp.protocol.Protocol.Extensible_Authentication_Protocol`
          - :class:`pcapkit.protocols.link.eap.protocol.EAP`
 
@@ -244,6 +248,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
             Enum_Protocol.Novell_IPX: ModuleDescriptor('pcapkit.protocols.internet.ipx.protocol', 'IPX'),
             Enum_Protocol.Multi_Link: ModuleDescriptor('pcapkit.protocols.link.ppp.protocol', 'PPP'),
             Enum_Protocol.Internet_Protocol_version_6: ModuleDescriptor('pcapkit.protocols.internet.ipv6.protocol', 'IPv6'),
+            Enum_Protocol.MPLS_Unicast: ModuleDescriptor('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
+            Enum_Protocol.MPLS_Multicast: ModuleDescriptor('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
             Enum_Protocol.Extensible_Authentication_Protocol: ModuleDescriptor('pcapkit.protocols.link.eap.protocol', 'EAP'),
         },
     )  # type: DefaultDict[int | Enum_Protocol, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]

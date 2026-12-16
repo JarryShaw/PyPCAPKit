@@ -26,6 +26,7 @@ def _build(code: 'Any') -> 'Any':
     from pcapkit.const.ppp.protocol import Protocol
     from pcapkit.protocols.internet.ipx.protocol import IPX
     from pcapkit.protocols.link.eap.protocol import EAP
+    from pcapkit.protocols.link.mpls.protocol import MPLS
     from pcapkit.protocols.link.ppp.protocol import PPP
 
     _ip4, _ip6, _tcp = generator._ip4, generator._ip6, generator._tcp
@@ -43,6 +44,8 @@ def _build(code: 'Any') -> 'Any':
         payload = _ip6(6, _tcp(9999))
     elif code == Protocol.Extensible_Authentication_Protocol:
         payload = bytes(EAP.from_fields(code=2, identifier=1, data={'text': 'user'}))
+    elif code in (Protocol.MPLS_Unicast, Protocol.MPLS_Multicast):
+        payload = bytes(MPLS.from_fields(stack=[{'label': 0, 'ttl': 64}], payload=_ip4(6, _tcp(9999))))
     else:  # pragma: no cover
         raise LookupError(f'ppp: no payload builder for {code!r}')
     frame = generator._ppp(payload, protocol=int(code))
@@ -62,4 +65,6 @@ PINNED_TARGETS = {
     'ppp/Multi_Link': ('pcapkit.protocols.link.ppp.protocol', 'PPP'),
     'ppp/Internet_Protocol_version_6': ('pcapkit.protocols.internet.ipv6.protocol', 'IPv6'),
     'ppp/Extensible_Authentication_Protocol': ('pcapkit.protocols.link.eap.protocol', 'EAP'),
+    'ppp/MPLS_Unicast': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
+    'ppp/MPLS_Multicast': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
 }

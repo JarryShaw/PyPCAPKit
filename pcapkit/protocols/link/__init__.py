@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.link.ieee802_11 import IEEE802_11
     from pcapkit.protocols.link.llc import LLC
     from pcapkit.protocols.link.loopback import Loopback
+    from pcapkit.protocols.link.mpls import MPLS
     from pcapkit.protocols.link.netlink import Netlink
     from pcapkit.protocols.link.ppp import PPP
     from pcapkit.protocols.link.pppoe import PPPoE
@@ -63,8 +64,8 @@ __all__ = [
 
     # Link Layer Protocols
     'ARP', 'C_Tag', 'EAP', 'EAPOL', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP', 'L2F',
-    'L2TP', 'L2TPv2', 'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink',
-    'PPP', 'PPPoE', 'Radiotap', 'S_Tag', 'SNAP', 'VLAN',
+    'L2TP', 'L2TPv2', 'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'MPLS',
+    'Netlink', 'PPP', 'PPPoE', 'Radiotap', 'S_Tag', 'SNAP', 'VLAN',
 ]
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
@@ -87,6 +88,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'LinuxSLL2': ('linux_sll2', 'LinuxSLL2'),
     'LLC': ('llc', 'LLC'),
     'Loopback': ('loopback', 'Loopback'),
+    'MPLS': ('mpls', 'MPLS'),
     'Netlink': ('netlink', 'Netlink'),
     'PPP': ('ppp', 'PPP'),
     'PPPoE': ('pppoe', 'PPPoE'),

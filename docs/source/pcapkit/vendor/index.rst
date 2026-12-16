@@ -47,6 +47,7 @@ Link Layer
    l2tp
    linux
    llc
+   mpls
    ppp
    pppoe
    radiotap

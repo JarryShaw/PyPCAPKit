@@ -90,6 +90,7 @@ Each layer's protocols subclass its base, directly or through a family:
        :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`,
        :class:`~pcapkit.protocols.link.llc.protocol.LLC`,
        :class:`~pcapkit.protocols.link.loopback.protocol.Loopback`,
+       :class:`~pcapkit.protocols.link.mpls.protocol.MPLS`,
        :class:`~pcapkit.protocols.link.netlink.protocol.Netlink`,
        :class:`~pcapkit.protocols.link.ppp.protocol.PPP`,
        :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE`,
