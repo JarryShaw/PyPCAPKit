@@ -154,6 +154,8 @@ Internal Definitions
 
 .. autofunction:: pcapkit.vendor.default.render_proto_dest
 
+.. autofunction:: pcapkit.vendor.default.render_missing
+
 .. autofunction:: pcapkit.vendor.default.get_proxies
 
 .. autofunction:: pcapkit.vendor.default.stdin_is_interactive

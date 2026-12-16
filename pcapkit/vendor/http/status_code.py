@@ -12,7 +12,7 @@ import csv
 import re
 from typing import TYPE_CHECKING
 
-from pcapkit.vendor.default import Vendor
+from pcapkit.vendor.default import Vendor, render_missing
 
 if TYPE_CHECKING:
     from typing import Callable
@@ -223,7 +223,7 @@ class StatusCode(Vendor):
         enum, miss = self.process(data)
 
         ENUM = '\n\n    '.join(map(lambda s: s.rstrip(), enum)).strip()
-        MISS = '\n        '.join(map(lambda s: s.rstrip(), miss)).strip()
+        MISS = render_missing(miss)
 
         return LINE(self.NAME, self.DOCS, self.FLAG, ENUM, MISS, self.__module__)
 

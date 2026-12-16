@@ -84,7 +84,7 @@ class ContentType(EnumRegistry, IntEnum):
             raise ValueError('%r is not a valid %s' % (value, cls.__name__))
         if 0 <= value <= 19:
             #: Unassigned (Requires coordination; see [RFC 9443])
-    #: [:rfc:`5764`][:rfc:`9443`]
+            #: [:rfc:`5764`][:rfc:`9443`]
             return cls._unregistered_member(value, 'Unassigned')
         if 28 <= value <= 31:
             #: Unassigned
@@ -94,6 +94,6 @@ class ContentType(EnumRegistry, IntEnum):
             return cls._unregistered_member(value, 'Reserved')
         if 64 <= value <= 255:
             #: Unassigned (Requires coordination; see [RFC 9443])
-    #: [:rfc:`5764`][:rfc:`9443`]
+            #: [:rfc:`5764`][:rfc:`9443`]
             return cls._unregistered_member(value, 'Unassigned')
         return super()._missing_(value)

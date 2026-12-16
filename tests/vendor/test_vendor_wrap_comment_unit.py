@@ -17,6 +17,10 @@ the same way.
   bullet list. The wrapper backslash-escapes any leading marker that opens a
   list, a block, a table or a transition, and no committed comment opens one,
   AppType's multi-transport bullets aside.
+* GitHub issue #3741: guards against a wrapped comment in a generated
+  ``_missing_`` continuing at a member comment's four spaces, out of line with
+  its first line. :func:`~pcapkit.vendor.default.render_missing` gives each
+  continuation its comment's indent, and no committed comment leaves it.
 
 The committed :mod:`pcapkit.const` files are rendered by the same wrappers, so
 the last cases check the tree as well as the generators.
@@ -30,6 +34,8 @@ import pathlib
 import re
 import textwrap
 import unittest
+
+from tests.vendor._crawler import make_crawler
 
 #: Test tier (#1958): checks the vendor scripts' comment wrapper and the comments of
 #: the committed constant modules.
@@ -65,6 +71,16 @@ BOARDGAME = ('[TCP] Two-player board game play '
 #: letter, an optional hyphen and a letter after it.
 HYPHEN_BREAK = re.compile(r'(?:[^\d\W]{2}|[^\d\W]-[^\d\W])-\n *#:(?: - | +)?[^\d\W]-?[^\d\W]')
 
+#: ``pcapkit/const/mpls/extended_label.py``'s ``256-1048575`` range text, which
+#: wraps once.
+RESERVED = ('Reserved. Not to be made available for allocation without a new Standards Track RFC '
+            'to define an allocation policy.')
+
+#: IANA's service name CSV header, for an AppType range row.
+APPTYPE_HEADER = ('Service Name,Port Number,Transport Protocol,Description,Assignee,Contact,'
+                  'Registration Date,Modification Date,Reference,Service Code,'
+                  'Unauthorized Use Reported,Assignment Notes')
+
 
 #: Texts docutils opens a list, a block, a table or a transition with, which the
 #: wrapper must escape: bullets, line blocks, explicit markup, doctests, anonymous
@@ -84,6 +100,14 @@ PLAIN = ('*emphasis* one', '-1 one', '+5V', '|sub|', '..one', '>>>one', 'one * t
 def _lines(wrapped: 'str') -> 'list[str]':
     """The text of each line of a wrapped comment, without its ``#:`` prefix."""
     return [re.sub(r'^ *#: *', '', line) for line in wrapped.split('\n')]
+
+
+def _continuations(source: 'str') -> 'list[tuple[int, int, int]]':
+    """Each ``#:`` line right below another: its line number, the indent above and its own."""
+    lines = source.split('\n')
+    return [(number, len(above) - len(above.lstrip()), len(line) - len(line.lstrip()))
+            for number, (above, line) in enumerate(zip(lines, lines[1:]), start=2)
+            if above.lstrip().startswith('#:') and line.lstrip().startswith('#:')]
 
 
 def _comments(source: 'str') -> 'list[str]':
@@ -190,6 +214,47 @@ class WrapCommentTests(unittest.TestCase):
                       table + '\n')
         self.assertNotRegex(table, r'-\n')
 
+    def test_missing_comment_continuation_keeps_its_indent(self) -> None:
+        from pcapkit.vendor.default import Vendor, render_missing
+
+        comment = Vendor.wrap_comment(RESERVED)
+        ret = "return cls._unregistered_member(value, 'Reserved')"
+        # A range's comment, one in the body itself, and one two blocks down.
+        for fields, indent in ((['if 16 <= value <= 255:', f'    #: {comment}', f'    {ret}'], 12),
+                               ([f'#: {comment}', ret], 8),
+                               (['if value > 16:', '    if value < 255:', f'        #: {comment}',
+                                 f'        {ret}'], 16)):
+            with self.subTest(indent=indent):
+                self.assertEqual([pair[1:] for pair in _continuations(' ' * 8 + render_missing(fields))],
+                                 [(indent, indent)])
+        # One-line fields are joined under the body as they are, and a field's
+        # other lines keep their indent there.
+        fields = ['if 0 <= value <= 15:', '    #: Unassigned', f'    {ret}', ret]
+        self.assertEqual(render_missing(fields), '\n        '.join(fields))
+        self.assertEqual(render_missing([f'if 0 <= value <= 15:\n    {ret}']),
+                         f'if 0 <= value <= 15:\n            {ret}')
+
+    def test_generated_missing_keeps_a_wrapped_comment_level(self) -> None:
+        from pcapkit.vendor.default import Vendor
+        from pcapkit.vendor.http.status_code import StatusCode
+        from pcapkit.vendor.reg.apptype.apptype import AppType
+
+        class Registry(Vendor):
+            """Registry"""
+
+            FLAG = 'isinstance(value, int) and 0 <= value <= 255'
+
+        # The base template, and the two that render a ``_missing_`` of their own.
+        for klass, text in ((Registry, f'Value,Description,Reference\r\n0,Zero,\r\n1-255,{RESERVED},[RFC 7274]'),
+                            (StatusCode, f'Value,Description,Reference\r\n100,Continue,\r\n101-599,{RESERVED},'),
+                            (AppType, f'{APPTYPE_HEADER}\r\nexp,1-2,tcp,{RESERVED},,,,,,,,')):
+            with self.subTest(crawler=klass.__name__):
+                vendor, data = make_crawler(klass, text)
+                source = vendor.context(data)
+                compile(source, klass.__name__, 'exec')
+                self.assertEqual([pair[1:] for pair in _continuations(source[source.index('def _missing_('):])],
+                                 [(12, 12)])
+
     @unittest.skipUnless(HAS_DOCUTILS, 'docutils not installed')
     def test_fixed_comments_render_as_plain_paragraphs(self) -> None:
         from docutils import nodes
@@ -270,6 +335,12 @@ class CommittedConstTests(unittest.TestCase):
                 self.assertIsNone(HYPHEN_BREAK.search(source))
                 if path.parent.name == 'apptype':
                     self.assertIsNone(cell.search(source))
+
+    def test_no_comment_continuation_leaves_its_indent(self) -> None:
+        for path in sorted(ROOT.joinpath('pcapkit', 'const').rglob('*.py')):
+            continuations = _continuations(path.read_text(encoding='utf-8'))
+            with self.subTest(path=str(path.relative_to(ROOT))):
+                self.assertEqual([number for number, above, own in continuations if own != above], [])
 
 
 if __name__ == '__main__':
