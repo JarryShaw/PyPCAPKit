@@ -6,7 +6,7 @@ Protocol Family
 :mod:`pcapkit.protocols` holds the protocol families.
 
 .. toctree::
-   :maxdepth: 2
+   :maxdepth: 1
 
    protocol
    link/index
