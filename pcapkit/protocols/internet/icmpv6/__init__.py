@@ -23,10 +23,6 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import \
     CaptivePortalOption as Schema_CaptivePortalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
-    CertificationPathAdvertisement as Schema_CertificationPathAdvertisement
-from pcapkit.protocols.internet.icmpv6.schema import \
-    CertificationPathSolicitation as Schema_CertificationPathSolicitation
-from pcapkit.protocols.internet.icmpv6.schema import \
     DestinationUnreachable as Schema_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.schema import DNSSLOption as Schema_DNSSLOption
 from pcapkit.protocols.internet.icmpv6.schema import Echo as Schema_Echo
@@ -35,7 +31,6 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import ExtendedEchoReply as Schema_ExtendedEchoReply
 from pcapkit.protocols.internet.icmpv6.schema import \
     ExtendedEchoRequest as Schema_ExtendedEchoRequest
-from pcapkit.protocols.internet.icmpv6.schema import FMIPv6 as Schema_FMIPv6
 from pcapkit.protocols.internet.icmpv6.schema import \
     HomeAgentAddressDiscoveryReply as Schema_HomeAgentAddressDiscoveryReply
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -100,10 +95,6 @@ from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_Add
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
-from pcapkit.protocols.internet.icmpv6.data import \
-    CertificationPathAdvertisement as Data_CertificationPathAdvertisement
-from pcapkit.protocols.internet.icmpv6.data import \
-    CertificationPathSolicitation as Data_CertificationPathSolicitation
 from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
@@ -112,7 +103,6 @@ from pcapkit.protocols.internet.icmpv6.data import Echo as Data_Echo
 from pcapkit.protocols.internet.icmpv6.data import ExperimentalMobility as Data_ExperimentalMobility
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoReply as Data_ExtendedEchoReply
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoRequest as Data_ExtendedEchoRequest
-from pcapkit.protocols.internet.icmpv6.data import FMIPv6 as Data_FMIPv6
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentAddressDiscoveryReply as Data_HomeAgentAddressDiscoveryReply
 from pcapkit.protocols.internet.icmpv6.data import \

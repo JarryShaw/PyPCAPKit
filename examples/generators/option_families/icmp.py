@@ -214,18 +214,12 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Type.Mobile_Prefix_Solicitation: {'id': 0x1234},
         Enum_Type.Mobile_Prefix_Advertisement: {'id': 0x1234, 'm_flag': True, 'o_flag': True,
                                                 'options': [(3, dict(ND_PREFIX))]},
-        # SEND [RFC 3971 sections 6.4.1 and 6.4.2]: a Solicitation's Identifier is not zero, and
-        # its Component of 65535 asks for every certificate of the path.
-        Enum_Type.Certification_Path_Solicitation_Message: {'id': 0x1234, 'component': 0xFFFF},
-        Enum_Type.Certification_Path_Advertisement_Message: {'id': 0x1234, 'all_components': 1},
         Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby: {
             'subtype': 0, 'body': {'options': [dict(ICMPV4_CARD)]},
         },
         # The default Advertisement Interval [RFC 4286 section 3.1.1], and MLD's
         # default Query Interval and Robustness Variable.
         Enum_Type.Multicast_Router_Advertisement: {'interval': 20, 'query_interval': 125, 'robustness': 2},
-        # A Router Solicitation for Proxy Advertisement [RFC 5568 section 6.1.1].
-        Enum_Type.FMIPv6_Messages: {'subtype': 2, 'id': 0x1234, 'options': [ND_SLLA]},
         # A Locator Update Advertisement of one locator [RFC 6743 section 2].
         Enum_Type.ILNPv6_Locator_Update_Message: {'locators': [
             {'locator': 0x20010DB800000001, 'preference': 10, 'lifetime': 3600},

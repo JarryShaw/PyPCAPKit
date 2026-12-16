@@ -5,13 +5,11 @@
 
 """
 
-from pcapkit.const.icmpv6.fmipv6_message_type import FMIPv6MessageType as Enum_FMIPv6MessageType
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 
 __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENGTH', 'IND_REQUIRED_OPTIONS',
-           'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'MIPV6_FIXED_LENGTH', 'SEND_OPTIONS_OFFSET',
-           'FMIPV6_OPTIONS_OFFSET', 'MPL_SEED_ID_LENGTH']
+           'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'MIPV6_FIXED_LENGTH', 'MPL_SEED_ID_LENGTH']
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).
@@ -93,27 +91,6 @@ MIPV6_FIXED_LENGTH = {
     Enum_Type.Home_Agent_Address_Discovery_Reply_Message: 8,
     Enum_Type.Mobile_Prefix_Solicitation: 8,
     Enum_Type.Mobile_Prefix_Advertisement: 8,
-}
-
-#: Octets of each SEND Certification Path message ahead of its options, the
-#: ICMPv6 header's included, by its type (:rfc:`3971#section-6.4.1`,
-#: :rfc:`3971#section-6.4.2`).
-#:
-#: .. versionadded:: 1.13.0
-SEND_OPTIONS_OFFSET = {
-    Enum_Type.Certification_Path_Solicitation_Message: 8,
-    Enum_Type.Certification_Path_Advertisement_Message: 12,
-}
-
-#: Octets of each FMIPv6 message ahead of its options, the ICMPv6 header's
-#: included, by its Subtype, for those whose ICMPv6 message holds a Reserved
-#: octet, an Identifier and options past the Subtype
-#: (:rfc:`5568#section-6.1.1`, :rfc:`5568#section-6.1.2`).
-#:
-#: .. versionadded:: 1.13.0
-FMIPV6_OPTIONS_OFFSET = {
-    Enum_FMIPv6MessageType.RtSolPr: 8,
-    Enum_FMIPv6MessageType.PrRtAdv: 8,
 }
 
 #: Octets of an MPL Seed Info's seed-id, by its S field (:rfc:`7731#section-6.3`).

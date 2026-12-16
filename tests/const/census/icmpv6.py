@@ -7,7 +7,6 @@ REGISTRIES = {
     'pcapkit.const.icmpv6.destination_unreachable_code:DestinationUnreachableCode': 'int',
     'pcapkit.const.icmpv6.duplicate_address_confirmation_code_suffix:DuplicateAddressConfirmationCodeSuffix': 'int',
     'pcapkit.const.icmpv6.duplicate_address_request_code_suffix:DuplicateAddressRequestCodeSuffix': 'int',
-    'pcapkit.const.icmpv6.fmipv6_message_type:FMIPv6MessageType': 'int',
     'pcapkit.const.icmpv6.nd_option:NDOption': 'int',
     'pcapkit.const.icmpv6.p_field:PField': 'int',
     'pcapkit.const.icmpv6.parameter_problem_code:ParameterProblemCode': 'int',

@@ -202,7 +202,6 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.icmpv6.aro_status', 'AROStatus'),
     ('pcapkit.const.icmpv6.duplicate_address_confirmation_code_suffix', 'DuplicateAddressConfirmationCodeSuffix'),
     ('pcapkit.const.icmpv6.duplicate_address_request_code_suffix', 'DuplicateAddressRequestCodeSuffix'),
-    ('pcapkit.const.icmpv6.fmipv6_message_type', 'FMIPv6MessageType'),
     # NOTE: icmpv6.p_field.PField is absent: as for hip.transport.Transport, each value
     # its _missing_ admits, 0 to 3, is a member.
     ('pcapkit.const.ipv6.srh_tlv', 'SRHTLV'),
