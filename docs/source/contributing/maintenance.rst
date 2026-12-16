@@ -479,8 +479,9 @@ After every merge the sweep runs, in order:
    survives until ``main`` moves, and the owner merges it with a merge commit, never a
    squash, which would leave ``main`` out of ``develop``'s history and every later
    sync conflicting (:pr:`3075`, :issue:`3390`, :issue:`3470`, :doc:`workflows`).
-#. **The changelog fold**: the merged pull request's entry is written into the
-   release's central changelog pull request (:ref:`release-lines`).
+#. **The changelog fold**: the merged pull request's entry, or each issue's for a
+   pair, is written into the release's central changelog pull request
+   (:ref:`release-lines`).
 #. **Worktrees and branch**: the merged pull request's worktrees become prunable, and
    its branch is deleted (`Remote Branch Cleanup`_).
 
