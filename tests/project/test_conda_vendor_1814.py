@@ -13,7 +13,10 @@
   installed.
 * The committed list holds every requirement :file:`pyproject.toml` makes live,
   with no marker, and none that is dead. The recipe takes the rest of
-  ``dependencies`` from conda-forge, and no optional dependency at all.
+  ``dependencies`` from conda-forge, and no optional dependency at all. It holds
+  each vendored package, never a run requirement, to the specifier
+  :file:`pyproject.toml` gives it, each cap written to refuse its pre-releases
+  as pip does (#3732).
 * ``parse`` and ``--check`` report lines pinning one package differently under
   one marker, which pip cannot install together, and accept an identical
   duplicate (#1852).
@@ -33,6 +36,7 @@ import importlib.util
 import io
 import json
 import pathlib
+import re
 import subprocess  # nosec: B404
 import sys
 import tarfile
@@ -52,6 +56,8 @@ except ImportError:  # pragma: no cover
 
 if TYPE_CHECKING:
     from typing import Any, Optional
+
+    from packaging.specifiers import Specifier
 
 #: Test tier (#1958): drives util/conda_vendor.py, which runs on one interpreter.
 __tier__ = 'LATEST'
@@ -531,8 +537,10 @@ class InProcessTests(unittest.TestCase):
 
 
 def recipe_list(section: 'str') -> 'list[str]':
-    """The items of the recipe's ``requirements:`` ``section``, as written."""
+    """The items of the recipe's ``requirements:`` ``section``, as written, and none where it has no such section."""
     lines = RECIPE.read_text(encoding='utf-8').splitlines()
+    if f'  {section}:' not in lines:
+        return []
     start = lines.index(f'  {section}:') + 1
     found = []
     for line in lines[start:]:
@@ -543,6 +551,20 @@ def recipe_list(section: 'str') -> 'list[str]':
         else:
             break
     return found
+
+
+#: The only upper bounds :func:`conda_version` translates: plain release numbers.
+RELEASE = re.compile(r'\d+(?:\.\d+)*')
+
+
+def conda_version(spec: 'Specifier') -> 'str':
+    """``spec`` as a conda matchspec version, refusing one it has no translation for (#3732)."""
+    if spec.operator == '>=':
+        return str(spec)
+    if spec.operator == '<' and RELEASE.fullmatch(spec.version):
+        # <X gains a minor if it lacks one, then a0, as conda-build pins: conda orders X's pre-releases below X.
+        return f'<{spec.version if "." in spec.version else spec.version + ".0"}a0'
+    raise AssertionError(f"{spec}: no conda translation; check one against conda's VersionOrder before adding it")
 
 
 class RecipeTests(unittest.TestCase):
@@ -576,6 +598,30 @@ class RecipeTests(unittest.TestCase):
         self.assertIn('pycrate', optional)
         carried = self.vendored | {self.canonical(item.split()[0]) for item in recipe_list('run')}
         self.assertEqual(carried & optional, set())
+
+    def test_each_vendored_package_is_held_to_its_pyproject_specifier(self) -> None:
+        """#3732: one installed beside pcapkit comes ahead of _extern's, so conda refuses what pip refuses."""
+        from packaging.requirements import Requirement
+        pins = {self.canonical(requirement.name): requirement.specifier
+                for requirement in map(Requirement, self.project['dependencies'])}
+        expected = [(name, {conda_version(spec) for spec in pins[name]})
+                    for name in sorted(self.vendored) if pins.get(name)]
+        constrained = recipe_list('run_constrained')
+        # conda reads a space as the start of a build string, so the version part holds none.
+        self.assertEqual([item.count(' ') for item in constrained], [1] * len(constrained), constrained)
+        found = [(name, set(version.split(','))) for name, version in (item.split(' ') for item in constrained)]
+        self.assertEqual(found, expected)
+        run = {self.canonical(item.split()[0]) for item in recipe_list('run')}
+        self.assertEqual(self.vendored & run, set())
+
+    def test_conda_version_translates_what_it_knows_and_refuses_the_rest(self) -> None:
+        from packaging.specifiers import Specifier
+        for text, version in (('>=0.8.5', '>=0.8.5'), ('<1', '<1.0a0'), ('<1.2', '<1.2a0'), ('<1.2.3', '<1.2.3a0')):
+            with self.subTest(spec=text):
+                self.assertEqual(conda_version(Specifier(text)), version)
+        for text in ('>1', '<=1', '==1.0', '!=1.0', '~=1.0', '==1.*', '<1.0rc1', '<1.0.post1', '<1!2'):
+            with self.subTest(spec=text), self.assertRaisesRegex(AssertionError, 'no conda translation'):
+                conda_version(Specifier(text))
 
     def test_the_recipe_test_imports_each_vendored_package_from_extern(self) -> None:
         command = next(line for line in RECIPE.read_text(encoding='utf-8').splitlines()
