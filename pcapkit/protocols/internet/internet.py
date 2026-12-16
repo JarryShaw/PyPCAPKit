@@ -111,6 +111,8 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
          - :class:`pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.Mobility_Header`
          - :class:`pcapkit.protocols.internet.mh.protocol.MH`
+       * - :attr:`~pcapkit.const.reg.transtype.TransType.MPLS_in_IP`
+         - :class:`pcapkit.protocols.link.mpls.protocol.MPLS`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.HIP`
          - :class:`pcapkit.protocols.internet.hip.protocol.HIP`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.Shim6`
@@ -174,6 +176,8 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
             Enum_TransType.L2TP:            ModuleDescriptor('pcapkit.protocols.link.l2tpv3.protocol',         'L2TPv3'),
             Enum_TransType.SCTP:            ModuleDescriptor('pcapkit.protocols.transport.sctp.protocol',      'SCTP'),
             Enum_TransType.Mobility_Header: ModuleDescriptor('pcapkit.protocols.internet.mh.protocol',         'MH'),
+            # MPLS in IPv4 and IPv6, unicast and multicast alike (RFC 4023 s3, RFC 5332 s7).
+            Enum_TransType.MPLS_in_IP:      ModuleDescriptor('pcapkit.protocols.link.mpls.protocol',           'MPLS'),
             Enum_TransType.HIP:             ModuleDescriptor('pcapkit.protocols.internet.hip.protocol',        'HIP'),
         },
     )

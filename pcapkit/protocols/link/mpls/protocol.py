@@ -37,11 +37,14 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.mpls.data import MPLS as Data_MPLS
+from pcapkit.protocols.link.mpls.data import AdditionalData as Data_AdditionalData
+from pcapkit.protocols.link.mpls.data import InitialOpcode as Data_InitialOpcode
 from pcapkit.protocols.link.mpls.data import LabelEntry as Data_LabelEntry
+from pcapkit.protocols.link.mpls.data import SubsequentOpcode as Data_SubsequentOpcode
 from pcapkit.protocols.link.mpls.schema import MPLS as Schema_MPLS
 from pcapkit.protocols.link.mpls.schema import LabelEntry as Schema_LabelEntry
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -65,15 +68,26 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
     One layer holds the whole stack, top first, through the entry whose Bottom
     of Stack (S) bit is set, which the network layer packet follows
     [:rfc:`3032#section-2.1`]. The label of an entry right after an Extension
-    Label is an extended special-purpose label [:rfc:`7274#section-3.1`].
+    Label is an extended special-purpose label [:rfc:`7274#section-3.1`], and that
+    of one right after an Entropy Label Indicator an Entropy Label
+    [:rfc:`6790#section-3`]. An MPLS Network Actions label opens a network action
+    sub-stack, whose entries after it take the formats :rfc:`9994#section-4` lays
+    out, each read as its data model: a Format B entry as
+    :class:`~pcapkit.protocols.link.mpls.data.InitialOpcode`, then as many Format C
+    and D entries as its ``NASL`` counts, as
+    :class:`~pcapkit.protocols.link.mpls.data.SubsequentOpcode` and
+    :class:`~pcapkit.protocols.link.mpls.data.AdditionalData`, the latter as many
+    after an opcode as its ``NAL`` counts [:rfc:`9994#section-5`].
 
     The stack names no protocol for its payload, which is inferable only from
     the binding of the label at its bottom [:rfc:`3032#section-2.2`]. So only an
     IPv4 or IPv6 Explicit NULL Label there hands the payload on, as IPv4 or
     IPv6 [:rfc:`3032#section-2.1`, :rfc:`4182#section-2`]; the payload under any
-    other label, or under an extended special-purpose label, is kept as
-    :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, unless a binding is
-    registered with :func:`~pcapkit.foundation.registry.protocols.link.register_mpls`.
+    other label, or under an extended special-purpose label, an Entropy Label,
+    which no binding names [:rfc:`6790#section-3`], or an entry of a network
+    action sub-stack, is kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`,
+    unless a binding is registered with
+    :func:`~pcapkit.foundation.registry.protocols.link.register_mpls`.
     These are registered in the
     :attr:`self.__proto__ <pcapkit.protocols.link.mpls.protocol.MPLS.__proto__>`
     attribute:
@@ -94,16 +108,31 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
     * a Router Alert Label at the bottom of the stack, where it cannot occur
       [:rfc:`3032#section-2.1`];
     * an Extension Label at the bottom of the stack [:rfc:`7274#section-3.1`];
-    * a label 0 to 15 right after an Extension Label [:rfc:`9017#section-4`].
+    * a label 0 to 15 right after an Extension Label [:rfc:`9017#section-4`];
+    * an Entropy Label Indicator at the bottom of the stack, and an Entropy
+      Label of 0 to 15 or with its TTL set [:rfc:`6790#section-3`,
+      :rfc:`6790#section-4.2`];
+    * a Generic Associated Channel Label more than once in the stack, or with a
+      TTL of zero [:rfc:`5586#section-4.2`, :rfc:`5586#section-4.2.1.1`,
+      :rfc:`5586#section-4.2.1.2`];
+    * the stack ending inside a network action sub-stack
+      [:rfc:`9994#section-4.1` to :rfc:`9994#section-4.4`], a Format B entry with
+      its ``R`` bit set [:rfc:`9994#section-4.2`], a Format B or C entry of opcode
+      0 [:rfc:`9994#section-6.1`] or whose ``NAL`` runs past the end of the
+      sub-stack [:rfc:`9994#section-4.2`, :rfc:`9994#section-5`], a Format D entry
+      with its most significant bit clear [:rfc:`9994#section-4.4`], and a
+      sub-stack of ingress-to-egress scope before one of hop-by-hop or select
+      scope [:rfc:`9994#section-5.3`].
 
     So does an Implicit NULL Label anywhere in the stack: an LSR pops the stack
     rather than swap one in, so one never appears in the encapsulation
     [:rfc:`3032#section-2.1`].
 
     Under :envvar:`PCAPKIT_MIMIC`, each follows the engine it names, as
-    :ref:`mimic-mode-mpls` tabulates. A stack the data ends inside is refused,
-    so the layer before it keeps its octets, but parsed on its own, where it is
-    the short read the cut left (:issue:`2880`).
+    :ref:`mimic-mode-mpls` tabulates, as does a Generic Associated Channel Label
+    off the bottom of the stack, which Wireshark flags. A stack the data ends
+    inside is refused, so the layer before it keeps its octets, but parsed on its
+    own, where it is the short read the cut left (:issue:`2880`).
 
     .. versionadded:: 1.13.0
 
@@ -152,8 +181,9 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
     @property
     def protocol(self) -> 'Optional[Enum_Label | int]':  # type: ignore[override]
         """Label the payload is dispatched on, the one at the bottom of the stack;
-        :data:`None` where that is an extended special-purpose label, or the data
-        ends before it."""
+        :data:`None` where that is an extended special-purpose label, an Entropy
+        Label or an entry of a network action sub-stack, or the data ends before
+        it."""
         return self._read_bottom(self._info.stack)
 
     ##########################################################################
@@ -174,6 +204,22 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
            |                Label                  | TC  |S|      TTL      |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
+        In a network action sub-stack, the entries after its first take Formats
+        B, C and D, in the same 32 bits [:rfc:`9994#section-4.2`,
+        :rfc:`9994#section-4.3`, :rfc:`9994#section-4.4`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Opcode    |        13-bit Data      |R|IHS|S|  NASL |U| NAL |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Opcode    |        16-bit Data            |S|4b Data|U| NAL |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |1|                    22-bit Data            |S|  8-bit Data   |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
         Args:
             length: Length of packet data.
             **kwargs: Arbitrary keyword arguments.
@@ -191,26 +237,31 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the stack breaks a
                 value rule the class names, or holds an Implicit NULL Label, but
-                as :ref:`mimic-mode-mpls` has it.
+                as :ref:`mimic-mode-mpls` has it; or, mimicking Wireshark, if it
+                holds a Generic Associated Channel Label off its bottom, which a
+                construction warns of too.
 
         """
         if length is None:
             length = len(self)
         schema = self.__header__
 
-        stack = []  # type: list[Data_LabelEntry]
-        extended = False
+        stack = []  # type: list[Data_LabelEntry | Data_InitialOpcode | Data_SubsequentOpcode | Data_AdditionalData]
+        slots = [('label', 0, 0)]  # type: list[tuple[str, int, int]]
         for item in schema.stack:
             fields = item.entry
             value = int(fields['label'])
-            stack.append(Data_LabelEntry(
-                label=self._read_label(value, extended=extended),
-                tc=int(fields['tc']),
-                s=bool(fields['s']),
-                ttl=int(fields['ttl']),
-            ))
-            # NOTE: An XL makes the next label an eSPL, after which labels read as usual (RFC 7274 s3.1).
-            extended = not extended and value == Enum_Label.Extension_Label
+            kind = slots[-1][0]
+            if kind not in ('initial', 'subsequent', 'additional'):
+                stack.append(Data_LabelEntry(
+                    label=self._read_label(value, extended=kind == 'extended'),
+                    tc=int(fields['tc']),
+                    s=bool(fields['s']),
+                    ttl=int(fields['ttl']),
+                ))
+            else:
+                stack.append(self._read_action(kind, fields))
+            slots.append(self._next_slot(slots[-1], value, int(fields['ttl'])))
         mpls = Data_MPLS(stack=tuple(stack))
 
         # NOTE: A stack past the data reads zeros ``from_data`` would rebuild, so it is refused,
@@ -219,26 +270,75 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
             raise ProtocolError(f'{self.alias}: the label stack runs past the end of the data '
                                 f'({len(self)} octets)')
 
-        mimic = 'accept' if config.MIMIC else None  # type: Optional[Literal["accept"]]
+        accept = 'accept' if config.MIMIC else None  # type: Optional[Literal["accept"]]
+        # NOTE: Wireshark flags label 13 wherever S is clear, so a value there is as unset (#3316).
+        flagged = None if config.MIMIC == 'wireshark' else accept  # type: Optional[Literal["accept"]]
+        gal = i2e = False
         for index, entry in enumerate(stack):
-            # NOTE: On its own, a label or S bit the data ends before is a zero the cut left (#2880).
+            # NOTE: On its own, a label or S bit the data ends before is a zero the cut left (#2880),
+            # and so is a TTL octet.
             if cut_on_its_own(schema, 'stack', 4 * index + 3):
                 break
-            label = entry.label
-            if isinstance(label, Enum_ExtendedLabel):
-                if label <= 15:
-                    nonconforming(f'{self.alias}: label {int(label)} follows an Extension Label', mimic=mimic)
-            elif label == Enum_Label.Implicit_NULL_Label:
+            whole = not cut_on_its_own(schema, 'stack', 4 * index + 4)
+            fields = schema.stack[index].entry
+            mimic = flagged if int(fields['label']) == 13 and not fields['s'] else accept
+            (kind, left, _), following = slots[index], slots[index + 1][0]
+            if isinstance(entry, (Data_InitialOpcode, Data_SubsequentOpcode)):
+                # NOTE: A Format B entry's NAL counts against its NASL, a Format C one's against the entries left.
+                if isinstance(entry, Data_InitialOpcode):
+                    name, room = 'B', entry.nasl
+                    if entry.reserved:
+                        nonconforming(f'{self.alias}: a Format B entry has its R bit set', mimic=mimic)
+                    if entry.ihs in (1, 2) and i2e:
+                        nonconforming(f'{self.alias}: a network action sub-stack of ingress-to-egress scope '
+                                      'is before one of hop-by-hop or select scope', mimic=mimic)
+                    i2e = i2e or not entry.ihs
+                else:
+                    name, room = 'C', left - 1
+                if not entry.opcode:
+                    nonconforming(f'{self.alias}: a Format {name} entry has opcode 0, which is reserved', mimic=mimic)
+                if whole and entry.nal > room:
+                    nonconforming(f'{self.alias}: a Format {name} entry has a NAL of {entry.nal}, '
+                                  'past the end of its network action sub-stack', mimic=mimic)
+            elif isinstance(entry, Data_AdditionalData):
+                if not entry.msb:
+                    nonconforming(f'{self.alias}: a Format D entry has its most significant bit clear', mimic=mimic)
+            elif kind == 'extended':
+                if entry.label <= 15:
+                    nonconforming(f'{self.alias}: label {int(entry.label)} follows an Extension Label', mimic=mimic)
+            elif kind == 'entropy':
+                if entry.label <= 15:
+                    nonconforming(f'{self.alias}: Entropy Label {int(entry.label)} is in the special-purpose range',
+                                  mimic=mimic)
+                if whole and entry.ttl:
+                    nonconforming(f'{self.alias}: an Entropy Label has a TTL of {entry.ttl}, not 0', mimic=mimic)
+            elif entry.label == Enum_Label.Implicit_NULL_Label:
                 nonconforming(f'{self.alias}: an Implicit NULL Label is in the stack', mimic=mimic)
-            elif entry.s and label == Enum_Label.Router_Alert_Label:
+            elif entry.s and entry.label == Enum_Label.Router_Alert_Label:
                 nonconforming(f'{self.alias}: a Router Alert Label is at the bottom of the stack', mimic=mimic)
-            elif entry.s and label == Enum_Label.Extension_Label:
+            elif entry.s and entry.label == Enum_Label.Extension_Label:
                 nonconforming(f'{self.alias}: an Extension Label is at the bottom of the stack', mimic=mimic)
+            elif entry.s and entry.label == Enum_Label.Entropy_Label_Indicator:
+                nonconforming(f'{self.alias}: an Entropy Label Indicator is at the bottom of the stack', mimic=mimic)
+            elif entry.label == Enum_Label.Generic_Associated_Channel_Label:
+                # NOTE: Of two GALs one is off the bottom, which Wireshark flags, so the second is as unset too.
+                if gal:
+                    nonconforming(f'{self.alias}: a Generic Associated Channel Label is in the stack more than once',
+                                  mimic=flagged)
+                if whole and not entry.ttl:
+                    nonconforming(f'{self.alias}: a Generic Associated Channel Label has a TTL of 0', mimic=mimic)
+                # NOTE: RFC 6423 s3 lifts the bottom-only rule; Wireshark still flags it, so it warns (#3359).
+                if not entry.s and config.MIMIC == 'wireshark':
+                    anomalous(f'{self.alias}: a Generic Associated Channel Label is off the bottom of the stack, '
+                              'which Wireshark flags')
+                gal = True
+            if entry.s and following in ('initial', 'subsequent', 'additional'):
+                nonconforming(f'{self.alias}: the stack ends inside a network action sub-stack', mimic=mimic)
         bottom = self._read_bottom(stack)
         return self._decode_next_layer(mpls, bottom, length - 4 * len(stack))  # type: ignore[arg-type]
 
     def make(self, *,
-             stack: 'Optional[Sequence[Data_LabelEntry | Mapping[str, Any]]]' = None,
+             stack: 'Optional[Sequence[Data_LabelEntry | Data_InitialOpcode | Data_SubsequentOpcode | Data_AdditionalData | Mapping[str, Any]]]' = None,  # pylint: disable=line-too-long
              payload: 'bytes | ProtocolBase | Schema' = b'',
              **kwargs: 'Any') -> 'Schema_MPLS':
         """Make (construct) packet data.
@@ -248,7 +348,11 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
                 ``tc``, ``s`` and ``ttl``, as the data model's entries are. The
                 ``label`` takes a member or an :class:`int` code; it, ``tc`` and
                 ``ttl`` default to zero, and ``s`` to set on the last entry only.
-                :data:`None` makes one entry of those defaults.
+                :data:`None` makes one entry of those defaults. Where the entries
+                before one put it inside a network action sub-stack, after its
+                first, as a read has it, it maps the fields of its format's data
+                model instead, each defaulting to zero, but ``msb``, to set, and
+                ``s`` as above.
             payload: Payload data.
             **kwargs: Arbitrary keyword arguments.
 
@@ -260,8 +364,11 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
                 mapping, its ``label`` is a name, a :obj:`bool`, or a code its
                 field cannot carry, its ``tc``, ``s`` or ``ttl`` does not fit its
                 field, or an entry other than the last has its ``s`` set, which
-                would end the stack there. So is a last entry with its ``s``
-                clear, but on a rebuild, which keeps a stack the data ended inside.
+                would end the stack there; or if an entry of a network action
+                sub-stack after its first has a ``label``, which its format has
+                not, or a field that does not fit its format. So is a last entry
+                with its ``s`` clear, but on a rebuild, which keeps a stack the
+                data ended inside.
 
         """
         if stack is None:
@@ -270,14 +377,24 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
             raise ProtocolError(f'{self.alias}: the label stack has no entry')
 
         entries = []  # type: list[Schema_LabelEntry]
-        extended = False
+        slot = ('label', 0, 0)  # type: tuple[str, int, int]
         for index, entry in enumerate(stack):
             if not isinstance(entry, Mapping):
                 raise ProtocolError(f'{self.alias}: label stack entry {index} is not a mapping: {entry!r}')
             last = index == len(stack) - 1
-            namespace = Enum_ExtendedLabel if extended else Enum_Label  # type: Type[Enum_ExtendedLabel | Enum_Label]
-            label = int(self._make_index(entry.get('label', Enum_Label.IPv4_Explicit_NULL_Label), namespace,
-                                         bits=20, name='label'))
+            kind = slot[0]
+            if kind not in ('initial', 'subsequent', 'additional'):
+                namespace = (Enum_ExtendedLabel if kind == 'extended'
+                             else Enum_Label)  # type: Type[Enum_ExtendedLabel | Enum_Label]
+                label = int(self._make_index(entry.get('label', Enum_Label.IPv4_Explicit_NULL_Label), namespace,
+                                             bits=20, name='label'))
+                tc = self._make_uint(entry.get('tc', 0), bits=3, name='TC')
+                ttl = self._make_uint(entry.get('ttl', 0), bits=8, name='TTL')
+            elif 'label' in entry:
+                raise ProtocolError(f'{self.alias}: label stack entry {index} is in a network action sub-stack, '
+                                    'whose format has no label')
+            else:
+                label, tc, ttl = self._make_action(kind, entry)
             bottom = self._make_uint(entry.get('s', last), bits=1, name='S')
             if bottom and not last:
                 raise ProtocolError(f'{self.alias}: label stack entry {index} has its S bit set, '
@@ -287,11 +404,11 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
                                     'but has its S bit clear')
             entries.append(Schema_LabelEntry(entry={
                 'label': label,
-                'tc': self._make_uint(entry.get('tc', 0), bits=3, name='TC'),
+                'tc': tc,
                 's': bottom,
-                'ttl': self._make_uint(entry.get('ttl', 0), bits=8, name='TTL'),
+                'ttl': ttl,
             }))
-            extended = not extended and label == Enum_Label.Extension_Label
+            slot = self._next_slot(slot, label, ttl)
 
         return Schema_MPLS(
             stack=entries,
@@ -345,8 +462,8 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
 
         Returns:
             Registry member of the protocol in `IANA`_. EtherType ``0x8848``,
-            and PPP protocol numbers ``0x0281`` and ``0x0283``, are dispatched
-            here as well.
+            PPP protocol numbers ``0x0281`` and ``0x0283``, LinkType ``219``, IP
+            protocol ``137`` and UDP port ``6635`` are dispatched here as well.
 
         .. _IANA: https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml
 
@@ -401,7 +518,100 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         return value
 
     @staticmethod
-    def _read_bottom(stack: 'Sequence[Data_LabelEntry]') -> 'Optional[Enum_Label | int]':
+    def _read_action(kind: 'str', fields: 'Mapping[str, Any]') -> 'Data_InitialOpcode | Data_SubsequentOpcode | Data_AdditionalData':  # pylint: disable=line-too-long
+        """Read an entry of a network action sub-stack after its first.
+
+        Args:
+            kind: ``'initial'``, ``'subsequent'`` or ``'additional'``, for its
+                Format B, C or D [:rfc:`9994#section-4`].
+            fields: Its label, TC, S and TTL bits, as a label stack entry lays
+                them out.
+
+        Returns:
+            The entry, as its format's data model.
+
+        """
+        label, tc, ttl, bottom = int(fields['label']), int(fields['tc']), int(fields['ttl']), bool(fields['s'])
+        if kind == 'initial':
+            return Data_InitialOpcode(opcode=label >> 13, data=label & 0x1FFF, reserved=tc >> 2, ihs=tc & 0x3,
+                                      s=bottom, nasl=ttl >> 4, u=bool(ttl & 0x8), nal=ttl & 0x7)
+        if kind == 'subsequent':
+            return Data_SubsequentOpcode(opcode=label >> 13, data=(label & 0x1FFF) << 7 | tc << 4 | ttl >> 4,
+                                         s=bottom, u=bool(ttl & 0x8), nal=ttl & 0x7)
+        return Data_AdditionalData(msb=bool(label >> 19), data=(label & 0x7FFFF) << 11 | tc << 8 | ttl, s=bottom)
+
+    def _make_action(self, kind: 'str', entry: 'Mapping[str, Any]') -> 'tuple[int, int, int]':
+        """Pack an entry of a network action sub-stack after its first.
+
+        Args:
+            kind: As for :meth:`_read_action`.
+            entry: Its fields, as its format's data model has them, each
+                defaulting to zero, but ``msb``, to set.
+
+        Returns:
+            Its label, TC and TTL bits, as a label stack entry lays them out.
+
+        Raises:
+            ProtocolError: If a field does not fit its format.
+
+        """
+        if kind == 'additional':
+            msb = self._make_uint(entry.get('msb', True), bits=1, name='most significant bit')
+            data = self._make_uint(entry.get('data', 0), bits=30, name='data')
+            return msb << 19 | data >> 11, data >> 8 & 0x7, data & 0xFF
+        opcode = self._make_uint(entry.get('opcode', 0), bits=7, name='opcode')
+        unknown = self._make_uint(entry.get('u', False), bits=1, name='U')
+        nal = self._make_uint(entry.get('nal', 0), bits=3, name='NAL')
+        if kind == 'initial':
+            data = self._make_uint(entry.get('data', 0), bits=13, name='data')
+            reserved = self._make_uint(entry.get('reserved', 0), bits=1, name='R')
+            ihs = self._make_uint(entry.get('ihs', 0), bits=2, name='IHS')
+            nasl = self._make_uint(entry.get('nasl', 0), bits=4, name='NASL')
+            return opcode << 13 | data, reserved << 2 | ihs, nasl << 4 | unknown << 3 | nal
+        data = self._make_uint(entry.get('data', 0), bits=20, name='data')
+        return opcode << 13 | data >> 7, data >> 4 & 0x7, (data & 0xF) << 4 | unknown << 3 | nal
+
+    @staticmethod
+    def _next_slot(slot: 'tuple[str, int, int]', label: 'int', ttl: 'int') -> 'tuple[str, int, int]':
+        """Tell what the entry after one is, from that one's.
+
+        Args:
+            slot: What the entry is: ``'label'``, ``'extended'`` or ``'entropy'``
+                for a label, an extended special-purpose one or an Entropy Label,
+                and as for :meth:`_read_action` in a network action sub-stack;
+                then the entries of the sub-stack left, and of the additional
+                data its opcode is owed, from this one on.
+            label: Its 20 high bits, a label outside a sub-stack.
+            ttl: Its 8 low bits, a NASL and NAL in a Format B entry, a NAL in a
+                Format C one.
+
+        Returns:
+            What the entry after it is, as ``slot`` has it.
+
+        """
+        kind, left, owed = slot
+        # NOTE: RFC 7274 s3.1, RFC 6790 s3 and RFC 9994 s5 say what follows each label.
+        if kind == 'label':
+            if label == Enum_Label.Extension_Label:
+                return ('extended', 0, 0)
+            if label == Enum_Label.Entropy_Label_Indicator:
+                return ('entropy', 0, 0)
+            if label == Enum_Label.MPLS_Network_Actions:
+                return ('initial', 0, 0)
+            return ('label', 0, 0)
+        if kind == 'initial':
+            left, owed = ttl >> 4, min(ttl & 0x7, ttl >> 4)
+        elif kind == 'subsequent':
+            left -= 1
+            owed = min(ttl & 0x7, left)
+        elif kind == 'additional':
+            left, owed = left - 1, owed - 1
+        if not left:
+            return ('label', 0, 0)
+        return ('additional' if owed else 'subsequent', left, owed)
+
+    @staticmethod
+    def _read_bottom(stack: 'Sequence[Data_LabelEntry | Data_InitialOpcode | Data_SubsequentOpcode | Data_AdditionalData]') -> 'Optional[Enum_Label | int]':  # pylint: disable=line-too-long
         """Find the label the payload is dispatched on.
 
         Args:
@@ -409,10 +619,19 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
 
         Returns:
             The label of the last entry, where its S bit is set and it is not an
-            extended special-purpose label; otherwise :data:`None`, which no
-            registered label matches.
+            extended special-purpose label, an Entropy Label or an entry of a
+            network action sub-stack; otherwise :data:`None`, which no registered
+            label matches.
 
         """
-        if not stack or not stack[-1].s or isinstance(stack[-1].label, Enum_ExtendedLabel):
+        if not stack or not stack[-1].s:
             return None
-        return stack[-1].label
+        entropy = False
+        for entry in stack[:-1]:
+            entropy = (not entropy and isinstance(entry, Data_LabelEntry)
+                       and not isinstance(entry.label, Enum_ExtendedLabel)
+                       and entry.label == Enum_Label.Entropy_Label_Indicator)
+        bottom = stack[-1]
+        if entropy or not isinstance(bottom, Data_LabelEntry) or isinstance(bottom.label, Enum_ExtendedLabel):
+            return None
+        return bottom.label

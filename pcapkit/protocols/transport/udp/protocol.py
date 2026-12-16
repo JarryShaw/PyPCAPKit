@@ -86,6 +86,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
          - :class:`pcapkit.protocols.application.radius.protocol.RADIUS`
        * - 5684
          - :class:`pcapkit.protocols.application.dtls.protocol.DTLS`
+       * - 6635
+         - :class:`pcapkit.protocols.link.mpls.protocol.MPLS`
        * - 8080
          - :class:`pcapkit.protocols.application.http.protocol.HTTP`
 
@@ -172,11 +174,13 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
     .. versionchanged:: 1.13.0
 
-       Port 520 binds :class:`~pcapkit.protocols.application.rip.protocol.RIP`,
-       which picks :class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1` or
-       :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2`, and port 521
-       :class:`~pcapkit.protocols.application.ripng.protocol.RIPng`
-       (:issue:`2982`).
+       * Port 520 binds :class:`~pcapkit.protocols.application.rip.protocol.RIP`,
+         which picks :class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1` or
+         :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2`, and port 521
+         :class:`~pcapkit.protocols.application.ripng.protocol.RIPng`
+         (:issue:`2982`).
+       * Port 6635 binds :class:`~pcapkit.protocols.link.mpls.protocol.MPLS`
+         (:issue:`3742`).
 
     """
 
@@ -212,6 +216,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             #   1813  radius-acct  RADIUS Accounting
             #   3799  radius-dynauth  RADIUS Dynamic Authorization
             #   5684  coaps      CoAP over DTLS
+            #   6635  mpls-udp   Encapsulate MPLS packets in UDP tunnels.
             #   8080  http-alt   HTTP Alternate (see port 80)
             #
             # The HTTP entries bind the version-dispatching HTTP base, as TCP's
@@ -255,6 +260,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             # and DTLS often runs on a dynamic port. See
             # pcapkit.protocols.application.dtls.protocol.
             5684: ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
+
+            # MPLS-in-UDP, which RFC 7510 s3 sends to this port.
+            6635: ModuleDescriptor('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
 
             8080: ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
         },

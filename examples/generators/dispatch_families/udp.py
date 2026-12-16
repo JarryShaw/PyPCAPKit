@@ -61,6 +61,10 @@ _RIP_RESPONSE = bytes.fromhex('02020000' '00020000' '0a000000' 'ffffff00' '00000
 #: and metric 16 (RFC 2080, section 2.4.1).
 _RIPNG_REQUEST = bytes.fromhex('01010000') + bytes(16) + bytes.fromhex('00000010')
 
+#: An MPLS label stack of one entry, label 16 with its S bit set and a TTL of 64,
+#: then a payload that, as no binding names label 16, stays raw (RFC 3032 section 2.2).
+_MPLS_STACK = bytes.fromhex('00010140') + b'\x01\x02\x03\x04'
+
 #: The payload each registered port is probed with.
 _PORT_PAYLOAD = {
     53: _DNS_MESSAGE,
@@ -79,6 +83,7 @@ _PORT_PAYLOAD = {
     1813: _RADIUS_REQUEST,
     3799: _RADIUS_REQUEST,
     5684: _DTLS_RECORD,
+    6635: _MPLS_STACK,
     8080: b'GET / HTTP/1.1\r\nHost: probe.invalid\r\n\r\n',
 }
 
@@ -120,5 +125,6 @@ PINNED_TARGETS = {
     'udp/1813': ('pcapkit.protocols.application.radius.protocol', 'RADIUS'),
     'udp/3799': ('pcapkit.protocols.application.radius.protocol', 'RADIUS'),
     'udp/5684': ('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
+    'udp/6635': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
     'udp/8080': ('pcapkit.protocols.application.http.protocol', 'HTTP'),
 }

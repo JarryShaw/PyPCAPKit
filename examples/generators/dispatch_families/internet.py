@@ -124,6 +124,9 @@ def _payload(code: 'int') -> 'bytes':
         from pcapkit.protocols.internet.mh.protocol import MH
         return bytes(MH.from_fields(next=6, checksum=b'\x00\x00', type=Packet.Binding_Refresh_Request,
                                     data={'options': []}, payload=_tcp(9999)))
+    if code == TransType.MPLS_in_IP:  # an IPv4 Explicit NULL Label, then IPv4
+        from pcapkit.protocols.link.mpls.protocol import MPLS
+        return bytes(MPLS.from_fields(stack=[{'label': 0, 'ttl': 64}], payload=_ip4(6, _tcp(9999))))
     if code == TransType.HIP:
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.protocols.internet.hip.protocol import HIP
@@ -182,6 +185,7 @@ PINNED_TARGETS = {
     'internet/IPX_in_IP': ('pcapkit.protocols.internet.ipx.protocol', 'IPX'),
     'internet/L2TP': ('pcapkit.protocols.link.l2tpv3.protocol', 'L2TPv3'),
     'internet/Mobility_Header': ('pcapkit.protocols.internet.mh.protocol', 'MH'),
+    'internet/MPLS_in_IP': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
     'internet/HIP': ('pcapkit.protocols.internet.hip.protocol', 'HIP'),
     'internet/SCTP': ('pcapkit.protocols.transport.sctp.protocol', 'SCTP'),
     'internet/OSPFIGP': ('pcapkit.protocols.application.ospf.protocol', 'OSPF'),
