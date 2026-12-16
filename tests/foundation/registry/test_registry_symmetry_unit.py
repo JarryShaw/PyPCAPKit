@@ -100,8 +100,9 @@ class MethodRegistrar(NamedTuple):
     table: 'str'
     #: Schema class whose ``__enum__`` (or ``registry``) holds the schemas.
     schema: 'str'
-    #: Codes to override, as ``module:Enum.member`` paths.
-    codes: 'tuple[str, ...]'
+    #: Codes to override, as ``module:Enum.member`` paths, or a bare ``int`` where
+    #: no enum keys the registry.
+    codes: 'tuple[str | int, ...]'
 
 
 METHOD_REGISTRARS = (
@@ -111,6 +112,12 @@ METHOD_REGISTRARS = (
     MethodRegistrar('register_icmpv6_option', 'pcapkit.protocols.internet.icmpv6.protocol:ICMPv6', '__option__',
                     'pcapkit.protocols.internet.icmpv6.schema:NDOption',
                     ('pcapkit.const.icmpv6.nd_option:NDOption.MTU',)),
+    MethodRegistrar('register_icmp_object', 'pcapkit.protocols.internet.icmp.protocol:ICMP', '__object__',
+                    'pcapkit.protocols.internet.icmp.schema:ExtensionObject', (1,)),
+    MethodRegistrar('register_icmp_card_option', 'pcapkit.protocols.internet.icmp.protocol:ICMP',
+                    '__card_option__', 'pcapkit.protocols.internet.icmp.schema:CARDOption', (138,)),
+    MethodRegistrar('register_icmp_cxtp_message', 'pcapkit.protocols.internet.icmp.protocol:ICMP',
+                    '__cxtp_message__', 'pcapkit.protocols.internet.icmp.schema:CXTPMessage', (1,)),
     MethodRegistrar('register_hip_parameter', 'pcapkit.protocols.internet.hip.protocol:HIP', '__parameter__',
                     'pcapkit.protocols.internet.hip.schema:Parameter',
                     ('pcapkit.const.hip.parameter:Parameter.R1_Counter',)),
@@ -369,7 +376,13 @@ def _module_steps(registrar: 'ModuleRegistrar', variant: 'str') -> 'list[Callabl
     return [call(custom), call(shipped)]
 
 
-def _method_steps(registrar: 'MethodRegistrar', code_path: 'str', variant: 'str') -> 'list[Callable[[], None]]':
+def _member(code: 'str | int') -> 'str':
+    """A code's label: the member name of a ``module:Enum.member`` path, or the number."""
+    return str(code).rpartition('.')[2]
+
+
+def _method_steps(registrar: 'MethodRegistrar', code_path: 'str | int',
+                  variant: 'str') -> 'list[Callable[[], None]]':
     from pcapkit.foundation import registry
 
     register = getattr(registry, registrar.name)
@@ -402,8 +415,7 @@ def _labels() -> 'list[str]':
                       for aspect in ASPECTS)
     for method in METHOD_REGISTRARS:
         for code in method.codes:
-            member = code.rpartition('.')[2]
-            labels.extend(f'{method.name}:{member}/{variant}/{aspect}' for variant in METHOD_VARIANTS
+            labels.extend(f'{method.name}:{_member(code)}/{variant}/{aspect}' for variant in METHOD_VARIANTS
                           for aspect in ASPECTS)
     labels.extend(f'register_protocol/HTTP/{aspect}' for aspect in ASPECTS)
     return labels
@@ -427,7 +439,7 @@ def _steps(label: 'str') -> 'list[Callable[[], None]]':
             return _module_steps(module, variant)
     for method in METHOD_REGISTRARS:
         if method.name == name:
-            code, = (code for code in method.codes if code.rpartition('.')[2] == member)
+            code, = (code for code in method.codes if _member(code) == member)
             return _method_steps(method, code, variant)
     raise AssertionError(label)
 
@@ -489,6 +501,8 @@ class TestRegistrySymmetry(harness.RoundTripBase):
             'register_tls_handshake': 'no schema argument; override and restore are in '
                                       'test_tls_handshake_bodies_2969_unit',
             'register_icmp_type': 'no schema argument; override and restore are in test_icmp_type_registrar_unit',
+            'register_icmp_mobility': 'no schema argument; override and restore are in '
+                                      'test_icmp_type_registrar_unit',
             'register_eap_type': 'no schema argument; override and restore are in test_eap_unit',
             'register_radius_attribute': 'no schema argument; override and restore are in test_radius_unit',
             'register_ieee802_11_management': 'no schema argument; override and restore are in '

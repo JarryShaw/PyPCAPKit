@@ -212,7 +212,8 @@ for each value, unset first:
        :ref:`MPLS <mimic-mode-mpls>`, :ref:`PPP <mimic-mode-ppp>`
    * - Internet
      - :ref:`AH <mimic-mode-ah>`, :ref:`ESP <mimic-mode-esp>`,
-       :ref:`HIP <mimic-mode-hip>`,
+       :ref:`HIP <mimic-mode-hip>`, :ref:`ICMP <mimic-mode-icmp>`,
+       :ref:`ICMPv4 <mimic-mode-icmpv4>`,
        :ref:`ICMPv6 <mimic-mode-icmpv6>`, :ref:`IGMPv3 <mimic-mode-igmpv3>`,
        :ref:`IPv4 <mimic-mode-ipv4>`,
        :ref:`IPv6 <mimic-mode-ipv6>`,

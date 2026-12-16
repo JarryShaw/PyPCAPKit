@@ -9,9 +9,10 @@ now read with ``__data_end__``, under which ``Schema.unpack`` reads a field size
 is left as empty past the cut, and quietly; ICMP hoists the body's record onto its header,
 as ICMPv6 does, so the rebuild is cut back to the capture.
 
-Each message is built here against RFC 4443 and RFC 792, its fixed fields not zero so
-that a rebuild zero-filling an octet the capture kept would differ, and cut at every
-octet of its header and fixed fields; this module is unit-tier and reads no capture.
+Each message is built here against RFC 4443, RFC 792 and RFC 4884, its unused fields
+not zero so that a rebuild zero-filling an octet the capture kept would differ, and cut
+at every octet of its header and fixed fields; this module is unit-tier and reads no
+capture.
 
 """
 
@@ -36,17 +37,18 @@ ICMPV6 = {
     'echo-reply':              bytes.fromhex('8100' 'abcd' '1234' '5678') + QUOTED,
 }
 
-#: ICMP messages, laid out as :data:`ICMPV6`'s; Parameter Problem's pointer octet
-#: comes before its three unused octets.
+#: ICMP messages, laid out as :data:`ICMPV6`'s; an error message's second word holds
+#: the length attribute, zero with no extension structure, after its first octet.
 ICMPV4 = {
-    'destination-unreachable': bytes.fromhex('0301' 'abcd' 'a1a2a3a4') + QUOTED,
-    'time-exceeded':           bytes.fromhex('0b01' 'abcd' 'a1a2a3a4') + QUOTED,
-    'parameter-problem':       bytes.fromhex('0c02' 'abcd' '05' 'a1a2a3') + QUOTED,
+    'destination-unreachable': bytes.fromhex('0301' 'abcd' 'a1' '00' 'a3a4') + QUOTED,
+    'time-exceeded':           bytes.fromhex('0b01' 'abcd' 'a1' '00' 'a3a4') + QUOTED,
+    'parameter-problem':       bytes.fromhex('0c02' 'abcd' '05' '00' 'a3a4') + QUOTED,
     'echo-request':            bytes.fromhex('0800' 'abcd' '1234' '5678') + QUOTED,
     'echo-reply':              bytes.fromhex('0000' 'abcd' '1234' '5678') + QUOTED,
 }
 
-#: The fields each message holds after its header, as RFC 4443 and RFC 792 lay them out.
+#: The fields each message holds after its header, as RFC 4443, RFC 792 and RFC 4884
+#: lay them out.
 FIELDS = {
     ('ICMPv6', 'destination-unreachable'): {'unused': b'\xa1\xa2\xa3\xa4'},
     ('ICMPv6', 'packet-too-big'): {'mtu': 1500},
@@ -54,9 +56,9 @@ FIELDS = {
     ('ICMPv6', 'parameter-problem'): {'pointer': 40},
     ('ICMPv6', 'echo-request'): {'id': 0x1234, 'seq': 0x5678},
     ('ICMPv6', 'echo-reply'): {'id': 0x1234, 'seq': 0x5678},
-    ('ICMP', 'destination-unreachable'): {'unused': b'\xa1\xa2\xa3\xa4'},
-    ('ICMP', 'time-exceeded'): {'unused': b'\xa1\xa2\xa3\xa4'},
-    ('ICMP', 'parameter-problem'): {'pointer': 5, 'unused': b'\xa1\xa2\xa3'},
+    ('ICMP', 'destination-unreachable'): {'unused': b'\xa1', 'datagram_length': 0, 'unused_2': b'\xa3\xa4'},
+    ('ICMP', 'time-exceeded'): {'unused': b'\xa1', 'datagram_length': 0, 'unused_2': b'\xa3\xa4'},
+    ('ICMP', 'parameter-problem'): {'pointer': 5, 'datagram_length': 0, 'unused': b'\xa3\xa4'},
     ('ICMP', 'echo-request'): {'id': 0x1234, 'seq': 0x5678},
     ('ICMP', 'echo-reply'): {'id': 0x1234, 'seq': 0x5678},
 }

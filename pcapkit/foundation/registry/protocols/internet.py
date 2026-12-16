@@ -35,6 +35,10 @@ from pcapkit.protocols.internet.hip.protocol import HIP
 from pcapkit.protocols.internet.hip.schema import Parameter as Schema_HIP_Parameter
 from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
 from pcapkit.protocols.internet.hopopt.schema import Option as Schema_HOPOPT_Option
+from pcapkit.protocols.internet.icmp.protocol import ICMP
+from pcapkit.protocols.internet.icmp.schema import CARDOption as Schema_ICMP_CARDOption
+from pcapkit.protocols.internet.icmp.schema import CXTPMessage as Schema_ICMP_CXTPMessage
+from pcapkit.protocols.internet.icmp.schema import ExtensionObject as Schema_ICMP_ExtensionObject
 from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
 from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 from pcapkit.protocols.internet.icmpv6.schema import NDOption as Schema_ICMPv6_NDOption
@@ -64,6 +68,17 @@ if TYPE_CHECKING:
     from pcapkit.protocols.internet.hopopt.protocol import \
         OptionConstructor as HOPOPT_OptionConstructor
     from pcapkit.protocols.internet.hopopt.protocol import OptionParser as HOPOPT_OptionParser
+    from pcapkit.protocols.internet.icmp.protocol import \
+        CARDOptionConstructor as ICMP_CARDOptionConstructor
+    from pcapkit.protocols.internet.icmp.protocol import CARDOptionParser as ICMP_CARDOptionParser
+    from pcapkit.protocols.internet.icmp.protocol import \
+        CXTPMessageConstructor as ICMP_CXTPMessageConstructor
+    from pcapkit.protocols.internet.icmp.protocol import CXTPMessageParser as ICMP_CXTPMessageParser
+    from pcapkit.protocols.internet.icmp.protocol import \
+        MobilityConstructor as ICMP_MobilityConstructor
+    from pcapkit.protocols.internet.icmp.protocol import MobilityParser as ICMP_MobilityParser
+    from pcapkit.protocols.internet.icmp.protocol import ObjectConstructor as ICMP_ObjectConstructor
+    from pcapkit.protocols.internet.icmp.protocol import ObjectParser as ICMP_ObjectParser
     from pcapkit.protocols.internet.icmpv6.protocol import \
         OptionConstructor as ICMPv6_OptionConstructor
     from pcapkit.protocols.internet.icmpv6.protocol import OptionParser as ICMPv6_OptionParser
@@ -88,6 +103,7 @@ __all__ = [
     'register_transtype',
     'register_ipx',
     'register_icmp_type', 'register_icmpv6_option',
+    'register_icmp_object', 'register_icmp_mobility', 'register_icmp_card_option', 'register_icmp_cxtp_message',
     'register_ipv4_option', 'register_hip_parameter', 'register_hopopt_option',
     'register_ipv6_opts_option', 'register_ipv6_route_routing',
     'register_mh_message', 'register_mh_option', 'register_mh_extension',
@@ -281,6 +297,154 @@ def register_icmpv6_option(code: 'ICMPv6_NDOption',
     if schema is not None:
         Schema_ICMPv6_NDOption.register(code, schema)
     logger.debug('registered ICMPv6 ND option parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.internet.icmp.protocol.ICMP.__object__
+def register_icmp_object(code: 'int', meth: 'str | tuple[ICMP_ObjectParser, ICMP_ObjectConstructor]', *,
+                         schema: 'Optional[Type[Schema_ICMP_ExtensionObject]]' = None) -> 'None':
+    """Register an ICMP extension object parser.
+
+    The function will register the given object parser to the
+    :data:`pcapkit.protocols.internet.icmp.protocol.ICMP.__object__` registry,
+    which ICMPv4 reads.
+
+    Args:
+        code: Class-Num of the object (:rfc:`4884#section-8`).
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the object. A name names the
+            ``_read_obj_*`` and ``_make_obj_*`` methods, and has to name
+            an existing ``_read_obj_*`` one.
+        schema: :class:`~pcapkit.protocols.schema.Schema` class for the object.
+            It should be a subclass of :class:`pcapkit.protocols.internet.icmp.schema.ExtensionObject`.
+
+    Raises:
+        RegistryError: If ``code`` is not an :class:`int` (a :class:`bool` is
+            not accepted, even though it is one), or is a member of an enum, or
+            ``meth`` is a name with no matching ``_read_obj_*`` method, or neither
+            a name nor a pair of two callables.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, None, ICMP)  # type: ignore[type-abstract]
+    _check_meth(meth, ICMP)  # type: ignore[type-abstract]
+    if isinstance(meth, str) and not hasattr(ICMP, f'_read_obj_{meth}'):
+        raise RegistryError('method must be a valid ICMP extension object parser function')
+
+    ICMP.register_object(code, meth)
+    if schema is not None:
+        Schema_ICMP_ExtensionObject.register(code, schema)
+    logger.debug('registered ICMP extension object parser: %s', code)
+
+
+# NOTE: pcapkit.protocols.internet.icmp.protocol.ICMP.__mobility__
+def register_icmp_mobility(code: 'int', meth: 'str | tuple[ICMP_MobilityParser, ICMP_MobilityConstructor]') -> 'None':
+    """Register an ICMP Experimental Mobility message body parser.
+
+    The function will register the given body parser to the
+    :data:`pcapkit.protocols.internet.icmp.protocol.ICMP.__mobility__` registry,
+    which ICMPv4 reads.
+
+    Args:
+        code: Subtype of the message (:rfc:`4065#section-8`).
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the body. A name names the
+            ``_read_mobility_*`` and ``_make_mobility_*`` methods, and has to
+            name an existing ``_read_mobility_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is not an :class:`int` (a :class:`bool` is
+            not accepted, even though it is one), or is a member of an enum, or
+            ``meth`` is a name with no matching ``_read_mobility_*`` method, or
+            neither a name nor a pair of two callables.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, None, ICMP)  # type: ignore[type-abstract]
+    _check_meth(meth, ICMP)  # type: ignore[type-abstract]
+    if isinstance(meth, str) and not hasattr(ICMP, f'_read_mobility_{meth}'):
+        raise RegistryError('method must be a valid ICMP Experimental Mobility parser function')
+
+    ICMP.register_mobility(code, meth)
+    logger.debug('registered ICMP Experimental Mobility parser: %s', code)
+
+
+# NOTE: pcapkit.protocols.internet.icmp.protocol.ICMP.__card_option__
+def register_icmp_card_option(code: 'int', meth: 'str | tuple[ICMP_CARDOptionParser, ICMP_CARDOptionConstructor]', *,
+                              schema: 'Optional[Type[Schema_ICMP_CARDOption]]' = None) -> 'None':
+    """Register a CARD option parser.
+
+    The function will register the given option parser to the
+    :data:`pcapkit.protocols.internet.icmp.protocol.ICMP.__card_option__` registry,
+    which ICMPv4 reads.
+
+    Args:
+        code: Type of the option (:rfc:`4066#section-5.1.2`).
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the option. A name names the
+            ``_read_card_*`` and ``_make_card_*`` methods, and has to name
+            an existing ``_read_card_*`` one.
+        schema: :class:`~pcapkit.protocols.schema.Schema` class for the option.
+            It should be a subclass of :class:`pcapkit.protocols.internet.icmp.schema.CARDOption`.
+
+    Raises:
+        RegistryError: If ``code`` is not an :class:`int` (a :class:`bool` is
+            not accepted, even though it is one), or is a member of an enum, or
+            ``meth`` is a name with no matching ``_read_card_*`` method, or
+            neither a name nor a pair of two callables.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, None, ICMP)  # type: ignore[type-abstract]
+    _check_meth(meth, ICMP)  # type: ignore[type-abstract]
+    if isinstance(meth, str) and not hasattr(ICMP, f'_read_card_{meth}'):
+        raise RegistryError('method must be a valid CARD option parser function')
+
+    ICMP.register_card_option(code, meth)
+    if schema is not None:
+        Schema_ICMP_CARDOption.register(code, schema)
+    logger.debug('registered CARD option parser: %s', code)
+
+
+# NOTE: pcapkit.protocols.internet.icmp.protocol.ICMP.__cxtp_message__
+def register_icmp_cxtp_message(code: 'int',
+                               meth: 'str | tuple[ICMP_CXTPMessageParser, ICMP_CXTPMessageConstructor]', *,
+                               schema: 'Optional[Type[Schema_ICMP_CXTPMessage]]' = None) -> 'None':
+    """Register a CXTP message parser.
+
+    The function will register the given message parser to the
+    :data:`pcapkit.protocols.internet.icmp.protocol.ICMP.__cxtp_message__` registry,
+    which ICMPv4 reads.
+
+    Args:
+        code: Type of the message (:rfc:`4067#section-2.5`).
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the message. A name names the
+            ``_read_cxtp_*`` and ``_make_cxtp_*`` methods, and has to name
+            an existing ``_read_cxtp_*`` one.
+        schema: :class:`~pcapkit.protocols.schema.Schema` class for the message.
+            It should be a subclass of :class:`pcapkit.protocols.internet.icmp.schema.CXTPMessage`.
+
+    Raises:
+        RegistryError: If ``code`` is not an :class:`int` (a :class:`bool` is
+            not accepted, even though it is one), or is a member of an enum, or
+            ``meth`` is a name with no matching ``_read_cxtp_*`` method, or
+            neither a name nor a pair of two callables.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, None, ICMP)  # type: ignore[type-abstract]
+    _check_meth(meth, ICMP)  # type: ignore[type-abstract]
+    if isinstance(meth, str) and not hasattr(ICMP, f'_read_cxtp_{meth}'):
+        raise RegistryError('method must be a valid CXTP message parser function')
+
+    ICMP.register_cxtp_message(code, meth)
+    if schema is not None:
+        Schema_ICMP_CXTPMessage.register(code, schema)
+    logger.debug('registered CXTP message parser: %s', code)
 
 
 # NOTE: pcapkit.protocols.internet.hip.protocol.HIP.__parameter__

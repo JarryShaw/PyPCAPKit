@@ -72,6 +72,7 @@ LISTS = {
     'application.ssl:TransItemList.trans_item_list': 'application.ssl:Opaque16',
     'application.ssl:TrustedAuthorities.trusted_authorities_list': 'application.ssl:TrustedAuthority',
     'internet.hip:LocatorSetParameter.locators': 'internet.hip:Locator',
+    'internet.icmp:MPLSLabelStackObject.entries': 'internet.icmp:LabelStackEntry',
     'internet.icmpv6:MLDv2Report.records': 'internet.icmpv6:MulticastAddressRecord',
     'internet.igmpv3:Report.records': 'internet.igmpv3:GroupRecord',
     'internet.mh:CGAParametersOption.parameters': 'internet.mh:CGAParameter',

@@ -12,7 +12,7 @@ The registrars are every function in :data:`pcapkit.foundation.registry.__all__`
 with a ``meth`` parameter, and the maps each writes are the ones its
 ``# NOTE: <map path>`` tag names, so a registrar added tomorrow is checked
 tomorrow. A valid code is the first member of the enum its ``code`` annotation
-names.
+names, or ``0`` where the annotation is a bare :class:`int`.
 
 """
 
@@ -76,7 +76,8 @@ def _registrars() -> 'list[tuple[Callable[..., None], Any, list[dict[Any, Any]]]
             maps.append(vars(getattr(importlib.import_module(module_name), klass))[attr])
         annotation = inspect.signature(func).parameters['code'].annotation
         kind = eval(annotation.split('|')[0].strip(), vars(module))  # pylint: disable=eval-used
-        found.append((func, next(iter(kind)), maps))
+        # NOTE: A registry no enum keys takes a bare int (#2511), as ICMP's do (#2983).
+        found.append((func, 0 if kind is int else next(iter(kind)), maps))
     return found
 
 
@@ -88,6 +89,7 @@ class MethCheckTests(unittest.TestCase):
         self.assertIn('register_tls_extension', names)
         self.assertIn('register_ppp_control', names)
         self.assertIn('register_hip_parameter', names)
+        self.assertIn('register_icmp_object', names)
         self.assertNotIn('register_tcp', names)
 
     def test_a_bad_pair_is_refused_and_writes_nothing(self) -> None:

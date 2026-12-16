@@ -20,21 +20,101 @@ model it is handed (:issue:`2574`).
 .. versionadded:: 1.6.0
 
 """
+import collections
+import collections.abc
+import ipaddress
 from typing import TYPE_CHECKING, Generic, cast, overload
 
+from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.sentinels import NO_VALUE
+from pcapkit.protocols.internet.icmp.const import (_SCAPY_EXTENSIONS,
+                                                   INTERFACE_IDENTIFICATION_MESSAGES,
+                                                   INTERFACE_INFORMATION_MESSAGES,
+                                                   MPLS_LABEL_STACK_MESSAGES)
+from pcapkit.protocols.internet.icmp.data import AddressSubObject as Data_AddressSubObject
+from pcapkit.protocols.internet.icmp.data import CARDMessage as Data_CARDMessage
+from pcapkit.protocols.internet.icmp.data import CARDOption as Data_CARDOption
+from pcapkit.protocols.internet.icmp.data import CARDReplyOption as Data_CARDReplyOption
+from pcapkit.protocols.internet.icmp.data import CARDRequestOption as Data_CARDRequestOption
+from pcapkit.protocols.internet.icmp.data import CARDSubOption as Data_CARDSubOption
+from pcapkit.protocols.internet.icmp.data import ContextDataBlock as Data_ContextDataBlock
+from pcapkit.protocols.internet.icmp.data import ContextStatus as Data_ContextStatus
+from pcapkit.protocols.internet.icmp.data import CTAAMessage as Data_CTAAMessage
+from pcapkit.protocols.internet.icmp.data import CTARMessage as Data_CTARMessage
+from pcapkit.protocols.internet.icmp.data import CXTPMessage as Data_CXTPMessage
+from pcapkit.protocols.internet.icmp.data import \
+    ExtendedInterfaceInformationObject as Data_ExtendedInterfaceInformationObject
+from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
+from pcapkit.protocols.internet.icmp.data import ExtensionObject as Data_ExtensionObject
+from pcapkit.protocols.internet.icmp.data import \
+    InterfaceIdentificationByAddress as Data_InterfaceIdentificationByAddress
+from pcapkit.protocols.internet.icmp.data import \
+    InterfaceIdentificationByIndex as Data_InterfaceIdentificationByIndex
+from pcapkit.protocols.internet.icmp.data import \
+    InterfaceIdentificationByName as Data_InterfaceIdentificationByName
+from pcapkit.protocols.internet.icmp.data import \
+    InterfaceInformationObject as Data_InterfaceInformationObject
+from pcapkit.protocols.internet.icmp.data import LabelStackEntry as Data_LabelStackEntry
+from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
+from pcapkit.protocols.internet.icmp.data import MPLSLabelStackObject as Data_MPLSLabelStackObject
+from pcapkit.protocols.internet.icmp.data import NameSubObject as Data_NameSubObject
+from pcapkit.protocols.internet.icmp.data import \
+    NodeIdentificationObject as Data_NodeIdentificationObject
+from pcapkit.protocols.internet.icmp.data import UnknownCARDOption as Data_UnknownCARDOption
+from pcapkit.protocols.internet.icmp.data import UnknownCXTPMessage as Data_UnknownCXTPMessage
+from pcapkit.protocols.internet.icmp.data import UnknownObject as Data_UnknownObject
+from pcapkit.protocols.internet.icmp.schema import CARDOption as Schema_CARDOption
+from pcapkit.protocols.internet.icmp.schema import CARDReplyOption as Schema_CARDReplyOption
+from pcapkit.protocols.internet.icmp.schema import CARDRequestOption as Schema_CARDRequestOption
+from pcapkit.protocols.internet.icmp.schema import CARDSubOption as Schema_CARDSubOption
+from pcapkit.protocols.internet.icmp.schema import ContextDataBlock as Schema_ContextDataBlock
+from pcapkit.protocols.internet.icmp.schema import ContextStatus as Schema_ContextStatus
+from pcapkit.protocols.internet.icmp.schema import CTAAMessage as Schema_CTAAMessage
+from pcapkit.protocols.internet.icmp.schema import CTARMessage as Schema_CTARMessage
+from pcapkit.protocols.internet.icmp.schema import CXTPMessage as Schema_CXTPMessage
+from pcapkit.protocols.internet.icmp.schema import Extension as Schema_Extension
+from pcapkit.protocols.internet.icmp.schema import ExtensionObject as Schema_ExtensionObject
+from pcapkit.protocols.internet.icmp.schema import \
+    InterfaceIdentificationObject as Schema_InterfaceIdentificationObject
+from pcapkit.protocols.internet.icmp.schema import \
+    InterfaceInformationObject as Schema_InterfaceInformationObject
+from pcapkit.protocols.internet.icmp.schema import LabelStackEntry as Schema_LabelStackEntry
+from pcapkit.protocols.internet.icmp.schema import \
+    MPLSLabelStackObject as Schema_MPLSLabelStackObject
+from pcapkit.protocols.internet.icmp.schema import \
+    NodeIdentificationObject as Schema_NodeIdentificationObject
+from pcapkit.protocols.internet.icmp.schema import UnknownCARDOption as Schema_UnknownCARDOption
+from pcapkit.protocols.internet.icmp.schema import UnknownCXTPMessage as Schema_UnknownCXTPMessage
+from pcapkit.protocols.internet.icmp.schema import UnknownObject as Schema_UnknownObject
 from pcapkit.protocols.internet.internet import Internet
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.protocol import _PT, _ST, _forwards_keywords, _nothing_to_parse
+from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.contextvars import frame_length
 from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, Mapping, Optional, Type
+    from ipaddress import IPv4Address, IPv6Address
+    from typing import IO, Any, Callable, DefaultDict, Iterable, Mapping, Optional, Tuple, Type
 
+    from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal, Self
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.protocols.schema import Schema
+
+    ObjectParser = Callable[[Schema_ExtensionObject, NamedArg(int, 'message')], Optional[Data_ExtensionObject]]
+    ObjectConstructor = Callable[[int, DefaultArg(Optional[Data_ExtensionObject]), KwArg(Any)],
+                                 Schema_ExtensionObject]
+    MobilityParser = Callable[[bytes, NamedArg(int, 'message')], Tuple[Optional[Data_MobilityMessage], bytes]]
+    MobilityConstructor = Callable[[int, DefaultArg(Optional[Data_MobilityMessage]), KwArg(Any)], bytes]
+    CARDOptionParser = Callable[[Schema_CARDOption, NamedArg(int, 'message')], Optional[Data_CARDOption]]
+    CARDOptionConstructor = Callable[[int, DefaultArg(Optional[Data_CARDOption]), KwArg(Any)], Schema_CARDOption]
+    CXTPMessageParser = Callable[[Schema_CXTPMessage, NamedArg(int, 'message')], Optional[Data_CXTPMessage]]
+    CXTPMessageConstructor = Callable[[int, DefaultArg(Optional[Data_CXTPMessage]), KwArg(Any)], bytes]
 
 __all__ = ['ICMP']
 
@@ -58,6 +138,66 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     #: ``version``, which names the member and which :meth:`make` does not
     #: take, as a construction keyword (:issue:`2840`).
     __keywords__ = frozenset({'version'})
+
+    ##########################################################################
+    # Defaults.
+    ##########################################################################
+
+    #: Extension object class to method mapping (:rfc:`4884#section-8`), which
+    #: ICMPv4 reads. A :obj:`str` value names the methods
+    #: ``_read_obj_${name}`` and ``_make_obj_${name}``, falling back to
+    #: ``_read_obj_none`` / ``_make_obj_none`` when they do not exist; any other
+    #: value is a ``(parser, constructor)`` pair of callables. An object is
+    #: decoded only in the messages its specification appends it to.
+    __object__ = collections.defaultdict(
+        lambda: 'none',
+        {
+            1: 'mpls_label_stack',
+            2: 'interface_information',
+            3: 'interface_identification',
+            5: 'node_identification',
+            7: 'extended_interface_information',
+        },
+    )  # type: DefaultDict[int, str | tuple[ObjectParser, ObjectConstructor]]
+
+    #: Experimental Mobility subtype to method mapping (:rfc:`4065#section-8`),
+    #: which ICMPv4 reads. A :obj:`str` value names the methods
+    #: ``_read_mobility_${name}`` and ``_make_mobility_${name}``, falling back to
+    #: ``_read_mobility_none`` / ``_make_mobility_none``; any other value is a
+    #: ``(parser, constructor)`` pair of callables.
+    __mobility__ = collections.defaultdict(
+        lambda: 'none',
+        {
+            0: 'card',
+            1: 'cxtp',
+        },
+    )  # type: DefaultDict[int, str | tuple[MobilityParser, MobilityConstructor]]
+
+    #: CARD option type to method mapping (:rfc:`4066#section-5.1.2`), which
+    #: ICMPv4 reads. A :obj:`str` value names the methods ``_read_card_${name}``
+    #: and ``_make_card_${name}``, falling back to ``_read_card_none`` /
+    #: ``_make_card_none``; any other value is a ``(parser, constructor)`` pair
+    #: of callables.
+    __card_option__ = collections.defaultdict(
+        lambda: 'none',
+        {
+            138: 'request',
+            139: 'reply',
+        },
+    )  # type: DefaultDict[int, str | tuple[CARDOptionParser, CARDOptionConstructor]]
+
+    #: CXTP message type to method mapping (:rfc:`4067#section-3.2`), which
+    #: ICMPv4 reads, for the CXTP messages ICMP carries. A :obj:`str` value
+    #: names the methods ``_read_cxtp_${name}`` and ``_make_cxtp_${name}``,
+    #: falling back to ``_read_cxtp_none`` / ``_make_cxtp_none``; any other
+    #: value is a ``(parser, constructor)`` pair of callables.
+    __cxtp_message__ = collections.defaultdict(
+        lambda: 'none',
+        {
+            1: 'ctar',
+            2: 'ctaa',
+        },
+    )  # type: DefaultDict[int, str | tuple[CXTPMessageParser, CXTPMessageConstructor]]
 
     ##########################################################################
     # Methods.
@@ -105,6 +245,103 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         if isinstance(data, Data_ICMPv6):
             return cast('Self', ICMPv6.from_data(data, **kwargs))
         raise ProtocolError('ICMP: invalid data: must be an ICMPv4 or ICMPv6 data model')
+
+    @classmethod
+    def register_object(cls, code: 'int', meth: 'str | tuple[ObjectParser, ObjectConstructor]') -> 'None':
+        """Register an extension object parser.
+
+        Args:
+            code: Class-Num of the object.
+            meth: Name ``X`` of the ``_read_obj_X`` and ``_make_obj_X`` methods,
+                or a ``(parser, constructor)`` pair of callables, see
+                :attr:`__object__`.
+
+        Warns:
+            RegistryWarning: If a different entry is already registered for
+                ``code``; it is overwritten.
+
+        .. versionadded:: 1.13.0
+
+        """
+        incumbent = cls.__object__.get(code)
+        if incumbent is not None and incumbent == meth:
+            return
+        if incumbent is not None:
+            warn(f'extension object {code} already registered, overwriting', RegistryWarning)
+        cls.__object__[code] = meth
+
+    @classmethod
+    def register_mobility(cls, code: 'int', meth: 'str | tuple[MobilityParser, MobilityConstructor]') -> 'None':
+        """Register an Experimental Mobility message body parser.
+
+        Args:
+            code: Subtype of the message.
+            meth: Name ``X`` of the ``_read_mobility_X`` and ``_make_mobility_X``
+                methods, or a ``(parser, constructor)`` pair of callables, see
+                :attr:`__mobility__`.
+
+        Warns:
+            RegistryWarning: If a different entry is already registered for
+                ``code``; it is overwritten.
+
+        .. versionadded:: 1.13.0
+
+        """
+        incumbent = cls.__mobility__.get(code)
+        if incumbent is not None and incumbent == meth:
+            return
+        if incumbent is not None:
+            warn(f'mobility subtype {code} already registered, overwriting', RegistryWarning)
+        cls.__mobility__[code] = meth
+
+    @classmethod
+    def register_card_option(cls, code: 'int', meth: 'str | tuple[CARDOptionParser, CARDOptionConstructor]') -> 'None':
+        """Register a CARD option parser.
+
+        Args:
+            code: Type of the option.
+            meth: Name ``X`` of the ``_read_card_X`` and ``_make_card_X``
+                methods, or a ``(parser, constructor)`` pair of callables, see
+                :attr:`__card_option__`.
+
+        Warns:
+            RegistryWarning: If a different entry is already registered for
+                ``code``; it is overwritten.
+
+        .. versionadded:: 1.13.0
+
+        """
+        incumbent = cls.__card_option__.get(code)
+        if incumbent is not None and incumbent == meth:
+            return
+        if incumbent is not None:
+            warn(f'CARD option {code} already registered, overwriting', RegistryWarning)
+        cls.__card_option__[code] = meth
+
+    @classmethod
+    def register_cxtp_message(cls, code: 'int',
+                              meth: 'str | tuple[CXTPMessageParser, CXTPMessageConstructor]') -> 'None':
+        """Register a CXTP message parser.
+
+        Args:
+            code: Type of the message.
+            meth: Name ``X`` of the ``_read_cxtp_X`` and ``_make_cxtp_X``
+                methods, or a ``(parser, constructor)`` pair of callables, see
+                :attr:`__cxtp_message__`.
+
+        Warns:
+            RegistryWarning: If a different entry is already registered for
+                ``code``; it is overwritten.
+
+        .. versionadded:: 1.13.0
+
+        """
+        incumbent = cls.__cxtp_message__.get(code)
+        if incumbent is not None and incumbent == meth:
+            return
+        if incumbent is not None:
+            warn(f'CXTP message {code} already registered, overwriting', RegistryWarning)
+        cls.__cxtp_message__[code] = meth
 
     ##########################################################################
     # Data models.
@@ -211,6 +448,1295 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     # Utilities.
     ##########################################################################
 
+    def _read_obj_none(self, schema: 'Schema_UnknownObject', *, message: 'int') -> 'Data_UnknownObject':  # pylint: disable=unused-argument
+        """Read an extension object not decoded.
+
+        Args:
+            schema: parsed object schema
+            message: type of the message the object is appended to
+
+        Returns:
+            Parsed object data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_UnknownObject(
+            length=schema.length,
+            class_num=schema.class_num,
+            c_type=schema.c_type,
+            data=schema.data,
+        )
+
+    def _read_obj_mpls_label_stack(self, schema: 'Schema_MPLSLabelStackObject', *,
+                                   message: 'int') -> 'Optional[Data_MPLSLabelStackObject]':  # pylint: disable=unused-argument
+        """Read the MPLS Label Stack object.
+
+        Structure of the Incoming MPLS Label Stack object [:rfc:`4950#section-5`]:
+
+        .. code-block:: text
+
+                           Class-Num = 1, MPLS Label Stack Class
+                           C-Type = 1, Incoming MPLS Label Stack
+                           Length = 4 + 4 * (number of MPLS LSEs)
+
+                      0             1             2            3
+              +-------------+-------------+-------------+-------------+
+              |              Label               |EXP |S|     TTL     |
+              +-------------+-------------+-------------+-------------+
+              |                                                       |
+              |       // Remaining MPLS Label Stack Entries //        |
+              |                                                       |
+              +-------------+-------------+-------------+-------------+
+
+        Args:
+            schema: parsed object schema
+            message: type of the message the object is appended to
+
+        Returns:
+            Parsed object data; :data:`None`, to read the object as not decoded,
+            for a C-Type other than 1, which IANA leaves unassigned or reserved,
+            or for octets past the last whole entry, which :meth:`_read_extension`
+            warns of.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if schema.c_type != 1 or schema.data:
+            return None
+        return Data_MPLSLabelStackObject(
+            length=schema.length,
+            class_num=schema.class_num,
+            c_type=schema.c_type,
+            entries=tuple(Data_LabelStackEntry(
+                label=entry.entry['label'],
+                exp=entry.entry['exp'],
+                s=bool(entry.entry['s']),
+                ttl=entry.entry['ttl'],
+            ) for entry in schema.entries),
+        )
+
+    def _read_obj_interface_information(self, schema: 'Schema_InterfaceInformationObject', *,
+                                        message: 'int') -> 'Optional[Data_InterfaceInformationObject]':  # pylint: disable=unused-argument
+        """Read the Interface Information Object.
+
+        Structure of the Interface Information Object's C-Type
+        [:rfc:`5837#section-4.1`]:
+
+        .. code-block:: text
+
+           Bit     0       1       2       3       4       5       6       7
+               +-------+-------+-------+-------+-------+-------+-------+-------+
+               | Interface Role| Rsvd1 | Rsvd2 |ifIndex| IPAddr|  name |  MTU  |
+               +-------+-------+-------+-------+-------+-------+-------+-------+
+
+        The ifIndex, the IP Address Sub-Object, the Interface Name Sub-Object and
+        the MTU follow, each if its bit is set, in that order.
+
+        Args:
+            schema: parsed object schema
+            message: type of the message the object is appended to
+
+        Returns:
+            Parsed object data; :data:`None`, to read the object as not decoded,
+            as :meth:`_read_sub_objects` says.
+
+        .. versionadded:: 1.13.0
+
+        """
+        pieces = self._read_sub_objects(schema)
+        if pieces is None:
+            return None
+        return Data_InterfaceInformationObject(
+            length=schema.length,
+            class_num=schema.class_num,
+            c_type=schema.c_type,
+            role=schema.c_type >> 6,
+            reserved_1=schema.c_type >> 5 & 1,
+            reserved_2=schema.c_type >> 4 & 1,
+            if_index=schema.if_index,
+            address=pieces[0],
+            name=pieces[1],
+            mtu=schema.mtu,
+            data=schema.data,
+        )
+
+    def _read_obj_interface_identification(self, schema: 'Schema_InterfaceIdentificationObject', *,
+                                           message: 'int') -> 'Optional[Data_ExtensionObject]':  # pylint: disable=unused-argument
+        """Read the Interface Identification Object.
+
+        Its C-Type says how it identifies the interface [:rfc:`8335#section-2.1`]:
+        by name (1), its payload the name padded with ASCII NUL; by index (2), its
+        payload the if-index; or by address (3), its payload as below:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |            AFI                | Address Length|   Reserved    |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                Address   ....
+
+        Args:
+            schema: parsed object schema
+            message: type of the message the object is appended to
+
+        Returns:
+            Parsed object data; :data:`None`, to read the object as not decoded,
+            for a C-Type IANA leaves reserved or unassigned, or for an object by
+            index whose length is not eight.
+
+        Warns:
+            ProtocolWarning: For an object by index whose length is not eight, or
+                one by address whose Address Length runs past its address, on a
+                parse or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        if schema.c_type == 1:
+            return Data_InterfaceIdentificationByName(
+                length=schema.length,
+                class_num=schema.class_num,
+                c_type=schema.c_type,
+                name=cast('bytes', schema.name),
+            )
+        # NOTE: Wireshark reads the object checking neither rule (epan/dissectors/packet-icmp.c).
+        mimic = self._mimic(wireshark='accept')
+        if schema.c_type == 2:
+            if schema.length != 8:
+                nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid Interface Identification '
+                              f'Object length: {schema.length}, not 8 for an index', mimic=mimic)
+                return None
+            return Data_InterfaceIdentificationByIndex(
+                length=schema.length,
+                class_num=schema.class_num,
+                c_type=schema.c_type,
+                if_index=cast('int', schema.if_index),
+            )
+        if schema.c_type == 3:
+            address, size = cast('bytes', schema.address), cast('int', schema.address_length)
+            if size > len(address):
+                nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid Address Length: '
+                              f'{size}, past the {len(address)} octet(s) of the address', mimic=mimic)
+            return Data_InterfaceIdentificationByAddress(
+                length=schema.length,
+                class_num=schema.class_num,
+                c_type=schema.c_type,
+                afi=cast('int', schema.afi),
+                address_length=size,
+                reserved=cast('int', schema.reserved),
+                address=address,
+            )
+        return None
+
+    def _read_obj_node_identification(self, schema: 'Schema_NodeIdentificationObject', *,
+                                      message: 'int') -> 'Optional[Data_NodeIdentificationObject]':  # pylint: disable=unused-argument
+        """Read the Node Identification Object.
+
+        Structure of the Node Identification Object's C-Type
+        (draft-fenner-intarea-extended-icmp-hostid-01 section 3.1):
+
+        .. code-block:: text
+
+           Bit     0       1       2       3       4       5       6       7
+               +-------+-------+-------+-------+-------+-------+-------+-------+
+               |               Reserved                | IPAddr|  name | Rsvd2 |
+               +-------+-------+-------+-------+-------+-------+-------+-------+
+
+        The Node IP Address Sub-Object and the Node Name Sub-Object follow, each
+        if its bit is set, in that order.
+
+        Args:
+            schema: parsed object schema
+            message: type of the message the object is appended to
+
+        Returns:
+            Parsed object data; :data:`None`, to read the object as not decoded,
+            as :meth:`_read_sub_objects` says.
+
+        .. versionadded:: 1.13.0
+
+        """
+        pieces = self._read_sub_objects(schema)
+        if pieces is None:
+            return None
+        return Data_NodeIdentificationObject(
+            length=schema.length,
+            class_num=schema.class_num,
+            c_type=schema.c_type,
+            reserved=schema.c_type >> 3,
+            reserved_2=schema.c_type & 1,
+            address=pieces[0],
+            name=pieces[1],
+            data=schema.data,
+        )
+
+    def _read_obj_extended_interface_information(self, schema: 'Schema_InterfaceInformationObject', *,
+                                                 message: 'int') -> 'Optional[Data_ExtendedInterfaceInformationObject]':  # pylint: disable=unused-argument
+        """Read the Extended Interface Information Object.
+
+        Structure of the Extended Interface Information Object's C-Type
+        (draft-mitchell-intarea-rfc5837bis-02 section 5.1):
+
+        .. code-block:: text
+
+           Bit     0       1       2       3       4       5       6       7
+               +-------+-------+-------+-------+-------+-------+-------+-------+
+               |    Extended Interface Role    |ifIndex| IPAddr|  name |  MTU  |
+               +-------+-------+-------+-------+-------+-------+-------+-------+
+
+        The pieces follow as in :meth:`_read_obj_interface_information`.
+
+        Args:
+            schema: parsed object schema
+            message: type of the message the object is appended to
+
+        Returns:
+            Parsed object data; :data:`None`, to read the object as not decoded,
+            as :meth:`_read_sub_objects` says.
+
+        .. versionadded:: 1.13.0
+
+        """
+        pieces = self._read_sub_objects(schema)
+        if pieces is None:
+            return None
+        return Data_ExtendedInterfaceInformationObject(
+            length=schema.length,
+            class_num=schema.class_num,
+            c_type=schema.c_type,
+            role=schema.c_type >> 4,
+            if_index=schema.if_index,
+            address=pieces[0],
+            name=pieces[1],
+            mtu=schema.mtu,
+            data=schema.data,
+        )
+
+    def _read_mobility_none(self, data: 'bytes', *,
+                            message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':  # pylint: disable=unused-argument
+        """Read the body of an Experimental Mobility message of a subtype not decoded.
+
+        Args:
+            data: octets after the subtype and the reserved octets
+            message: type of the message
+
+        Returns:
+            No body, and ``data``, which the message keeps as its octets.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return None, data
+
+    def _read_mobility_card(self, data: 'bytes', *, message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
+        """Read the body of a CARD message.
+
+        Structure of a CARD option [:rfc:`4066#section-5.1.2`], the body
+        holding one or more:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |Vers.|        ...              |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           ~                              ...                              ~
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Each option is read by the method :attr:`__card_option__` registers for
+        its type, see :meth:`_read_card_options`.
+
+        Args:
+            data: octets after the subtype and the reserved octets
+            message: type of the message
+
+        Returns:
+            The body, and no octets after it.
+
+        Raises:
+            ProtocolError: If an option length is zero or runs past ``data``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_CARDMessage(options=self._read_card_options(data, message=message)), b''
+
+    def _read_mobility_cxtp(self, data: 'bytes', *, message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
+        """Read the body of a CXTP message.
+
+        Structure of the first word of a CXTP message [:rfc:`4067#section-2.5`],
+        a CTAR or a CTAA (:rfc:`4067#section-3.2`):
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |Vers.|   Type  |V|             |            Length             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The message is read by the method :attr:`__cxtp_message__` registers for
+        its type, and as not decoded for a version other than 1, which
+        :rfc:`4067#section-2.2` does not lay out.
+
+        Args:
+            data: octets after the subtype and the reserved octets
+            message: type of the message
+
+        Returns:
+            The message, and the octets after its length.
+
+        Raises:
+            ProtocolError: If ``data`` holds no message header, or its length is
+                short of its header or of the fields its type lays out, or runs
+                past ``data``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if len(data) < 4:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: {len(data)} octet(s) hold no '
+                                'CXTP message header')
+        size = int.from_bytes(data[2:4], 'big')
+        if size < 4 or size > len(data):
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: CXTP message length {size}, '
+                                f'short of its header or past the {len(data)} octet(s) of the body')
+        octets, code = data[:size], data[0] & 0x1F
+        name = self._lookup_registry(self.__cxtp_message__, code) if data[0] >> 5 == 1 else 'none'
+        if isinstance(name, str):
+            meth = cast('CXTPMessageParser', getattr(self, f'_read_cxtp_{name}', self._read_cxtp_none))
+        else:
+            meth = name[0]
+
+        model = None  # type: Optional[Data_CXTPMessage]
+        if meth != self._read_cxtp_none:  # pylint: disable=comparison-with-callable
+            schema = Schema_CXTPMessage.registry[code].unpack(  # pylint: disable=unsubscriptable-object
+                octets, size, {'__data_end__': True})
+            if '__short_read__' in schema.__dict__:
+                raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: CXTP message length '
+                                    f'{size}, short of the fields of its type {code}')
+            model = meth(schema, message=message)
+        if model is None:
+            unknown = cast('Schema_UnknownCXTPMessage', Schema_UnknownCXTPMessage.unpack(  # type: ignore[call-arg,misc]
+                octets, size, {'__data_end__': True}))
+            model = self._read_cxtp_none(unknown, message=message)
+        return model, data[size:]
+
+    def _read_card_none(self, schema: 'Schema_UnknownCARDOption', *,
+                        message: 'int') -> 'Data_UnknownCARDOption':  # pylint: disable=unused-argument
+        """Read a CARD option not decoded.
+
+        Args:
+            schema: parsed option schema
+            message: type of the message
+
+        Returns:
+            Parsed option data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_UnknownCARDOption(
+            type=schema.type,
+            length=schema.length,
+            data=schema.data,
+        )
+
+    def _read_card_request(self, schema: 'Schema_CARDRequestOption', *,
+                           message: 'int') -> 'Optional[Data_CARDRequestOption]':
+        """Read the CARD Request option.
+
+        Structure of the CARD Request option [:rfc:`4066#section-5.1.2.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |Vers.|P|C|A|T|     Reserved    |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                        Sequence Number                        |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Sub-Options
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+ -  -  -
+
+        Args:
+            schema: parsed option schema
+            message: type of the message
+
+        Returns:
+            Parsed option data; :data:`None`, to read the option as not
+            decoded, for a version other than 1, which the RFC does not lay out.
+
+        Raises:
+            ProtocolError: If a sub-option length is zero or runs past the option.
+
+        Warns:
+            ProtocolWarning: If the T flag is set, which the MN-AR interface ICMP
+                carries does not take, or the A flag without the C flag, on a
+                parse or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        flags = schema.flags
+        if flags['version'] != 1:
+            return None
+        sub_options = self._read_card_sub_options(schema.data, code=schema.type, message=message)
+        if flags['t']:
+            nonconforming(f'{self.alias}: [TypeNo {message}] [CARD {schema.type}] invalid flags: T set on the '
+                          'MN-AR interface')
+        if flags['a'] and not flags['c']:
+            nonconforming(f'{self.alias}: [TypeNo {message}] [CARD {schema.type}] invalid flags: A set without C')
+        return Data_CARDRequestOption(
+            type=schema.type,
+            length=schema.length,
+            version=flags['version'],
+            p=bool(flags['p']),
+            c=bool(flags['c']),
+            a=bool(flags['a']),
+            t=bool(flags['t']),
+            reserved=flags['reserved'],
+            sequence=schema.sequence,
+            sub_options=sub_options,
+        )
+
+    def _read_card_reply(self, schema: 'Schema_CARDReplyOption', *,
+                         message: 'int') -> 'Optional[Data_CARDReplyOption]':
+        """Read the CARD Reply option.
+
+        Structure of the CARD Reply option [:rfc:`4066#section-5.1.2.2`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |Vers.|P|U|L|     Reserved      |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                         Sequence Number                       |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Sub-Options
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+ - - -
+
+        Args:
+            schema: parsed option schema
+            message: type of the message
+
+        Returns:
+            Parsed option data; :data:`None`, to read the option as not
+            decoded, for a version other than 1, which the RFC does not lay out.
+
+        Raises:
+            ProtocolError: If a sub-option length is zero or runs past the option.
+
+        Warns:
+            ProtocolWarning: If the U flag is set, which a reply to a mobile node
+                does not take, on a parse or a rebuild; refused on a
+                construction (see :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        flags = schema.flags
+        if flags['version'] != 1:
+            return None
+        sub_options = self._read_card_sub_options(schema.data, code=schema.type, message=message)
+        if flags['u']:
+            nonconforming(f'{self.alias}: [TypeNo {message}] [CARD {schema.type}] invalid flags: U set on a reply '
+                          'to a mobile node')
+        return Data_CARDReplyOption(
+            type=schema.type,
+            length=schema.length,
+            version=flags['version'],
+            p=bool(flags['p']),
+            u=bool(flags['u']),
+            l=bool(flags['l']),
+            reserved=flags['reserved'],
+            sequence=schema.sequence,
+            sub_options=sub_options,
+        )
+
+    def _read_cxtp_none(self, schema: 'Schema_UnknownCXTPMessage', *,
+                        message: 'int') -> 'Data_UnknownCXTPMessage':  # pylint: disable=unused-argument
+        """Read a CXTP message not decoded.
+
+        Args:
+            schema: parsed message schema
+            message: type of the ICMP message
+
+        Returns:
+            Parsed message data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_UnknownCXTPMessage(
+            version=schema.header['version'],
+            type=schema.header['type'],
+            v=bool(schema.header['v']),
+            length=schema.length,
+            flags=schema.header['flags'],
+            data=schema.data,
+        )
+
+    def _read_cxtp_ctar(self, schema: 'Schema_CTARMessage', *, message: 'int') -> 'Data_CTARMessage':
+        """Read the Context Transfer Activate Request message.
+
+        Structure of the CTAR message [:rfc:`4067#section-2.5.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |Vers.|   Type  |V|A| Reserved  |            Length             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           ~                   MN's Previous IP Address                    ~
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           ~                  Previous (New) AR IP Address                 ~
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                        Sequence Number                        |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                     MN Authorization Token                    |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |            Requested Context Data Block (if present)          |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                           ........                            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed message schema
+            message: type of the ICMP message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: If a context data block is malformed, see
+                :meth:`_read_cxtp_blocks`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_CTARMessage(
+            version=schema.header['version'],
+            type=schema.header['type'],
+            v=bool(schema.header['v']),
+            length=schema.length,
+            a=bool(schema.header['flags'] >> 6),
+            reserved=schema.header['flags'] & 0x3F,
+            previous_address=ipaddress.ip_address(schema.previous_address),
+            ar_address=ipaddress.ip_address(schema.ar_address),
+            sequence=schema.sequence,
+            token=schema.token,
+            blocks=self._read_cxtp_blocks(schema.data, message=message),
+        )
+
+    def _read_cxtp_ctaa(self, schema: 'Schema_CTAAMessage', *, message: 'int') -> 'Data_CTAAMessage':
+        """Read the Context Transfer Activate Acknowledge message.
+
+        Structure of the CTAA message [:rfc:`4067#section-2.5.2`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |Vers.|  Type   |V|  Reserved   |            Length             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           ~              Mobile Node's Previous IP address                ~
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |       FPT (if present)        |  Status code  |   Reserved    |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                           ........                            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed message schema
+            message: type of the ICMP message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: If the octets after the address are no whole number
+                of FPT and status code entries.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if len(schema.data) % 4:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] [CXTP {schema.header["type"]}] invalid format: '
+                                f'{len(schema.data)} octet(s) of FPT entries, not a multiple of 4')
+        statuses = []  # type: list[Data_ContextStatus]
+        for offset in range(0, len(schema.data), 4):
+            entry = cast('Schema_ContextStatus', Schema_ContextStatus.unpack(  # type: ignore[call-arg,misc]
+                schema.data[offset:offset + 4], 4, {}))
+            statuses.append(Data_ContextStatus(fpt=entry.fpt, status=entry.status, reserved=entry.reserved))
+        return Data_CTAAMessage(
+            version=schema.header['version'],
+            type=schema.header['type'],
+            v=bool(schema.header['v']),
+            length=schema.length,
+            reserved=schema.header['flags'],
+            previous_address=ipaddress.ip_address(schema.previous_address),
+            statuses=tuple(statuses),
+        )
+
+    def _make_obj_none(self, code: 'int', message: 'Optional[Data_UnknownObject]' = None, /, *,  # pylint: disable=unused-argument
+                       c_type: 'int' = 0, data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_UnknownObject':
+        """Make an extension object not decoded.
+
+        Args:
+            code: Class-Num of the object.
+            message: object data.
+            c_type: C-Type of the object.
+            data: object payload.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed object schema.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            c_type = message.c_type
+            data = message.data
+        return Schema_UnknownObject(
+            length=self._make_uint(4 + len(data), bits=16, name='extension object length'),
+            class_num=code,
+            c_type=self._make_uint(c_type, bits=8, name='c_type'),
+            data=data,
+        )
+
+    def _make_obj_mpls_label_stack(self, code: 'int', message: 'Optional[Data_MPLSLabelStackObject]' = None, /, *,  # pylint: disable=unused-argument
+                                   entries: 'Iterable[Data_LabelStackEntry | Mapping[str, Any]]' = (),
+                                   **kwargs: 'Any') -> 'Schema_MPLSLabelStackObject':
+        """Make the MPLS Label Stack object.
+
+        Args:
+            code: Class-Num of the object.
+            message: object data.
+            entries: label stack entries, top of the stack first, each a data
+                model or a mapping of ``label``, ``exp``, ``s`` and ``ttl``.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed object schema.
+
+        Raises:
+            ProtocolError: If an entry is neither, or a field of one does not fit.
+            UnexpectedKeyword: If a mapping holds any other key.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            entries = message.entries
+        items = []
+        for entry in entries:
+            if isinstance(entry, Data_LabelStackEntry):
+                label, exp, s, ttl = entry.label, entry.exp, entry.s, entry.ttl
+            elif isinstance(entry, collections.abc.Mapping):
+                self._check_keywords(entry, ('label', 'exp', 's', 'ttl'), name=f'[ClassNum {code}] [entry]')
+                label, exp, s, ttl = (entry.get('label', 0), entry.get('exp', 0),
+                                      entry.get('s', False), entry.get('ttl', 0))
+            else:
+                raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid label stack entry: {entry!r}')
+            items.append(Schema_LabelStackEntry(entry={
+                'label': self._make_uint(label, bits=20, name='label'),
+                'exp': self._make_uint(exp, bits=3, name='exp'),
+                's': self._make_uint(s, bits=1, name='s'),
+                'ttl': self._make_uint(ttl, bits=8, name='ttl'),
+            }))
+        return Schema_MPLSLabelStackObject(
+            length=self._make_uint(4 + 4 * len(items), bits=16, name='extension object length'),
+            class_num=code,
+            c_type=1,
+            entries=items,
+            data=b'',
+        )
+
+    def _make_obj_interface_information(self, code: 'int',  # pylint: disable=unused-argument
+                                        message: 'Optional[Data_InterfaceInformationObject]' = None, /, *,
+                                        role: 'int' = 0, reserved_1: 'int' = 0, reserved_2: 'int' = 0,
+                                        if_index: 'Optional[int]' = None,
+                                        address: 'Optional[Data_AddressSubObject | Mapping[str, Any] | Any]' = None,
+                                        name: 'Optional[Data_NameSubObject | Mapping[str, Any] | bytes | str]' = None,
+                                        mtu: 'Optional[int]' = None, data: 'bytes' = b'',
+                                        **kwargs: 'Any') -> 'Schema_InterfaceInformationObject':
+        """Make the Interface Information Object.
+
+        Its C-Type is the role, the reserved bits and the bits of the pieces
+        given.
+
+        Args:
+            code: Class-Num of the object.
+            message: object data.
+            role: interface role.
+            reserved_1: reserved 1 bit.
+            reserved_2: reserved 2 bit.
+            if_index: ifIndex.
+            address: IP Address Sub-Object, see :meth:`_make_sub_objects`.
+            name: Interface Name Sub-Object, see :meth:`_make_sub_objects`.
+            mtu: MTU.
+            data: octets after the pieces.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed object schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            role, reserved_1, reserved_2 = message.role, message.reserved_1, message.reserved_2
+            if_index, address, name, mtu, data = (message.if_index, message.address, message.name,
+                                                  message.mtu, message.data)
+        flags = (self._make_uint(role, bits=2, name='role') << 6
+                 | self._make_uint(reserved_1, bits=1, name='reserved_1') << 5
+                 | self._make_uint(reserved_2, bits=1, name='reserved_2') << 4)
+        return cast('Schema_InterfaceInformationObject', self._make_sub_objects(
+            Schema_InterfaceInformationObject, code, flags,
+            if_index=if_index, address=address, name=name, mtu=mtu, data=data,
+        ))
+
+    def _make_obj_interface_identification(self, code: 'int',  # pylint: disable=too-many-arguments,unused-argument
+                                           message: 'Optional[Data_ExtensionObject]' = None, /, *,
+                                           c_type: 'Optional[int]' = None, name: 'Optional[bytes | str]' = None,
+                                           if_index: 'Optional[int]' = None, afi: 'Optional[int]' = None,
+                                           address_length: 'Optional[int]' = None, reserved: 'int' = 0,
+                                           address: 'Optional[bytes | Any]' = None,
+                                           **kwargs: 'Any') -> 'Schema_InterfaceIdentificationObject':
+        """Make the Interface Identification Object.
+
+        Args:
+            code: Class-Num of the object.
+            message: object data, an
+                :class:`~pcapkit.protocols.internet.icmp.data.InterfaceIdentificationByName`,
+                :class:`~pcapkit.protocols.internet.icmp.data.InterfaceIdentificationByIndex` or
+                :class:`~pcapkit.protocols.internet.icmp.data.InterfaceIdentificationByAddress`.
+            c_type: C-Type; by default 1, 2 or 3 as ``name``, ``if_index`` or
+                ``address`` is given.
+            name: interface name, padded with ASCII NUL to a whole number of
+                words.
+            if_index: if-index.
+            afi: address family identifier; by default that of ``address``
+                given as an IP address.
+            address_length: significant octets of ``address``; by default all of
+                them.
+            reserved: reserved octet.
+            address: address, as octets or an IP address, padded with zeros to a
+                whole number of words.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed object schema.
+
+        Raises:
+            ProtocolError: If the one of ``name``, ``if_index`` and ``address``
+                its C-Type lays out is not given, ``afi`` is not the family of
+                an IP address given, or a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if isinstance(message, Data_InterfaceIdentificationByName):
+            c_type, name = message.c_type, message.name
+        elif isinstance(message, Data_InterfaceIdentificationByIndex):
+            c_type, if_index = message.c_type, message.if_index
+        elif isinstance(message, Data_InterfaceIdentificationByAddress):
+            c_type, afi, address_length = message.c_type, message.afi, message.address_length
+            reserved, address = message.reserved, message.address
+        if c_type is None:
+            c_type = 1 if name is not None else 2 if if_index is not None else 3 if address is not None else None
+        keys = ('name', 'if_index', 'afi', 'address_length', 'reserved', 'address')
+        fields = dict.fromkeys(keys)  # type: dict[str, Any]
+        if c_type == 1 and name is not None:
+            octets = name.encode('utf-8') if isinstance(name, str) else bytes(name)
+            fields['name'] = octets + bytes(-len(octets) % 4)
+            size = 4 + len(fields['name'])
+        elif c_type == 2 and if_index is not None:
+            fields['if_index'] = self._make_uint(if_index, bits=32, name='if_index')
+            size = 8
+        elif c_type == 3 and address is not None:
+            if isinstance(address, (bytes, bytearray)):
+                octets = bytes(address)
+            else:
+                ip = parse_ip_address(address, f'{self.alias}: [ClassNum {code}] address')
+                octets, family = ip.packed, 1 if ip.version == 4 else 2
+                afi = family if afi is None else self._make_uint(afi, bits=16, name='afi')
+                if afi != family:
+                    raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid AFI: {afi}, not {family} '
+                                        f'for an IPv{ip.version} address')
+            if afi is None:
+                raise ProtocolError(f'{self.alias}: [ClassNum {code}] no AFI for an address given as octets')
+            fields.update(
+                afi=self._make_uint(afi, bits=16, name='afi'),
+                address_length=self._make_uint(len(octets) if address_length is None else address_length,
+                                               bits=8, name='address_length'),
+                reserved=self._make_uint(reserved, bits=8, name='reserved'),
+                address=octets + bytes(-len(octets) % 4),
+            )
+            size = 8 + len(fields['address'])
+        else:
+            raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid Interface Identification Object: '
+                                f'C-Type {c_type!r} with no name, index or address it lays out')
+        return Schema_InterfaceIdentificationObject(
+            length=self._make_uint(size, bits=16, name='extension object length'),
+            class_num=code,
+            c_type=c_type,
+            data=b'',
+            **fields,
+        )
+
+    def _make_obj_node_identification(self, code: 'int', message: 'Optional[Data_NodeIdentificationObject]' = None,  # pylint: disable=unused-argument
+                                      /, *, reserved: 'int' = 0, reserved_2: 'int' = 0,
+                                      address: 'Optional[Data_AddressSubObject | Mapping[str, Any] | Any]' = None,
+                                      name: 'Optional[Data_NameSubObject | Mapping[str, Any] | bytes | str]' = None,
+                                      data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_NodeIdentificationObject':
+        """Make the Node Identification Object.
+
+        Its C-Type is the reserved bits and the bits of the pieces given.
+
+        Args:
+            code: Class-Num of the object.
+            message: object data.
+            reserved: reserved bits 0 to 4.
+            reserved_2: Rsvd2 bit.
+            address: Node IP Address Sub-Object, see :meth:`_make_sub_objects`.
+            name: Node Name Sub-Object, see :meth:`_make_sub_objects`.
+            data: octets after the pieces.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed object schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            reserved, reserved_2 = message.reserved, message.reserved_2
+            address, name, data = message.address, message.name, message.data
+        flags = (self._make_uint(reserved, bits=5, name='reserved') << 3
+                 | self._make_uint(reserved_2, bits=1, name='reserved_2'))
+        return cast('Schema_NodeIdentificationObject', self._make_sub_objects(
+            Schema_NodeIdentificationObject, code, flags, address=address, name=name, data=data,
+        ))
+
+    def _make_obj_extended_interface_information(self, code: 'int',  # pylint: disable=unused-argument
+                                                 message: 'Optional[Data_ExtendedInterfaceInformationObject]' = None,
+                                                 /, *, role: 'int' = 0, if_index: 'Optional[int]' = None,
+                                                 address: 'Optional[Data_AddressSubObject | Mapping[str, Any] | Any]' = None,  # pylint: disable=line-too-long
+                                                 name: 'Optional[Data_NameSubObject | Mapping[str, Any] | bytes | str]' = None,  # pylint: disable=line-too-long
+                                                 mtu: 'Optional[int]' = None, data: 'bytes' = b'',
+                                                 **kwargs: 'Any') -> 'Schema_InterfaceInformationObject':
+        """Make the Extended Interface Information Object.
+
+        Its C-Type is the role and the bits of the pieces given.
+
+        Args:
+            code: Class-Num of the object.
+            message: object data.
+            role: extended interface role.
+            if_index: ifIndex.
+            address: IP Address Sub-Object, see :meth:`_make_sub_objects`.
+            name: Interface Name Sub-Object, see :meth:`_make_sub_objects`.
+            mtu: MTU.
+            data: octets after the pieces.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed object schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            role = message.role
+            if_index, address, name, mtu, data = (message.if_index, message.address, message.name,
+                                                  message.mtu, message.data)
+        return cast('Schema_InterfaceInformationObject', self._make_sub_objects(
+            Schema_InterfaceInformationObject, code, self._make_uint(role, bits=4, name='role') << 4,
+            if_index=if_index, address=address, name=name, mtu=mtu, data=data,
+        ))
+
+    def _make_mobility_none(self, code: 'int', message: 'Optional[Data_MobilityMessage]' = None, /,  # pylint: disable=unused-argument
+                            **kwargs: 'Any') -> 'bytes':
+        """Make the body of an Experimental Mobility message of a subtype not decoded.
+
+        Args:
+            code: subtype of the message
+            message: body data
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Never: such a body has no layout to make it by.
+
+        Raises:
+            ProtocolError: Always; its octets go in the message's ``data``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        raise ProtocolError(f'{self.alias}: [Subtype {code}] no layout to make a body by; give its octets as data')
+
+    def _make_mobility_card(self, code: 'int', message: 'Optional[Data_CARDMessage]' = None, /, *,  # pylint: disable=unused-argument
+                            options: 'Iterable[Data_CARDOption | Mapping[str, Any]]' = (),
+                            **kwargs: 'Any') -> 'bytes':
+        """Make the body of a CARD message.
+
+        Args:
+            code: subtype of the message
+            message: body data
+            options: options, see :meth:`_make_card_options`
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the body.
+
+        Raises:
+            ProtocolError: If an option cannot be made.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            options = message.options
+        return self._make_card_options(options)
+
+    @_forwards_keywords
+    def _make_mobility_cxtp(self, code: 'int', message: 'Optional[Data_CXTPMessage]' = None, /, *,
+                            type: 'int' = 1, **kwargs: 'Any') -> 'bytes':  # pylint: disable=redefined-builtin
+        """Make the body of a CXTP message.
+
+        Args:
+            code: subtype of the message
+            message: message data
+            type: CXTP message type, whose constructor :attr:`__cxtp_message__`
+                registers takes ``kwargs``
+            **kwargs: keywords of that constructor
+
+        Returns:
+            Octets of the body.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+            UnexpectedKeyword: If ``kwargs`` hold a key that constructor does not take.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            type = message.type
+        type = self._make_uint(type, bits=5, name='CXTP message type')
+        unknown = isinstance(message, Data_UnknownCXTPMessage)
+        name = 'none' if unknown else self._lookup_registry(self.__cxtp_message__, type)
+        if isinstance(name, str):
+            meth = cast('CXTPMessageConstructor', getattr(self, f'_make_cxtp_{name}', self._make_cxtp_none))
+        else:
+            meth = name[1]
+        if message is not None:
+            return meth(type, message)
+        self._check_builder(meth, kwargs, name=f'[Subtype {code}] [CXTP {type}]')
+        return meth(type, **kwargs)
+
+    def _make_card_none(self, code: 'int', message: 'Optional[Data_UnknownCARDOption]' = None, /, *,  # pylint: disable=unused-argument
+                        data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_UnknownCARDOption':
+        """Make a CARD option not decoded.
+
+        Args:
+            code: option type
+            message: option data
+            data: octets after the type and the length
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If the option is no whole number of 8-octet units.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            data = message.data
+        data = bytes(data)
+        if (2 + len(data)) % 8:
+            raise ProtocolError(f'{self.alias}: [CARD {code}] invalid option data: {len(data)} octet(s), not a '
+                                'whole number of 8-octet units with the type and the length')
+        return Schema_UnknownCARDOption(
+            type=code,
+            length=self._make_uint((2 + len(data)) // 8, bits=8, name='CARD option length'),
+            data=data,
+        )
+
+    def _make_card_request(self, code: 'int', message: 'Optional[Data_CARDRequestOption]' = None, /, *,  # pylint: disable=unused-argument
+                           version: 'int' = 1, p: 'bool' = False, c: 'bool' = False, a: 'bool' = False,
+                           t: 'bool' = False, reserved: 'int' = 0, sequence: 'int' = 0,
+                           sub_options: 'Iterable[Data_CARDSubOption | Mapping[str, Any]]' = (),
+                           **kwargs: 'Any') -> 'Schema_CARDRequestOption':
+        """Make the CARD Request option.
+
+        Args:
+            code: option type
+            message: option data
+            version: version
+            p: P flag
+            c: C flag
+            a: A flag
+            t: T flag
+            reserved: reserved bits
+            sequence: sequence number
+            sub_options: sub-options, see :meth:`_make_card_sub_options`
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            version, p, c, a, t = message.version, message.p, message.c, message.a, message.t
+            reserved, sequence, sub_options = message.reserved, message.sequence, message.sub_options
+        octets = self._make_card_sub_options(sub_options, code=code)
+        return Schema_CARDRequestOption(
+            type=code,
+            length=self._make_uint((8 + len(octets)) // 8, bits=8, name='CARD option length'),
+            flags={
+                'version': self._make_uint(version, bits=3, name='CARD version'),
+                'p': self._make_uint(p, bits=1, name='p'),
+                'c': self._make_uint(c, bits=1, name='c'),
+                'a': self._make_uint(a, bits=1, name='a'),
+                't': self._make_uint(t, bits=1, name='t'),
+                'reserved': self._make_uint(reserved, bits=9, name='CARD reserved bits'),
+            },
+            sequence=self._make_uint(sequence, bits=32, name='sequence'),
+            data=octets,
+        )
+
+    def _make_card_reply(self, code: 'int', message: 'Optional[Data_CARDReplyOption]' = None, /, *,  # pylint: disable=unused-argument
+                         version: 'int' = 1, p: 'bool' = False, u: 'bool' = False, l: 'bool' = False,
+                         reserved: 'int' = 0, sequence: 'int' = 0,
+                         sub_options: 'Iterable[Data_CARDSubOption | Mapping[str, Any]]' = (),
+                         **kwargs: 'Any') -> 'Schema_CARDReplyOption':
+        """Make the CARD Reply option.
+
+        Args:
+            code: option type
+            message: option data
+            version: version
+            p: P flag
+            u: U flag
+            l: L flag
+            reserved: reserved bits
+            sequence: sequence number
+            sub_options: sub-options, see :meth:`_make_card_sub_options`
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            version, p, u, l = message.version, message.p, message.u, message.l
+            reserved, sequence, sub_options = message.reserved, message.sequence, message.sub_options
+        octets = self._make_card_sub_options(sub_options, code=code)
+        return Schema_CARDReplyOption(
+            type=code,
+            length=self._make_uint((8 + len(octets)) // 8, bits=8, name='CARD option length'),
+            flags={
+                'version': self._make_uint(version, bits=3, name='CARD version'),
+                'p': self._make_uint(p, bits=1, name='p'),
+                'u': self._make_uint(u, bits=1, name='u'),
+                'l': self._make_uint(l, bits=1, name='l'),
+                'reserved': self._make_uint(reserved, bits=10, name='CARD reserved bits'),
+            },
+            sequence=self._make_uint(sequence, bits=32, name='sequence'),
+            data=octets,
+        )
+
+    def _make_cxtp_none(self, code: 'int', message: 'Optional[Data_UnknownCXTPMessage]' = None, /, *,  # pylint: disable=unused-argument
+                        version: 'int' = 1, v: 'bool' = False, flags: 'int' = 0, data: 'bytes' = b'',
+                        **kwargs: 'Any') -> 'bytes':
+        """Make a CXTP message not decoded.
+
+        Args:
+            code: message type
+            message: message data
+            version: version
+            v: V flag
+            flags: the 7 bits after the V flag
+            data: octets after the length
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the message.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            version, v, flags, data = message.version, message.v, message.flags, message.data
+        data = bytes(data)
+        return Schema_UnknownCXTPMessage(
+            header={
+                'version': self._make_uint(version, bits=3, name='CXTP version'),
+                'type': code,
+                'v': self._make_uint(v, bits=1, name='v'),
+                'flags': self._make_uint(flags, bits=7, name='CXTP flags'),
+            },
+            length=self._make_uint(4 + len(data), bits=16, name='CXTP message length'),
+            data=data,
+        ).pack()
+
+    def _make_cxtp_ctar(self, code: 'int', message: 'Optional[Data_CTARMessage]' = None, /, *,  # pylint: disable=too-many-arguments,unused-argument
+                        version: 'int' = 1, a: 'bool' = False, reserved: 'int' = 0,
+                        previous_address: 'Optional[IPv4Address | IPv6Address | str | bytes | int]' = None,
+                        ar_address: 'Optional[IPv4Address | IPv6Address | str | bytes | int]' = None,
+                        sequence: 'int' = 0, token: 'bytes' = b'\x00\x00\x00\x00',
+                        blocks: 'Iterable[Data_ContextDataBlock | Mapping[str, Any]]' = (),
+                        **kwargs: 'Any') -> 'bytes':
+        """Make the Context Transfer Activate Request message.
+
+        Its V flag and its length are those of what it holds.
+
+        Args:
+            code: message type
+            message: message data
+            version: version
+            a: A flag
+            reserved: reserved bits
+            previous_address: MN's previous IP address
+            ar_address: previous or new AR IP address, of the same family
+            sequence: sequence number
+            token: MN authorization token
+            blocks: requested context data blocks, see :meth:`_make_cxtp_blocks`
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the message.
+
+        Raises:
+            ProtocolError: If an address is missing, or the two are of different
+                families, which the one V flag cannot say, or a value does not
+                fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            version, a, reserved = message.version, message.a, message.reserved
+            previous_address, ar_address = message.previous_address, message.ar_address
+            sequence, token, blocks = message.sequence, message.token, message.blocks
+        previous, router = self._make_cxtp_addresses(code, previous_address, ar_address)
+        octets = self._make_cxtp_blocks(blocks, code=code)
+        return Schema_CTARMessage(
+            header={
+                'version': self._make_uint(version, bits=3, name='CXTP version'),
+                'type': code,
+                'v': int(previous.version == 4),
+                'flags': self._make_uint(a, bits=1, name='a') << 6 | self._make_uint(reserved, bits=6,
+                                                                                     name='CXTP reserved bits'),
+            },
+            length=self._make_uint(12 + 2 * len(previous.packed) + len(octets), bits=16, name='CXTP message length'),
+            previous_address=previous.packed,
+            ar_address=router.packed,
+            sequence=self._make_uint(sequence, bits=32, name='sequence'),
+            token=self._make_octets(token, size=4, name='token'),
+            data=octets,
+        ).pack()
+
+    def _make_cxtp_ctaa(self, code: 'int', message: 'Optional[Data_CTAAMessage]' = None, /, *,  # pylint: disable=unused-argument
+                        version: 'int' = 1, reserved: 'int' = 0,
+                        previous_address: 'Optional[IPv4Address | IPv6Address | str | bytes | int]' = None,
+                        statuses: 'Iterable[Data_ContextStatus | Mapping[str, Any]]' = (),
+                        **kwargs: 'Any') -> 'bytes':
+        """Make the Context Transfer Activate Acknowledge message.
+
+        Its V flag and its length are those of what it holds.
+
+        Args:
+            code: message type
+            message: message data
+            version: version
+            reserved: reserved bits
+            previous_address: MN's previous IP address
+            statuses: FPTs not transferred, each a data model or a mapping of
+                ``fpt``, ``status`` and ``reserved``
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the message.
+
+        Raises:
+            ProtocolError: If the address is missing, an entry is neither, or a
+                value does not fit its field.
+            UnexpectedKeyword: If a mapping holds any other key.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            version, reserved = message.version, message.reserved
+            previous_address, statuses = message.previous_address, message.statuses
+        previous = self._make_cxtp_addresses(code, previous_address)[0]
+        octets = b''
+        for item in statuses:
+            if isinstance(item, Data_ContextStatus):
+                fpt, status, extra = item.fpt, item.status, item.reserved
+            elif isinstance(item, collections.abc.Mapping):
+                self._check_keywords(item, ('fpt', 'status', 'reserved'), name=f'[CXTP {code}] [status]')
+                fpt, status, extra = item.get('fpt', 0), item.get('status', 0), item.get('reserved', 0)
+            else:
+                raise ProtocolError(f'{self.alias}: [CXTP {code}] invalid FPT entry: {item!r}')
+            octets += Schema_ContextStatus(
+                fpt=self._make_uint(fpt, bits=16, name='fpt'),
+                status=self._make_uint(status, bits=8, name='status'),
+                reserved=self._make_uint(extra, bits=8, name='reserved'),
+            ).pack()
+        return Schema_CTAAMessage(
+            header={
+                'version': self._make_uint(version, bits=3, name='CXTP version'),
+                'type': code,
+                'v': int(previous.version == 4),
+                'flags': self._make_uint(reserved, bits=7, name='CXTP reserved bits'),
+            },
+            length=self._make_uint(4 + len(previous.packed) + len(octets), bits=16, name='CXTP message length'),
+            previous_address=previous.packed,
+            data=octets,
+        ).pack()
+
     @staticmethod
     def _member_of_version(version: 'Any') -> 'Type[ICMP]':
         """The member a ``version`` of ``4`` or ``6`` names.
@@ -273,3 +1799,1008 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                                     f'version={version!r}')
             raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')
         return cls
+
+    @staticmethod
+    def _cut_short(schema: 'Schema') -> 'bool':
+        """Tell whether the capture cut a message body short.
+
+        Args:
+            schema: parsed message body schema
+
+        Returns:
+            Whether the body records a short read, or the frame it runs to the
+            end of was cut.
+
+        .. versionadded:: 1.13.0
+
+        """
+        lengths = frame_length.get()
+        return '__short_read__' in schema.__dict__ or (lengths is not None and lengths[1] > lengths[0])
+
+    def _read_original_datagram(self, data: 'bytes', *, words: 'int', unit: 'int', message: 'int',
+                                cut: 'bool') -> 'tuple[bytes, Optional[Data_Extension]]':
+        """Split the original datagram field of a message from the ICMP Extension Structure after it.
+
+        The length attribute counts the field in words of ``unit`` octets
+        (:rfc:`4884#section-3`), and a zero says there is no extension
+        (:rfc:`4884#section-5.4`). An extension begins 128 octets or more into
+        the field (:rfc:`4884#section-5.1`), so none follows an attribute
+        counting fewer, and the octets after it are the field's. Past a cut
+        nothing is decoded, so all of ``data`` is the field.
+
+        Args:
+            data: octets after the second word of the message
+            words: its length attribute
+            unit: octets in a word, four for ICMPv4 and eight for ICMPv6
+            message: type of the message
+            cut: whether the capture cut the message short, see :meth:`_cut_short`
+
+        Returns:
+            The original datagram field, and the extension structure after it, if any.
+
+        Raises:
+            ProtocolError: If the octets after the field are no extension
+                structure, see :meth:`_read_extension`.
+
+        Warns:
+            ProtocolWarning: If the length attribute runs past ``data``, or counts
+                fewer than the 128 octets an extension follows with octets after
+                it (:rfc:`4884#section-3`), on a parse or a rebuild; refused on a
+                construction (see :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        size = words * unit
+        if not words or size >= len(data) or cut:
+            if size > len(data) and not cut:
+                nonconforming(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, '
+                              f'past the {len(data)} octet(s) of the original datagram field')
+            return data, None
+        if size < 128:
+            # NOTE: Neither Wireshark nor Scapy 2.8.0 checks the attribute.
+            nonconforming(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, short of '
+                          'the 128 octets of original datagram an extension follows',
+                          mimic=self._mimic(wireshark='accept',
+                                            scapy='accept' if (self.alias, message) in _SCAPY_EXTENSIONS else None))
+            return data, None
+        return data[:size], self._read_extension(data[size:], message=message)
+
+    def _make_original_datagram(self, data: 'bytes', extension: 'Optional[Data_Extension | Mapping[str, Any]]',
+                                words: 'Optional[int]', *, unit: 'int', message: 'int',
+                                model: 'Any' = None) -> 'tuple[bytes, int]':
+        """Join the original datagram field of a message and the ICMP Extension Structure after it.
+
+        Without ``words``, the field before an extension is zero-padded to a
+        whole number of words and to at least 128 octets, and the length
+        attribute counts it (:rfc:`4884#section-3`); without an extension it is
+        zero.
+
+        Args:
+            data: original datagram field
+            extension: extension structure, see :meth:`_make_extension`
+            words: length attribute
+            unit: octets in a word, four for ICMPv4 and eight for ICMPv6
+            message: type of the message
+            model: data model the message is rebuilt from, whose short read keeps
+                the octets captured past its field in ``data``
+
+        Returns:
+            The octets after the second word of the message, and its length
+            attribute.
+
+        Raises:
+            ProtocolError: If ``words`` does not fit in an octet, or, before an
+                extension, is zero, which says there is none
+                (:rfc:`4884#section-5.4`), or counts fewer than the 128 octets an
+                extension follows (:rfc:`4884#section-3`), where no parse reads
+                it back.
+
+        Warns:
+            ProtocolWarning: If ``words`` does not count ``data``, on a rebuild;
+                refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        data = bytes(data)
+        octets = b''
+        if extension is not None:
+            octets = self._make_extension(extension, message=message)
+            if words is None:
+                size = max(-(-len(data) // unit) * unit, 128)
+                data = data.ljust(size, b'\x00')
+                words = size // unit
+        if words is None:
+            return data, 0
+        words = self._make_uint(words, bits=8, name='length attribute')
+        record = model.get('__short_read__') if callable(getattr(model, 'get', None)) else None
+        if extension is not None and not words:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid length attribute: 0 words before an '
+                                'extension, which a zero says there is none of')
+        if extension is not None and words * unit < 128:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words before '
+                                'an extension, short of the 128 octets of original datagram it follows')
+        if words and words * unit != len(data) and record is None:
+            mimic = None  # type: Optional[Literal['accept', 'refuse']]
+            if extension is None and words * unit < min(len(data), 128):
+                # NOTE: The attribute short of 128 octets that _read_original_datagram reads silently under
+                # Wireshark and Scapy 2.8.0 builds silently under them.
+                mimic = self._mimic(wireshark='accept',
+                                    scapy='accept' if (self.alias, message) in _SCAPY_EXTENSIONS else None)
+            nonconforming(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, for an '
+                          f'original datagram field of {len(data)} octet(s)', mimic=mimic)
+        return data + octets, words
+
+    def _read_extension(self, data: 'bytes', *, message: 'int') -> 'Data_Extension':
+        """Read an ICMP Extension Structure.
+
+        Structure of the ICMP Extension Header [:rfc:`4884#section-7`], one or
+        more objects after it [:rfc:`4884#section-8`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |Version|      (Reserved)       |           Checksum            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |             Length            |   Class-Num   |   C-Type      |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           |                   // (Object payload) //                      |
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Each object is read by the method :attr:`__object__` registers for its
+        Class-Num, in the messages its specification appends it to, and as not
+        decoded anywhere else, since an object a receiver does not recognise
+        makes no message malformed (:rfc:`4884#section-7`). Under
+        :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, the checksum is
+        verified (:rfc:`4884#section-9`), all zeros reading as
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`.
+
+        Args:
+            data: octets of the structure
+            message: type of the message it is appended to
+
+        Returns:
+            Parsed extension structure.
+
+        Raises:
+            ProtocolError: If ``data`` holds no header, or an object length is
+                short of its header or runs past ``data``.
+
+        Warns:
+            ProtocolWarning: If the version is not 2, the reserved bits are not
+                zero, an object length is not a whole number of words, there is
+                no object, or two Interface Information or Extended Interface
+                Information objects give one role (:rfc:`5837#section-4.5`), on a
+                parse or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        if len(data) < 4:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: {len(data)} octet(s) past '
+                                'the original datagram hold no extension header')
+        schema = cast('Schema_Extension', Schema_Extension.unpack(data, len(data), {}))  # type: ignore[call-arg,misc]
+        version, reserved = schema.version['version'], schema.version['reserved']
+        # NOTE: Wireshark checks none of these rules but decodes no object past a version other than 1 or 2;
+        # Scapy 2.8.0 reads the structure only after the original datagram of an error, and checks none either.
+        scapy = 'accept' if (self.alias, message) in _SCAPY_EXTENSIONS else None  # type: Optional[Literal['accept']]
+        mimic = self._mimic(wireshark='accept', scapy=scapy)
+        if version != 2:
+            nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension version: {version}, not 2',
+                          mimic=mimic)
+        undecoded = version not in (1, 2) and config.MIMIC == 'wireshark'
+        if reserved:
+            nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension reserved bits: {reserved:#05x}, not 0',
+                          mimic=mimic)
+
+        objects = []  # type: list[Data_ExtensionObject]
+        octets, offset = schema.data, 0
+        while offset < len(octets):
+            size = self._read_uint(octets, offset, size=2, what='extension object header')
+            if size < 4 or offset + size > len(octets):
+                raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: extension object length '
+                                    f'{size}, short of its header or past the {len(octets) - offset} octet(s) left')
+            if size % 4:
+                nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension object length: {size}, '
+                              'not a multiple of 4', mimic=mimic)
+            item = octets[offset:offset + size]  # pylint: disable=unsubscriptable-object
+            if undecoded:
+                unknown = cast('Schema_UnknownObject', Schema_UnknownObject.unpack(  # type: ignore[call-arg,misc]
+                    item, size, {'__data_end__': True}))
+                objects.append(self._read_obj_none(unknown, message=message))
+            else:
+                objects.append(self._read_object(item, message=message))
+            offset += size
+        if not objects:
+            nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension structure: no object', mimic=mimic)
+
+        # NOTE: Neither Wireshark nor Scapy 2.8.0 decodes an Extended Interface Information Object.
+        roles = set()  # type: set[tuple[int, int]]
+        for model in objects:
+            if isinstance(model, (Data_InterfaceInformationObject, Data_ExtendedInterfaceInformationObject)):
+                if (model.class_num, model.role) in roles:
+                    nonconforming(f'{self.alias}: [TypeNo {message}] [ClassNum {model.class_num}] two objects '
+                                  f'of role {model.role}', mimic=mimic if model.class_num == 2 else None)
+                roles.add((model.class_num, model.role))
+
+        extension = Data_Extension(
+            version=version,
+            reserved=reserved,
+            checksum=schema.checksum,
+            objects=tuple(objects),
+        )
+        if config.CHECKSUM_VERIFY:
+            from pcapkit.corekit.checksum.internet import verify_checksum  # isort: skip # pylint: disable=import-outside-toplevel
+            extension.__update__([
+                ('checksum_status', verify_checksum(f'{self.alias} extension', data, schema.checksum,
+                                                    absent=b'\x00\x00')),
+            ])
+        return extension
+
+    def _make_extension(self, extension: 'Data_Extension | Mapping[str, Any]', *, message: 'int') -> 'bytes':
+        """Make an ICMP Extension Structure.
+
+        Args:
+            extension: a data model, or a mapping of ``version`` (2 by default),
+                ``reserved`` (0), ``checksum`` (:data:`None`) and ``objects``,
+                each a data model or a mapping, see :meth:`_make_object`. A
+                :data:`None` checksum is computed when
+                :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on, zero
+                when it is off.
+            message: type of the message it is appended to
+
+        Returns:
+            Octets of the structure.
+
+        Raises:
+            ProtocolError: If ``extension`` is neither, or a value does not fit
+                its field.
+            UnexpectedKeyword: If a mapping holds any other key.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if isinstance(extension, Data_Extension):
+            version, reserved = extension.version, extension.reserved
+            checksum, objects = extension.checksum, extension.objects  # type: Optional[bytes], Iterable[Any]
+        elif isinstance(extension, collections.abc.Mapping):
+            self._check_keywords(extension, ('version', 'reserved', 'checksum', 'objects', 'checksum_status'),
+                                 name=f'[TypeNo {message}] [extension]')
+            version, reserved = extension.get('version', 2), extension.get('reserved', 0)
+            checksum, objects = extension.get('checksum'), extension.get('objects', ())
+        else:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension: {extension!r}')
+
+        schema = Schema_Extension(
+            version={
+                'version': self._make_uint(version, bits=4, name='extension version'),
+                'reserved': self._make_uint(reserved, bits=12, name='extension reserved bits'),
+            },
+            checksum=b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2,
+                                                                           name='extension checksum'),
+            data=b''.join(self._make_object(item, message=message).pack() for item in objects),
+        )
+        if checksum is None and config.CHECKSUM_COMPUTE:
+            from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
+            schema.checksum = compute_checksum(schema.pack())
+        return schema.pack()
+
+    def _object_in_scope(self, code: 'int', message: 'int') -> 'bool':
+        """Tell whether the specification of an object class appends it to a message.
+
+        Args:
+            code: Class-Num of the object.
+            message: type of the message
+
+        Returns:
+            Whether ``message`` of this member is one the object's specification
+            names; :data:`True` for a class whose specification is not followed
+            here.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if code == 1:
+            return (self.alias, message) in MPLS_LABEL_STACK_MESSAGES
+        if code in (2, 5, 7):
+            return (self.alias, message) in INTERFACE_INFORMATION_MESSAGES
+        if code == 3:
+            return (self.alias, message) in INTERFACE_IDENTIFICATION_MESSAGES
+        return True
+
+    def _read_object(self, octets: 'bytes', *, message: 'int') -> 'Data_ExtensionObject':
+        """Read an extension object, as not decoded where its reader cannot.
+
+        Args:
+            octets: octets of the object, as its length gives them
+            message: type of the message it is appended to
+
+        Returns:
+            Parsed object data.
+
+        Warns:
+            ProtocolWarning: If the pieces its C-Type lays out run past its
+                length, on a parse or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        code = octets[2]
+        name = self._lookup_registry(self.__object__, code) if self._object_in_scope(code, message) else 'none'
+        if isinstance(name, str):
+            meth = cast('ObjectParser', getattr(self, f'_read_obj_{name}', self._read_obj_none))
+        else:
+            meth = name[0]
+
+        model = None  # type: Optional[Data_ExtensionObject]
+        if meth != self._read_obj_none:  # pylint: disable=comparison-with-callable
+            schema = Schema_ExtensionObject.registry[code].unpack(  # pylint: disable=unsubscriptable-object
+                octets, len(octets), {'__data_end__': True})
+            if '__short_read__' in schema.__dict__:
+                # NOTE: Wireshark reads the pieces of an MPLS Label Stack or Interface Information Object
+                # that fit, unflagged (epan/dissectors/packet-icmp.c).
+                nonconforming(f'{self.alias}: [TypeNo {message}] [ClassNum {code}] invalid format: the pieces '
+                              f'its C-Type {schema.c_type:#04x} lays out run past its length of {len(octets)}',
+                              mimic=self._mimic(wireshark='accept') if code in (1, 2) else None)
+            else:
+                model = meth(schema, message=message)
+        if model is None:
+            unknown = cast('Schema_UnknownObject', Schema_UnknownObject.unpack(  # type: ignore[call-arg,misc]
+                octets, len(octets), {'__data_end__': True}))
+            model = self._read_obj_none(unknown, message=message)
+        return model
+
+    def _make_object(self, item: 'Data_ExtensionObject | Mapping[str, Any]', *,
+                     message: 'int') -> 'Schema_ExtensionObject':
+        """Make an extension object.
+
+        Args:
+            item: a data model, an
+                :class:`~pcapkit.protocols.internet.icmp.data.UnknownObject` made
+                as its octets anywhere; or a mapping of ``class_num`` and the
+                keywords of the constructor :attr:`__object__` registers for it.
+            message: type of the message it is appended to
+
+        Returns:
+            Constructed object schema.
+
+        Raises:
+            ProtocolError: If ``item`` is neither, has no ``class_num``, or is not
+                an :class:`~pcapkit.protocols.internet.icmp.data.UnknownObject` of
+                a class whose specification does not append it to ``message``.
+            UnexpectedKeyword: If a mapping holds a key the constructor does not
+                take.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if isinstance(item, Data_ExtensionObject):
+            code, fields = item.class_num, None  # type: int, Optional[dict[str, Any]]
+            unknown = isinstance(item, Data_UnknownObject)
+        elif isinstance(item, collections.abc.Mapping):
+            fields = dict(item)
+            if 'class_num' not in fields:
+                raise ProtocolError(f'{self.alias}: [TypeNo {message}] extension object has no class_num')
+            code = self._make_uint(fields.pop('class_num'), bits=8, name='class_num')
+            unknown = False
+        else:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension object: {item!r}')
+        if not unknown and not self._object_in_scope(code, message):
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] [ClassNum {code}] extension object not '
+                                'appended to this message type by its specification')
+
+        name = 'none' if unknown else self._lookup_registry(self.__object__, code)
+        if isinstance(name, str):
+            meth = cast('ObjectConstructor', getattr(self, f'_make_obj_{name}', self._make_obj_none))
+        else:
+            meth = name[1]
+        if fields is None:
+            return meth(code, cast('Data_ExtensionObject', item))
+        self._check_builder(meth, fields, name=f'[ClassNum {code}]')
+        return meth(code, **fields)
+
+    def _read_sub_objects(self, schema: 'Schema_InterfaceInformationObject | Schema_NodeIdentificationObject',
+                         ) -> 'Optional[tuple[Optional[Data_AddressSubObject], Optional[Data_NameSubObject]]]':
+        """Read the IP Address and Name Sub-Objects of an object.
+
+        Structure of the sub-objects [:rfc:`5837#section-4.2`,
+        :rfc:`5837#section-4.3`], shared by the Interface Information, Node
+        Identification and Extended Interface Information objects:
+
+        .. code-block:: text
+
+                      0                            31
+                     +-------+-------+-------+-------+
+                     |      AFI      |    Reserved   |
+                     +-------+-------+-------+-------+
+                     |         IP Address   ....
+
+                octet    0        1                                   63
+                     +--------+-----------................-----------------+
+                     | length |   interface name octets 1-63               |
+                     +--------+-----------................-----------------+
+
+        Args:
+            schema: parsed object schema
+
+        Returns:
+            The sub-objects present; :data:`None`, to read the object as not
+            decoded, for an AFI other than 1 and 2, whose address has no length
+            known.
+
+        Warns:
+            ProtocolWarning: For such an AFI, an address not of the family of
+                the datagram the message answers, or a name length that is not a
+                multiple of 4 from 4 to 64, on a parse or a rebuild; refused on a
+                construction (see :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        address = name = None
+        # NOTE: Wireshark and Scapy 2.8.0 read the sub-objects of the Interface Information Object alone, checking
+        # no AFI nor, but for Wireshark's flag on a zero, name length; Scapy misreads an AFI other than 1 and 2.
+        decoded = schema.class_num == 2
+        if schema.afi is not None:
+            if schema.afi not in (1, 2):
+                nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid IP Address Sub-Object AFI: '
+                              f'{schema.afi}, not 1 or 2', mimic=self._mimic(wireshark='accept') if decoded else None)
+                return None
+            if schema.afi != (1 if self.alias == 'ICMPv4' else 2):
+                nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid IP Address Sub-Object AFI: '
+                              f'{schema.afi}, not the family of the datagram the message answers',
+                              mimic=self._mimic(wireshark='accept', scapy='accept') if decoded else None)
+            address = Data_AddressSubObject(
+                afi=schema.afi,
+                reserved=cast('bytes', schema.afi_reserved),
+                address=ipaddress.ip_address(cast('bytes', schema.address)),
+            )
+        if schema.name_length is not None:
+            if not 4 <= schema.name_length <= 64 or schema.name_length % 4:
+                nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid Name Sub-Object length: '
+                              f'{schema.name_length}, not a multiple of 4 from 4 to 64',
+                              mimic=self._mimic(wireshark='accept' if schema.name_length else None,
+                                                scapy='accept') if decoded else None)
+            name = Data_NameSubObject(
+                length=schema.name_length,
+                name=cast('bytes', schema.name),
+            )
+        return address, name
+
+    def _make_sub_objects(self, schema: 'Type[Schema_InterfaceInformationObject | Schema_NodeIdentificationObject]',
+                         code: 'int', flags: 'int', *, if_index: 'Optional[int]' = None,
+                         address: 'Optional[Data_AddressSubObject | Mapping[str, Any] | Any]' = None,
+                         name: 'Optional[Data_NameSubObject | Mapping[str, Any] | bytes | str]' = None,
+                         mtu: 'Optional[int]' = None,
+                         data: 'bytes' = b'') -> 'Schema_InterfaceInformationObject | Schema_NodeIdentificationObject':
+        """Make an object of the pieces its C-Type says are present.
+
+        Args:
+            schema: object schema class
+            code: Class-Num of the object
+            flags: bits of the C-Type other than those of the pieces
+            if_index: ifIndex
+            address: IP Address Sub-Object: a data model, a mapping of
+                ``address`` and, by default those of its family and zeros,
+                ``afi`` and ``reserved``, or an IP address
+            name: Name Sub-Object: a data model, a mapping of ``name`` and, by
+                default the name padded with ASCII NUL to a whole number of
+                words, ``length``, or the name itself, as :obj:`str` in UTF-8
+            mtu: MTU
+            data: octets after the pieces
+
+        Returns:
+            Constructed object schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field, or an ``afi`` does
+                not name the family of its address.
+            UnexpectedKeyword: If a mapping holds any other key.
+
+        .. versionadded:: 1.13.0
+
+        """
+        c_type, size = flags, 4 + len(data)
+        fields = dict.fromkeys(('afi', 'afi_reserved', 'address', 'name_length', 'name'))  # type: dict[str, Any]
+        if schema is Schema_InterfaceInformationObject:
+            fields.update(if_index=None, mtu=None)
+            if if_index is not None:
+                c_type |= 0x08
+                fields['if_index'] = self._make_uint(if_index, bits=32, name='if_index')
+                size += 4
+            if mtu is not None:
+                c_type |= 0x01
+                fields['mtu'] = self._make_uint(mtu, bits=32, name='mtu')
+                size += 4
+        if address is not None:
+            if isinstance(address, Data_AddressSubObject):
+                afi, reserved, value = address.afi, address.reserved, address.address  # type: Optional[int], Any, Any
+            elif isinstance(address, collections.abc.Mapping):
+                self._check_keywords(address, ('afi', 'reserved', 'address'), name=f'[ClassNum {code}] [address]')
+                afi, reserved, value = address.get('afi'), address.get('reserved', b'\x00\x00'), address.get('address')
+            else:
+                afi, reserved, value = None, b'\x00\x00', address
+            ip = parse_ip_address(value, f'{self.alias}: [ClassNum {code}] IP address')
+            family = 1 if ip.version == 4 else 2
+            afi = family if afi is None else self._make_uint(afi, bits=16, name='afi')
+            if afi != family:
+                raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid AFI: {afi}, not {family} '
+                                    f'for an IPv{ip.version} address')
+            c_type |= 0x04
+            fields.update(afi=afi, afi_reserved=self._make_octets(reserved, size=2, name='afi reserved octets'),
+                          address=ip.packed)
+            size += 4 + len(ip.packed)
+        if name is not None:
+            if isinstance(name, Data_NameSubObject):
+                length, text = name.length, name.name  # type: Optional[int], Any
+            elif isinstance(name, collections.abc.Mapping):
+                self._check_keywords(name, ('length', 'name'), name=f'[ClassNum {code}] [name]')
+                length, text = name.get('length'), name.get('name', b'')
+            else:
+                length, text = None, name
+            octets = text.encode('utf-8') if isinstance(text, str) else bytes(text)
+            if length is None:
+                octets += bytes(-(len(octets) + 1) % 4)
+                length = len(octets) + 1
+            c_type |= 0x02
+            fields.update(name_length=self._make_uint(length, bits=8, name='name length'), name=octets)
+            size += 1 + len(octets)
+        return schema(
+            length=self._make_uint(size, bits=16, name='extension object length'),
+            class_num=code,
+            c_type=c_type,
+            data=data,
+            **fields,
+        )
+
+    def _read_probe(self, data: 'bytes', *, local: 'bool', message: 'int',
+                    cut: 'bool') -> 'tuple[Optional[Data_Extension], bytes]':
+        """Read the ICMP Extension Structure of an Extended Echo Request (:rfc:`8335#section-2`).
+
+        Past a cut nothing is decoded, so all of ``data`` is kept as its octets.
+
+        Args:
+            data: octets after the second word of the message
+            local: its L bit
+            message: type of the message
+            cut: whether the capture cut the message short, see :meth:`_cut_short`
+
+        Returns:
+            The extension structure, if decoded, and the octets kept.
+
+        Raises:
+            ProtocolError: If ``data`` is no extension structure, see :meth:`_read_extension`.
+
+        Warns:
+            ProtocolWarning: If there is no extension structure, it holds not
+                exactly one Interface Identification Object, or with the L bit
+                clear the object identifies no interface by address, on a parse
+                or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        if cut:
+            return None, data
+        # NOTE: Wireshark reads the request checking none of these rules (epan/dissectors/packet-icmp.c).
+        mimic = self._mimic(wireshark='accept')
+        if not data:
+            nonconforming(f'{self.alias}: [TypeNo {message}] invalid format: no extension structure identifies '
+                          'the probed interface', mimic=mimic)
+            return None, b''
+        extension = self._read_extension(data, message=message)
+        objects = [item for item in extension.objects if item.class_num == 3]
+        if len(objects) != 1:
+            nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension structure: {len(objects)} Interface '
+                          'Identification Objects, not exactly one', mimic=mimic)
+        elif not local and not isinstance(objects[0], Data_InterfaceIdentificationByAddress):
+            nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension structure: L bit clear, but the '
+                          'Interface Identification Object identifies no interface by address', mimic=mimic)
+        return extension, b''
+
+    def _read_mobility(self, data: 'bytes', *, code: 'int', message: 'int',
+                       cut: 'bool') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
+        """Read the body of an Experimental Mobility message (:rfc:`4065#section-8`).
+
+        The body is read by the method :attr:`__mobility__` registers for its
+        subtype. Past a cut nothing is decoded, so all of ``data`` is kept as
+        its octets.
+
+        Args:
+            data: octets after the subtype and the reserved octets
+            code: subtype of the message
+            message: type of the message
+            cut: whether the capture cut the message short, see :meth:`_cut_short`
+
+        Returns:
+            The body, if decoded, and the octets kept.
+
+        Raises:
+            ProtocolError: If the body is malformed, as its reader says.
+
+        .. versionadded:: 1.13.0
+
+        """
+        name = 'none' if cut else self._lookup_registry(self.__mobility__, code)
+        if isinstance(name, str):
+            meth = cast('MobilityParser', getattr(self, f'_read_mobility_{name}', self._read_mobility_none))
+        else:
+            meth = name[0]
+        return meth(data, message=message)
+
+    def _make_mobility(self, code: 'int', body: 'Data_MobilityMessage | Mapping[str, Any]', *,
+                       message: 'int') -> 'bytes':
+        """Make the body of an Experimental Mobility message.
+
+        Args:
+            code: subtype of the message
+            body: a data model, or a mapping of the keywords of the constructor
+                :attr:`__mobility__` registers for ``code``
+            message: type of the message
+
+        Returns:
+            Octets of the body.
+
+        Raises:
+            ProtocolError: If ``body`` is neither, or cannot be made.
+            UnexpectedKeyword: If a mapping holds a key the constructor does not take.
+
+        .. versionadded:: 1.13.0
+
+        """
+        name = self._lookup_registry(self.__mobility__, code)
+        if isinstance(name, str):
+            meth = cast('MobilityConstructor', getattr(self, f'_make_mobility_{name}', self._make_mobility_none))
+        else:
+            meth = name[1]
+        if isinstance(body, Data_MobilityMessage):
+            return meth(code, body)
+        if isinstance(body, collections.abc.Mapping):
+            fields = dict(body)
+            self._check_builder(meth, fields, name=f'[TypeNo {message}] [Subtype {code}]')
+            return meth(code, **fields)
+        raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid Experimental Mobility body: {body!r}')
+
+    def _read_card_options(self, data: 'bytes', *, message: 'int') -> 'tuple[Data_CARDOption, ...]':
+        """Read the options of a CARD message, each by the method :attr:`__card_option__` registers for its type.
+
+        An option whose length ends inside the fields of its type is read as not
+        decoded.
+
+        Args:
+            data: octets of the options
+            message: type of the message
+
+        Returns:
+            The options, in order.
+
+        Raises:
+            ProtocolError: If an option length is zero or runs past ``data``.
+
+        Warns:
+            ProtocolWarning: If an option length ends inside the fields of its
+                type, on a parse or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        options = []  # type: list[Data_CARDOption]
+        offset = 0
+        while offset < len(data):
+            size = 8 * data[offset + 1] if offset + 1 < len(data) else 0
+            if not size or offset + size > len(data):
+                raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: CARD option of '
+                                    f'{size} octet(s), none or past the {len(data) - offset} octet(s) left')
+            octets, code = data[offset:offset + size], data[offset]
+            name = self._lookup_registry(self.__card_option__, code)
+            if isinstance(name, str):
+                meth = cast('CARDOptionParser', getattr(self, f'_read_card_{name}', self._read_card_none))
+            else:
+                meth = name[0]
+            model = None  # type: Optional[Data_CARDOption]
+            if meth != self._read_card_none:  # pylint: disable=comparison-with-callable
+                schema = Schema_CARDOption.registry[code].unpack(  # pylint: disable=unsubscriptable-object
+                    octets, size, {'__data_end__': True})
+                if '__short_read__' not in schema.__dict__:
+                    model = meth(schema, message=message)
+                else:
+                    # NOTE: As an option whose Length ends inside its fields is warned of and read on (#3236);
+                    # a cut never reaches here, see _read_mobility.
+                    nonconforming(f'{self.alias}: [TypeNo {message}] [CARD {code}] invalid option length: '
+                                  f'{size} octet(s), short of the fields of its type')
+            if model is None:
+                unknown = Schema_UnknownCARDOption.unpack(  # type: ignore[call-arg,misc]
+                    octets, size, {'__data_end__': True})  # type: Schema_UnknownCARDOption
+                model = self._read_card_none(unknown, message=message)
+            options.append(model)
+            offset += size
+        return tuple(options)
+
+    def _make_card_options(self, items: 'Iterable[Data_CARDOption | Mapping[str, Any]]') -> 'bytes':
+        """Make the options of a CARD message.
+
+        Args:
+            items: each a data model, an
+                :class:`~pcapkit.protocols.internet.icmp.data.UnknownCARDOption`
+                made as its octets; or a mapping of ``type`` and the keywords of
+                the constructor :attr:`__card_option__` registers for it
+
+        Returns:
+            Octets of the options.
+
+        Raises:
+            ProtocolError: If an item is neither, or has no ``type``.
+            UnexpectedKeyword: If a mapping holds a key the constructor does not take.
+
+        .. versionadded:: 1.13.0
+
+        """
+        octets = b''
+        for item in items:
+            if isinstance(item, Data_CARDOption):
+                code, fields = item.type, None  # type: int, Optional[dict[str, Any]]
+                unknown = isinstance(item, Data_UnknownCARDOption)
+            elif isinstance(item, collections.abc.Mapping):
+                fields = dict(item)
+                if 'type' not in fields:
+                    raise ProtocolError(f'{self.alias}: CARD option has no type')
+                code, unknown = self._make_uint(fields.pop('type'), bits=8, name='CARD option type'), False
+            else:
+                raise ProtocolError(f'{self.alias}: invalid CARD option: {item!r}')
+            name = 'none' if unknown else self._lookup_registry(self.__card_option__, code)
+            if isinstance(name, str):
+                meth = cast('CARDOptionConstructor', getattr(self, f'_make_card_{name}', self._make_card_none))
+            else:
+                meth = name[1]
+            if fields is None:
+                octets += meth(code, cast('Data_CARDOption', item)).pack()
+            else:
+                self._check_builder(meth, fields, name=f'[CARD {code}]')
+                octets += meth(code, **fields).pack()
+        return octets
+
+    def _read_card_sub_options(self, data: 'bytes', *, code: 'int',
+                               message: 'int') -> 'tuple[Data_CARDSubOption, ...]':
+        """Read the sub-options of a CARD option (:rfc:`4066#section-5.1.3`).
+
+        Structure of a sub-option, whose data is left as captured:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |Sub-Option Type|Sub-Option Len |       Sub-Option Data . . .
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            data: octets of the sub-options
+            code: type of the option holding them
+            message: type of the message
+
+        Returns:
+            The sub-options, in order.
+
+        Raises:
+            ProtocolError: If a sub-option length is zero or runs past ``data``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        items = []  # type: list[Data_CARDSubOption]
+        offset = 0
+        while offset < len(data):
+            size = 8 * data[offset + 1] if offset + 1 < len(data) else 0
+            if not size or offset + size > len(data):
+                raise ProtocolError(f'{self.alias}: [TypeNo {message}] [CARD {code}] invalid format: sub-option of '
+                                    f'{size} octet(s), none or past the {len(data) - offset} octet(s) left')
+            schema = cast('Schema_CARDSubOption', Schema_CARDSubOption.unpack(  # type: ignore[call-arg,misc]
+                data[offset:offset + size], size, {}))
+            items.append(Data_CARDSubOption(type=schema.type, length=schema.length, data=schema.data))
+            offset += size
+        return tuple(items)
+
+    def _make_card_sub_options(self, items: 'Iterable[Data_CARDSubOption | Mapping[str, Any]]', *,
+                               code: 'int') -> 'bytes':
+        """Make the sub-options of a CARD option.
+
+        Args:
+            items: each a data model, or a mapping of ``type``, ``data`` and, by
+                default ``data`` padded with zeros to a whole number of 8-octet
+                units, ``length``
+            code: type of the option holding them
+
+        Returns:
+            Octets of the sub-options.
+
+        Raises:
+            ProtocolError: If an item is neither, its ``length`` does not count
+                it, or a value does not fit its field.
+            UnexpectedKeyword: If a mapping holds any other key.
+
+        .. versionadded:: 1.13.0
+
+        """
+        octets = b''
+        for item in items:
+            if isinstance(item, Data_CARDSubOption):
+                kind, length, data = item.type, item.length, item.data  # type: Any, Optional[int], bytes
+            elif isinstance(item, collections.abc.Mapping):
+                self._check_keywords(item, ('type', 'length', 'data'), name=f'[CARD {code}] [sub-option]')
+                kind, length, data = item.get('type', 0), item.get('length'), bytes(item.get('data', b''))
+            else:
+                raise ProtocolError(f'{self.alias}: [CARD {code}] invalid sub-option: {item!r}')
+            if length is None:
+                data += bytes(-(2 + len(data)) % 8)
+                length = (2 + len(data)) // 8
+            elif 8 * length != 2 + len(data):
+                raise ProtocolError(f'{self.alias}: [CARD {code}] invalid sub-option length: {length}, for '
+                                    f'{2 + len(data)} octet(s)')
+            octets += Schema_CARDSubOption(
+                type=self._make_uint(kind, bits=8, name='sub-option type'),
+                length=self._make_uint(length, bits=8, name='sub-option length'),
+                data=data,
+            ).pack()
+        return octets
+
+    def _read_cxtp_blocks(self, data: 'bytes', *, message: 'int') -> 'tuple[Data_ContextDataBlock, ...]':
+        """Read the Context Data Blocks of a CXTP message (:rfc:`4067#section-2.4`).
+
+        Structure of a Context Data Block, whose data is left as captured:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Feature Profile Type (FPT)  |  Length       |P|  Reserved   |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                   Presence Vector (if P = 1)                  |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           ~                              Data                             ~
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        A length of zero is the four octets a request typically holds alone.
+
+        Args:
+            data: octets of the blocks
+            message: type of the message
+
+        Returns:
+            The blocks, in order.
+
+        Raises:
+            ProtocolError: If a block runs past ``data``, or is short of its
+                presence vector.
+
+        .. versionadded:: 1.13.0
+
+        """
+        blocks = []  # type: list[Data_ContextDataBlock]
+        offset = 0
+        while offset < len(data):
+            size = max(8 * data[offset + 2], 4) if offset + 2 < len(data) else 0
+            if not size or offset + size > len(data) or data[offset + 3] & 0x80 and size < 8:
+                raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: context data block of '
+                                    f'{size} octet(s), past the {len(data) - offset} octet(s) left or short of '
+                                    'its presence vector')
+            schema = cast('Schema_ContextDataBlock', Schema_ContextDataBlock.unpack(  # type: ignore[call-arg,misc]
+                data[offset:offset + size], size, {}))
+            blocks.append(Data_ContextDataBlock(
+                fpt=schema.fpt,
+                length=schema.length,
+                p=bool(schema.flags['p']),
+                reserved=schema.flags['reserved'],  # pylint: disable=unsubscriptable-object
+                presence_vector=schema.presence_vector,
+                data=schema.data,
+            ))
+            offset += size
+        return tuple(blocks)
+
+    def _make_cxtp_blocks(self, items: 'Iterable[Data_ContextDataBlock | Mapping[str, Any]]', *,
+                          code: 'int') -> 'bytes':
+        """Make the Context Data Blocks of a CXTP message.
+
+        Args:
+            items: each a data model, or a mapping of ``fpt``, ``reserved``,
+                ``presence_vector``, ``data`` and, by default ``data`` padded
+                with zeros to a whole number of 8-octet units, ``length``; the P
+                flag is whether there is a presence vector
+            code: type of the message
+
+        Returns:
+            Octets of the blocks.
+
+        Raises:
+            ProtocolError: If an item is neither, its ``length`` does not count
+                it, or a value does not fit its field.
+            UnexpectedKeyword: If a mapping holds any other key.
+
+        .. versionadded:: 1.13.0
+
+        """
+        octets = b''
+        for item in items:
+            if isinstance(item, Data_ContextDataBlock):
+                fpt, length, reserved = item.fpt, item.length, item.reserved  # type: Any, Optional[int], Any
+                vector, data = item.presence_vector, item.data  # type: Optional[int], bytes
+            elif isinstance(item, collections.abc.Mapping):
+                self._check_keywords(item, ('fpt', 'length', 'p', 'reserved', 'presence_vector', 'data'),
+                                     name=f'[CXTP {code}] [block]')
+                fpt, length, reserved = item.get('fpt', 0), item.get('length'), item.get('reserved', 0)
+                vector, data = item.get('presence_vector'), bytes(item.get('data', b''))
+            else:
+                raise ProtocolError(f'{self.alias}: [CXTP {code}] invalid context data block: {item!r}')
+            head = 4 if vector is None else 8
+            if length is None:
+                data += bytes(-(head + len(data)) % 8)
+                length = (head + len(data)) // 8
+            elif max(8 * length, 4) != head + len(data):
+                raise ProtocolError(f'{self.alias}: [CXTP {code}] invalid context data block length: {length}, '
+                                    f'for {head + len(data)} octet(s)')
+            octets += Schema_ContextDataBlock(
+                fpt=self._make_uint(fpt, bits=16, name='fpt'),
+                length=self._make_uint(length, bits=8, name='context data block length'),
+                flags={
+                    'p': int(vector is not None),
+                    'reserved': self._make_uint(reserved, bits=7, name='context data block reserved bits'),
+                },
+                presence_vector=None if vector is None else self._make_uint(vector, bits=32, name='presence vector'),
+                data=data,
+            ).pack()
+        return octets
+
+    def _make_cxtp_addresses(self, code: 'int', *addresses: 'Any') -> 'list[IPv4Address | IPv6Address]':
+        """Check the addresses of a CXTP message, which its one V flag gives the family of.
+
+        Args:
+            code: type of the message
+            *addresses: the addresses, as the caller gave them
+
+        Returns:
+            The addresses.
+
+        Raises:
+            ProtocolError: If an address is missing or invalid, or two are of
+                different families.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if any(value is None for value in addresses):
+            raise ProtocolError(f'{self.alias}: [CXTP {code}] no address given')
+        values = [parse_ip_address(value, f'{self.alias}: [CXTP {code}] address') for value in addresses]
+        if len({value.version for value in values}) > 1:
+            raise ProtocolError(f'{self.alias}: [CXTP {code}] invalid addresses: of two families, which one V '
+                                'flag cannot give')
+        return values
+
+    @staticmethod
+    def _mimic(*, wireshark: 'Optional[Literal["accept", "refuse"]]' = None,
+               dpkt: 'Optional[Literal["accept", "refuse"]]' = None,
+               scapy: 'Optional[Literal["accept", "refuse"]]' = None) -> 'Optional[Literal["accept", "refuse"]]':
+        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a message breaking a rule.
+
+        Args:
+            wireshark: What Wireshark does with it.
+            dpkt: What dpkt does with it.
+            scapy: What Scapy does with it.
+
+        Returns:
+            The value given for the engine named; :data:`None`, for an engine
+            given none, which reads as unset, and when none is named.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return {'wireshark': wireshark, 'dpkt': dpkt, 'scapy': scapy}.get(cast('str', config.MIMIC))

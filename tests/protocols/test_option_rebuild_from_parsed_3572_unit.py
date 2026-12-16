@@ -59,6 +59,10 @@ def _from_records(options: 'Any', family: 'Any', parsed: 'Any') -> 'Any':
     return family.rebuild(tuple(item.to_dict() for item in parsed))
 
 
+def _from_model(options: 'Any', family: 'Any', parsed: 'Any') -> 'Any':
+    return family.rebuild(parsed.to_dict())
+
+
 def _from_ppp(options: 'Any', family: 'Any', parsed: 'Any') -> 'Any':
     protocol, packet = parsed
     return family.rebuild((protocol, packet.to_dict()))
@@ -130,6 +134,10 @@ TO_DICT_FORMS = {
     'hip-parameter': _from_pairs,
     'hopopt-option': _from_pairs,
     'httpv2-frame': _from_httpv2,
+    'icmp-card-option': _from_records,
+    'icmp-cxtp-message': _from_model,
+    'icmp-extension-object': _from_records,
+    'icmp-mobility-subtype': _from_ppp,
     'icmpv4-type': _from_icmp,
     'icmpv6-nd-option': _from_pairs,
     'icmpv6-type': _from_icmp,
