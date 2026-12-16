@@ -20,7 +20,8 @@ after every edit.
   ``<name>-dark`` twin in Mermaid's dark theme, which only recolours the light
   ``.drawio``, and each page shows the two as furo's ``only-light`` and ``only-dark``
   pair. The drawn body of each export, beside its ``content`` copy, paints only in its
-  palette, and the dark body only recolours the light one.
+  palette and fades only the strokes its source fades, and the dark body only recolours
+  the light one.
 
 The checks read the docs tree and import nothing from pcapkit.
 
@@ -28,6 +29,7 @@ The checks read the docs tree and import nothing from pcapkit.
 
 from __future__ import annotations
 
+import collections
 import pathlib
 import re
 import tempfile
@@ -352,6 +354,40 @@ def _off_palette(directory: 'pathlib.Path') -> 'list[str]':
     return found
 
 
+def _level(value: 'str', scale: 'int' = 1) -> 'str':
+    """An opacity as SVG writes it, ``0.25`` for ``.25`` or for draw.io's ``25`` at a scale of 100.
+
+    A value that is no number is kept as it is.
+    """
+    try:
+        return f'{float(value) / scale:g}'
+    except ValueError:
+        return value
+
+
+def _faded(directory: 'pathlib.Path') -> 'list[str]':
+    """Each export whose drawn body fades a shape's stroke other than as its ``.drawio`` does.
+
+    The body carries ``stroke-opacity``, as an attribute or inside a ``style``, once for
+    each cell of its source at the matching ``strokeOpacity``, so a light export carries
+    none.
+    """
+    found = []
+    for path in sorted(directory.glob(f'*{EXPORT}')):
+        source = path.with_suffix(SOURCE)
+        if not source.is_file():
+            continue
+        cells = ET.parse(source).getroot().iter('mxCell')
+        levels = (_style(cell.get('style', '')).get('strokeOpacity') for cell in cells)
+        wanted = collections.Counter(_level(level, 100) for level in levels if level is not None)
+        painted = collections.Counter(_level(value) for element in ET.parse(path).getroot().iter()
+                                      for key, value in _paints(element) if key == OPACITY)
+        found += [f'{path.name}: paints {OPACITY}={value} on {painted[value]} shape(s), not the '
+                  f'{wanted[value]} its {source.name} sets' for value in sorted(wanted | painted)
+                  if wanted[value] != painted[value]]
+    return found
+
+
 def _redrawn(directory: 'pathlib.Path') -> 'list[str]':
     """Each ``<name>-dark.svg`` whose drawn body differs from ``<name>.svg`` beyond its colours.
 
@@ -655,6 +691,37 @@ class DiagramThemeTests(unittest.TestCase):
                 'page-dark.svg: paints fill=#ECECFF, off the dark palette',
                 'page.svg: paints stop-color=#FFC0CB, off the light palette',
                 'page.svg: paints stroke-opacity=0.25, off the light palette',
+            ])
+
+    def test_every_export_body_fades_what_its_source_fades(self) -> 'None':
+        self.assertEqual(_faded(DIAGRAMS), [])
+
+    def test_a_lost_or_stray_opacity_is_named(self) -> 'None':
+        """A dark body missing its source's opacity and a light body carrying one each fail.
+
+        An opacity in a ``style`` counts as one in an attribute, and an export without its
+        source is left to the pairing check.
+        """
+        model = '<mxfile><diagram><mxGraphModel><root>{}</root></mxGraphModel></diagram></mxfile>'
+        faded = '<mxCell id="box" style="container=1;strokeColor=#FFFFFF;strokeOpacity=25;" vertex="1"/>'
+        plain = '<mxCell id="box" style="container=1;strokeColor=#AAAA33;" vertex="1"/>'
+        svg = '<svg xmlns="http://www.w3.org/2000/svg" content="copy"><rect stroke="#fff"{}/></svg>'
+        cases = {
+            f'kept{DARK}': (faded, ' stroke-opacity="0.25"'),
+            f'styled{DARK}': (faded, ' style="stroke:#fff;stroke-opacity:.25"'),
+            f'stripped{DARK}': (faded, ''),
+            'added': (plain, ' stroke-opacity="0.25"'),
+            'plain': (plain, ''),
+        }
+        with tempfile.TemporaryDirectory() as scratch:
+            directory = pathlib.Path(scratch)
+            for name, (cell, opacity) in cases.items():
+                (directory / f'{name}{SOURCE}').write_text(model.format(cell), encoding='utf-8')
+                (directory / f'{name}{EXPORT}').write_text(svg.format(opacity), encoding='utf-8')
+            (directory / f'lone{EXPORT}').write_text(svg.format(' stroke-opacity="0.25"'), encoding='utf-8')
+            self.assertEqual(_faded(directory), [
+                'added.svg: paints stroke-opacity=0.25 on 1 shape(s), not the 0 its added.drawio sets',
+                'stripped-dark.svg: paints stroke-opacity=0.25 on 0 shape(s), not the 1 its stripped-dark.drawio sets',
             ])
 
     def test_every_dark_body_only_recolours_its_light_body(self) -> 'None':
