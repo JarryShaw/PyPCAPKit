@@ -90,6 +90,7 @@ __all__ = [
     'POP3',
     'RADIUS',
     'RARP', 'DRARP',
+    'RIP', 'RIPv1', 'RIPv2', 'RIPng',
     'RSerPool', 'ASAP', 'ENRP',
     'SIMCO',
     'SMTP',

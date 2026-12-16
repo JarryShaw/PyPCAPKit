@@ -123,6 +123,11 @@ FAMILIES = {
     'pcapkit.protocols.application.mqtt.const': ('application.mqttv311', 'application.mqttv5'),
     # NTPMessage and NTPControl subclass NTP, whose Modes and lengths they share.
     'pcapkit.protocols.application.ntp.const': ('application.ntp_message', 'application.ntp_control'),
+    # RIPv1, RIPv2 and RIPng subclass RIP, whose header, entry length and commands
+    # they share, and the first two its entry and extension-header schema helpers (#2982).
+    'pcapkit.protocols.application.rip.const': ('application.ripv1', 'application.ripv2',
+                                                'application.ripng'),
+    'pcapkit.protocols.application.rip.schema': ('application.ripv1', 'application.ripv2'),
     # SNMPv1, SNMPv2c and SNMPv3 subclass SNMP, whose pycrate loader they share; the
     # last two its mimic table, Integer32 bound and unbounded copies too (#3688).
     'pcapkit.protocols.application.snmp.const': ('application.snmpv2c', 'application.snmpv3'),

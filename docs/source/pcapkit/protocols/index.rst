@@ -212,6 +212,11 @@ Each layer's protocols subclass its base, directly or through a family:
        :class:`~pcapkit.protocols.application.rarp.protocol.RARP` subclasses
        :class:`~pcapkit.protocols.link.arp.protocol.ARP` too
    * -
+     - :class:`~pcapkit.protocols.application.rip.protocol.RIP`
+     - :class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1`,
+       :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2`,
+       :class:`~pcapkit.protocols.application.ripng.protocol.RIPng`
+   * -
      - :class:`~pcapkit.protocols.application.rserpool.protocol.RSerPool`
      - :class:`~pcapkit.protocols.application.asap.protocol.ASAP`,
        :class:`~pcapkit.protocols.application.enrp.protocol.ENRP`

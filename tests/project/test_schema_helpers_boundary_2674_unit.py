@@ -71,6 +71,9 @@ PROTOCOL = tuple(path for path in sorted(PROTOCOLS.rglob('schema.py')) if path n
 #: A family base's schema module its members share, mapped to the protocols of
 #: the family that may call it, each as :func:`protocol_key` gives it.
 SHARED = {
+    # The entries and extension headers RIPv1 and RIPv2 lay out alike (#2982).
+    'pcapkit.protocols.application.rip.schema': ('application.rip', 'application.ripv1',
+                                                 'application.ripv2'),
     # The IPv6 options [RFC 8200, section 4.2] both option headers carry.
     'pcapkit.protocols.internet.ipv6_ext.schema': ('internet.ipv6_ext', 'internet.hopopt',
                                                    'internet.ipv6_opts'),

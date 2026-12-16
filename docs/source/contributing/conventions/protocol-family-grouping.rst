@@ -167,7 +167,7 @@ a decision:
        VER -->|"yes: unchecked<br/>against the octets"| HAS
        VER -->|"no: TALI's fields,<br/>their OPCODE<br/>and LENGTH"| MEM
        OCT -->|"no: ICMP, LinuxSLL"| ERR
-       OCT -->|"yes: HTTP, IGMP,<br/>IP, L2TP, MQTT,<br/>OSPF, SNMP, STP"| HAS
+       OCT -->|"yes: HTTP, IGMP,<br/>IP, L2TP, MQTT,<br/>OSPF, RIP, SNMP, STP"| HAS
        OCT -->|"no, but a discriminator:<br/>DHCP's option 53,<br/>NTP's Mode, TALI's<br/>OPCODE and LENGTH"| MEM
        HAS{"a member for<br/>that version?"}
        HAS -->|"no, e.g. L2TP's 4"| ERR
@@ -184,7 +184,7 @@ And the member ``from_data`` gives through that base:
        SUB -->|no| FD{"which base?"}
        FD -->|"IGMP, IP, L2TP, MQTT,<br/>OSPF, SNMP:<br/>the data's version;<br/>TALI: the<br/>TALIContext's version"| HAS
        FD -->|"TALI, without one:<br/>the data's OPCODE<br/>and LENGTH"| MEM
-       FD -->|"DHCP, HTTP,<br/>ICMP, LinuxSLL,<br/>NTP, STP"| DM{"a member's<br/>data model?"}
+       FD -->|"DHCP, HTTP,<br/>ICMP, LinuxSLL,<br/>NTP, RIP, STP"| DM{"a member's<br/>data model?"}
        HAS{"a member for<br/>that version?"}
        HAS -->|"no, e.g. L2TP's 4"| ERR["ProtocolError"]
        HAS -->|yes| MEM["that member"]
@@ -249,6 +249,11 @@ And the member ``from_data`` gives through that base:
      - ``1``, ``2``, ``3``
      - the Version octet
      - ``version``
+   * - :class:`~pcapkit.protocols.application.rip.protocol.RIP`
+     - ``1``, ``2``, and one over ``2``, RIPv1's
+     - the Version octet, one over ``2`` RIPv1's to read, as
+       :rfc:`1058#section-3.4` has it
+     - the data model; a :obj:`dict` is refused
    * - :class:`~pcapkit.protocols.application.snmp.protocol.SNMP`
      - ``0``, ``1``, ``3``
      - :meth:`SNMP._version_of <pcapkit.protocols.application.snmp.protocol.SNMP._version_of>`:
@@ -279,6 +284,11 @@ keys would tell the members apart, since no key picks a member (:issue:`2628`).
 the data model's class too, an application of that ruling (:issue:`3115`): a BPDU's
 version does not pick its member, as a Configuration BPDU is one whatever its version
 and a BPDU of version 3 or more that fails the MST checks is an RST BPDU.
+:meth:`RIP.from_data <pcapkit.protocols.application.rip.protocol.RIP.from_data>` reads
+the data model's class as well (:issue:`2982`), as RIPng's version 1 is RIPv1's:
+:class:`~pcapkit.protocols.application.ripng.protocol.RIPng` joins the family by
+`Grouping by Name`_, as DHCPv6 does below, and UDP port 521, its own, binds it, so no
+octets through the base give it.
 
 **MQTT octets carry their version in a CONNECT packet alone** (:issue:`2977`). A
 packet whose type and Remaining Length one member alone lays out, such as AUTH, a
@@ -472,6 +482,10 @@ parsing and for construction alike. Ruled in review of :pr:`3107` (:issue:`3105`
        ``('SNMP',)``, while :class:`~pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c`
        and :class:`~pcapkit.protocols.application.snmpv3.protocol.SNMPv3` keep
        ``('SNMPv2c',)`` and ``('SNMPv3',)``;
+       :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2` ``('RIPv2',)`` and
+       :class:`~pcapkit.protocols.application.ripng.protocol.RIPng` ``('RIPng',)`` --
+       :class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1` narrows to
+       ``('RIP',)``, as SNMPv1 does;
        :class:`~pcapkit.protocols.application.bootp.protocol.BOOTP` ``('BOOTP',)`` and
        :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` ``('DHCPv6',)`` --
        :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4` narrows to
@@ -557,10 +571,12 @@ no version.
 **A member's alias is the name its documents give it, version included**
 (:issue:`3719`): :class:`~pcapkit.protocols.internet.icmpv4.protocol.ICMPv4`,
 :class:`~pcapkit.protocols.internet.igmpv1.protocol.IGMPv1`,
-:class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4` and
-:class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1` read ``ICMPv4``
+:class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`,
+:class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1` and
+:class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1` read ``ICMPv4``
 (:rfc:`4884#section-1`), ``IGMPv1`` (:rfc:`2236#section-2.1`), ``DHCPv4``
-(:rfc:`8415#section-4.2`) and ``SNMPv1`` (:rfc:`3411#section-2.14`), though each
+(:rfc:`8415#section-4.2`), ``SNMPv1`` (:rfc:`3411#section-2.14`) and ``RIPv1``
+(:rfc:`1923`), though each
 ``id()`` below drops the version. STPv0 reads ``STP``, which no document names apart
 from the family, and NTPMessage ``NTP`` before a message names its version; their
 bases always build a member, so no layer reads a base's alias.
@@ -618,6 +634,13 @@ is ``('SNMP',)``, while SNMPv2c and SNMPv3 keep the names :rfc:`3584#section-1.2
 :meth:`SNMP.id() <pcapkit.protocols.application.snmp.protocol.SNMP.id>` is
 ``('SNMP', 'SNMPv2c', 'SNMPv3')``. The member takes the package name ``SNMPv1``, as
 :rfc:`3584#section-1.1` names it, since the family base holds ``SNMP``.
+
+**RIP takes SNMP's shape** (:issue:`2982`). :rfc:`1058` names its protocol plain
+``RIP``, so :meth:`RIPv1.id() <pcapkit.protocols.application.ripv1.protocol.RIPv1.id>`
+is ``('RIP',)``, while RIPv2 and RIPng keep the names :rfc:`2453` and :rfc:`2080` give
+them, and :meth:`RIP.id() <pcapkit.protocols.application.rip.protocol.RIP.id>` is
+``('RIP', 'RIPv2', 'RIPng')``. The member takes the package name ``RIPv1``, as
+:rfc:`1923` names it, since the family base holds ``RIP``.
 
 **HTTP takes the RFC names as well** (:issue:`2524`). :rfc:`9113` names its protocol
 ``HTTP/2``, so :meth:`HTTPv2.id() <pcapkit.protocols.application.httpv2.protocol.HTTPv2.id>` is

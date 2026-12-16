@@ -47,6 +47,9 @@ __tier__ = 'LATEST'
 LISTS = {
     'application.httpv2:SettingsFrame.settings': 'application.httpv2:SettingPair',
     'application.mstp:MSTP.msti': 'application.mstp:MSTIMessage',
+    'application.ripng:RIPng.entries': 'application.ripng:RTE',
+    'application.ripv1:RIPv1.entries': 'application.ripv1:Entry',
+    'application.ripv2:RIPv2.entries': 'application.ripv2:Entry',
     'application.ssl:AvailableTrustAnchorList.trust_anchors': 'application.ssl:Opaque8',
     'application.ssl:CachedInformationClient.cached_info': 'application.ssl:CachedObject',
     'application.ssl:CertificateAuthorities.authorities': 'application.ssl:Opaque16',

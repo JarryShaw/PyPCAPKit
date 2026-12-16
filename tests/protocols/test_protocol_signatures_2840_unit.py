@@ -44,6 +44,7 @@ EXTRAS = {
     'SNMP': (('version', None),),
     'L2TPv3': (('version', None), ('udp', None)),
     'OSPF': (('version', None),),
+    'RIP': (('version', None),),
     'STP': (('version', None),),
     'Frame': (('num', REQUIRED), ('header', REQUIRED)),
     'PCAPNG': (('num', REQUIRED), ('sct', REQUIRED), ('ctx', REQUIRED)),

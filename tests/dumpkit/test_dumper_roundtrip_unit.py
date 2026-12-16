@@ -20,7 +20,6 @@ capture. :mod:`pcapkit` is imported inside each test, after
 
 """
 
-import contextlib
 import datetime
 import importlib.util
 import ipaddress
@@ -32,53 +31,14 @@ import struct
 import tempfile
 import unittest
 import warnings
-from typing import TYPE_CHECKING
 
-from tests._support import reimport_once_per_class
-
-if TYPE_CHECKING:
-    from typing import Iterator
+from tests._support import assert_no_logs, reimport_once_per_class
 
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-
-
-class _Recorder(logging.Handler):
-    """A handler that keeps the records instead of formatting them."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.records = []  # type: list[logging.LogRecord]
-
-    def emit(self, record: 'logging.LogRecord') -> None:
-        self.records.append(record)
-
-
-@contextlib.contextmanager
-def assert_no_logs(test: 'unittest.TestCase', name: 'str', level: 'int') -> 'Iterator[None]':
-    """:meth:`unittest.TestCase.assertNoLogs`, which is 3.10+, on every supported Python.
-
-    Takes ``name`` over as that method does -- its own handler only, ``level`` as
-    the threshold, no propagation -- and fails if the block logged anything.
-
-    """
-    logger = logging.getLogger(name)
-    recorder = _Recorder()
-    handlers, threshold, propagate = logger.handlers[:], logger.level, logger.propagate
-    logger.handlers = [recorder]
-    logger.setLevel(level)
-    logger.propagate = False
-    try:
-        yield
-    finally:
-        logger.handlers = handlers
-        logger.setLevel(threshold)
-        logger.propagate = propagate
-    test.assertEqual([(record.levelname, record.getMessage()) for record in recorder.records], [],
-                     f'unexpected logs on {name!r}')
 
 
 def pcap_file(major: 'int', minor: 'int') -> 'bytes':

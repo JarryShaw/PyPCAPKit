@@ -93,6 +93,8 @@ EXPECTED_TO_REJECT_ZERO = frozenset({
     'pcapkit.const.ppp.protocol.Protocol',
     # A RADIUS Type.Extended-Type is of Types 241 to 246 (RFC 6929 section 2.1; #3123).
     'pcapkit.const.radius.extended_attribute.ExtendedAttribute',
+    # IANA's RIPng Commands registry lists no command 0, nor a band holding it (#2982).
+    'pcapkit.const.rip.ripng_command.RIPngCommand',
     # An RFC 5321 Section 4.2 Reply-code opens with a digit of 2 to 5 (#2960).
     'pcapkit.const.smtp.reply_code.ReplyCode',
 })

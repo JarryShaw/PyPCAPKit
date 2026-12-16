@@ -54,6 +54,13 @@ _SNMP_TRAP = bytes.fromhex('3027' '020100' '0406' '7075626c6963' 'a41a' '0607' '
 #: which each RADIUS port reads, as none is bound to a Code.
 _RADIUS_REQUEST = bytes.fromhex('0101001b') + bytes(range(16)) + bytes.fromhex('0107') + b'user1'
 
+#: A RIPv2 Response of a route to 10.0.0.0/24 at metric 1 (RFC 2453, section 4).
+_RIP_RESPONSE = bytes.fromhex('02020000' '00020000' '0a000000' 'ffffff00' '00000000' '00000001')
+
+#: A RIPng Request for the whole routing table: prefix ``::``, prefix length 0
+#: and metric 16 (RFC 2080, section 2.4.1).
+_RIPNG_REQUEST = bytes.fromhex('01010000') + bytes(16) + bytes.fromhex('00000010')
+
 #: The payload each registered port is probed with.
 _PORT_PAYLOAD = {
     53: _DNS_MESSAGE,
@@ -63,6 +70,8 @@ _PORT_PAYLOAD = {
     123: _NTP_REQUEST,
     161: _SNMP_GET,
     162: _SNMP_TRAP,
+    520: _RIP_RESPONSE,
+    521: _RIPNG_REQUEST,
     546: _DHCPV6_SOLICIT,
     547: _DHCPV6_SOLICIT,
     1701: _L2TP_DATA,
@@ -102,6 +111,8 @@ PINNED_TARGETS = {
     'udp/123': ('pcapkit.protocols.application.ntp.protocol', 'NTP'),
     'udp/161': ('pcapkit.protocols.application.snmp.protocol', 'SNMP'),
     'udp/162': ('pcapkit.protocols.application.snmp.protocol', 'SNMP'),
+    'udp/520': ('pcapkit.protocols.application.rip.protocol', 'RIP'),
+    'udp/521': ('pcapkit.protocols.application.ripng.protocol', 'RIPng'),
     'udp/546': ('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
     'udp/547': ('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
     'udp/1701': ('pcapkit.protocols.link.l2tp.protocol', 'L2TP'),

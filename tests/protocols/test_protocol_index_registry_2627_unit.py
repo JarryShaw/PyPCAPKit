@@ -91,6 +91,10 @@ EXPECTED = {
     'pcapkit.protocols.application.pop3.protocol.POP3': (APP_TCP, 110),
     'pcapkit.protocols.application.radius.protocol.RADIUS': (APP_UDP, 1812),
     'pcapkit.protocols.application.rarp.protocol.RARP': (ETHERTYPE, 0x8035),
+    'pcapkit.protocols.application.rip.protocol.RIP': (APP_UDP, 520),
+    'pcapkit.protocols.application.ripng.protocol.RIPng': (APP_UDP, 521),
+    'pcapkit.protocols.application.ripv1.protocol.RIPv1': (APP_UDP, 520),
+    'pcapkit.protocols.application.ripv2.protocol.RIPv2': (APP_UDP, 520),
     'pcapkit.protocols.application.rna.protocol.RNA': (APP_SCTP, 25471),
     'pcapkit.protocols.application.rua.protocol.RUA': (APP_SCTP, 29169),
     'pcapkit.protocols.application.s1ap.protocol.S1AP': (APP_SCTP, 36412),
@@ -248,6 +252,10 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.protocols.application.ntp_message.protocol import NTPMessage
     from pcapkit.protocols.application.pop3.protocol import POP3
     from pcapkit.protocols.application.radius.protocol import RADIUS
+    from pcapkit.protocols.application.rip.protocol import RIP
+    from pcapkit.protocols.application.ripng.protocol import RIPng
+    from pcapkit.protocols.application.ripv1.protocol import RIPv1
+    from pcapkit.protocols.application.ripv2.protocol import RIPv2
     from pcapkit.protocols.application.rna.protocol import RNA
     from pcapkit.protocols.application.rua.protocol import RUA
     from pcapkit.protocols.application.s1ap.protocol import S1AP
@@ -305,6 +313,11 @@ def _instances() -> 'dict[str, Any]':
         'pcapkit.protocols.application.ntp_message.protocol.NTPMessage': NTPMessage.from_fields(),
         'pcapkit.protocols.application.pop3.protocol.POP3': POP3(b'QUIT\r\n'),
         'pcapkit.protocols.application.radius.protocol.RADIUS': RADIUS.from_fields(),
+        # a Request of no entries of each, which the base reads as RIPv1
+        'pcapkit.protocols.application.rip.protocol.RIP': RIP(RIPv1.from_fields().data),
+        'pcapkit.protocols.application.ripng.protocol.RIPng': RIPng.from_fields(),
+        'pcapkit.protocols.application.ripv1.protocol.RIPv1': RIPv1.from_fields(),
+        'pcapkit.protocols.application.ripv2.protocol.RIPv2': RIPv2.from_fields(),
         'pcapkit.protocols.application.simco.protocol.SIMCO': SIMCO(simco, len(simco)),
         'pcapkit.protocols.application.smtp.protocol.SMTP': SMTP(b'QUIT\r\n'),
         # an unparsed member of each, since decoding SNMP needs the optional pycrate

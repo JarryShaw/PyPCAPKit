@@ -294,8 +294,8 @@ class DispatchBindingTests(unittest.TestCase):
         from pcapkit.protocols.transport.udp.protocol import UDP
 
         self.assertEqual(sorted(TCP.__proto__), [20, 21, 22, 25, 53, 80, 110, 119, 143, 443, 587, 1883, 8080])
-        self.assertEqual(sorted(UDP.__proto__), [53, 67, 68, 80, 123, 161, 162, 546, 547, 1701, 1812, 1813, 3799,
-                                                 5684, 8080])
+        self.assertEqual(sorted(UDP.__proto__), [53, 67, 68, 80, 123, 161, 162, 520, 521, 546, 547, 1701, 1812,
+                                                 1813, 3799, 5684, 8080])
 
     def test_port_8443_is_deliberately_not_bound(self) -> None:
         """8443 is IANA's ``pcsync-https``, not an alternate HTTPS port.

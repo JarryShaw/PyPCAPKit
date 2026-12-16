@@ -69,6 +69,7 @@ if TYPE_CHECKING:
     from pcapkit.const.pppoe import *
     from pcapkit.const.radiotap import *
     from pcapkit.const.radius import *
+    from pcapkit.const.rip import *
     from pcapkit.const.rna import *
     from pcapkit.const.rserpool import *
     from pcapkit.const.rua import *
@@ -219,6 +220,8 @@ __all__ = [
     'RADIUS_ARAPZoneAccess', 'RADIUS_Prompt', 'RADIUS_ErrorCause', 'RADIUS_OperatorNamespace',
     'RADIUS_LocationProfile', 'RADIUS_EntityType', 'RADIUS_PrivacyFlag', 'RADIUS_LocationCapable',
     'RADIUS_RequestedLocationInfo', 'RADIUS_FramedManagementProtocol', 'RADIUS_ManagementTransportProtection',
+    # RIP
+    'RIP_Command', 'RIP_AddressFamily', 'RIP_Authentication', 'RIP_RIPngCommand',
     # RNA
     'RNA_ProcedureCode', 'RNA_ProtocolIE',
     # RSerPool
@@ -270,7 +273,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
     'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'e1ap', 'e2ap', 'eap', 'eapol', 'esp',
     'f1ap', 'forces', 'ftp', 'hip', 'hnbap', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap',
     'ipv4', 'ipv6', 'ipx', 'l2f', 'l2tp', 'linux', 'llc', 'm2ap', 'm3ap', 'mh', 'mpls', 'mqtt',
-    'nbap', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'radius', 'rna', 'rserpool',
-    'rua', 's1ap', 'sabp', 'sctp', 'smtp', 'snmpv1', 'snmpv2', 'ssh', 'sslv2', 'stp', 'tcp', 'tls',
+    'nbap', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'radius', 'rip', 'rna',
+    'rserpool', 'rua', 's1ap', 'sabp', 'sctp', 'smtp', 'snmpv1', 'snmpv2', 'ssh', 'sslv2', 'stp', 'tcp', 'tls',
     'vlan', 'x2ap', 'xnap', 'xwap',
 ))
