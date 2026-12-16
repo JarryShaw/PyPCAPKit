@@ -109,9 +109,16 @@ else:
     from pcapkit.vendor.dhcp import *
     from pcapkit.vendor.dhcpv6 import *
     from pcapkit.vendor.dns import *
+    from pcapkit.vendor.e1ap import *
+    from pcapkit.vendor.e2ap import *
+    from pcapkit.vendor.eap import *
+    from pcapkit.vendor.eapol import *
     from pcapkit.vendor.esp import *
+    from pcapkit.vendor.f1ap import *
+    from pcapkit.vendor.forces import *
     from pcapkit.vendor.ftp import *
     from pcapkit.vendor.hip import *
+    from pcapkit.vendor.hnbap import *
     from pcapkit.vendor.http import *
     from pcapkit.vendor.icmp import *
     from pcapkit.vendor.icmpv6 import *
@@ -121,11 +128,17 @@ else:
     from pcapkit.vendor.ipv4 import *
     from pcapkit.vendor.ipv6 import *
     from pcapkit.vendor.ipx import *
+    from pcapkit.vendor.l2f import *
     from pcapkit.vendor.l2tp import *
     from pcapkit.vendor.linux import *
     from pcapkit.vendor.llc import *
+    from pcapkit.vendor.m2ap import *
+    from pcapkit.vendor.m3ap import *
     from pcapkit.vendor.mh import *
+    from pcapkit.vendor.mqtt import *
+    from pcapkit.vendor.nbap import *
     from pcapkit.vendor.ngap import *
+    from pcapkit.vendor.nntp import *
     from pcapkit.vendor.ntp import *
     from pcapkit.vendor.ospf import *
     from pcapkit.vendor.ospfv1 import *
@@ -133,14 +146,25 @@ else:
     from pcapkit.vendor.ppp import *
     from pcapkit.vendor.pppoe import *
     from pcapkit.vendor.radiotap import *
+    from pcapkit.vendor.radius import *
+    from pcapkit.vendor.rna import *
+    from pcapkit.vendor.rserpool import *
+    from pcapkit.vendor.rua import *
+    from pcapkit.vendor.s1ap import *
+    from pcapkit.vendor.sabp import *
     from pcapkit.vendor.sctp import *
     from pcapkit.vendor.smtp import *
+    from pcapkit.vendor.snmpv1 import *
+    from pcapkit.vendor.snmpv2 import *
     from pcapkit.vendor.ssh import *
     from pcapkit.vendor.sslv2 import *
     from pcapkit.vendor.stp import *
     from pcapkit.vendor.tcp import *
     from pcapkit.vendor.tls import *
     from pcapkit.vendor.vlan import *
+    from pcapkit.vendor.x2ap import *
+    from pcapkit.vendor.xnap import *
+    from pcapkit.vendor.xwap import *
 
 # Crawlers only. This list is also the default target list of
 # :mod:`pcapkit.vendor.__main__`, which runs every name in it, so the base
@@ -163,8 +187,20 @@ __all__ = [
     'DHCPv6_ServerState',
     # DNS
     'DNS_RRClass', 'DNS_RRType', 'DNS_Opcode', 'DNS_RCode', 'DNS_Option',
+    # E1AP
+    'E1AP_ProcedureCode', 'E1AP_ProtocolIE',
+    # E2AP
+    'E2AP_ProcedureCode', 'E2AP_ProtocolIE',
+    # EAP
+    'EAP_Code', 'EAP_MethodType',
+    # EAPOL
+    'EAPOL_PacketType',
     # ESP
     'ESP_Cipher', 'ESP_Integrity',
+    # F1AP
+    'F1AP_ProcedureCode', 'F1AP_ProtocolIE',
+    # ForCES
+    'ForCES_MessageType', 'ForCES_TLVType', 'ForCES_OperTLVType',
     # FTP
     'FTP_Command', 'FTP_ReturnCode',
     # HIP
@@ -172,6 +208,8 @@ __all__ = [
     'HIP_ESPTransformSuite', 'HIP_Group', 'HIP_HIAlgorithm', 'HIP_HITSuite', 'HIP_NATTraversal',
     'HIP_NotifyMessage', 'HIP_Packet', 'HIP_Parameter', 'HIP_Registration', 'HIP_RegistrationFailure',
     'HIP_Suite', 'HIP_Transport', 'HIP_EdDSACurve',
+    # HNBAP
+    'HNBAP_ProcedureCode', 'HNBAP_ProtocolIE',
     # HTTP
     'HTTP_ErrorCode', 'HTTP_Frame', 'HTTP_Method', 'HTTP_Setting', 'HTTP_StatusCode',
     # ICMP
@@ -181,7 +219,8 @@ __all__ = [
     'ICMPv6_ParameterProblemCode', 'ICMPv6_NDOption', 'ICMPv6_RouterPreference',
     # IEEE 802.11
     'IEEE802_11_Type', 'IEEE802_11_ManagementSubtype', 'IEEE802_11_ControlSubtype',
-    'IEEE802_11_DataSubtype', 'IEEE802_11_ExtensionSubtype',
+    'IEEE802_11_DataSubtype', 'IEEE802_11_ExtensionSubtype', 'IEEE802_11_ElementID',
+    'IEEE802_11_ElementIDExtension',
     # IGMP
     'IGMP_Type', 'IGMP_RecordType',
     # IMAP
@@ -195,12 +234,19 @@ __all__ = [
     'IPv6_SeedID', 'IPv6_SMFDPDMode', 'IPv6_TaggerID', 'IPv6_OptionAction',
     # IPX
     'IPX_Packet', 'IPX_Socket',
+    # L2F
+    'L2F_Protocol', 'L2F_MessageType', 'L2F_ConfSuboption', 'L2F_OpenSuboption',
+    'L2F_CloseSuboption', 'L2F_AuthType', 'L2F_CloseReason',
     # L2TP
-    'L2TP_Type',
+    'L2TP_SublayerType', 'L2TP_Type',
     # Linux
     'Linux_ARPHRD',
     # LLC
     'LLC_LSAP', 'LLC_SupervisoryFunction', 'LLC_ModifierFunction',
+    # M2AP
+    'M2AP_ProcedureCode', 'M2AP_ProtocolIE',
+    # M3AP
+    'M3AP_ProcedureCode', 'M3AP_ProtocolIE',
     # MH
     'MH_Packet', 'MH_Option', 'MH_DNSStatusCode', 'MH_ACKStatusCode',
     'MH_MNIDSubtype', 'MH_StatusCode', 'MH_EnumeratingAlgorithm',
@@ -216,8 +262,15 @@ __all__ = [
     'MH_FlowBindingACKStatus', 'MH_FlowBindingAction', 'MH_QoSAttribute',
     'MH_LMAControlledMAGSuboption', 'MH_LLACode', 'MH_CGAType',
     'MH_CGAExtension', 'MH_CGASec', 'MH_BindingError',
+    # MQTT
+    'MQTT_PacketType', 'MQTT_QoS', 'MQTT_ConnectReturnCode', 'MQTT_SubscribeReturnCode',
+    'MQTT_ReasonCode', 'MQTT_PropertyIdentifier', 'MQTT_RetainHandling',
+    # NBAP
+    'NBAP_ProcedureCode', 'NBAP_ProtocolIE',
     # NGAP
     'NGAP_ProcedureCode', 'NGAP_ProtocolIE',
+    # NNTP
+    'NNTP_Command', 'NNTP_ResponseCode',
     # NTP
     'NTP_LeapIndicator', 'NTP_Mode', 'NTP_ReferenceID', 'NTP_KissCode', 'NTP_ExtensionField',
     'NTP_ControlOpcode',
@@ -228,7 +281,8 @@ __all__ = [
     # POP3
     'POP3_Command', 'POP3_ResponseCode',
     # PPP
-    'PPP_Protocol',
+    'PPP_Protocol', 'PPP_Code', 'PPP_ECPOption', 'PPP_CCPOption', 'PPP_BACPOption',
+    'PPP_BAPType', 'PPP_BAPResponseCode', 'PPP_BAPOption',
     # PPPoE
     'PPPoE_Code', 'PPPoE_Tag',
     # Radiotap
@@ -238,11 +292,34 @@ __all__ = [
     'Radiotap_HEData2Known', 'Radiotap_HEMUFlags1Known', 'Radiotap_HEMUFlags2Known',
     'Radiotap_HEMUOtherUserKnown', 'Radiotap_LSIGData1', 'Radiotap_S1GKnown',
     'Radiotap_USIGCommonKnown', 'Radiotap_EHTKnown',
+    # RADIUS
+    'RADIUS_Code', 'RADIUS_Attribute', 'RADIUS_ExtendedAttribute', 'RADIUS_DataType',
+    'RADIUS_ServiceType', 'RADIUS_FramedProtocol', 'RADIUS_FramedRouting', 'RADIUS_FramedCompression',
+    'RADIUS_LoginService', 'RADIUS_TerminationAction', 'RADIUS_AcctStatusType', 'RADIUS_AcctAuthentic',
+    'RADIUS_AcctTerminateCause', 'RADIUS_NASPortType', 'RADIUS_TunnelType', 'RADIUS_TunnelMediumType',
+    'RADIUS_ARAPZoneAccess', 'RADIUS_Prompt', 'RADIUS_ErrorCause', 'RADIUS_OperatorNamespace',
+    'RADIUS_LocationProfile', 'RADIUS_EntityType', 'RADIUS_PrivacyFlag', 'RADIUS_LocationCapable',
+    'RADIUS_RequestedLocationInfo', 'RADIUS_FramedManagementProtocol', 'RADIUS_ManagementTransportProtection',
+    # RNA
+    'RNA_ProcedureCode', 'RNA_ProtocolIE',
+    # RSerPool
+    'RSerPool_ASAPMessageType', 'RSerPool_ENRPMessageType', 'RSerPool_UpdateAction',
+    'RSerPool_ParameterType', 'RSerPool_ErrorCause', 'RSerPool_PolicyType',
+    # RUA
+    'RUA_ProcedureCode', 'RUA_ProtocolIE',
+    # S1AP
+    'S1AP_ProcedureCode', 'S1AP_ProtocolIE',
+    # SABP
+    'SABP_ProcedureCode', 'SABP_ProtocolIE',
     # SCTP
     'SCTP_Chunk', 'SCTP_Parameter', 'SCTP_CauseCode',
     'SCTP_PayloadProtocolIdentifier',
     # SMTP
     'SMTP_Command', 'SMTP_ReplyCode',
+    # SNMPv1
+    'SNMPv1_PDUType', 'SNMPv1_ErrorStatus', 'SNMPv1_GenericTrap',
+    # SNMPv2
+    'SNMPv2_PDUType', 'SNMPv2_ErrorStatus',
     # SSH
     'SSH_MessageNumber',
     # SSLv2
@@ -257,6 +334,12 @@ __all__ = [
     'TLS_HpkeKemId', 'TLS_HpkeKdfId', 'TLS_HpkeAeadId', 'TLS_SupplementalDataType',
     # VLAN
     'VLAN_PriorityLevel',
+    # X2AP
+    'X2AP_ProcedureCode', 'X2AP_ProtocolIE',
+    # XnAP
+    'XnAP_ProcedureCode', 'XnAP_ProtocolIE',
+    # XwAP
+    'XwAP_ProcedureCode', 'XwAP_ProtocolIE',
     # PCAPNG
     'PCAPNG_BlockType', 'PCAPNG_OptionType', 'PCAPNG_HashAlgorithm',
     'PCAPNG_VerdictType', 'PCAPNG_RecordType', 'PCAPNG_SecretsType',

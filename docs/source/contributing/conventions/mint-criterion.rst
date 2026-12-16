@@ -96,12 +96,12 @@ The crawlers that generate the ranges record this in their comments:
        wrappingWidth: 150
    ---
    flowchart TD
-       LOOKUP["cls(value) finds no member"] --> MISSING["\_missing\_"]
+       LOOKUP["cls(value) finds no member"] --> MISSING["_missing_"]
        MISSING -->|"out of range, or no block covers it"| RAISE["ValueError"]
        MISSING -->|"CGAType only"| MINT["extend_enum<br/>permanent member, registry grows"]
-       MISSING -->|"flag registries"| FLAG["super().\_missing\_<br/>pseudo-member cached in the value table only"]
-       MISSING -->|"block label names a party"| SUFFIXED["\_unregistered\_member<br/>label + \_0x&lt;code&gt;"]
-       MISSING -->|"block label names a procedure"| BARE["\_unregistered\_member<br/>bare block label"]
+       MISSING -->|"flag registries"| FLAG["super()._missing_<br/>pseudo-member cached in the value table only"]
+       MISSING -->|"block label names a party"| SUFFIXED["_unregistered_member<br/>label + _0x&lt;code&gt;"]
+       MISSING -->|"block label names a procedure"| BARE["_unregistered_member<br/>bare block label"]
        RAISE ~~~ MINT ~~~ FLAG ~~~ SUFFIXED ~~~ BARE
 
 The Criterion

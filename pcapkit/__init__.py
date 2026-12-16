@@ -81,9 +81,9 @@ __all__ = [
     'NoPayload',                                            # No Payload
     'Raw',                                                  # Raw Packet
 
-    'ARP', 'C_Tag', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP',  # Link Layer
-    'L2TP', 'L2TPv2', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink',
-    'PPP', 'PPPoE', 'Radiotap', 'S_Tag', 'SNAP', 'VLAN',
+    'ARP', 'C_Tag', 'EAP', 'EAPOL', 'Ethernet', 'FRAD', 'GRE',          # Link Layer
+    'IEEE802_11', 'InARP', 'L2F', 'L2TP', 'L2TPv2', 'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2',
+    'LLC', 'Loopback', 'Netlink', 'PPP', 'PPPoE', 'Radiotap', 'S_Tag', 'SNAP', 'VLAN',
 
     'AH', 'ESP', 'ICMP', 'ICMPv4', 'ICMPv6',                # Internet Layer
     'IGMP', 'IGMPv1', 'IGMPv2', 'IGMPv3', 'IP', 'IPsec', 'IPv4', 'IPv6', 'IPX',
@@ -95,10 +95,12 @@ __all__ = [
     'DCCP', 'TCP', 'UDP', 'SCTP',                           # Transport Layer
 
     'DHCP', 'BOOTP', 'DHCPv4', 'DHCPv6', 'DNS', 'FTP',      # Application Layer
-    'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'NGAP', 'NTP', 'NTPMessage', 'NTPControl',
-    'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3',
-    'RARP', 'DRARP', 'SMTP', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS', 'STP', 'STPv0', 'RSTP',
-    'MSTP',
+    'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'MQTT', 'MQTTv311', 'MQTTv5', 'NNTP',
+    'NTP', 'NTPMessage', 'NTPControl', 'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3', 'RADIUS',
+    'RARP', 'DRARP', 'SMTP', 'SNMP', 'SNMPv1', 'SNMPv2c', 'SNMPv3', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS',
+    'DTLS', 'STP', 'STPv0', 'RSTP', 'MSTP', 'TALI', 'TALIv1', 'TALIv2', 'RSerPool', 'ASAP', 'ENRP', 'SIMCO', 'DDP',
+    'ForCES', 'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
+    'XwAP', 'NGAP', 'XnAP', 'F1AP', 'E1AP', 'E2AP',
 
     'Data',                                                 # Protocol Data
     'Schema',                                               # Protocol Schema

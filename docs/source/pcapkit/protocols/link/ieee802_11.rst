@@ -44,17 +44,37 @@ Scope
 
 * **The frame body** (§9.2.4.7) of a data frame of a subtype carrying one,
   unprotected and holding an MSDU rather than an A-MSDU, is an IEEE 802.2
-  :class:`~pcapkit.protocols.link.llc.protocol.LLC` PDU; any other is kept as
-  :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. A mesh STA's Mesh Control
+  :class:`~pcapkit.protocols.link.llc.protocol.LLC` PDU. A mesh STA's Mesh Control
   field ahead of the MSDU is not read: bit 8 of QoS Control announces it only
   in a mesh BSS, which the header does not tell.
-* **The FCS** (§9.2.4.8), where one was captured, stays at the end of the
-  body: this class does not decide whether a capture carries one, which
-  behind radiotap is a Flags bit
-  :class:`~pcapkit.protocols.link.radiotap.protocol.Radiotap` decodes but does not
-  pass on.
+* **The frame body of an unprotected Management frame** (§9.3.3) is decoded
+  as ``body`` where
+  :attr:`IEEE802_11.__management__ <pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__management__>`
+  names a decoder for its subtype: its fixed fields, then the elements that
+  follow (§9.4.2), read while one fits. An element is decoded where
+  :attr:`IEEE802_11.__element__ <pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__element__>`
+  names a decoder for its Element ID, or
+  :attr:`IEEE802_11.__extension__ <pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__extension__>`
+  one for its Element ID Extension, and its Length is one its specification
+  allows; it keeps its octets otherwise. The Timing Advertisement, Action and
+  Action No Ack bodies, the Authentication body of an algorithm leading with
+  fields of its own, and what follows the elements are kept as
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as is any other body.
+* **The FCS** (§9.2.4.8) is read as ``fcs``, out of the body, from the last
+  four octets, where the
+  :class:`~pcapkit.protocols.link.radiotap.protocol.Radiotap` header carrying
+  the frame sets the FCS bit of its Flags field and four octets were on the
+  wire after the header, as Wireshark's ``packet-ieee80211.c`` reads it. Where
+  the frame's lengths, as :data:`~pcapkit.utilities.contextvars.frame_length`
+  gives them, say the capture cut it short, none is read, and the octets of it
+  the capture holds are kept as ``trailer``, neither body nor next layer, as
+  Wireshark trims them; a frame parsed without those lengths, as on its own,
+  is taken as captured whole. Whether a ``LINKTYPE_IEEE802_11`` frame ends
+  with one is not told, so its FCS stays at the end of the body.
+* **An S1G AP's** Association and Reassociation Responses carry no AID, which
+  the header does not tell, so they are read as any other's.
 * **Pad octets** that radiotap's data-pad flag says follow the header stay
-  at the start of the body, for the same reason.
+  at the start of the body, as radiotap does not pass that flag on.
 * **A protocol version other than 0** is refused: version 1 is the PV1
   frame format of §9.8, whose Frame Control field is laid out differently,
   and versions 2 and 3 are reserved.
@@ -62,6 +82,15 @@ Scope
 .. autoclass:: pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11
    :no-members:
    :show-inheritance:
+
+   .. rubric:: Defaults
+
+   .. autoattribute:: __management__
+      :no-value:
+   .. autoattribute:: __element__
+      :no-value:
+   .. autoattribute:: __extension__
+      :no-value:
 
    .. rubric:: Properties
 
@@ -75,11 +104,15 @@ Scope
 
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: register_management
+   .. automethod:: register_element
+   .. automethod:: register_extension
    .. automethod:: index_member
 
    .. rubric:: Data Models
 
    .. automethod:: __length_hint__
+   .. automethod:: __post_init__
 
    .. rubric:: Utilities
 
@@ -92,7 +125,67 @@ Scope
    .. automethod:: _make_qos_control
    .. automethod:: _read_ht_control
    .. automethod:: _make_ht_control
+   .. automethod:: _read_ieee802_11_body
+   .. automethod:: _make_ieee802_11_body
    .. automethod:: _make_mac_addr
+   .. automethod:: _read_mgmt_unknown
+   .. automethod:: _read_mgmt_association_request
+   .. automethod:: _read_mgmt_association_response
+   .. automethod:: _read_mgmt_reassociation_request
+   .. automethod:: _read_mgmt_probe_request
+   .. automethod:: _read_mgmt_beacon
+   .. automethod:: _read_mgmt_atim
+   .. automethod:: _read_mgmt_disassociation
+   .. automethod:: _read_mgmt_authentication
+   .. automethod:: _read_elem_unknown
+   .. automethod:: _read_elem_ssid
+   .. automethod:: _read_elem_rates
+   .. automethod:: _read_elem_ds_parameter_set
+   .. automethod:: _read_elem_tim
+   .. automethod:: _read_elem_country
+   .. automethod:: _read_elem_ht_capabilities
+   .. automethod:: _read_elem_rsn
+   .. automethod:: _read_elem_ht_operation
+   .. automethod:: _read_elem_vht_capabilities
+   .. automethod:: _read_elem_vht_operation
+   .. automethod:: _read_elem_vendor_specific
+   .. automethod:: _read_ext_unknown
+   .. automethod:: _read_ext_he_capabilities
+   .. automethod:: _read_ext_he_operation
+   .. automethod:: _make_mgmt_unknown
+   .. automethod:: _make_mgmt_association_request
+   .. automethod:: _make_mgmt_association_response
+   .. automethod:: _make_mgmt_reassociation_request
+   .. automethod:: _make_mgmt_probe_request
+   .. automethod:: _make_mgmt_beacon
+   .. automethod:: _make_mgmt_atim
+   .. automethod:: _make_mgmt_disassociation
+   .. automethod:: _make_mgmt_authentication
+   .. automethod:: _make_elem_unknown
+   .. automethod:: _make_elem_ssid
+   .. automethod:: _make_elem_rates
+   .. automethod:: _make_elem_ds_parameter_set
+   .. automethod:: _make_elem_tim
+   .. automethod:: _make_elem_country
+   .. automethod:: _make_elem_ht_capabilities
+   .. automethod:: _make_elem_rsn
+   .. automethod:: _make_elem_ht_operation
+   .. automethod:: _make_elem_vht_capabilities
+   .. automethod:: _make_elem_vht_operation
+   .. automethod:: _make_elem_vendor_specific
+   .. automethod:: _make_ext_unknown
+   .. automethod:: _make_ext_he_capabilities
+   .. automethod:: _make_ext_he_operation
+   .. automethod:: _read_ieee802_11_elements
+   .. automethod:: _read_ieee802_11_data
+   .. automethod:: _make_ieee802_11_elements
+   .. automethod:: _make_ieee802_11_data
+   .. automethod:: _make_ieee802_11_suite
+   .. automethod:: _make_ieee802_11_uint
+   .. automethod:: _make_ieee802_11_octets
+   .. automethod:: _check_ieee802_11_fixed
+   .. automethod:: _check_ieee802_11_length
+   .. automethod:: _get_payload
    .. automethod:: _import_next_layer
 
 Header Schemas
@@ -105,6 +198,8 @@ Header Schemas
    :show-inheritance:
 
 .. autofunction:: pcapkit.protocols.link.ieee802_11.schema.layout
+
+.. autofunction:: pcapkit.protocols.link.ieee802_11.schema.ieee802_11_payload_length
 
 .. autoclass:: pcapkit.protocols.link.ieee802_11.schema.Layout
    :members:
@@ -135,6 +230,122 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.ManagementBody
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.AssociationRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.AssociationResponse
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.ReassociationRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.ProbeRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.Beacon
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.ATIM
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.Disassociation
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.Authentication
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.Element
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.ElementData
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.SSID
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.Rate
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.SupportedRates
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.DSSSParameterSet
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.TIM
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.CountryTriplet
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.SubbandTriplet
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.OperatingTriplet
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.Country
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.HTCapabilities
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.Suite
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.RSN
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.HTOperation
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.VHTCapabilities
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.VHTOperation
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.VendorSpecific
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.HECapabilities
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.data.HEOperation
+   :members:
+   :show-inheritance:
+
 Constants
 ---------
 
@@ -149,6 +360,9 @@ Constants
    :no-value:
 
 .. autodata:: pcapkit.protocols.link.ieee802_11.const.DATA_WITH_BODY
+   :no-value:
+
+.. autodata:: pcapkit.protocols.link.ieee802_11.const.AUTHENTICATION_WITH_ELEMENTS
    :no-value:
 
 .. rubric:: Footnotes

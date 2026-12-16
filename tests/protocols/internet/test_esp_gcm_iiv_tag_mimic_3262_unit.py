@@ -29,6 +29,7 @@ import warnings
 from typing import TYPE_CHECKING
 
 from tests._support import mimic
+from tests.protocols.internet._crypto import HAS_CRYPTO
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -39,20 +40,6 @@ __tier__ = 'LATEST'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-
-
-def _cryptography_imports() -> bool:
-    """Whether cryptography is installed and its compiled binding loads (#3201)."""
-    if importlib.util.find_spec('cryptography') is None:
-        return False
-    try:
-        import cryptography.hazmat.primitives.ciphers.aead  # pylint: disable=import-outside-toplevel,unused-import
-    except ImportError:
-        return False
-    return True
-
-
-HAS_CRYPTO = _cryptography_imports()
 
 #: One subspace of sequence numbers, 2**32.
 SUBSPACE = 1 << 32

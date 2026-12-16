@@ -195,16 +195,16 @@ class DispatchReachabilityTests(unittest.TestCase):
         from pcapkit.protocols.internet.internet import Internet
         from pcapkit.protocols.link.link import Link
 
-        # ``TransType.L2TP`` is genuinely unbound (issue #548), so a class
-        # claiming it is exactly the shape this audit exists to catch.
-        self.assertNotIn(TransType.L2TP, Internet.__proto__)
+        # A class claiming a code nothing binds is exactly the shape this audit exists
+        # to catch; the code is read off the table, so no later binding takes it.
+        code = next(member for member in TransType if member not in Internet.__proto__)
 
         class Unreachable(Link):  # pylint: disable=abstract-method
-            """Declares 115 and is registered nowhere."""
+            """Declares a code nothing binds, and is registered nowhere."""
 
             @classmethod
             def index_member(cls) -> 'Any':
-                return TransType.L2TP
+                return code
 
         try:
             gaps, _ = audit()
@@ -220,33 +220,30 @@ class DispatchReachabilityTests(unittest.TestCase):
             del Unreachable
             gc.collect()
 
-    def test_transtype_l2tp_is_unbound_because_v3_has_no_class(self) -> None:
-        """115's gap is a missing *class*, not a missing registration.
+    def test_transtype_l2tp_reaches_l2tpv3(self) -> None:
+        """115 is reached, by the class that claims it (#2976).
 
         Issue #548 read the empty slot as an oversight. :rfc:`3931` §4.1.1 is
         what fills it: *"L2TPv3 over IP (both versions) utilizes the
         IANA-assigned IP protocol ID 115."* So 115 names the v3-over-IP header,
-        which no class in this tree implements -- and this audit deliberately
-        does **not** flag it, because nothing claims 115 in the first place.
-        :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`'s ``__index__`` returns
-        its UDP port rather than 115 (#2627), and the family base raises.
+        which :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` implements
+        and claims, and the audit checks that claim as any other.
+        :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` and the family base
+        claim UDP port 1701 instead (#2627), which makes no claim here.
 
         """
-        import pcapkit.protocols.link as linkpkg
         from pcapkit.const.reg.apptype import UDP
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.internet import Internet
         from pcapkit.protocols.link.l2tp.protocol import L2TP
         from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2
-        from pcapkit.utilities.exceptions import UnsupportedCall
+        from pcapkit.protocols.link.l2tpv3.protocol import L2TPv3
 
-        self.assertNotIn(TransType.L2TP, Internet.__proto__)
-        with self.assertRaises(UnsupportedCall):
-            L2TP.__index__()
+        self.assertEqual(_resolve(Internet.__proto__[TransType.L2TP]),
+                         ('pcapkit.protocols.link.l2tpv3.protocol', 'L2TPv3'))
+        self.assertIs(L2TPv3.index_member(), TransType.L2TP)
+        self.assertEqual(L2TP.__index__(), int(UDP.l2tp))
         self.assertEqual(L2TPv2.__index__(), int(UDP.l2tp))
-
-        modules = {info.name for info in pkgutil.iter_modules(linkpkg.__path__)}
-        self.assertNotIn('l2tpv3', modules)
 
         gaps, _ = audit()
         self.assertNotIn(TransType.L2TP, [gap.code for gap in gaps])

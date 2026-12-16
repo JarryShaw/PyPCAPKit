@@ -52,7 +52,8 @@ This class:
   :attr:`Radiotap.__proto__ <pcapkit.protocols.link.radiotap.protocol.Radiotap.__proto__>`
   under :attr:`LinkType.IEEE802_11 <pcapkit.const.reg.linktype.LinkType.IEEE802_11>`;
   :func:`~pcapkit.foundation.registry.protocols.link.register_radiotap` replaces
-  the entry.
+  the entry. Where the last Flags field sets its FCS bit, the frame is told it
+  ends with its FCS; no other flag is passed on.
 
 Field Decoding
 --------------
@@ -213,6 +214,7 @@ as ``fields`` and encodes them with zero padding.
    .. automethod:: _make_field_usig
    .. automethod:: _make_field_eht
    .. automethod:: _get_payload
+   .. automethod:: _import_next_layer
 
 Header Schemas
 --------------

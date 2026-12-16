@@ -101,7 +101,7 @@ class ICMPv4ChecksumTests(ChecksumTestCase):
     def test_a_corrupted_checksum_warns(self) -> None:
         status, messages = self.status(with_checksum(ECHO, b'\x08\x3b', 22))
         self.assertIs(status, self.Status.INVALID)
-        self.assertEqual(messages, [(self.ChecksumWarning, 'ICMP: checksum 0x083b is wrong; 0x083a expected')])
+        self.assertEqual(messages, [(self.ChecksumWarning, 'ICMPv4: checksum 0x083b is wrong; 0x083a expected')])
 
     def test_truncated_and_off(self) -> None:
         self.assertEqual(self.status(ECHO[:-1]), (self.Status.TRUNCATED, []))

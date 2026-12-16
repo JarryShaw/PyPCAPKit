@@ -302,6 +302,8 @@ NOT_A_COPY = {
     ('pcapkit/protocols/application/ssl/const.py', 'frozenset(32)'):
         "a SHA-256 external_id_hash binding_hash (:rfc:`8844#section-3.2`), not an Enhanced "
         'Packet Block minimum',
+    ('pcapkit/protocols/application/ssl/protocol.py', '0 <= cipher_suite <= 65535'):
+        "a CipherSuite's two octets (:rfc:`5246#section-7.4.1.2`), not an IP total length",
     ('pcapkit/protocols/application/ssl/protocol.py', '6 + len(item.identity)'):
         "a PskIdentity's identity length and obfuscated_ticket_age octets "
         '(:rfc:`9846#section-4.3.11`), not the IPv6 Next Header offset',
@@ -478,6 +480,21 @@ NOT_A_COPY = {
 UNRELATED = {
     'pcapkit/foundation/engines/pypcapfile.py': ((12,), 'the Python 3.12 version ceiling of '
                                                  'PyPCAPFile, not a length'),
+    'pcapkit/protocols/application/asap/const.py': ((6,), 'the ASAP_HANDLE_RESOLUTION_RESPONSE '
+                                                    'message type (RFC 5352 section 2.2.6)'),
+    'pcapkit/protocols/application/ddp/const.py': ((6, 9, 28, 32), 'the RDMAP OpCode 6, Send with '
+                                                   'Solicited Event and Invalidate (RFC 5040 '
+                                                   'section 4.1), the 28-octet RDMA Read '
+                                                   'Request Header and its 32-bit fields (RFC 5040 '
+                                                   'section 4.4), and the Terminate Error Codes '
+                                                   '0x06 and 0x09 of Figure 9 (RFC 5040 section '
+                                                   '4.8)'),
+    'pcapkit/protocols/application/ddp/protocol.py': ((6, 12, 16, 20, 24, 28),
+                                                      'the shifts of the DDP and RDMAP control '
+                                                      'bits and of the Terminate Control fields '
+                                                      '(RFC 5040 section 4.8), and the octet '
+                                                      'offsets of the tagged and untagged DDP '
+                                                      'header fields (RFC 5041 section 4)'),
     'pcapkit/protocols/application/dhcp/const.py': ((16,), 'the length of the chaddr field '
                                                    '(RFC 2131 section 2)'),
     'pcapkit/protocols/application/dhcp/protocol.py': ((6, 16, 32),
@@ -506,11 +523,42 @@ UNRELATED = {
                                                      'sizes, offsets and shifts'),
     'pcapkit/protocols/application/dns/schema.py': ((6, 9, 12), 'a label type shift and header '
                                                    'flag bit positions'),
+    'pcapkit/protocols/application/enrp/const.py': ((6, 9, 12), 'the ENRP_LIST_RESPONSE and '
+                                                    'ENRP_TAKEOVER_SERVER message types, and the '
+                                                    '12 octets of an ENRP_HANDLE_TABLE_REQUEST and '
+                                                    'an ENRP_LIST_REQUEST (RFC 5353 section 2)'),
+    'pcapkit/protocols/application/enrp/protocol.py': ((12, 16), 'the 12 octets of an ENRP message '
+                                                       'header with its sender and receiver IDs, '
+                                                       'the 16 with an update action or a target '
+                                                       'ID (RFC 5353 section 2), and the offsets '
+                                                       'of those fields'),
+    'pcapkit/protocols/application/forces/const.py': ((6, 16, 20, 24), 'the PacketRedirect and '
+                                                      'QueryResponse message types, the '
+                                                      'ASResult-TLV type (RFC 5810 appendix A.4), '
+                                                      'the 24-octet common header (RFC 5810 '
+                                                      "section 6.1), and the shift of its flags' "
+                                                      'reserved bits'),
+    'pcapkit/protocols/application/forces/protocol.py': ((12, 20, 24, 65535),
+                                                         "the octet offsets of the common header's "
+                                                         'correlator and flags (RFC 5810 section '
+                                                         '6.1), and the most a 16-bit length field '
+                                                         'holds'),
     'pcapkit/protocols/application/http/const.py': ((6, 9, 12), 'HTTP/2 frame types and flag masks'),
     'pcapkit/protocols/application/http/protocol.py': ((9,), 'the length of an HTTP/2 frame header'),
     'pcapkit/protocols/application/httpv2/protocol.py': ((6, 9), 'HTTP/2 frame header and setting sizes'),
     'pcapkit/protocols/application/httpv2/schema.py': ((6, 32),
                                                        'an HTTP/2 setting size and a flag bit'),
+    'pcapkit/protocols/application/mqtt/const.py': ((12, 65535), 'the octets of a CONNECT packet through '
+                                                   'its Protocol Level, and the longest UTF-8 Encoded '
+                                                   'String (MQTT 3.1.1 section 1.5.3)'),
+    'pcapkit/protocols/application/mqttv311/protocol.py': ((6, 32), 'the Password and Will Retain flags of '
+                                                          'a CONNECT packet (MQTT 3.1.1 section 3.1.2.3)'),
+    'pcapkit/protocols/application/mqttv5/const.py': ((16, 24), 'the Reason Codes No matching subscribers '
+                                                     'and Continue authentication (MQTT 5.0 section 2.4)'),
+    'pcapkit/protocols/application/mqttv5/protocol.py': ((6, 32), 'the Password and Will Retain flags of a '
+                                                        'CONNECT packet, and the reserved bits of '
+                                                        'Subscription Options (MQTT 5.0 sections 3.1.2.3 '
+                                                        'and 3.8.3.1)'),
     'pcapkit/protocols/application/mstp/protocol.py': ((16, 32), 'the MSTI Configuration Message length '
                                                       'and the Learning and Forwarding flag masks '
                                                       '(IEEE 802.1Q-2022 clause 14)'),
@@ -541,6 +589,62 @@ UNRELATED = {
                                                         'appendix A.3.1), not a PCAP record header'),
     'pcapkit/protocols/application/ospfv3/schema.py': ((16,), 'the OSPFv3 header length, not a PCAP '
                                                       'record header'),
+    'pcapkit/protocols/application/radius/const.py': ((6, 16, 20, 28, 40), 'the 20-octet RADIUS '
+                                                      'header, its 16-octet Authenticator (RFC 2865 '
+                                                      'section 3), the octets of an ipv6addr, an '
+                                                      'ipv4prefix and the least evs value (RFC 8044 '
+                                                      'section 3), and the ends of the runs of '
+                                                      'Codes 21 to 27 and 40 to 45 that Wireshark '
+                                                      'lists in radius_pkt_type_codes'),
+    'pcapkit/protocols/application/radius/protocol.py': ((6, 16, 32), 'the T flag of a long-extended '
+                                                         'value (RFC 8044 section 3.16), the IP version '
+                                                         'of an IPv6 address and its 16 octets, and the '
+                                                         'longest IPv4 prefix (RFC 8044 section 3.11)'),
+    'pcapkit/protocols/application/rserpool/const.py': ((6, 16), 'the UDP Transport and Opaque '
+                                                        'Transport parameter types (RFC 5354 '
+                                                        'section 3), and a 16-octet IPv6 address'),
+    'pcapkit/protocols/application/rserpool/protocol.py': ((6, 12, 32, 65535),
+                                                           'the IP version of an IPv6 address '
+                                                           'parameter, the 12 octets a Pool '
+                                                           'Element parameter fixes and its 32-bit '
+                                                           'signed Registration Life (RFC 5354 '
+                                                           'section 3), and the most a 16-bit '
+                                                           'length field holds'),
+    'pcapkit/protocols/application/simco/const.py': ((6, 9, 12, 16, 20, 24, 32),
+                                                     'the attribute types 0x0006 and 0x0009 and '
+                                                     'the bound past the last (RFC 4540 section '
+                                                     '4.3), the sub-types 0x10, 0x14 and 0x20 (RFC '
+                                                     '4540 section 4.2), and the 12 and 24 octets '
+                                                     'of a full IPv4 and IPv6 address tuple (RFC '
+                                                     '4540 section 4.3.8)'),
+    'pcapkit/protocols/application/simco/protocol.py': ((6, 9, 16, 32, 65535),
+                                                        'the shifts of the capabilities and '
+                                                        'parameter set bits, the address tuple '
+                                                        'attribute type, the MB type bits 0x10 and '
+                                                        '0x20 (RFC 4540 section 4.3.3), the prefix '
+                                                        'of a full IPv4 address, the offsets of an '
+                                                        "address tuple's port fields, and the most "
+                                                        'a 16-bit length field holds'),
+    'pcapkit/protocols/application/snmp/asn1/_snmp.py': ((6, 9, 12, 16, 32, 65535),
+                                                        'the tags, named numbers and SIZE bounds '
+                                                        'pycrate_asn1c compiles from RFC 3416 and '
+                                                        'RFC 3414, kept as it writes them (#3688)'),
+    'pcapkit/protocols/application/snmp/const.py': ((65535,), 'the largest OCTET STRING, SIZE '
+                                                   '(0..65535) (RFC 3416, section 3)'),
+    'pcapkit/protocols/application/snmp/protocol.py': ((16, 20, 40), 'the UNIVERSAL 16 tag of a BER '
+                                                      'SEQUENCE (ITU-T X.680, Table 1), the 20 octets '
+                                                      'of the shortest SNMPv1 message, and the 40 '
+                                                      'second arcs beneath an OBJECT IDENTIFIER first '
+                                                      'arc of 0 or 1 (ITU-T X.690, section 8.19.4)'),
+    'pcapkit/protocols/application/snmpv1/protocol.py': ((6,), 'the six components of a Trap-PDU '
+                                                        '(RFC 1157, section 4.1.6)'),
+    'pcapkit/protocols/application/snmpv3/const.py': ((6, 32), 'the InformRequest-PDU type, of the '
+                                                     'Confirmed Class (RFC 3411, section 2.8), and '
+                                                     'the longest msgUserName, SIZE (0..32) (RFC '
+                                                     '3414, section 2.4)'),
+    'pcapkit/protocols/application/snmpv3/protocol.py': ((6,), 'the six components of a '
+                                                        'UsmSecurityParameters (RFC 3414, section '
+                                                        '2.4)'),
     'pcapkit/protocols/application/ssh/protocol.py': ((6,), "the octets before a binary packet's "
                                                      'payload after its message number (RFC 4253 '
                                                      'section 6)'),
@@ -550,6 +654,11 @@ UNRELATED = {
                                                      'Configuration Message length and the Learning '
                                                      'and Forwarding flag masks of a BPDU (IEEE '
                                                      '802.1Q-2022 clause 14)'),
+    'pcapkit/protocols/application/tali/const.py': ((9, 12), 'the least LENGTH of an sccp message '
+                                                    'in version 2.0 and in version 1.0 (RFC 3094 '
+                                                    'sections 4.5 and 3.1)'),
+    'pcapkit/protocols/application/tali/protocol.py': ((65535,), "the most TALI's own 16-bit "
+                                                       'LENGTH field holds, not an IP total length'),
     'pcapkit/protocols/internet/ah/protocol.py': ((6, 20, 32), 'the IP version number the ICV is padded '
                                          "for (#2886), AH's length estimate, its 12-octet "
                                          'fixed part plus a minimal ICV, not the fixed part itself, '
@@ -612,14 +721,32 @@ UNRELATED = {
                                                 'Mobility Header option fields, sizes and bit-fields'),
     'pcapkit/protocols/link/arp/protocol.py': ((6, 9, 16, 28), 'address sizes, InARP operation codes, '
                                       'and the 28-octet IPv4 ARP length'),
+    'pcapkit/protocols/link/eap/protocol.py': ((32,), 'the space opening the printable ASCII '
+                                              'Wireshark holds an Identity to'),
     'pcapkit/protocols/link/ethernet/schema.py': ((6,), 'a MAC address is 6 octets'),
-    'pcapkit/protocols/link/ieee802_11/protocol.py': ((6, 9, 12), 'a 6-octet MAC address, and '
-                                             'Frame Control bit offsets'),
+    'pcapkit/protocols/link/ieee802_11/protocol.py': ((6, 9, 12, 16, 32), 'a 6-octet MAC address, '
+                                                     'Frame Control bit offsets, a 16-octet PMKID or '
+                                                     'MCS set, and the 32-octet SSID ceiling '
+                                                     '(IEEE 802.11-2020 section 9.4.2)'),
     'pcapkit/protocols/link/ieee802_11/schema.py': ((6, 9), 'a MAC address is 6 octets, and '
                                                     'the From DS bit offset of Frame Control'),
+    'pcapkit/protocols/link/l2f/const.py': ((16,), 'the MD5 digest an L2F_OPEN on MID 0 carries '
+                                           '(RFC 2341 Section 4.4.3)'),
+    'pcapkit/protocols/link/l2f/protocol.py': ((9, 16), 'the 9-octet L2F header without its '
+                                              'optional fields, its 16-octet longest, and the '
+                                              '16-bit CLID'),
+    'pcapkit/protocols/link/l2f/schema.py': ((9, 12), 'the 9-octet L2F header without its '
+                                            'optional fields, and the C bit offset'),
+    'pcapkit/protocols/link/l2tp/protocol.py': ((9,), 'the version nibble of a checksummed '
+                                               'L2F packet (RFC 2341 Section 4.2.2)'),
     'pcapkit/protocols/link/l2tp/schema.py': ((6, 12), 'an L2TP header field offset, and the '
                                              'version bit-field'),
     'pcapkit/protocols/link/l2tpv2/protocol.py': ((6, 12, 16), 'L2TPv2 header flags, widths and length'),
+    'pcapkit/protocols/link/l2tpv3/const.py': ((12,), 'the 12-octet L2TPv3 control message header '
+                                             '(RFC 3931 Section 3.2.1)'),
+    'pcapkit/protocols/link/l2tpv3/protocol.py': ((6, 20), 'IP version 6 of the enclosing layer, and '
+                                                'the 20-octet longest L2TPv3 header'),
+    'pcapkit/protocols/link/l2tpv3/schema.py': ((6, 12, 24), 'L2TPv3 bit-field offsets and widths'),
     'pcapkit/protocols/link/linux_sll1/protocol.py': ((65535,), "the max value of LINUX_SLL's own "
                                             '2-octet link_addr_length field, not an IP total '
                                             'length'),
@@ -630,9 +757,12 @@ UNRELATED = {
                                            '(NetBSD and OpenBSD 24, FreeBSD 28)'),
     'pcapkit/protocols/link/netlink/protocol.py': ((16,), 'the nlmsghdr fixed header length (16 '
                                           'octets), not a PCAP record header'),
-    'pcapkit/protocols/link/ppp/protocol.py': ((16,), 'the width of an uncompressed PPP Protocol field'),
-    'pcapkit/protocols/link/ppp/schema.py': ((16,), 'the bit offset and width of a PPP control packet '
-                                            'Length'),
+    'pcapkit/protocols/link/ppp/protocol.py': ((6, 12, 16, 24), 'the width of an uncompressed PPP '
+                                              'Protocol field, and the Multilink reserved and sequence '
+                                              'number widths (RFC 1990 Section 3)'),
+    'pcapkit/protocols/link/ppp/schema.py': ((6, 12, 16, 24), 'the bit offset and width of a PPP control '
+                                            'packet Length, and the Multilink bit-field offsets and '
+                                            'widths (RFC 1990 Section 3)'),
     'pcapkit/protocols/link/pppoe/protocol.py': ((6,), 'the PPPoE header length (RFC 2516 Section 4)'),
     'pcapkit/protocols/link/radiotap/protocol.py': ((65535,), "the max value of radiotap's own "
                                            '2-octet it_len field, not an IP total length'),

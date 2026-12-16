@@ -23,6 +23,8 @@ import tempfile
 import unittest
 import warnings
 
+from tests.protocols.link._captures import pcap, pcapng
+
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
 
@@ -40,27 +42,6 @@ UI_SNAP = bytes.fromhex('aa' 'aa' '03') + SNAP_IPV4
 
 #: Ethernet addresses: destination, then source.
 MACS = bytes.fromhex('001122334455' '66778899aabb')
-
-
-def _pcap(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP v2.4 file of ``records`` on ``linktype``."""
-    data = struct.pack('<IHHiIII', 0xA1B2C3D4, 2, 4, 0, 0, 262144, linktype)
-    for index, record in enumerate(records):
-        data += struct.pack('<IIII', 1500000000 + index, 0, len(record), len(record)) + record
-    return data
-
-
-def _pcapng(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP-NG file: one section, one interface on ``linktype``."""
-    shb = struct.pack('<IIIHHqI', 0x0A0D0D0A, 28, 0x1A2B3C4D, 1, 0, -1, 28)
-    idb = struct.pack('<IIHHII', 1, 20, linktype, 0, 262144, 20)
-    blocks = b''
-    for index, record in enumerate(records):
-        padded = record + bytes(-len(record) % 4)
-        length = 32 + len(padded)
-        blocks += (struct.pack('<IIIIIII', 6, length, 0, 0, 1500000000 + index, len(record), len(record))
-                   + padded + struct.pack('<I', length))
-    return shb + idb + blocks
 
 
 def _wlan(fc: bytes, body: bytes, qos: 'bytes | None' = None) -> bytes:
@@ -478,7 +459,7 @@ class TestLLCCarriers(_Base):
             'protected': _wlan(b'\x08\x40', UI_SNAP),
             'A-MSDU': _wlan(b'\x88\x00', UI_SNAP, qos=b'\x80\x00'),
             'reserved subtype 1': _wlan(b'\x18\x00', UI_SNAP),
-            'beacon': _wlan(b'\x80\x00', UI_SNAP),
+            'action': _wlan(b'\xd0\x00', UI_SNAP),
         }
         for name, data in cases.items():
             with self.subTest(case=name):
@@ -522,7 +503,7 @@ class TestLLCCarriers(_Base):
             with self.subTest(table=cls.__name__):
                 self.assertEqual(cls.__proto__[LinkType.ATM_RFC1483],
                                  ModuleDescriptor('pcapkit.protocols.link', 'LLC'))
-        for data, suffix in ((_pcap(100, (UI_SNAP,)), '.pcap'), (_pcapng(100, (UI_SNAP,)), '.pcapng')):
+        for data, suffix in ((pcap(100, (UI_SNAP,)), '.pcap'), (pcapng(100, (UI_SNAP,)), '.pcapng')):
             with self.subTest(format=suffix):
                 frames = self._extract(data, suffix)
                 self.assertEqual([frame.protochain.chain for frame in frames], ['LLC:SNAP:IPv4'])

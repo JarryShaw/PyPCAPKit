@@ -264,11 +264,11 @@ class RegisterProtocolCodeInferenceTests(unittest.TestCase):
     def test_iterable_mixes_inferred_and_explicit_targets(self) -> None:
         """The L2TPv3 shape: one class, an inferred entry and an explicit one.
 
-        An ``L2TPv3`` class -- which this package does not implement yet -- would
-        be a ``Link``-layer class reachable both by an IP protocol number
-        (inferred: ``TransType`` -> ``Internet``, :rfc:`3931` §4.1.1) and by a
-        UDP port (explicit, since a bare port cannot say TCP or UDP,
-        :rfc:`3931` §4.1.2) -- see #514's design thread.
+        L2TPv3 (#2976) is a ``Link``-layer protocol reachable both by an IP
+        protocol number (inferred: ``TransType`` -> ``Internet``, :rfc:`3931`
+        §4.1.1) and by a UDP port (explicit, since a bare port cannot say TCP or
+        UDP, :rfc:`3931` §4.1.2) -- see #514's design thread. The library binds
+        the port to the L2TP base, which switches on the version nibble.
 
         Deliberately *not* ``L2TPv2`` (#548): v2 answers on port 1701 only, and
         registering it at ``TransType.L2TP`` points the :rfc:`2661` parser at a
@@ -576,6 +576,7 @@ class RegisterProtocolCodeKeyCheckTests(unittest.TestCase):
         :func:`~pcapkit.foundation.registry.protocols.register_protocol_code`
         reads it: an inherited one would not be its own declaration.
         """
+        from pcapkit.const.eapol.packet_type import PacketType
         from pcapkit.const.ipx.packet import Packet
         from pcapkit.const.linux.arphrd import ARPHRD
         from pcapkit.const.llc.lsap import LSAP
@@ -588,6 +589,7 @@ class RegisterProtocolCodeKeyCheckTests(unittest.TestCase):
         from pcapkit.foundation.registry.protocols import register_protocol_code
         from pcapkit.protocols.internet.internet import Internet
         from pcapkit.protocols.internet.ipx.protocol import IPX
+        from pcapkit.protocols.link.eapol.protocol import EAPOL
         from pcapkit.protocols.link.link import Link
         from pcapkit.protocols.link.linux_sll.protocol import LinuxSLL
         from pcapkit.protocols.link.llc.protocol import LLC
@@ -614,6 +616,9 @@ class RegisterProtocolCodeKeyCheckTests(unittest.TestCase):
             # 0xAA is LSAP.SNAP, where LLC ships SNAP, and TransType(0xAA)
             # compares equal to it (#2936).
             LLC: (LSAP, False, TransType(0xAA), 0xAA),
+            # 0 is PacketType.EAPOL_EAP, where EAPOL ships EAP, and TransType.HOPOPT
+            # compares equal to it (#2974).
+            EAPOL: (PacketType, False, TransType.HOPOPT, 0x00),
             # 105 is LinkType.IEEE802_11, where Radiotap ships IEEE802_11, and
             # TransType(105) compares equal to it (#2575).
             Radiotap: (LinkType, False, TransType(105), 105),
@@ -772,6 +777,8 @@ class ProtoDestDeclarationTests(unittest.TestCase):
          (('pcapkit.protocols.link.ppp.protocol', 'PPP'),)),
         ('pcapkit.const.llc.lsap', 'LSAP',
          (('pcapkit.protocols.link.llc.protocol', 'LLC'),)),
+        ('pcapkit.const.eapol.packet_type', 'PacketType',
+         (('pcapkit.protocols.link.eapol.protocol', 'EAPOL'),)),
     )
 
     def test_each_registry_declares_the_destinations_it_keys(self) -> None:

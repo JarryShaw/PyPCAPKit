@@ -56,13 +56,13 @@ into "dispatch failed".
 Some entries are known to degrade to :class:`Raw`, for reasons
 recorded in :data:`KNOWN_DEGRADED` rather than fixed here -- this module reports
 defects, it does not carry workarounds for them. The
-:class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` payload protocol identifier
-reaching :class:`~pcapkit.protocols.application.ngap.protocol.NGAP` is among them, and
-is not a defect: building a well-formed PER-encoded ``NGAP-PDU`` is out of scope for
-a minimal dispatch probe, so it uses the same placeholder payload
+:class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` payload protocol identifiers
+reaching the members of :class:`~pcapkit.protocols.application.ap.protocol.AP` are
+among them, and are not a defect: building a well-formed PER-encoded PDU of each is
+out of scope for a minimal dispatch probe, so each uses a placeholder payload, as
 :meth:`~tests.protocols.transport.test_sctp_unit.SCTPUnitTests.test_ppid_dispatch_hook`
-already does, which is not an aligned PER encoding, exactly as that test's own
-docstring records.
+already does for NGAP, which is not an aligned PER encoding, exactly as that test's
+own docstring records.
 
 This module constructs its own octets and reads no capture under
 :file:`examples/captures/`, so -- like its sibling -- it belongs to the unit
@@ -652,16 +652,36 @@ def outcomes(families: 'Optional[tuple[Family, ...]]' = None) -> 'list[Outcome]'
 #: .test_known_degraded_matches_the_generator` holds the two copies to each
 #: other.
 KNOWN_DEGRADED = {
-    # NGAP's PPID 60 is probed with the placeholder ``b'ngap-pdu'`` that
-    # test_sctp_unit.py::test_ppid_dispatch_hook uses: building an aligned PER
-    # NGAP-PDU is out of scope for a minimal probe. NGAP's decoder then reports a
-    # malformed PDU where ``pycrate`` is installed, as on CI with ``[asn1]``, and
-    # the missing dependency where it is not, so the entry accepts either.
-    'sctp/PayloadProtocolIdentifier_3GPP_NG_Application_Protocol': (
-        ('malformed NGAP-PDU', 'needs the optional "pycrate" dependency'),
-        'placeholder payload is not an aligned PER NGAP-PDU; building '
+    # Each PPID of the AP family is probed with a placeholder, such as the
+    # ``b'ngap-pdu'`` test_sctp_unit.py::test_ppid_dispatch_hook uses: building an
+    # aligned PER PDU is out of scope for a minimal probe. The member's decoder then
+    # reports a malformed PDU where ``pycrate`` is installed, as on CI with
+    # ``[asn1]``, and the missing dependency where it is not, so each entry accepts
+    # either (#3012).
+    f'sctp/{label}': (
+        (f'malformed {member}-PDU', 'needs the optional "pycrate" dependency'),
+        f'placeholder payload is not an aligned PER {member}-PDU; building '
             'one is out of scope for a minimal dispatch probe, not a '
-            'library defect'),
+            'library defect')
+    for label, member in {
+        'S1_Application_Protocol': 'S1AP',
+        'RUA': 'RUA',
+        'HNBAP': 'HNBAP',
+        'NBAP': 'NBAP',
+        'X2AP': 'X2AP',
+        'Service_Area_Broadcast_Protocol': 'SABP',
+        'PayloadProtocolIdentifier_3GPP_RNA': 'RNA',
+        'PayloadProtocolIdentifier_3GPP_M2AP': 'M2AP',
+        'PayloadProtocolIdentifier_3GPP_M3AP': 'M3AP',
+        'PayloadProtocolIdentifier_3GPP_XwAP': 'XwAP',
+        'PayloadProtocolIdentifier_3GPP_NG_Application_Protocol': 'NGAP',
+        'PayloadProtocolIdentifier_3GPP_Xn_Application_Protocol': 'XnAP',
+        'PayloadProtocolIdentifier_3GPP_F1_Application_Protocol': 'F1AP',
+        'PayloadProtocolIdentifier_3GPP_E1_Application_Protocol': 'E1AP',
+        'E2_CP': 'E2AP',
+        'O_RAN_D2': 'E2AP',
+        'E2_DU': 'E2AP',
+    }.items()
 }
 
 

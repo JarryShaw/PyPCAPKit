@@ -746,8 +746,8 @@ class RegistryTests(_Case):
             with warnings.catch_warnings():
                 warnings.simplefilter('error')
                 register_tls_handshake(HandshakeType.finished, 'finished')
-                register_tls_handshake(HandshakeType.server_key_exchange, (parser, constructor))
-            content = self.round_trip(False, record(False, TLS12, 12, b'\x01\x02'))
+                register_tls_handshake(HandshakeType.message_hash, (parser, constructor))
+            content = self.round_trip(False, record(False, TLS12, 254, b'\x01\x02'))
             self.assertEqual(content.verify_data, b'\x02\x01')
         finally:
             SSL.__handshake__.clear()
@@ -772,9 +772,9 @@ class RegistryTests(_Case):
     def test_an_unregistered_type_stays_its_octets(self) -> None:
         from pcapkit.protocols.application.ssl.protocol import SSL
 
-        self.assertIsNone(SSL.__handshake__.get(12))
-        self.assertEqual(SSL._lookup_registry(SSL.__handshake__, 12), 'unknown')  # pylint: disable=protected-access
-        self.assertEqual(self.round_trip(False, record(False, TLS12, 12, b'\x03\x00\x17')), b'\x03\x00\x17')
+        self.assertIsNone(SSL.__handshake__.get(254))
+        self.assertEqual(SSL._lookup_registry(SSL.__handshake__, 254), 'unknown')  # pylint: disable=protected-access
+        self.assertEqual(self.round_trip(False, record(False, TLS12, 254, b'\x03\x00\x17')), b'\x03\x00\x17')
 
 
 class MakeTests(_Case):
@@ -817,7 +817,7 @@ class MakeTests(_Case):
         from pcapkit.utilities.exceptions import ProtocolError
 
         cases = [
-            ('no constructor', HandshakeType.server_key_exchange,
+            ('no constructor', HandshakeType.message_hash,
              r'\[Handshake .*\] no constructor for Finished; pass the raw octets instead$'),
             ('another model', HandshakeType.certificate, r'\[Handshake .*\] no constructor for Finished$'),
         ]

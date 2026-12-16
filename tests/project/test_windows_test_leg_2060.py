@@ -297,7 +297,9 @@ class TestTheTestsStep(unittest.TestCase):
         flags = re.compile(r"set -- -q -n \S+ --dist load .*?--ignore-glob='\*_regression\.py'", re.S)
         own = flags.search(step('Run unit tests')['run'])
         tests = [entry for entry in _workflows.steps('unit-tests.yml', 'test') if entry.get('name') == 'Run unit tests']
-        theirs = flags.search(tests[0]['run'])
+        # `test` runs `load`, the default off the LATEST halves' `worksteal` (#3716).
+        self.assertIn('dist=load\n', tests[0]['run'])
+        theirs = flags.search(tests[0]['run'].replace('--dist "$dist"', '--dist load'))
         self.assertIsNotNone(own)
         self.assertIsNotNone(theirs)
         self.assertEqual(own.group(0).split(), theirs.group(0).split())  # type: ignore[union-attr]

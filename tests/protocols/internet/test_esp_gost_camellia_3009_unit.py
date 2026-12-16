@@ -30,6 +30,8 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests.protocols.internet._crypto import HAS_CRYPTO
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -39,20 +41,6 @@ __tier__ = 'ALL'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-
-
-def _cryptography_imports() -> bool:
-    """Whether cryptography is installed and its compiled binding loads (#3201)."""
-    if importlib.util.find_spec('cryptography') is None:
-        return False
-    try:
-        import cryptography.hazmat.primitives.ciphers.aead  # pylint: disable=import-outside-toplevel,unused-import
-    except ImportError:
-        return False
-    return True
-
-
-HAS_CRYPTO = _cryptography_imports()
 HAS_GOSTCRYPTO = importlib.util.find_spec('gostcrypto') is not None
 # GraalPy's copy.deepcopy of a bytearray returns its escaped text, and gostcrypto
 # deep-copies Streebog's state for every digest, so ESP refuses the RFC 9227
@@ -645,7 +633,7 @@ class MGMKnownAnswerTests(unittest.TestCase):
             inner = hx(RFC9227_PLAINTEXTS[index])[:-4] if index < 4 else esp[16:-sa.icv_length - 4]
             with self.subTest(example=index + 1):
                 ip = IPv4(packet, len(packet), context=context(sa))
-                self.assertEqual(str(ip.protochain), 'IPv4:ESP:IPv4:ICMP')
+                self.assertEqual(str(ip.protochain), 'IPv4:ESP:IPv4:ICMPv4')
                 info = ESP(esp, len(esp), context=context(sa)).info
                 self.assertIs(info.status, ESPStatus.DECRYPTED)
                 self.assertEqual((info.plaintext, info.padding, info.pad_len, info.next),
@@ -822,7 +810,7 @@ class CamelliaKnownAnswerTests(unittest.TestCase):
                     esp = ESP(wire, len(wire), context=context(sa))
                     self.assertIs(esp.info.status, ESPStatus.DECRYPTED)
                     self.assertEqual(esp.info.plaintext, INNER)
-                    self.assertEqual(str(esp.protochain), 'ESP:IPv4:ICMP')
+                    self.assertEqual(str(esp.protochain), 'ESP:IPv4:ICMPv4')
                     self.assertEqual(bytes(ESP.from_data(esp.info)), wire)
 
                     # a wrong key fails the CCM tag pcapkit checks, or Camellia-CTR's ICV

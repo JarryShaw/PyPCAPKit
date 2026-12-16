@@ -64,6 +64,11 @@ def _from_ppp(options: 'Any', family: 'Any', parsed: 'Any') -> 'Any':
     return family.rebuild((protocol, packet.to_dict()))
 
 
+def _from_eap(options: 'Any', family: 'Any', info: 'Any') -> 'Any':
+    return family.rebuild(types.SimpleNamespace(code=info.code, identifier=info.identifier,
+                                                type=info.type, data=info.data.to_dict()))
+
+
 def _from_ipv6_route(options: 'Any', family: 'Any', info: 'Any') -> 'Any':
     from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
 
@@ -121,12 +126,16 @@ TO_DICT_FORMS = {
     'dhcpv6-option': _from_records,
     'dns-option': _from_records,
     'dns-rdata': _from_records,
+    'eap-type': _from_eap,
     'hip-parameter': _from_pairs,
     'hopopt-option': _from_pairs,
     'httpv2-frame': _from_httpv2,
     'icmpv4-type': _from_icmp,
     'icmpv6-nd-option': _from_pairs,
     'icmpv6-type': _from_icmp,
+    'ieee802_11-element': _from_records,
+    'ieee802_11-extension': _from_records,
+    'ieee802_11-management': _from_ppp,
     'ipv4-option': _from_pairs,
     'ipv6-opts-option': _from_pairs,
     'ipv6-route-type': _from_ipv6_route,
@@ -142,6 +151,7 @@ TO_DICT_FORMS = {
     'pcapng-secrets': _from_pcapng_block,
     'ppp-control': _from_ppp,
     'radiotap-field': _from_radiotap,
+    'radius-attribute': _from_records,
     'sctp-cause': _from_pairs,
     'sctp-chunk': _from_pairs,
     'sctp-parameter': _from_pairs,

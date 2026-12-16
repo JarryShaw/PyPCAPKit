@@ -137,9 +137,15 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return 'Internet Control Message Protocol'
 
     @property
-    def alias(self) -> 'Literal["ICMP"]':
-        """Acronym of corresponding protocol."""
-        return 'ICMP'
+    def alias(self) -> 'Literal["ICMPv4"]':
+        """Acronym of corresponding protocol, as :rfc:`4884#section-1` names it.
+
+        .. versionchanged:: 1.12.0
+
+           Was ``'ICMP'``, the family's name (:issue:`3719`).
+
+        """
+        return 'ICMPv4'
 
     @property
     def length(self) -> 'int':

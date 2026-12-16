@@ -25,6 +25,7 @@ from unittest import mock
 
 from tests._support import reimport_once_per_class
 from tests.foundation import _roundtrip as wire
+from tests.protocols.link._captures import pcap
 
 #: Test tier (#1958): hand-picked parse -> rebuild round trips.
 __tier__ = 'ALL'
@@ -88,14 +89,6 @@ FRELAY = (
 
 def _ether(ethertype: int, payload: bytes) -> bytes:
     return bytes.fromhex('020000000002' '020000000001') + struct.pack('>H', ethertype) + payload
-
-
-def _pcap(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP v2.4 file of ``records`` on ``linktype``."""
-    data = struct.pack('<IHHiIII', 0xA1B2C3D4, 2, 4, 0, 0, 262144, linktype)
-    for index, record in enumerate(records):
-        data += struct.pack('<IIII', 1500000000 + index, 0, len(record), len(record)) + record
-    return data
 
 
 def _pcapng(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
@@ -178,7 +171,7 @@ class TestFRADAndGREBindings(unittest.TestCase):
         from pcapkit.const.reg.linktype import LinkType
 
         chains = ['FRAD:IPv4:UDP:Raw', 'FRAD:IPv6:UDP:Raw', 'FRAD:IPv4:UDP:Raw', 'FRAD:Raw']
-        for pcapng, (data, suffix) in enumerate(((_pcap(LinkType.FRELAY, FRELAY), '.pcap'),
+        for pcapng, (data, suffix) in enumerate(((pcap(LinkType.FRELAY, FRELAY), '.pcap'),
                                                  (_pcapng(LinkType.FRELAY, FRELAY), '.pcapng'))):
             with self.subTest(format=suffix):
                 frames = self._extract(data, suffix)
@@ -217,7 +210,7 @@ class TestFRADAndGREBindings(unittest.TestCase):
                 self.assertEqual(bytes(layer.payload.payload.data), INNER)
                 self._assert_rebuilds(layer)
 
-        data = _pcap(1, (_ether(0x0800, _ipv4(47, _gre(INNER))),))
+        data = pcap(1, (_ether(0x0800, _ipv4(47, _gre(INNER))),))
         self.assertEqual([frame.protochain.chain for frame in self._extract(data, '.pcap')],
                          ['Ethernet:IPv4:GRE:IPv4:UDP:Raw'])
 
@@ -283,7 +276,7 @@ class TestFRADAndGREBindings(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, 'tunnel.pcap')
             with open(path, 'wb') as file:
-                file.write(_pcap(1, tuple(records)))
+                file.write(pcap(1, tuple(records)))
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 with pcapkit.extract(fin=path, store=True, reassembly=['ipv4', 'tcp'],

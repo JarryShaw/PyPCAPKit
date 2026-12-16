@@ -3,5 +3,6 @@
 
 #: Each registry, as ``module:QualName``, and its kind.
 REGISTRIES = {
+    'pcapkit.const.l2tp.sublayer_type:SublayerType': 'int',
     'pcapkit.const.l2tp.type:Type': 'int',
 }

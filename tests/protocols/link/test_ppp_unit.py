@@ -19,6 +19,8 @@ import tempfile
 import unittest
 import warnings
 
+from tests.protocols.link._captures import RebuildMixin, pcap, pcapng
+
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
 
@@ -48,27 +50,6 @@ CONTROL_PACKETS = {
 }
 
 
-def _pcap(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP v2.4 file of ``records`` on ``linktype``."""
-    data = struct.pack('<IHHiIII', 0xA1B2C3D4, 2, 4, 0, 0, 262144, linktype)
-    for index, record in enumerate(records):
-        data += struct.pack('<IIII', 1500000000 + index, 0, len(record), len(record)) + record
-    return data
-
-
-def _pcapng(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP-NG file: one section, one interface on ``linktype``."""
-    shb = struct.pack('<IIIHHqI', 0x0A0D0D0A, 28, 0x1A2B3C4D, 1, 0, -1, 28)
-    idb = struct.pack('<IIHHII', 1, 20, linktype, 0, 262144, 20)
-    blocks = b''
-    for index, record in enumerate(records):
-        padded = record + bytes(-len(record) % 4)
-        length = 32 + len(padded)
-        blocks += (struct.pack('<IIIIIII', 6, length, 0, 0, 1500000000 + index, len(record), len(record))
-                   + padded + struct.pack('<I', length))
-    return shb + idb + blocks
-
-
 def _ethernet(etype: int, payload: bytes) -> bytes:
     """A minimal Ethernet II header carrying ``payload`` under ``etype``."""
     return bytes.fromhex('001122334455' '66778899aabb') + struct.pack('!H', etype) + payload
@@ -92,21 +73,13 @@ def _ipv4(proto: int, payload: bytes) -> bytes:
                        bytes((10, 0, 0, 1)), bytes((10, 0, 0, 2))) + payload
 
 
-class TestPPP(unittest.TestCase):
+class TestPPP(RebuildMixin, unittest.TestCase):
     """Pin the PPP layer: parse against RFC 1661 and 1662, build, and bind."""
 
     def _parse(self, data: bytes, **state):  # type: ignore[no-untyped-def]
         """``data`` parsed as PPP, ``state`` as a frame's link layer hands it on."""
         from pcapkit.protocols.link.ppp.protocol import PPP
         return PPP._from_parent(data, len(data), **state)  # pylint: disable=protected-access
-
-    def _assert_rebuilds(self, layer) -> None:  # type: ignore[no-untyped-def]
-        """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""
-        for data in (layer.info, layer.info.to_dict()):
-            with self.subTest(layer=type(layer).__name__, data=type(data).__name__):
-                rebuilt = type(layer).from_data(data)
-                self.assertEqual(rebuilt.data.hex(), layer.data.hex())
-                self.assertEqual(rebuilt.info, layer.info)
 
     def _extract(self, data: bytes, suffix: str) -> 'list':  # type: ignore[type-arg]
         import pcapkit
@@ -159,10 +132,10 @@ class TestPPP(unittest.TestCase):
                 self._assert_rebuilds(ppp)
 
     def test_an_unbound_protocol_is_raw(self) -> None:
-        ppp = self._parse(b'\xff\x03\x00\x2b' + b'IPX')
-        self.assertEqual(ppp.info.protocol.name, 'Novell_IPX')
+        ppp = self._parse(b'\xff\x03\x00\x29' + b'DDP')
+        self.assertEqual(ppp.info.protocol.name, 'Appletalk')
         self.assertEqual(type(ppp.payload).__name__, 'Raw')
-        self.assertEqual(ppp.payload.data, b'IPX')
+        self.assertEqual(ppp.payload.data, b'DDP')
         self._assert_rebuilds(ppp)
 
     ##########################################################################
@@ -298,7 +271,7 @@ class TestPPP(unittest.TestCase):
 
         records = (b'\xff\x03\x00\x21' + IPV4, b'\x57' + IPV6, b'\xff\x03\xc0\x21' + LCP_CONFREQ)
         for linktype in (LinkType.PPP, LinkType.PPP_HDLC):
-            for data, suffix in ((_pcap(linktype, records), '.pcap'), (_pcapng(linktype, records), '.pcapng')):
+            for data, suffix in ((pcap(linktype, records), '.pcap'), (pcapng(linktype, records), '.pcapng')):
                 with self.subTest(linktype=linktype.name, format=suffix):
                     frames = self._extract(data, suffix)
                     chains = [frame.protochain.chain for frame in frames]
@@ -319,14 +292,14 @@ class TestPPP(unittest.TestCase):
         cisco = b'\x0f\x00\x08\x00' + IPV4
         with self.assertRaisesRegex(ProtocolError, r'no HDLC-like framing under LINKTYPE_PPP_HDLC'):
             self._parse(cisco, alias=LinkType.PPP_HDLC)
-        frames = self._extract(_pcap(LinkType.PPP_HDLC, (cisco,)), '.pcap')
+        frames = self._extract(pcap(LinkType.PPP_HDLC, (cisco,)), '.pcap')
         self.assertEqual(type(frames[0].payload).__name__, 'Raw')
         self.assertIn('LINKTYPE_PPP_HDLC', frames[0].payload.info.error)
 
     def test_ethertype_0x880b(self) -> None:
         from pcapkit.const.reg.linktype import LinkType
 
-        frames = self._extract(_pcap(LinkType.ETHERNET, (_ethernet(0x880B, b'\x00\x21' + IPV4),)), '.pcap')
+        frames = self._extract(pcap(LinkType.ETHERNET, (_ethernet(0x880B, b'\x00\x21' + IPV4),)), '.pcap')
         self.assertEqual(frames[0].protochain.chain, 'Ethernet:PPP:IPv4')
 
     def test_l2tpv2_data_message_carries_ppp(self) -> None:
@@ -334,7 +307,7 @@ class TestPPP(unittest.TestCase):
 
         records = (_ethernet(0x0800, _ipv4(17, _udp(_l2tp(0, b'\xff\x03\x00\x21' + IPV4)))),
                    _ethernet(0x0800, _ipv4(17, _udp(_l2tp(1, b'\x00\x08\x00\x00\x00\x00\x00\x01')))))
-        frames = self._extract(_pcap(LinkType.ETHERNET, records), '.pcap')
+        frames = self._extract(pcap(LinkType.ETHERNET, records), '.pcap')
         self.assertEqual(frames[0].protochain.chain, 'Ethernet:IPv4:UDP:L2TPv2:PPP:IPv4')
         # NOTE: A control message carries AVPs, not PPP.
         self.assertEqual(frames[1].protochain.chain, 'Ethernet:IPv4:UDP:L2TPv2:Raw')
@@ -346,18 +319,19 @@ class TestPPP(unittest.TestCase):
         from pcapkit.protocols.link.ppp.protocol import PPP
         from pcapkit.utilities.exceptions import RegistryError
 
-        shipped = PPP.__proto__.get(Protocol.Novell_IPX)
+        # IPX keeps the header of Xerox NS IDP, at whose number nothing is bound.
+        shipped = PPP.__proto__.get(Protocol.Xerox_NS_IDP)
         self.assertIsNone(shipped)
         ipx = ModuleDescriptor('pcapkit.protocols.internet.ipx.protocol', 'IPX')
-        register_ppp(Protocol.Novell_IPX, ipx)
+        register_ppp(Protocol.Xerox_NS_IDP, ipx)
         try:
-            ppp = self._parse(b'\x00\x2b' + bytes.fromhex('0000001e' + '00' * 26))
+            ppp = self._parse(b'\x00\x25' + bytes.fromhex('0000001e' + '00' * 26))
             self.assertEqual(ppp.protochain.chain, 'PPP:IPX')
         finally:
-            del PPP.__proto__[Protocol.Novell_IPX]
+            del PPP.__proto__[Protocol.Xerox_NS_IDP]
 
-        with self.assertRaisesRegex(RegistryError, r'^PPP: code must be a member of Protocol, not 43$'):
-            register_ppp(0x2B, ipx)  # type: ignore[arg-type]
+        with self.assertRaisesRegex(RegistryError, r'^PPP: code must be a member of Protocol, not 37$'):
+            register_ppp(0x25, ipx)  # type: ignore[arg-type]
 
 
     def test_register_ppp_control_overrides_and_restores_a_parser(self) -> None:
@@ -369,11 +343,11 @@ class TestPPP(unittest.TestCase):
         from pcapkit.utilities.exceptions import RegistryError
         from pcapkit.utilities.warnings import RegistryWarning
 
-        lcp, lqr = Protocol.Link_Control_Protocol, Protocol.Link_Quality_Report
+        lcp, cbcp = Protocol.Link_Control_Protocol, Protocol.CallBack_Control_Protocol
         self.assertEqual(PPP.__control__[lcp], 'header')
         self.assertIs(ControlPacket.registry[lcp], ControlHeader)
-        self.assertNotIn(lqr, PPP.__control__)
-        self.assertIsNone(ControlPacket.registry[lqr])
+        self.assertNotIn(cbcp, PPP.__control__)
+        self.assertIsNone(ControlPacket.registry[cbcp])
 
         # An override warns and reaches the parse; restoring the shipped entry warns
         # too, and handing it back once more is a silent no-op.
@@ -404,25 +378,25 @@ class TestPPP(unittest.TestCase):
         self.assertEqual(self._parse(b'\xc0\x21' + LCP_CONFREQ).info.control_packet.identifier, 1)
 
         # A layout registered for a new number reads its frames as control packets.
-        register_ppp_control(lqr, 'header', schema=ControlHeader)
+        register_ppp_control(cbcp, 'header', schema=ControlHeader)
         try:
-            ppp = self._parse(b'\xc0\x25' + bytes.fromhex('01020004'))
+            ppp = self._parse(b'\xc0\x29' + bytes.fromhex('01020004'))
             self.assertEqual(ppp.info.control_packet.code, 1)
             self._assert_rebuilds(ppp)
         finally:
-            del PPP.__control__[lqr]
-            del ControlPacket.registry[lqr]
-        self.assertIsNone(self._parse(b'\xc0\x25' + bytes.fromhex('01020004')).info.control_packet)
+            del PPP.__control__[cbcp]
+            del ControlPacket.registry[cbcp]
+        self.assertIsNone(self._parse(b'\xc0\x29' + bytes.fromhex('01020004')).info.control_packet)
 
         with self.assertRaisesRegex(RegistryError, r'^PPP: code must be a member of Protocol'):
-            register_ppp_control(0xC025, 'header')  # type: ignore[arg-type]
+            register_ppp_control(0xC029, 'header')  # type: ignore[arg-type]
         with self.assertRaisesRegex(RegistryError, r'^method must be a PPP control packet parser function$'):
-            register_ppp_control(lqr, 'nosuch')
+            register_ppp_control(cbcp, 'nosuch')
         with self.assertRaisesRegex(RegistryError, r'^schema must be a PPP control packet schema$'):
-            register_ppp_control(lqr, 'header', schema=PPP)  # type: ignore[arg-type]
+            register_ppp_control(cbcp, 'header', schema=PPP)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            register_ppp_control(lqr, 'header', ControlHeader)  # type: ignore[misc]
-        self.assertNotIn(lqr, PPP.__control__)
+            register_ppp_control(cbcp, 'header', ControlHeader)  # type: ignore[misc]
+        self.assertNotIn(cbcp, PPP.__control__)
 
 if __name__ == '__main__':
     unittest.main()

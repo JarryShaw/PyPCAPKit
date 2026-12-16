@@ -222,9 +222,10 @@ _LAYERS = ('link', 'internet', 'transport', 'application')
 #: * ``version``, the enclosing IP version, ``extension``, whether the layer is an IPv6
 #:   extension header, and ``_exthdr_depth``, its place in a chain of them;
 #: * ``framed``, whether a DNS message carries the two-octet TCP length, and
-#:   ``chained``, whether a TLS record follows another in its segment.
+#:   ``chained``, whether a TLS record follows another in its segment;
+#: * ``fcs``, whether an 802.11 frame ends with its FCS, as radiotap's Flags say.
 _NEXT_LAYER_KEYWORDS = frozenset({'alias', 'error', 'packet', '__packet__', 'version',
-                                  'extension', '_exthdr_depth', 'framed', 'chained'})
+                                  'extension', '_exthdr_depth', 'framed', 'chained', 'fcs'})
 
 #: contextvars.ContextVar[dict[str, Any] | None]: The next-layer state
 #: :meth:`ProtocolBase._analyze_from_parent
@@ -1073,13 +1074,17 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         # Link Layer
         'ARP': ModuleDescriptor('pcapkit.protocols.link.arp.protocol', 'ARP'),
         'C_TAG': ModuleDescriptor('pcapkit.protocols.link.c_tag.protocol', 'C_Tag'),
+        'EAP': ModuleDescriptor('pcapkit.protocols.link.eap.protocol', 'EAP'),
+        'EAPOL': ModuleDescriptor('pcapkit.protocols.link.eapol.protocol', 'EAPOL'),
         'ETHERNET': ModuleDescriptor('pcapkit.protocols.link.ethernet.protocol', 'Ethernet'),
         'FRAD': ModuleDescriptor('pcapkit.protocols.link.frad.protocol', 'FRAD'),
         'GRE': ModuleDescriptor('pcapkit.protocols.link.gre.protocol', 'GRE'),
         'IEEE802_11': ModuleDescriptor('pcapkit.protocols.link.ieee802_11.protocol', 'IEEE802_11'),
         'INARP': ModuleDescriptor('pcapkit.protocols.link.inarp.protocol', 'InARP'),
+        'L2F': ModuleDescriptor('pcapkit.protocols.link.l2f.protocol', 'L2F'),
         'L2TP': ModuleDescriptor('pcapkit.protocols.link.l2tp.protocol', 'L2TP'),
         'L2TPV2': ModuleDescriptor('pcapkit.protocols.link.l2tpv2.protocol', 'L2TPv2'),
+        'L2TPV3': ModuleDescriptor('pcapkit.protocols.link.l2tpv3.protocol', 'L2TPv3'),
         'LINUXSLL': ModuleDescriptor('pcapkit.protocols.link.linux_sll.protocol', 'LinuxSLL'),
         'LINUXSLL1': ModuleDescriptor('pcapkit.protocols.link.linux_sll1.protocol', 'LinuxSLL1'),
         'LINUXSLL2': ModuleDescriptor('pcapkit.protocols.link.linux_sll2.protocol', 'LinuxSLL2'),
@@ -1120,21 +1125,37 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'TCP': ModuleDescriptor('pcapkit.protocols.transport.tcp.protocol', 'TCP'),
         'UDP': ModuleDescriptor('pcapkit.protocols.transport.udp.protocol', 'UDP'),
         # Application Layer
+        'AP': ModuleDescriptor('pcapkit.protocols.application.ap.protocol', 'AP'),
+        'ASAP': ModuleDescriptor('pcapkit.protocols.application.asap.protocol', 'ASAP'),
         'BOOTP': ModuleDescriptor('pcapkit.protocols.application.bootp.protocol', 'BOOTP'),
+        'DDP': ModuleDescriptor('pcapkit.protocols.application.ddp.protocol', 'DDP'),
         'DHCP': ModuleDescriptor('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
         'DHCPV4': ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4'),
         'DHCPV6': ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
         'DNS': ModuleDescriptor('pcapkit.protocols.application.dns.protocol', 'DNS'),
         'DRARP': ModuleDescriptor('pcapkit.protocols.application.drarp.protocol', 'DRARP'),
         'DTLS': ModuleDescriptor('pcapkit.protocols.application.dtls.protocol', 'DTLS'),
+        'E1AP': ModuleDescriptor('pcapkit.protocols.application.e1ap.protocol', 'E1AP'),
+        'E2AP': ModuleDescriptor('pcapkit.protocols.application.e2ap.protocol', 'E2AP'),
+        'ENRP': ModuleDescriptor('pcapkit.protocols.application.enrp.protocol', 'ENRP'),
+        'F1AP': ModuleDescriptor('pcapkit.protocols.application.f1ap.protocol', 'F1AP'),
+        'FORCES': ModuleDescriptor('pcapkit.protocols.application.forces.protocol', 'ForCES'),
         'FTP': ModuleDescriptor('pcapkit.protocols.application.ftp.protocol', 'FTP'),
         'FTP_DATA': ModuleDescriptor('pcapkit.protocols.application.ftp_data.protocol', 'FTP_DATA'),
+        'HNBAP': ModuleDescriptor('pcapkit.protocols.application.hnbap.protocol', 'HNBAP'),
         'HTTP': ModuleDescriptor('pcapkit.protocols.application.http.protocol', 'HTTP'),
         'HTTPV1': ModuleDescriptor('pcapkit.protocols.application.httpv1.protocol', 'HTTPv1'),
         'HTTPV2': ModuleDescriptor('pcapkit.protocols.application.httpv2.protocol', 'HTTPv2'),
         'IMAP': ModuleDescriptor('pcapkit.protocols.application.imap.protocol', 'IMAP'),
+        'M2AP': ModuleDescriptor('pcapkit.protocols.application.m2ap.protocol', 'M2AP'),
+        'M3AP': ModuleDescriptor('pcapkit.protocols.application.m3ap.protocol', 'M3AP'),
+        'MQTT': ModuleDescriptor('pcapkit.protocols.application.mqtt.protocol', 'MQTT'),
+        'MQTTV311': ModuleDescriptor('pcapkit.protocols.application.mqttv311.protocol', 'MQTTv311'),
+        'MQTTV5': ModuleDescriptor('pcapkit.protocols.application.mqttv5.protocol', 'MQTTv5'),
         'MSTP': ModuleDescriptor('pcapkit.protocols.application.mstp.protocol', 'MSTP'),
+        'NBAP': ModuleDescriptor('pcapkit.protocols.application.nbap.protocol', 'NBAP'),
         'NGAP': ModuleDescriptor('pcapkit.protocols.application.ngap.protocol', 'NGAP'),
+        'NNTP': ModuleDescriptor('pcapkit.protocols.application.nntp.protocol', 'NNTP'),
         'NTP': ModuleDescriptor('pcapkit.protocols.application.ntp.protocol', 'NTP'),
         'NTPCONTROL': ModuleDescriptor('pcapkit.protocols.application.ntp_control.protocol', 'NTPControl'),
         'NTPMESSAGE': ModuleDescriptor('pcapkit.protocols.application.ntp_message.protocol', 'NTPMessage'),
@@ -1143,16 +1164,33 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'OSPFV2': ModuleDescriptor('pcapkit.protocols.application.ospfv2.protocol', 'OSPFv2'),
         'OSPFV3': ModuleDescriptor('pcapkit.protocols.application.ospfv3.protocol', 'OSPFv3'),
         'POP3': ModuleDescriptor('pcapkit.protocols.application.pop3.protocol', 'POP3'),
+        'RADIUS': ModuleDescriptor('pcapkit.protocols.application.radius.protocol', 'RADIUS'),
         'RARP': ModuleDescriptor('pcapkit.protocols.application.rarp.protocol', 'RARP'),
+        'RNA': ModuleDescriptor('pcapkit.protocols.application.rna.protocol', 'RNA'),
+        'RSERPOOL': ModuleDescriptor('pcapkit.protocols.application.rserpool.protocol', 'RSerPool'),
         'RSTP': ModuleDescriptor('pcapkit.protocols.application.rstp.protocol', 'RSTP'),
+        'RUA': ModuleDescriptor('pcapkit.protocols.application.rua.protocol', 'RUA'),
+        'S1AP': ModuleDescriptor('pcapkit.protocols.application.s1ap.protocol', 'S1AP'),
+        'SABP': ModuleDescriptor('pcapkit.protocols.application.sabp.protocol', 'SABP'),
+        'SIMCO': ModuleDescriptor('pcapkit.protocols.application.simco.protocol', 'SIMCO'),
         'SMTP': ModuleDescriptor('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
+        'SNMP': ModuleDescriptor('pcapkit.protocols.application.snmp.protocol', 'SNMP'),
+        'SNMPV1': ModuleDescriptor('pcapkit.protocols.application.snmpv1.protocol', 'SNMPv1'),
+        'SNMPV2C': ModuleDescriptor('pcapkit.protocols.application.snmpv2c.protocol', 'SNMPv2c'),
+        'SNMPV3': ModuleDescriptor('pcapkit.protocols.application.snmpv3.protocol', 'SNMPv3'),
         'SSH': ModuleDescriptor('pcapkit.protocols.application.ssh.protocol', 'SSH'),
         'SSL': ModuleDescriptor('pcapkit.protocols.application.ssl.protocol', 'SSL'),
         'SSLV2': ModuleDescriptor('pcapkit.protocols.application.sslv2.protocol', 'SSLv2'),
         'SSLV3': ModuleDescriptor('pcapkit.protocols.application.sslv3.protocol', 'SSLv3'),
         'STP': ModuleDescriptor('pcapkit.protocols.application.stp.protocol', 'STP'),
         'STPV0': ModuleDescriptor('pcapkit.protocols.application.stpv0.protocol', 'STPv0'),
+        'TALI': ModuleDescriptor('pcapkit.protocols.application.tali.protocol', 'TALI'),
+        'TALIV1': ModuleDescriptor('pcapkit.protocols.application.taliv1.protocol', 'TALIv1'),
+        'TALIV2': ModuleDescriptor('pcapkit.protocols.application.taliv2.protocol', 'TALIv2'),
         'TLS': ModuleDescriptor('pcapkit.protocols.application.tls.protocol', 'TLS'),
+        'X2AP': ModuleDescriptor('pcapkit.protocols.application.x2ap.protocol', 'X2AP'),
+        'XNAP': ModuleDescriptor('pcapkit.protocols.application.xnap.protocol', 'XnAP'),
+        'XWAP': ModuleDescriptor('pcapkit.protocols.application.xwap.protocol', 'XwAP'),
         # Miscellaneous
         'FRAME': ModuleDescriptor('pcapkit.protocols.misc.pcap.frame.protocol', 'Frame'),
         'HEADER': ModuleDescriptor('pcapkit.protocols.misc.pcap.header.protocol', 'Header'),
@@ -2470,7 +2508,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         * If ``key`` is a :class:`~pcapkit.protocols.protocol.Protocol` object,
           the method will fetch its indexes (:meth:`self.id <pcapkit.protocols.protocol.Protocol.id>`).
-        * Later, search the packet's chain of protocols with the calculated ``key``.
+        * Later, search the packet's chain of protocols with the calculated ``key``,
+          against each layer's class, :meth:`id` and :attr:`alias`.
         * If no matches, then raises :exc:`~pcapkit.utilities.exceptions.ProtocolNotFound`.
 
         Args:
@@ -2487,11 +2526,16 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             :meth:`self.expand_comp <pcapkit.protocols.protocol.Protocol.expand_comp>`
             to handle the ``key`` and expand it for robust searching.
 
+        .. versionchanged:: 1.12.0
+
+           Matches a layer's :attr:`alias` too, as
+           :class:`~pcapkit.corekit.protochain.ProtoChain` does (:issue:`3719`).
+
         """
         comp = self.expand_comp(key)
 
         # if it's itself
-        test_comp = (type(self), *(name.upper() for name in self.id()))
+        test_comp = (type(self), self.alias.upper(), *(name.upper() for name in self.id()))
         for test in comp:
             if test in test_comp:
                 return self
@@ -2502,7 +2546,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         payload = self._next
         while not isinstance(payload, NoPayload):
-            test_comp = (type(payload), *(name.upper() for name in payload.id()))
+            test_comp = (type(payload), payload.alias.upper(), *(name.upper() for name in payload.id()))
             for test in comp:
                 if test in test_comp:
                     return payload
@@ -2512,6 +2556,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     def __contains__(self, name: 'str | Protocol | Type[Protocol]') -> 'bool':
         """Returns if certain protocol is in the instance.
 
+        A layer matches by its class, :meth:`id` or :attr:`alias`.
+
         Args:
             name: Name to search
 
@@ -2520,11 +2566,16 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             :meth:`self.expand_comp <pcapkit.protocols.protocol.Protocol.expand_comp>`
             to handle the ``name`` and expand it for robust searching.
 
+        .. versionchanged:: 1.12.0
+
+           Matches a layer's :attr:`alias` too, as
+           :class:`~pcapkit.corekit.protochain.ProtoChain` does (:issue:`3719`).
+
         """
         comp = self.expand_comp(name)
 
         # if it's itself
-        test_comp = (type(self), *(name.upper() for name in self.id()))
+        test_comp = (type(self), self.alias.upper(), *(name.upper() for name in self.id()))
         for test in comp:
             if test in test_comp:
                 return True
@@ -2535,7 +2586,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         payload = self._next
         while not isinstance(payload, NoPayload):
-            test_comp = (type(payload), *(name.upper() for name in payload.id()))
+            test_comp = (type(payload), payload.alias.upper(), *(name.upper() for name in payload.id()))
             for test in comp:
                 if test in test_comp:
                     return True

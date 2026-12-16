@@ -73,12 +73,11 @@ class _HelperTestCase(unittest.TestCase):
                 func(*args, **kwargs)
 
     def unread(self) -> 'OSPFv2':
-        """An OSPFv2 instance ``read()`` has not run on, so its ``alias`` raises."""
+        """An OSPFv2 instance ``read()`` has not run on, whose ``alias`` is its own (#3719)."""
         from pcapkit.protocols.application.ospfv2.protocol import OSPFv2
 
         proto = object.__new__(OSPFv2)
-        with self.assertRaises(AttributeError):
-            getattr(proto, 'alias')
+        self.assertEqual(proto.alias, 'OSPFv2')
         return proto
 
 

@@ -65,7 +65,8 @@ at record version ``0x0301`` reads ``TLS 1.0``.
 construction only, mirroring :class:`~pcapkit.protocols.link.inarp.protocol.InARP`: it
 narrows :meth:`~pcapkit.protocols.application.sslv3.protocol.SSLv3.id` to ``('SSLv3',)``
 and inherits :meth:`~pcapkit.protocols.application.tls.protocol.TLS.read` unchanged,
-so the alias still follows the wire. Dispatch never constructs one.
+so the alias, ``SSLv3`` before a record is read, still follows the wire. Dispatch never
+constructs one.
 
 Decoded Fields
 --------------
@@ -85,9 +86,13 @@ Decoded Fields
   * Every other handshake message an RFC defines for the version it is read
     under, as
     :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
-    registers it; ``ServerKeyExchange`` and ``ClientKeyExchange``, whose
-    structure the cipher suite selects, and the types no parser is registered
-    for, at type and length only.
+    registers it, a ``ServerKeyExchange`` and a ``ClientKeyExchange`` by the
+    key exchange of the cipher suite a ``ServerHello`` before them in their
+    record selects, or else a
+    :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext` holds,
+    as no record carries a ``ClientKeyExchange`` with the ``ServerHello``;
+    those with neither, and the types no parser is registered for, at type
+    and length only.
   * ``Alert``, ``ChangeCipherSpec`` and ``HeartbeatMessage`` in full.
 
 * Everything else -- the same types once encrypted, ``application_data``
@@ -137,6 +142,11 @@ the stream (:class:`~pcapkit.foundation.reassembly.tls.reassembly.TLS`), framing
 :meth:`~pcapkit.protocols.application.tls.protocol.TLS.analyze_record`, as a segment's
 first record is decoded.
 
+A record so decoded is read with no
+:class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`, so a
+``ServerKeyExchange`` or ``ClientKeyExchange`` in it reads the suite of a
+``ServerHello`` before it in the record alone.
+
 .. versionadded:: 1.6.0
 
 .. versionchanged:: 1.10.0
@@ -150,6 +160,13 @@ first record is decoded.
    The handshake messages after the hellos and ``EncryptedExtensions``, and a
    ``heartbeat`` record, decode; they were kept at type and length, and as
    octets (:issue:`2969`).
+
+.. versionchanged:: 1.12.0
+
+   A ``ServerKeyExchange`` and a ``ClientKeyExchange`` decode by the cipher
+   suite a ``ServerHello`` before them in their record selects (:issue:`3653`),
+   or else a :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`
+   holds (:issue:`3679`); they were kept at type and length.
 
 .. raw:: html
 

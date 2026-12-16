@@ -85,6 +85,8 @@ class RARP(Application, ARP, schema=Schema_ARP, data=Data_ARP):  # pylint: disab
 
     """
 
+    _acnm = 'RARP'  # type: Literal["ARP", "InARP", "RARP", "DRARP"]
+
     ##########################################################################
     # Methods.
     ##########################################################################

@@ -91,9 +91,9 @@ class Degrade(NamedTuple):
     #: Substring the ``'error'`` value :func:`~examples.generators.dispatch.probe`
     #: found must contain, or ``''`` to assert only that dispatch is degraded.
     #: A tuple means *any* of its substrings is acceptable, for a case whose
-    #: degradation reason legitimately varies by environment -- NGAP reports a
-    #: malformed PDU where its optional dependency is installed, and reports
-    #: the missing dependency where it is not. Both are the same
+    #: degradation reason legitimately varies by environment -- a member of the AP
+    #: family reports a malformed PDU where its optional dependency is installed,
+    #: and reports the missing dependency where it is not. Both are the same
     #: placeholder-payload limitation rather than two different defects.
     fragment: 'str | tuple[str, ...]'
     #: The reason, so the entry is worth keeping rather than just silencing.
@@ -136,11 +136,31 @@ class DispatchRegistryTests(unittest.TestCase):
     KNOWN_DEGRADED = {
         label: Degrade(*value)
         for label, value in {
-            'sctp/PayloadProtocolIdentifier_3GPP_NG_Application_Protocol': (
-                ('malformed NGAP-PDU', 'needs the optional "pycrate" dependency'),
-                'placeholder payload is not an aligned PER NGAP-PDU; building '
+            # Each PPID of the AP family, probed with a placeholder (#3012).
+            f'sctp/{label}': (
+                (f'malformed {member}-PDU', 'needs the optional "pycrate" dependency'),
+                f'placeholder payload is not an aligned PER {member}-PDU; building '
                 'one is out of scope for a minimal dispatch probe, not a '
-                'library defect'),
+                'library defect')
+            for label, member in {
+                'S1_Application_Protocol': 'S1AP',
+                'RUA': 'RUA',
+                'HNBAP': 'HNBAP',
+                'NBAP': 'NBAP',
+                'X2AP': 'X2AP',
+                'Service_Area_Broadcast_Protocol': 'SABP',
+                'PayloadProtocolIdentifier_3GPP_RNA': 'RNA',
+                'PayloadProtocolIdentifier_3GPP_M2AP': 'M2AP',
+                'PayloadProtocolIdentifier_3GPP_M3AP': 'M3AP',
+                'PayloadProtocolIdentifier_3GPP_XwAP': 'XwAP',
+                'PayloadProtocolIdentifier_3GPP_NG_Application_Protocol': 'NGAP',
+                'PayloadProtocolIdentifier_3GPP_Xn_Application_Protocol': 'XnAP',
+                'PayloadProtocolIdentifier_3GPP_F1_Application_Protocol': 'F1AP',
+                'PayloadProtocolIdentifier_3GPP_E1_Application_Protocol': 'E1AP',
+                'E2_CP': 'E2AP',
+                'O_RAN_D2': 'E2AP',
+                'E2_DU': 'E2AP',
+            }.items()
         }.items()
     }
 

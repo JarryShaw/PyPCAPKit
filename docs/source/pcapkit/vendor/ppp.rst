@@ -8,6 +8,26 @@
 
    * - :class:`PPP_Protocol <pcapkit.vendor.ppp.protocol.Protocol>`
      - PPP DLL Protocol Numbers [*]_
+   * - :class:`PPP_Code <pcapkit.vendor.ppp.code.Code>`
+     - PPP LCP and IPCP Codes [*]_
+   * - :class:`PPP_ECPOption <pcapkit.vendor.ppp.ecp_option.ECPOption>`
+     - PPP ECP Configuration Option Types [*]_
+   * - :class:`PPP_CCPOption <pcapkit.vendor.ppp.ccp_option.CCPOption>`
+     - PPP CCP Configuration Option Types [*]_
+   * - :class:`PPP_BACPOption <pcapkit.vendor.ppp.bacp_option.BACPOption>`
+     - PPP BACP Configuration Option Types [*]_
+   * - :class:`PPP_BAPType <pcapkit.vendor.ppp.bap_type.BAPType>`
+     - PPP BAP Datagram Types [*]_
+   * - :class:`PPP_BAPResponseCode <pcapkit.vendor.ppp.bap_response_code.BAPResponseCode>`
+     - PPP BAP Response Codes [*]_
+   * - :class:`PPP_BAPOption <pcapkit.vendor.ppp.bap_option.BAPOption>`
+     - PPP BAP Datagram Option Types [*]_
+
+.. note::
+
+   The BACP and BAP crawlers do not crawl: they read a ``DATA`` literal and define
+   no ``LINK`` (:ref:`const-vendor-pairing`), as IANA keeps no registry of the
+   values :rfc:`2125` defines.
 
 PPP DLL Protocol Numbers
 ========================
@@ -22,6 +42,116 @@ Generates :class:`pcapkit.const.ppp.protocol.Protocol`.
 
 .. autofunction:: pcapkit.vendor.ppp.protocol.hexlify
 
+PPP LCP and IPCP Codes
+======================
+
+.. module:: pcapkit.vendor.ppp.code
+
+.. versionadded:: 1.12.0
+
+Generates :class:`pcapkit.const.ppp.code.Code`.
+
+.. autoclass:: pcapkit.vendor.ppp.code.Code
+   :members: FLAG, LINK
+   :show-inheritance:
+
+PPP ECP Configuration Option Types
+==================================
+
+.. module:: pcapkit.vendor.ppp.ecp_option
+
+.. versionadded:: 1.12.0
+
+Generates :class:`pcapkit.const.ppp.ecp_option.ECPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.ecp_option.ECPOption
+   :members: FLAG, LINK
+   :show-inheritance:
+
+PPP CCP Configuration Option Types
+==================================
+
+.. module:: pcapkit.vendor.ppp.ccp_option
+
+.. versionadded:: 1.12.0
+
+Generates :class:`pcapkit.const.ppp.ccp_option.CCPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.ccp_option.CCPOption
+   :members: FLAG, LINK
+   :show-inheritance:
+
+PPP BACP Configuration Option Types
+===================================
+
+.. module:: pcapkit.vendor.ppp.bacp_option
+
+.. versionadded:: 1.12.0
+
+Generates :class:`pcapkit.const.ppp.bacp_option.BACPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.bacp_option.BACPOption
+   :members: FLAG
+   :show-inheritance:
+
+.. autodata:: pcapkit.vendor.ppp.bacp_option.DATA
+   :no-value:
+
+PPP BAP Datagram Types
+======================
+
+.. module:: pcapkit.vendor.ppp.bap_type
+
+.. versionadded:: 1.12.0
+
+Generates :class:`pcapkit.const.ppp.bap_type.BAPType`.
+
+.. autoclass:: pcapkit.vendor.ppp.bap_type.BAPType
+   :members: FLAG
+   :show-inheritance:
+
+.. autodata:: pcapkit.vendor.ppp.bap_type.DATA
+   :no-value:
+
+PPP BAP Response Codes
+======================
+
+.. module:: pcapkit.vendor.ppp.bap_response_code
+
+.. versionadded:: 1.12.0
+
+Generates :class:`pcapkit.const.ppp.bap_response_code.BAPResponseCode`.
+
+.. autoclass:: pcapkit.vendor.ppp.bap_response_code.BAPResponseCode
+   :members: FLAG
+   :show-inheritance:
+
+.. autodata:: pcapkit.vendor.ppp.bap_response_code.DATA
+   :no-value:
+
+PPP BAP Datagram Option Types
+=============================
+
+.. module:: pcapkit.vendor.ppp.bap_option
+
+.. versionadded:: 1.12.0
+
+Generates :class:`pcapkit.const.ppp.bap_option.BAPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.bap_option.BAPOption
+   :members: FLAG
+   :show-inheritance:
+
+.. autodata:: pcapkit.vendor.ppp.bap_option.DATA
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-2
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-6
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-7
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-4
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-6

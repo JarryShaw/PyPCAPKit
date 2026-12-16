@@ -48,10 +48,13 @@ __tier__ = 'ALL'
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-#: Every package under :mod:`pcapkit.protocols` that is not a protocol's own, read off the tree.
+#: Every package under :mod:`pcapkit.protocols` that is not a protocol's own, nor inside
+#: one, as SNMP's vendored ASN.1 modules are (#3688), read off the tree.
 PACKAGES = sorted('.'.join(path.relative_to(ROOT).parent.parts)
                   for path in (ROOT / 'pcapkit' / 'protocols').rglob('__init__.py')
-                  if path.parent == ROOT / 'pcapkit' / 'protocols' or not (path.parent / 'protocol.py').exists())
+                  if path.parent == ROOT / 'pcapkit' / 'protocols'
+                  or not any((parent / 'protocol.py').exists() for parent in path.parents
+                             if ROOT / 'pcapkit' / 'protocols' in parent.parents))
 
 #: The exports a package imports with itself, and why: the framework modules every
 #: protocol module imports anyway, and the protocol-number enumerations, which are
@@ -317,7 +320,7 @@ class ColdImportTests(unittest.TestCase):
                  after=loaded(*watched))
         ''')
         self.assertEqual(out['before'], [])
-        self.assertEqual(out['chain'], 'Ethernet:802.1Q:IPv4:UDP')
+        self.assertEqual(out['chain'], 'Ethernet:C-Tag:IPv4:UDP')
         self.assertEqual(out['selected'], [True, True])
         self.assertEqual(out['after'], ['pcapkit.protocols.link.s_tag'])
 

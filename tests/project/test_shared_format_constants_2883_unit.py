@@ -113,12 +113,21 @@ MOVED_HELPERS = (
 #: helpers as their own, as a family base's schema module is shared in
 #: :mod:`tests.project.test_schema_helpers_boundary_2674_unit`.
 FAMILIES = {
+    # NBAP and F1AP extend the PDU of AP, whose criticality and conversion they share (#3012).
+    'pcapkit.protocols.application.ap.protocol': ('application.f1ap', 'application.nbap'),
     # BOOTP and DHCPv4 subclass DHCP, whose header layout and magic cookie they share.
     'pcapkit.protocols.application.dhcp.const': ('application.bootp', 'application.dhcpv4'),
     # HTTP/1 and HTTP/2 subclass HTTP, whose patterns and preface they share.
     'pcapkit.protocols.application.http.const': ('application.httpv1', 'application.httpv2'),
+    # MQTT 3.1.1 and MQTT 5.0 subclass MQTT, whose Protocol Name they share.
+    'pcapkit.protocols.application.mqtt.const': ('application.mqttv311', 'application.mqttv5'),
     # NTPMessage and NTPControl subclass NTP, whose Modes and lengths they share.
     'pcapkit.protocols.application.ntp.const': ('application.ntp_message', 'application.ntp_control'),
+    # SNMPv1, SNMPv2c and SNMPv3 subclass SNMP, whose pycrate loader they share; the
+    # last two its mimic table, Integer32 bound and unbounded copies too (#3688).
+    'pcapkit.protocols.application.snmp.const': ('application.snmpv2c', 'application.snmpv3'),
+    'pcapkit.protocols.application.snmp.protocol': ('application.snmpv1', 'application.snmpv2c',
+                                                    'application.snmpv3'),
     # TLS and DTLS subclass SSL, whose record content types and versions they share.
     'pcapkit.protocols.application.ssl.const': ('application.tls', 'application.dtls'),
     # HOPOPT and IPv6-Opts carry the IPv6 options [RFC 8200, section 4.2], whose
@@ -140,8 +149,14 @@ KEPT = {
 #: Names a protocol's own modules bind that :func:`not_a_constant` cannot tell
 #: from a constant but that hold run-time state, by module (#2896).
 STATE = {
-    # A lock the PDU decoder is held under, not a value.
-    'pcapkit.protocols.application.ngap.protocol': ('_PDU_LOCK',),
+    # The pycrate modules loaded so far, the lock their import is held under, and
+    # the one the PDU decoder is.
+    'pcapkit.protocols.application.ap.protocol': ('_PDU_LOCK', '_PYCRATE', '_PYCRATE_LOCK'),
+    # The lock the pycrate import is held under, and the one the message decoder is.
+    'pcapkit.protocols.application.snmp.protocol': ('_PYCRATE_LOCK',),
+    'pcapkit.protocols.application.snmpv1.protocol': ('_MESSAGE_LOCK',),
+    'pcapkit.protocols.application.snmpv2c.protocol': ('_MESSAGE_LOCK',),
+    'pcapkit.protocols.application.snmpv3.protocol': ('_MESSAGE_LOCK',),
 }
 
 #: The bases of a protocol's own structures: its dissector, header schemas and
@@ -647,11 +662,11 @@ class TestProtocolConstants(unittest.TestCase):
                 'SUITES = {1: Suite()}\n'
             ),
             'pcapkit.protocols.link.ethernet.const': 'TAG = 6\n',
-            'pcapkit.protocols.application.ngap.protocol': 'import threading\n_PDU_LOCK = threading.Lock()\n',
+            'pcapkit.protocols.application.ap.protocol': 'import threading\n_PDU_LOCK = threading.Lock()\n',
         }
         trees = {module: ast.parse(text) for module, text in texts.items()}
         self.assertEqual({module: sorted(names) for module, names in own_constants(trees).items()}, {
-            'pcapkit.protocols.application.ngap.protocol': [],
+            'pcapkit.protocols.application.ap.protocol': [],
             'pcapkit.protocols.link.ethernet.schema': ['LENGTH', 'OTHER', 'PAIR', 'PATTERN', 'TABLE', 'TYPES'],
         })
         self.assertEqual(classify('pcapkit.protocols.link.ethernet.schema',

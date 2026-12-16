@@ -17,6 +17,8 @@ import tempfile
 import unittest
 import warnings
 
+from tests.protocols.link._captures import RebuildMixin, pcap, pcapng
+
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
 
@@ -32,46 +34,17 @@ PADI = bytes.fromhex('11' '09' '0000' '000c' '01010000' '01030004' 'deadbeef')
 SESSION = bytes.fromhex('11' '00' '1234' '0016') + b'\x00\x21' + IPV4
 
 
-def _pcap(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP v2.4 file of ``records`` on ``linktype``."""
-    data = struct.pack('<IHHiIII', 0xA1B2C3D4, 2, 4, 0, 0, 262144, linktype)
-    for index, record in enumerate(records):
-        data += struct.pack('<IIII', 1500000000 + index, 0, len(record), len(record)) + record
-    return data
-
-
-def _pcapng(linktype: int, records: 'tuple[bytes, ...]') -> bytes:
-    """A little-endian PCAP-NG file: one section, one interface on ``linktype``."""
-    shb = struct.pack('<IIIHHqI', 0x0A0D0D0A, 28, 0x1A2B3C4D, 1, 0, -1, 28)
-    idb = struct.pack('<IIHHII', 1, 20, linktype, 0, 262144, 20)
-    blocks = b''
-    for index, record in enumerate(records):
-        padded = record + bytes(-len(record) % 4)
-        length = 32 + len(padded)
-        blocks += (struct.pack('<IIIIIII', 6, length, 0, 0, 1500000000 + index, len(record), len(record))
-                   + padded + struct.pack('<I', length))
-    return shb + idb + blocks
-
-
 def _ethernet(etype: int, payload: bytes) -> bytes:
     """A minimal Ethernet II header carrying ``payload`` under ``etype``."""
     return bytes.fromhex('001122334455' '66778899aabb') + struct.pack('!H', etype) + payload
 
 
-class TestPPPoE(unittest.TestCase):
+class TestPPPoE(RebuildMixin, unittest.TestCase):
     """Pin the PPPoE layer: parse against RFC 2516, build, and bind."""
 
     def _parse(self, data: bytes):  # type: ignore[no-untyped-def]
         from pcapkit.protocols.link.pppoe.protocol import PPPoE
         return PPPoE(data, len(data))
-
-    def _assert_rebuilds(self, layer) -> None:  # type: ignore[no-untyped-def]
-        """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""
-        for data in (layer.info, layer.info.to_dict()):
-            with self.subTest(layer=type(layer).__name__, data=type(data).__name__):
-                rebuilt = type(layer).from_data(data)
-                self.assertEqual(rebuilt.data.hex(), layer.data.hex())
-                self.assertEqual(rebuilt.info, layer.info)
 
     def _extract(self, data: bytes, suffix: str) -> 'list':  # type: ignore[type-arg]
         import pcapkit
@@ -240,7 +213,7 @@ class TestPPPoE(unittest.TestCase):
         from pcapkit.const.reg.linktype import LinkType
 
         records = (_ethernet(0x8863, PADI + bytes(28)), _ethernet(0x8864, SESSION + bytes(20)))
-        frames = self._extract(_pcap(LinkType.ETHERNET, records), '.pcap')
+        frames = self._extract(pcap(LinkType.ETHERNET, records), '.pcap')
         self.assertEqual([frame.protochain.chain for frame in frames],
                          ['Ethernet:PPPoE', 'Ethernet:PPPoE:PPP:IPv4'])
         for frame, record in zip(frames, records):
@@ -254,8 +227,8 @@ class TestPPPoE(unittest.TestCase):
         from pcapkit.const.reg.linktype import LinkType
 
         records = (PADI, SESSION)
-        for data, suffix in ((_pcap(LinkType.PPP_ETHER, records), '.pcap'),
-                             (_pcapng(LinkType.PPP_ETHER, records), '.pcapng')):
+        for data, suffix in ((pcap(LinkType.PPP_ETHER, records), '.pcap'),
+                             (pcapng(LinkType.PPP_ETHER, records), '.pcapng')):
             with self.subTest(format=suffix):
                 frames = self._extract(data, suffix)
                 self.assertEqual([frame.protochain.chain for frame in frames], ['PPPoE', 'PPPoE:PPP:IPv4'])

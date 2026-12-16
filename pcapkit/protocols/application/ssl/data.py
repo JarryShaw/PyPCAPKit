@@ -34,7 +34,9 @@ __all__ = [
     'Handshake', 'HandshakeBody', 'ClientHello', 'ServerHello', 'EncryptedExtensions',
     'HelloRequest', 'HelloVerifyRequest', 'NewSessionTicket', 'NewSessionTicket13', 'EndOfEarlyData',
     'RequestConnectionId', 'NewConnectionId', 'Certificate', 'CertificateEntry', 'Certificate13',
-    'CertificateRequest', 'CertificateRequest13', 'ServerHelloDone', 'CertificateVerify', 'Finished',
+    'ServerDHParams', 'ServerECDHParams', 'ServerKeyExchange',
+    'CertificateRequest', 'CertificateRequest13', 'ServerHelloDone', 'CertificateVerify', 'ClientKeyExchange',
+    'Finished',
     'KeyUpdate', 'ClientCertificateRequest', 'URLAndHash', 'CertificateURL', 'SupplementalDataEntry',
     'SupplementalData', 'CompressedCertificate', 'EKTKey', 'Extension', 'ExtensionData',
     'ServerName', 'ServerNameList', 'NamedGroupList', 'SignatureSchemeList', 'ProtocolNameList',
@@ -2020,6 +2022,70 @@ class Certificate13(HandshakeBody):
 
 
 @info_final
+class ServerDHParams(Data):
+    """Data model for the ``ServerDHParams`` of a ``ServerKeyExchange``
+    (:rfc:`5246#section-7.4.3`).
+
+    .. versionadded:: 1.12.0
+
+    """
+
+    #: Prime modulus, ``dh_p``.
+    dh_p: 'bytes'
+    #: Generator, ``dh_g``.
+    dh_g: 'bytes'
+    #: Server's Diffie-Hellman public value, ``dh_Ys``.
+    dh_ys: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, dh_p: 'bytes', dh_g: 'bytes', dh_ys: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ServerECDHParams(Data):
+    """Data model for the ``ServerECDHParams`` of a ``ServerKeyExchange``, whose
+    ``curve_type`` is ``named_curve`` (3), the only one :rfc:`8422#section-5.4` keeps.
+
+    .. versionadded:: 1.12.0
+
+    """
+
+    #: ``NamedCurve`` value of ``curve_params``.
+    named_curve: 'int'
+    #: The ``point`` of ``public``, the server's ephemeral ECDH public key.
+    public: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, named_curve: 'int', public: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ServerKeyExchange(HandshakeBody):
+    """Data model for a ``ServerKeyExchange`` handshake message body, of the key
+    exchange its cipher suite selects (:rfc:`5246#section-7.4.3`,
+    :rfc:`8422#section-5.4`, :rfc:`4279#section-2`, :rfc:`5489#section-2`).
+
+    .. versionadded:: 1.12.0
+
+    """
+
+    #: ``psk_identity_hint``, or :data:`None` for a key exchange with no PSK.
+    psk_identity_hint: 'Optional[bytes]'
+    #: ``params``, or :data:`None` for ``psk`` and ``rsa_psk``, which carry none.
+    params: 'Optional[Union[ServerDHParams, ServerECDHParams]]'
+    #: ``SignatureAndHashAlgorithm`` of ``signed_params``, or :data:`None` before
+    #: TLS 1.2 and DTLS 1.2, whose ``digitally-signed`` element names none
+    #: (:rfc:`4346#section-4.7`), and for a key exchange that signs nothing.
+    algorithm: 'Optional[int]'
+    #: Signature of ``signed_params``, or :data:`None` for an anonymous or PSK key
+    #: exchange, which signs nothing.
+    signature: 'Optional[bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, psk_identity_hint: 'Optional[bytes]', params: 'Optional[Union[ServerDHParams, ServerECDHParams]]', algorithm: 'Optional[int]', signature: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
 class CertificateRequest(HandshakeBody):
     """Data model for a ``CertificateRequest`` handshake message body before TLS 1.3 and
     DTLS 1.3 (:rfc:`5246#section-7.4.4`, :rfc:`4346#section-7.4.4`).
@@ -2090,6 +2156,33 @@ class CertificateVerify(HandshakeBody):
 
     if TYPE_CHECKING:
         def __init__(self, algorithm: 'Optional[int]', signature: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+
+
+@info_final
+class ClientKeyExchange(HandshakeBody):
+    """Data model for a ``ClientKeyExchange`` handshake message body, of the key
+    exchange its cipher suite selects (:rfc:`5246#section-7.4.7`,
+    :rfc:`8422#section-5.7`, :rfc:`4279#section-2`, :rfc:`5489#section-2`).
+
+    .. versionadded:: 1.12.0
+
+    """
+
+    #: ``psk_identity``, or :data:`None` for a key exchange with no PSK.
+    psk_identity: 'Optional[bytes]'
+    #: ``pre_master_secret`` of an ``EncryptedPreMasterSecret``, as the client
+    #: encrypted it, or :data:`None` for a key exchange that sends none.
+    pre_master_secret: 'Optional[bytes]'
+    #: ``dh_Yc`` of a ``ClientDiffieHellmanPublic``, or :data:`None` where it is
+    #: implicit, in the client's certificate, or the key exchange sends none
+    #: (:rfc:`5246#section-7.4.7.2`).
+    dh_yc: 'Optional[bytes]'
+    #: ``point`` of a ``ClientECDiffieHellmanPublic``'s ``ecdh_Yc``, or
+    #: :data:`None` for a key exchange that sends none.
+    ecdh_yc: 'Optional[bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, psk_identity: 'Optional[bytes]', pre_master_secret: 'Optional[bytes]', dh_yc: 'Optional[bytes]', ecdh_yc: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2262,7 +2355,11 @@ class Handshake(Data):
     :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
     registers for :attr:`msg_type` decodes, and the raw message body for any other
     :class:`~pcapkit.const.tls.handshake_type.HandshakeType`, for a type the
-    record's version defines no structure of, and for a body its parser rejects.
+    record's version defines no structure of, for a ``ServerKeyExchange`` or
+    ``ClientKeyExchange`` whose key exchange neither a ``ServerHello`` before it in
+    its record nor the parse's
+    :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext` selects, and
+    for a body its parser rejects.
 
     .. versionchanged:: 1.11.0
 
@@ -2270,6 +2367,14 @@ class Handshake(Data):
        ``ServerKeyExchange`` and ``ClientKeyExchange``, whose structure the cipher
        suite selects, and ``message_hash``, which is never sent; only the hellos
        and ``EncryptedExtensions`` did (:issue:`2969`).
+
+    .. versionchanged:: 1.12.0
+
+       A ``ServerKeyExchange`` and a ``ClientKeyExchange`` decode by the key
+       exchange of the cipher suite a ``ServerHello`` before them in their record
+       selects (:issue:`3653`), or else a
+       :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext` holds
+       (:issue:`3679`).
 
     """
 

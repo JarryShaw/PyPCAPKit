@@ -106,12 +106,14 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
 
     @property
     def alias(self) -> 'str':
-        """Acronym of corresponding protocol, ``'IGMP'``, ``'IGMPv2'`` or ``'IGMPv3'``.
+        """Acronym of corresponding protocol, :rfc:`3376`'s ``'IGMP'``; each version class names its own.
 
-        IGMPv1 reports ``'IGMP'``, the name :rfc:`1112` gives it.
+        .. versionchanged:: 1.12.0
+
+           Was ``'IGMPv'`` plus :attr:`version` (:issue:`3719`).
 
         """
-        return f'IGMPv{self.version}'
+        return 'IGMP'
 
     @property
     def length(self) -> 'Literal[8]':

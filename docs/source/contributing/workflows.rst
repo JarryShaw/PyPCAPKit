@@ -192,149 +192,38 @@ The Graph
 
 Solid arrows are direct triggers (``push``, ``pull_request``, ``schedule``,
 ``workflow_dispatch``, ``issues``, ``pull_request_target``, ``release``), drawn in the
-first graph with a node for each schedule day. The second graph is the edges from one
+first graph with a node for each schedule time. The second graph is the edges from one
 workflow to another. Thick arrows are ``workflow_run`` edges, a *separate* run
 started only once the upstream run has completed. Dotted arrows are ``uses:``
 edges, a reusable-workflow call that runs *inside* the caller's run, sharing its
 run id. A solid arrow there is a ``workflow_dispatch`` one workflow raises through the
 API, a separate run as well.
 
-.. mermaid::
+.. image:: /_static/diagrams/workflow-triggers.svg
+   :alt: Each workflow under .github/workflows below the triggers that start it: push
+      and pull_request branches, a v* tag, schedule times, workflow_dispatch, issues,
+      pull_request_target and a published release
+   :class: only-light
 
-   flowchart LR
-       PUSH["push: main, develop"]
-       PUSHMAIN["push: main"]
-       PR["pull_request: main, develop"]
-       SAT["schedule: Saturday"]
-       MON["schedule: Monday"]
-       WED["schedule: Wednesday"]
-       DISPATCH["workflow_dispatch"]
-       DAILY["schedule: daily"]
-       ISSUES["issues"]
-       PRT["pull_request_target"]
-       TAG["push: tags v*"]
-       RELEASE["release: published"]
+.. image:: /_static/diagrams/workflow-triggers-dark.svg
+   :alt: Each workflow under .github/workflows below the triggers that start it: push
+      and pull_request branches, a v* tag, schedule times, workflow_dispatch, issues,
+      pull_request_target and a published release
+   :class: only-dark
 
-       UT["Unit Tests<br/>unit-tests.yml"]
-       EX["Experimental Tests<br/>experimental.yml"]
-       PC["Python Compatibility<br/>python-compatibility.yml"]
-       CQ["CodeQL<br/>codeql-analysis.yml"]
-       GP["GitHub Pages<br/>deploy-pages.yml"]
-       CU["Conda Update<br/>cron-conda.yml"]
-       LT["Lint<br/>lint.yml"]
-       VU["Vendor Update<br/>cron-vendor.yml"]
-       PV["Python Versions<br/>cron-python-versions.yml"]
-       IK["Issue and PR Kinds<br/>cron-issue-pr-kinds.yml"]
-       CT["CI Timing<br/>ci-timing.yml"]
-       BM["Engine Benchmark<br/>benchmark.yml"]
-       SD["Sync Develop<br/>sync-develop.yml"]
-       SB["Stable Branch<br/>stable-branch.yml"]
-       PS["Project Status<br/>project-status.yml"]
-       PSR["Project Status on Release<br/>project-status-on-release.yml"]
-       MS["Milestone<br/>milestone.yml"]
-       CR["Create Release<br/>create-release.yml"]
+.. image:: /_static/diagrams/workflow-chains.svg
+   :alt: The edges between workflows: workflow_run edges from Unit Tests, Vendor Update,
+      Python Compatibility and Experimental Tests, uses: calls from Vendor Update, Conda
+      Update and GitHub Pages into Cron Head and from Cron Head and Create Release into
+      Unit Tests, and Project Status on Release dispatching Project Status
+   :class: only-light
 
-       PUSH --> UT
-       PR --> UT
-
-       PUSH --> EX
-       PR --> EX
-
-       PUSH --> PC
-       PR --> PC
-       SAT -->|04:00| PC
-
-       PUSH --> CQ
-       PR --> CQ
-       SAT -->|02:00| CQ
-
-       PR --> GP
-       SAT -->|02:00| GP
-       DISPATCH --> GP
-
-       SAT -->|18:00| CU
-       DISPATCH --> CU
-
-       PR --> LT
-       SAT -->|06:00| LT
-       DISPATCH --> LT
-
-       SAT -->|10:00| VU
-       DISPATCH --> VU
-
-       MON -->|05:41| PV
-       DISPATCH --> PV
-
-       MON -->|06:17| IK
-       DISPATCH --> IK
-
-       MON -->|07:23| CT
-       DISPATCH --> CT
-
-       WED -->|03:17| BM
-       DISPATCH --> BM
-
-       PUSHMAIN --> SD
-       DISPATCH --> SD
-
-       PUSHMAIN --> SB
-       DISPATCH --> SB
-
-       DISPATCH --> PS
-       DAILY -->|00:37| PS
-       ISSUES --> PS
-       PRT --> PS
-
-       RELEASE --> PSR
-
-       DISPATCH --> MS
-       ISSUES --> MS
-       PRT --> MS
-
-       TAG --> CR
-
-       classDef trig fill:none,stroke-dasharray:2 2
-       class PUSH,PUSHMAIN,PR,SAT,MON,WED,DISPATCH,DAILY,ISSUES,PRT,TAG,RELEASE trig
-
-.. mermaid::
-
-   ---
-   config:
-     flowchart:
-       curve: monotoneX
-       nodeSpacing: 20
-   ---
-   flowchart TD
-       UT["Unit Tests<br/>unit-tests.yml"]
-       VU["Vendor Update<br/>cron-vendor.yml"]
-       CU["Conda Update<br/>cron-conda.yml"]
-       GP["GitHub Pages<br/>deploy-pages.yml"]
-       CH["Cron Head<br/>cron-head.yml"]
-       CC["Coverage Comment<br/>coverage-comment.yml"]
-       CR["Create Release<br/>create-release.yml"]
-       EX["Experimental Tests<br/>experimental.yml"]
-       PC["Python Compatibility<br/>python-compatibility.yml"]
-       RP["CI Reports<br/>ci-reports.yml"]
-       PSR["Project Status on Release<br/>project-status-on-release.yml"]
-       PS["Project Status<br/>project-status.yml"]
-
-       UT ==>|workflow_run: completed| VU
-       UT ==>|workflow_run: completed| CU
-       UT ==>|workflow_run: completed| GP
-       VU ==>|workflow_run: completed| CR
-       UT ==>|workflow_run: completed| CC
-       EX ==>|workflow_run: completed| RP
-       PC ==>|workflow_run: completed| RP
-       PSR -->|workflow_dispatch| PS
-
-       VU -.-> CH
-       CU -.-> CH
-       GP -.-> CH
-       CH -.-> UT
-       CR -.-> UT
-
-       CC ~~~ VU ~~~ CU ~~~ GP
-       CH ~~~ EX & PC
+.. image:: /_static/diagrams/workflow-chains-dark.svg
+   :alt: The edges between workflows: workflow_run edges from Unit Tests, Vendor Update,
+      Python Compatibility and Experimental Tests, uses: calls from Vendor Update, Conda
+      Update and GitHub Pages into Cron Head and from Cron Head and Create Release into
+      Unit Tests, and Project Status on Release dispatching Project Status
+   :class: only-dark
 
 The double relationship between **Unit Tests** and the dependants that also
 call it is deliberate, not redundant. Vendor Update, Conda Update and GitHub Pages
@@ -1254,31 +1143,19 @@ The ``needs:`` graph of ``unit-tests.yml``, as a transitive reduction (``changes
 also a direct need of ``coverage`` and ``required-checks``); a dashed job reaches no
 required context:
 
-.. mermaid::
+.. image:: /_static/diagrams/unit-tests-needs.svg
+   :alt: The needs: graph of unit-tests.yml: changes and python-versions feed the test
+      jobs, test and test-latest-tier feed coverage, project-tests, coverage and the
+      integration jobs feed required-checks, and unittest-ordering and the KTLO jobs are
+      dashed
+   :class: only-light
 
-   flowchart TD
-       CH["changes<br/>Classify changed files"]
-       PV["python-versions"]
-       CH --> PT["project-tests"]
-       CH --> T["test"]
-       PV --> T
-       CH --> TL["test-latest-tier"]
-       PV --> TL
-       CH --> IEP["integration<br/>engine-tests<br/>pypcap-parity"]
-       PV --> IEP
-       T --> COV["coverage"]
-       TL --> COV
-       COV ~~~ IEP
-       PT --> RC["required-checks<br/>Required checks passed"]
-       COV --> RC
-       IEP --> RC
-       T --> UO["unittest-ordering<br/>not on a pull request"]
-       CH --> K["test-ktlo<br/>integration-ktlo<br/>pypcap-parity-ktlo"]
-       PV --> K
-       RC ~~~ UO
-       UO ~~~ K
-       classDef off stroke-dasharray:4 2
-       class K,UO off
+.. image:: /_static/diagrams/unit-tests-needs-dark.svg
+   :alt: The needs: graph of unit-tests.yml: changes and python-versions feed the test
+      jobs, test and test-latest-tier feed coverage, project-tests, coverage and the
+      integration jobs feed required-checks, and unittest-ordering and the KTLO jobs are
+      dashed
+   :class: only-dark
 
 .. _ktlo-tier:
 
@@ -1360,13 +1237,14 @@ every leg alike, and masked, the leg would go on to publish.
 
 ``conda-test``, in ``create-release.yml`` and ``cron-conda.yml``
 (:issue:`3133`), installs the noarch package ``conda-build`` built on linux-64,
-linux-aarch64, osx-64, osx-arm64 and win-64, under each CPython of both tiers.
-Its Pythons come from conda-forge, not setup-python, so no runner pin applies and
-Python Versions' weekly job counts none of its labels. Its KTLO legs carry the
-guards above, so only a supported leg's failure holds back the upload that
-follows it. They are ``conda-test-ktlo``'s, which runs ``conda-test``'s steps by
-YAML alias and which neither ``conda`` (:issue:`3689`) nor ``conda-dist``
-(:issue:`3691`) needs: a leg that never gets a runner bypasses every step's guard,
+linux-aarch64, osx-64, osx-arm64 and win-64, under each supported CPython, and
+``conda-test-ktlo`` under each :ref:`KTLO <ktlo-tier>` one, running
+``conda-test``'s steps by YAML alias. Their Pythons come from conda-forge, not
+setup-python, so no runner pin applies and Python Versions' weekly job counts none
+of their labels. The KTLO legs carry the guards above, so only a supported leg's
+failure holds back the upload that follows it, and neither ``conda``
+(:issue:`3689`) nor ``conda-dist`` (:issue:`3691`) needs ``conda-test-ktlo``: a
+leg that never gets a runner bypasses every step's guard,
 and leaves its job's result neither ``failure`` nor ``cancelled``, so one in
 ``conda-test`` would skip the upload.
 ``release_status`` reads both jobs' results and warns where either did not pass,
@@ -1705,6 +1583,11 @@ warnings:
 
   .. mermaid::
 
+     ---
+     config:
+       flowchart:
+         wrappingWidth: 400
+     ---
      flowchart TD
          V4["tests/protocols/internet/test_ipv4*"]
          V4 --> V6["tests/protocols/internet/test_ipv6*"]
@@ -1733,6 +1616,11 @@ warnings:
 
   .. mermaid::
 
+     ---
+     config:
+       flowchart:
+         wrappingWidth: 400
+     ---
      flowchart TD
          AN["tests/protocols/test_[a-n]*"]
          AN --> OL["tests/protocols/test_option_length_[a-m]*"]

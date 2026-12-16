@@ -83,12 +83,16 @@ __tier__ = 'ALL'
 #: ``StatusCode`` left the set with GitHub issue #1443: their wire fields are
 #: three digits, so ``000`` resolves to an ``Unknown`` pseudo-member.
 EXPECTED_TO_REJECT_ZERO = frozenset({
+    # IANA's EAP Packet Codes registry lists no Code 0, nor a band holding it (#2974).
+    'pcapkit.const.eap.code.Code',
     'pcapkit.const.ftp.command.ConformanceRequirement',
     'pcapkit.const.sctp.cause_code.CauseCode',
     'pcapkit.const.sctp.parameter.Parameter',
     'pcapkit.const.mh.mn_id_subtype.MNIDSubtype',
     # IANA registers no PPP protocol number 0, which RFC 1661 Section 2 makes invalid (#2817).
     'pcapkit.const.ppp.protocol.Protocol',
+    # A RADIUS Type.Extended-Type is of Types 241 to 246 (RFC 6929 section 2.1; #3123).
+    'pcapkit.const.radius.extended_attribute.ExtendedAttribute',
     # An RFC 5321 Section 4.2 Reply-code opens with a digit of 2 to 5 (#2960).
     'pcapkit.const.smtp.reply_code.ReplyCode',
 })

@@ -158,7 +158,7 @@ class GRESnaplenCutTests(unittest.TestCase):
 
     def assertCutReadsTruncated(self, write: 'Writer') -> None:  # pylint: disable=invalid-name
         """Every case over both cooked-capture headers, as ``write`` puts them in a capture."""
-        for linktype, link in ((LINUX_SLL, 'LINUX_SLL1'), (LINUX_SLL2, 'LINUX_SLL2')):
+        for linktype, link in ((LINUX_SLL, 'LINUX_SLL'), (LINUX_SLL2, 'LINUX_SLL2')):
             good, bad = sll(linktype, GOOD), sll(linktype, BAD)
             cases = {
                 'cut, right checksum': (good[:-CUT], len(good), self.Status.TRUNCATED, []),

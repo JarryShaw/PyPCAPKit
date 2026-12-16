@@ -167,6 +167,12 @@ class IntegritySuite(Info):
        :meth:`compute` are new (:issue:`2965`). :attr:`mac` may be ``'xcbc'``
        (:issue:`3550`).
 
+    .. versionchanged:: 1.12.0
+
+       New fields ``iv_length`` and ``salt_length``; :attr:`mac` may be
+       ``'gmac'``, and :meth:`compute` takes ``salt`` and ``iv``
+       (:issue:`3652`).
+
     """
 
     #: Integrity algorithm the suite describes.
@@ -176,14 +182,20 @@ class IntegritySuite(Info):
     digest: 'Optional[str]'
     #: Length of the truncated ICV, in octets.
     icv_length: 'int'
-    #: Key length required by the specification, in octets.
+    #: Key length required by the specification, in octets, short of any salt.
     key_size: 'int'
     #: MAC the ICV truncates, ``'hmac'`` [:rfc:`2104`], ``'cmac'``
-    #: [:rfc:`4493`] or ``'xcbc'`` [:rfc:`3566` §4], or :data:`None` when the
-    #: algorithm computes no ICV of its own.
-    mac: 'Optional[Literal["hmac", "cmac", "xcbc"]]'
+    #: [:rfc:`4493`], ``'xcbc'`` [:rfc:`3566` §4] or ``'gmac'`` [:rfc:`4543`
+    #: §2], or :data:`None` when the algorithm computes no ICV of its own.
+    mac: 'Optional[Literal["hmac", "cmac", "xcbc", "gmac"]]'
     #: Whether the algorithm needs the optional |cryptography|_ dependency.
     requires_cryptography: 'bool'
+    #: Length of the IV the ICV field carries ahead of the ICV, in octets
+    #: [:rfc:`4543` §4], or 0 for an algorithm without one.
+    iv_length: 'int'
+    #: Length of the salt ending the keying material, in octets [:rfc:`4543`
+    #: §5.4], or 0 for an algorithm without one.
+    salt_length: 'int'
 
     @property
     def mac_length(self) -> 'int':
@@ -191,8 +203,8 @@ class IntegritySuite(Info):
 
         An HMAC outputs its hash's digest [:rfc:`2104` §2], and every other
         :attr:`mac` is an AES MAC, which outputs one 128-bit block
-        [:rfc:`4493` §2.4, :rfc:`3566` §4.3]. 0 when the algorithm computes no
-        ICV of its own.
+        [:rfc:`4493` §2.4, :rfc:`3566` §4.3, :rfc:`4543` §3.4]. 0 when the
+        algorithm computes no ICV of its own.
 
         .. versionadded:: 1.11.1
 
@@ -246,15 +258,15 @@ class IntegritySuite(Info):
             alias: Protocol to name in the message.
 
         Raises:
-            ProtocolError: If the MAC is a CMAC or an XCBC-MAC and ``key`` is
-                of the wrong length, since AES rejects any length but its own,
-                and :rfc:`3566` §4.1 any but 128 bits. An HMAC takes a key of
-                any length, so it only warns.
+            ProtocolError: If the MAC is a CMAC, an XCBC-MAC or a GMAC and
+                ``key`` is of the wrong length, since AES rejects any length
+                but its own, and :rfc:`3566` §4.1 any but 128 bits. An HMAC
+                takes a key of any length, so it only warns.
 
         """
         if self.mac is None or len(key) == self.key_size:
             return
-        if self.mac in ('cmac', 'xcbc'):
+        if self.mac in ('cmac', 'xcbc', 'gmac'):
             raise ProtocolError(f'{alias}: invalid integrity key: {self.integrity.name} needs a '
                                 f'{self.key_size}-octet key, got {len(key)!r} octets')
         # NOTE: #2411 -- ``warn`` reports the caller's frame, so the prefix is all that
@@ -280,34 +292,51 @@ class IntegritySuite(Info):
                     f'optional "cryptography" dependency, which is not installed')
         return None
 
-    def compute(self, message: 'bytes', *, key: 'bytes', length: 'int', alias: 'str') -> 'bytes':
+    def compute(self, message: 'bytes', *, key: 'bytes', length: 'int', alias: 'str',
+                salt: 'bytes' = b'', iv: 'bytes' = b'') -> 'bytes':
         """Compute the ICV of ``message``.
 
         The MAC of ``message`` under ``key``, its leftmost ``length`` octets
         kept, as :rfc:`2404`, :rfc:`3566`, :rfc:`4494` and :rfc:`4868`
         truncate it. None of them asks for the implicit padding of
-        :rfc:`4302#section-3.3.3.2.2`.
+        :rfc:`4302#section-3.3.3.2.2`. A GMAC is GCM over an empty plaintext,
+        ``message`` its AAD and ``salt`` then ``iv`` its nonce [:rfc:`4543`
+        §2 and §3.2].
 
         Args:
             message: Octets the ICV covers.
-            key: Integrity key.
+            key: Integrity key, short of any salt.
             length: Octets of the ICV.
             alias: Protocol to name in the error message.
+            salt: Salt, :attr:`salt_length` octets.
+            iv: IV the ICV field carries, :attr:`iv_length` octets.
 
         Returns:
             The truncated ICV.
 
         Raises:
-            ProtocolError: If the algorithm computes no ICV, or needs
+            ProtocolError: If ``salt`` or ``iv`` is not of the length the
+                algorithm takes, or the algorithm computes no ICV, or needs
                 |cryptography|_ and it is not installed, see
                 :meth:`unavailable`.
 
         """
-        if self.mac in ('cmac', 'xcbc'):
+        if len(salt) != self.salt_length:
+            raise ProtocolError(f'{alias}: invalid salt: {self.integrity.name} needs '
+                                f'{self.salt_length} octets, got {len(salt)!r}')
+        if len(iv) != self.iv_length:
+            raise ProtocolError(f'{alias}: invalid IV: {self.integrity.name} needs '
+                                f'{self.iv_length} octets, got {len(iv)!r}')
+        if self.mac in ('cmac', 'xcbc', 'gmac'):
             primitives = _load_cmac()
             if primitives is None:
                 raise ProtocolError(cast('str', self.unavailable(alias=alias)))
             cmac, aes, cipher, modes = primitives
+            if self.mac == 'gmac':
+                encryptor = cipher(aes(key), modes.GCM(salt + iv)).encryptor()
+                encryptor.authenticate_additional_data(message)
+                encryptor.finalize()
+                return encryptor.tag[:length]
             if self.mac == 'xcbc':
                 return _xcbc(cipher, aes, modes, key, message)[:length]
             mac = cmac.CMAC(aes(key))
@@ -321,7 +350,7 @@ class IntegritySuite(Info):
 
 
 def _load_cmac() -> 'Optional[tuple[Any, Any, Any, Any]]':
-    """Load the |cryptography|_ primitives AES-CMAC and AES-XCBC-MAC need.
+    """Load the |cryptography|_ primitives AES-CMAC, AES-XCBC-MAC and AES-GMAC need.
 
     Returns:
         The :mod:`cryptography.hazmat.primitives.cmac` module, the AES block
@@ -383,33 +412,46 @@ def _xcbc(cipher: 'Any', aes: 'Any', modes: 'Any', key: 'bytes', message: 'bytes
 #: :attr:`Integrity.NONE <pcapkit.const.esp.integrity.Integrity.NONE>` is here
 #: because "no separate integrity algorithm" is a supported ESP configuration --
 #: it is what an AEAD suite, and an unprotected SA, use -- though not an AH one.
+#: The ``AUTH_AES_*_GMAC`` transforms are AH's alone [:rfc:`4543` §5.3].
 INTEGRITY_SUITES = {
     Integrity.NONE: IntegritySuite(
         integrity=Integrity.NONE, digest=None, icv_length=0, key_size=0,
-        mac=None, requires_cryptography=False,
+        mac=None, requires_cryptography=False, iv_length=0, salt_length=0,
     ),
     Integrity.AUTH_HMAC_SHA1_96: IntegritySuite(
         integrity=Integrity.AUTH_HMAC_SHA1_96, digest='sha1', icv_length=12, key_size=20,
-        mac='hmac', requires_cryptography=False,
+        mac='hmac', requires_cryptography=False, iv_length=0, salt_length=0,
     ),
     Integrity.AUTH_AES_XCBC_96: IntegritySuite(
         integrity=Integrity.AUTH_AES_XCBC_96, digest=None, icv_length=12, key_size=16,
-        mac='xcbc', requires_cryptography=True,
+        mac='xcbc', requires_cryptography=True, iv_length=0, salt_length=0,
     ),
     Integrity.AUTH_AES_CMAC_96: IntegritySuite(
         integrity=Integrity.AUTH_AES_CMAC_96, digest=None, icv_length=12, key_size=16,
-        mac='cmac', requires_cryptography=True,
+        mac='cmac', requires_cryptography=True, iv_length=0, salt_length=0,
+    ),
+    Integrity.AUTH_AES_128_GMAC: IntegritySuite(
+        integrity=Integrity.AUTH_AES_128_GMAC, digest=None, icv_length=16, key_size=16,
+        mac='gmac', requires_cryptography=True, iv_length=8, salt_length=4,
+    ),
+    Integrity.AUTH_AES_192_GMAC: IntegritySuite(
+        integrity=Integrity.AUTH_AES_192_GMAC, digest=None, icv_length=16, key_size=24,
+        mac='gmac', requires_cryptography=True, iv_length=8, salt_length=4,
+    ),
+    Integrity.AUTH_AES_256_GMAC: IntegritySuite(
+        integrity=Integrity.AUTH_AES_256_GMAC, digest=None, icv_length=16, key_size=32,
+        mac='gmac', requires_cryptography=True, iv_length=8, salt_length=4,
     ),
     Integrity.AUTH_HMAC_SHA2_256_128: IntegritySuite(
         integrity=Integrity.AUTH_HMAC_SHA2_256_128, digest='sha256', icv_length=16, key_size=32,
-        mac='hmac', requires_cryptography=False,
+        mac='hmac', requires_cryptography=False, iv_length=0, salt_length=0,
     ),
     Integrity.AUTH_HMAC_SHA2_384_192: IntegritySuite(
         integrity=Integrity.AUTH_HMAC_SHA2_384_192, digest='sha384', icv_length=24, key_size=48,
-        mac='hmac', requires_cryptography=False,
+        mac='hmac', requires_cryptography=False, iv_length=0, salt_length=0,
     ),
     Integrity.AUTH_HMAC_SHA2_512_256: IntegritySuite(
         integrity=Integrity.AUTH_HMAC_SHA2_512_256, digest='sha512', icv_length=32, key_size=64,
-        mac='hmac', requires_cryptography=False,
+        mac='hmac', requires_cryptography=False, iv_length=0, salt_length=0,
     ),
 }  # type: dict[Integrity, IntegritySuite]

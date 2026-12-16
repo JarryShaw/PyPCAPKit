@@ -57,6 +57,8 @@ This class:
   so the frame is looked up in
   :attr:`Radiotap.__proto__ <pcapkit.protocols.link.radiotap.protocol.Radiotap.__proto__>`
   under :attr:`LinkType.IEEE802_11 <pcapkit.const.reg.linktype.LinkType.IEEE802_11>`.
+  Where the last Flags field sets its FCS bit, the frame is told it ends with
+  its FCS; no other flag is passed on.
 
 Field Decoding
 --------------
@@ -124,7 +126,9 @@ import collections.abc
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.radiotap.field_type import FieldType as Enum_FieldType
+from pcapkit.const.radiotap.flags import Flags as Enum_Flags
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
+from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
@@ -262,6 +266,11 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
     by its :class:`~pcapkit.const.radiotap.field_type.FieldType`. See the
     module docstring's *Scope* and *Field Decoding* sections for what is, and
     is not, decoded.
+
+    .. versionchanged:: 1.12.0
+
+       The 802.11 frame is told whether it ends with its FCS, as the Flags
+       field says (:issue:`2975`).
 
     """
 
@@ -448,6 +457,13 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             fields=fields,
             decoded=self._read_radiotap_fields(present, fields),
         )
+        # NOTE: The last Flags field decides, as in Wireshark's packet-ieee80211-radiotap.c;
+        # one too short to read, kept as Unknown, says nothing.
+        flags = [entry for entry in radiotap.decoded.getlist(Enum_FieldType.Flags)  # type: ignore[arg-type]
+                 if isinstance(entry, Data_Flags)]
+        #: bool: Whether the 802.11 frame ends with its FCS, which
+        #: :meth:`_import_next_layer` hands on.
+        self._fcs = bool(flags) and bool(flags[-1].flags & Enum_Flags.F_FCS)  # pylint: disable=attribute-defined-outside-init
         header_len = _FIXED_HEADER_LEN + tail_offset
         return self._decode_next_layer(radiotap, Enum_LinkType.IEEE802_11, max(0, length - header_len))
 
@@ -1757,6 +1773,36 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
 
         """
         return self.__header__.get_payload()[self._mac_offset:]
+
+    @beholder  # type: ignore[arg-type]
+    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
+                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+        """Import next layer extractor.
+
+        Arguments:
+            proto: next layer protocol index, always
+                :attr:`LinkType.IEEE802_11 <pcapkit.const.reg.linktype.LinkType.IEEE802_11>`
+            length: valid (*non-padding*) length
+            packet: packet info (passed from :meth:`self.unpack
+                <pcapkit.protocols.protocol.Protocol.unpack>`)
+
+        Returns:
+            Instance of next layer, as :meth:`Protocol._import_next_layer
+            <pcapkit.protocols.protocol.Protocol._import_next_layer>` makes it;
+            where :meth:`read` found the FCS bit set, the class :attr:`__proto__`
+            registers is handed ``fcs`` as next-layer state.
+
+        .. versionadded:: 1.12.0
+
+        """
+        file_ = self._get_payload()
+        if length is None:
+            length = len(file_)
+        if not self._fcs or self._sigterm or self._empty_next_layer(file_, length) is not None:
+            return super()._import_next_layer(proto, length, packet=packet)  # type: ignore[misc,call-arg]
+        return self._parse_next_layer(self._lookup_next_layer(self.__proto__, proto), file_, length,
+                                      alias=proto, packet=packet, layer=self._exlayer,
+                                      protocol=self._exproto, context=self._exctx, fcs=True)
 
     @staticmethod
     def _walk_present(present: 'Sequence[int]') -> 'Iterator[int]':

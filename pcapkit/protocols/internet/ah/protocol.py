@@ -35,6 +35,11 @@ the first, as :meth:`IPv4._ah_input
 describe, and verifies each Authentication Header it carries once parsed.
 The outcome is :attr:`ah.status <pcapkit.protocols.internet.ah.data.AH.status>`.
 
+An ``AUTH_AES_*_GMAC`` ICV field holds an 8-octet IV ahead of the 16-octet tag
+(:rfc:`4543` §4), and 4 octets of padding under IPv6 (:rfc:`4543` Errata ID
+3643). Only the tag is zeroed, since §7 has the IV in the AAD, and the nonce is
+the SA's salt and that IV (§3.2).
+
 .. [*] https://en.wikipedia.org/wiki/IPsec
 
 """
@@ -100,8 +105,8 @@ class AHStatus(EnumLookup, enum.IntEnum):
     #: warns with a :exc:`~pcapkit.utilities.warnings.ProtocolWarning`.
     AUTH_FAILED = 2
     #: Fewer octets were captured than the ICV covers, or the ICV field is
-    #: shorter than the Security Association's ICV. Warns as
-    #: :attr:`AUTH_FAILED` does.
+    #: shorter than the Security Association's ICV and any IV ahead of it.
+    #: Warns as :attr:`AUTH_FAILED` does.
     TRUNCATED = 3
     #: A Security Association matched but its algorithm cannot be applied,
     #: as the optional |cryptography|_ dependency is missing. Warns as
@@ -128,8 +133,14 @@ class AHAssociation:
             <pcapkit.corekit.ipsec.IntegritySuite.get>`. :attr:`Integrity.NONE
             <pcapkit.const.esp.integrity.Integrity.NONE>` is refused, as AH
             must have an integrity algorithm (:rfc:`7296#section-3.3.3`).
-        integrity_key: Integrity key, checked as :meth:`IntegritySuite.check_key
-            <pcapkit.corekit.ipsec.IntegritySuite.check_key>` checks it.
+        integrity_key: Integrity keying material, its key checked as
+            :meth:`IntegritySuite.check_key
+            <pcapkit.corekit.ipsec.IntegritySuite.check_key>` checks it. For
+            ``AUTH_AES_*_GMAC``, this is the key followed by the 4-octet salt,
+            as IKEv2 splits its KEYMAT (:rfc:`4543` §5.4), unless ``salt`` is
+            given separately.
+        salt: Salt of the ``AUTH_AES_*_GMAC`` nonce (:rfc:`4543` §3.2), when
+            not appended to ``integrity_key``.
         icv_length: Override for the ICV length, in octets, as for an ESP
             :class:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation`.
         destination: Destination address the SA applies to, matched against
@@ -150,19 +161,22 @@ class AHAssociation:
 
     Raises:
         ProtocolError: If ``integrity`` is ``NONE`` or one :mod:`pcapkit` does
-            not implement, ``integrity_key`` is of the wrong length for an AES MAC,
-            ``icv_length`` is not positive, ``spi`` or ``seq`` does not fit,
+            not implement, the key is of the wrong length for an AES MAC, the
+            salt of the wrong length for the algorithm, ``icv_length`` is not
+            positive, ``spi`` or ``seq`` does not fit,
             ``window`` is outside ``1`` to ``2**31``, ``seqh`` does not fit in
             32 bits, or is not 0 without ``esn``, ``destination`` is a
             :obj:`bool`, or ``icv_length`` is longer than the MAC's output,
             :attr:`IntegritySuite.mac_length
             <pcapkit.corekit.ipsec.IntegritySuite.mac_length>`, since the
             algorithm sets the ICV's length (:rfc:`4302#section-2.6`).
+            ``AUTH_AES_*_GMAC`` also refuses an ``icv_length`` other than 16,
+            as :rfc:`4543` §3.4 forbids truncating its tag.
 
     Important:
-        The integrity key is held in a *private* attribute, exposed only
-        through :attr:`integrity_key`, and never copied into the AH data
-        model or :meth:`~object.__repr__`.
+        The integrity key and salt are held in *private* attributes, exposed
+        only through :attr:`integrity_key` and :attr:`salt`, and never copied
+        into the AH data model or :meth:`~object.__repr__`.
 
     Note:
         :attr:`seq` is state that every packet the SA authenticates advances.
@@ -176,6 +190,10 @@ class AHAssociation:
        ``icv_length`` longer than the MAC's output raises
        :exc:`~pcapkit.utilities.exceptions.ProtocolError` (:issue:`3670`).
 
+    .. versionchanged:: 1.12.0
+
+       Verifies ``AUTH_AES_*_GMAC``; new argument ``salt`` (:issue:`3652`).
+
     """
 
     ##########################################################################
@@ -184,12 +202,17 @@ class AHAssociation:
 
     @property
     def integrity_key(self) -> 'bytes':
-        """Integrity key."""
+        """Integrity key, excluding any salt."""
         return self.__integrity_key__
 
     @property
+    def salt(self) -> 'bytes':
+        """Salt of the ``AUTH_AES_*_GMAC`` nonce, or empty for another algorithm."""
+        return self.__salt__
+
+    @property
     def icv_length(self) -> 'int':
-        """Length of the ICV, in octets, short of any padding."""
+        """Length of the ICV, in octets, short of any IV ahead of it and any padding."""
         if self.__icv_length__ is not None:
             return self.__icv_length__
         return self.integrity_suite.icv_length
@@ -289,7 +312,7 @@ class AHAssociation:
         split_sequence(seq, esn=self.esn, alias='AH')
         self.__seq__ = max(self.__seq__, seq)  # type: int
 
-    def compute_icv(self, message: 'bytes', seq: 'int') -> 'bytes':
+    def compute_icv(self, message: 'bytes', seq: 'int', *, iv: 'bytes' = b'') -> 'bytes':
         """Compute the ICV over the octets of a packet it covers.
 
         Args:
@@ -297,18 +320,27 @@ class AHAssociation:
                 the high-order 32 bits of an Extended Sequence Number, which
                 are appended to it (:rfc:`4302#section-3.3.3.2.2`).
             seq: Full sequence number, see :meth:`extend`.
+            iv: IV the ICV field carries ahead of the ICV, which ends the
+                ``AUTH_AES_*_GMAC`` nonce (:rfc:`4543` §3.2), or empty for
+                another algorithm.
 
         Returns:
             The truncated ICV.
 
         Raises:
-            ProtocolError: If ``seq`` does not fit, or |cryptography|_ is
-                needed and unavailable.
+            ProtocolError: If ``seq`` does not fit, ``iv`` is of the wrong
+                length for the algorithm, or |cryptography|_ is needed and
+                unavailable.
+
+        .. versionchanged:: 1.12.0
+
+           New argument ``iv`` (:issue:`3652`).
 
         """
         _, high = split_sequence(seq, esn=self.esn, alias='AH')
         return self.integrity_suite.compute(message + high, key=self.__integrity_key__,
-                                            length=self.icv_length, alias='AH')
+                                            length=self.icv_length, alias='AH',
+                                            salt=self.__salt__, iv=iv)
 
     ##########################################################################
     # Data models.
@@ -317,6 +349,7 @@ class AHAssociation:
     def __init__(self, spi: 'Optional[int]' = None, *,
                  integrity: 'Integrity | str | int',
                  integrity_key: 'bytes',
+                 salt: 'Optional[bytes]' = None,
                  icv_length: 'Optional[int]' = None,
                  destination: 'Optional[IPv4Address | IPv6Address | str | int | bytes]' = None,
                  esn: 'bool' = False,
@@ -358,11 +391,25 @@ class AHAssociation:
         if self.integrity is Integrity.NONE:
             raise ProtocolError("AH: invalid integrity algorithm: AH must be used with an "
                                 "integrity algorithm (RFC 7296 s3.3.3), not 'NONE'")
+        if (self.integrity_suite.mac == 'gmac' and icv_length is not None
+                and icv_length != self.integrity_suite.icv_length):
+            raise ProtocolError(f'AH: invalid ICV length: {self.integrity.name} needs '
+                                f'{self.integrity_suite.icv_length} octets, untruncated '
+                                f'(RFC 4543 s3.4), got {icv_length!r}')
 
         split_sequence(seq, esn=esn, alias='AH')
         self.__seq__ = seq
 
-        self.__integrity_key__ = bytes(integrity_key)
+        material, salt_length = bytes(integrity_key), self.integrity_suite.salt_length
+        if salt is None:
+            # NOTE: RFC 4543 s5.4: the KEYMAT's last four octets are the salt.
+            split = len(material) - salt_length if 0 < salt_length < len(material) else len(material)
+            material, salt = material[:split], material[split:]
+        if len(salt) != salt_length:
+            raise ProtocolError(f'AH: invalid salt: {self.integrity.name} needs {salt_length} octets, '
+                                f'got {len(salt)!r}')
+        self.__salt__ = bytes(salt)
+        self.__integrity_key__ = material
         self.integrity_suite.check_key(self.__integrity_key__, alias='AH')
 
         if icv_length is not None and icv_length < 1:
@@ -914,10 +961,11 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
 
         full = association.extend(info.seq)
         esn = full if association.esn else None
-        icv_length = association.icv_length
-        if icv_length > len(info.icv):
+        iv_length, icv_length = association.integrity_suite.iv_length, association.icv_length
+        if iv_length + icv_length > len(info.icv):
+            fields = f'{iv_length}-octet IV and ' if iv_length else ''
             self._record_status(info, AHStatus.TRUNCATED, f'{self.alias}: ICV too short: {len(info.icv)} '
-                                f'octets, shorter than the {icv_length}-octet ICV the security '
+                                f'octets, shorter than the {fields}{icv_length}-octet ICV the security '
                                 f'association declares', esn=esn)
             return
         if rest is None or len(rest) < self.length:
@@ -931,10 +979,12 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
             self._record_status(info, AHStatus.UNSUPPORTED, unavailable, esn=esn)
             return
 
-        # NOTE: The ICV is zeroed and any padding after it kept (RFC 4302 s3.3.3).
-        end = AH_HEADER_LEN + icv_length
-        message = before + rest[:AH_HEADER_LEN] + bytes(icv_length) + rest[end:]
-        if not hmac.compare_digest(association.compute_icv(message, full), info.icv[:icv_length]):
+        # NOTE: Only the ICV is zeroed, keeping any padding after it (RFC 4302 s3.3.3) and an IV
+        # ahead of it, which RFC 4543 s7 puts in GMAC's AAD.
+        start = AH_HEADER_LEN + iv_length
+        message = before + rest[:start] + bytes(icv_length) + rest[start + icv_length:]
+        icv = association.compute_icv(message, full, iv=info.icv[:iv_length])
+        if not hmac.compare_digest(icv, info.icv[iv_length:iv_length + icv_length]):
             self._record_status(info, AHStatus.AUTH_FAILED, f'{self.alias}: integrity check value does '
                                 f'not verify for SPI {spi:#010x} sequence {full}', esn=esn)
             return

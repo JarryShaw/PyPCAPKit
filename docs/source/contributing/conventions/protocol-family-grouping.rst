@@ -27,7 +27,8 @@ the ruling. The list takes either form:
 * **The base's own name, then the members.**
   :meth:`VLAN.id() <pcapkit.protocols.link.vlan.protocol.VLAN.id>` is
   ``('VLAN', 'C_Tag', 'S_Tag')`` and
-  :meth:`L2TP.id() <pcapkit.protocols.link.l2tp.protocol.L2TP.id>` is ``('L2TP', 'L2TPv2')``.
+  :meth:`L2TP.id() <pcapkit.protocols.link.l2tp.protocol.L2TP.id>` is
+  ``('L2TP', 'L2F', 'L2TPv2', 'L2TPv3')``.
 
 :meth:`ARP.id() <pcapkit.protocols.link.arp.protocol.ARP.id>` is ``('ARP',)`` alone; see
 :ref:`protocol-family-shapes`.
@@ -57,6 +58,17 @@ Ruled in review of :pr:`2441`; no issue holds the ruling.
 not (:issue:`3624`). :class:`~pcapkit.protocols.application.pop3.protocol.POP3` passes,
 as no ``POP`` class exists.
 
+**The 3GPP application protocols and O-RAN's E2AP share**
+:class:`~pcapkit.protocols.application.ap.protocol.AP`, as the application protocols
+(*AP*) of their radio network layer, RUA, RNA and SABP among them (:issue:`3012`). Each
+member narrows ``id()`` to itself and is bound to its own payload protocol identifiers,
+so the base dispatches nothing.
+
+**A carrier is not in its payload's family**:
+:class:`~pcapkit.protocols.link.eapol.protocol.EAPOL` (:ieee:`802.1X-2020` clause 11) carries
+:class:`~pcapkit.protocols.link.eap.protocol.EAP` (:rfc:`3748`) as a layer, not as an alternative
+at one position. Ruled in review of :pr:`3674` (:issue:`2974`).
+
 .. _protocol-family-ssl:
 
 The SSL Family
@@ -72,9 +84,10 @@ holds the ruling. By the ``id()`` criterion,
 TLS 1.3**, in the ARP shape (:ref:`protocol-family-shapes`): ``id()`` stays
 ``('TLS',)`` and ``alias`` names the version read. Only record version ``0x0300`` is
 branded SSLv3, in ``name`` as well as ``alias``; every later version is TLS.
-:class:`~pcapkit.protocols.application.sslv3.protocol.SSLv3` ``('SSLv3',)`` narrows ``id()`` and
-nothing else, as :class:`~pcapkit.protocols.link.inarp.protocol.InARP` does under ARP, and nothing
-dispatches to it: an SSLv3 record on TCP port 443 parses as TLS with alias ``SSLv3``.
+:class:`~pcapkit.protocols.application.sslv3.protocol.SSLv3` ``('SSLv3',)`` narrows ``id()``
+and the alias it reads before a record is read, as
+:class:`~pcapkit.protocols.link.inarp.protocol.InARP` does under ARP, and nothing dispatches to
+it: an SSLv3 record on TCP port 443 parses as TLS with alias ``SSLv3``.
 :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` ``('DTLS',)`` reads DTLS 1.0, 1.2 and
 1.3 the same way.
 
@@ -83,8 +96,8 @@ identifiers (:rfc:`6083`) bind DTLS.
 :class:`~pcapkit.protocols.application.sslv2.protocol.SSLv2` ``('SSLv2',)`` is bound to no port:
 on 443, TLS offers SSLv2 a segment whose first record it rejects, and a record SSLv2
 takes stays a TLS layer with alias ``SSLv2``. So ``'SSL' in`` selects both TLS and
-DTLS layers, while ``'SSLv3' in`` and ``'SSLv2' in`` select no layer port 443 parsed;
-only ``frame.protochain`` matches those two, by alias.
+DTLS layers, and ``'SSLv3' in`` and ``'SSLv2' in`` select the TLS layers port 443 parsed
+by their alias (:ref:`below <protocol-family-selectors>`).
 
 **A TLS extension decodes only where its RFC defines it**, ruled in review of
 :pr:`2874` (:issue:`2853`): in the handshake messages that RFC, or the IANA registry's
@@ -139,29 +152,44 @@ states in its ``version`` (a subclass of the other bases has none). The keyword 
 no hook: an IP layer hands its own version to the layer it carries through the private
 next-layer channel, so the check never meets it (:issue:`2840`).
 
-The member a call through a family's dispatching base gives, as a decision:
+The member a call with octets or fields through a family's dispatching base gives, as
+a decision:
 
 .. mermaid::
 
    flowchart TD
-       IN["octets, fields or from\_data<br/>through a family's dispatching base"] --> SUB
-       SUB{"called on a subclass of the base?"}
+       IN["octets or fields<br/>through a family's dispatching base"] --> SUB
+       SUB{"called on a subclass<br/>of the base?"}
        SUB -->|yes| SELF["constructed as itself"]
-       SUB -->|"no: octets or fields"| VER{"version= given?"}
-       SUB -->|"no: from\_data"| FD{"which base?"}
-       VER -->|"yes: unchecked against the octets"| HAS
-       VER -->|"no: fields"| ERR["ProtocolError"]
-       VER -->|"no: octets"| OCT{"does the format carry a version?"}
+       SUB -->|no| VER{"version= given?<br/>TALI: a TALIContext?"}
+       VER -->|"no: fields<br/>(other than TALI's<br/>of a defined OPCODE)"| ERR["ProtocolError"]
+       VER -->|"no: octets"| OCT{"does the format<br/>carry a version?"}
+       VER -->|"yes: unchecked<br/>against the octets"| HAS
+       VER -->|"no: TALI's fields,<br/>their OPCODE<br/>and LENGTH"| MEM
        OCT -->|"no: ICMP, LinuxSLL"| ERR
-       OCT -->|"no, but a discriminator:<br/>DHCP's option 53, NTP's Mode"| MEM
-       OCT -->|"yes: HTTP, IGMP, IP, L2TP, OSPF, STP"| HAS
-       FD -->|"IGMP, IP, L2TP, OSPF:<br/>the data's version"| HAS
-       FD -->|"DHCP, HTTP, ICMP, LinuxSLL, NTP, STP"| DM{"a member's data model?"}
-       DM -->|"no, e.g. a dict"| ERR
-       DM -->|yes| MEM
-       HAS{"a member for that version?"}
-       HAS -->|"no, e.g. L2TP's 1 or 3"| ERR
+       OCT -->|"yes: HTTP, IGMP,<br/>IP, L2TP, MQTT,<br/>OSPF, SNMP, STP"| HAS
+       OCT -->|"no, but a discriminator:<br/>DHCP's option 53,<br/>NTP's Mode, TALI's<br/>OPCODE and LENGTH"| MEM
+       HAS{"a member for<br/>that version?"}
+       HAS -->|"no, e.g. L2TP's 4"| ERR
        HAS -->|yes| MEM["that member"]
+
+And the member ``from_data`` gives through that base:
+
+.. mermaid::
+
+   flowchart TD
+       IN["from_data<br/>through a family's dispatching base"] --> SUB
+       SUB{"called on a subclass<br/>of the base?"}
+       SUB -->|yes| SELF["constructed as itself"]
+       SUB -->|no| FD{"which base?"}
+       FD -->|"IGMP, IP, L2TP, MQTT,<br/>OSPF, SNMP:<br/>the data's version;<br/>TALI: the<br/>TALIContext's version"| HAS
+       FD -->|"TALI, without one:<br/>the data's OPCODE<br/>and LENGTH"| MEM
+       FD -->|"DHCP, HTTP,<br/>ICMP, LinuxSLL,<br/>NTP, STP"| DM{"a member's<br/>data model?"}
+       HAS{"a member for<br/>that version?"}
+       HAS -->|"no, e.g. L2TP's 4"| ERR["ProtocolError"]
+       HAS -->|yes| MEM["that member"]
+       DM -->|yes| MEM
+       DM -->|"no, e.g. a dict"| ERR2["ProtocolError"]
 
 .. list-table::
    :header-rows: 1
@@ -198,13 +226,20 @@ The member a call through a family's dispatching base gives, as a decision:
      - refused, below
      - the data model; a :obj:`dict` is refused
    * - :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`
-     - ``2``
-     - the version nibble
+     - ``1``, ``2``, ``3``
+     - the version nibble, ``9`` read as ``1``, as L2F's ``Ver`` is its low three bits
      - ``version``
    * - :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL`
      - ``1``, ``2``
      - refused, below
      - the data model; a :obj:`dict` is refused
+   * - :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT`
+     - ``4``, ``5``
+     - :meth:`MQTT._version_of <pcapkit.protocols.application.mqtt.protocol.MQTT._version_of>`:
+       the Protocol Version of a CONNECT packet, or the packet type and Remaining Length
+       where one member alone lays them out; else the
+       :class:`~pcapkit.protocols.application.mqtt.protocol.MQTTContext` given, below
+     - ``version``
    * - :class:`~pcapkit.protocols.application.ntp.protocol.NTP`
      - none, below
      - :meth:`~pcapkit.protocols.application.ntp.protocol.NTP._member_of_mode`: the
@@ -214,12 +249,26 @@ The member a call through a family's dispatching base gives, as a decision:
      - ``1``, ``2``, ``3``
      - the Version octet
      - ``version``
+   * - :class:`~pcapkit.protocols.application.snmp.protocol.SNMP`
+     - ``0``, ``1``, ``3``
+     - :meth:`SNMP._version_of <pcapkit.protocols.application.snmp.protocol.SNMP._version_of>`:
+       the ``version`` ``INTEGER`` opening the message
+     - ``version``
    * - :class:`~pcapkit.protocols.application.stp.protocol.STP`
      - ``0``, ``2``, ``3``
      - :meth:`~pcapkit.protocols.application.stp.protocol.STP._classify`: the
        BPDU Type, the Protocol Version Identifier and the length, as
        :ieee:`802.1Q-2022` clause 14.4 validates a BPDU
      - the data model; a :obj:`dict` is refused
+   * - :class:`~pcapkit.protocols.application.tali.protocol.TALI`
+     - none; a :class:`~pcapkit.protocols.application.tali.protocol.TALIContext`,
+       below
+     - :meth:`~pcapkit.protocols.application.tali.protocol.TALI._member_of`: the
+       first member whose LENGTH values take the OPCODE and LENGTH, else the first
+       whose OPCODEs hold the OPCODE, else ``TALIv1``, whose parse refuses the
+       octets; version 1.0 first (:rfc:`3094#section-4.3`)
+     - the ``TALIContext``, else the data's OPCODE and LENGTH, as for octets; a
+       :obj:`dict` is probed too, and data of no defined OPCODE is refused
 
 HTTP octets carry their version, but the HTTP data models have no top-level
 ``version`` field, only HTTP/1's ``receipt.version`` string, so
@@ -231,14 +280,23 @@ the data model's class too, an application of that ruling (:issue:`3115`): a BPD
 version does not pick its member, as a Configuration BPDU is one whatever its version
 and a BPDU of version 3 or more that fails the MST checks is an RST BPDU.
 
+**MQTT octets carry their version in a CONNECT packet alone** (:issue:`2977`). A
+packet whose type and Remaining Length one member alone lays out, such as AUTH, a
+CONNACK of more than two octets or a DISCONNECT of more than zero octets, gives that
+member, and any other, such as PUBLISH, is refused through the base unless the parse
+is given an :class:`~pcapkit.protocols.application.mqtt.protocol.MQTTContext` naming
+the version the connection's CONNECT negotiated. The base keeps no state between
+packets, so a capture mixing connections is never read by another connection's
+version.
+
 **Octets that carry no version are refused through the base without** ``version``
 (:issue:`2574`). An ICMP message and a Linux cooked-capture header have no version
 field: the enclosing layer names it, by IP protocol number 1 or 58 and by link type
 113 or 276, and those registries bind the members. So ``ICMP(...)`` and
 ``LinuxSLL(...)`` on octets raise :exc:`~pcapkit.utilities.exceptions.ProtocolError`
 rather than guess, as does their ``from_data`` on a :obj:`dict`, whose keys pick no
-member. A version a family has no member for, such as L2TP's ``1`` (L2F) and ``3``,
-raises the same way.
+member. A version a family has no member for, such as L2TP's ``4`` or SNMP's ``2``
+(SNMPv2u), raises the same way.
 
 **A base may also join two protocols where the RFC defines one as the extension of
 the other on the same wire format and port**, the one exception to `Grouping by
@@ -272,6 +330,25 @@ reads, refusing Mode 7, reserved for private use; its ``from_data`` reads the da
 model's class; and fields through the base raise
 :exc:`~pcapkit.utilities.exceptions.ProtocolError`, as no field picks a member, not even
 the ``mode`` both members take.
+
+**TALI's base takes a** ``TALIContext`` **in place of** ``version``, ruled in review
+of :pr:`3678` (:issue:`3010`). A TALI message carries no version, though
+:class:`~pcapkit.protocols.application.taliv1.protocol.TALIv1` and
+:class:`~pcapkit.protocols.application.taliv2.protocol.TALIv2` take other LENGTH values
+for some OPCODEs (:rfc:`3094#section-4.5`), so a
+:class:`~pcapkit.protocols.application.tali.protocol.TALIContext` names the member on
+every path. Without one, the base probes the OPCODE and LENGTH, of the octets on a
+parse and of the fields or the data on a construction, rather than refusing as
+:issue:`2574` requires of a family whose octets carry no version.
+:meth:`TALI._member_of <pcapkit.protocols.application.tali.protocol.TALI._member_of>`
+gives the first member whose LENGTH values take them; else the first whose OPCODEs
+hold the OPCODE, as only version 2.0 has ``mgmt``, ``xsrv`` and ``spcl``, the member
+then warning of or refusing the LENGTH; else ``TALIv1``, whose parse refuses
+octets of no OPCODE :rfc:`3094` defines. Each step tries version 1.0 first,
+as each end assumes it until a ``moni`` announces 2.0 (:rfc:`3094#section-4.3`).
+Fields and data of no such OPCODE are refused, as no member has a format for them. A
+member refuses a ``TALIContext`` naming another version, as an OSPF member refuses
+another's ``version``.
 
 **Octets neither version takes**, a frameless HTTP/2 connection preface among them,
 are :class:`~pcapkit.protocols.misc.raw.protocol.Raw` with no ``error`` on the transport path,
@@ -390,20 +467,32 @@ parsing and for construction alike. Ruled in review of :pr:`3107` (:issue:`3105`
        ``('OSPFv3',)``; :class:`~pcapkit.protocols.application.rstp.protocol.RSTP`
        ``('RSTP',)`` and :class:`~pcapkit.protocols.application.mstp.protocol.MSTP`
        ``('MSTP',)`` -- :class:`~pcapkit.protocols.application.stpv0.protocol.STPv0`
-       narrows to ``('STP',)``, as IGMPv1 does (:ref:`protocol-family-canonical-names`);
+       narrows to ``('STP',)``, as IGMPv1 does (:ref:`protocol-family-canonical-names`),
+       and :class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1` to
+       ``('SNMP',)``, while :class:`~pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c`
+       and :class:`~pcapkit.protocols.application.snmpv3.protocol.SNMPv3` keep
+       ``('SNMPv2c',)`` and ``('SNMPv3',)``;
        :class:`~pcapkit.protocols.application.bootp.protocol.BOOTP` ``('BOOTP',)`` and
        :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` ``('DHCPv6',)`` --
        :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4` narrows to
        ``('DHCP',)``, as ICMPv4 does;
+       :class:`MQTTv311 <pcapkit.protocols.application.mqttv311.protocol.MQTTv311>`
+       ``('MQTTv311',)`` and :class:`MQTTv5 <pcapkit.protocols.application.mqttv5.protocol.MQTTv5>`
+       ``('MQTTv5',)``;
        :class:`~pcapkit.protocols.application.ntp_control.protocol.NTPControl`
        ``('NTPControl',)`` --
        :class:`~pcapkit.protocols.application.ntp_message.protocol.NTPMessage` narrows to
-       ``('NTP',)``, as DHCPv4 does
+       ``('NTP',)``, as DHCPv4 does;
+       :class:`~pcapkit.protocols.application.ngap.protocol.NGAP` ``('NGAP',)`` and every
+       other member of :class:`~pcapkit.protocols.application.ap.protocol.AP`;
+       :class:`~pcapkit.protocols.link.l2f.protocol.L2F` ``('L2F', 'L2TPv1')`` adds the alias
+       its version nibble gives it, as it is no version of L2TP (:rfc:`2661#section-3.1`)
    * - Family-inclusive
      - the member's label plus the family name
      - :class:`~pcapkit.protocols.link.c_tag.protocol.C_Tag` ``('C_Tag', 'VLAN')``,
        :class:`~pcapkit.protocols.link.s_tag.protocol.S_Tag` ``('S_Tag', 'VLAN')``;
-       :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` ``('L2TP', 'L2TPv2')``
+       :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` ``('L2TP', 'L2TPv2')``,
+       :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` ``('L2TP', 'L2TPv3')``
    * - One parser, dynamic alias
      - fixed, whichever protocol was read
      - :class:`~pcapkit.protocols.link.arp.protocol.ARP` ``('ARP',)`` reads the operation
@@ -465,6 +554,17 @@ in review of :pr:`2444`, not a settled rule; no issue holds it.
 ``name`` of their own, so they report ``Hypertext Transfer Protocol``, which carries
 no version.
 
+**A member's alias is the name its documents give it, version included**
+(:issue:`3719`): :class:`~pcapkit.protocols.internet.icmpv4.protocol.ICMPv4`,
+:class:`~pcapkit.protocols.internet.igmpv1.protocol.IGMPv1`,
+:class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4` and
+:class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1` read ``ICMPv4``
+(:rfc:`4884#section-1`), ``IGMPv1`` (:rfc:`2236#section-2.1`), ``DHCPv4``
+(:rfc:`8415#section-4.2`) and ``SNMPv1`` (:rfc:`3411#section-2.14`), though each
+``id()`` below drops the version. STPv0 reads ``STP``, which no document names apart
+from the family, and NTPMessage ``NTP`` before a message names its version; their
+bases always build a member, so no layer reads a base's alias.
+
 **ICMPv4 is the case where the RFC's own name carries no version.** Ruled in review
 of :pr:`2446` (:issue:`2436`): ``ICMPv4`` keeps its versioned class and module name,
 but its ``id()`` drops the version for the RFC canonical name (:rfc:`792` names it
@@ -492,8 +592,8 @@ is ``('NTPControl',)``, and
 **IGMPv1 follows the same shape**, ruled in review of :pr:`2506`; no issue holds the
 ruling.
 :rfc:`1112` names IGMPv1's protocol plain ``IGMP``, so
-:meth:`IGMPv1.id() <pcapkit.protocols.internet.igmpv1.protocol.IGMPv1.id>` is ``('IGMP',)`` and
-its ``alias`` is ``'IGMP'``, while
+:meth:`IGMPv1.id() <pcapkit.protocols.internet.igmpv1.protocol.IGMPv1.id>` is ``('IGMP',)``,
+while
 :meth:`IGMPv2.id() <pcapkit.protocols.internet.igmpv2.protocol.IGMPv2.id>` and
 :meth:`IGMPv3.id() <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.id>` keep their own
 versions, ``('IGMPv2',)`` and ``('IGMPv3',)``, since :rfc:`2236` and :rfc:`3376` name
@@ -510,6 +610,14 @@ canonical name and the family's own name are the same string -- the same shape
 :meth:`STP.id() <pcapkit.protocols.application.stp.protocol.STP.id>` is
 ``('STP', 'RSTP', 'MSTP')``. The member takes the package name ``STPv0``, after the
 Protocol Version Identifier it sends, since the family base holds ``STP``.
+
+**SNMP takes STP's shape** (:issue:`2979`). :rfc:`1157` names its protocol plain
+``SNMP``, so :meth:`SNMPv1.id() <pcapkit.protocols.application.snmpv1.protocol.SNMPv1.id>`
+is ``('SNMP',)``, while SNMPv2c and SNMPv3 keep the names :rfc:`3584#section-1.2` and
+:rfc:`3584#section-1.3` give them, and
+:meth:`SNMP.id() <pcapkit.protocols.application.snmp.protocol.SNMP.id>` is
+``('SNMP', 'SNMPv2c', 'SNMPv3')``. The member takes the package name ``SNMPv1``, as
+:rfc:`3584#section-1.1` names it, since the family base holds ``SNMP``.
 
 **HTTP takes the RFC names as well** (:issue:`2524`). :rfc:`9113` names its protocol
 ``HTTP/2``, so :meth:`HTTPv2.id() <pcapkit.protocols.application.httpv2.protocol.HTTPv2.id>` is
@@ -550,17 +658,18 @@ Selectors are case-insensitive: ``'ipv4' in`` an IPv4 frame is ``True``.
   ``HTTP``, though ``'HTTP' in`` the layer is ``True``.
 * ``in`` **and** ``[]`` expand the selector first. A registry key becomes its class
   plus that class's ``id()``, as does a class object, and a layer matches when any of
-  those appears among its own class and ``id()``. So ``'S_Tag' in`` a C-Tag frame is
-  ``True``: ``S_Tag`` expands to ``S_Tag`` and ``VLAN``, and the C-Tag layer's
-  ``id()`` carries ``VLAN``.
+  those appears among its own class, ``id()`` and alias (:issue:`3719`). So
+  ``'S_Tag' in`` a C-Tag frame is ``True``: ``S_Tag`` expands to ``S_Tag`` and
+  ``VLAN``, and the C-Tag layer's ``id()`` carries ``VLAN``.
 * A string that is **not** a registry key is matched by name alone against each
-  layer's class and ``id()``, so an alias such as ``'HTTP/1.1'`` selects no layer:
-  ``'HTTP/1.1' in frame`` is ``False``.
+  layer's ``id()`` and alias, so ``'HTTP/1.1' in frame`` is ``True`` on an HTTP/1.1
+  frame, by alias.
 
-:class:`~pcapkit.corekit.protochain.ProtoChain` matches more widely: its
+:class:`~pcapkit.corekit.protochain.ProtoChain`'s
 :meth:`~pcapkit.corekit.protochain.ProtoChain.index`,
-:meth:`~pcapkit.corekit.protochain.ProtoChain.count` and ``in`` also compare each
-layer's alias, so ``'HTTP/1.1' in frame.protochain`` is ``True``.
+:meth:`~pcapkit.corekit.protochain.ProtoChain.count` and ``in`` match the same way,
+against the alias each entry recorded, so ``'HTTP/1.1' in frame.protochain`` is ``True``
+too.
 
 No Invented Suffixes
 ~~~~~~~~~~~~~~~~~~~~

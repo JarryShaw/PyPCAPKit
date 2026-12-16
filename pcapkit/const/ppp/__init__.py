@@ -13,8 +13,29 @@ enumerations include:
 
    * - :class:`PPP_Protocol <pcapkit.const.ppp.protocol.Protocol>`
      - PPP DLL Protocol Numbers [*]_
+   * - :class:`PPP_Code <pcapkit.const.ppp.code.Code>`
+     - PPP LCP and IPCP Codes [*]_
+   * - :class:`PPP_ECPOption <pcapkit.const.ppp.ecp_option.ECPOption>`
+     - PPP ECP Configuration Option Types [*]_
+   * - :class:`PPP_CCPOption <pcapkit.const.ppp.ccp_option.CCPOption>`
+     - PPP CCP Configuration Option Types [*]_
+   * - :class:`PPP_BACPOption <pcapkit.const.ppp.bacp_option.BACPOption>`
+     - PPP BACP Configuration Option Types [*]_
+   * - :class:`PPP_BAPType <pcapkit.const.ppp.bap_type.BAPType>`
+     - PPP BAP Datagram Types [*]_
+   * - :class:`PPP_BAPResponseCode <pcapkit.const.ppp.bap_response_code.BAPResponseCode>`
+     - PPP BAP Response Codes [*]_
+   * - :class:`PPP_BAPOption <pcapkit.const.ppp.bap_option.BAPOption>`
+     - PPP BAP Datagram Option Types [*]_
 
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-2
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-6
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-7
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-4
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
+.. [*] https://www.rfc-editor.org/rfc/rfc2125#section-6
 
 """
 
@@ -23,10 +44,25 @@ from typing import TYPE_CHECKING
 from pcapkit.utilities.importlib import lazy_exports
 
 if TYPE_CHECKING:
+    from pcapkit.const.ppp.bacp_option import BACPOption as PPP_BACPOption
+    from pcapkit.const.ppp.bap_option import BAPOption as PPP_BAPOption
+    from pcapkit.const.ppp.bap_response_code import BAPResponseCode as PPP_BAPResponseCode
+    from pcapkit.const.ppp.bap_type import BAPType as PPP_BAPType
+    from pcapkit.const.ppp.ccp_option import CCPOption as PPP_CCPOption
+    from pcapkit.const.ppp.code import Code as PPP_Code
+    from pcapkit.const.ppp.ecp_option import ECPOption as PPP_ECPOption
     from pcapkit.const.ppp.protocol import Protocol as PPP_Protocol
 
-__all__ = ['PPP_Protocol']
+__all__ = ['PPP_Protocol', 'PPP_Code', 'PPP_ECPOption', 'PPP_CCPOption', 'PPP_BACPOption',
+           'PPP_BAPType', 'PPP_BAPResponseCode', 'PPP_BAPOption']
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'PPP_Protocol': ('protocol', 'Protocol'),
+    'PPP_Code': ('code', 'Code'),
+    'PPP_ECPOption': ('ecp_option', 'ECPOption'),
+    'PPP_CCPOption': ('ccp_option', 'CCPOption'),
+    'PPP_BACPOption': ('bacp_option', 'BACPOption'),
+    'PPP_BAPType': ('bap_type', 'BAPType'),
+    'PPP_BAPResponseCode': ('bap_response_code', 'BAPResponseCode'),
+    'PPP_BAPOption': ('bap_option', 'BAPOption'),
 })

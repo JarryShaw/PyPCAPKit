@@ -31,7 +31,7 @@ Next-layer dispatch is shared with
 :mod:`~pcapkit.protocols.link.linux_sll.protocol`. Its
 :meth:`~pcapkit.protocols.link.linux_sll1.protocol.LinuxSLL1.id` is
 ``('LinuxSLL1',)``, and its
-:attr:`~pcapkit.protocols.link.linux_sll1.protocol.LinuxSLL1.alias` is ``'LINUX_SLL1'``;
+:attr:`~pcapkit.protocols.link.linux_sll1.protocol.LinuxSLL1.alias` is ``'LINUX_SLL'``, libpcap's name;
 see :ref:`linux-sll-labels`.
 
 .. versionadded:: 1.6.0

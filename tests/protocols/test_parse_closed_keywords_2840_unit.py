@@ -143,6 +143,7 @@ class MemberVersionTests(unittest.TestCase):
         from pcapkit.protocols.internet.igmpv2.protocol import IGMPv2
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
         from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2
+        from pcapkit.protocols.link.l2tpv3.protocol import L2TPv3
         from pcapkit.protocols.link.linux_sll1.protocol import LinuxSLL1
         from pcapkit.utilities.exceptions import ProtocolError
 
@@ -152,7 +153,8 @@ class MemberVersionTests(unittest.TestCase):
             (IGMPv2, IGMPv2.from_fields(max_resp_time=100).data, 2, 3, 'IGMPv2: version=3 names another member'),
             (LinuxSLL1, LinuxSLL1.from_fields().data, 1, 2, 'LinuxSLL1: version=2 names another member'),
             (HTTPv1, b'GET / HTTP/1.1\r\n\r\n', 1, 2, 'HTTPv1: version=2 names another member'),
-            (L2TPv2, L2TPv2.from_fields().data, 2, 3, 'L2TP: invalid version: 3'),
+            (L2TPv2, L2TPv2.from_fields().data, 2, 3, 'L2TPv2: version=3 names another member'),
+            (L2TPv3, L2TPv3.from_fields(session_id=1).data, 3, 2, 'L2TPv3: version=2 names another member'),
         )
         for cls, octets, own, other, message in cases:
             with self.subTest(cls=cls.__name__):

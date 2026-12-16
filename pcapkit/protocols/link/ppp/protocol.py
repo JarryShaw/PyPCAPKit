@@ -6,10 +6,12 @@
 .. module:: pcapkit.protocols.link.ppp.protocol
 
 :mod:`pcapkit.protocols.link.ppp.protocol` contains
-:class:`~pcapkit.protocols.link.ppp.protocol.PPP` only,
+:class:`~pcapkit.protocols.link.ppp.protocol.PPP`,
 which implements the extractor for the Point-to-Point Protocol
 (PPP) [*]_ frame of :rfc:`1661`, in the HDLC-like framing of
-:rfc:`1662`, whose structure is described as below:
+:rfc:`1662`, and :class:`~pcapkit.protocols.link.ppp.protocol.PPPContext`,
+which names the Multilink header format of :rfc:`1990`. The frame's structure
+is described as below:
 
 .. table::
 
@@ -27,43 +29,121 @@ which implements the extractor for the Point-to-Point Protocol
 
 """
 import collections
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING
 
+from pcapkit.const.ppp.bacp_option import BACPOption as Enum_BACPOption
+from pcapkit.const.ppp.bap_option import BAPOption as Enum_BAPOption
+from pcapkit.const.ppp.bap_response_code import BAPResponseCode as Enum_BAPResponseCode
+from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
+from pcapkit.const.ppp.ccp_option import CCPOption as Enum_CCPOption
+from pcapkit.const.ppp.code import Code as Enum_Code
+from pcapkit.const.ppp.ecp_option import ECPOption as Enum_ECPOption
 from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
+from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.link.ppp.const import PPP_BAP_RESPONSES, PPP_CONFIGURE_CODES
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
+from pcapkit.protocols.link.ppp.data import BAPPacket as Data_BAPPacket
 from pcapkit.protocols.link.ppp.data import ControlPacket as Data_ControlPacket
+from pcapkit.protocols.link.ppp.data import LCPFormatPacket as Data_LCPFormatPacket
+from pcapkit.protocols.link.ppp.data import LinkQualityReport as Data_LinkQualityReport
+from pcapkit.protocols.link.ppp.data import MultilinkHeader as Data_MultilinkHeader
+from pcapkit.protocols.link.ppp.data import Option as Data_Option
 from pcapkit.protocols.link.ppp.schema import PPP as Schema_PPP
+from pcapkit.protocols.link.ppp.schema import BAPPacket as Schema_BAPPacket
 from pcapkit.protocols.link.ppp.schema import ControlPacket as Schema_ControlPacket
+from pcapkit.protocols.link.ppp.schema import LCPFormatPacket as Schema_LCPFormatPacket
+from pcapkit.protocols.link.ppp.schema import LinkQualityReport as Schema_LinkQualityReport
+from pcapkit.protocols.link.ppp.schema import Option as Schema_Option
+from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import (IO, Any, Callable, ClassVar, DefaultDict, Iterable, Optional, Type, Union,
-                        overload)
+    from typing import IO, Any, Callable, ClassVar, DefaultDict, Optional, Type, Union, overload
 
     from typing_extensions import Literal
 
-    from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+    from pcapkit.corekit.context import ContextRegistry
     from pcapkit.corekit.enum import EnumRegistry
+    from pcapkit.protocols.link.ppp.data import OptionType
     from pcapkit.protocols.link.ppp.schema import ControlHeader as Schema_ControlHeader
-    from pcapkit.protocols.link.ppp.schema import ControlTest
+    from pcapkit.protocols.link.ppp.schema import ControlTest, MultilinkFields
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
     #: Parser of a control packet registered as a callable -- the protocol
     #: number and the packet in its layout, to the data model.
-    ControlParser = Callable[[Enum_Protocol, Schema_ControlPacket], Data_ControlPacket]
+    ControlParser = Callable[[Enum_Protocol, Schema_ControlPacket], Any]
     #: Constructor of a control packet registered as a callable -- the protocol
     #: number and a data model or a mapping of its fields, to the layout.
     ControlConstructor = Callable[[Enum_Protocol, Union[Data_ControlPacket, 'Mapping[str, Any]']],
                                   Schema_ControlPacket]
+    #: Option as :meth:`PPP.make` takes it, a ``(type, data)`` pair, or a data
+    #: model or mapping of its ``type``, ``data`` and optionally ``length``.
+    OptionArg = Union[Data_Option, 'Mapping[str, Any]', 'tuple[OptionType, bytes]']
+    #: Enumeration of a control protocol's option types.
+    OptionNamespace = Type[Union[Enum_CCPOption, Enum_ECPOption, Enum_BACPOption, Enum_BAPOption]]
 
-__all__ = ['PPP']
+__all__ = ['PPP', 'PPPContext']
+
+
+class PPPContext(ProtocolContext):
+    """The Multilink header format of the bundles of a parse, which a fragment does not name.
+
+    A Multilink fragment's header is in the long sequence number format, or in
+    the short one where LCP's Short Sequence Number Header Format option
+    negotiated it (:rfc:`1990#section-3`, :rfc:`1990#section-5.1.2`), and the
+    fragment does not say which. One context covers every bundle of a parse or
+    an extraction, so the format is the caller's to give; without one, a header
+    is read in the long format. A construction takes it as the default of the
+    header's ``short_sequence``.
+
+    Args:
+        short_sequence: Whether the Multilink headers are in the short sequence
+            number format.
+
+    Raises:
+        ProtocolError: If ``short_sequence`` is not a :obj:`bool`.
+
+    .. versionadded:: 1.12.0
+
+    """
+
+    ##########################################################################
+    # Properties.
+    ##########################################################################
+
+    @property
+    def short_sequence(self) -> 'bool':
+        """Whether the Multilink headers are in the short sequence number format."""
+        return self.__short_sequence__
+
+    ##########################################################################
+    # Methods.
+    ##########################################################################
+
+    @classmethod
+    def protocol(cls) -> 'tuple[Literal["PPP"]]':
+        """Index ID of the protocol this context applies to."""
+        return ('PPP',)
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    def __init__(self, short_sequence: 'bool' = False) -> 'None':
+        if not isinstance(short_sequence, bool):
+            raise ProtocolError(f'PPP: invalid short sequence flag: {short_sequence!r}')
+        self.__short_sequence__ = short_sequence
+
+    def __repr__(self) -> 'str':
+        """Representation of the context, naming its format."""
+        return f'{type(self).__name__}(short_sequence={self.__short_sequence__!r})'
 
 
 class PPP(Link[Data_PPP, Schema_PPP],
@@ -86,13 +166,38 @@ class PPP(Link[Data_PPP, Schema_PPP],
 
     A protocol number the
     :class:`~pcapkit.protocols.link.ppp.schema.ControlPacket` registry holds a
-    layout for -- LCP, IPCP, IPv6CP, PAP and CHAP -- is read as a control
-    packet at header level, its Code, Identifier and Length, and the rest of
-    the frame is the next layer as
-    :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. Any other protocol
-    number dispatches the next layer, through the protocols registered in the
-    :attr:`self.__proto__ <pcapkit.protocols.link.ppp.protocol.PPP.__proto__>`
-    attribute:
+    layout for is read as a control packet, and the rest of the frame is the
+    next layer as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`:
+
+    * LCP, IPCP, IPv6CP, PAP and CHAP at header level, their Code, Identifier
+      and Length;
+    * ECP and its individual-link form (:rfc:`1968#section-2`), CCP and its
+      individual-link form (:rfc:`1962#section-2`), MPLSCP
+      (:rfc:`3032#section-4.2`) and BACP (:rfc:`2125#section-3`) in LCP's
+      packet format (:rfc:`1661#section-5`), a Configure packet's
+      Configuration Options typed by the protocol's own option registry, and
+      MPLSCP's, which has none, kept as numbers;
+    * BAP datagrams, with their Response Code and BAP Datagram Options
+      (:rfc:`2125#section-5.5`);
+    * Link-Quality-Reports (:rfc:`1989#section-2.6`).
+
+    The data of an option is kept as octets. An option Length below the Type
+    and Length fields it counts, options overrunning their packet's Length, a
+    BAP datagram Type :rfc:`2125` does not define and a Response datagram short
+    of its Response Code are refused, as nothing more can be read.
+
+    A Multilink fragment's header is read in the format a :class:`PPPContext`
+    names (:rfc:`1990#section-3`). A fragment both beginning and ending a
+    packet holds the whole of it, which is the next layer, PPP without the
+    Address and Control fields; any other fragment is
+    :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as is one opening with
+    ``0xFF 0x03``, which a packet in a fragment never does. Reserved bits other
+    than zero warn on a parse and are refused on a construction, as
+    :ref:`rfc-conformance` and :ref:`mimic-mode-ppp` have it.
+
+    Any other protocol number dispatches the next layer, through the protocols
+    registered in the :attr:`self.__proto__
+    <pcapkit.protocols.link.ppp.protocol.PPP.__proto__>` attribute:
 
     .. list-table::
        :header-rows: 1
@@ -101,10 +206,21 @@ class PPP(Link[Data_PPP, Schema_PPP],
          - Protocol
        * - :attr:`~pcapkit.const.ppp.protocol.Protocol.Internet_Protocol_version_4`
          - :class:`pcapkit.protocols.internet.ipv4.protocol.IPv4`
+       * - :attr:`~pcapkit.const.ppp.protocol.Protocol.Novell_IPX`
+         - :class:`pcapkit.protocols.internet.ipx.protocol.IPX`
+       * - :attr:`~pcapkit.const.ppp.protocol.Protocol.Multi_Link`
+         - :class:`pcapkit.protocols.link.ppp.protocol.PPP`
        * - :attr:`~pcapkit.const.ppp.protocol.Protocol.Internet_Protocol_version_6`
          - :class:`pcapkit.protocols.internet.ipv6.protocol.IPv6`
+       * - :attr:`~pcapkit.const.ppp.protocol.Protocol.Extensible_Authentication_Protocol`
+         - :class:`pcapkit.protocols.link.eap.protocol.EAP`
 
     .. versionadded:: 1.7.0
+
+    .. versionchanged:: 1.12.0
+
+       ECP, CCP, MPLSCP, BACP, BAP and Link-Quality-Report packets, Multilink
+       fragments, IPX and EAP are read (:issue:`2978`).
 
     """
 
@@ -125,7 +241,10 @@ class PPP(Link[Data_PPP, Schema_PPP],
         lambda: ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw'),
         {
             Enum_Protocol.Internet_Protocol_version_4: ModuleDescriptor('pcapkit.protocols.internet.ipv4.protocol', 'IPv4'),
+            Enum_Protocol.Novell_IPX: ModuleDescriptor('pcapkit.protocols.internet.ipx.protocol', 'IPX'),
+            Enum_Protocol.Multi_Link: ModuleDescriptor('pcapkit.protocols.link.ppp.protocol', 'PPP'),
             Enum_Protocol.Internet_Protocol_version_6: ModuleDescriptor('pcapkit.protocols.internet.ipv6.protocol', 'IPv6'),
+            Enum_Protocol.Extensible_Authentication_Protocol: ModuleDescriptor('pcapkit.protocols.link.eap.protocol', 'EAP'),
         },
     )  # type: DefaultDict[int | Enum_Protocol, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 
@@ -146,9 +265,17 @@ class PPP(Link[Data_PPP, Schema_PPP],
         lambda: 'header',
         {
             Enum_Protocol.Internet_Protocol_Control_Protocol: 'header',
+            Enum_Protocol.Encryption_Control_Protocol: 'ecp',
+            Enum_Protocol.Individual_Link_Encryption_Control_Protocol: 'ecp',
             Enum_Protocol.IPv6_Control_Protocol: 'header',
+            Enum_Protocol.single_link_compression_in_multilink_control: 'ccp',
+            Enum_Protocol.Compression_Control_Protocol: 'ccp',
+            Enum_Protocol.MPLSCP: 'mplscp',
             Enum_Protocol.Link_Control_Protocol: 'header',
             Enum_Protocol.Password_Authentication_Protocol: 'header',
+            Enum_Protocol.Link_Quality_Report: 'lqr',
+            Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol: 'bacp',
+            Enum_Protocol.BAP: 'bap',
             Enum_Protocol.Challenge_Handshake_Authentication_Protocol: 'header',
         },
     )  # type: DefaultDict[Enum_Protocol | int, str | tuple[ControlParser, ControlConstructor]]
@@ -164,11 +291,15 @@ class PPP(Link[Data_PPP, Schema_PPP],
 
     @property
     def length(self) -> 'int':
-        """Header length of current protocol, a control packet included."""
+        """Header length of current protocol, a Multilink header or a control packet included."""
         info = self._info
         size = (0 if info.address is None else 2) + (1 if info.pfc else 2)
+        if info.multilink is not None:
+            size += 2 if info.multilink.short_sequence else 4
         if info.control_packet is not None:
-            size += max(info.control_packet.length, 4)
+            fixed = Schema_ControlPacket.registry[info.protocol].__fixed__  # pylint: disable=unsubscriptable-object
+            # NOTE: Only a layout without a fixed size has a Length field.
+            size += fixed if fixed is not None else max(info.control_packet.length, 4)  # type: ignore[union-attr]
         return size
 
     @property
@@ -208,18 +339,23 @@ class PPP(Link[Data_PPP, Schema_PPP],
 
         Raises:
             ProtocolError: If the frame does not open with the Address and
-                Control fields under ``LINKTYPE_PPP_HDLC``; or, on a
-                construction, if a control packet's Length is below its fixed
-                fields, which it counts: LCP discards such a packet
-                (:rfc:`1661#section-5`), as IPCP and IPv6CP do, sharing its
-                format (:rfc:`1332#section-2`, :rfc:`5072#section-3`), and PAP
-                and CHAP count the same fields (:rfc:`1334#section-2.2`,
-                :rfc:`1994#section-4`).
+                Control fields under ``LINKTYPE_PPP_HDLC``; if a control packet
+                is refused as the class says; or, on a construction, if a
+                control packet's Length is below its fixed fields, which it
+                counts: LCP discards such a packet (:rfc:`1661#section-5`), as
+                the protocols sharing its format do (:rfc:`1332#section-2`,
+                :rfc:`5072#section-3`), and PAP, CHAP and BAP count the same
+                fields (:rfc:`1334#section-2.2`, :rfc:`1994#section-4`,
+                :rfc:`2125#section-5.5`); or if a Multilink header's reserved
+                bits are not zero (:rfc:`1990#section-3`), but as
+                :ref:`mimic-mode-ppp` has it.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a control packet's
                 Length is below its fixed fields; its data is then empty, as
                 :func:`~pcapkit.utilities.conformance.nonconforming` reads on.
+                Likewise for a Multilink header's reserved bits other than zero,
+                but as :ref:`mimic-mode-ppp` has it.
 
         .. versionchanged:: 1.10.0
 
@@ -239,29 +375,37 @@ class PPP(Link[Data_PPP, Schema_PPP],
         packet = schema.control_packet
         control_packet = None
         if packet is not None:
-            if packet.length < 4 and getattr(schema, '__short_read__', None) is None:
+            if (type(packet).__fixed__ is None and packet.length < 4
+                    and getattr(schema, '__short_read__', None) is None):
                 nonconforming(f'{self.alias}: invalid control packet length: {packet.length}')
             parser, _ = self._lookup_control(schema.protocol)
             control_packet = parser(schema.protocol, packet)
+        multilink = self._read_multilink(schema)
 
         ppp = Data_PPP(
             address=schema.address,
             control=schema.control,
             protocol=schema.protocol,
             pfc=bool(schema.pfc & 0x01),
+            multilink=multilink,
             control_packet=control_packet,
         )
         self._info = ppp  # NOTE: :attr:`length` reads the data model.
 
         # NOTE: A control packet ends the frame's dissection; what follows it is padding.
         proto = -1 if control_packet is not None else schema.protocol
+        # NOTE: A packet in a fragment has no Address and Control fields (RFC 1990 Section 3).
+        if multilink is not None and not (multilink.begin and multilink.end
+                                          and self._get_payload()[:2] != b'\xff\x03'):
+            proto = -1
         return self._decode_next_layer(ppp, proto, length - self.length)
 
     def make(self, *,
              protocol: 'Enum_Protocol | int' = Enum_Protocol.Internet_Protocol_version_4,
              acfc: 'bool' = False,
              pfc: 'bool' = False,
-             control_packet: 'Optional[Data_ControlPacket | Mapping[str, Any]]' = None,
+             multilink: 'Optional[Data_MultilinkHeader | Mapping[str, Any]]' = None,
+             control_packet: 'Optional[Any]' = None,
              payload: 'bytes | ProtocolBase | Schema' = b'',
              **kwargs: 'Any') -> 'Schema_PPP':  # pylint: disable=unused-argument
         """Make (construct) packet data.
@@ -272,11 +416,18 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 Address-and-Control-Field-Compression.
             pfc: Whether the Protocol field is one octet, under
                 Protocol-Field-Compression.
-            control_packet: Control packet, given as its ``code``,
-                ``identifier`` and ``data`` and optionally its ``length``, for a
-                protocol number the
+            multilink: Multilink header, given as its ``begin`` and ``end``
+                bits, by default set, its ``reserved`` bits and ``sequence``
+                number, by default zero, and its ``short_sequence`` format, by
+                default the one a :class:`PPPContext` names, else the long one;
+                for :attr:`~pcapkit.const.ppp.protocol.Protocol.Multi_Link`
+                alone.
+            control_packet: Control packet, for a protocol number the
                 :class:`~pcapkit.protocols.link.ppp.schema.ControlPacket`
-                registry holds a layout for.
+                registry holds a layout for, given as a data model or a mapping
+                of its fields, as the method making it takes them: see
+                :meth:`_make_control_header`, :meth:`_make_control_ecp` and its
+                siblings, :meth:`_make_control_lqr` and :meth:`_make_control_bap`.
             payload: Payload data.
             **kwargs: Arbitrary keyword arguments.
 
@@ -287,22 +438,28 @@ class PPP(Link[Data_PPP, Schema_PPP],
             ProtocolError: If ``protocol`` is a name, or does not fit its field;
                 if its first octet is odd in two octets, or even in one, since
                 the frame would read back with the other width; if
-                ``control_packet`` is missing for a protocol number with a
-                layout, or given for one without; if a field of it does not fit;
-                or if, with ``acfc``, the frame would open with ``0xFF 0x03``.
-            UnexpectedKeyword: If ``control_packet`` holds a field its
-                constructor never reads (:issue:`3572`).
+                ``multilink`` or ``control_packet`` is missing for a protocol
+                number carrying one, or given for one without; if a field of
+                either does not fit; or if, with ``acfc``, the frame would open
+                with ``0xFF 0x03``.
+            UnexpectedKeyword: If ``multilink`` or ``control_packet`` holds a
+                field its constructor never reads (:issue:`3572`).
 
         Note:
-            A control packet's Length below its fixed fields is not checked
-            here but by :meth:`read`, so :meth:`from_fields` and a call of the
-            class refuse it, while a direct call of this method or of
-            :meth:`pack`, which reads nothing back, makes it.
+            A control packet's Length below its fixed fields, and a Multilink
+            header's reserved bits other than zero, are not checked here but by
+            :meth:`read`, so :meth:`from_fields` and a call of the class refuse
+            them, while a direct call of this method or of :meth:`pack`, which
+            reads nothing back, makes them.
 
         .. versionchanged:: 1.10.0
 
            A direct call makes such a Length rather than refusing it
            (:issue:`3235`).
+
+        .. versionchanged:: 1.12.0
+
+           ``multilink`` is taken (:issue:`2978`).
 
         """
         protocol_ = self._make_index(protocol, Enum_Protocol, bits=8 if pfc else 16, name='protocol')
@@ -314,6 +471,18 @@ class PPP(Link[Data_PPP, Schema_PPP],
         if not pfc and (value >> 8) & 0x01:
             raise ProtocolError(f'{self.alias}: protocol with an odd first octet reads as compressed: '
                                 f'{value:#06x}')
+
+        short, header = False, None  # type: bool, Optional[MultilinkFields]
+        if protocol_ == Enum_Protocol.Multi_Link:
+            if multilink is None:
+                raise ProtocolError(f'{self.alias}: protocol {protocol_!r} needs a Multilink header')
+            if not isinstance(multilink, Mapping):
+                raise ProtocolError(f'{self.alias}: invalid Multilink header: must be a mapping of its '
+                                    f'fields, not {multilink!r}')
+            with self._read_fields(multilink, self._make_multilink, name='[Multilink]') as fields:
+                short, header = self._make_multilink(fields)
+        elif multilink is not None:
+            raise ProtocolError(f'{self.alias}: protocol {protocol_!r} carries no Multilink header')
 
         layout = Schema_ControlPacket.registry[protocol_]  # pylint: disable=unsubscriptable-object
         packet = None  # type: Optional[Schema_ControlPacket]
@@ -329,10 +498,11 @@ class PPP(Link[Data_PPP, Schema_PPP],
             _, constructor = self._lookup_control(protocol_)
             with self._read_fields(control_packet, constructor, name=f'[Control {protocol_}]') as fields:
                 packet = constructor(protocol_, fields)
-            # NOTE: Every layout opens with Code, Identifier and Length, which the parse
-            # matches forward to size the packet.
-            head = bytes(packet)[:4].ljust(4, b'\x00')
-            cp_test = {'code': head[0], 'identifier': head[1], 'length': int.from_bytes(head[2:4], 'big')}
+            # NOTE: A layout with a Length opens with Code, Identifier and Length, which the
+            # parse matches forward to size the packet.
+            if layout.__fixed__ is None:
+                head = bytes(packet)[:4].ljust(4, b'\x00')
+                cp_test = {'code': head[0], 'identifier': head[1], 'length': int.from_bytes(head[2:4], 'big')}
 
         if acfc:
             head = self._make_pack(value, size=1 if pfc else 2) + bytes(packet if packet is not None else payload)
@@ -346,6 +516,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
             control=None if acfc else 0x03,
             pfc=1 if pfc else 0,
             protocol=protocol_,
+            multilink=None if short else header,
+            multilink_short=header if short else None,
             cp_test=cp_test,
             control_packet=packet,
             payload=payload,
@@ -448,6 +620,33 @@ class PPP(Link[Data_PPP, Schema_PPP],
                      **fields: 'Any') -> 'None': ...
         def __init__(self, *args: 'Any', **kwargs: 'Any') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
 
+    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None,
+                      **kwargs: 'Any') -> 'None':
+        """Post initialisation hook.
+
+        The Multilink header format reaches the schema in the packet context,
+        as ``__short_sequence__``: parsing, from :class:`PPPContext`;
+        constructing, from the ``multilink`` field, or from that context where
+        the field does not name it.
+
+        Args:
+            file: Source packet stream.
+            length: Length of packet data.
+            **kwargs: Arbitrary keyword arguments.
+
+        See Also:
+            :meth:`self.make <pcapkit.protocols.link.ppp.protocol.PPP.make>`
+            for the construction arguments.
+
+        """
+        multilink = kwargs.get('multilink') if file is None else None
+        short = multilink.get('short_sequence') if isinstance(multilink, Mapping) else None
+        if short is None:
+            context = self._get_context(PPPContext)
+            short = context is not None and context.short_sequence
+        kwargs['__packet__'] = {**kwargs.get('__packet__', {}), '__short_sequence__': bool(short)}
+        super().__post_init__(file, length, **kwargs)
+
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
@@ -471,6 +670,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             'protocol': data.protocol,
             'acfc': data.address is None,
             'pfc': data.pfc,
+            'multilink': data.multilink,
             'control_packet': data.control_packet,
             'payload': cls._make_payload(data),
         }
@@ -498,6 +698,64 @@ class PPP(Link[Data_PPP, Schema_PPP],
             raise ProtocolError(f'{self.alias}: no control packet methods named {name!r}')
         return parser, constructor
 
+    def _read_multilink(self, schema: 'Schema_PPP') -> 'Optional[Data_MultilinkHeader]':
+        """Read a Multilink header.
+
+        Args:
+            schema: parsed frame
+
+        Returns:
+            Its Multilink header, if the frame is a Multilink fragment.
+
+        Warns:
+            ProtocolWarning: If its reserved bits are not zero, as :meth:`read`
+                says.
+
+        """
+        short = schema.multilink_short is not None
+        fields = schema.multilink_short if short else schema.multilink
+        if fields is None:
+            return None
+        if fields['reserved']:
+            nonconforming(f'{self.alias}: invalid Multilink reserved bits: {fields["reserved"]:#x}, not zero',
+                          mimic='accept' if config.MIMIC == 'wireshark' else None)
+        return Data_MultilinkHeader(
+            begin=bool(fields['begin']),
+            end=bool(fields['end']),
+            reserved=fields['reserved'],
+            sequence=fields['sequence'],
+            short_sequence=short,
+        )
+
+    def _make_multilink(self, multilink: 'Data_MultilinkHeader | Mapping[str, Any]') -> 'tuple[bool, MultilinkFields]':
+        """Make a Multilink header.
+
+        Args:
+            multilink: Its fields, as :meth:`make` takes them.
+
+        Returns:
+            Whether it is in the short sequence number format, and its fields.
+
+        Raises:
+            ProtocolError: If ``short_sequence`` is not a :obj:`bool`, or a
+                field does not fit its bits.
+
+        """
+        short = multilink.get('short_sequence')
+        if short is None:
+            context = self._get_context(PPPContext)
+            short = context is not None and context.short_sequence
+        if not isinstance(short, bool):
+            raise ProtocolError(f'{self.alias}: invalid short sequence flag: {short!r}')
+        return short, {
+            'begin': self._make_uint(multilink.get('begin', True), bits=1, name='beginning fragment bit'),
+            'end': self._make_uint(multilink.get('end', True), bits=1, name='ending fragment bit'),
+            'reserved': self._make_uint(multilink.get('reserved', 0), bits=2 if short else 6,
+                                        name='Multilink reserved bits'),
+            'sequence': self._make_uint(multilink.get('sequence', 0), bits=12 if short else 24,
+                                        name='sequence number'),
+        }
+
     def _read_control_header(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
                              packet: 'Schema_ControlHeader') -> 'Data_ControlPacket':
         """Read a control packet at header level.
@@ -515,6 +773,113 @@ class PPP(Link[Data_PPP, Schema_PPP],
             identifier=packet.identifier,
             length=packet.length,
             data=packet.data,
+        )
+
+    def _read_control_ecp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                          packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read an ECP packet (:rfc:`1968#section-2`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.ecp_option.ECPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_ECPOption)
+
+    def _read_control_ccp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                          packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read a CCP packet (:rfc:`1962#section-2`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.ccp_option.CCPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_CCPOption)
+
+    def _read_control_mplscp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                             packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read an MPLSCP packet (:rfc:`3032#section-4.2`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by number, as MPLSCP defines none
+            (:rfc:`3032#section-4.4`).
+
+        """
+        return self._read_lcp_format(packet, None)
+
+    def _read_control_lqr(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                          packet: 'Schema_LinkQualityReport') -> 'Data_LinkQualityReport':
+        """Read a Link-Quality-Report packet (:rfc:`1989#section-2.6`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            Its fields.
+
+        """
+        return Data_LinkQualityReport(**{name: getattr(packet, name) for name in Schema_LinkQualityReport.__fields__})
+
+    def _read_control_bacp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read a BACP packet (:rfc:`2125#section-3`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.bacp_option.BACPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_BACPOption)
+
+    def _read_control_bap(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                          packet: 'Schema_BAPPacket') -> 'Data_BAPPacket':
+        """Read a BAP datagram (:rfc:`2125#section-5.5`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The datagram, its options typed by
+            :class:`~pcapkit.const.ppp.bap_option.BAPOption`.
+
+        Raises:
+            ProtocolError: If its Type is one :rfc:`2125` does not define, or a
+                Response datagram's Length leaves out its Response Code, but in
+                a capture cut short.
+
+        """
+        if getattr(self.__header__, '__short_read__', None) is None:
+            if packet.type not in list(Enum_BAPType):
+                raise ProtocolError(f'{self.alias}: unknown BAP datagram type: {packet.type!r}')
+            if packet.response_code is not None and packet.length < 5:
+                raise ProtocolError(f'{self.alias}: BAP {packet.type.name} of {packet.length} octet(s) '
+                                    'has no Response Code')
+        return Data_BAPPacket(
+            type=packet.type,
+            identifier=packet.identifier,
+            length=packet.length,
+            response_code=packet.response_code,
+            options=self._read_options(packet.options, Enum_BAPOption,
+                                       max(packet.length - (4 if packet.response_code is None else 5), 0)),
         )
 
     def _make_control_header(self, protocol: 'Enum_Protocol',
@@ -554,3 +919,293 @@ class PPP(Link[Data_PPP, Schema_PPP],
                                 f'{4 + len(data)} octet(s)')
         layout = Schema_ControlPacket.registry[protocol]  # pylint: disable=unsubscriptable-object
         return layout(code=code, identifier=identifier, length=length, data=data)
+
+    def _make_control_ecp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                          packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make an ECP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.ecp_option.ECPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_ECPOption)
+
+    def _make_control_ccp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                          packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make a CCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.ccp_option.CCPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_CCPOption)
+
+    def _make_control_mplscp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                             packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make an MPLSCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types as numbers.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, None)
+
+    def _make_control_lqr(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                          packet: 'Data_LinkQualityReport | Mapping[str, Any]') -> 'Schema_LinkQualityReport':
+        """Make a Link-Quality-Report packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as the data model names them, each by default
+                zero.
+
+        Returns:
+            The packet.
+
+        Raises:
+            ProtocolError: If a field does not fit its four octets.
+
+        """
+        return Schema_LinkQualityReport(**{
+            name: self._make_uint(packet.get(name, 0), bits=32, name=name)
+            for name in Schema_LinkQualityReport.__fields__
+        })
+
+    def _make_control_bacp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make a BACP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.bacp_option.BACPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_BACPOption)
+
+    def _make_control_bap(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                          packet: 'Data_BAPPacket | Mapping[str, Any]') -> 'Schema_BAPPacket':
+        """Make a BAP datagram.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its ``type`` and ``identifier``, by default zero; a
+                Response datagram's ``response_code``, by default Request-Ack;
+                its ``options``, as :meth:`_make_options` takes them; and
+                optionally its ``length``, by default that of its fields.
+
+        Returns:
+            The datagram.
+
+        Raises:
+            ProtocolError: If a field does not fit; if ``response_code`` is
+                given for a datagram other than a Response; or if ``length``
+                is not that of its fields, as :meth:`_check_control_length`
+                says.
+
+        """
+        type_ = self._make_index(packet.get('type', 0), Enum_BAPType, bits=8, name='BAP datagram type')
+        identifier = self._make_uint(packet.get('identifier', 0), bits=8, name='control packet identifier')
+        response = type_ in PPP_BAP_RESPONSES
+        response_code = packet.get('response_code')
+        if response:
+            response_code = self._make_index(Enum_BAPResponseCode.Request_Ack if response_code is None
+                                             else response_code, Enum_BAPResponseCode, bits=8,
+                                             name='BAP response code')
+        elif response_code is not None:
+            raise ProtocolError(f'{self.alias}: BAP {type_!r} has no Response Code')
+        options = self._make_options(packet.get('options'), Enum_BAPOption)
+        size = int(response) + sum(2 + len(option.data) for option in options)
+        length = self._check_control_length(packet.get('length'), size)
+        return Schema_BAPPacket(type=type_, identifier=identifier, length=length,
+                                response_code=response_code if response else None, options=options)
+
+    def _read_lcp_format(self, packet: 'Schema_LCPFormatPacket',
+                         namespace: 'Optional[OptionNamespace]') -> 'Data_LCPFormatPacket':
+        """Read a packet in LCP's packet format (:rfc:`1661#section-5`).
+
+        Args:
+            packet: parsed control packet
+            namespace: enumeration of its option types, :data:`None` for numbers
+
+        Returns:
+            Its Code, Identifier and Length, and a Configure packet's options or
+            any other's data.
+
+        """
+        return Data_LCPFormatPacket(
+            code=packet.code,
+            identifier=packet.identifier,
+            length=packet.length,
+            options=(None if packet.options is None
+                     else self._read_options(packet.options, namespace, max(packet.length - 4, 0))),
+            data=packet.data,
+        )
+
+    def _make_lcp_format(self, packet: 'Data_LCPFormatPacket | Mapping[str, Any]',
+                         namespace: 'Optional[OptionNamespace]') -> 'Schema_LCPFormatPacket':
+        """Make a packet in LCP's packet format.
+
+        Args:
+            packet: Its ``code`` and ``identifier``, by default zero; a
+                Configure packet's ``options``, as :meth:`_make_options` takes
+                them, or any other's ``data``; and optionally its ``length``, by
+                default that of its fields.
+            namespace: enumeration of its option types, :data:`None` for numbers
+
+        Returns:
+            The packet.
+
+        Raises:
+            ProtocolError: If a field does not fit; if ``options`` is given for
+                a packet other than a Configure packet, or ``data`` for one; or
+                if ``length`` is not that of its fields, as
+                :meth:`_check_control_length` says.
+
+        """
+        code = self._make_index(packet.get('code', 0), Enum_Code, bits=8, name='control packet code')
+        identifier = self._make_uint(packet.get('identifier', 0), bits=8, name='control packet identifier')
+        options, data = packet.get('options'), packet.get('data')
+        made = None  # type: Optional[list[Schema_Option]]
+        if code in PPP_CONFIGURE_CODES:
+            if data is not None:
+                raise ProtocolError(f'{self.alias}: {code!r} carries options, not data')
+            made = self._make_options(options, namespace)
+            size = sum(option.length for option in made)
+        else:
+            if options is not None:
+                raise ProtocolError(f'{self.alias}: {code!r} carries data, not options')
+            data = b'' if data is None else data
+            if not isinstance(data, (bytes, bytearray)):
+                raise ProtocolError(f'{self.alias}: invalid control packet data: {data!r}')
+            data = bytes(data)
+            size = len(data)
+        length = self._check_control_length(packet.get('length'), size)
+        return Schema_LCPFormatPacket(code=code, identifier=identifier, length=length, options=made,
+                                      data=None if made is not None else data)
+
+    def _read_options(self, options: 'list[Schema_Option]', namespace: 'Optional[OptionNamespace]',
+                      size: 'int') -> 'tuple[Data_Option, ...]':
+        """Read the options of a control packet.
+
+        Args:
+            options: parsed options
+            namespace: enumeration of their types, :data:`None` for numbers
+            size: octets the packet's Length leaves them
+
+        Returns:
+            The options.
+
+        Raises:
+            ProtocolError: If an option's Length is below the Type and Length
+                fields it counts (:rfc:`1661#section-6`), but in a capture cut
+                short, whose zero-filled octets may read so; or if the options'
+                Lengths run past ``size``, octets their packet does not hold.
+
+        """
+        if getattr(self.__header__, '__short_read__', None) is None:
+            for option in options:
+                if option.length < 2:
+                    raise ProtocolError(f'{self.alias}: invalid option length: {option.length}')
+        # NOTE: A cut zero-fills the Lengths it ends in, so an overrun is in the octets captured.
+        if sum(option.length for option in options) > size:
+            raise ProtocolError(f'{self.alias}: options overrun the {size} octet(s) the packet '
+                                'length leaves them')
+        return tuple(Data_Option(
+            type=option.type if namespace is None else namespace.get(option.type),
+            length=option.length,
+            data=option.data,
+        ) for option in options)
+
+    def _make_options(self, options: 'Optional[Iterable[OptionArg]]',
+                      namespace: 'Optional[OptionNamespace]') -> 'list[Schema_Option]':
+        """Make the options of a control packet.
+
+        Args:
+            options: Each a ``(type, data)`` pair, or a data model or mapping of
+                its ``type``, ``data`` and optionally ``length``, by default
+                that of the Type, Length and Data fields, which it has to be
+                but in a rebuild of a packet a capture cut short; none if
+                :data:`None`.
+            namespace: enumeration of their types, :data:`None` for numbers
+
+        Returns:
+            The options.
+
+        Raises:
+            ProtocolError: If ``options`` is no iterable of options, or an
+                option has no ``type``, a type or a length that does not fit,
+                data that are not :class:`bytes`, or another length.
+            UnexpectedKeyword: If a mapping holds a field the option has not.
+
+        """
+        if options is None:
+            return []
+        if isinstance(options, (str, bytes, bytearray, Mapping)) or not isinstance(options, Iterable):
+            raise ProtocolError(f'{self.alias}: invalid options: must be an iterable of options, not {options!r}')
+        made = []
+        for option in options:
+            if isinstance(option, tuple) and len(option) == 2:
+                type_, data, length = option[0], option[1], None
+            elif isinstance(option, Mapping) and 'type' in option:
+                with self._read_fields(option, self._make_options, name=f'[Option {option["type"]}]',
+                                       model=Data_Option) as fields:
+                    type_, data, length = fields['type'], fields.get('data', b''), fields.get('length')
+            else:
+                raise ProtocolError(f'{self.alias}: invalid option: must be a (type, data) pair or a '
+                                    f'mapping of its type and data, not {option!r}')
+            if not isinstance(data, (bytes, bytearray)):
+                raise ProtocolError(f'{self.alias}: invalid option data: {data!r}')
+            code = (self._make_uint(type_, bits=8, name='option type') if namespace is None
+                    else int(self._make_index(type_, namespace, bits=8, name='option type')))
+            length = self._make_uint(2 + len(data) if length is None else length, bits=8, name='option length')
+            # NOTE: Another length would read back with the data cut or run into the next option;
+            # a rebuild of a cut packet carries the one its zero-filled last option read.
+            if length != 2 + len(data) and self.__short_read__ is None:
+                raise ProtocolError(f'{self.alias}: option length {length} is not the {2 + len(data)} '
+                                    'octet(s) of its fields')
+            made.append(Schema_Option(type=code, length=length, data=bytes(data)))
+        return made
+
+    def _check_control_length(self, length: 'Optional[int]', size: 'int') -> 'int':
+        """Check a control packet's Length against the octets of its fields.
+
+        Args:
+            length: Length given, :data:`None` for that of the fields.
+            size: Octets of the fields past the fixed ones.
+
+        Returns:
+            The Length.
+
+        Raises:
+            ProtocolError: If it does not fit, or is not ``4 + size``: a
+                shorter one would read back with fields split off, and a longer
+                one with octets past them read in. A rebuild of a packet a
+                capture cut short takes the Length it read, which the cut-back
+                octets read back with. One below the fixed fields with nothing
+                past them is :meth:`read`'s to refuse (:issue:`3235`).
+
+        """
+        length = self._make_uint(4 + size if length is None else length, bits=16, name='control packet length')
+        if max(length, 4) != 4 + size and self.__short_read__ is None:
+            raise ProtocolError(f'{self.alias}: control packet length {length} is not the {4 + size} '
+                                'octet(s) of its fields')
+        return length

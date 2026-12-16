@@ -15,50 +15,34 @@ of their own:
    * - Version
      - Class
      - Specification
+   * - L2F
+     - :class:`~pcapkit.protocols.link.l2f.protocol.L2F`
+     - :rfc:`2341`
    * - L2TPv2
      - :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`
      - :rfc:`2661`
-
-Only L2TPv2 is implemented; the missing members are set out below.
+   * - L2TPv3
+     - :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`
+     - :rfc:`3931`
 
 The base carries **no header parsing**, as
 :class:`~pcapkit.protocols.internet.ip.protocol.IP` carries none for its family: the
 versions share only a version nibble at bits 12-15 of the first 16-bit word, so a
 base that parsed further would impose one version's layout on all of them.
 
-Unimplemented Members
----------------------
+L2F
+---
 
-**L2TPv3** [:rfc:`3931`] has a different session header and a different control
-message header from v2, and is reachable two ways -- over UDP port 1701 like v2
-(§4.1.2), and directly over IP as **protocol number 115** (§4.1.1: *"L2TPv3 over
-IP (both versions) utilizes the IANA-assigned IP protocol ID 115"*). So
-:attr:`Internet.__proto__ <pcapkit.protocols.internet.internet.Internet.__proto__>`
-leaves 115 unbound until an ``L2TPv3`` class exists; v2's
-:meth:`~pcapkit.protocols.protocol.Protocol.__index__` is its UDP port.
-
-Binding :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` at 115 does not
-work (:issue:`548`). Over IP the v3
-session header is, in :rfc:`3931` §4.1.1.1's own words, *"free of any restrictions
-imposed by coexistence with L2TPv2 and L2F"* -- a data message opens with the raw
-32-bit Session ID and carries **no version nibble at all**, so there is nothing a
-v2 parser could test to recognise that the datagram is not its own. Without the
-version check in :meth:`L2TPv2.read <pcapkit.protocols.link.l2tpv2.protocol.L2TPv2.read>`,
-that binding reports ``version=4``, ``tunnelid=0x5678`` and ``sessionid=0xff03``
-for a v3-over-IP datagram: a complete header assembled out of a Session ID and
-the first two octets of the PPP frame behind it. The check refuses that datagram
-only because its Session ID does not put ``2`` in the nibble; one that does
-parses as v2.
-
-**L2F** [:rfc:`2341`] is reached when the version nibble reads ``1``. It is *not*
-an earlier version of L2TP: :rfc:`2661` §3.1 requires ``Ver`` to be 2 and reserves
-the value 1 "to permit detection of L2F packets should they arrive intermixed
-with L2TP packets". L2F is a separate protocol with its own header. It is
-therefore to be implemented as ``L2F``, the canonical name, carrying ``L2TPv1``
-only as an alias in its :meth:`~pcapkit.protocols.protocol.Protocol.id`. See
-:meth:`L2TPv2.id <pcapkit.protocols.link.l2tpv2.protocol.L2TPv2.id>` for how a
-version-flavoured alias is spelled: canonical name first, alias second, since
-callers take element zero as canonical.
+**L2F** [:rfc:`2341`] is reached when the version nibble reads ``1`` or ``9``. It is
+*not* an earlier version of L2TP: :rfc:`2661` §3.1 requires ``Ver`` to be 2 and
+reserves the value 1 "to permit detection of L2F packets should they arrive
+intermixed with L2TP packets". L2F is a separate protocol with its own header, so it
+is :class:`~pcapkit.protocols.link.l2f.protocol.L2F`, the canonical name, carrying
+``L2TPv1`` only as an alias in its
+:meth:`~pcapkit.protocols.link.l2f.protocol.L2F.id`: canonical name first, alias
+second, since callers take element zero as canonical. Its ``Ver`` is the low three
+bits of the nibble, under its ``C`` flag (:rfc:`2341` §4.2.2), so ``9`` is a
+checksummed L2F packet's.
 
 Selecting a Version
 -------------------
@@ -67,24 +51,19 @@ Constructing the base gives the member its ``version`` field names, from octets
 or from fields; without it, octets give the one their version nibble names, and
 fields are refused, since no field picks a member (:issue:`2574`).
 :meth:`L2TP._member_of_version <pcapkit.protocols.link.l2tp.protocol.L2TP._member_of_version>`
-maps ``2`` to :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` and refuses any
-other version, for that field, for the nibble and for the data
-:meth:`L2TP.from_data <pcapkit.protocols.link.l2tp.protocol.L2TP.from_data>` is handed.
-:meth:`L2TPv2.read <pcapkit.protocols.link.l2tpv2.protocol.L2TPv2.read>` **checks** the
-nibble as well and refuses anything other than ``2``. That keeps v3 traffic on
-port 1701, which :rfc:`3931` §4.7.2 shares, from being reported as v2 with a
-tunnel and session ID read out of v3's Control Connection ID.
+maps ``1`` to :class:`~pcapkit.protocols.link.l2f.protocol.L2F`, ``2`` to
+:class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` and ``3`` to
+:class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`, and refuses any other version,
+for that field, for the nibble and for the data
+:meth:`L2TP.from_data <pcapkit.protocols.link.l2tp.protocol.L2TP.from_data>` is handed;
+the nibble ``9`` is read as ``1``. Each member's ``read`` **checks** its version as well
+and refuses any but its own.
 
-UDP port 1701 binds L2TPv2 itself, the only member.
-:meth:`~pcapkit.protocols.link.l2tp.protocol.L2TP._member_of_version` is where a further
-member goes, and binding the port to this base through a hook making the same
-switch, as :meth:`IGMP._dispatch <pcapkit.protocols.internet.igmp.protocol.IGMP._dispatch>`
-does for IP protocol 2, needs no new registry: unlike
-:class:`~pcapkit.protocols.application.http.protocol.HTTP`, whose
-:meth:`~pcapkit.protocols.application.http.protocol.HTTP._guess_version` has to *infer*
-the version, L2TP states it in those four bits. The switch belongs on the
-**UDP** path only: over IP protocol 115 there is no nibble to switch on, per the
-§4.1.1.1 note above.
+UDP port 1701, which :rfc:`3931` §4.1.2 shares with v2, binds this base, which makes
+the switch as it is constructed. Over IP protocol 115 there is no nibble to switch on:
+a v3 data message opens with its Session ID, *"free of any restrictions imposed by
+coexistence with L2TPv2 and L2F"* (§4.1.1.1), so 115 binds
+:class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` itself (:issue:`548`).
 
 .. [*] https://en.wikipedia.org/wiki/Layer_2_Tunneling_Protocol
 
@@ -95,32 +74,45 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
-from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
+from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, Mapping, NoReturn, Optional, Type
+    from typing import IO, Any, Iterable, Mapping, Optional, Type
 
     from typing_extensions import Literal, Self
 
+    from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.sentinels import NoValueType
-    from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2
     from pcapkit.protocols.protocol import ProtocolBase
 
 __all__ = ['L2TP']
 
-#: The member :meth:`L2TP._member_of_version` picks for version ``2``, resolved
-#: there rather than imported, so its first import holds
+#: Each version and the member that reads it, resolved in
+#: :meth:`L2TP._member_of_version` rather than imported, so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_L2TPV2: 'ModuleDescriptor[L2TPv2]' = \
-    ModuleDescriptor('pcapkit.protocols.link.l2tpv2.protocol', 'L2TPv2')
+_MEMBERS: 'tuple[tuple[int, ModuleDescriptor[L2TP]], ...]' = (
+    (1, ModuleDescriptor('pcapkit.protocols.link.l2f.protocol', 'L2F')),
+    (2, ModuleDescriptor('pcapkit.protocols.link.l2tpv2.protocol', 'L2TPv2')),
+    (3, ModuleDescriptor('pcapkit.protocols.link.l2tpv3.protocol', 'L2TPv3')),
+)
+
+#: The UDP port registry :meth:`L2TP.index_member` reads its member from, resolved
+#: there rather than imported, as ``import pcapkit`` leaves it unloaded
+#: (:issue:`1538`), so its first import holds
+#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
+_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 
 class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """This class implements all protocols in L2TP family.
 
+    - Layer Two Forwarding Protocol
+      (:class:`~pcapkit.protocols.link.l2f.protocol.L2F`) [:rfc:`2341`]
     - Layer Two Tunnelling Protocol version 2
       (:class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`) [:rfc:`2661`]
+    - Layer Two Tunnelling Protocol version 3
+      (:class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`) [:rfc:`3931`]
 
     It is abstract for the same mechanical reason
     :class:`~pcapkit.protocols.internet.ip.protocol.IP` is:
@@ -147,6 +139,13 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
        octets give the one their version nibble names, and fields are refused
        (:issue:`2574`).
 
+    .. versionchanged:: 1.12.0
+
+       Version ``3`` names :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`,
+       UDP port 1701 binds this base, and :meth:`index_member` is that port
+       (:issue:`2976`). Version ``1``, and the nibbles ``1`` and ``9``, name
+       :class:`~pcapkit.protocols.link.l2f.protocol.L2F` (:issue:`3011`).
+
     """
 
     ##########################################################################
@@ -169,17 +168,22 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["L2TP"], Literal["L2TPv2"]]':
+    def id(cls) -> 'tuple[Literal["L2TP"], Literal["L2F"], Literal["L2TPv2"], Literal["L2TPv3"]]':
         """Index ID of the protocol.
 
         Returns:
-            Index ID of the protocol -- the family name, then every version in
+            Index ID of the protocol -- the family name, then every member in
             it, as :meth:`VLAN.id <pcapkit.protocols.link.vlan.protocol.VLAN.id>`
-            does for its own family. ``L2F`` and ``L2TPv3`` join this tuple when
-            they are implemented.
+            does for its own family.
+
+        .. versionchanged:: 1.12.0
+
+           Lists :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`
+           (:issue:`2976`) and :class:`~pcapkit.protocols.link.l2f.protocol.L2F`
+           (:issue:`3011`).
 
         """
-        return ('L2TP', 'L2TPv2')
+        return ('L2TP', 'L2F', 'L2TPv2', 'L2TPv3')
 
     @classmethod
     def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
@@ -204,18 +208,25 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
         return cast('Self', member.from_data(data, **kwargs))
 
     @classmethod
-    def index_member(cls) -> 'NoReturn':
+    def index_member(cls) -> 'AppType_UDP':
         """Registry member of the protocol.
 
-        Raises:
-            UnsupportedCall: This protocol has no registry entry.
+        Returns:
+            Registry member of the protocol in `IANA`_ service names and
+            port numbers: :attr:`UDP.l2tp <pcapkit.const.reg.apptype.udp.UDP.l2tp>`,
+            UDP port 1701, which
+            :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
+            binds to this base (:ref:`registry-protocol-index`).
 
-        Note:
-            An abstract base is reached by nothing, so it has no index of its
-            own.
+        .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
+
+        .. versionchanged:: 1.12.0
+
+           Returns UDP port 1701, where it raised
+           :exc:`~pcapkit.utilities.exceptions.UnsupportedCall` (:issue:`2976`).
 
         """
-        raise UnsupportedCall(f'{cls.__name__!r} object cannot be interpreted as an integer')
+        return _UDP.klass.l2tp  # type: ignore[return-value]
 
     ##########################################################################
     # Data models.
@@ -226,19 +237,19 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
         def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[Literal[2]]' = ...,
+                     version: 'Optional[Literal[1, 2, 3]]' = ...,
                      layer: 'Optional[str]' = ...,
                      protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
                      context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                      ) -> 'None': ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[Literal[2]]' = ...,
+        def __init__(self, *, version: 'Optional[Literal[1, 2, 3]]' = ...,
                      context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                      **fields: 'Any') -> 'None': ...
 
     def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
                  length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[2]]' = None,
+                 version: 'Optional[Literal[1, 2, 3]]' = None,
                  layer: 'Optional[str]' = None,
                  protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
@@ -248,8 +259,8 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
         Args:
             file: Source packet stream; omitted to construct.
             length: Length of packet data.
-            version: Version of L2TP, ``2``: the member :meth:`__new__` picks,
-                which must be this class's own.
+            version: Version of L2TP, ``1``, ``2`` or ``3``: the member
+                :meth:`__new__` picks, which must be this class's own.
             layer: As :meth:`Protocol.__init__
                 <pcapkit.protocols.protocol.Protocol.__init__>`.
             protocol: As :meth:`Protocol.__init__
@@ -271,15 +282,14 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
 
         """
         if file is NO_VALUE:
-            # NOTE: ``version`` is a field of L2TPv2, which ``make`` writes.
+            # NOTE: ``version`` is a field of every member, which ``make`` writes.
             if version is not None:
                 fields['version'] = version
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
         file = cast('IO[bytes] | bytes', file)
-        if version is not None and not isinstance(self, self._member_of_version(version)):
-            raise ProtocolError(f'{type(self).__name__}: no version of its own to match '
-                                f'version={version!r}')
+        if version is not None:
+            type(self)._check_version(version)
         # NOTE: ``_parse``, inline, as the base's ``__init__`` takes no ``version``, and
         # calling ``_parse`` adds a frame per layer (#1610, #2840).
         keywords = self._start_parse(file, layer, protocol, context, {}, fields)
@@ -291,9 +301,10 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
         """Create the member a parse or a construction of this class describes.
 
         The ``version`` keyword names the member. Without it, the octets give the
-        member the version nibble, bits 12 to 15 of their first word, names, and
-        fields are refused. That member's ``__init__`` then runs with the same
-        arguments. A subclass of this class is created as itself.
+        member the version nibble, bits 12 to 15 of their first word, names, ``9``
+        naming L2F as ``1`` does, and fields are refused. That member's
+        ``__init__`` then runs with the same arguments. A subclass of this class is
+        created as itself.
 
         Args:
             file: Source packet stream, read here without being consumed;
@@ -330,6 +341,9 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
             if len(head) < 2:
                 raise ProtocolError('L2TP: no version in a packet shorter than 2 octets')
             version = head[1] & 0x0F
+            # NOTE: L2F's Ver is the nibble's low three bits, under its C flag (RFC 2341 Section 4.2.2).
+            if version == 9:
+                version = 1
         member = cls._member_of_version(version)
         return member.__new__(member, file, length, **kwargs)
 
@@ -345,17 +359,26 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
             version: Version of L2TP.
 
         Returns:
-            :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` for ``2``.
+            :class:`~pcapkit.protocols.link.l2f.protocol.L2F` for ``1``,
+            :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` for ``2`` and
+            :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` for ``3``.
 
         Raises:
             ProtocolError: For any other ``version``, or one that is no
                 :obj:`int`, as a :obj:`bool` or a :obj:`float` is even where it
-                equals ``2``: ``1`` is L2F and ``3`` is L2TPv3, neither
-                implemented.
+                equals one.
+
+        .. versionchanged:: 1.12.0
+
+           ``3`` names :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`
+           (:issue:`2976`), and ``1`` :class:`~pcapkit.protocols.link.l2f.protocol.L2F`
+           (:issue:`3011`).
 
         """
-        if isinstance(version, int) and not isinstance(version, bool) and version == 2:
-            return cast('Type[L2TP]', _L2TPV2.klass)
+        if isinstance(version, int) and not isinstance(version, bool):
+            for number, member in _MEMBERS:
+                if version == number:
+                    return member.klass
         raise ProtocolError(f'L2TP: invalid version: {version!r}')
 
     @classmethod
@@ -373,14 +396,46 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
 
         Raises:
             ProtocolError: If, on this class, ``version`` is missing or no member
-                reads it.
+                reads it; if, on a member, ``version`` names another member.
 
         .. versionadded:: 1.8.0
 
+        .. versionchanged:: 1.12.0
+
+           A member refuses a ``version`` naming another member (:issue:`2976`).
+
         """
         if cls is not L2TP:
+            # NOTE: Only a version naming a member is checked: a cut header's rebuild carries
+            # one no member reads, which ``make`` writes as given.
+            version = fields.get('version')
+            if (isinstance(version, int) and not isinstance(version, bool)
+                    and any(version == number for number, _ in _MEMBERS)
+                    and issubclass(cls, tuple(member.klass for _, member in _MEMBERS))):
+                cls._check_version(version)
             return cls
         version = fields.get('version')
         if version is None:
-            raise ProtocolError('L2TP: no version to build with; pass version=2')
+            raise ProtocolError('L2TP: no version to build with; pass version=1 or version=2 or version=3')
         return cast('Type[Self]', cls._member_of_version(version))
+
+    @classmethod
+    def _check_version(cls, version: 'Any') -> 'None':
+        """Check that a parse's ``version`` keyword is this class's own.
+
+        Args:
+            version: The ``version`` keyword.
+
+        Raises:
+            ProtocolError: If no member reads ``version``; if it names another
+                member; or if this class is outside the members, and so has no
+                version of its own.
+
+        .. versionadded:: 1.12.0
+
+        """
+        if issubclass(cls, cls._member_of_version(version)):
+            return
+        if not issubclass(cls, tuple(member.klass for _, member in _MEMBERS)):
+            raise ProtocolError(f'{cls.__name__}: no version of its own to match version={version!r}')
+        raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')

@@ -33,9 +33,13 @@ Decoded Fields
   * Every other handshake message an RFC defines for the version it is read
     under, as
     :attr:`SSL.__handshake__ <pcapkit.protocols.application.ssl.protocol.SSL.__handshake__>`
-    registers it; ``ServerKeyExchange`` and ``ClientKeyExchange``, whose
-    structure the cipher suite selects, and the types no parser is registered
-    for, at type and length only.
+    registers it, a ``ServerKeyExchange`` and a ``ClientKeyExchange`` by the
+    key exchange of the cipher suite a ``ServerHello`` before them in their
+    record selects, or else a
+    :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext` holds,
+    as no record carries a ``ClientKeyExchange`` with the ``ServerHello``;
+    those with neither, and the types no parser is registered for, at type
+    and length only.
   * ``Alert``, ``ChangeCipherSpec`` and ``HeartbeatMessage`` in full.
 
 * Everything else -- the same types once encrypted, ``application_data``
@@ -83,6 +87,11 @@ it with :meth:`TLS.record_header`, and
 :func:`~pcapkit.foundation.analysis.tls.tls_record` decodes it with
 :meth:`TLS.analyze_record`.
 
+A record so decoded is read with no
+:class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`, so a
+``ServerKeyExchange`` or ``ClientKeyExchange`` in it reads the suite of a
+``ServerHello`` before it in the record alone.
+
 .. versionadded:: 1.6.0
 
 .. versionchanged:: 1.10.0
@@ -96,6 +105,13 @@ it with :meth:`TLS.record_header`, and
    The handshake messages after the hellos and ``EncryptedExtensions``, and a
    ``heartbeat`` record, decode; they were kept at type and length, and as
    octets (:issue:`2969`).
+
+.. versionchanged:: 1.12.0
+
+   A ``ServerKeyExchange`` and a ``ClientKeyExchange`` decode by the cipher
+   suite a ``ServerHello`` before them in their record selects (:issue:`3653`),
+   or else a :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`
+   holds (:issue:`3679`); they were kept at type and length.
 
 """
 from typing import TYPE_CHECKING
@@ -567,6 +583,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
                                trailing=available > self.length + schema.length)
         content = self._read_tls_content(schema.content_type, schema.fragment,
                                          dtls=False, version=schema.version)
+        self._learn_cipher_suite(content)
         tls = Data_TLS(
             content_type=schema.content_type,
             version=schema.version,

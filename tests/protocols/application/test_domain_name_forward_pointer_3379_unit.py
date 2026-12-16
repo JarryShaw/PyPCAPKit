@@ -572,7 +572,7 @@ class TestDomainSearchForwardPointer(_Rebuilds):
                 # Into the second instance: the offsets are the concatenated data's.
                 ('split', SEARCH_SPLIT, [b'b.a', b'', b'a'], (2, 5)),
         ):
-            expected = warned(at, prefix='DHCP: [Option 119]')
+            expected = warned(at, prefix='DHCPv4: [Option 119]')
             with self.subTest(case=case), mimic(None):
                 with reported() as messages:
                     layer = self.parse(dhcp(*pieces))
@@ -580,7 +580,7 @@ class TestDomainSearchForwardPointer(_Rebuilds):
                 self.assertRebuilds(layer, expected)
                 with reported() as messages:
                     outer = UDP(self.datagram(dhcp(*pieces)))
-                self.assertEqual((str(outer.protochain), messages), ('UDP:DHCP', expected))
+                self.assertEqual((str(outer.protochain), messages), ('UDP:DHCPv4', expected))
                 self.assertRebuilds(outer, expected)
         # Unset, a pointer past the data is malformed, and the option kept raw, quietly.
         with mimic(None), reported() as messages:
@@ -590,7 +590,7 @@ class TestDomainSearchForwardPointer(_Rebuilds):
         from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
         from pcapkit.utilities.exceptions import ProtocolError
 
-        text = message(0, 2, prefix='DHCP: [Option 119]')
+        text = message(0, 2, prefix='DHCPv4: [Option 119]')
         with mimic(None):
             with reported():
                 parsed = self.parse(dhcp(SEARCH_FORWARD))
@@ -618,7 +618,7 @@ class TestDomainSearchForwardPointer(_Rebuilds):
                 self.assertRebuilds(layer, [])
                 with reported() as messages:
                     outer = UDP(self.datagram(dhcp(*pieces)))
-                self.assertEqual((str(outer.protochain), messages), ('UDP:DHCP', []))
+                self.assertEqual((str(outer.protochain), messages), ('UDP:DHCPv4', []))
                 self.assertRebuilds(outer, [])
                 with reported() as messages:
                     made = DHCPv4.from_fields(**fields(*pieces))

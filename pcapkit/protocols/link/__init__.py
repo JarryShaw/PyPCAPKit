@@ -12,7 +12,7 @@ is imported the first time it is reached rather than with this package, through
 :func:`~pcapkit.utilities.importlib.lazy_exports` (:issue:`2730`).
 
 """
-# TODO: Implement EAPOL, FDDI.
+# TODO: Implement FDDI.
 
 from typing import TYPE_CHECKING
 
@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     # Link Layer Protocols
     from pcapkit.protocols.link.arp import ARP
     from pcapkit.protocols.link.inarp import InARP
+    from pcapkit.protocols.link.eap import EAP
+    from pcapkit.protocols.link.eapol import EAPOL
     from pcapkit.protocols.link.ethernet import Ethernet
     from pcapkit.protocols.link.frad import FRAD
     from pcapkit.protocols.link.gre import GRE
@@ -51,29 +53,35 @@ if TYPE_CHECKING:
 
     # L2TP Family
     from pcapkit.protocols.link.l2tp import L2TP
+    from pcapkit.protocols.link.l2f import L2F
     from pcapkit.protocols.link.l2tpv2 import L2TPv2
+    from pcapkit.protocols.link.l2tpv3 import L2TPv3
 
 __all__ = [
     # Protocol Numbers
     'LINKTYPE',
 
     # Link Layer Protocols
-    'ARP', 'C_Tag', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP', 'L2TP', 'L2TPv2',
-    'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink', 'PPP', 'PPPoE', 'Radiotap',
-    'S_Tag', 'SNAP', 'VLAN',
+    'ARP', 'C_Tag', 'EAP', 'EAPOL', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP', 'L2F',
+    'L2TP', 'L2TPv2', 'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink',
+    'PPP', 'PPPoE', 'Radiotap', 'S_Tag', 'SNAP', 'VLAN',
 ]
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'Link': ('link', 'Link'),
     'ARP': ('arp', 'ARP'),
     'C_Tag': ('c_tag', 'C_Tag'),
+    'EAP': ('eap', 'EAP'),
+    'EAPOL': ('eapol', 'EAPOL'),
     'Ethernet': ('ethernet', 'Ethernet'),
     'FRAD': ('frad', 'FRAD'),
     'GRE': ('gre', 'GRE'),
     'IEEE802_11': ('ieee802_11', 'IEEE802_11'),
     'InARP': ('inarp', 'InARP'),
+    'L2F': ('l2f', 'L2F'),
     'L2TP': ('l2tp', 'L2TP'),
     'L2TPv2': ('l2tpv2', 'L2TPv2'),
+    'L2TPv3': ('l2tpv3', 'L2TPv3'),
     'LinuxSLL': ('linux_sll', 'LinuxSLL'),
     'LinuxSLL1': ('linux_sll1', 'LinuxSLL1'),
     'LinuxSLL2': ('linux_sll2', 'LinuxSLL2'),

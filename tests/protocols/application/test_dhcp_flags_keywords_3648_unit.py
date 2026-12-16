@@ -34,7 +34,7 @@ class FlagsKeywordTests(unittest.TestCase):
             (lambda: BOOTP.from_fields(op=1, flags={'broadcats': True}),
              r"^BOOTP: flags unexpected keyword\(s\): 'broadcats' \(did you mean 'broadcast'\?\)$"),
             (lambda: DHCPv4.from_fields(op=1, flags={'broadcats': True}, options=DISCOVER_OPTIONS),
-             r"^DHCP: flags unexpected keyword\(s\): 'broadcats' \(did you mean 'broadcast'\?\)$"),
+             r"^DHCPv4: flags unexpected keyword\(s\): 'broadcats' \(did you mean 'broadcast'\?\)$"),
             (lambda: DHCPv6.from_fields(msg_type=20, flags={'unicats': True}, options=QUERY_OPTIONS),
              r"^DHCPv6: flags unexpected keyword\(s\): 'unicats' \(did you mean 'unicast'\?\)$"),
         ):

@@ -74,9 +74,15 @@ class LinuxSLL1(LinuxSLL[Data_LinuxSLL1, Schema_LinuxSLL1],
         return 'Linux cooked capture encapsulation'
 
     @property
-    def alias(self) -> 'Literal["LINUX_SLL1"]':
-        """Acronym of corresponding protocol."""
-        return 'LINUX_SLL1'
+    def alias(self) -> 'Literal["LINUX_SLL"]':
+        """Acronym of corresponding protocol, libpcap's name for link type 113.
+
+        .. versionchanged:: 1.12.0
+
+           Was ``'LINUX_SLL1'`` (:issue:`3719`).
+
+        """
+        return 'LINUX_SLL'
 
     #: NOTE: ``linux_sll``, not the default ``linuxsll``; see
     #: :class:`~pcapkit.protocols.link.linux_sll2.protocol.LinuxSLL2`.

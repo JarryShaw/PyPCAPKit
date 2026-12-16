@@ -140,34 +140,55 @@ header chain, and where it stops:
 
 .. mermaid::
 
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
    flowchart TD
-       S["proto = the IPv6 Next Header"] --> Q1
-       Q1{"proto an ExtensionHeader member?"}
-       Q1 -->|yes| Q2{"EXTENSION\_HEADER\_LIMIT headers walked?"}
-       Q2 -->|no| Q3{"the frame at FRAME\_LAYER\_LIMIT layers?"}
-       Q3 -->|no| IMP["\_import\_next\_layer(proto, extension=True)<br/>its dedicated class; Raw for 253, 254,<br/>or a parser that raises"]
-       IMP --> Q4{"its info has a next attribute?"}
-       Q4 -->|no| STOP["walk ends<br/>a plain Raw is reused as the upper layer"]
-       Q4 -->|yes| REC["recorded among the extension headers<br/>payload moves past it; proto = its next"]
-       REC --> Q5{"an IPv6-Frag header?"}
-       Q5 -->|no| Q7{"a stop met at it?"}
-       Q5 -->|yes| J{"the first Fragment header,<br/>in a jumbogram?"}
-       J -->|yes| ERR["ProtocolError"]
-       J -->|no| Q6{"Fragment Offset zero?"}
-       Q6 -->|yes| Q7
-       Q6 -->|no| OPQ["walk ends opaque<br/>the upper layer gets no code, so Raw"]
-       Q7 -->|no| Q1
-       Q7 -->|yes| TERM["walk ends at the stop<br/>the rest kept Raw, as at a stop at IPv6"]
+       S["proto = the IPv6<br/>Next Header"] --> Q1
+       Q1{"proto an<br/>ExtensionHeader<br/>member?"}
+       Q1 -->|yes| Q2{"EXTENSION_HEADER_LIMIT<br/>headers walked?"}
+       Q2 -->|no| Q3{"the frame at<br/>FRAME_LAYER_LIMIT<br/>layers?"}
+       Q3 -->|no| IMP["_import_next_layer(proto,<br/>extension=True)<br/>its dedicated class;<br/>Raw for 253, 254,<br/>or a parser that raises"]
+       IMP --> Q4{"its info has<br/>a next attribute?"}
+       Q4 -->|no| STOP["walk ends<br/>a plain Raw is reused<br/>as the upper layer"]
+       Q4 -->|yes| REC["recorded among<br/>the extension headers<br/>payload moves past it;<br/>proto = its next"]
+       REC --> NEXT["the Fragment and<br/>stop checks, below"]
        Q1 -->|no| EXIT
-       Q2 -->|"yes: the rest kept Raw, one warning"| EXIT
-       Q3 -->|"yes: the rest kept Raw, one warning"| EXIT
+       Q2 -->|"yes: the rest<br/>kept Raw,<br/>one warning"| EXIT
+       Q3 -->|"yes: the rest<br/>kept Raw,<br/>one warning"| EXIT
        STOP --> EXIT
-       OPQ --> EXIT
-       TERM --> EXIT
-       EXIT["Internet.\_decode\_next\_layer<br/>the upper layer, with the extension header chain"]
+       EXIT["Internet._decode_next_layer<br/>the upper layer, with the<br/>extension header chain"]
 
        click S "ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer"
        click IMP "ipv6.html#pcapkit.protocols.internet.ipv6.protocol.IPv6._import_next_layer"
+       click EXIT "../protocol.html#protocol-next-layer-dispatch"
+
+A recorded header then meets the Fragment and stop checks:
+
+.. mermaid::
+
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
+   flowchart TD
+       REC["recorded among<br/>the extension headers<br/>payload moves past it;<br/>proto = its next"]
+       REC --> Q5{"an IPv6-Frag<br/>header?"}
+       Q5 -->|no| Q7{"a stop<br/>met at it?"}
+       Q5 -->|yes| J{"the first<br/>Fragment header,<br/>in a jumbogram?"}
+       J -->|yes| ERR["ProtocolError"]
+       J -->|no| Q6{"Fragment<br/>Offset zero?"}
+       Q6 -->|yes| Q7
+       Q6 -->|no| OPQ["walk ends opaque<br/>the upper layer<br/>gets no code,<br/>so Raw"]
+       Q7 -->|no| Q1["proto an<br/>ExtensionHeader<br/>member?, above"]
+       Q7 -->|yes| TERM["walk ends at the stop<br/>the rest kept Raw,<br/>as at a stop at IPv6"]
+       OPQ --> EXIT
+       TERM --> EXIT
+       EXIT["Internet._decode_next_layer<br/>the upper layer, with the<br/>extension header chain"]
+
        click EXIT "../protocol.html#protocol-next-layer-dispatch"
 
 .. _ipv6-ext-entry-paths:

@@ -61,6 +61,10 @@ def _payload(code: 'int') -> 'bytes':
         from pcapkit.protocols.link.pppoe.protocol import PPPoE
         return bytes(PPPoE.from_fields(session_id=1, payload=generator._ppp(generator._ip4(6, generator._tcp(9999)),
                                                                             acfc=True)))
+    if code == EtherType.IEEE_Std_802_1X_Port_based_network_access_control:
+        from pcapkit.const.eapol.packet_type import PacketType
+        from pcapkit.protocols.link.eapol.protocol import EAPOL
+        return bytes(EAPOL.from_fields(version=2, type=PacketType.EAPOL_Start))
     raise LookupError(f'link: no payload builder for {code!r}')  # pragma: no cover
 
 
@@ -92,4 +96,6 @@ PINNED_TARGETS = {
     'link/Point_to_Point_Protocol': ('pcapkit.protocols.link.ppp.protocol', 'PPP'),
     'link/PPP_over_Ethernet_Discovery_Stage': ('pcapkit.protocols.link.pppoe.protocol', 'PPPoE'),
     'link/PPP_over_Ethernet_Session_Stage': ('pcapkit.protocols.link.pppoe.protocol', 'PPPoE'),
+    'link/IEEE_Std_802_1X_Port_based_network_access_control': ('pcapkit.protocols.link.eapol.protocol',
+                                                                'EAPOL'),
 }

@@ -338,14 +338,16 @@ Integrity                    :rfc:`8221` status   Implemented  Notes
 ``AUTH_HMAC_SHA1_96``        MUST-               ✅           :rfc:`2404`; still widely captured
 ``AUTH_AES_CMAC_96``         --                  ✅           :rfc:`4494`; 128-bit key
 ``AUTH_AES_XCBC_96``         SHOULD / MAY        ✅           :rfc:`3566`; 128-bit key
-``AUTH_AES_*_GMAC``          MAY                 ❌           AH only (:rfc:`4543` §5.3)
+``AUTH_AES_128_GMAC``        MAY                 ✅           :rfc:`4543`; AH only (§5.3)
+``AUTH_AES_192_GMAC``        --                  ✅           :rfc:`4543`; AH only (§5.3)
+``AUTH_AES_256_GMAC``        MAY                 ✅           :rfc:`4543`; AH only (§5.3)
 MD5, DES-MAC, KPDK-MD5       MUST NOT            ❌           registered, deliberately omitted
 ============================ =================== ============ ===================================================
 
-``AUTH_AES_*_GMAC`` above covers the 128-, 192- and 256-bit key transforms,
-which :rfc:`4543` §5.3 keeps to AH; ESP's GMAC is the combined mode
-``ENCR_NULL_AUTH_AES_GMAC``. "MD5, DES-MAC, KPDK-MD5" covers ``AUTH_HMAC_MD5_96``,
-``AUTH_HMAC_MD5_128``, ``AUTH_DES_MAC`` and ``AUTH_KPDK_MD5``.
+:class:`~pcapkit.protocols.internet.esp.protocol.SecurityAssociation` refuses the
+``AUTH_AES_*_GMAC`` transforms, which :rfc:`4543` §5.3 keeps to AH; ESP's GMAC is
+the combined mode ``ENCR_NULL_AUTH_AES_GMAC``. "MD5, DES-MAC, KPDK-MD5" covers
+``AUTH_HMAC_MD5_96``, ``AUTH_HMAC_MD5_128``, ``AUTH_DES_MAC`` and ``AUTH_KPDK_MD5``.
 
 The implemented suites' parameters, as
 :data:`~pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES` and
@@ -380,17 +382,20 @@ Encryption                        ``is_aead`` ``iv_length`` ``implicit_iv`` ``bl
 ``ENCR_MAGMA_MGM_MAC_KTREE``      yes         8             no              1              8              32            4               no                        yes
 ================================= =========== ============= =============== ============== ============== ============= =============== ========================= =======================
 
-========================== ============ ============ ============== ============ =========================
-Integrity                  ``mac``      ``digest``   ``icv_length`` ``key_size`` ``requires_cryptography``
-========================== ============ ============ ============== ============ =========================
-``NONE``                   :data:`None` :data:`None` 0              0            no
-``AUTH_HMAC_SHA1_96``      ``hmac``     ``sha1``     12             20           no
-``AUTH_AES_XCBC_96``       ``xcbc``     :data:`None` 12             16           yes
-``AUTH_AES_CMAC_96``       ``cmac``     :data:`None` 12             16           yes
-``AUTH_HMAC_SHA2_256_128`` ``hmac``     ``sha256``   16             32           no
-``AUTH_HMAC_SHA2_384_192`` ``hmac``     ``sha384``   24             48           no
-``AUTH_HMAC_SHA2_512_256`` ``hmac``     ``sha512``   32             64           no
-========================== ============ ============ ============== ============ =========================
+========================== ============ ============ ============== ============ ========================= ============= ===============
+Integrity                  ``mac``      ``digest``   ``icv_length`` ``key_size`` ``requires_cryptography`` ``iv_length`` ``salt_length``
+========================== ============ ============ ============== ============ ========================= ============= ===============
+``NONE``                   :data:`None` :data:`None` 0              0            no                        0             0
+``AUTH_HMAC_SHA1_96``      ``hmac``     ``sha1``     12             20           no                        0             0
+``AUTH_AES_XCBC_96``       ``xcbc``     :data:`None` 12             16           yes                       0             0
+``AUTH_AES_CMAC_96``       ``cmac``     :data:`None` 12             16           yes                       0             0
+``AUTH_AES_128_GMAC``      ``gmac``     :data:`None` 16             16           yes                       8             4
+``AUTH_AES_192_GMAC``      ``gmac``     :data:`None` 16             24           yes                       8             4
+``AUTH_AES_256_GMAC``      ``gmac``     :data:`None` 16             32           yes                       8             4
+``AUTH_HMAC_SHA2_256_128`` ``hmac``     ``sha256``   16             32           no                        0             0
+``AUTH_HMAC_SHA2_384_192`` ``hmac``     ``sha384``   24             48           no                        0             0
+``AUTH_HMAC_SHA2_512_256`` ``hmac``     ``sha512``   32             64           no                        0             0
+========================== ============ ============ ============== ============ ========================= ============= ===============
 
 .. autoclass:: pcapkit.protocols.internet.esp.protocol.CipherSuite
    :members:
@@ -426,25 +431,30 @@ status is set:
 
 .. mermaid::
 
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
    flowchart TD
-       R["ESP.read: SPI, sequence number,<br/>the rest as payload"] --> M
-       M{"an ESPContext SA matching<br/>the SPI and outer destination?"}
-       M -->|no| NOSA["NO\_SA: kept opaque, no warning"]
-       M -->|yes| X["the full sequence number: make's seq if constructed,<br/>else association.extend"]
-       X --> T{"payload shorter than the SA's ICV?"}
-       T -->|yes| TR["TRUNCATED"]
+       R["ESP.read: SPI,<br/>sequence number,<br/>the rest as payload"] --> M
+       M{"an ESPContext SA<br/>matching the SPI and<br/>outer destination?"}
+       M -->|yes| X["the full sequence<br/>number: make's seq<br/>if constructed, else<br/>association.extend"]
+       M -->|no| NOSA["NO_SA: kept opaque,<br/>no warning"]
+       X --> T{"payload shorter<br/>than the SA's ICV?"}
        T -->|no| SPLIT["split off the ICV"]
-       SPLIT --> U{"association.unavailable() gives a reason?<br/>e.g. cryptography not installed"}
-       U -->|yes| UN["UNSUPPORTED: the ICV still reported"]
-       U -->|no| I{"a separate integrity algorithm?"}
-       I -->|"yes, and compute\_icv differs from the ICV"| AF["AUTH\_FAILED"]
-       I -->|"no, or the ICV verifies"| D["association.decrypt"]
-       D -->|"a combined-mode tag fails, most likely a wrong key:<br/>InvalidTag, or a tag pcapkit checks itself"| AF
-       D -->|ProtocolError| DF["DECRYPT\_FAILED"]
-       D -->|plaintext| TRL{"\_read\_trailer: the trailer self-consistent?"}
-       TRL -->|no| DF
+       T -->|yes| TR["TRUNCATED"]
+       SPLIT --> U{"association.unavailable()<br/>gives a reason?<br/>e.g. cryptography<br/>not installed"}
+       U -->|no| I{"a separate<br/>integrity<br/>algorithm?"}
+       U -->|yes| UN["UNSUPPORTED:<br/>the ICV still reported"]
+       I -->|"no, or the<br/>ICV verifies"| D["association.decrypt"]
+       I -->|"yes, and compute_icv<br/>differs from the ICV"| AF["AUTH_FAILED"]
+       D -->|plaintext| TRL{"_read_trailer:<br/>the trailer<br/>self-consistent?"}
+       D -->|ProtocolError| DF["DECRYPT_FAILED"]
+       D -->|"a combined-mode<br/>tag fails, most<br/>likely a wrong key:<br/>InvalidTag, or a tag<br/>pcapkit checks itself"| AF
        TRL -->|yes| OK["DECRYPTED"]
-       OK --> NXT["plaintext dispatched on Next Header"]
+       TRL -->|no| DF
+       OK --> NXT["plaintext dispatched<br/>on Next Header"]
 
        click R "esp.html#pcapkit.protocols.internet.esp.protocol.ESP.read"
        click M "esp.html#pcapkit.protocols.internet.esp.protocol.ESPContext.match"

@@ -38,6 +38,8 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests.protocols.internet._crypto import HAS_CRYPTO
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -47,27 +49,6 @@ __tier__ = 'ALL'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
-
-
-def _cryptography_imports() -> bool:
-    """Whether cryptography is installed and its compiled binding loads.
-
-    PyPy 8.0.1's ``pypy3.12`` exports its C API without the ``PyPy`` prefix PyO3
-    links against, so a cryptography built there fails to import on an undefined
-    ``PyPy*`` symbol (#3201), and ``find_spec`` alone would run the known answers
-    against a cryptography pcapkit rightly reports unavailable.
-
-    """
-    if importlib.util.find_spec('cryptography') is None:
-        return False
-    try:
-        import cryptography.hazmat.primitives.ciphers.aead  # pylint: disable=import-outside-toplevel,unused-import
-    except ImportError:
-        return False
-    return True
-
-
-HAS_CRYPTO = _cryptography_imports()
 
 
 def hx(value: str) -> bytes:
@@ -277,17 +258,6 @@ class SuiteTableTests(unittest.TestCase):
         self.assertEqual((none.mac, none.digest), (None, None))
         self.assertFalse(none.requires_cryptography)
         self.assertEqual(list(INTEGRITY_SUITES), sorted(INTEGRITY_SUITES, key=int))
-
-    def test_gaps_are_refused(self) -> None:
-        """What is ESP's to refuse stays out."""
-        from pcapkit.corekit.ipsec import IntegritySuite
-        from pcapkit.utilities.exceptions import ProtocolError
-
-        # RFC 4543 s5.3 keeps the AUTH_AES_*_GMAC transforms off ESP
-        for name in ('AUTH_AES_128_GMAC', 'AUTH_AES_192_GMAC', 'AUTH_AES_256_GMAC'):
-            with self.subTest(name=name):
-                with self.assertRaisesRegex(ProtocolError, f"^ESP: unsupported integrity algorithm: '{name}'"):
-                    IntegritySuite.get(name, alias='ESP')
 
     def test_salt_split(self) -> None:
         """Each suite takes its salt from the end of the IKEv2 KEYMAT."""
@@ -553,7 +523,7 @@ class KnownAnswerTests(unittest.TestCase):
         context = self.context(sa)
 
         ip = IPv4(CHACHA_PACKET, len(CHACHA_PACKET), context=context)
-        self.assertEqual(str(ip.protochain), 'IPv4:ESP:IPv4:ICMP')
+        self.assertEqual(str(ip.protochain), 'IPv4:ESP:IPv4:ICMPv4')
         info = ip.payload.info
         self.assertIs(info.status, ESPStatus.DECRYPTED)
         self.assertEqual((info.spi, info.seq), (0x01020304, 5))

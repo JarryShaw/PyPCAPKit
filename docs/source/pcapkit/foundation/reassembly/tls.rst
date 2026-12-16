@@ -49,42 +49,19 @@ Each direction of a connection is a buffer, which holds the octets past the next
 record's boundary as runs in sequence order. A segment's new octets join the runs,
 and the records whole from the boundary on are cut off and reported:
 
-.. mermaid::
+.. image:: /_static/diagrams/reassembly-tls.svg
+   :alt: Flowchart of a TCP segment through TLS reassembly: a SYN starts a fresh buffer,
+      an open buffer holds the new octets, a payload opening a record header starts one
+      and the rest are ignored; whole records are reported in turn, a header opening no
+      record drops the buffer, and an RST or a FIN submits it
+   :class: only-light
 
-   flowchart TD
-       SEG["a segment, as TCP reassembly records it"]
-       SYN{"SYN?"}
-       OPEN["a fresh buffer, its boundary<br/>the octet after the SYN"]
-       HAS{"a buffer?"}
-       SYNC{"its payload opens<br/>a record header?"}
-       DROP["ignored"]
-       HOLD["hold the octets no earlier<br/>segment brought"]
-       HEAD{"a header held<br/>at the boundary?"}
-       BAD{"it opens a record?"}
-       GONE["the buffer is dropped"]
-       WHOLE{"the record whole?"}
-       CUT["report it COMPLETE, and<br/>move the boundary past it"]
-       END{"an RST, or a FIN with<br/>every octet before it?"}
-       CLOSE["submit the buffer, and<br/>close the stream"]
-       WAIT["wait for the next segment"]
-
-       SEG --> SYN
-       SYN -->|yes| OPEN --> HOLD
-       SYN -->|no| HAS
-       HAS -->|open| HOLD
-       HAS -->|closed| DROP
-       HAS -->|none| SYNC
-       SYNC -->|no| DROP
-       SYNC -->|"yes: a buffer from it"| HOLD
-       HOLD --> HEAD
-       HEAD -->|no| END
-       HEAD -->|yes| BAD
-       BAD -->|no| GONE
-       BAD -->|yes| WHOLE
-       WHOLE -->|yes| CUT --> HEAD
-       WHOLE -->|no| END
-       END -->|yes| CLOSE
-       END -->|no| WAIT
+.. image:: /_static/diagrams/reassembly-tls-dark.svg
+   :alt: Flowchart of a TCP segment through TLS reassembly: a SYN starts a fresh buffer,
+      an open buffer holds the new octets, a payload opening a record header starts one
+      and the rest are ignored; whole records are reported in turn, a header opening no
+      record drops the buffer, and an RST or a FIN submits it
+   :class: only-dark
 
 Without the SYN, the boundary a buffer opens at is a guess, which the length bound of
 :meth:`TLS.record_header <pcapkit.protocols.application.tls.protocol.TLS.record_header>`

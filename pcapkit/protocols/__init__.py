@@ -54,9 +54,9 @@ __all__ = [
     'Raw',
 
     # Link Layer
-    'ARP', 'C_Tag', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP', 'L2TP', 'L2TPv2',
-    'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink', 'PPP', 'PPPoE', 'Radiotap',
-    'S_Tag', 'SNAP', 'VLAN',
+    'ARP', 'C_Tag', 'EAP', 'EAPOL', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP', 'L2F',
+    'L2TP', 'L2TPv2', 'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink',
+    'PPP', 'PPPoE', 'Radiotap', 'S_Tag', 'SNAP', 'VLAN',
 
     # Internet Layer
     'AH', 'ESP', 'ICMP', 'ICMPv4', 'ICMPv6', 'IGMP', 'IGMPv1', 'IGMPv2', 'IGMPv3',
@@ -73,21 +73,31 @@ __all__ = [
     'DCCP', 'TCP', 'UDP', 'SCTP',
 
     # Application Layer
+    'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
+    'XwAP', 'NGAP', 'XnAP', 'F1AP', 'E1AP', 'E2AP',
+    'DDP',
     'DHCP', 'BOOTP', 'DHCPv4',
     'DHCPv6',
     'DNS',
+    'ForCES',
     'FTP', 'FTP_DATA',
     'HTTP', 'HTTPv1', 'HTTPv2',
     'IMAP',
-    'NGAP',
+    'MQTT', 'MQTTv311', 'MQTTv5',
+    'NNTP',
     'NTP', 'NTPMessage', 'NTPControl',
     'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3',
     'POP3',
+    'RADIUS',
     'RARP', 'DRARP',
+    'RSerPool', 'ASAP', 'ENRP',
+    'SIMCO',
     'SMTP',
+    'SNMP', 'SNMPv1', 'SNMPv2c', 'SNMPv3',
     'SSH',
     'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS',
     'STP', 'STPv0', 'RSTP', 'MSTP',
+    'TALI', 'TALIv1', 'TALIv2',
 
     # Protocol Numbers
     'LINKTYPE', 'ETHERTYPE', 'TRANSTYPE', 'APPTYPE',

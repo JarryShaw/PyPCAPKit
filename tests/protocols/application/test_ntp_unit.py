@@ -171,16 +171,16 @@ class NTPFamilyTests(NTPTestCase):
                 (NTPMessage, {'mode': 6}, r'^NTPv4: invalid format: Mode 6 makes it a control message$'),
                 (NTPMessage, {'mode': 7}, r'^NTPv4: unsupported mode: 7, reserved for private use$'),
                 (NTPMessage, {'mode': True}, r'^NTPv4: invalid mode: True$'),
-                (NTPControl, {'mode': 4}, r'^NTP Control: invalid mode: 4, not the 6 of a control message$'),
-                (NTPControl, {'mode': 7}, r'^NTP Control: invalid mode: 7, ')):
+                (NTPControl, {'mode': 4}, r'^NTP Control Message: invalid mode: 4, not the 6 of a control message$'),
+                (NTPControl, {'mode': 7}, r'^NTP Control Message: invalid mode: 7, ')):
             for build in (klass.from_fields, klass):
                 with self.subTest(klass=klass, fields=fields), self.assertRaisesRegex(ProtocolError, error):
                     build(**fields)
         for klass, raw, error in (
                 (NTPMessage, CONTROL, r'^NTP: invalid format: Mode 6 makes it a control message$'),
                 (NTPMessage, bytes([0x27]) + SERVER[1:], r'^NTP: unsupported mode: 7, reserved for private use$'),
-                (NTPControl, SERVER, r'^NTP Control: invalid mode: 4, not the 6 of a control message$'),
-                (NTPControl, bytes([0x0e]) + CONTROL[1:], r'^NTP Control: unsupported version: 1$')):
+                (NTPControl, SERVER, r'^NTP Control Message: invalid mode: 4, not the 6 of a control message$'),
+                (NTPControl, bytes([0x0e]) + CONTROL[1:], r'^NTP Control Message: unsupported version: 1$')):
             with self.subTest(klass=klass, raw=raw[:1]), self.assertRaisesRegex(ProtocolError, error):
                 klass(raw)
 
@@ -422,7 +422,7 @@ class NTPControlTests(NTPTestCase):
         from pcapkit.const.ntp.mode import Mode
 
         ntp = self.assertRoundTrip(CONTROL)
-        self.assertEqual((ntp.alias, ntp.length), ('NTP Control', 17))
+        self.assertEqual((ntp.alias, ntp.length), ('NTP Control Message', 17))
         self.assertEqual({key: ntp.info[key] for key in ntp.info if key != 'packet'}, {
             'leap': LeapIndicator.No_Warning, 'version': 2, 'mode': Mode.NTP_Control_Message,
             'response': False, 'error': False, 'more': False, 'opcode': ControlOpcode.Read_Variables,
@@ -446,14 +446,14 @@ class NTPControlTests(NTPTestCase):
 
         ntp = self.assertRoundTrip(bytes.fromhex('26e20001' '06180000' '00000000'))
         self.assertEqual((ntp.alias, ntp.info.version, ntp.info.response, ntp.info.error, ntp.info.more,
-                          ntp.info.opcode), ('NTP Control', 4, True, True, True, ControlOpcode.Read_Variables))
+                          ntp.info.opcode), ('NTP Control Message', 4, True, True, True, ControlOpcode.Read_Variables))
         self.assertEqual((ntp.info.status, ntp.info.count, ntp.info.data), (0x0618, 0, b''))
         self.assertEqual(self.assertRoundTrip(bytes.fromhex('16df0001') + bytes(8)).info.opcode,
                          ControlOpcode.Unset_Trap_Address_Port)
         with collect_protocol_warnings() as messages:
             reserved = NTP(bytes.fromhex('16900001') + bytes(8))
         self.assertEqual((reserved.info.opcode.name, messages),
-                         ('Reserved', ['NTP Control: invalid opcode: 16, which is reserved']))
+                         ('Reserved', ['NTP Control Message: invalid opcode: 16, which is reserved']))
 
     def test_make(self) -> None:
         from pcapkit.const.ntp.control_opcode import ControlOpcode
@@ -475,15 +475,15 @@ class NTPControlTests(NTPTestCase):
         from pcapkit.protocols.application.ntp_control.protocol import NTPControl
 
         for message_, fields in (
-                (r'^NTP Control: unsupported version: 1$', {'version': 1}),
-                (r'^NTP Control: invalid padding: 0 octets, where 3 reach the boundary$',
+                (r'^NTP Control Message: unsupported version: 1$', {'version': 1}),
+                (r'^NTP Control Message: invalid padding: 0 octets, where 3 reach the boundary$',
                  {'data': b'hello', 'padding': b'', 'key_id': 1}),
-                (r'^NTP Control: invalid padding: 4 octets, where 3 reach the boundary$',
+                (r'^NTP Control Message: invalid padding: 4 octets, where 3 reach the boundary$',
                  {'data': b'hello', 'padding': bytes(4)}),
-                (r'^NTP Control: invalid data: ', {'data': 'hello'}),
-                (r'^NTP Control: digest given, but no key_id$', {'digest': bytes(16)}),
-                (r'^NTP Control: invalid count', {'count': 1 << 16}),
-                (r'^NTP Control: invalid opcode', {'opcode': 32})):
+                (r'^NTP Control Message: invalid data: ', {'data': 'hello'}),
+                (r'^NTP Control Message: digest given, but no key_id$', {'digest': bytes(16)}),
+                (r'^NTP Control Message: invalid count', {'count': 1 << 16}),
+                (r'^NTP Control Message: invalid opcode', {'opcode': 32})):
             self.assertRefuses(message_, NTPControl, **fields)
 
 
@@ -497,7 +497,7 @@ class NTPRefusalTests(NTPTestCase):
                              (0x2b, r'^NTP: unsupported version: 5$'),
                              (0x33, r'^NTP: unsupported version: 6$'),
                              (0x3b, r'^NTP: unsupported version: 7$'),
-                             (0x0e, r'^NTP Control: unsupported version: 1$'),
+                             (0x0e, r'^NTP Control Message: unsupported version: 1$'),
                              (0x17, r'^NTP: unsupported mode: 7, reserved for private use$'),
                              (0x27, r'^NTP: unsupported mode: 7, reserved for private use$')):
             self.assertRefused(bytes([first]) + SERVER[1:], error)
@@ -510,8 +510,8 @@ class NTPRefusalTests(NTPTestCase):
                  r'^NTPv4: invalid extension field length: 2, where 30 octets remain$'),
                 (SERVER + bytes.fromhex('01040100') + bytes(26),
                  r'^NTPv4: invalid extension field length: 256, where 30 octets remain$'),
-                (CONTROL[:-1], r'^NTP Control: invalid count: 5 runs past the 4 octets after the header$'),
-                (CONTROL + bytes(3) + b'\x00\x01', r'^NTP Control: invalid MAC: 2 octet\(s\), ')):
+                (CONTROL[:-1], r'^NTP Control Message: invalid count: 5 runs past the 4 octets after the header$'),
+                (CONTROL + bytes(3) + b'\x00\x01', r'^NTP Control Message: invalid MAC: 2 octet\(s\), ')):
             self.assertRefused(raw, error)
 
     def test_a_header_cut_on_its_own_is_a_short_read(self) -> None:
@@ -541,7 +541,7 @@ class NTPDispatchTests(NTPTestCase):
         from pcapkit.protocols.transport.udp.protocol import UDP
 
         for payload, chain in ((REQUEST, 'UDP:NTPv4'), (SERVER + MAC, 'UDP:NTPv4'), (message(0x1c), 'UDP:NTPv3'),
-                               (CONTROL + bytes(3) + MAC, 'UDP:NTP Control')):
+                               (CONTROL + bytes(3) + MAC, 'UDP:NTP Control Message')):
             for ports in ((40000, 123), (123, 40000), (123, 123)):
                 with self.subTest(payload=payload[:4], ports=ports):
                     udp = UDP(self._datagram(payload, *ports))
@@ -559,7 +559,7 @@ class NTPDispatchTests(NTPTestCase):
                                (SERVER[:30], r'^Field trailer resolved to a negative length; '),
                                (CONTROL[:10], r'^Field trailer resolved to a negative length; '),
                                (SERVER + b'\x01\x02', r'^NTPv4: invalid MAC: 2 octet\(s\), '),
-                               (CONTROL[:-1], r'^NTP Control: invalid count: 5 runs past the 4 octets ')):
+                               (CONTROL[:-1], r'^NTP Control Message: invalid count: 5 runs past the 4 octets ')):
             with self.subTest(payload=payload[:4]), collect_protocol_warnings() as messages:
                 udp = UDP(self._datagram(payload))
                 self.assertEqual(str(udp.protochain), 'UDP:Raw')
@@ -613,17 +613,17 @@ SITES = (
     # RFC 9327, section 2: LI zero, no reserved Opcode, at most 468 octets of data,
     # zeros to pad
     Site(bytes([0xd6]) + CONTROL[1:], {**CONTROL_FIELDS, 'leap': 3},
-         'NTP Control: invalid leap indicator: 3, not 0 in a control message', ('wireshark', 'scapy')),
+         'NTP Control Message: invalid leap indicator: 3, not 0 in a control message', ('wireshark', 'scapy')),
     Site(CONTROL[:1] + b'\x00' + CONTROL[2:], {**CONTROL_FIELDS, 'opcode': 0},
-         'NTP Control: invalid opcode: 0, which is reserved', ('wireshark', 'scapy')),
+         'NTP Control Message: invalid opcode: 0, which is reserved', ('wireshark', 'scapy')),
     Site(CONTROL[:1] + b'\x8d' + CONTROL[2:], {**CONTROL_FIELDS, 'response': True, 'opcode': 13},
-         'NTP Control: invalid opcode: 13, which is reserved', ('wireshark', 'scapy')),
+         'NTP Control Message: invalid opcode: 13, which is reserved', ('wireshark', 'scapy')),
     Site(CONTROL[:1] + b'\x1e' + CONTROL[2:], {**CONTROL_FIELDS, 'opcode': 30},
-         'NTP Control: invalid opcode: 30, which is reserved', ('wireshark', 'scapy')),
+         'NTP Control Message: invalid opcode: 30, which is reserved', ('wireshark', 'scapy')),
     Site(CONTROL[:10] + (472).to_bytes(2, 'big') + bytes(472), {**CONTROL_FIELDS, 'data': bytes(472)},
-         'NTP Control: invalid count: 472, more than 468 octets', ('wireshark', 'scapy')),
+         'NTP Control Message: invalid count: 472, more than 468 octets', ('wireshark', 'scapy')),
     Site(CONTROL + b'\x00\x01\x00', {**CONTROL_FIELDS, 'padding': b'\x00\x01\x00'},
-         r"NTP Control: invalid padding: b'\x00\x01\x00', not zeros", ('wireshark', 'scapy')),
+         r"NTP Control Message: invalid padding: b'\x00\x01\x00', not zeros", ('wireshark', 'scapy')),
 )
 
 
@@ -822,7 +822,8 @@ class NTPControlPaddingTests(unittest.TestCase):
             # Count 4 ends the data on an eight-octet boundary
             self.assertEqual(NTPControl.from_fields(**{**fields, 'data': b'abcd'}).data,
                              bytes.fromhex('26020001' '00000000' '00000004') + b'abcd' + bytes(3) + b'\x09' + bytes(16))
-            with self.assertRaisesRegex(ProtocolError, r'^NTP Control: invalid padding: 3 octets, where 7 reach '):
+            with self.assertRaisesRegex(ProtocolError,
+                                        r'^NTP Control Message: invalid padding: 3 octets, where 7 reach '):
                 NTPControl.from_fields(**fields, padding=bytes(3))
             self.assertEqual(NTPControl.from_fields(**{**fields, 'key_id': None, 'digest': None},
                                                     padding=bytes(7)).data, self.PROBE[:24])
@@ -868,7 +869,7 @@ class NTPProtocolTests(unittest.TestCase):
         control = NTP(CONTROL)
         self.assertEqual((control.name, control.alias, control.info_name, control.layer, control.length,
                           control.__length_hint__()),
-                         ('NTP Control Message', 'NTP Control', 'ntp', 'Application', 17, 12))
+                         ('NTP Control Message', 'NTP Control Message', 'ntp', 'Application', 17, 12))
         self.assertEqual((NTP.id(), NTPMessage.id(), NTPControl.id()), (('NTP', 'NTPControl'), ('NTP',),
                                                                          ('NTPControl',)))
         self.assertEqual((NTP.__index__(), NTPMessage.__index__(), NTPControl.__index__()), (123, 123, 123))

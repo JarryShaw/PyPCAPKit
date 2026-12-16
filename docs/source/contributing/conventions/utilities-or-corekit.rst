@@ -9,26 +9,19 @@ can be checked from the import graph alone, and needed the fewest moves.
 
 The page's questions, as one decision:
 
-.. mermaid::
+.. image:: /_static/diagrams/utilities-or-corekit.svg
+   :alt: Decision flowchart placing a new support module, helper, constant or ContextVar
+      in corekit.const or its package's const module, corekit.schema, its own protocol
+      or family, utilities.contextvars or a private name, corekit, utilities.compat or
+      another utilities module
+   :class: only-light
 
-   flowchart TD
-       NEW["a new support module,<br/>helper, constant<br/>or ContextVar"] --> CONST{"a constant?"}
-       CONST -->|"referenced beyond its<br/>protocol or family"| SHARED["corekit.const<br/>one module per topic"]
-       CONST -->|"referenced by its<br/>protocol or family alone"| OWNC["the const module of its<br/>package or family base"]
-       CONST -->|no| LAYER{"a schema-layer<br/>helper used<br/>outside it?"}
-       LAYER -->|no| OWNED{"a helper in<br/>one protocol's<br/>own modules?"}
-       LAYER -->|yes| SCHEMA["corekit.schema<br/>one module per group"]
-       OWNED -->|"in its schema, used<br/>beyond its protocol<br/>or family"| SCHEMA
-       OWNED -->|"elsewhere, used<br/>beyond its protocol<br/>or family"| UTIL
-       OWNED -->|no| VAR{"a ContextVar?"}
-       OWNED -->|"used by its protocol<br/>or family alone"| STAY["stays in its<br/>protocol or family"]
-       VAR -->|"set or read by<br/>several modules"| CTX["utilities.contextvars"]
-       VAR -->|no| UTIL{"usable by any<br/>code, importing<br/>no pcapkit but<br/>utilities?"}
-       VAR -->|"used by one<br/>module only"| PRIV["private, in<br/>that module"]
-       UTIL -->|yes| VER{"differs by<br/>interpreter<br/>version?"}
-       UTIL -->|no| CORE["corekit"]
-       VER -->|yes| COMPAT["utilities.compat, behind<br/>a sys.version_info gate"]
-       VER -->|no| OWN["a utilities module,<br/>not compat"]
+.. image:: /_static/diagrams/utilities-or-corekit-dark.svg
+   :alt: Decision flowchart placing a new support module, helper, constant or ContextVar
+      in corekit.const or its package's const module, corekit.schema, its own protocol
+      or family, utilities.contextvars or a private name, corekit, utilities.compat or
+      another utilities module
+   :class: only-dark
 
 :mod:`pcapkit.utilities` **is for cross-cutting services**: exceptions, warnings,
 logging, the compatibility layer, configuration, and wrappers around third-party
@@ -147,7 +140,7 @@ read's, as such a zero is for a field callback (:issue:`2727`).
 :func:`~pcapkit.corekit.schema.short_read.fill_short_options` rebuilds that header
 length, which :issue:`1404` refused because the rebuild filled the zeros in. A check
 the cut leaves nothing to decide by still refuses: the PCAP magic number, IGMP's
-classification by length, NGAP's PER decoding, and the TLS, DTLS and HTTP/2 framing.
+classification by length, the AP family's PER decoding, and the TLS, DTLS and HTTP/2 framing.
 
 **A helper in one protocol's own schema module moves there too once code outside that
 protocol or its family uses it**, so other implementors can find it; a helper only its

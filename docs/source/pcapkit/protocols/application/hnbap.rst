@@ -1,0 +1,34 @@
+HNBAP - Home Node B Application Part
+====================================
+
+.. module:: pcapkit.protocols.application.hnbap
+.. module:: pcapkit.protocols.application.hnbap.protocol
+
+:mod:`pcapkit.protocols.application.hnbap.protocol` contains
+:class:`~pcapkit.protocols.application.hnbap.protocol.HNBAP`, which implements an
+extractor for the Home Node B Application Part (HNBAP), as specified in 3GPP TS 25.469.
+It is a member of the :doc:`AP family <ap>`, whose page gives the decoding, the data
+models and the limitations its members share; its procedure codes and protocol IE IDs
+resolve to :class:`~pcapkit.const.hnbap.procedure_code.ProcedureCode` and
+:class:`~pcapkit.const.hnbap.protocol_ie.ProtocolIE`.
+
+HNBAP registers a Home Node B and its UEs with the Home Node B gateway, over Iuh.
+:attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`
+dispatches PPID 20
+(:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.HNBAP`)
+to it.
+
+.. versionadded:: 1.12.0
+
+.. autoclass:: pcapkit.protocols.application.hnbap.protocol.HNBAP
+   :no-members:
+   :show-inheritance:
+
+   .. rubric:: Properties
+
+   .. autoproperty:: name
+
+   .. rubric:: Methods
+
+   .. automethod:: id
+   .. automethod:: index_member

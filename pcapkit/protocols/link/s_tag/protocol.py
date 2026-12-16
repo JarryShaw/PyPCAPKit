@@ -38,10 +38,8 @@ class S_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
 
     Note:
         802.1ad was incorporated into :ieee:`802.1Q-2011`, so the service tag is
-        specified by 802.1Q. The ``802.1ad`` name is kept because it is
-        what the provider-bridging tag is universally called, and because it is
-        the only thing distinguishing this class from
-        :class:`~pcapkit.protocols.link.c_tag.protocol.C_Tag` by name.
+        specified by 802.1Q. :attr:`name` keeps ``802.1ad``, as it is what the
+        provider-bridging tag is universally called.
 
     .. versionadded:: 1.5.0
 
@@ -57,9 +55,15 @@ class S_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
         return '802.1ad Service VLAN Tag Type'
 
     @property
-    def alias(self) -> 'Literal["802.1ad"]':
-        """Acronym of corresponding protocol."""
-        return '802.1ad'
+    def alias(self) -> 'Literal["S-Tag"]':
+        """Acronym of corresponding protocol, IANA's name for EtherType ``0x88A8``.
+
+        .. versionchanged:: 1.12.0
+
+           Was ``'802.1ad'``, an amendment :ieee:`802.1Q-2011` superseded (:issue:`3719`).
+
+        """
+        return 'S-Tag'
 
     #: NOTE: see :attr:`C_Tag.info_name <pcapkit.protocols.link.c_tag.protocol.C_Tag.info_name>`
     #: -- spelled out deliberately, since it is what keeps a stacked service tag

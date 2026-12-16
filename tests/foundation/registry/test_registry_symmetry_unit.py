@@ -78,6 +78,7 @@ DISPATCH = {
     'Link': 'pcapkit.protocols.link.link:Link',
     'Loopback': 'pcapkit.protocols.link.loopback.protocol:Loopback',
     'LinuxSLL': 'pcapkit.protocols.link.linux_sll.protocol:LinuxSLL',
+    'EAPOL': 'pcapkit.protocols.link.eapol.protocol:EAPOL',
     'FRAD': 'pcapkit.protocols.link.frad.protocol:FRAD',
     'PPP': 'pcapkit.protocols.link.ppp.protocol:PPP',
     'LLC': 'pcapkit.protocols.link.llc.protocol:LLC',
@@ -204,6 +205,8 @@ MODULE_REGISTRARS = (
                     'pcapkit.protocols.link.link:Link'),
     ModuleRegistrar('register_loopback', 2, 'Loopback', 'pcapkit.protocols.internet.internet:Internet'),
     ModuleRegistrar('register_arphrd', 'pcapkit.const.linux.arphrd:ARPHRD.FRAD', 'LinuxSLL',
+                    'pcapkit.protocols.link.link:Link'),
+    ModuleRegistrar('register_eapol', 'pcapkit.const.eapol.packet_type:PacketType.EAPOL_EAP', 'EAPOL',
                     'pcapkit.protocols.link.link:Link'),
     ModuleRegistrar('register_frad', 0xCC, 'FRAD', 'pcapkit.protocols.internet.internet:Internet'),
     ModuleRegistrar('register_lsap', 'pcapkit.const.llc.lsap:LSAP.SNAP', 'LLC',
@@ -483,6 +486,14 @@ class TestRegistrySymmetry(harness.RoundTripBase):
             'register_tls_handshake': 'no schema argument; override and restore are in '
                                       'test_tls_handshake_bodies_2969_unit',
             'register_icmp_type': 'no schema argument; override and restore are in test_icmp_type_registrar_unit',
+            'register_eap_type': 'no schema argument; override and restore are in test_eap_unit',
+            'register_radius_attribute': 'no schema argument; override and restore are in test_radius_unit',
+            'register_ieee802_11_management': 'no schema argument; override and restore are in '
+                                              'test_ieee802_11_management_2975_unit',
+            'register_ieee802_11_element': 'no schema argument; override and restore are in '
+                                           'test_ieee802_11_management_2975_unit',
+            'register_ieee802_11_extension': 'no schema argument; override and restore are in '
+                                             'test_ieee802_11_management_2975_unit',
             'register_mh_multicast': 'not a __proto__ map; override and restore are in '
                                      'test_mh_payload_registry_2937_unit',
             'register_mh_selector': 'not a __proto__ map; override and restore are in '

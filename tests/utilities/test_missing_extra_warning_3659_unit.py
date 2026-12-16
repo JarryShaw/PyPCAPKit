@@ -8,7 +8,7 @@ dependency missing: its loader's cache reset and the import refused, so the load
 itself finds it missing. The import is refused at :func:`__import__` rather than with
 :data:`None` in :data:`sys.modules`, which :func:`unittest.mock.patch.dict` would
 restore wholesale, dropping the modules a parse imports lazily. The sites are NGAP's
-read and make and DHCPv6's Kerberos names (``asn1``), and ESP's algorithms, AH's ICV
+and SNMP's read and make and DHCPv6's Kerberos names (``asn1``), and ESP's algorithms, AH's ICV
 and HIP's signatures (``crypto``). Each warns once with the command, and a second
 use does not. A fresh interpreter, given no :option:`-W` or
 :envvar:`PYTHONWARNINGS`, prints it, as Python's default filters show a
@@ -53,6 +53,9 @@ NGSETUP_REQUEST = bytes.fromhex(
 )
 #: A DER Realm, ``EXAMPLE.COM`` (RFC 4120, section 5.2.1).
 REALM = b'\x1b\x0bEXAMPLE.COM'
+#: An SNMPv1 GetRequest-PDU of community ``public`` for sysDescr.0 (RFC 1157, section 4.1.2).
+SNMP_GET = bytes.fromhex('3026' '020100' '0406' '7075626c6963' 'a019' '020101' '020100' '020100'
+                         '300e' '300c' '0608' '2b06010201010100' '0500')
 
 #: The Responder's and the Initiator's HITs, ORCHIDs whose OGA ID is 1.
 HIT_R = ipaddress.IPv6Address('2001:21::2')
@@ -224,10 +227,15 @@ class ASN1Tests(MissingExtraTestCase):
 
     def setUp(self) -> None:
         super().setUp()
+        from pcapkit.protocols.application.ap import protocol as ap_module
         from pcapkit.protocols.application.dhcpv6 import protocol as dhcpv6_module
-        from pcapkit.protocols.application.ngap import protocol as ngap_module
+        from pcapkit.protocols.application.snmp import protocol as snmp_module
 
-        for patcher in (mock.patch.object(ngap_module, '_PYCRATE', NotImplemented),
+        # NOTE: The AP family imports each member's module with importlib, which the
+        # patched __import__ does not see, so its modules are refused in sys.modules (#3012).
+        for patcher in (mock.patch.object(ap_module, '_PYCRATE', {}),
+                        mock.patch.dict(sys.modules, {f'pycrate_asn1dir.{name}': None for name in ap_module.AP.id()}),
+                        mock.patch.object(snmp_module, '_PYCRATE', NotImplemented),
                         mock.patch.object(dhcpv6_module, '_KERBEROS', NotImplemented),
                         refused('pycrate_asn1dir')):
             patcher.start()
@@ -254,6 +262,27 @@ class ASN1Tests(MissingExtraTestCase):
         self.assertOnce('encoding NGAP needs the optional "pycrate" dependency, which is not '
                         f'installed{ASN1}', trigger)
 
+    def test_snmp_read_degrades_to_raw(self) -> None:
+        from pcapkit.protocols.misc.raw.protocol import Raw
+        from pcapkit.protocols.transport.udp.protocol import UDP
+
+        def trigger() -> None:
+            self.assertIs(type(UDP.analyze((161, 1024), SNMP_GET)), Raw)
+
+        self.assertOnce('decoding SNMP needs the optional "pycrate" dependency, which is not '
+                        f'installed{ASN1}', trigger)
+
+    def test_snmp_make_raises(self) -> None:
+        from pcapkit.protocols.application.snmp.protocol import SNMP
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        def trigger() -> None:
+            with self.assertRaisesRegex(ProtocolError, r'pip install pypcapkit\[asn1\]$'):
+                SNMP(version=0, type=0)
+
+        self.assertOnce('encoding SNMP needs the optional "pycrate" dependency, which is not '
+                        f'installed{ASN1}', trigger)
+
     def test_dhcpv6_kerberos_keeps_the_octets(self) -> None:
         from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
 
@@ -268,10 +297,12 @@ class ASN1Tests(MissingExtraTestCase):
     def test_one_warning_across_the_sites(self) -> None:
         from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
         from pcapkit.protocols.transport.sctp.protocol import SCTP
+        from pcapkit.protocols.transport.udp.protocol import UDP
 
         raw = bytes.fromhex('01' '00a1b2') + struct.pack('!HH', 76, len(REALM)) + REALM
         with self.warned() as messages:
             SCTP.analyze(60, NGSETUP_REQUEST)
+            UDP.analyze((161, 1024), SNMP_GET)
             DHCPv6(raw, len(raw))
         self.assertEqual(len(messages), 1)
 

@@ -29,8 +29,6 @@ class TLSCodesTests(_ledger.CodesLedger):
         ),
         'tls-handshake': (
             'hello_retry_request',
-            'server_key_exchange',
-            'client_key_exchange',
             'message_hash',
         ),
     }

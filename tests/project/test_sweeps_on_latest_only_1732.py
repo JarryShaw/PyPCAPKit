@@ -316,7 +316,7 @@ class TestTheStepSelectsByLeg(unittest.TestCase):
     #: after the test it was.
     CHECKS = ('only_latest_runs_the_latest_tier', 'latest_keeps_the_unit_tier_less_the_pins_under_coverage',
               'every_other_leg_runs_the_rest', 'every_test_leg_runs_a_worker_per_logical_cpu',
-              'a_step_that_ignores_the_pins_alone_off_latest_is_caught')
+              'only_the_latest_tier_steals_work', 'a_step_that_ignores_the_pins_alone_off_latest_is_caught')
 
     def test_each_leg_selects_by_tier(self) -> None:
         """Every check, in one test: under ``--dist load`` each test of a class may run
@@ -397,6 +397,16 @@ class TestTheStepSelectsByLeg(unittest.TestCase):
             with self.subTest(python=version):
                 args = pytest_args(argv)
                 self.assertEqual(args[args.index('-n') + 1], 'logical')
+
+    def check_only_the_latest_tier_steals_work(self) -> None:
+        """#3716: each half of ``test-latest-tier`` runs ``--dist worksteal``, so an idle worker
+        takes a busy one's tests; every other leg keeps ``--dist load``."""
+        for name, legs_argv, dist in (('half', self.halves, 'worksteal'), ('python', self.runs, 'load')):
+            for key, (_, argv) in legs_argv.items():
+                with self.subTest(**{name: key}):
+                    args = pytest_args(argv)
+                    self.assertEqual(args.count('--dist'), 1)
+                    self.assertEqual(args[args.index('--dist') + 1], dist)
 
     def check_a_step_that_ignores_the_pins_alone_off_latest_is_caught(self) -> None:
         """The check above fails when a leg off ``latest`` leaves out the pins rather than the tier."""

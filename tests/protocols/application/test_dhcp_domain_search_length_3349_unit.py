@@ -149,7 +149,7 @@ def text(name: bytes) -> str:
 
 def message(octets: int) -> str:
     """The warning for a name of ``octets`` octets."""
-    return f'DHCP: [Option 119] invalid domain name: {octets} octets, over 255'
+    return f'DHCPv4: [Option 119] invalid domain name: {octets} octets, over 255'
 
 
 def warned(*octets: int) -> 'list[str]':
@@ -272,7 +272,7 @@ class TestDomainSearchNameLength(unittest.TestCase):
                 # Behind UDP, it decodes too.
                 with reported() as messages:
                     outer = UDP(self.datagram(dhcp(*pieces)))
-                self.assertEqual((str(outer.protochain), messages), ('UDP:DHCP', warned(*sizes)))
+                self.assertEqual((str(outer.protochain), messages), ('UDP:DHCPv4', warned(*sizes)))
                 self.assertRebuilds(outer, warned(*sizes))
 
     def test_bootp_concatenates_and_decodes_none(self) -> None:
@@ -330,7 +330,7 @@ class TestDomainSearchNameLength(unittest.TestCase):
                 self.assertRebuilds(layer, [])
                 with reported() as messages:
                     outer = UDP(self.datagram(dhcp(*pieces)))
-                self.assertEqual((str(outer.protochain), messages), ('UDP:DHCP', []))
+                self.assertEqual((str(outer.protochain), messages), ('UDP:DHCPv4', []))
                 self.assertRebuilds(outer, [])
         # The labels and the compression are kept.
         with mimic('wireshark'), reported():

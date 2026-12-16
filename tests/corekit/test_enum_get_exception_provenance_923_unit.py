@@ -440,7 +440,7 @@ class CriticalityGetDeletionTests(unittest.TestCase):
     def test_names_and_values_resolve_through_the_inherited_get(self) -> 'None':
         """Invariants rather than repros -- they pass without the #923 fix too,
         and are what relying on the inherited ``get`` has to preserve."""
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         self.assertIs(Criticality.get('reject'), Criticality.reject)
         self.assertIs(Criticality.get('ignore'), Criticality.ignore)
@@ -450,7 +450,7 @@ class CriticalityGetDeletionTests(unittest.TestCase):
         self.assertIs(Criticality.get(Criticality.reject), Criticality.reject)
 
     def test_a_member_valued_default_is_honoured(self) -> 'None':
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
 
         self.assertIs(Criticality.get('nosuch', Criticality.reject), Criticality.reject)
         self.assertIs(Criticality.get('nosuch', Criticality.notify), Criticality.notify)
@@ -460,7 +460,7 @@ class CriticalityGetDeletionTests(unittest.TestCase):
         ASN.1 ``ENUMERATED``: a default resolves through
         ``_value2member_map_`` and never through the constructor, so no path
         here can mint a fourth value."""
-        from pcapkit.protocols.application.ngap.protocol import Criticality
+        from pcapkit.protocols.application.ap.protocol import Criticality
         from pcapkit.utilities.exceptions import EnumKeyError
 
         before = len(Criticality.__members__)

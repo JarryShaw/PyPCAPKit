@@ -1009,31 +1009,36 @@ class GetOverrideContractTests(unittest.TestCase):
         """
         from pcapkit.utilities.exceptions import EnumValueError
 
-        # Derived, not listed: the population is every EnumLookup subclass those two
-        # modules *define* -- re-exports from pcapkit.const.ngap.* are not helpers of
+        # Derived, not listed: the population is every EnumLookup subclass those
+        # modules *define* -- re-exports from pcapkit.const.* are not helpers of
         # theirs. A hard-coded tally can disagree with both its own name and the
         # page, so the set is measured here and asserted by name.
         import inspect
 
         from pcapkit.corekit.enum import EnumLookup
-        import pcapkit.protocols.application.ngap.protocol as ngap_mod
+        import pcapkit.protocols.application.ap.protocol as ap_mod
+        import pcapkit.protocols.application.f1ap.protocol as f1ap_mod
+        import pcapkit.protocols.application.nbap.protocol as nbap_mod
         import pcapkit.protocols.internet.mh.protocol as mh_mod
 
+        # The AP family's helpers live on its base and on the members that extend its
+        # PDU (#3012).
         helpers = tuple(
-            obj for mod in (mh_mod, ngap_mod) for obj in vars(mod).values()
+            obj for mod in (mh_mod, ap_mod, nbap_mod, f1ap_mod) for obj in vars(mod).values()
             if inspect.isclass(obj) and issubclass(obj, EnumLookup)
             and obj is not EnumLookup and obj.__module__ == mod.__name__)
         self.assertEqual(
-            {k.__name__ for k in helpers},
-            {'FastBindingAcknowledgmentStatus', 'IPv6AddressPrefixCode',
-             'LMAAddressCode', 'LocalizedRoutingStatus', 'Criticality', 'PDUKind'})
+            sorted(f'{k.__module__.split(".")[-2]}.{k.__name__}' for k in helpers),
+            ['ap.Criticality', 'ap.PDUKind', 'f1ap.PDUKind', 'mh.FastBindingAcknowledgmentStatus',
+             'mh.IPv6AddressPrefixCode', 'mh.LMAAddressCode', 'mh.LocalizedRoutingStatus', 'nbap.DDMode',
+             'nbap.MessageDiscriminator', 'nbap.PDUKind'])
 
         # The page's own row, which measurement alone does not pin. It names each
         # helper rather than a count, which can disagree with the measured one, so a
         # helper added without its name on the row fails here.
         page = _page('registry-protocol')
         head = '   * - The :mod:`~pcapkit.protocols.internet.mh.protocol` and'
-        self.assertIn(head, page, 'the audit table has no mh/ngap helper row')
+        self.assertIn(head, page, 'the audit table has no mh and AP family helper row')
         start = page.index(head)
         row = page[start:page.index('\n   * - ', start)]
         for klass in helpers:

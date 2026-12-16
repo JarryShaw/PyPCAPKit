@@ -118,7 +118,9 @@ __all__ = [
     'register_pcap', 'register_pcapng',
     'register_ethertype',
     'register_loopback',
-    'register_arphrd', 'register_frad', 'register_lsap', 'register_netlink', 'register_ppp',
+    'register_arphrd', 'register_eap_type', 'register_eapol', 'register_frad',
+    'register_ieee802_11_management', 'register_ieee802_11_element', 'register_ieee802_11_extension',
+    'register_lsap', 'register_netlink', 'register_ppp',
     'register_ppp_control', 'register_radiotap', 'register_radiotap_field',
     'register_transtype',
     'register_ipx',
@@ -135,6 +137,7 @@ __all__ = [
     'register_dhcp_option', 'register_dhcpv6_option',
     'register_dns_rdata', 'register_dns_option',
     'register_http_frame',
+    'register_radius_attribute',
     'register_tls_extension', 'register_tls_handshake',
     'register_pcapng_block', 'register_pcapng_option', 'register_pcapng_secrets',
     'register_pcapng_record',
@@ -158,9 +161,9 @@ __all__ = [
     'PCAPNG',                                               # PCAPNG Format
     'NoPayload',                                            # No Payload
     'Raw',                                                  # Raw Packet
-    'ARP', 'C_Tag', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP', 'L2TP', 'L2TPv2',
-    'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink', 'PPP', 'PPPoE', 'Radiotap',
-    'S_Tag', 'SNAP', 'VLAN',                                # Link Layer
+    'ARP', 'C_Tag', 'EAP', 'EAPOL', 'Ethernet', 'FRAD', 'GRE', 'IEEE802_11', 'InARP', 'L2F',
+    'L2TP', 'L2TPv2', 'L2TPv3', 'LinuxSLL', 'LinuxSLL1', 'LinuxSLL2', 'LLC', 'Loopback', 'Netlink',
+    'PPP', 'PPPoE', 'Radiotap', 'S_Tag', 'SNAP', 'VLAN',    # Link Layer
     'AH', 'ESP', 'ICMP', 'ICMPv4', 'ICMPv6', 'IGMP', 'IGMPv1', 'IGMPv2', 'IGMPv3',
     'IP', 'IPsec', 'IPv4', 'IPv6', 'IPX',                   # Internet Layer
     'HIP', 'HOPOPT', 'IPv6_Ext', 'IPv6_Frag', 'IPv6_Opts', 'IPv6_Route', 'MH',
@@ -168,10 +171,12 @@ __all__ = [
     'IP_Pseudo',                                            # IP Pseudo-Header
     'DCCP', 'TCP', 'UDP', 'SCTP',                           # Transport Layer
     'DHCP', 'BOOTP', 'DHCPv4', 'DHCPv6', 'DNS', 'FTP',      # Application Layer
-    'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'NGAP', 'NTP', 'NTPMessage', 'NTPControl',
-    'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3',
-    'RARP', 'DRARP', 'SMTP', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS', 'DTLS', 'STP', 'STPv0', 'RSTP',
-    'MSTP',
+    'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'MQTT', 'MQTTv311', 'MQTTv5', 'NNTP',
+    'NTP', 'NTPMessage', 'NTPControl', 'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3', 'RADIUS',
+    'RARP', 'DRARP', 'SMTP', 'SNMP', 'SNMPv1', 'SNMPv2c', 'SNMPv3', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS',
+    'DTLS', 'STP', 'STPv0', 'RSTP', 'MSTP', 'TALI', 'TALIv1', 'TALIv2', 'RSerPool', 'ASAP', 'ENRP', 'SIMCO', 'DDP',
+    'ForCES', 'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
+    'XwAP', 'NGAP', 'XnAP', 'F1AP', 'E1AP', 'E2AP',
     'Schema', 'schema',                                     # Protocol Schema
     'Data', 'data',                                         # Protocol Data
 

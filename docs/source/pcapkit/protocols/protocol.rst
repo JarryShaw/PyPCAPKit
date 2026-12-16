@@ -205,30 +205,30 @@ path. Calling the class with a file parses, and with keywords alone constructs:
 .. mermaid::
 
    flowchart TD
-       FS["from\_schema(schema)"] -->|"\_\_header\_\_ = schema,<br/>then its octets"| P
-       PA["from\_file(file, length, ...)"] --> P
+       FS["from_schema(schema)"] -->|"__header__ = schema,<br/>then its octets"| P
+       PA["from_file(file, length, ...)"] --> P
        P["Proto(file, length, /, *,<br/>layer, protocol, context)"] --> INIT
        PF["Proto(field=value, ..., context)"] --> INIT
-       INIT["\_\_init\_\_, or an override taking keywords of its own"] -->|"a file"| START
-       INIT -->|"no file"| CALL["\_call\_fields<br/>a stop is a field where the class takes one,<br/>else refused, as a length is"]
-       START["\_start\_parse<br/>refuses no octets and any field, checks the stops,<br/>takes \_\_next\_layer\_\_ over the keywords"]
-       FF["from\_fields(field=value, ...)<br/>construct"] --> MEM
+       INIT["__init__, or an override taking keywords of its own"] -->|"a file"| START
+       INIT -->|"no file"| CALL["_call_fields<br/>a stop is a field where the class takes one,<br/>else refused, as a length is"]
+       START["_start_parse<br/>refuses no octets and any field, checks the stops,<br/>takes __next_layer__ over the keywords"]
+       FF["from_fields(field=value, ...)<br/>construct"] --> MEM
        CALL --> MEM
-       FD["from\_data(data)"] -->|"\_make\_data(data) gives the fields"| MEM
-       MEM["\_construction\_member<br/>a versioned family's base picks its member"] --> CHK
-       CHK["\_check\_construction\_keywords<br/>an undeclared keyword: UnexpectedKeyword,<br/>or a warning for one \_make\_data gives"]
+       FD["from_data(data)"] -->|"_make_data(data) gives the fields"| MEM
+       MEM["_construction_member<br/>a versioned family's base picks its member"] --> CHK
+       CHK["_check_construction_keywords<br/>an undeclared keyword: UnexpectedKeyword,<br/>or a warning for one _make_data gives"]
        START --> IN
-       CHK --> IN["\_initialise<br/>the stops and the context"]
-       IN -->|construct| PACK["\_\_post\_init\_\_: pack(...)<br/>make() gives the schema, kept as \_\_header\_\_,<br/>and its octets"]
-       IN -->|parse| OCT["\_\_post\_init\_\_: the octets given,<br/>or file.read(length)"]
-       PACK --> DATA["\_data, and \_file over it"]
+       CHK --> IN["_initialise<br/>the stops and the context"]
+       IN -->|construct| PACK["__post_init__: pack(...)<br/>make() gives the schema, kept as __header__,<br/>and its octets"]
+       IN -->|parse| OCT["__post_init__: the octets given,<br/>or file.read(length)"]
+       PACK --> DATA["_data, and _file over it"]
        OCT --> DATA
-       DATA --> UNP{"unpack: \_\_header\_\_ set?"}
-       UNP -->|no| SCH["\_\_schema\_\_.unpack(\_file, length, packet)"]
+       DATA --> UNP{"unpack: __header__ set?"}
+       UNP -->|no| SCH["__schema__.unpack(_file, length, packet)"]
        UNP -->|yes| KEPT["kept, or replaced by the parse of its octets<br/>where it holds raw items"]
        SCH --> READ
        KEPT --> READ
-       READ["read(): the data model,<br/>calling \_decode\_next\_layer"] --> INFO["\_info updated with packet"]
+       READ["read(): the data model,<br/>calling _decode_next_layer"] --> INFO["_info updated with packet"]
 
        click FS "protocol.html#pcapkit.protocols.protocol.Protocol.from_schema"
        click PA "protocol.html#pcapkit.protocols.protocol.Protocol.from_file"
@@ -265,28 +265,28 @@ How a layer picks and builds the layer it carries, and where it keeps
 .. mermaid::
 
    flowchart TD
-       DEC["\_decode\_next\_layer(dict\_, proto, length)<br/>called from read()"] --> IMP["\_import\_next\_layer, wrapped by beholder"]
-       IMP --> EMP{"\_empty\_next\_layer"}
+       DEC["_decode_next_layer(dict_, proto, length)<br/>called from read()"] --> IMP["_import_next_layer, wrapped by beholder"]
+       IMP --> EMP{"_empty_next_layer"}
        EMP -->|"octets and a non-zero length"| TERM{"layer= or protocol= reached?"}
        EMP -->|"no octets, length &lt; 0"| KRAW["Raw"]
        EMP -->|"otherwise: no octets,<br/>or a length of 0"| KNOP["NoPayload"]
        TERM -->|yes| KRAW
-       TERM -->|no| LOOK["\_lookup\_next\_layer(\_\_proto\_\_, proto)<br/>the registered class, or the registry's fallback,<br/>normally Raw"]
+       TERM -->|no| LOOK["_lookup_next_layer(__proto__, proto)<br/>the registered class, or the registry's fallback,<br/>normally Raw"]
        KRAW --> LIM
        KNOP --> LIM
        LOOK --> LIM
-       LIM{"\_parse\_next\_layer:<br/>past FRAME\_LAYER\_LIMIT,<br/>and not already Raw or NoPayload?"}
-       LIM -->|yes| RAWL["Raw, marked \_past\_layer\_limit<br/>one ProtocolWarning"]
-       LIM -->|no| NEW["klass.\_from\_parent(file\_, length, ...)<br/>the stops and context to \_\_init\_\_,<br/>the state on \_\_next\_layer\_\_"]
+       LIM{"_parse_next_layer:<br/>past FRAME_LAYER_LIMIT,<br/>and not already Raw or NoPayload?"}
+       LIM -->|yes| RAWL["Raw, marked _past_layer_limit<br/>one ProtocolWarning"]
+       LIM -->|no| NEW["klass._from_parent(file_, length, ...)<br/>the stops and context to __init__,<br/>the state on __next_layer__"]
        NEW -->|raises| BEH["beholder: NoPayload for an end-of-file StructError,<br/>else Raw carrying the error"]
-       NEW -->|parsed| SHORT{"captured fewer octets than both<br/>\_\_length\_hint\_\_() and its length?"}
+       NEW -->|parsed| SHORT{"captured fewer octets than both<br/>__length_hint__() and its length?"}
        SHORT -->|yes| RAWS["Raw, its held warnings dropped"]
        SHORT -->|no| KEEP["the parsed layer"]
        RAWL --> WRITE
        BEH --> WRITE
        RAWS --> WRITE
        KEEP --> WRITE
-       WRITE["dict\_ gets its info, \_\_next\_type\_\_ and \_\_next\_name\_\_<br/>self.\_next and self.\_protos set"]
+       WRITE["dict_ gets its info, __next_type__ and __next_name__<br/>self._next and self._protos set"]
 
        click DEC "protocol.html#pcapkit.protocols.protocol.Protocol._decode_next_layer"
        click IMP "protocol.html#pcapkit.protocols.protocol.Protocol._import_next_layer"

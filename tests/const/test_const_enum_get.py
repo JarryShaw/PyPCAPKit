@@ -109,6 +109,9 @@ UNRESOLVABLE = 1 << 70
 EXPECTED_TO_RESOLVE_ANYTHING = frozenset({
     'pcapkit.const.ipv4.protection_authority.ProtectionAuthority',
     'pcapkit.const.mh.cga_type.CGAType',
+    # IANA's RADIUS Data Type registry bounds no value, which no field carries
+    # (RFC 8044 section 4.1; #3123).
+    'pcapkit.const.radius.data_type.DataType',
 })
 
 #: Enums carrying no ``get(key, default)``, so there is no ``default`` to drop.

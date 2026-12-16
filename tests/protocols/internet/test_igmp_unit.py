@@ -114,12 +114,12 @@ def igmp_class(version: 'str'):
     return {'IGMPv1': igmpv1.IGMPv1, 'IGMPv2': igmpv2.IGMPv2, 'IGMPv3': igmpv3.IGMPv3}[version]
 
 
-def expected_alias(version: 'str') -> 'str':
-    """The alias a parsed layer reports for ``version``.
+def own_id(version: 'str') -> 'str':
+    """The name ``version``'s ``id()`` gives.
 
     :rfc:`1112` names the protocol ``IGMP``, without a version, so IGMPv1's
-    alias is the bare family name; :rfc:`2236` names IGMPv2 with its own
-    version, so IGMPv2's alias carries it.
+    ``id()`` is the bare family name; :rfc:`2236` names IGMPv2 with its own
+    version. Each alias is the class's own versioned name (#3719).
     """
     return 'IGMP' if version == 'IGMPv1' else version
 
@@ -329,7 +329,7 @@ class IGMPReadTests(unittest.TestCase):
             with self.subTest(packet=name):
                 parsed = igmp_class(version)(io.BytesIO(packet), len(packet))
                 self.assertIsInstance(parsed, IGMPBase)
-                self.assertEqual(parsed.alias, expected_alias(version))
+                self.assertEqual(parsed.alias, version)
 
     def test_refusals_name_the_version_refused(self) -> None:
         from pcapkit.protocols.internet.igmpv1.protocol import IGMPv1
@@ -339,7 +339,7 @@ class IGMPReadTests(unittest.TestCase):
 
         v1_report, v2_report = IGMP_PACKETS['v1-report'][0], IGMP_PACKETS['v2-report'][0]
         v2_query = IGMP_PACKETS['v2-query-general'][0]
-        with self.assertRaisesRegex(ProtocolError, r'^IGMP: .+ is not an IGMPv1 message \(8 octets\)'):
+        with self.assertRaisesRegex(ProtocolError, r'^IGMPv1: .+ is not an IGMPv1 message \(8 octets\)'):
             IGMPv1(io.BytesIO(v2_report), len(v2_report))
         with self.assertRaisesRegex(ProtocolError, r'^IGMPv2: .+ is not an IGMPv2 message \(8 octets\)'):
             IGMPv2(io.BytesIO(v1_report), len(v1_report))
@@ -356,7 +356,7 @@ class IGMPReadTests(unittest.TestCase):
 
         packet = igmp_packet(0x11, 0, '0.0.0.0')
         parsed = IGMPv1(io.BytesIO(packet), len(packet))
-        self.assertEqual(parsed.alias, 'IGMP')
+        self.assertEqual(parsed.alias, 'IGMPv1')
 
     def test_membership_query_max_resp_time_nonzero_is_v2(self) -> None:
         from pcapkit.protocols.internet.igmpv2.protocol import IGMPv2
@@ -489,7 +489,7 @@ class IGMPVersionedClassTests(unittest.TestCase):
             packet, _version = IGMP_PACKETS[name]
             with self.subTest(packet=name):
                 parsed = IGMPv1(io.BytesIO(packet), len(packet))
-                self.assertEqual(parsed.alias, 'IGMP')
+                self.assertEqual(parsed.alias, 'IGMPv1')
 
     def test_igmpv1_rejects_a_v2_only_message(self) -> None:
         from pcapkit.protocols.internet.igmpv1.protocol import IGMPv1
@@ -598,7 +598,7 @@ class IGMPVersionedClassTests(unittest.TestCase):
             packet, version = IGMP_PACKETS[name]
             with self.subTest(version=version):
                 parsed = cls(packet)
-                self.assertEqual(parsed.alias, expected_alias(version))
+                self.assertEqual(parsed.alias, version)
                 self.assertEqual(len(parsed), 8)
 
                 with warnings.catch_warnings():
@@ -725,7 +725,7 @@ class IGMPUnitTests(unittest.TestCase):
                 parsed = cls(io.BytesIO(packet), len(packet))
                 self.assertEqual(packet[1], value)
                 self.assertEqual(parsed.info.max_resp_time, value)
-                self.assertEqual(parsed.alias, expected_alias(version))
+                self.assertEqual(parsed.alias, version)
                 self.assertEqual(cls.from_data(parsed.info).data, packet)
 
 
@@ -1660,7 +1660,7 @@ class IGMPDispatchTests(unittest.TestCase):
                     warnings.simplefilter('ignore')
                     parsed = IPv4(io.BytesIO(outer), len(outer))
                 self.assertIsInstance(parsed.payload, expected_classes[version])
-                self.assertEqual(parsed.payload.alias, expected_alias(version))
+                self.assertEqual(parsed.payload.alias, version)
 
 
 class IGMPSelectorTests(unittest.TestCase):
@@ -1714,7 +1714,7 @@ class IGMPSelectorTests(unittest.TestCase):
             _, layer = self.parse(packet)
             for selector in self.SELECTORS:
                 with self.subTest(packet=name, selector=selector):
-                    self.assertIs(layer == selector, selector == expected_alias(version))
+                    self.assertIs(layer == selector, selector == own_id(version))
 
 
 if __name__ == '__main__':

@@ -136,6 +136,105 @@ _TLS13_ONLY_MESSAGES = frozenset({
     Enum_HandshakeType.request_connection_id, Enum_HandshakeType.new_connection_id,
     Enum_HandshakeType.key_update, Enum_HandshakeType.compressed_certificate,
 })
+#: The cipher suites of each key exchange whose ``ServerKeyExchange`` and
+#: ``ClientKeyExchange`` decode, by the name the TLS Cipher Suites registry gives the
+#: suite, an ``_EXPORT`` suite's under the exchange it names: those of
+#: :rfc:`5246#section-7.4.3`, :rfc:`8422#section-5.4`, :rfc:`4279#section-2` and
+#: :rfc:`5489#section-2`, ``PSK_DHE`` naming ``DHE_PSK`` (:rfc:`6655#section-4`).
+#: :rfc:`8422#appendix-B` removes ``ECDH_ECDSA`` and ``ECDH_RSA``, and no structure
+#: here is ``KRB5``'s, ``SRP``'s, ``ECCPWD``'s, ``GOSTR341112_256``'s or TLS 1.3's.
+_KEY_EXCHANGE_SUITES = {
+    'rsa': frozenset({
+        0x0001, 0x0002, 0x0003, 0x0004, 0x0005, 0x0006, 0x0007, 0x0008, 0x0009, 0x000A, 0x002F, 0x0035,
+        0x003B, 0x003C, 0x003D, 0x0041, 0x0084, 0x0096, 0x009C, 0x009D, 0x00BA, 0x00C0, 0xC03C, 0xC03D,
+        0xC050, 0xC051, 0xC07A, 0xC07B, 0xC09C, 0xC09D, 0xC0A0, 0xC0A1,
+    }),
+    'dh_dss': frozenset({
+        0x000B, 0x000C, 0x000D, 0x0030, 0x0036, 0x003E, 0x0042, 0x0068, 0x0085, 0x0097, 0x00A4, 0x00A5,
+        0x00BB, 0x00C1, 0xC03E, 0xC03F, 0xC058, 0xC059, 0xC082, 0xC083,
+    }),
+    'dh_rsa': frozenset({
+        0x000E, 0x000F, 0x0010, 0x0031, 0x0037, 0x003F, 0x0043, 0x0069, 0x0086, 0x0098, 0x00A0, 0x00A1,
+        0x00BC, 0x00C2, 0xC040, 0xC041, 0xC054, 0xC055, 0xC07E, 0xC07F,
+    }),
+    'dhe_dss': frozenset({
+        0x0011, 0x0012, 0x0013, 0x0032, 0x0038, 0x0040, 0x0044, 0x006A, 0x0087, 0x0099, 0x00A2, 0x00A3,
+        0x00BD, 0x00C3, 0xC042, 0xC043, 0xC056, 0xC057, 0xC080, 0xC081,
+    }),
+    'dhe_rsa': frozenset({
+        0x0014, 0x0015, 0x0016, 0x0033, 0x0039, 0x0045, 0x0067, 0x006B, 0x0088, 0x009A, 0x009E, 0x009F,
+        0x00BE, 0x00C4, 0xC044, 0xC045, 0xC052, 0xC053, 0xC07C, 0xC07D, 0xC09E, 0xC09F, 0xC0A2, 0xC0A3,
+        0xCCAA,
+    }),
+    'dh_anon': frozenset({
+        0x0017, 0x0018, 0x0019, 0x001A, 0x001B, 0x0034, 0x003A, 0x0046, 0x006C, 0x006D, 0x0089, 0x009B,
+        0x00A6, 0x00A7, 0x00BF, 0x00C5, 0xC046, 0xC047, 0xC05A, 0xC05B, 0xC084, 0xC085,
+    }),
+    'ecdhe_ecdsa': frozenset({
+        0xC006, 0xC007, 0xC008, 0xC009, 0xC00A, 0xC023, 0xC024, 0xC02B, 0xC02C, 0xC048, 0xC049, 0xC05C,
+        0xC05D, 0xC072, 0xC073, 0xC086, 0xC087, 0xC0AC, 0xC0AD, 0xC0AE, 0xC0AF, 0xCCA9,
+    }),
+    'ecdhe_rsa': frozenset({
+        0xC010, 0xC011, 0xC012, 0xC013, 0xC014, 0xC027, 0xC028, 0xC02F, 0xC030, 0xC04C, 0xC04D, 0xC060,
+        0xC061, 0xC076, 0xC077, 0xC08A, 0xC08B, 0xCCA8,
+    }),
+    'ecdh_anon': frozenset({0xC015, 0xC016, 0xC017, 0xC018, 0xC019}),
+    'psk': frozenset({
+        0x002C, 0x008A, 0x008B, 0x008C, 0x008D, 0x00A8, 0x00A9, 0x00AE, 0x00AF, 0x00B0, 0x00B1, 0xC064,
+        0xC065, 0xC06A, 0xC06B, 0xC08E, 0xC08F, 0xC094, 0xC095, 0xC0A4, 0xC0A5, 0xC0A8, 0xC0A9, 0xCCAB,
+    }),
+    'dhe_psk': frozenset({
+        0x002D, 0x008E, 0x008F, 0x0090, 0x0091, 0x00AA, 0x00AB, 0x00B2, 0x00B3, 0x00B4, 0x00B5, 0xC066,
+        0xC067, 0xC06C, 0xC06D, 0xC090, 0xC091, 0xC096, 0xC097, 0xC0A6, 0xC0A7, 0xC0AA, 0xC0AB, 0xCCAD,
+    }),
+    'rsa_psk': frozenset({
+        0x002E, 0x0092, 0x0093, 0x0094, 0x0095, 0x00AC, 0x00AD, 0x00B6, 0x00B7, 0x00B8, 0x00B9, 0xC068,
+        0xC069, 0xC06E, 0xC06F, 0xC092, 0xC093, 0xC098, 0xC099, 0xCCAE,
+    }),
+    'ecdhe_psk': frozenset({
+        0xC033, 0xC034, 0xC035, 0xC036, 0xC037, 0xC038, 0xC039, 0xC03A, 0xC03B, 0xC070, 0xC071, 0xC09A,
+        0xC09B, 0xCCAC, 0xD001, 0xD002, 0xD003, 0xD005,
+    }),
+}
+#: The key exchange of each cipher suite :data:`_KEY_EXCHANGE_SUITES` holds.
+_KEY_EXCHANGES = {suite: name for name, suites in _KEY_EXCHANGE_SUITES.items() for suite in suites}
+#: The ARIA suites of :data:`_KEY_EXCHANGES` (:rfc:`6209`), which neither Wireshark's
+#: ``cipher_suites`` (:file:`dissectors/packet-tls-utils.c`) nor Scapy's
+#: ``_tls_cipher_suites_cls`` (:file:`scapy/layers/tls/crypto/suites.py`) lists.
+_ARIA_SUITES = frozenset(suite for suite in _KEY_EXCHANGES if 0xC03C <= suite <= 0xC071)
+#: The suites of :data:`_KEY_EXCHANGES` whose ``ServerKeyExchange`` and
+#: ``ClientKeyExchange`` Scapy reads: those ``_tls_cipher_suites_cls`` makes usable
+#: with a ``KX_DHE_RSA``, ``KX_DH_anon``, ``KX_ECDHE_ECDSA``, ``KX_ECDHE_RSA`` or
+#: ``KX_ECDH_anon`` (:file:`scapy/layers/tls/crypto/kx_algs.py`), which leaves out the
+#: ARIA suites and the Camellia GCM ones of :rfc:`6367`.
+_SCAPY_KEY_EXCHANGE_SUITES = frozenset(
+    suite for suite, kind in _KEY_EXCHANGES.items()
+    if kind in ('dhe_rsa', 'dh_anon', 'ecdhe_ecdsa', 'ecdhe_rsa', 'ecdh_anon')
+    and suite not in _ARIA_SUITES and not 0xC07A <= suite <= 0xC093
+)
+#: The key exchanges SSL 3.0 defines (:rfc:`6101#section-5.6.3`); the others extend
+#: TLS from TLS 1.0 on (:rfc:`8422#section-1`, :rfc:`4279#section-1`,
+#: :rfc:`5489#section-1`).
+_SSL30_KEY_EXCHANGES = frozenset({'rsa', 'dh_dss', 'dh_rsa', 'dhe_dss', 'dhe_rsa', 'dh_anon'})
+#: The key exchanges that send no ``ServerKeyExchange`` (:rfc:`5246#section-7.4.3`).
+_STATIC_KEY_EXCHANGES = frozenset({'rsa', 'dh_dss', 'dh_rsa'})
+#: The key exchanges whose messages lead with a PSK identity hint and identity
+#: (:rfc:`4279#section-2`, :rfc:`5489#section-2`).
+_PSK_KEY_EXCHANGES = frozenset({'psk', 'dhe_psk', 'rsa_psk', 'ecdhe_psk'})
+#: The key exchanges whose ``ServerKeyExchange`` signs its ``params``
+#: (:rfc:`5246#section-7.4.3`, :rfc:`8422#section-5.4`).
+_SIGNED_KEY_EXCHANGES = frozenset({'dhe_dss', 'dhe_rsa', 'ecdhe_ecdsa', 'ecdhe_rsa'})
+#: The finite-field Diffie-Hellman key exchanges, whose client sends a
+#: ``ClientDiffieHellmanPublic`` (:rfc:`5246#section-7.4.7.2`, :rfc:`4279#section-3`).
+_DH_KEY_EXCHANGES = frozenset({'dh_dss', 'dh_rsa', 'dhe_dss', 'dhe_rsa', 'dh_anon', 'dhe_psk'})
+#: The elliptic-curve Diffie-Hellman key exchanges, whose client sends a
+#: ``ClientECDiffieHellmanPublic`` (:rfc:`8422#section-5.7`, :rfc:`5489#section-2`).
+_ECDH_KEY_EXCHANGES = frozenset({'ecdhe_ecdsa', 'ecdhe_rsa', 'ecdh_anon', 'ecdhe_psk'})
+#: The key exchanges whose client sends an ``EncryptedPreMasterSecret``
+#: (:rfc:`5246#section-7.4.7.1`, :rfc:`4279#section-4`).
+_RSA_KEY_EXCHANGES = frozenset({'rsa', 'rsa_psk'})
+#: The ``named_curve`` ``ECCurveType``, the only one :rfc:`8422#section-5.4` keeps.
+_NAMED_CURVE = 3
 #: The ``padding`` of a ``URLAndHash`` (:rfc:`6066#section-5`).
 _URL_AND_HASH_PADDING = 1
 #: The longest ``ekt_key_value`` and ``srtp_master_salt`` of an ``EKTKey``

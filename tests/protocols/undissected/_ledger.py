@@ -59,10 +59,11 @@ RAW = 'pcapkit.protocols.misc.raw.protocol:Raw'
 #: What a ``WONTFIX`` entry holds: the issue that closed the code as not planned.
 ISSUE = re.compile(r'#[1-9][0-9]*')
 
-#: What a ``FORMATLESS`` entry holds: the RFC or draft section, or the IANA registry,
-#: then the entry there that leaves the code without a format.
+#: What a ``FORMATLESS`` entry holds: the RFC or draft section, the IANA registry, or
+#: the IEEE standard or registry, then the entry there that leaves the code without a
+#: format.
 CITATION = re.compile(r'^(RFC [1-9][0-9]* section [1-9][0-9.]*|draft-[a-z0-9-]+ section [1-9][0-9.]*'
-                      r'|IANA [^:]+): \S')
+                      r'|IANA [^:]+|IEEE [^:]+): \S')
 
 
 def generator(test: 'unittest.TestCase', name: 'str') -> 'ModuleType':
@@ -223,9 +224,9 @@ class CodesLedger(unittest.TestCase):
         for label, entries in self.FORMATLESS.items():
             for name, citation in entries.items():
                 with self.subTest(family=label, code=name):
-                    self.assertRegex(citation, CITATION, f'{label}: cite the RFC or draft section, or '
-                                                         f'the IANA registry, leaving {name} without a '
-                                                         f'format in {here(self)}')
+                    self.assertRegex(citation, CITATION, f'{label}: cite the RFC or draft section, the '
+                                                         f'IANA registry, or the IEEE standard or registry, '
+                                                         f'leaving {name} without a format in {here(self)}')
 
     def test_wontfix_entries_name_their_issue(self) -> None:
         """Each ``WONTFIX`` entry names the issue that closed its code as not planned."""

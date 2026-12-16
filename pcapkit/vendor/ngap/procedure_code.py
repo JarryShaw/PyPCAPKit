@@ -34,8 +34,15 @@ answers it with a throwaway, non-registering member instead (see
 stops two different unrecognised keys from aliasing onto the same member --
 the defect GitHub issue :issue:`880` exists to fix.
 
+The crawlers of every other member of the
+:class:`~pcapkit.protocols.application.ap.protocol.AP` family subclass this one
+and its :class:`~pcapkit.vendor.ngap.protocol_ie.ProtocolIE` sibling, naming
+their own module under ``pycrate_asn1dir`` in :attr:`ProcedureCode.ASN1`
+(:issue:`3012`).
+
 """
 import collections
+import importlib
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
@@ -45,12 +52,6 @@ if TYPE_CHECKING:
     from typing import Callable
 
 __all__ = ['ProcedureCode']
-
-#: The ``NGAP-CommonDataTypes`` open type this crawler claims. Matched against
-#: each ``NGAP_Constants`` value object's own ``_typeref.called`` -- see
-#: :meth:`ProcedureCode._request` for why the private attribute is read
-#: directly rather than through a public accessor.
-_TYPEREF = ('NGAP-CommonDataTypes', 'ProcedureCode')
 
 #: Default constant template of enumeration registry, sourced from pycrate
 #: rather than an IANA CSV -- see the module docstring.
@@ -124,10 +125,18 @@ class {NAME}(EnumRegistry, IntEnum):
 class ProcedureCode(Vendor):
     """NGAP elementary procedure codes, 3GPP TS 38.413."""
 
-    #: Value limit checker, matching ``pycrate_asn1dir.NGAP``'s own
+    #: Value limit checker, matching every member's own
     #: ``ProcedureCode._const_val`` (``ASN1RangeInt(lb=0, ub=255)``): a
     #: ``ProcedureCode`` is encoded as one aligned-PER octet.
     FLAG = 'isinstance(value, int) and 0 <= value <= 255'
+
+    #: Name of the module under ``pycrate_asn1dir`` the assignment is read from,
+    #: which also prefixes its ``<ASN1>_Constants`` and ``<ASN1>-CommonDataTypes``.
+    ASN1 = 'NGAP'
+    #: The ``<ASN1>-CommonDataTypes`` type this crawler claims, matched against
+    #: each ``<ASN1>_Constants`` value object's own ``_typeref.called`` -- see
+    #: :meth:`_request` for why the private attribute is read directly.
+    TYPE = 'ProcedureCode'
 
     # No network registry to link to -- see the module docstring. Left
     # unset rather than assigned ``None`` explicitly: ``Vendor.LINK`` already
@@ -136,7 +145,7 @@ class ProcedureCode(Vendor):
     # carries, for narrowing a ``str``-annotated attribute to ``None`` again.
 
     def _request(self) -> 'list[tuple[str, int]]':  # type: ignore[override]
-        """Read the assignment from |pycrate|_'s compiled NGAP specification.
+        """Read the assignment from |pycrate|_'s compiled :attr:`ASN1` specification.
 
         Every ``NGAP_Constants`` value object carries a private ``_typeref``
         naming which ``NGAP-CommonDataTypes`` open type it belongs to (``.called``,
@@ -154,10 +163,9 @@ class ProcedureCode(Vendor):
         a shortcut around a public API this package should have used instead.
 
         Returns:
-            One ``(python_identifier, value)`` pair per ``ProcedureCode``
-            assignment, in the compiled specification's own declaration
-            order -- already ascending by value, measured against pycrate
-            0.8.1.
+            One ``(python_identifier, value)`` pair per :attr:`TYPE`
+            assignment, ascending by value: NBAP's specification declares its
+            constants out of order.
 
         Raises:
             ImportError: If the optional ``pycrate`` dependency is not
@@ -165,27 +173,25 @@ class ProcedureCode(Vendor):
 
         """
         try:
-            from pycrate_asn1dir.NGAP import NGAP_Constants
+            compiled = importlib.import_module(f'pycrate_asn1dir.{self.ASN1}')
         except ImportError as error:
             raise ImportError(
-                "pcapkit.vendor.ngap.procedure_code needs the optional 'pycrate' "
-                "dependency installed to source NGAP's ProcedureCode assignments "
-                "from pycrate_asn1dir.NGAP (pip install pypcapkit[asn1]); see "
+                f"{self.__module__} needs the optional 'pycrate' dependency installed "
+                f"to source {self.ASN1}'s {self.TYPE} assignments from "
+                f'pycrate_asn1dir.{self.ASN1} (pip install pypcapkit[asn1]); see '
                 'GitHub issue #880') from error
 
+        typeref = (f'{self.ASN1}-CommonDataTypes', self.TYPE)
         entries = []  # type: list[tuple[str, int]]
-        for obj in NGAP_Constants._all_:  # pylint: disable=protected-access
-            typeref = obj._typeref  # pylint: disable=protected-access
-            if typeref is None or typeref.called != _TYPEREF:
+        for obj in getattr(compiled, f'{self.ASN1}_Constants')._all_:  # pylint: disable=protected-access
+            if obj._typeref is None or obj._typeref.called != typeref:  # pylint: disable=protected-access
                 continue
 
             raw_name = obj._name  # pylint: disable=protected-access
             if not raw_name.startswith('id-'):
                 continue
-            name = raw_name[3:].replace('-', '_')
-
-            entries.append((name, obj._val))  # pylint: disable=protected-access
-        return entries
+            entries.append((raw_name[3:].replace('-', '_'), obj._val))  # pylint: disable=protected-access
+        return sorted(entries, key=lambda entry: entry[1])
 
     def count(self, data: 'list[tuple[str, int]]') -> 'Counter[str]':  # type: ignore[override]
         """No duplicate-name bookkeeping needed.

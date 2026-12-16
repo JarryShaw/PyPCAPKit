@@ -14,8 +14,10 @@ Wireshark decodes in a ``ClientHello`` builds, parses and rebuilds with
 
 Each ``tls-handshake`` case is one message, its body the data model its type
 decodes as, built from keyword arguments, alone in a TLS 1.2 record, or a DTLS
-1.2 one for a DTLS-only type (#2969). A type with no parser carries four octets,
-which it keeps.
+1.2 one for a DTLS-only type (#2969). A ``ServerKeyExchange`` or
+``ClientKeyExchange`` follows a ``ServerHello`` in its record, whose cipher
+suite's key exchange selects its structure (#3653). A type with no parser
+carries four octets, which it keeps.
 
 No capture is written: the ``tcp`` envelope is addressed to port 80, which
 dispatches to HTTP rather than TLS.
@@ -265,9 +267,11 @@ def _tls_handshake_models() -> 'dict[Any, Any]':
         Enum_HandshakeType.request_connection_id: data.RequestConnectionId,
         Enum_HandshakeType.new_connection_id: data.NewConnectionId,
         Enum_HandshakeType.certificate: data.Certificate,
+        Enum_HandshakeType.server_key_exchange: data.ServerKeyExchange,
         Enum_HandshakeType.certificate_request: data.CertificateRequest,
         Enum_HandshakeType.server_hello_done: data.ServerHelloDone,
         Enum_HandshakeType.certificate_verify: data.CertificateVerify,
+        Enum_HandshakeType.client_key_exchange: data.ClientKeyExchange,
         Enum_HandshakeType.finished: data.Finished,
         Enum_HandshakeType.key_update: data.KeyUpdate,
         Enum_HandshakeType.client_certificate_request: data.ClientCertificateRequest,
@@ -286,12 +290,19 @@ def _tls_handshake_dtls_only() -> 'frozenset[Any]':
                       Enum_HandshakeType.new_connection_id, Enum_HandshakeType.ekt_key})
 
 
+def _tls_handshake_after_hello() -> 'frozenset[Any]':
+    """The types whose structure the key exchange of a ``ServerHello``'s cipher suite selects (RFC 5246 section 7.4.3)."""
+    from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
+    return frozenset({Enum_HandshakeType.server_key_exchange, Enum_HandshakeType.client_key_exchange})
+
+
 def _tls_handshake_overrides() -> 'dict[Any, dict[str, Any]]':
     from pcapkit.const.tls.extension_type import ExtensionType as Enum_ExtensionType
     from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
     from pcapkit.const.tls.supplemental_data_type import \
         SupplementalDataType as Enum_SupplementalDataType
-    from pcapkit.protocols.application.ssl.data import SupplementalDataEntry, URLAndHash
+    from pcapkit.protocols.application.ssl.data import (ServerECDHParams, SupplementalDataEntry,
+                                                        URLAndHash)
 
     alpn = ((Enum_ExtensionType.application_layer_protocol_negotiation, {'protocol_name_list': (b'h2',)}),)
     algorithms = ((Enum_ExtensionType.signature_algorithms, {'supported_signature_algorithms': (0x0403,)}),)
@@ -309,10 +320,16 @@ def _tls_handshake_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_HandshakeType.request_connection_id: {'num_cids': 2},
         Enum_HandshakeType.new_connection_id: {'cids': (b'\x01\x02', b'\x03'), 'usage': 0},
         Enum_HandshakeType.certificate: {'certificate_list': (b'\x30\x03\x02\x01\x01',)},
+        # NOTE: ECDHE_RSA, the cipher suite of the ServerHello before it (RFC 8422 section 5.4).
+        Enum_HandshakeType.server_key_exchange: {
+            'psk_identity_hint': None, 'params': ServerECDHParams(named_curve=23, public=b'\x04' + bytes(range(64))),
+            'algorithm': 0x0401, 'signature': bytes(range(8))},
         Enum_HandshakeType.certificate_request: {
             'certificate_types': (1, 64), 'supported_signature_algorithms': (0x0403, 0x0804),
             'certificate_authorities': (b'\x30\x00',)},
         Enum_HandshakeType.certificate_verify: {'algorithm': 0x0403, 'signature': bytes(range(8))},
+        Enum_HandshakeType.client_key_exchange: {
+            'psk_identity': None, 'pre_master_secret': None, 'dh_yc': None, 'ecdh_yc': b'\x04' + bytes(range(64))},
         Enum_HandshakeType.finished: {'verify_data': bytes(12)},
         Enum_HandshakeType.key_update: {'request_update': 1},
         Enum_HandshakeType.client_certificate_request: {
@@ -343,8 +360,9 @@ def _tls_handshake_messages(messages: 'Any') -> 'Any':
 
 
 def _tls_handshake_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
+    from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
     from pcapkit.protocols.application.dtls.data import DTLSHandshake
-    from pcapkit.protocols.application.ssl.data import Handshake
+    from pcapkit.protocols.application.ssl.data import Handshake, ServerHello
 
     model = _tls_handshake_models().get(code)
     body = bytes(range(1, 5)) if model is None else model(**kwargs)
@@ -352,7 +370,12 @@ def _tls_handshake_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
         return _tls_handshake_messages((DTLSHandshake(
             msg_type=code, length=0, body=body, message_seq=0, fragment_offset=0, fragment_length=0,
             is_fragmented=False),))
-    return _tls_handshake_messages((Handshake(msg_type=code, length=0, body=body),))
+    message = Handshake(msg_type=code, length=0, body=body)
+    if code not in _tls_handshake_after_hello():
+        return _tls_handshake_messages((message,))
+    hello = ServerHello(**_tls_handshake_overrides()[Enum_HandshakeType.server_hello])
+    return _tls_handshake_messages((Handshake(msg_type=Enum_HandshakeType.server_hello, length=0, body=hello),
+                                    message))
 
 
 def _tls_handshake_extract(parsed: 'Any') -> 'Any':

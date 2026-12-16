@@ -69,7 +69,7 @@ class TestLinuxSLLSelector(unittest.TestCase):
         self.assertEqual(LinuxSLL1.id(), ('LinuxSLL1',))
         self.assertEqual(LinuxSLL2.id(), ('LinuxSLL2',))
 
-        self.assertEqual(LinuxSLL1.from_fields(payload=b'').alias, 'LINUX_SLL1')
+        self.assertEqual(LinuxSLL1.from_fields(payload=b'').alias, 'LINUX_SLL')
         self.assertEqual(LinuxSLL2.from_fields(payload=b'').alias, 'LINUX_SLL2')
 
     def test_family_base_has_no_registry_index(self) -> None:
@@ -138,7 +138,7 @@ class TestLinuxSLLSelector(unittest.TestCase):
         # A stopped layer's Raw payload is named after the EtherType it would
         # have dispatched on, as a stopped Ethernet frame's is.
         self.assertEqual(_extract(_header_v1() + IPV4, LinkType.LINUX_SLL, 'LinuxSLL'),
-                         'LINUX_SLL1:Internet_Protocol_version_4')
+                         'LINUX_SLL:Internet_Protocol_version_4')
         self.assertEqual(_extract(_header_v2() + IPV4, LinkType.LINUX_SLL2, 'LinuxSLL'),
                          'LINUX_SLL2:Internet_Protocol_version_4')
 
@@ -146,14 +146,14 @@ class TestLinuxSLLSelector(unittest.TestCase):
         from pcapkit.const.reg.linktype import LinkType
 
         self.assertEqual(_extract(_header_v1() + IPV4, LinkType.LINUX_SLL, 'LinuxSLL1'),
-                         'LINUX_SLL1:Internet_Protocol_version_4')
+                         'LINUX_SLL:Internet_Protocol_version_4')
         self.assertEqual(_extract(_header_v2() + IPV4, LinkType.LINUX_SLL2, 'LinuxSLL1'),
                          'LINUX_SLL2:IPv4:UDP')
 
         self.assertEqual(_extract(_header_v2() + IPV4, LinkType.LINUX_SLL2, 'LinuxSLL2'),
                          'LINUX_SLL2:Internet_Protocol_version_4')
         self.assertEqual(_extract(_header_v1() + IPV4, LinkType.LINUX_SLL, 'LinuxSLL2'),
-                         'LINUX_SLL1:IPv4:UDP')
+                         'LINUX_SLL:IPv4:UDP')
 
     def test_extract_stops_a_registered_arphrd_type_alike(self) -> None:
         """A FRAD frame stops where an EtherType one does (#2532)."""
@@ -161,7 +161,7 @@ class TestLinuxSLLSelector(unittest.TestCase):
         from pcapkit.const.reg.linktype import LinkType
 
         for linktype, header, alias, own, other in (
-                (LinkType.LINUX_SLL, _header_v1, 'LINUX_SLL1', 'LinuxSLL1', 'LinuxSLL2'),
+                (LinkType.LINUX_SLL, _header_v1, 'LINUX_SLL', 'LinuxSLL1', 'LinuxSLL2'),
                 (LinkType.LINUX_SLL2, _header_v2, 'LINUX_SLL2', 'LinuxSLL2', 'LinuxSLL1')):
             record = header(arphrd_type=ARPHRD.FRAD) + FRAD
             for protocol in ('LinuxSLL', own):

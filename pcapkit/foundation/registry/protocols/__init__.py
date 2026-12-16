@@ -49,7 +49,9 @@ __all__ = [
 
     'register_ethertype',
     'register_loopback',
-    'register_arphrd', 'register_frad', 'register_lsap', 'register_netlink', 'register_ppp',
+    'register_arphrd', 'register_eap_type', 'register_eapol', 'register_frad',
+    'register_ieee802_11_management', 'register_ieee802_11_element', 'register_ieee802_11_extension',
+    'register_lsap', 'register_netlink', 'register_ppp',
     'register_ppp_control', 'register_radiotap', 'register_radiotap_field',
 
     'register_transtype',
@@ -69,6 +71,7 @@ __all__ = [
     'register_dhcp_option', 'register_dhcpv6_option',
     'register_dns_rdata', 'register_dns_option',
     'register_http_frame',
+    'register_radius_attribute',
     'register_tls_extension', 'register_tls_handshake',
 
     'register_pcapng_block', 'register_pcapng_option', 'register_pcapng_secrets',

@@ -11,11 +11,14 @@ enumerations include:
 
 .. list-table::
 
+   * - :class:`L2TP_SublayerType <pcapkit.vendor.l2tp.sublayer_type.SublayerType>`
+     - L2-Specific Sublayer Types
    * - :class:`L2TP_Type <pcapkit.vendor.l2tp.type.Type>`
      - L2TP Types
 
 """
 
+from pcapkit.vendor.l2tp.sublayer_type import SublayerType as L2TP_SublayerType
 from pcapkit.vendor.l2tp.type import Type as L2TP_Type
 
-__all__ = ['L2TP_Type']
+__all__ = ['L2TP_SublayerType', 'L2TP_Type']

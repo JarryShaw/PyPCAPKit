@@ -46,6 +46,7 @@ APP_UDP = 'pcapkit.const.reg.apptype.udp.UDP'
 APP_SCTP = 'pcapkit.const.reg.apptype.sctp.SCTP'
 ARPHRD = 'pcapkit.const.linux.arphrd.ARPHRD'
 LSAP = 'pcapkit.const.llc.lsap.LSAP'
+PACKETTYPE = 'pcapkit.const.eapol.packet_type.PacketType'
 
 #: The AppType registries, whose member a class's index gives as its port.
 APPTYPES = (APP_TCP, APP_UDP, APP_SCTP)
@@ -54,6 +55,7 @@ APPTYPES = (APP_TCP, APP_UDP, APP_SCTP)
 #: number)``: tcpdump.org's LINKTYPE value, IEEE's EtherType, IANA's protocol
 #: number, or the IANA port the class is bound at.
 EXPECTED = {
+    'pcapkit.protocols.application.asap.protocol.ASAP': (APP_SCTP, 3863),
     'pcapkit.protocols.application.bootp.protocol.BOOTP': (APP_UDP, 67),
     'pcapkit.protocols.application.dhcp.protocol.DHCP': (APP_UDP, 67),
     'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': (APP_UDP, 67),
@@ -61,13 +63,24 @@ EXPECTED = {
     'pcapkit.protocols.application.dns.protocol.DNS': (APP_UDP, 53),
     'pcapkit.protocols.application.drarp.protocol.DRARP': (ETHERTYPE, 0x8035),
     'pcapkit.protocols.application.dtls.protocol.DTLS': (APP_UDP, 5684),
+    'pcapkit.protocols.application.e1ap.protocol.E1AP': (APP_SCTP, 38462),
+    'pcapkit.protocols.application.enrp.protocol.ENRP': (APP_SCTP, 9901),
+    'pcapkit.protocols.application.f1ap.protocol.F1AP': (APP_SCTP, 38472),
+    'pcapkit.protocols.application.forces.protocol.ForCES': (APP_SCTP, 6704),
     'pcapkit.protocols.application.ftp.protocol.FTP': (APP_TCP, 21),
     'pcapkit.protocols.application.ftp_data.protocol.FTP_DATA': (APP_TCP, 20),
+    'pcapkit.protocols.application.hnbap.protocol.HNBAP': (APP_SCTP, 29169),
     'pcapkit.protocols.application.http.protocol.HTTP': (APP_TCP, 80),
     'pcapkit.protocols.application.httpv1.protocol.HTTPv1': (APP_TCP, 80),
     'pcapkit.protocols.application.httpv2.protocol.HTTPv2': (APP_TCP, 80),
     'pcapkit.protocols.application.imap.protocol.IMAP': (APP_TCP, 143),
+    'pcapkit.protocols.application.m2ap.protocol.M2AP': (APP_SCTP, 36443),
+    'pcapkit.protocols.application.m3ap.protocol.M3AP': (APP_SCTP, 36444),
+    'pcapkit.protocols.application.mqtt.protocol.MQTT': (APP_TCP, 1883),
+    'pcapkit.protocols.application.mqttv311.protocol.MQTTv311': (APP_TCP, 1883),
+    'pcapkit.protocols.application.mqttv5.protocol.MQTTv5': (APP_TCP, 1883),
     'pcapkit.protocols.application.ngap.protocol.NGAP': (APP_SCTP, 38412),
+    'pcapkit.protocols.application.nntp.protocol.NNTP': (APP_TCP, 119),
     'pcapkit.protocols.application.ntp.protocol.NTP': (APP_UDP, 123),
     'pcapkit.protocols.application.ntp_control.protocol.NTPControl': (APP_UDP, 123),
     'pcapkit.protocols.application.ntp_message.protocol.NTPMessage': (APP_UDP, 123),
@@ -76,11 +89,24 @@ EXPECTED = {
     'pcapkit.protocols.application.ospfv2.protocol.OSPFv2': (TRANSTYPE, 89),
     'pcapkit.protocols.application.ospfv3.protocol.OSPFv3': (TRANSTYPE, 89),
     'pcapkit.protocols.application.pop3.protocol.POP3': (APP_TCP, 110),
+    'pcapkit.protocols.application.radius.protocol.RADIUS': (APP_UDP, 1812),
     'pcapkit.protocols.application.rarp.protocol.RARP': (ETHERTYPE, 0x8035),
+    'pcapkit.protocols.application.rna.protocol.RNA': (APP_SCTP, 25471),
+    'pcapkit.protocols.application.rua.protocol.RUA': (APP_SCTP, 29169),
+    'pcapkit.protocols.application.s1ap.protocol.S1AP': (APP_SCTP, 36412),
+    'pcapkit.protocols.application.sabp.protocol.SABP': (APP_TCP, 3452),
+    'pcapkit.protocols.application.simco.protocol.SIMCO': (APP_SCTP, 7626),
     'pcapkit.protocols.application.smtp.protocol.SMTP': (APP_TCP, 25),
+    'pcapkit.protocols.application.snmp.protocol.SNMP': (APP_UDP, 161),
+    'pcapkit.protocols.application.snmpv1.protocol.SNMPv1': (APP_UDP, 161),
+    'pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c': (APP_UDP, 161),
+    'pcapkit.protocols.application.snmpv3.protocol.SNMPv3': (APP_UDP, 161),
     'pcapkit.protocols.application.ssh.protocol.SSH': (APP_TCP, 22),
     'pcapkit.protocols.application.sslv3.protocol.SSLv3': (APP_TCP, 443),
     'pcapkit.protocols.application.tls.protocol.TLS': (APP_TCP, 443),
+    'pcapkit.protocols.application.x2ap.protocol.X2AP': (APP_SCTP, 36422),
+    'pcapkit.protocols.application.xnap.protocol.XnAP': (APP_SCTP, 38422),
+    'pcapkit.protocols.application.xwap.protocol.XwAP': (APP_SCTP, 36462),
     'pcapkit.protocols.internet.ah.protocol.AH': (TRANSTYPE, 51),
     'pcapkit.protocols.internet.esp.protocol.ESP': (TRANSTYPE, 50),
     'pcapkit.protocols.internet.hip.protocol.HIP': (TRANSTYPE, 139),
@@ -100,12 +126,16 @@ EXPECTED = {
     'pcapkit.protocols.internet.mh.protocol.MH': (TRANSTYPE, 135),
     'pcapkit.protocols.link.arp.protocol.ARP': (ETHERTYPE, 0x0806),
     'pcapkit.protocols.link.c_tag.protocol.C_Tag': (ETHERTYPE, 0x8100),
+    'pcapkit.protocols.link.eapol.protocol.EAPOL': (ETHERTYPE, 0x888E),
     'pcapkit.protocols.link.ethernet.protocol.Ethernet': (LINKTYPE, 1),
     'pcapkit.protocols.link.frad.protocol.FRAD': (LINKTYPE, 107),
     'pcapkit.protocols.link.gre.protocol.GRE': (TRANSTYPE, 47),
     'pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11': (LINKTYPE, 105),
     'pcapkit.protocols.link.inarp.protocol.InARP': (ETHERTYPE, 0x0806),
+    'pcapkit.protocols.link.l2f.protocol.L2F': (APP_UDP, 1701),
+    'pcapkit.protocols.link.l2tp.protocol.L2TP': (APP_UDP, 1701),
     'pcapkit.protocols.link.l2tpv2.protocol.L2TPv2': (APP_UDP, 1701),
+    'pcapkit.protocols.link.l2tpv3.protocol.L2TPv3': (TRANSTYPE, 115),
     'pcapkit.protocols.link.linux_sll1.protocol.LinuxSLL1': (LINKTYPE, 113),
     'pcapkit.protocols.link.linux_sll2.protocol.LinuxSLL2': (LINKTYPE, 276),
     'pcapkit.protocols.link.llc.protocol.LLC': (LINKTYPE, 100),
@@ -123,12 +153,14 @@ EXPECTED = {
 #: Classes that keep another registry's code, in the same form. Netlink keeps
 #: ARPHRD_NETLINK, as LINKTYPE_NETLINK (253) names the SLL-framed form (#2627).
 #: SNAP keeps its LSAP, as none of the four registries names it (#2936), and so does
-#: the STP family, at LSAP 0x42 (#3115).
+#: the STP family, at LSAP 0x42 (#3115). EAP keeps its EAPOL Packet Type, for the
+#: same reason (#2974).
 EXCEPTIONS = {
     'pcapkit.protocols.application.mstp.protocol.MSTP': (LSAP, 0x42),
     'pcapkit.protocols.application.rstp.protocol.RSTP': (LSAP, 0x42),
     'pcapkit.protocols.application.stp.protocol.STP': (LSAP, 0x42),
     'pcapkit.protocols.application.stpv0.protocol.STPv0': (LSAP, 0x42),
+    'pcapkit.protocols.link.eap.protocol.EAP': (PACKETTYPE, 0x00),
     'pcapkit.protocols.link.netlink.protocol.Netlink': (ARPHRD, 824),
     'pcapkit.protocols.link.snap.protocol.SNAP': (LSAP, 0xAA),
 }
@@ -185,43 +217,75 @@ def _member(cls: 'Any') -> 'Any':
 def _instances() -> 'dict[str, Any]':
     """An instance of each AppType-valued class in :data:`EXPECTED`, by its path."""
     from pcapkit.const.http.frame import Frame
+    from pcapkit.protocols.application.asap.protocol import ASAP
     from pcapkit.protocols.application.bootp.protocol import BOOTP
     from pcapkit.protocols.application.dhcp.protocol import DHCP
     from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
     from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
     from pcapkit.protocols.application.dns.protocol import DNS
     from pcapkit.protocols.application.dtls.protocol import DTLS
+    from pcapkit.protocols.application.e1ap.protocol import E1AP
+    from pcapkit.protocols.application.enrp.protocol import ENRP
+    from pcapkit.protocols.application.f1ap.protocol import F1AP
+    from pcapkit.protocols.application.forces.protocol import ForCES
     from pcapkit.protocols.application.ftp.protocol import FTP
     from pcapkit.protocols.application.ftp_data.protocol import FTP_DATA
+    from pcapkit.protocols.application.hnbap.protocol import HNBAP
     from pcapkit.protocols.application.http.protocol import HTTP
     from pcapkit.protocols.application.httpv1.protocol import HTTPv1
     from pcapkit.protocols.application.httpv2.protocol import HTTPv2
     from pcapkit.protocols.application.imap.protocol import IMAP
+    from pcapkit.protocols.application.m2ap.protocol import M2AP
+    from pcapkit.protocols.application.m3ap.protocol import M3AP
+    from pcapkit.protocols.application.mqtt.protocol import MQTT
+    from pcapkit.protocols.application.mqttv311.protocol import MQTTv311
+    from pcapkit.protocols.application.mqttv5.protocol import MQTTv5
     from pcapkit.protocols.application.ngap.protocol import NGAP
+    from pcapkit.protocols.application.nntp.protocol import NNTP
     from pcapkit.protocols.application.ntp.protocol import NTP
     from pcapkit.protocols.application.ntp_control.protocol import NTPControl
     from pcapkit.protocols.application.ntp_message.protocol import NTPMessage
     from pcapkit.protocols.application.pop3.protocol import POP3
+    from pcapkit.protocols.application.radius.protocol import RADIUS
+    from pcapkit.protocols.application.rna.protocol import RNA
+    from pcapkit.protocols.application.rua.protocol import RUA
+    from pcapkit.protocols.application.s1ap.protocol import S1AP
+    from pcapkit.protocols.application.sabp.protocol import SABP
+    from pcapkit.protocols.application.simco.protocol import SIMCO
     from pcapkit.protocols.application.smtp.protocol import SMTP
+    from pcapkit.protocols.application.snmpv1.protocol import SNMPv1
+    from pcapkit.protocols.application.snmpv2c.protocol import SNMPv2c
+    from pcapkit.protocols.application.snmpv3.protocol import SNMPv3
     from pcapkit.protocols.application.ssh.protocol import SSH
     from pcapkit.protocols.application.sslv3.protocol import SSLv3
     from pcapkit.protocols.application.tls.protocol import TLS
+    from pcapkit.protocols.application.x2ap.protocol import X2AP
+    from pcapkit.protocols.application.xnap.protocol import XnAP
+    from pcapkit.protocols.application.xwap.protocol import XwAP
+    from pcapkit.protocols.link.l2f.protocol import L2F
+    from pcapkit.protocols.link.l2tp.protocol import L2TP
     from pcapkit.protocols.link.l2tpv2.protocol import L2TPv2
 
     # a ChangeCipherSpec record of each, under legacy version 0x0303, 0x0300 and 0xFEFD
     tls, sslv3 = b'\x14\x03\x03\x00\x01\x01', b'\x14\x03\x00\x00\x01\x01'
     dtls = b'\x14\xfe\xfd\x00\x00' + (1).to_bytes(6, 'big') + b'\x00\x01\x01'
 
+    # a SIMCO session establishment request, of the protocol version attribute it must hold
+    simco = bytes.fromhex('0101' '0008' '00000001' '0001' '0004' '03000000')
+
     # a DHCPDISCOVER carrying its DHCP Message Type option alone
     discover = DHCPv4.from_fields(options=({'code': 53, 'data': {'type': 1}},))
 
     return {
+        'pcapkit.protocols.application.asap.protocol.ASAP': ASAP.from_fields(type=8),
         'pcapkit.protocols.application.bootp.protocol.BOOTP': BOOTP.from_fields(),
         'pcapkit.protocols.application.dhcp.protocol.DHCP': DHCP(discover.data),
         'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': discover,
         'pcapkit.protocols.application.dhcpv6.protocol.DHCPv6': DHCPv6.from_fields(),
         'pcapkit.protocols.application.dns.protocol.DNS': DNS.from_fields(id=1),
         'pcapkit.protocols.application.dtls.protocol.DTLS': DTLS(dtls),
+        'pcapkit.protocols.application.enrp.protocol.ENRP': ENRP.from_fields(type=5, sender=1),
+        'pcapkit.protocols.application.forces.protocol.ForCES': ForCES.from_fields(type=0x0F, source=0x40000001, destination=2),
         'pcapkit.protocols.application.ftp.protocol.FTP': FTP(b'USER anonymous\r\n'),
         'pcapkit.protocols.application.ftp_data.protocol.FTP_DATA': FTP_DATA(b'abc'),
         'pcapkit.protocols.application.http.protocol.HTTP': HTTP(b'GET / HTTP/1.1\r\n\r\n'),
@@ -230,17 +294,32 @@ def _instances() -> 'dict[str, Any]':
         'pcapkit.protocols.application.httpv2.protocol.HTTPv2': HTTPv2.from_fields(type=Frame.DATA, sid=1,
                                                               frame={'data': b'x'}),
         'pcapkit.protocols.application.imap.protocol.IMAP': IMAP(b'a001 CAPABILITY\r\n'),
-        # unparsed, since decoding NGAP needs the optional pycrate
-        'pcapkit.protocols.application.ngap.protocol.NGAP': object.__new__(NGAP),
+        # a PINGREQ of each, which names no version, and a CONNECT the base reads as MQTT 3.1.1
+        'pcapkit.protocols.application.mqtt.protocol.MQTT': MQTT(bytes.fromhex('100c00044d5154540402003c0000')),
+        'pcapkit.protocols.application.mqttv311.protocol.MQTTv311': MQTTv311(b'\xc0\x00'),
+        'pcapkit.protocols.application.mqttv5.protocol.MQTTv5': MQTTv5(b'\xc0\x00'),
+        'pcapkit.protocols.application.nntp.protocol.NNTP': NNTP(b'CAPABILITIES\r\n'),
         'pcapkit.protocols.application.ntp.protocol.NTP': NTP(NTPMessage.from_fields().data),
         'pcapkit.protocols.application.ntp_control.protocol.NTPControl': NTPControl.from_fields(),
         'pcapkit.protocols.application.ntp_message.protocol.NTPMessage': NTPMessage.from_fields(),
         'pcapkit.protocols.application.pop3.protocol.POP3': POP3(b'QUIT\r\n'),
+        'pcapkit.protocols.application.radius.protocol.RADIUS': RADIUS.from_fields(),
+        'pcapkit.protocols.application.simco.protocol.SIMCO': SIMCO(simco, len(simco)),
         'pcapkit.protocols.application.smtp.protocol.SMTP': SMTP(b'QUIT\r\n'),
+        # an unparsed member of each, since decoding SNMP needs the optional pycrate
+        'pcapkit.protocols.application.snmp.protocol.SNMP': object.__new__(SNMPv1),
+        'pcapkit.protocols.application.snmpv1.protocol.SNMPv1': object.__new__(SNMPv1),
+        'pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c': object.__new__(SNMPv2c),
+        'pcapkit.protocols.application.snmpv3.protocol.SNMPv3': object.__new__(SNMPv3),
         'pcapkit.protocols.application.ssh.protocol.SSH': SSH(b'SSH-2.0-pcapkit\r\n'),
         'pcapkit.protocols.application.sslv3.protocol.SSLv3': SSLv3(sslv3),
         'pcapkit.protocols.application.tls.protocol.TLS': TLS(tls),
+        'pcapkit.protocols.link.l2f.protocol.L2F': L2F.from_fields(),
+        'pcapkit.protocols.link.l2tp.protocol.L2TP': L2TP(L2TPv2.from_fields().data),
         'pcapkit.protocols.link.l2tpv2.protocol.L2TPv2': L2TPv2.from_fields(version=2, tunnel_id=1, session_id=2),
+        # an unparsed member of the AP family each, since decoding it needs the optional pycrate
+        **{f'{cls.__module__}.{cls.__qualname__}': object.__new__(cls)
+           for cls in (E1AP, F1AP, HNBAP, M2AP, M3AP, NGAP, RNA, RUA, S1AP, SABP, X2AP, XnAP, XwAP)},
     }
 
 

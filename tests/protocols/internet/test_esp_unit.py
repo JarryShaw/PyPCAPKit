@@ -232,9 +232,11 @@ class ESPRegistryTests(unittest.TestCase):
                 self.assertIs(IntegritySuite.get(spelling, alias='ESP').integrity,
                               Integrity.AUTH_HMAC_SHA2_256_128)
 
+        # the AUTH_AES_*_GMAC suites are AH's, which shares the table (#3652)
         self.assertEqual(set(INTEGRITY_SUITES), {
             Integrity.NONE, Integrity.AUTH_HMAC_SHA1_96, Integrity.AUTH_AES_XCBC_96,
-            Integrity.AUTH_AES_CMAC_96, Integrity.AUTH_HMAC_SHA2_256_128, Integrity.AUTH_HMAC_SHA2_384_192,
+            Integrity.AUTH_AES_CMAC_96, Integrity.AUTH_AES_128_GMAC, Integrity.AUTH_AES_192_GMAC,
+            Integrity.AUTH_AES_256_GMAC, Integrity.AUTH_HMAC_SHA2_256_128, Integrity.AUTH_HMAC_SHA2_384_192,
             Integrity.AUTH_HMAC_SHA2_512_256,
         })
 
@@ -559,7 +561,7 @@ class ESPProtocolTests(unittest.TestCase):
         self.assertEqual(esp.info.next, TransType.IPv4)
 
         # the encapsulated datagram is dispatched to the next layer
-        self.assertEqual(str(ipv4.protochain), 'IPv4:ESP:IPv4:ICMP')
+        self.assertEqual(str(ipv4.protochain), 'IPv4:ESP:IPv4:ICMPv4')
         inner = esp.payload
         self.assertEqual(inner.info.src, ipaddress.ip_address('192.168.123.3'))
         self.assertEqual(inner.info.dst, ipaddress.ip_address('192.168.123.200'))
@@ -993,7 +995,7 @@ class ESPProtocolTests(unittest.TestCase):
                                      context=ESPContext(sa))
         try:
             frame = extraction.frame[0]
-            self.assertEqual(str(frame.protochain), 'Ethernet:IPv4:ESP:IPv4:ICMP')
+            self.assertEqual(str(frame.protochain), 'Ethernet:IPv4:ESP:IPv4:ICMPv4')
             esp = frame.info.ethernet.ipv4.esp
             self.assertIs(esp.status, ESPStatus.DECRYPTED)
             self.assertEqual(esp.plaintext, CASE7_PLAINTEXT)

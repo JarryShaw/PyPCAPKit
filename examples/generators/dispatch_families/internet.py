@@ -32,6 +32,7 @@ _OVER_IPV4 = frozenset({
     51,   # AH
     89,   # OSPFIGP
     111,  # IPX_in_IP
+    115,  # L2TP
     132,  # SCTP
 })
 
@@ -109,6 +110,10 @@ def _payload(code: 'int') -> 'bytes':
     if code == TransType.IPX_in_IP:
         from pcapkit.protocols.internet.ipx.protocol import IPX
         return bytes(IPX.from_fields())
+    if code == TransType.L2TP:
+        # An L2TPv3 data message over IP: its Session ID, then the frame (#2976).
+        from pcapkit.protocols.link.l2tpv3.protocol import L2TPv3
+        return bytes(L2TPv3.from_fields(udp=False, session_id=1, payload=b'\x01\x02\x03'))
     if code == TransType.SCTP:
         from pcapkit.const.sctp.chunk import Chunk
         from pcapkit.protocols.transport.sctp.protocol import SCTP
@@ -175,6 +180,7 @@ PINNED_TARGETS = {
     'internet/IPv6_NoNxt': ('pcapkit.protocols.misc.raw.protocol', 'Raw'),
     'internet/IPv6_Opts': ('pcapkit.protocols.internet.ipv6_opts.protocol', 'IPv6_Opts'),
     'internet/IPX_in_IP': ('pcapkit.protocols.internet.ipx.protocol', 'IPX'),
+    'internet/L2TP': ('pcapkit.protocols.link.l2tpv3.protocol', 'L2TPv3'),
     'internet/Mobility_Header': ('pcapkit.protocols.internet.mh.protocol', 'MH'),
     'internet/HIP': ('pcapkit.protocols.internet.hip.protocol', 'HIP'),
     'internet/SCTP': ('pcapkit.protocols.transport.sctp.protocol', 'SCTP'),

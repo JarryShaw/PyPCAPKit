@@ -24,6 +24,7 @@ Transfer Protocol (FTP) [*]_, whose octets it keeps undissected.
    .. rubric:: Properties
 
    .. autoproperty:: name
+   .. autoproperty:: alias
 
    .. rubric:: Methods
 

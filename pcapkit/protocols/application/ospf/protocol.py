@@ -216,8 +216,18 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
     @property
     def alias(self) -> 'str':
-        """Acronym of current protocol."""
-        return f'OSPFv{self._version}'
+        """Acronym of current protocol, by the version read; the class's name before.
+
+        .. versionchanged:: 1.12.0
+
+           Readable before a packet is read (:issue:`3719`).
+
+        """
+        try:
+            version = self._version
+        except AttributeError:
+            return super().alias
+        return f'OSPFv{version}'
 
     #: NOTE: On the base, as L2TP's is, so a consumer finds ``ospf`` whichever
     #: version was on the wire.

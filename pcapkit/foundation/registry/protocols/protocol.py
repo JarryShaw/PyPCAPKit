@@ -414,15 +414,15 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
     error.
 
     Note:
-        That example names ``L2TPv3``, which this package does not implement,
+        That example names :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`
         rather than :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`. It is
         v3 that is genuinely reachable both ways: :rfc:`3931` §4.1.1 puts it
         directly over IP on protocol 115 and §4.1.2 puts it over UDP on port
         1701. :class:`L2TPv2 <pcapkit.protocols.link.l2tpv2.protocol.L2TPv2>` answers on
         port 1701 only, and registering *it* at
         :attr:`TransType.L2TP <pcapkit.const.reg.transtype.TransType.L2TP>` would point the
-        :rfc:`2661` parser at a v3-over-IP header -- see :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`
-        and GitHub issue :issue:`548` for what that produced when measured.
+        :rfc:`2661` parser at a v3-over-IP header -- see GitHub issue :issue:`548`
+        for what that produced when measured.
 
     Args:
         protocol: Protocol class to register.

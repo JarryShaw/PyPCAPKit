@@ -113,14 +113,15 @@ crypto = [
     "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
     "gostcrypto==1.2.5",
 ]
-# for pycrate's ASN.1 codecs: NGAP's aligned PER, c.f.
-# pcapkit.protocols.application.ngap.protocol, and the DER of DHCPv6's Kerberos
-# options (#3632); named for the codecs rather than a protocol (#3659). A core
-# addon of ``all`` (#910) over its costs: ``pycrate_asn1dir`` is ~238 MB for the
-# 4.9 MB ``NGAP.py`` and 55 kB ``Kerberos.py`` read here, and LGPL-2.1+ where this
-# package is BSD-3-Clause. It stays an extra of its own, for those without ``cli``
-# and ``crypto``. No version floor: the entry points used are long-standing, and
-# 0.8.1, the release verified, is pure Python.
+# for pycrate's ASN.1 codecs: the aligned PER of the 3GPP and O-RAN application
+# protocols, c.f. pcapkit.protocols.application.ap.protocol (#3012), the DER of
+# DHCPv6's Kerberos options (#3632) and SNMP's BER (#2979, #3688); named for the
+# codecs rather than a protocol (#3659). A core addon of ``all`` (#910) over its
+# costs: ``pycrate_asn1dir`` is ~238 MB for the 0.1 to 11.5 MB modules of those
+# protocols, 55 kB ``Kerberos.py`` and 13 kB ``SNMP.py`` read here, and
+# LGPL-2.1+ where this package is BSD-3-Clause. It stays an extra of its own, for
+# those without ``cli`` and ``crypto``. No version floor: the entry points used
+# are long-standing, and 0.8.1, the release verified, is pure Python.
 asn1 = [ "pycrate" ]
 # for normal users
 DPKT = [ "dpkt" ]
@@ -199,9 +200,9 @@ PCAP_CT = [
 # from ``__init__`` instead. Upstream master has fixed it but has not released.
 PyPCAPFile = [ "pypcapfile; python_version < '3.12'" ]
 # for developers -- installs pcapkit.vendor's crawlers, run via
-# `pcapkit-vendor` to regenerate pcapkit.const. Includes ``pycrate`` so
-# pcapkit.vendor.ngap's crawlers (#880) can run, and ``requests``/
-# ``beautifulsoup4`` for the crawlers that import them at module scope
+# `pcapkit-vendor` to regenerate pcapkit.const. Includes ``pycrate`` so the
+# crawlers of the 3GPP and O-RAN application protocols (#880, #3012) can run,
+# and ``requests``/``beautifulsoup4`` for the crawlers that import them at module scope
 # (c.f. the ``test`` extra's own comment below for which, and #507). ``all``
 # carries core addons only (#910), so this extra names each of them itself
 # rather than leaning on ``all`` to also carry them -- ``pycrate`` happens to be
@@ -267,7 +268,7 @@ docs = [
     # ``docs/source/conf.py`` imports that release's private modules and is
     # written against it alone (#1856). tests/project/test_docs_typehints_pin_1856_unit.py
     # fails when the pins differ.
-    "sphinx-autodoc-typehints==3.17.9", "sphinxext-opengraph", "sphinx-copybutton",
+    "sphinx-autodoc-typehints==3.17.10", "sphinxext-opengraph", "sphinx-copybutton",
     "sphinxcontrib-mermaid",
     "typing-extensions", "mypy-extensions",
 ]
@@ -429,10 +430,12 @@ show_missing = true
 [tool.isort]
 # The protocol, reassembler and flow tracer package __init__ files keep their
 # imports in role blocks under headings, which isort would merge (#2534, #2882).
-# make isort passes its own flags.
+# make isort passes its own flags. The compiled SNMP modules stay as
+# pycrate_asn1c writes them (#3688).
 extend_skip_glob = [
     "pcapkit/protocols/*/*/__init__.py",
     "pcapkit/foundation/reassembly/*/__init__.py",
     "pcapkit/foundation/traceflow/*/__init__.py",
+    "pcapkit/protocols/application/snmp/asn1/_snmp.py",
 ]
 filter_files = true

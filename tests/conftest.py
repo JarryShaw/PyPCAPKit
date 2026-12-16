@@ -651,8 +651,8 @@ def _tier_guard_lock(exclusive: 'bool') -> 'Iterator[None]':
     :class:`~tests.test_tier_guard_xdist.XdistSubprocessTests` deliberately
     writes a real violation to disk, under :data:`~tests._tiers.PROBE_MODULE_NAME`, to
     reproduce the tier guard's own collection-time diagnostic end to end.
-    Serially the two never overlap; under the ``--dist load`` this
-    suite's CI jobs use, pytest-xdist may hand the two tests to different
+    Serially the two never overlap; under the ``--dist load`` of the
+    legs running them, pytest-xdist may hand the two tests to different
     worker processes at the same moment, and the scan can then observe the
     probe mid-life and report a violation nobody committed -- a real defect in
     the test suite's own concurrency, not a false positive, since the guard is

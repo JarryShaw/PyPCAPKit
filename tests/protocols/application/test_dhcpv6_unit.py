@@ -690,7 +690,7 @@ class OptionTests(DHCPv6TestCase):
                     build(message)
                 self.assertIsInstance(caught.exception.__cause__, cause)
         misspelt = {**full, 'options': [{'code': 53, 'data': {'type': 1, 'tpe': 1}}]}
-        with self.assertRaisesRegex(UnexpectedKeyword, r"^DHCP: \[Option 53\] unexpected keyword\(s\): 'tpe' "):
+        with self.assertRaisesRegex(UnexpectedKeyword, r"^DHCPv4: \[Option 53\] unexpected keyword\(s\): 'tpe' "):
             build(misspelt)
 
     def test_civic_address_and_geolocation(self) -> None:
