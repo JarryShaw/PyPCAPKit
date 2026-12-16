@@ -57,7 +57,12 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
    ``develop`` merges into ``main``. Each keeps the coverage of every :mod:`pcapkit`
    module it touches, and drops a test only when a named mutation shows another still
    catches what it guarded.
-#. **At a minor release,** ``develop`` **merges into** ``main`` (:issue:`2942`).
+#. **At a minor release,** ``develop`` **merges into** ``main`` (:issue:`2942`) through
+   a pull request from ``merge/develop-X.Y.0``, a copy of ``develop`` kept at its tip
+   until the merge; Milestone reads that name as ``develop``'s own (:doc:`workflows`).
+   The repository deletes a merged pull request's head branch (:issue:`3693`), which
+   removes the copy and leaves ``develop``, so nothing is deleted by hand
+   (:issue:`3737`).
 #. **The version-bump push** (`The One Manual Step`_) starts the release. The changelog
    pull request merges no later than that push, since the release ships its run's
    commit, whose :file:`CHANGELOG.md` leads the release body.
