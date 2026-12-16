@@ -5,9 +5,10 @@ name: Milestone
 # ships in without anyone setting it by hand; a manual run backfills the items
 # that have none. The rule is util/milestone.py's action_for and changes_for,
 # documented under "Milestone" in docs/source/contributing/workflows.rst; a
-# pull request into main other than develop's own, and the issues it closes,
-# take the milestone of the line `pcapkit.__version__` names (#3639). A
-# missing milestone is a warning, never created.
+# pull request into main other than develop's own or one from its
+# merge/develop-* copy (#3737), and the issues it closes, take the milestone of
+# the line `pcapkit.__version__` names (#3639). A missing milestone is a
+# warning, never created.
 #
 # SECURITY. `pull_request_target` gives this run a write token on events a
 # stranger can cause, so it must never execute anything the pull request

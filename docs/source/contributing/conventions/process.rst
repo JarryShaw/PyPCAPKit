@@ -393,7 +393,7 @@ closes take the released line's milestone**, the one ``main``'s ``__version__`` 
 open or closed, so a patch fix is not counted against the next minor: ruled in review
 of :pr:`3637` (:issue:`3634`). An issue stays there only while such a pull request
 closes it, so one closed unmerged hands its issues back to the lowest open milestone.
-``develop``'s own pull request into ``main`` at a minor release carries the next
+A minor release's merge into ``main``, from a copy of ``develop``, carries the next
 line's work, so the rule leaves it out. Work closed without shipping -- an unmerged
 pull request, an issue closed as not planned -- takes no milestone.
 :file:`.github/workflows/milestone.yml` gives an item the open milestone as it opens,

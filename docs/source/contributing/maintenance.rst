@@ -605,7 +605,9 @@ Remote Branch Cleanup
 As ruled on :issue:`3693`:
 
 *  **A pull request's branch is deleted when it merges**: the repository deletes head
-   branches automatically.
+   branches automatically, ``develop`` included. So ``develop`` is never a pull
+   request's head: a minor release merges a copy of it into ``main``
+   (:ref:`release-lines`, :issue:`3737`).
 *  **The sweep deletes the branch of a pull request closed unmerged**, one branch per
    call, through the REST API:
    ``gh api -X DELETE repos/JarryShaw/PyPCAPKit/git/refs/heads/<branch>``. A

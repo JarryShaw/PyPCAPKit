@@ -8,10 +8,10 @@ and :func:`changes_for` are the only places the rule is written in code:
   open milestone titled after the checked-out ``pcapkit.__version__``,
   ``PyPCAPKit v<major>.<minor>`` (:func:`milestone_title`), or, where that one is
   closed, the open release milestone lowest above it (:func:`target_milestone`);
-* a pull request into :data:`RELEASED`, other than :data:`NEXT`'s own
-  (:func:`ships_in_released_line`), gets the milestone with that title, open or
-  closed (:func:`line_milestone`), and each issue it closes that the rule above
-  gives a milestone moves there with it (#3639);
+* a pull request into :data:`RELEASED`, other than :data:`NEXT`'s own or one from
+  a copy of it (:func:`ships_in_released_line`), gets the milestone with that title,
+  open or closed (:func:`line_milestone`), and each issue it closes that the rule
+  above gives a milestone moves there with it (#3639);
 * a pull request closed unmerged, or an issue closed as not planned or as a
   duplicate, loses any milestone it has, whichever that is; one into
   :data:`RELEASED` also hands each open issue it closes that holds the line's
@@ -117,9 +117,13 @@ NOT_PLANNED = frozenset({'not_planned', 'duplicate'})
 
 #: The released line's branch; a pull request into it ships in the line ``__version__`` names.
 RELEASED = 'main'
-#: The next minor's branch; its own pull request into :data:`RELEASED` is a minor
-#: release's merge, which ships in the next line.
+#: The next minor's branch; its own pull request into :data:`RELEASED`, or one from
+#: a copy of it (:data:`NEXT_COPY`), is a minor release's merge, which ships in the
+#: next line.
 NEXT = 'develop'
+#: The prefix of ``merge/develop-X.Y.0``, the copy of :data:`NEXT` a minor release's
+#: merge is opened from, so that merging deletes the copy, not :data:`NEXT` (#3737).
+NEXT_COPY = f'merge/{NEXT}-'
 #: A pull request's branches and the issues it closes, by :func:`read_pull`.
 PULL_QUERY = '''query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
@@ -370,13 +374,15 @@ def from_here(pull: 'dict[str, Any]', repo: 'str') -> 'bool':
 def ships_in_released_line(pull: 'dict[str, Any]', repo: 'str') -> 'bool':
     """Whether a pull request, as :func:`read_pull` reads it, ships in the released line.
 
-    One into :data:`RELEASED` does, except ``repo``'s own :data:`NEXT`: that is a
-    minor release's merge, carrying the next line's work.
+    One into :data:`RELEASED` does, except one from ``repo``'s own :data:`NEXT` or a
+    copy of it (:data:`NEXT_COPY`): that is a minor release's merge, carrying the
+    next line's work.
 
     """
     if pull['baseRefName'] != RELEASED:
         return False
-    return not (pull['headRefName'] == NEXT and from_here(pull, repo))
+    head = pull['headRefName']
+    return not ((head == NEXT or head.startswith(NEXT_COPY)) and from_here(pull, repo))
 
 
 def moves_issues(pull: 'dict[str, Any]', repo: 'str', merged: 'bool') -> 'bool':
