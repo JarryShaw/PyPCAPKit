@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """BGP-4 over TCP port 179 (#2981).
 
-A layer reads as one message, its header and the message its Type gives, and
-rebuilds byte for byte, from its data model and from the fields it is made of.
+A ``BGPv4`` layer reads as one message, its header and the message its Type gives,
+and rebuilds byte for byte, from its data model and from the fields it is made of.
 Further messages in a segment chain as further layers (#2536); what opens no
 whole message stays raw. A ``BGPContext`` gives the session state the octets do
 not carry. Every octet string is built here.
@@ -563,73 +563,73 @@ class BGPTestCase(unittest.TestCase):
 
     def assertRoundTrip(self, raw: bytes, context: 'Any' = None) -> 'Any':  # pylint: disable=invalid-name
         """Parse ``raw``, check it rebuilds from its data model, and return the layer."""
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
-        layer = BGP(raw, context=context)
+        layer = BGPv4(raw, context=context)
         self.assertEqual(layer.data, raw)
-        self.assertEqual(BGP.from_data(layer.info, context=context).data, raw)
-        self.assertEqual(BGP.from_data(layer.info.to_dict(), context=context).data, raw)
+        self.assertEqual(BGPv4.from_data(layer.info, context=context).data, raw)
+        self.assertEqual(BGPv4.from_data(layer.info.to_dict(), context=context).data, raw)
         return layer
 
     def assertClean(self, raw: bytes, context: 'Any' = None) -> 'Any':  # pylint: disable=invalid-name
         """Check ``raw`` reads, rebuilds and makes from its fields without a warning, and return the layer."""
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         with self.subTest(raw=raw[:64].hex()), warnings.catch_warnings():
             warnings.simplefilter('error')
             layer = self.assertRoundTrip(raw, context)
-            fields = BGP._make_data(layer.info)  # pylint: disable=protected-access
-            self.assertEqual(BGP.from_fields(context=context, **fields).data, raw)
+            fields = BGPv4._make_data(layer.info)  # pylint: disable=protected-access
+            self.assertEqual(BGPv4.from_fields(context=context, **fields).data, raw)
         return layer
 
     def assertMakes(self, raw: bytes, **fields: 'Any') -> None:  # pylint: disable=invalid-name
         """Check ``fields`` make ``raw``, which reads and rebuilds as made."""
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         with self.subTest(raw=raw[:64].hex()):
-            self.assertEqual(BGP.from_fields(**fields).data.hex(), raw.hex())
+            self.assertEqual(BGPv4.from_fields(**fields).data.hex(), raw.hex())
             self.assertClean(raw)
 
     def assertRefuses(self, message: str, /, **fields: 'Any') -> None:  # pylint: disable=invalid-name
         """Check ``fields`` make nothing, as ``message`` says."""
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
         from pcapkit.utilities.exceptions import ProtocolError
 
         with self.subTest(message=message), warnings.catch_warnings():
             warnings.simplefilter('ignore')
             with self.assertRaises(ProtocolError) as caught:
-                BGP.from_fields(**fields)
-            self.assertEqual(str(caught.exception), f'BGP: {message}')
+                BGPv4.from_fields(**fields)
+            self.assertEqual(str(caught.exception), f'BGP-4: {message}')
 
     def assertOutcome(self, raw: bytes, expected: 'Outcome',  # pylint: disable=invalid-name
                       context: 'Any' = None) -> None:
         """Check ``raw`` reads, rebuilds and builds from its fields as ``expected`` has it."""
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
         from pcapkit.utilities.exceptions import ProtocolError
 
         if isinstance(expected, Refused):
             with self.assertRaises(ProtocolError) as caught:
-                BGP(raw, context=context)
-            self.assertEqual(str(caught.exception), f'BGP: {expected}')
+                BGPv4(raw, context=context)
+            self.assertEqual(str(caught.exception), f'BGP-4: {expected}')
             return
-        messages = tuple(f'BGP: {message}' for message in expected)
+        messages = tuple(f'BGP-4: {message}' for message in expected)
         with collect_protocol_warnings() as parsed:
-            layer = BGP(raw, context=context)
+            layer = BGPv4(raw, context=context)
         self.assertEqual((layer.data, tuple(parsed)), (raw, messages))
         with collect_protocol_warnings() as rebuilt:
-            data = BGP.from_data(layer.info, context=context).data
+            data = BGPv4.from_data(layer.info, context=context).data
         self.assertEqual((data, tuple(rebuilt)), (raw, messages))
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
-            fields = BGP._make_data(layer.info)  # pylint: disable=protected-access
+            fields = BGPv4._make_data(layer.info)  # pylint: disable=protected-access
         if any(BUILT.search(message) is None for message in messages):
             with warnings.catch_warnings(), self.assertRaises(ProtocolError) as caught:
                 warnings.simplefilter('ignore')
-                BGP.from_fields(context=context, **fields)
+                BGPv4.from_fields(context=context, **fields)
             self.assertIn(str(caught.exception), messages)
         else:
             with collect_protocol_warnings() as built:
-                data = BGP.from_fields(context=context, **fields).data
+                data = BGPv4.from_fields(context=context, **fields).data
             self.assertEqual((data, tuple(built)), (raw, messages))
 
 
@@ -833,9 +833,9 @@ class BGPMakeTests(BGPTestCase):
     """A message is made from its fields, as its Type's format gives them."""
 
     def test_the_defaults(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
-        self.assertEqual(BGP.from_fields().data, KEEPALIVE)
+        self.assertEqual(BGPv4.from_fields().data, KEEPALIVE)
         for type_, raw in ((2, msg(2, bytes(4))), (3, msg(3, b'\x06\x00')), (5, rr(b''))):
             with self.subTest(type=type_):
                 self.assertMakes(raw, type=type_)
@@ -854,13 +854,13 @@ class BGPMakeTests(BGPTestCase):
         self.assertMakes(KEEPALIVE + KEEPALIVE, payload=KEEPALIVE)
 
     def test_an_open_of_the_extended_format(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         self.assertMakes(open_ext(ext_param(2, cap(65, struct.pack('!I', 65001)))), type=1,
                          message=dict(OPEN, extended_length=9,
                                       parameters=[{'type': 2, 'value': [{'code': 65, 'value': {'asn': 65001}}]}]))
         # NOTE: Parameters that do not fit the other format take the extended one.
-        message = BGP.from_fields(type=1, message=dict(OPEN, parameters=[{'type': 2, 'value': [
+        message = BGPv4.from_fields(type=1, message=dict(OPEN, parameters=[{'type': 2, 'value': [
             {'code': 3, 'value': bytes(200)}, {'code': 3, 'value': bytes(200)}]}])).info.message
         self.assertEqual((message.parameters_length, message.extended_length, message.parameters[0].length),
                          (255, 407, 404))
@@ -941,19 +941,19 @@ class BGPMakeTests(BGPTestCase):
         self.assertRefuses("invalid type: 'OPEN'", type='OPEN')
 
     def test_a_data_model_makes_its_message(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         for raw in (open_(caps(cap(2))), update(), msg(3, b'\x06\x02'), rr(b'')):
             with self.subTest(raw=raw.hex()):
-                info = BGP(raw).info
-                self.assertEqual(BGP.from_fields(type=info.type, message=info.message).data, raw)
+                info = BGPv4(raw).info
+                self.assertEqual(BGPv4.from_fields(type=info.type, message=info.message).data, raw)
 
     def test_a_key_its_builder_never_reads_is_refused(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
         from pcapkit.utilities.exceptions import UnexpectedKeyword
 
         with self.assertRaises(UnexpectedKeyword):
-            BGP.from_fields(type=1, message=dict(OPEN, bogus=0))
+            BGPv4.from_fields(type=1, message=dict(OPEN, bogus=0))
 
     def test_what_does_not_fit_is_refused(self) -> None:
         refusals = (
@@ -1063,7 +1063,7 @@ class BGPChainTests(BGPTestCase):
         from pcapkit.const.bgp.message_type import MessageType
 
         layer = self.assertRoundTrip(update() + KEEPALIVE + open_())
-        self.assertEqual(str(layer.protochain), 'BGP:BGP:BGP')
+        self.assertEqual(str(layer.protochain), 'BGP-4:BGP-4:BGP-4')
         self.assertEqual((layer.length, layer.payload.length, layer.payload.payload.type),
                          (len(update()), 19, MessageType.OPEN))
 
@@ -1071,33 +1071,33 @@ class BGPChainTests(BGPTestCase):
         for tail in (KEEPALIVE[:5], KEEPALIVE[:18], msg(4, length=40)):
             with self.subTest(tail=tail.hex()):
                 layer = self.assertRoundTrip(update() + tail)
-                self.assertEqual(str(layer.protochain), 'BGP:Raw')
+                self.assertEqual(str(layer.protochain), 'BGP-4:Raw')
                 self.assertEqual(layer.payload.data, tail)
 
     def test_a_further_message_refused_keeps_its_error(self) -> None:
         layer = self.assertRoundTrip(update() + msg(4, length=18) + bytes(3))
-        self.assertEqual(str(layer.protochain), 'BGP:Raw')
-        self.assertEqual(layer.payload.info.error, 'BGP: invalid length: 18')
+        self.assertEqual(str(layer.protochain), 'BGP-4:Raw')
+        self.assertEqual(layer.payload.info.error, 'BGP-4: invalid length: 18')
 
     def test_a_marker_after_another(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         raw = KEEPALIVE + msg(4, marker=bytes(16))
-        for value, chain, warned in ((None, 'BGP:BGP', [f'BGP: {ZERO}']), ('dpkt', 'BGP:BGP', [f'BGP: {ZERO}']),
-                                     ('wireshark', 'BGP:BGP', [f'BGP: {ZERO}']), ('scapy', 'BGP:Raw', [])):
+        for value, chain, warned in ((None, 'BGP-4:BGP-4', [f'BGP-4: {ZERO}']), ('dpkt', 'BGP-4:BGP-4', [f'BGP-4: {ZERO}']),
+                                     ('wireshark', 'BGP-4:BGP-4', [f'BGP-4: {ZERO}']), ('scapy', 'BGP-4:Raw', [])):
             with self.subTest(mimic=value), mimic(value):
                 with collect_protocol_warnings() as messages:
-                    layer = BGP(raw)
+                    layer = BGPv4(raw)
                 self.assertEqual((str(layer.protochain), messages, layer.data), (chain, warned, raw))
         with mimic('scapy'):
-            self.assertEqual(BGP(raw).payload.info.error, f'BGP: {ZERO}')
+            self.assertEqual(BGPv4(raw).payload.info.error, f'BGP-4: {ZERO}')
 
     def test_a_stop_at_the_layer(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         for kwargs in ({'layer': 'Application'}, {'protocol': 'BGP'}):
             with self.subTest(**kwargs):
-                self.assertEqual(str(BGP(update() + KEEPALIVE, **kwargs).protochain), 'BGP:Raw')
+                self.assertEqual(str(BGPv4(update() + KEEPALIVE, **kwargs).protochain), 'BGP-4:Raw')
 
 
 class BGPContextTests(BGPTestCase):
@@ -1112,7 +1112,7 @@ class BGPContextTests(BGPTestCase):
         self.assertEqual(repr(context),
                          'BGPContext(four_octet_as=True, extended_message=False, add_path=[(1, 1), (2, 1)])')
         self.assertEqual(repr(BGPContext()), 'BGPContext(four_octet_as=None, extended_message=None, add_path=[])')
-        self.assertEqual(BGPContext.protocol(), ('BGP',))
+        self.assertEqual(BGPContext.protocol(), ('BGP-4',))
 
     def test_a_state_of_no_meaning_is_refused(self) -> None:
         from pcapkit.protocols.application.bgp.protocol import BGPContext
@@ -1164,7 +1164,8 @@ class BGPContextTests(BGPTestCase):
                 self.assertClean(raw, BGPContext(extended_message=state))
 
     def test_path_identifiers(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
+        from pcapkit.protocols.application.bgp.protocol import BGPContext
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         raw = update(nlri=b'\x00\x00\x00\x07' + NLRI)
         context = BGPContext(add_path=[(1, 1)])
@@ -1174,7 +1175,7 @@ class BGPContextTests(BGPTestCase):
         value = self.assertClean(raw, BGPContext(add_path=[(2, 1)])).info.message.path_attributes[2].value
         self.assertEqual([(prefix.path_id, prefix.length) for prefix in value.nlri], [(7, 32)])
         # NOTE: A construction reads back at the Path Identifiers it built, not the context's.
-        built = BGP.from_fields(type=2, message={'path_attributes': WELL_KNOWN,
+        built = BGPv4.from_fields(type=2, message={'path_attributes': WELL_KNOWN,
                                                  'nlri': [{'prefix': '192.0.2.0/24', 'path_id': 7}]})
         self.assertEqual(built.data, update(nlri=b'\x00\x00\x00\x07' + NLRI))
         self.assertEqual(built.info.message.nlri[0].path_id, 7)
@@ -1198,16 +1199,17 @@ class BGPContextTests(BGPTestCase):
                     self.assertOutcome(update(nlri=nlri), expected, context)
 
     def test_a_construction_takes_the_width_it_builds_at(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
+        from pcapkit.protocols.application.bgp.protocol import BGPContext
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         attributes = [WELL_KNOWN[0], {'type': 2, 'value': {'segments': [{'asns': [65001]}], 'asn_length': 4}},
                       WELL_KNOWN[2], {'type': 7, 'value': {'asn': 65001, 'address': '10.0.0.1'}}]
-        built = BGP.from_fields(type=2, message={'path_attributes': attributes, 'nlri': [{'prefix': '192.0.2.0/24'}]})
+        built = BGPv4.from_fields(type=2, message={'path_attributes': attributes, 'nlri': [{'prefix': '192.0.2.0/24'}]})
         raw = path(b'\x02\x01\x00\x00\xfd\xe9', attr(0xc0, 7, b'\x00\x00\xfd\xe9\x0a\x00\x00\x01'))
         self.assertEqual(built.data, raw)
         self.assertEqual(built.info.message.path_attributes[3].value.asn_length, 4)
         # NOTE: The context gives the width a construction takes by default.
-        built = BGP.from_fields(type=2, message={'path_attributes': WELL_KNOWN, 'nlri': [{'prefix': '192.0.2.0/24'}]},
+        built = BGPv4.from_fields(type=2, message={'path_attributes': WELL_KNOWN, 'nlri': [{'prefix': '192.0.2.0/24'}]},
                                 context=BGPContext(four_octet_as=True))
         self.assertEqual(built.data, path(b'\x02\x01\x00\x00\xfd\xe9'))
 
@@ -1234,7 +1236,8 @@ class BGPWidthTests(BGPTestCase):
         return value if isinstance(value, bytes) else value.asn_length
 
     def test_wireshark_guesses_them(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
+        from pcapkit.protocols.application.bgp.protocol import BGPContext
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         zero = b'\x02\x02\x00\x00\xfd\xe9\x02\x01\xfd\xea'
         off = b'\x02\x01\x00\x01\x02\x03'
@@ -1267,7 +1270,7 @@ class BGPWidthTests(BGPTestCase):
                         continue
                     with warnings.catch_warnings():
                         warnings.simplefilter('ignore')
-                        self.assertEqual(self.as_path(BGP(raw, context=context)), expected)
+                        self.assertEqual(self.as_path(BGPv4(raw, context=context)), expected)
         # NOTE: ``dissect_bgp_path_attr`` reads an AGGREGATOR at its length less four, whatever the
         # preference or the AS_PATH, and so a construction builds it.
         for raw, context, expected in ((path(EITHER, AGGREGATOR_8), None, ((2, [(65001, 65002), (65003,)]), 4)),
@@ -1278,7 +1281,8 @@ class BGPWidthTests(BGPTestCase):
                 self.assertEqual((self.as_path(layer), self.aggregator(layer)), expected)
 
     def test_wireshark_guesses_each_as_path(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
+        from pcapkit.protocols.application.bgp.protocol import BGPContext
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         # NOTE: ``dissect_bgp_path_attr`` has the heuristic guess for each AS_PATH, as tshark 5.0.0
         # reads EITHER as AS2 65001 65002 65003 and FOUR as AS4 65001 in either order.
@@ -1293,7 +1297,7 @@ class BGPWidthTests(BGPTestCase):
             with self.subTest(widths=(one[0], other[0])), mimic('wireshark'):
                 layer = self.assertClean(raw)
                 self.assertEqual((self.as_path(layer), self.as_path(layer, 3)), (one, other))
-                built = BGP.from_fields(type=2, message=message)
+                built = BGPv4.from_fields(type=2, message=message)
                 self.assertEqual((built.data, self.as_path(built), self.as_path(built, 3)), (raw, one, other))
                 # NOTE: A context sets one width for all, as the ``bgp_asn_len`` preference does.
                 wide = {EITHER: (4, [(0xFDE9FDEA, 0x0201FDEB)]), FOUR: four}
@@ -1306,7 +1310,8 @@ class BGPWidthTests(BGPTestCase):
                                    type=2, message=message)
 
     def test_scapy_takes_two(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
+        from pcapkit.protocols.application.bgp.protocol import BGPContext
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         # NOTE: ``use_2_bytes_asn`` has ``ASPathSegmentPacketListField`` read two octets, and a context
         # stands for it; ``BGPPAAggregator`` reads a ``ShortField``, whatever it is.
@@ -1325,13 +1330,13 @@ class BGPWidthTests(BGPTestCase):
                 self.assertOutcome(raw, warned, context)
                 with warnings.catch_warnings():
                     warnings.simplefilter('ignore')
-                    layer = BGP(raw, context=context)
+                    layer = BGPv4(raw, context=context)
                 self.assertEqual(self.as_path(layer), as_path)
                 if aggregator is not None:
                     self.assertEqual(self.aggregator(layer), aggregator)
 
     def test_an_empty_as_path(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         # NOTE: An empty AS_PATH, as iBGP sends (RFC 4271 section 5.1.2), holds no AS number, and takes
         # two octets where nothing settles them (RFC 6793 section 4); unset, an AGGREGATOR does.
@@ -1339,7 +1344,7 @@ class BGPWidthTests(BGPTestCase):
             with self.subTest(mimic=value), mimic(value):
                 self.assertEqual(self.as_path(self.assertClean(path(b''))), (2, []))
                 self.assertEqual(self.as_path(self.assertClean(path(b'', AGGREGATOR_8))), (aggregated, []))
-        built = BGP.from_fields(type=2, message={'path_attributes': [WELL_KNOWN[0], {'type': 2, 'value': {}},
+        built = BGPv4.from_fields(type=2, message={'path_attributes': [WELL_KNOWN[0], {'type': 2, 'value': {}},
                                                                      WELL_KNOWN[2]],
                                                  'nlri': [{'prefix': '192.0.2.0/24'}]})
         self.assertEqual((built.data, self.as_path(built)), (path(b''), (2, [])))
@@ -1349,9 +1354,9 @@ class BGPRegistryTests(BGPTestCase):
     """Messages, capabilities and attributes are registered at the class (#2981)."""
 
     def setUp(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
-        for registry in (BGP.__message__, BGP.__capability__, BGP.__attribute__):
+        for registry in (BGPv4.__message__, BGPv4.__capability__, BGPv4.__attribute__):
             self.addCleanup(self.restore, registry, dict(registry))
 
     @staticmethod
@@ -1364,25 +1369,25 @@ class BGPRegistryTests(BGPTestCase):
         from pcapkit.const.bgp.capability import Capability
         from pcapkit.const.bgp.message_type import MessageType
         from pcapkit.const.bgp.path_attribute import PathAttribute
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         with warnings.catch_warnings():
             warnings.simplefilter('error')
-            BGP.register_message(MessageType.OPEN, 'open')
-            BGP.register_capability(Capability.ADD_PATH_Capability, 'add_path')
-            BGP.register_attribute(PathAttribute.ORIGIN, 'origin')
+            BGPv4.register_message(MessageType.OPEN, 'open')
+            BGPv4.register_capability(Capability.ADD_PATH_Capability, 'add_path')
+            BGPv4.register_attribute(PathAttribute.ORIGIN, 'origin')
 
     def test_a_different_entry_warns_and_overrides(self) -> None:
         from pcapkit.const.bgp.capability import Capability
         from pcapkit.const.bgp.message_type import MessageType
         from pcapkit.const.bgp.path_attribute import PathAttribute
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
         from pcapkit.utilities.warnings import RegistryWarning
 
-        for register, code, kind in ((BGP.register_message, MessageType.ROUTE_REFRESH, 'message'),
-                                     (BGP.register_capability, Capability.Route_Refresh_Capability_for_BGP_4,
+        for register, code, kind in ((BGPv4.register_message, MessageType.ROUTE_REFRESH, 'message'),
+                                     (BGPv4.register_capability, Capability.Route_Refresh_Capability_for_BGP_4,
                                       'capability'),
-                                     (BGP.register_attribute, PathAttribute.ORIGIN, 'attribute')):
+                                     (BGPv4.register_attribute, PathAttribute.ORIGIN, 'attribute')):
             with self.subTest(kind=kind), self.assertWarnsRegex(RegistryWarning, f'^BGP {kind} .* already registered'):
                 register(code, 'unknown')
         # NOTE: What broke the format of the method replaced reads as raw octets now.
@@ -1393,16 +1398,16 @@ class BGPRegistryTests(BGPTestCase):
                          .info.message.path_attributes[0].value, b'\x00\x00')
 
     def test_a_pair_of_callables(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
         from pcapkit.utilities.warnings import RegistryWarning
 
         with self.assertWarnsRegex(RegistryWarning, '^BGP message 4 already registered'):
-            BGP.register_message(4, (lambda type_, data: {'raw': data}, lambda type_, data: bytes(data['raw'])))
+            BGPv4.register_message(4, (lambda type_, data: {'raw': data}, lambda type_, data: bytes(data['raw'])))
         with warnings.catch_warnings():
             warnings.simplefilter('error')
-            BGP.register_capability(3, (lambda code, data: {'raw': data}, lambda code, data: bytes(data['raw'])))
-            BGP.register_attribute(99, (lambda code, data: {'raw': data}, lambda code, data: bytes(data['raw'])))
-        self.assertEqual(BGP(KEEPALIVE).info.message, {'raw': b''})
+            BGPv4.register_capability(3, (lambda code, data: {'raw': data}, lambda code, data: bytes(data['raw'])))
+            BGPv4.register_attribute(99, (lambda code, data: {'raw': data}, lambda code, data: bytes(data['raw'])))
+        self.assertEqual(BGPv4(KEEPALIVE).info.message, {'raw': b''})
         self.assertMakes(KEEPALIVE, message={'raw': b''})
         self.assertMakes(open_(caps(cap(3, b'ab'))), type=1, message=dict(OPEN, parameters=[
             {'type': 2, 'value': [{'code': 3, 'value': {'raw': b'ab'}}]}]))
@@ -1411,23 +1416,23 @@ class BGPRegistryTests(BGPTestCase):
             'nlri': [{'prefix': '192.0.2.0/24'}]})
 
     def test_a_name_of_no_methods_is_refused(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
         from pcapkit.utilities.exceptions import ProtocolError
 
-        BGP.__message__[4] = 'nosuch'
-        BGP.__capability__[2] = 'nosuch'
-        BGP.__attribute__[1] = 'nosuch'
+        BGPv4.__message__[4] = 'nosuch'
+        BGPv4.__capability__[2] = 'nosuch'
+        BGPv4.__attribute__[1] = 'nosuch'
         for raw, kind in ((KEEPALIVE, 'message'), (open_(caps(cap(2))), 'capability'), (update(), 'attribute')):
             with self.subTest(kind=kind), self.assertRaises(ProtocolError) as caught:
-                BGP(raw)
-            self.assertEqual(str(caught.exception), f"BGP: no {kind} methods named 'nosuch'")
+                BGPv4(raw)
+            self.assertEqual(str(caught.exception), f"BGP-4: no {kind} methods named 'nosuch'")
 
     def test_the_foundation_registrars(self) -> None:
         from pcapkit.const.bgp.capability import Capability
         from pcapkit.const.bgp.message_type import MessageType
         from pcapkit.const.bgp.path_attribute import PathAttribute
         from pcapkit.foundation.registry import register_bgp_attribute, register_bgp_capability, register_bgp_message
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
         from pcapkit.utilities.exceptions import RegistryError
 
         for register, code, other in ((register_bgp_message, MessageType.KEEPALIVE, PathAttribute.ORIGIN),
@@ -1443,9 +1448,9 @@ class BGPRegistryTests(BGPTestCase):
             register_bgp_message(MessageType.ROUTE_REFRESH, 'unknown')
             register_bgp_capability(Capability.Route_Refresh_Capability_for_BGP_4, 'unknown')
             register_bgp_attribute(PathAttribute.ORIGIN, 'unknown')
-        self.assertEqual((BGP.__message__[MessageType.ROUTE_REFRESH],
-                          BGP.__capability__[Capability.Route_Refresh_Capability_for_BGP_4],
-                          BGP.__attribute__[PathAttribute.ORIGIN]), ('unknown', 'unknown', 'unknown'))
+        self.assertEqual((BGPv4.__message__[MessageType.ROUTE_REFRESH],
+                          BGPv4.__capability__[Capability.Route_Refresh_Capability_for_BGP_4],
+                          BGPv4.__attribute__[PathAttribute.ORIGIN]), ('unknown', 'unknown', 'unknown'))
 
 
 class BGPDispatchTests(BGPTestCase):
@@ -1454,8 +1459,8 @@ class BGPDispatchTests(BGPTestCase):
     def test_port(self) -> None:
         from pcapkit.protocols.transport.tcp.protocol import TCP
 
-        for segment, chain in ((_segment(KEEPALIVE), 'TCP:BGP'), (_segment(open_(), 179, 40000), 'TCP:BGP'),
-                               (_segment(update() + KEEPALIVE), 'TCP:BGP:BGP'), (_segment(KEEPALIVE[:5]), 'TCP:Raw')):
+        for segment, chain in ((_segment(KEEPALIVE), 'TCP:BGP-4'), (_segment(open_(), 179, 40000), 'TCP:BGP-4'),
+                               (_segment(update() + KEEPALIVE), 'TCP:BGP-4:BGP-4'), (_segment(KEEPALIVE[:5]), 'TCP:Raw')):
             with self.subTest(segment=segment[20:].hex()):
                 tcp = TCP(segment)
                 self.assertEqual(str(tcp.protochain), chain)
@@ -1482,30 +1487,34 @@ class BGPProtocolTests(BGPTestCase):
     def test_members(self) -> None:
         from pcapkit.const.bgp.message_type import MessageType
         from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
-        layer = BGP(KEEPALIVE)
-        self.assertEqual((layer.name, layer.alias, layer.layer, layer.length, layer.info_name, layer.type, BGP.id(),
-                          BGP.__index__()),
-                         ('Border Gateway Protocol', 'BGP', 'Application', 19, 'bgp', MessageType.KEEPALIVE, ('BGP',),
-                          179))
+        layer = BGPv4(KEEPALIVE)
+        self.assertEqual((layer.name, layer.alias, layer.layer, layer.length, layer.info_name, layer.type, BGPv4.id(),
+                          BGPv4.__index__()),
+                         ('Border Gateway Protocol 4', 'BGP-4', 'Application', 19, 'bgp', MessageType.KEEPALIVE,
+                          ('BGP-4',), 179))
         self.assertEqual(layer.__length_hint__(), 19)
-        self.assertIs(BGP.index_member(), AppType_TCP.bgp)
+        self.assertIs(BGPv4.index_member(), AppType_TCP.bgp)
 
     def test_schema(self) -> None:
-        from pcapkit.protocols.application.bgp.schema import BGP as Schema_BGP
-        from pcapkit.protocols.application.bgp.schema import bgp_message_length
+        from pcapkit.protocols.application.bgpv4.schema import BGPv4 as Schema_BGPv4
+        from pcapkit.protocols.application.bgpv4.schema import bgp_message_length
 
-        self.assertEqual(Schema_BGP(marker=MARKER, length=19, type=4, message=b'', payload=KEEPALIVE).pack(),
+        self.assertEqual(Schema_BGPv4(marker=MARKER, length=19, type=4, message=b'', payload=KEEPALIVE).pack(),
                          KEEPALIVE + KEEPALIVE)
         self.assertEqual([bgp_message_length({'length': length}) for length in (18, 19, 23)], [0, 0, 4])
 
     def test_package_exports(self) -> None:
-        import pcapkit.protocols.application.bgp as package
-        from pcapkit.protocols.application.bgp import data, schema
+        import pcapkit.protocols.application.bgp as family
+        import pcapkit.protocols.application.bgpv4 as package
+        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4 import data, schema
 
-        self.assertEqual(package.__all__, ['BGP'])
-        self.assertIs(package.Schema_BGP, schema.BGP)
+        self.assertEqual(family.__all__, ['BGP'])
+        self.assertIs(family.BGP, BGP)
+        self.assertEqual(package.__all__, ['BGPv4'])
+        self.assertIs(package.Schema_BGPv4, schema.BGPv4)
         for name in data.__all__:
             with self.subTest(name=name):
                 self.assertIs(getattr(package, f'Data_{name}'), getattr(data, name))

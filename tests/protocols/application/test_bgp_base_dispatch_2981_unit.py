@@ -1,0 +1,176 @@
+# -*- coding: utf-8 -*-
+"""The BGP family base dispatches on both paths. C.f. #2981.
+
+A versioned family's base never yields an instance of itself: parsing octets
+through :class:`~pcapkit.protocols.application.bgp.protocol.BGP`, constructing it
+from fields, and its ``from_data`` all give a member. The ``version`` keyword names
+it from fields, and is the only thing that does; octets give ``BGPv4``, the one
+member, whatever message they open with: only an OPEN carries a Version, which is 4
+(RFC 4271, section 4.2), and BGPv4 refuses any other (RFC 4271, section 6.2).
+``from_data`` reads the class of its data model and refuses a ``dict``, as no key of
+one names a version.
+
+The checks are :mod:`tests.protocols._versioned_base`'s; this module holds the
+family's tables, and checks the octets on its own, as only an OPEN carries a
+version. Every case builds its own octets in memory and reads no capture.
+
+"""
+
+import struct
+import unittest
+
+from tests.protocols._versioned_base import SOURCES, FromDataByModel, parse
+
+MARKER = b'\xff' * 16
+
+
+def msg(type_: 'int', body: 'bytes' = b'') -> 'bytes':
+    """A message of ``type_`` carrying ``body`` (RFC 4271, section 4.1)."""
+    return MARKER + struct.pack('!HB', 19 + len(body), type_) + body
+
+
+def open_(version: 'int' = 4) -> 'bytes':
+    """An OPEN of ``version`` from AS 65001, of no Optional Parameters (RFC 4271, section 4.2)."""
+    return msg(1, bytes((version,)) + struct.pack('!HHIB', 65001, 180, 0x0A000001, 0))
+
+
+def segment(payload: 'bytes', srcport: 'int', dstport: 'int') -> 'bytes':
+    """A TCP segment carrying ``payload``, with no options."""
+    return struct.pack('!HHIIBBHHH', srcport, dstport, 1, 0, 5 << 4, 0x18, 65535, 0, 0) + payload
+
+
+#: A KEEPALIVE, the header alone (RFC 4271, section 4.4).
+KEEPALIVE = msg(4)
+#: An UPDATE of ORIGIN, an AS_PATH of AS 65001 and NEXT_HOP, and a route to
+#: 192.0.2.0/24 (RFC 4271, section 4.3).
+UPDATE = msg(2, struct.pack('!HH', 0, 18) + bytes.fromhex('40010100' '4002040201fde9' '4003040a000001')
+             + bytes((24, 192, 0, 2)))
+#: A NOTIFICATION of Hold Timer Expired (RFC 4271, section 4.5).
+NOTIFICATION = msg(3, bytes((4, 0)))
+#: A ROUTE-REFRESH of IPv4 unicast (RFC 2918, section 3).
+ROUTE_REFRESH = msg(5, bytes.fromhex('00010001'))
+#: The fields of the OPEN :func:`open_` builds, but its parameters.
+OPEN = {'my_as': 65001, 'hold_time': 180, 'bgp_identifier': 0x0A000001}
+
+
+class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
+    """``BGP(...)`` and ``BGP.from_data`` give the member, never the base."""
+
+    BASE = 'pcapkit.protocols.application.bgp.protocol:BGP'
+    MEMBERS = {4: 'pcapkit.protocols.application.bgpv4.protocol:BGPv4'}
+    OCTETS = {
+        'KEEPALIVE': (KEEPALIVE, 4),
+        'OPEN': (open_(), 4),
+        'UPDATE': (UPDATE, 4),
+        'NOTIFICATION': (NOTIFICATION, 4),
+        'ROUTE-REFRESH': (ROUTE_REFRESH, 4),
+    }
+    BAD_VERSIONS = (3, 5, True, '4', 4.0)
+    CUSTOM = (4, 'pcapkit.protocols.application.bgpv4.schema:BGPv4',
+              'pcapkit.protocols.application.bgpv4.data:BGPv4', {})
+    NOT_A_DATA_MODEL = '^BGP: invalid data: must be a BGPv4 data model$'
+
+    def cases_from_fields(self) -> 'dict[str, tuple[dict[str, object], int, object]]':
+        return {
+            'defaults': ({}, 4, KEEPALIVE),
+            'OPEN': ({'type': 1, 'message': OPEN}, 4, open_()),
+            'UPDATE': ({'type': 2, 'message': {
+                'path_attributes': [{'type': 1, 'value': {'origin': 0}},
+                                    {'type': 2, 'value': {'segments': [{'asns': [65001]}]}},
+                                    {'type': 3, 'value': {'address': '10.0.0.1'}}],
+                'nlri': [{'prefix': '192.0.2.0/24'}]}}, 4, UPDATE),
+            'NOTIFICATION': ({'type': 3, 'message': {'code': 4}}, 4, NOTIFICATION),
+            'ROUTE-REFRESH': ({'type': 5, 'message': {'afi': 1, 'safi': 1}}, 4, ROUTE_REFRESH),
+        }
+
+    def versionless_fields(self) -> 'dict[str, dict[str, object]]':
+        """Even an OPEN, the one message that carries a version."""
+        return {'no fields': {}, 'KEEPALIVE': {'type': 4}, 'OPEN': {'type': 1, 'message': OPEN}}
+
+    def foreign_fields(self) -> 'dict[int, dict[str, object]]':
+        """``hold_time``, which a BGP-4 OPEN carries in its message rather than its header."""
+        return {4: {'hold_time': 180}}
+
+    def test_octets_give_the_one_member(self) -> None:
+        """Without ``version`` or with ``4``, as BGPv4 parses them, and so does each message after."""
+        base, member = self.base(), self.member(4)
+        for label, (octets, _) in self.OCTETS.items():
+            for raw in (octets, octets + KEEPALIVE):
+                direct = member(raw)
+                for source in SOURCES:
+                    for kwargs in ({}, {'version': 4}):
+                        with self.subTest(octets=label, chained=raw != octets, source=source, **kwargs):
+                            layer = parse(base, raw, source, **kwargs)
+                            self.assertIs(type(layer), member)
+                            self.assertIsInstance(layer, base)
+                            self.assertEqual((layer.data, str(layer.protochain)), (raw, str(direct.protochain)))
+                            if raw != octets:
+                                self.assertIs(type(layer.payload), member)
+
+    def test_an_open_of_another_version_is_the_member_s_refusal(self) -> None:
+        """The base reads no Version off an OPEN; BGPv4 refuses one but 4 (RFC 4271, section 6.2)."""
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        base = self.base()
+        for version in (1, 2, 3, 5):
+            for kwargs in ({}, {'version': 4}):
+                with self.subTest(open_version=version, **kwargs):
+                    with self.assertRaisesRegex(ProtocolError, rf'^BGP-4: \[Type 1\] unsupported version: {version}$'):
+                        base(open_(version), **kwargs)
+
+    def test_the_class_call_constructs_as_from_fields_does(self) -> None:
+        """Keywords alone construct, the base the member ``version`` names (#3081).
+
+        BGPv4 builds without the keyword, and :obj:`None` is a parse of no octets,
+        refused.
+
+        """
+        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for layer in (BGP(version=4), BGPv4(), BGPv4(version=4)):
+            self.assertIs(type(layer), BGPv4)
+            self.assertEqual(layer.data, KEEPALIVE)
+        self.assertEqual(BGP(version=4, type=5, message={'afi': 1, 'safi': 1}).data, ROUTE_REFRESH)
+        with self.assertRaisesRegex(ProtocolError, '^BGP: no version to build with; pass version=4$'):
+            BGP(type=4)
+        for cls in (BGP, BGPv4):
+            with self.subTest(cls=cls.__name__), self.assertRaisesRegex(
+                    TypeError, rf'^{cls.__name__}: nothing to parse; build one with {cls.__name__}\.from_fields\(\)$'):
+                cls(None)  # type: ignore[arg-type]
+
+    def test_tcp_port_179_gives_the_member(self) -> None:
+        """As the receiver's port or the sender's (RFC 4271, section 8.2.1), through the base TCP binds."""
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
+        from pcapkit.protocols.transport.tcp.protocol import TCP
+
+        for ports in ((40000, 179), (179, 40000)):
+            with self.subTest(ports=ports):
+                tcp = TCP(segment(KEEPALIVE + UPDATE, *ports))
+                layer = tcp.payload
+                self.assertEqual((type(layer), type(layer.payload)), (BGPv4, BGPv4))
+                self.assertEqual(str(tcp.protochain), 'TCP:BGP-4:BGP-4')
+                self.assertTrue('BGP' in tcp and 'BGP-4' in tcp and 'BGPv4' in tcp)
+                self.assertEqual((layer == 'BGP-4', layer == 'BGP'), (True, False))
+                self.assertEqual(TCP.from_data(tcp.info).data, tcp.data)
+
+    def test_a_context_reaches_the_member(self) -> None:
+        """Given to the base on its own, or keyed by the member's ``id()``, which the context names."""
+        from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
+
+        # an AS_PATH both AS number widths lay out, two segments or one (RFC 6793, section 4)
+        either = bytes.fromhex('40010100' '40020a0202fde9fdea0201fdeb' '4003040a000001')
+        raw = msg(2, struct.pack('!HH', 0, len(either)) + either + bytes((24, 192, 0, 2)))
+        self.assertEqual(BGPContext.protocol(), BGP.id())
+        for four, width in ((False, 2), (True, 4)):
+            context = BGPContext(four_octet_as=four)
+            for given in (context, {'BGP-4': context}, [context]):
+                with self.subTest(four_octet_as=four, given=type(given).__name__):
+                    layer = BGP(raw, context=given)
+                    self.assertEqual(layer.info.message.path_attributes[1].value.asn_length, width)
+                    self.assertEqual(BGP.from_data(layer.info, context=given).data, raw)
+
+
+if __name__ == '__main__':
+    unittest.main()

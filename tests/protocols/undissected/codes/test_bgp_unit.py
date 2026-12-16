@@ -3,12 +3,12 @@
 
 The ``bgp-message``, ``bgp-capability`` and ``bgp-attribute`` families of
 :file:`examples/generators/option_families/bgp.py`. Each code reaches the generic
-reader: :meth:`BGP._read_msg_unknown
-<pcapkit.protocols.application.bgp.protocol.BGP._read_msg_unknown>`,
-:meth:`BGP._read_cap_unknown
-<pcapkit.protocols.application.bgp.protocol.BGP._read_cap_unknown>` or
-:meth:`BGP._read_attr_unknown
-<pcapkit.protocols.application.bgp.protocol.BGP._read_attr_unknown>`.
+reader: :meth:`BGPv4._read_msg_unknown
+<pcapkit.protocols.application.bgpv4.protocol.BGPv4._read_msg_unknown>`,
+:meth:`BGPv4._read_cap_unknown
+<pcapkit.protocols.application.bgpv4.protocol.BGPv4._read_cap_unknown>` or
+:meth:`BGPv4._read_attr_unknown
+<pcapkit.protocols.application.bgpv4.protocol.BGPv4._read_attr_unknown>`.
 
 """
 from __future__ import annotations
@@ -113,11 +113,11 @@ class BGPCodesTests(_ledger.CodesLedger):
         """
         if label != 'bgp-message':
             return super().round_trip(label, name, code)
-        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 
         octets = b'\xff' * 16 + struct.pack('!HB', 19, int(code))
-        message = BGP(octets, len(octets))
+        message = BGPv4(octets, len(octets))
         if message.info.message != b'':
             return f'the message reads as {message.info.message!r}'
-        again = BGP.from_data(message.info).data
+        again = BGPv4.from_data(message.info).data
         return '' if again == octets else f'{octets.hex()} != {again.hex()}'

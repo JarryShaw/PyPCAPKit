@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""data models for BGP protocol
+"""data models for BGPv4 protocol
 
 Fields are named as :rfc:`4271#section-4` and the RFCs extending it name them.
 
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from pcapkit.const.bgp.safi import SAFI as Enum_SAFI
 
 __all__ = [
-    'BGP', 'Message', 'Open', 'Update', 'Notification', 'RouteRefresh',
+    'BGPv4', 'Message', 'Open', 'Update', 'Notification', 'RouteRefresh',
     'OptionalParameter', 'Capability', 'CapabilityValue', 'MultiprotocolExtensions', 'GracefulRestart',
     'GracefulRestartFamily', 'FourOctetAS', 'AddPath', 'AddPathFamily',
     'PathAttribute', 'AttributeValue', 'Origin', 'ASPath', 'ASPathSegment', 'Address', 'Integer', 'Aggregator',
@@ -39,8 +39,8 @@ __all__ = [
 
 
 @info_final
-class BGP(Protocol):
-    """Data model for BGP messages."""
+class BGPv4(Protocol):
+    """Data model for BGP-4 messages."""
 
     #: Marker.
     marker: 'bytes'
@@ -120,7 +120,8 @@ class Capability(Data):
     #: Capability Length.
     length: 'int'
     #: Capability Value, decoded by the method
-    #: :attr:`BGP.__capability__ <pcapkit.protocols.application.bgp.protocol.BGP.__capability__>`
+    #: :attr:`BGPv4.__capability__
+    #: <pcapkit.protocols.application.bgpv4.protocol.BGPv4.__capability__>`
     #: registers for :attr:`code`, or as raw octets where none is registered or
     #: the value breaks its format.
     value: 'Union[CapabilityValue, bytes]'
@@ -278,7 +279,8 @@ class PathAttribute(Data):
     #: Attribute Length.
     length: 'int'
     #: Attribute Value, decoded by the method
-    #: :attr:`BGP.__attribute__ <pcapkit.protocols.application.bgp.protocol.BGP.__attribute__>`
+    #: :attr:`BGPv4.__attribute__
+    #: <pcapkit.protocols.application.bgpv4.protocol.BGPv4.__attribute__>`
     #: registers for :attr:`type`, or as raw octets where none is registered,
     #: the value breaks its format, or the AS number width it needs is not
     #: known.

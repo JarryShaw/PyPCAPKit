@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
-"""header schema for BGP protocol
+"""header schema for BGPv4 protocol
 
 .. versionadded:: 1.13.0
 
@@ -12,10 +12,10 @@ from pcapkit.const.bgp.message_type import MessageType as Enum_MessageType
 from pcapkit.corekit.fields.misc import PayloadField
 from pcapkit.corekit.fields.numbers import EnumField, UInt16Field
 from pcapkit.corekit.fields.strings import BytesField
-from pcapkit.protocols.application.bgp.const import BGP_HEADER_LENGTH
+from pcapkit.protocols.application.bgpv4.const import BGP_HEADER_LENGTH
 from pcapkit.protocols.schema import Schema, schema_final
 
-__all__ = ['BGP']
+__all__ = ['BGPv4']
 
 if TYPE_CHECKING:
     from typing import Any
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 
 def bgp_message_length(pkt: 'dict[str, Any]') -> 'int':
-    """Length of the :attr:`BGP.message` field.
+    """Length of the :attr:`BGPv4.message` field.
 
     Args:
         pkt: Packet data.
@@ -38,8 +38,8 @@ def bgp_message_length(pkt: 'dict[str, Any]') -> 'int':
 
 
 @schema_final
-class BGP(Schema):
-    """Header schema for BGP messages."""
+class BGPv4(Schema):
+    """Header schema for BGP-4 messages."""
 
     #: Marker.
     marker: 'bytes' = BytesField(length=16)

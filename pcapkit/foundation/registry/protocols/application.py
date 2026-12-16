@@ -29,7 +29,7 @@ from pcapkit.const.radius.extended_attribute import ExtendedAttribute as RADIUS_
 from pcapkit.const.tls.extension_type import ExtensionType as TLS_ExtensionType
 from pcapkit.const.tls.handshake_type import HandshakeType as TLS_HandshakeType
 from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth
-from pcapkit.protocols.application.bgp.protocol import BGP
+from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 from pcapkit.protocols.application.dhcp.protocol import DHCP
 from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
 from pcapkit.protocols.application.dns.protocol import DNS
@@ -44,15 +44,16 @@ from pcapkit.utilities.logging import get_logger
 if TYPE_CHECKING:
     from typing import Optional, Type
 
-    from pcapkit.protocols.application.bgp.protocol import \
+    from pcapkit.protocols.application.bgpv4.protocol import \
         AttributeConstructor as BGP_AttributeConstructor
-    from pcapkit.protocols.application.bgp.protocol import AttributeParser as BGP_AttributeParser
-    from pcapkit.protocols.application.bgp.protocol import \
+    from pcapkit.protocols.application.bgpv4.protocol import AttributeParser as BGP_AttributeParser
+    from pcapkit.protocols.application.bgpv4.protocol import \
         CapabilityConstructor as BGP_CapabilityConstructor
-    from pcapkit.protocols.application.bgp.protocol import CapabilityParser as BGP_CapabilityParser
-    from pcapkit.protocols.application.bgp.protocol import \
+    from pcapkit.protocols.application.bgpv4.protocol import \
+        CapabilityParser as BGP_CapabilityParser
+    from pcapkit.protocols.application.bgpv4.protocol import \
         MessageConstructor as BGP_MessageConstructor
-    from pcapkit.protocols.application.bgp.protocol import MessageParser as BGP_MessageParser
+    from pcapkit.protocols.application.bgpv4.protocol import MessageParser as BGP_MessageParser
     from pcapkit.protocols.application.dhcp.protocol import \
         OptionConstructor as DHCP_OptionConstructor
     from pcapkit.protocols.application.dhcp.protocol import OptionParser as DHCP_OptionParser
@@ -98,13 +99,13 @@ logger = get_logger(__name__)
 ###############################################################################
 
 
-# NOTE: pcapkit.protocols.application.bgp.protocol.BGP.__message__
+# NOTE: pcapkit.protocols.application.bgpv4.protocol.BGPv4.__message__
 def register_bgp_message(code: 'BGP_MessageType',
                          meth: 'str | tuple[BGP_MessageParser, BGP_MessageConstructor]') -> 'None':
     """Register a message parser.
 
     The function will register the given message parser to the
-    :data:`pcapkit.protocols.application.bgp.protocol.BGP.__message__` registry.
+    :data:`pcapkit.protocols.application.bgpv4.protocol.BGPv4.__message__` registry.
 
     Args:
         code: Message type as in :class:`~pcapkit.const.bgp.message_type.MessageType`.
@@ -123,22 +124,22 @@ def register_bgp_message(code: 'BGP_MessageType',
     .. versionadded:: 1.13.0
 
     """
-    _check_code(code, BGP_MessageType, BGP)
-    _check_meth(meth, BGP)
-    if isinstance(meth, str) and not hasattr(BGP, f'_read_msg_{meth}'):
+    _check_code(code, BGP_MessageType, BGPv4)
+    _check_meth(meth, BGPv4)
+    if isinstance(meth, str) and not hasattr(BGPv4, f'_read_msg_{meth}'):
         raise RegistryError('method must be a valid BGP message parser function')
 
-    BGP.register_message(code, meth)
+    BGPv4.register_message(code, meth)
     logger.debug('registered BGP message parser: %s', code.name)
 
 
-# NOTE: pcapkit.protocols.application.bgp.protocol.BGP.__capability__
+# NOTE: pcapkit.protocols.application.bgpv4.protocol.BGPv4.__capability__
 def register_bgp_capability(code: 'BGP_Capability',
                             meth: 'str | tuple[BGP_CapabilityParser, BGP_CapabilityConstructor]') -> 'None':
     """Register a capability value parser.
 
     The function will register the given capability value parser to the
-    :data:`pcapkit.protocols.application.bgp.protocol.BGP.__capability__`
+    :data:`pcapkit.protocols.application.bgpv4.protocol.BGPv4.__capability__`
     registry.
 
     Args:
@@ -158,22 +159,22 @@ def register_bgp_capability(code: 'BGP_Capability',
     .. versionadded:: 1.13.0
 
     """
-    _check_code(code, BGP_Capability, BGP)
-    _check_meth(meth, BGP)
-    if isinstance(meth, str) and not hasattr(BGP, f'_read_cap_{meth}'):
+    _check_code(code, BGP_Capability, BGPv4)
+    _check_meth(meth, BGPv4)
+    if isinstance(meth, str) and not hasattr(BGPv4, f'_read_cap_{meth}'):
         raise RegistryError('method must be a valid BGP capability parser function')
 
-    BGP.register_capability(code, meth)
+    BGPv4.register_capability(code, meth)
     logger.debug('registered BGP capability parser: %s', code.name)
 
 
-# NOTE: pcapkit.protocols.application.bgp.protocol.BGP.__attribute__
+# NOTE: pcapkit.protocols.application.bgpv4.protocol.BGPv4.__attribute__
 def register_bgp_attribute(code: 'BGP_PathAttribute',
                            meth: 'str | tuple[BGP_AttributeParser, BGP_AttributeConstructor]') -> 'None':
     """Register a path attribute value parser.
 
     The function will register the given path attribute value parser to the
-    :data:`pcapkit.protocols.application.bgp.protocol.BGP.__attribute__`
+    :data:`pcapkit.protocols.application.bgpv4.protocol.BGPv4.__attribute__`
     registry.
 
     Args:
@@ -194,12 +195,12 @@ def register_bgp_attribute(code: 'BGP_PathAttribute',
     .. versionadded:: 1.13.0
 
     """
-    _check_code(code, BGP_PathAttribute, BGP)
-    _check_meth(meth, BGP)
-    if isinstance(meth, str) and not hasattr(BGP, f'_read_attr_{meth}'):
+    _check_code(code, BGP_PathAttribute, BGPv4)
+    _check_meth(meth, BGPv4)
+    if isinstance(meth, str) and not hasattr(BGPv4, f'_read_attr_{meth}'):
         raise RegistryError('method must be a valid BGP path attribute parser function')
 
-    BGP.register_attribute(code, meth)
+    BGPv4.register_attribute(code, meth)
     logger.debug('registered BGP path attribute parser: %s', code.name)
 
 

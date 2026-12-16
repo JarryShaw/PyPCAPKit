@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""constants for BGP protocol
+"""constants for BGPv4 protocol
 
 .. versionadded:: 1.13.0
 
@@ -60,7 +60,7 @@ BGP_OPTIONAL_TRANSITIVE = frozenset({7, 8, 16, 17, 18, 32, 35})
 BGP_OPTIONAL_NON_TRANSITIVE = frozenset({4, 9, 10, 14, 15})
 
 #: Octets of each attribute value of a fixed length, by the name of its methods in
-#: :attr:`BGP.__attribute__ <pcapkit.protocols.application.bgp.protocol.BGP.__attribute__>`
+#: :attr:`BGPv4.__attribute__ <pcapkit.protocols.application.bgpv4.protocol.BGPv4.__attribute__>`
 #: (:rfc:`7606#section-7`, :rfc:`9234#section-5`).
 BGP_ATTRIBUTE_FIXED = {'origin': 1, 'next_hop': 4, 'integer': 4, 'empty': 0}  # type: dict[str, int]
 #: Octets of each item of an attribute value that is a list of them, whose length is a
@@ -70,7 +70,7 @@ BGP_ATTRIBUTE_ITEM = {
     'communities': 4, 'cluster_list': 4, 'extended_communities': 8, 'large_communities': 12,
 }  # type: dict[str, int]
 #: Octets of each capability value of a fixed length, by the name of its methods in
-#: :attr:`BGP.__capability__ <pcapkit.protocols.application.bgp.protocol.BGP.__capability__>`
+#: :attr:`BGPv4.__capability__ <pcapkit.protocols.application.bgpv4.protocol.BGPv4.__capability__>`
 #: (:rfc:`4760#section-8`, :rfc:`2918#section-3`, :rfc:`8654#section-3`,
 #: :rfc:`6793#section-3`, :rfc:`7313#section-3.1`).
 BGP_CAPABILITY_FIXED = {'empty': 0, 'multiprotocol': 4, 'four_octet_as': 4}  # type: dict[str, int]
@@ -91,8 +91,8 @@ BGP_WIRESHARK_ATTRIBUTE_FIXED = {
 #: zero octets among the multiples, by Type Code.
 BGP_WIRESHARK_ATTRIBUTE_ITEM = {8: 4, 10: 4, 16: 8}  # type: dict[int, int]
 #: The capability lengths ``dissect_bgp_capability_item`` flags any other of, by Capability
-#: Code, of the capabilities :attr:`BGP.__capability__
-#: <pcapkit.protocols.application.bgp.protocol.BGP.__capability__>` decodes.
+#: Code, of the capabilities :attr:`BGPv4.__capability__
+#: <pcapkit.protocols.application.bgpv4.protocol.BGPv4.__capability__>` decodes.
 BGP_WIRESHARK_CAPABILITY_FIXED = {1: 4, 2: 0, 65: 4, 70: 0}  # type: dict[int, int]
 #: The Error Codes ``dissect_bgp_notification`` knows the subcodes of, and does not flag.
 BGP_WIRESHARK_ERROR_CODES = frozenset(range(1, 8))

@@ -223,7 +223,7 @@ for each value, unset first:
      - :ref:`DCCP <mimic-mode-dccp>`, :ref:`SCTP <mimic-mode-sctp>`,
        :ref:`TCP <mimic-mode-tcp>`
    * - Application
-     - :ref:`ASAP <mimic-mode-asap>`, :ref:`BGP <mimic-mode-bgp>`,
+     - :ref:`ASAP <mimic-mode-asap>`, :ref:`BGP-4 <mimic-mode-bgpv4>`,
        :ref:`DDP <mimic-mode-ddp>`,
        :ref:`DHCP <mimic-mode-dhcp>`, :ref:`DHCPv6 <mimic-mode-dhcpv6>`,
        :ref:`DNS <mimic-mode-dns>`, :ref:`DTLS <mimic-mode-dtls>`,

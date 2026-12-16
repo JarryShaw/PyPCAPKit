@@ -10,7 +10,7 @@ Capabilities parameter of an OPEN, built by its ``_make_cap_*``; and each
 carrying it carries too (RFC 4760, section 3).
 
 No capture is written: the ``tcp`` envelope is addressed to port 80, which
-dispatches to HTTP rather than BGP.
+dispatches to HTTP rather than BGPv4.
 
 A family module of :file:`examples/generators/options.py`, which loads it by
 path and binds ``generator`` to itself before this body runs (#2615).
@@ -35,13 +35,13 @@ OPEN = {'my_as': 65001, 'hold_time': 180, 'bgp_identifier': 0xC0000201}  # type:
 
 
 def _bgp_parse(octets: 'bytes') -> 'Any':
-    from pcapkit.protocols.application.bgp.protocol import BGP
-    return BGP(octets, len(octets))
+    from pcapkit.protocols.application.bgpv4.protocol import BGPv4
+    return BGPv4(octets, len(octets))
 
 
 def _bgp_message_registry() -> 'Any':
-    from pcapkit.protocols.application.bgp.protocol import BGP
-    return BGP.__message__
+    from pcapkit.protocols.application.bgpv4.protocol import BGPv4
+    return BGPv4.__message__
 
 
 def _bgp_message_overrides() -> 'dict[Any, dict[str, Any]]':
@@ -54,8 +54,8 @@ def _bgp_message_overrides() -> 'dict[Any, dict[str, Any]]':
 
 
 def _bgp_message_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
-    from pcapkit.protocols.application.bgp.protocol import BGP
-    return BGP.from_fields(type=code, message=dict(kwargs))
+    from pcapkit.protocols.application.bgpv4.protocol import BGPv4
+    return BGPv4.from_fields(type=code, message=dict(kwargs))
 
 
 def _bgp_message_extract(parsed: 'Any') -> 'Any':
@@ -63,14 +63,14 @@ def _bgp_message_extract(parsed: 'Any') -> 'Any':
 
 
 def _bgp_message_rebuild(message: 'Any') -> 'Any':
-    from pcapkit.protocols.application.bgp.protocol import BGP
+    from pcapkit.protocols.application.bgpv4.protocol import BGPv4
     type_, body = message
-    return BGP.from_fields(type=type_, message=body)
+    return BGPv4.from_fields(type=type_, message=body)
 
 
 def _bgp_capability_registry() -> 'Any':
-    from pcapkit.protocols.application.bgp.protocol import BGP
-    return BGP.__capability__
+    from pcapkit.protocols.application.bgpv4.protocol import BGPv4
+    return BGPv4.__capability__
 
 
 def _bgp_capability_overrides() -> 'dict[Any, dict[str, Any]]':
@@ -90,8 +90,8 @@ def _bgp_capability_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
 
 def _bgp_open(parameters: 'Any') -> 'Any':
     """An OPEN carrying ``parameters``."""
-    from pcapkit.protocols.application.bgp.protocol import BGP
-    return BGP.from_fields(type=1, message={**OPEN, 'parameters': parameters})
+    from pcapkit.protocols.application.bgpv4.protocol import BGPv4
+    return BGPv4.from_fields(type=1, message={**OPEN, 'parameters': parameters})
 
 
 def _bgp_capability_extract(parsed: 'Any') -> 'Any':
@@ -99,8 +99,8 @@ def _bgp_capability_extract(parsed: 'Any') -> 'Any':
 
 
 def _bgp_attribute_registry() -> 'Any':
-    from pcapkit.protocols.application.bgp.protocol import BGP
-    return BGP.__attribute__
+    from pcapkit.protocols.application.bgpv4.protocol import BGPv4
+    return BGPv4.__attribute__
 
 
 def _bgp_attribute_overrides() -> 'dict[Any, dict[str, Any]]':
@@ -139,8 +139,8 @@ def _bgp_attribute_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
 
 def _bgp_update(attributes: 'Any') -> 'Any':
     """An UPDATE carrying ``attributes``, and no NLRI."""
-    from pcapkit.protocols.application.bgp.protocol import BGP
-    return BGP.from_fields(type=2, message={'path_attributes': attributes})
+    from pcapkit.protocols.application.bgpv4.protocol import BGPv4
+    return BGPv4.from_fields(type=2, message={'path_attributes': attributes})
 
 
 def _bgp_attribute_extract(parsed: 'Any') -> 'Any':

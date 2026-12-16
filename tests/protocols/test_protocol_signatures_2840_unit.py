@@ -40,6 +40,7 @@ EXTRAS = {
     'LinuxSLL': (('version', None),),
     'HTTP': (('version', None),),
     'MQTT': (('version', None),),
+    'BGP': (('version', None),),
     'L2TP': (('version', None),),
     'SNMP': (('version', None),),
     'L2TPv3': (('version', None), ('udp', None)),

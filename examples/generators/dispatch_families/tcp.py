@@ -85,6 +85,7 @@ PINNED_TARGETS = {
     'tcp/110': ('pcapkit.protocols.application.pop3.protocol', 'POP3'),
     'tcp/119': ('pcapkit.protocols.application.nntp.protocol', 'NNTP'),
     'tcp/143': ('pcapkit.protocols.application.imap.protocol', 'IMAP'),
+    # The version-dispatching BGP base, which gives BGPv4, its one member.
     'tcp/179': ('pcapkit.protocols.application.bgp.protocol', 'BGP'),
     'tcp/443': ('pcapkit.protocols.application.tls.protocol', 'TLS'),
     'tcp/587': ('pcapkit.protocols.application.smtp.protocol', 'SMTP'),

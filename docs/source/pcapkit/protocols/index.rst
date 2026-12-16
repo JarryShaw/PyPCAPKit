@@ -151,8 +151,7 @@ Each layer's protocols subclass its base, directly or through a family:
        :class:`~pcapkit.protocols.transport.dccp.protocol.DCCP`
    * - :doc:`Application <application/index>`
      - :class:`~pcapkit.protocols.application.application.Application`
-     - :class:`~pcapkit.protocols.application.bgp.protocol.BGP`,
-       :class:`~pcapkit.protocols.application.ddp.protocol.DDP`,
+     - :class:`~pcapkit.protocols.application.ddp.protocol.DDP`,
        :class:`~pcapkit.protocols.application.dns.protocol.DNS`,
        :class:`~pcapkit.protocols.application.forces.protocol.ForCES`,
        :class:`~pcapkit.protocols.application.imap.protocol.IMAP`,
@@ -179,6 +178,9 @@ Each layer's protocols subclass its base, directly or through a family:
        :class:`~pcapkit.protocols.application.f1ap.protocol.F1AP`,
        :class:`~pcapkit.protocols.application.e1ap.protocol.E1AP`,
        :class:`~pcapkit.protocols.application.e2ap.protocol.E2AP`
+   * -
+     - :class:`~pcapkit.protocols.application.bgp.protocol.BGP`
+     - :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`
    * -
      - :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`
      - :class:`~pcapkit.protocols.application.bootp.protocol.BOOTP`,
