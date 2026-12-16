@@ -6,8 +6,8 @@ The ``icmpv4-type`` and ``icmpv6-type`` families of
 ``ICMPv4.__type__`` and ``ICMPv6.__type__``. A round trip cannot see an entry
 retargeted at a method of the same layout: with Time Exceeded mapped to
 ``destination_unreachable`` the cycle still closes. So :data:`ICMPV4` and
-:data:`ICMPV6` spell each type's data model and body out against :rfc:`792` and
-:rfc:`4443` rather than reading them from the generator.
+:data:`ICMPV6` spell each type's data model and body out against its
+specification rather than reading them from the generator.
 
 This module is unit tier: it builds its messages in memory from the generator's
 own cases and reads no capture, so it runs on a fresh checkout.
@@ -45,14 +45,76 @@ QUOTED4 = (bytes.fromhex('4500001c00010000401100000a0000010a000002')
 QUOTED6 = (bytes.fromhex('6000000000081140') + bytes(15) + b'\x01' + bytes(15) + b'\x02'
            + bytes.fromhex('3039003500080000'))
 
+#: An IPv4 header (protocol ESP) and the SPI and sequence number of its ESP header.
+QUOTED_ESP = (bytes.fromhex('4500003000010000403200000a0000010a000002')
+              + bytes.fromhex('00001000' '00000001'))
+#: The identifier and sequence number of an ICMP query, and two routers, 10.0.0.254
+#: and 10.0.0.253.
+IDS = bytes.fromhex('1234' '5678')
+ROUTER, ROUTER_2 = bytes([10, 0, 0, 254]), bytes([10, 0, 0, 253])
+#: A Maximum-Receive-Unit extension of 1500 octets.
+MRU = bytes.fromhex('0e' '02' '05dc')
+#: An Identification, and the Home Agent 2001:db8::1 and Care-Of-Address 2001:db8:1::2.
+MOBILE = (bytes.fromhex('0102030405060708') + bytes.fromhex('20010db8' + '0' * 22 + '01')
+          + bytes.fromhex('20010db80001' + '0' * 18 + '02'))
+
 #: ICMP type -> the data model it parses into, and its body after the 4-octet
-#: header (:rfc:`792`).
+#: header (:rfc:`792`, and the specification each entry names).
 ICMPV4 = {
-    0: ('Echo', ECHO),                                    # Echo Reply
-    3: ('DestinationUnreachable', bytes(4) + QUOTED4),    # 4 unused octets
-    8: ('Echo', ECHO),                                    # Echo
-    11: ('TimeExceeded', bytes(4) + QUOTED4),             # 4 unused octets
-    12: ('ParameterProblem', b'\x08' + bytes(3) + QUOTED4),  # Pointer, 3 unused
+    0: ('Echo', ECHO),                                       # Echo Reply
+    # unused, a zero Length, unused (RFC 4884 section 4.1)
+    3: ('DestinationUnreachable', bytes(4) + QUOTED4),
+    4: ('SourceQuench', bytes(4) + QUOTED4),                 # 4 unused octets
+    5: ('Redirect', ROUTER + QUOTED4),                       # Gateway Internet Address
+    8: ('Echo', ECHO),                                       # Echo
+    # Num Addrs 2, Addr Entry Size 2, Lifetime 1800, then each Router Address and its
+    # Preference Level, the last a two's complement -1 (RFC 1256 section 3).
+    9: ('RouterAdvertisement', bytes.fromhex('02' '02' '0708') + ROUTER + bytes.fromhex('00000001') + ROUTER_2
+        + bytes.fromhex('ffffffff')),
+    10: ('RouterSolicitation', bytes(4)),                    # Reserved
+    # unused, Length 32 words, unused; the datagram zero-padded to 128 octets, then the
+    # extension header, version 2, and an MPLS Label Stack object of one entry: label 16,
+    # S set, TTL 1 (RFC 4884 sections 4.2 and 7, RFC 4950 section 5).
+    11: ('TimeExceeded', bytes.fromhex('00' '20' '0000') + QUOTED4 + bytes(100)
+         + bytes.fromhex('2000' 'ddf4' '0008' '01' '01' '00010101')),
+    12: ('ParameterProblem', b'\x08' + bytes(3) + QUOTED4),  # Pointer, a zero Length, unused
+    # Originate, Receive and Transmit Timestamps, in milliseconds since midnight UT.
+    13: ('Timestamp', IDS + bytes.fromhex('02255100' '0225510a' '0225510b')),
+    14: ('Timestamp', IDS + bytes.fromhex('02255100' '0225510a' '0225510b')),
+    15: ('Information', IDS),
+    16: ('Information', IDS),
+    17: ('AddressMask', IDS + bytes.fromhex('ffffff00')),    # RFC 950 appendix I
+    18: ('AddressMask', IDS + bytes.fromhex('ffffff00')),
+    # ID Number, unused, Outbound and Return Hop Counts, Output Link Speed and MTU
+    # (RFC 1393 section 2.3).
+    30: ('Traceroute', bytes.fromhex('1234' '0000' '0003' '0002' '00bebc20' '000005dc')),
+    # A 32-bit pointer, to the quoted header's Protocol (RFC 1475 section 6.2).
+    31: ('DatagramConversionError', bytes.fromhex('00000009') + QUOTED4),
+    # Reserved, or Sequence Number and LifeTime, then the extensions
+    # (draft-simpson-ipv6-discov-formats-02 sections 1.1, 1.2 and 2.8).
+    33: ('WhereAreYou', bytes(4) + MRU),
+    34: ('IAmHere', bytes.fromhex('0001' '7530') + MRU),
+    # unused and LifeTime, then Identification and, in a Request, the Home Agent and
+    # Care-Of-Address (draft-simpson-ipv6-discov-formats-01 sections 1.3 and 1.4).
+    35: ('MobileRegistrationRequest', bytes.fromhex('0000' '012c') + MOBILE),
+    36: ('MobileRegistrationReply', bytes.fromhex('0000' '012c') + MOBILE[:8]),
+    37: ('DomainNameRequest', IDS),                          # RFC 1788 section 2
+    # Time-To-Live, then the names, every label written (RFC 1788 section 3).
+    38: ('DomainNameReply', IDS + bytes.fromhex('00000e10') + b'\x07example\x03com\x00'
+         + b'\x03www\x07example\x03com\x00'),
+    # Version 1, Protocol TCP and Port 22, then each count and its algorithms
+    # (draft-ietf-ipsec-skip-adp-00 section 1).
+    39: ('SKIP', bytes.fromhex('10' '06' '0016' '01' '01' '02' '0102' '01' '01' '00')),
+    # Reserved, then a pointer to the SPI after the quoted IPv4 header (RFC 2521 section 2).
+    40: ('Photuris', bytes.fromhex('0000' '0014') + QUOTED_ESP),
+    # Subtype 0, CARD, and Reserved; a CARD Request option: Type 138, Length 1, Version 1
+    # and the C flag, Sequence Number 1 (RFC 4065 section 8, RFC 4066 section 5.1.2.1).
+    41: ('ExperimentalMobility', bytes.fromhex('00' '000000' '8a' '01' '2800' '00000001')),
+    # Identifier, Sequence Number and the L bit; an extension structure holding an
+    # Interface Identification Object by name (RFC 8335 sections 2 and 2.1).
+    42: ('ExtendedEchoRequest', bytes.fromhex('1234' '01' '01' '2000' '0f52' '0008' '03' '01') + b'eth0'),
+    # Identifier, Sequence Number, State 0 and the A and 4 bits (RFC 8335 section 3).
+    43: ('ExtendedEchoReply', bytes.fromhex('1234' '01' '06')),
 }
 
 #: The MLD group ff02::16 and the source 2001:db8::1.

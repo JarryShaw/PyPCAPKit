@@ -56,6 +56,7 @@ KNOWN_MESSAGES = frozenset({
     'attribute-defined-outside-init',
     'bad-super-call',
     'broad-except',
+    'comparison-with-callable',
     'consider-using-f-string',
     'consider-using-with',
     'else-if-used',

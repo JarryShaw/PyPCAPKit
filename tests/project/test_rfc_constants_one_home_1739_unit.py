@@ -678,6 +678,22 @@ UNRELATED = {
     'pcapkit/protocols/internet/hopopt/protocol.py': ((6, 16, 32), 'HOPOPT option fields, widths and sizes'),
     'pcapkit/protocols/internet/hopopt/schema.py': ((6, 16), 'HOPOPT option field sizes '
                                                    'and bit-fields'),
+    'pcapkit/protocols/internet/icmp/protocol.py': ((6, 12), "shifts to the Interface Role of an Interface "
+                                                  "Information Object's C-Type (RFC 5837 section 4.1) "
+                                                  "and to a CXTP header's A flag (RFC 4067 section "
+                                                  "2.5.1), and the 12 octets a CTAR holds besides its "
+                                                  'addresses and blocks'),
+    'pcapkit/protocols/internet/icmp/schema.py': ((6, 9, 12, 16, 20, 24), 'bit-field offsets and widths of '
+                                                 'the extension header (RFC 4884 section 7), an MPLS '
+                                                 'label stack entry (RFC 4950 section 5), the CARD '
+                                                 'options (RFC 4066 section 5.1.2) and the CXTP header '
+                                                 '(RFC 4067 section 2.5), and an IPv6 address of 16 '
+                                                 'octets'),
+    'pcapkit/protocols/internet/icmpv4/protocol.py': ((16, 32), "a Router Advertisement's code 16 (RFC 5944 "
+                                                    'section 2.1), and the 32-bit width of a signed '
+                                                    'preference level or TTL'),
+    'pcapkit/protocols/internet/icmpv4/schema.py': ((6,), "the offset of an Extended Echo Reply's 4 bit "
+                                                  '(RFC 8335 section 3)'),
     'pcapkit/protocols/internet/icmpv6/const.py': ((16, 24, 32, 40), 'NAT64 prefix lengths a PREF64 '
                                                  'option codes (RFC 8781 section 4), and the octets '
                                                  "ahead of a Neighbor Discovery message's options "

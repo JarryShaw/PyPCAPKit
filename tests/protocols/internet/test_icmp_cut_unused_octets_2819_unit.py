@@ -3,8 +3,8 @@
 
 The unused octets of an ICMPv6 Destination Unreachable or Time Exceeded message
 (RFC 4443, sections 3.1 and 3.3), and of an ICMP Destination Unreachable, Time Exceeded
-or Parameter Problem message (RFC 792), are a padding field, which keeps only the
-octets a capture cut left. The maker refused that short value, so ``from_data(info)``
+or Parameter Problem message (RFC 4884, sections 4.1 to 4.3), are padding fields, which
+keep only the octets a capture cut left. The maker refused that short value, so ``from_data(info)``
 raised where the parse had succeeded. It zero-fills the octets the cut left out through
 ``Protocol._fill_short_read``, and the rebuild is cut back to the octets captured.
 
@@ -34,23 +34,23 @@ ICMPV6 = {
     'parameter-problem':       bytes.fromhex('0401' 'abcd' '00000028') + QUOTED,
 }
 
-#: ICMP error messages, laid out as :data:`ICMPV6`'s; Parameter Problem's pointer
-#: octet comes before its three unused octets.
+#: ICMP error messages: an unused octet, or Parameter Problem's pointer, then the
+#: length attribute, zero with no extension structure, and two unused octets.
 ICMPV4 = {
-    'destination-unreachable': bytes.fromhex('0301' 'abcd' 'a1a2a3a4') + QUOTED,
-    'time-exceeded':           bytes.fromhex('0b01' 'abcd' 'a1a2a3a4') + QUOTED,
-    'parameter-problem':       bytes.fromhex('0c02' 'abcd' '05' 'a1a2a3') + QUOTED,
+    'destination-unreachable': bytes.fromhex('0301' 'abcd' 'a1' '00' 'a3a4') + QUOTED,
+    'time-exceeded':           bytes.fromhex('0b01' 'abcd' 'a1' '00' 'a3a4') + QUOTED,
+    'parameter-problem':       bytes.fromhex('0c02' 'abcd' '05' '00' 'a3a4') + QUOTED,
 }
 
-#: The fields each message holds after its header, as RFC 4443 and RFC 792 lay them out.
+#: The fields each message holds after its header, as RFC 4443 and RFC 4884 lay them out.
 FIELDS = {
     ('ICMPv6', 'destination-unreachable'): {'unused': b'\xa1\xa2\xa3\xa4'},
     ('ICMPv6', 'packet-too-big'): {'mtu': 1500},
     ('ICMPv6', 'time-exceeded'): {'unused': b'\xa1\xa2\xa3\xa4'},
     ('ICMPv6', 'parameter-problem'): {'pointer': 40},
-    ('ICMPv4', 'destination-unreachable'): {'unused': b'\xa1\xa2\xa3\xa4'},
-    ('ICMPv4', 'time-exceeded'): {'unused': b'\xa1\xa2\xa3\xa4'},
-    ('ICMPv4', 'parameter-problem'): {'pointer': 5, 'unused': b'\xa1\xa2\xa3'},
+    ('ICMPv4', 'destination-unreachable'): {'unused': b'\xa1', 'datagram_length': 0, 'unused_2': b'\xa3\xa4'},
+    ('ICMPv4', 'time-exceeded'): {'unused': b'\xa1', 'datagram_length': 0, 'unused_2': b'\xa3\xa4'},
+    ('ICMPv4', 'parameter-problem'): {'pointer': 5, 'datagram_length': 0, 'unused': b'\xa3\xa4'},
 }
 
 
@@ -122,19 +122,22 @@ class CutUnusedOctetsTests(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         for alias, name, packet, cls, ip, wrap in self.messages():
-            size = len(FIELDS[alias, name].get('unused', b''))
-            if not size:
-                continue
-            start = packet.index(FIELDS[alias, name]['unused'])
-            for cut, value in ((len(packet) - 1, b'\xa1'), (len(packet) - 1, b''), (start + 2, b''),
-                               (start + 2, b'\xa1'), (len(packet), b'\xa1'), (len(packet), bytes(5))):
-                with self.subTest(protocol=alias, message=name, cut=cut, width=len(value)):
-                    layer = self.parse(ip, wrap, packet[:cut], len(packet))
-                    layer.info.__update__({'unused': value})  # type: ignore[attr-defined]
-                    with self.assertRaises(ProtocolError) as caught:
-                        cls.from_data(layer.info)  # type: ignore[attr-defined]
-                    self.assertEqual(str(caught.exception),
-                                     f'{alias}: invalid unused octets: must be {size} octets, not {value!r}')
+            for key, octets in FIELDS[alias, name].items():
+                if not isinstance(octets, bytes):
+                    continue
+                size, start, kept = len(octets), packet.index(octets), len(octets) // 2
+                unit = 'octet' if size == 1 else 'octets'
+                # every width but the field's own and, inside it, the one the cut left
+                for cut, widths in ((len(packet) - 1, {size}), (start + kept, {size, kept}), (len(packet), {size})):
+                    for width in sorted({0, 1, size + 1} - widths):
+                        value = b'\xa1' * width
+                        with self.subTest(protocol=alias, message=name, field=key, cut=cut, width=width):
+                            layer = self.parse(ip, wrap, packet[:cut], len(packet))
+                            layer.info.__update__({key: value})  # type: ignore[attr-defined]
+                            with self.assertRaises(ProtocolError) as caught:
+                                cls.from_data(layer.info)  # type: ignore[attr-defined]
+                            self.assertEqual(str(caught.exception),
+                                             f'{alias}: invalid unused {unit}: must be {size} {unit}, not {value!r}')
 
 
 if __name__ == '__main__':

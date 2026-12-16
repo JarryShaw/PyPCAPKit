@@ -14,7 +14,8 @@ name leases -- calls the registrar with an otherwise valid argument list, and
 compares every registry with the snapshot. The registrars that take a plain
 ``int`` (``NUMBER_REGISTRARS``) accept the ``int``, but still reject
 :obj:`None` and a :class:`str`. Those keyed by no enum at all
-(``INT_ONLY_REGISTRARS``) take nothing but an ``int`` (#2510, #2511).
+(``INT_ONLY_REGISTRARS``, ``INT_METHOD_REGISTRARS``) take nothing but an ``int``
+(#2510, #2511).
 
 Every registrar, those included, also rejects a member of an enum other
 than the one it is typed on (#2224). The registry enums compare equal to their
@@ -151,6 +152,18 @@ NUMBER_REGISTRARS = (
 #: The registrars above whose registry no enum keys, so a plain ``int`` is the
 #: only code they take (#2510, #2511).
 INT_ONLY_REGISTRARS = ('register_loopback', 'register_frad', 'register_netlink')
+
+#: Registrars given a parser method whose registry no enum keys either, with the
+#: protocol and schema classes holding the tables they write (#2983).
+INT_METHOD_REGISTRARS = (
+    ('register_icmp_object', 'pcapkit.protocols.internet.icmp.protocol:ICMP',
+     'pcapkit.protocols.internet.icmp.schema:ExtensionObject'),
+    ('register_icmp_mobility', 'pcapkit.protocols.internet.icmp.protocol:ICMP', None),
+    ('register_icmp_card_option', 'pcapkit.protocols.internet.icmp.protocol:ICMP',
+     'pcapkit.protocols.internet.icmp.schema:CARDOption'),
+    ('register_icmp_cxtp_message', 'pcapkit.protocols.internet.icmp.protocol:ICMP',
+     'pcapkit.protocols.internet.icmp.schema:CXTPMessage'),
+)
 
 
 def resolve(path: 'str') -> 'type':
@@ -309,6 +322,19 @@ class RegistrarCodeCheckTests(unittest.TestCase):
                                     r'^FRAD: code must be an int, not a member of ARPHRD: '):
             reg_protocol._check_code(ARPHRD.FRAD, None, FRAD)
 
+    def test_int_method_registrars_reject_anything_but_an_int(self) -> None:
+        """No enum keys ICMP's extension object, mobility, CARD or CXTP registries (#2983)."""
+        from pcapkit.const.icmp.type import Type
+        from pcapkit.const.reg.transtype import TransType
+
+        def parser(*args: 'object', **kwargs: 'object') -> None: ...
+
+        for name, proto, schema in INT_METHOD_REGISTRARS:
+            classes = (resolve(proto),) if schema is None else (resolve(proto), resolve(schema))
+            extra = {} if schema is None else {'schema': resolve(schema)}
+            self._assert_rejected_unchanged(name, classes, (parser, parser), **extra,
+                                            codes=(None, '1', 1.0, True, False, TransType.IPv4, Type.Echo))
+
     def test_every_rejection_names_the_destination_registry(self) -> None:
         """The message says *whose* registry rejected the key (#2268).
 
@@ -338,6 +364,9 @@ class RegistrarCodeCheckTests(unittest.TestCase):
             # these take a plain int, so only a member of another enum is wrong
             cases.append((name, resolve(targets[0]).__name__, LinkType(number),
                           (Raw,), dict(extra)))
+        for name, proto, schema in INT_METHOD_REGISTRARS:
+            cases.append((name, resolve(proto).__name__, LinkType(1), ((parser, parser),),
+                          {} if schema is None else {'schema': resolve(schema)}))
 
         for name, expected, code, args, kwargs in cases:
             with self.subTest(registrar=name):

@@ -2,7 +2,8 @@
 """The ICMP types and Neighbor Discovery options with no per-entry handler (#3008).
 
 The ``icmpv4-type``, ``icmpv6-type`` and ``icmpv6-nd-option`` families of
-:file:`examples/generators/option_families/icmp.py`. Each code reaches the generic
+:file:`examples/generators/option_families/icmp.py`; its other families are keyed
+by no enumeration. Each code reaches the generic
 reader: ``_read_data_type_none`` of
 :class:`~pcapkit.protocols.internet.icmpv4.protocol.ICMPv4` or
 :class:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6`, or :meth:`ICMPv6._read_opt_none
@@ -22,32 +23,16 @@ class ICMPCodesTests(_ledger.CodesLedger):
 
     FAMILY_MODULE = 'icmp'
 
+    UNENUMERATED = {
+        'icmp-extension-object': 'keyed by Class-Num, which no enumeration of pcapkit.const lists',
+        'icmp-mobility-subtype': 'keyed by Experimental Mobility subtype, which no enumeration of pcapkit.const lists',
+        'icmp-card-option': 'keyed by CARD option type, an integer both members share, which RFC 4065 sections '
+                            '3 and 4 number from two registries',
+        'icmp-cxtp-message': 'keyed by CXTP message type, which no enumeration of pcapkit.const lists',
+    }
+
     UNDISSECTED = {
-        'icmpv4-type': (
-            'Source_Quench',
-            'Redirect',
-            'Router_Advertisement',
-            'Router_Solicitation',
-            'Timestamp',
-            'Timestamp_Reply',
-            'Information_Request',
-            'Information_Reply',
-            'Address_Mask_Request',
-            'Address_Mask_Reply',
-            'Traceroute',
-            'Datagram_Conversion_Error',
-            'IPv6_Where_Are_You',
-            'IPv6_I_Am_Here',
-            'Mobile_Registration_Request',
-            'Mobile_Registration_Reply',
-            'Domain_Name_Request',
-            'Domain_Name_Reply',
-            'SKIP',
-            'Photuris',
-            'ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby',
-            'Extended_Echo_Request',
-            'Extended_Echo_Reply',
-        ),
+        'icmpv4-type': (),
         'icmpv6-type': (
             'Router_Renumbering',
             'ICMP_Node_Information_Query',

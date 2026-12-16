@@ -20,6 +20,14 @@ Octets      Bits        Name                    Description
 
 .. versionadded:: 1.6.0
 
+.. versionchanged:: 1.13.0
+
+   Each type a specification lays out is read and made. Destination
+   Unreachable, Time Exceeded and Parameter Problem read the length attribute
+   of :rfc:`4884` from their second word, so ``unused`` keeps what is left of
+   it, and the ICMP Extension Structure after the original datagram field
+   (:issue:`2983`).
+
 .. autoclass:: pcapkit.protocols.internet.icmpv4.protocol.ICMPv4
    :no-members:
    :show-inheritance:
@@ -53,13 +61,144 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_none
    .. automethod:: _read_data_type_echo
    .. automethod:: _read_data_type_destination_unreachable
+   .. automethod:: _read_data_type_source_quench
+   .. automethod:: _read_data_type_redirect
+   .. automethod:: _read_data_type_router_advertisement
+   .. automethod:: _read_data_type_router_solicitation
    .. automethod:: _read_data_type_time_exceeded
    .. automethod:: _read_data_type_parameter_problem
+   .. automethod:: _read_data_type_timestamp
+   .. automethod:: _read_data_type_information
+   .. automethod:: _read_data_type_address_mask
+   .. automethod:: _read_data_type_traceroute
+   .. automethod:: _read_data_type_datagram_conversion_error
+   .. automethod:: _read_data_type_where_are_you
+   .. automethod:: _read_data_type_i_am_here
+   .. automethod:: _read_data_type_mobile_registration_request
+   .. automethod:: _read_data_type_mobile_registration_reply
+   .. automethod:: _read_data_type_domain_name_request
+   .. automethod:: _read_data_type_domain_name_reply
+   .. automethod:: _read_data_type_skip
+   .. automethod:: _read_data_type_photuris
+   .. automethod:: _read_data_type_experimental_mobility
+   .. automethod:: _read_data_type_extended_echo_request
+   .. automethod:: _read_data_type_extended_echo_reply
    .. automethod:: _make_data_type_none
    .. automethod:: _make_data_type_echo
    .. automethod:: _make_data_type_destination_unreachable
+   .. automethod:: _make_data_type_source_quench
+   .. automethod:: _make_data_type_redirect
+   .. automethod:: _make_data_type_router_advertisement
+   .. automethod:: _make_data_type_router_solicitation
    .. automethod:: _make_data_type_time_exceeded
    .. automethod:: _make_data_type_parameter_problem
+   .. automethod:: _make_data_type_timestamp
+   .. automethod:: _make_data_type_information
+   .. automethod:: _make_data_type_address_mask
+   .. automethod:: _make_data_type_traceroute
+   .. automethod:: _make_data_type_datagram_conversion_error
+   .. automethod:: _make_data_type_where_are_you
+   .. automethod:: _make_data_type_i_am_here
+   .. automethod:: _make_data_type_mobile_registration_request
+   .. automethod:: _make_data_type_mobile_registration_reply
+   .. automethod:: _make_data_type_domain_name_request
+   .. automethod:: _make_data_type_domain_name_reply
+   .. automethod:: _make_data_type_skip
+   .. automethod:: _make_data_type_photuris
+   .. automethod:: _make_data_type_experimental_mobility
+   .. automethod:: _make_data_type_extended_echo_request
+   .. automethod:: _make_data_type_extended_echo_reply
+   .. automethod:: _make_router_addresses
+   .. automethod:: _read_discovery_extensions
+   .. automethod:: _make_discovery_extensions
+   .. automethod:: _read_domain_names
+   .. automethod:: _make_domain_names
+
+.. _mimic-mode-icmpv4:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`. The sites of the ICMP
+Extension Structure are on :ref:`the ICMP page <mimic-mode-icmp>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - ICMPv4, a Router Advertisement code, :meth:`ICMPv4._read_data_type_router_advertisement
+       <pcapkit.protocols.internet.icmpv4.protocol.ICMPv4._read_data_type_router_advertisement>`
+     - unset
+     - one other than 0 and 16 is read on and warned of, and refused on construction
+       (:rfc:`1256#section-5.2`, :rfc:`5944#section-2.1`)
+   * -
+     - ``wireshark``
+     - it is read silently and built, as ``dissect_icmp`` names it an unknown code
+       and flags none (:file:`dissectors/packet-icmp.c`)
+   * -
+     - ``dpkt``
+     - it is read silently and built, as ``ICMP`` checks no code
+       (:file:`dpkt/icmp.py`)
+   * -
+     - ``scapy``
+     - it is read silently and built, as ``ICMP`` checks no code
+       (:file:`scapy/layers/inet.py`)
+   * - ICMPv4, a Router Advertisement of no address, :meth:`ICMPv4._read_data_type_router_advertisement
+       <pcapkit.protocols.internet.icmpv4.protocol.ICMPv4._read_data_type_router_advertisement>`
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`1256#section-5.2`)
+   * -
+     - ``wireshark``
+     - it is read silently and built, as ``dissect_icmp`` checks no count
+       (:file:`dissectors/packet-icmp.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP`` reads no field of a Router Advertisement
+       (:file:`dpkt/icmp.py`)
+   * -
+     - ``scapy``
+     - as unset: ``ICMP`` reads no field of a Router Advertisement
+       (:file:`scapy/layers/inet.py`)
+   * - ICMPv4, a Router Advertisement entry size short of two words, :meth:`ICMPv4._read_data_type_router_advertisement
+       <pcapkit.protocols.internet.icmpv4.protocol.ICMPv4._read_data_type_router_advertisement>`
+     - unset
+     - it is read on, its entries not decoded, and warned of, and refused on
+       construction (:rfc:`1256#section-5.2`)
+   * -
+     - ``wireshark``
+     - it is read silently and built, as ``dissect_icmp`` decodes the entries at an
+       entry size of 2 alone and flags no other (:file:`dissectors/packet-icmp.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP`` reads no field of a Router Advertisement
+       (:file:`dpkt/icmp.py`)
+   * -
+     - ``scapy``
+     - as unset: ``ICMP`` reads no field of a Router Advertisement
+       (:file:`scapy/layers/inet.py`)
+   * - ICMPv4, a Router Solicitation code, :meth:`ICMPv4._read_data_type_router_solicitation
+       <pcapkit.protocols.internet.icmpv4.protocol.ICMPv4._read_data_type_router_solicitation>`
+     - unset
+     - one other than 0 is read on and warned of, and refused on construction
+       (:rfc:`1256#section-4.2`)
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_icmp`` flags a code other than 0
+       (:file:`dissectors/packet-icmp.c`)
+   * -
+     - ``dpkt``
+     - it is read silently and built, as ``ICMP`` checks no code
+       (:file:`dpkt/icmp.py`)
+   * -
+     - ``scapy``
+     - it is read silently and built, as ``ICMP`` checks no code
+       (:file:`scapy/layers/inet.py`)
 
 Header Schemas
 --------------
@@ -94,6 +233,86 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.SourceQuench
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.Redirect
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.RouterAdvertisement
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.RouterSolicitation
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.Timestamp
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.Information
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.AddressMask
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.Traceroute
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.DatagramConversionError
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.WhereAreYou
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.IAmHere
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.MobileRegistrationRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.MobileRegistrationReply
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.DomainNameRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.DomainNameReply
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.SKIP
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.Photuris
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.ExperimentalMobility
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.ExtendedEchoRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.schema.ExtendedEchoReply
+   :members:
+   :show-inheritance:
+
 Auxiliary Functions
 ~~~~~~~~~~~~~~~~~~~~
 
@@ -125,6 +344,98 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv4.data.ParameterProblem
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.SourceQuench
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.Redirect
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.RouterAddress
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.RouterAdvertisement
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.RouterSolicitation
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.Timestamp
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.Information
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.AddressMask
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.Traceroute
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.DatagramConversionError
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.DiscoveryExtension
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.WhereAreYou
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.IAmHere
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.MobileRegistrationRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.MobileRegistrationReply
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.DomainNameRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.DomainName
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.DomainNameReply
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.SKIP
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.Photuris
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.ExperimentalMobility
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.ExtendedEchoRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv4.data.ExtendedEchoReply
    :members:
    :show-inheritance:
 

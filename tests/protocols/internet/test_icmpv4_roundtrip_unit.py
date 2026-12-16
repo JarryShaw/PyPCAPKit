@@ -22,14 +22,15 @@ __tier__ = 'ALL'
 QUOTED = bytes(range(20))
 
 #: Each entry is ``type || code || checksum`` followed by that type's own
-#: body, built by hand against :rfc:`792`.
+#: body, built by hand against :rfc:`792`; the error messages' second word
+#: holds a zero length attribute (:rfc:`4884#section-4`).
 ICMP_PACKETS = {
     'echo-request':            bytes.fromhex('0800' '1234' '0001' '0002') + b'abcd',
     'echo-reply':               bytes.fromhex('0000' '4321' '0003' '0004') + b'wxyz',
-    'destination-unreachable':  bytes.fromhex('0301' 'abcd' 'deadbeef') + QUOTED,
-    'time-exceeded':            bytes.fromhex('0b01' 'abcd' '11223344') + QUOTED,
-    'parameter-problem':        bytes.fromhex('0c02' 'abcd' '05' 'f0f0f0') + QUOTED,
-    'unknown-type':             bytes.fromhex('2a00' '0000') + b'extended-echo-body',
+    'destination-unreachable':  bytes.fromhex('0301' 'abcd' 'de' '00' 'beef') + QUOTED,
+    'time-exceeded':            bytes.fromhex('0b01' 'abcd' '11' '00' '3344') + QUOTED,
+    'parameter-problem':        bytes.fromhex('0c02' 'abcd' '05' '00' 'f0f0') + QUOTED,
+    'unknown-type':             bytes.fromhex('fd00' '0000') + b'experiment-body',
     'empty-body':               bytes.fromhex('0800' '0000' '0000' '0000'),
 }
 
@@ -70,7 +71,10 @@ class ICMPv4RoundTripTests(unittest.TestCase):
             parsed = ICMPv4(io.BytesIO(packet), len(packet))
 
         self.assertEqual(parsed.info.code, DestinationUnreachableCode.Host_Unreachable)
-        self.assertEqual(parsed.info.unused, bytes.fromhex('deadbeef'))
+        self.assertEqual(parsed.info.unused, b'\xde')
+        self.assertEqual(parsed.info.datagram_length, 0)
+        self.assertEqual(parsed.info.unused_2, bytes.fromhex('beef'))
+        self.assertIsNone(parsed.info.extension)
         self.assertEqual(parsed.info.data, QUOTED)
 
     def test_parameter_problem_pointer_is_parsed(self) -> None:
@@ -82,7 +86,8 @@ class ICMPv4RoundTripTests(unittest.TestCase):
             parsed = ICMPv4(io.BytesIO(packet), len(packet))
 
         self.assertEqual(parsed.info.pointer, 5)
-        self.assertEqual(parsed.info.unused, bytes.fromhex('f0f0f0'))
+        self.assertEqual(parsed.info.datagram_length, 0)
+        self.assertEqual(parsed.info.unused, bytes.fromhex('f0f0'))
         self.assertEqual(parsed.info.data, QUOTED)
 
     def test_unknown_type_keeps_raw_body(self) -> None:
@@ -95,7 +100,7 @@ class ICMPv4RoundTripTests(unittest.TestCase):
             parsed = ICMPv4(io.BytesIO(packet), len(packet))
 
         self.assertIsInstance(parsed.info, Unknown)
-        self.assertEqual(parsed.info.data, b'extended-echo-body')
+        self.assertEqual(parsed.info.data, b'experiment-body')
 
     def test_make_builds_echo_from_scratch(self) -> None:
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
@@ -216,19 +221,20 @@ class ICMPv4RoundTripTests(unittest.TestCase):
         # ``.get`` rather than ``[...]``: a defaultdict lookup by subscript
         # would insert the default and make the registration below warn about
         # "already registered" for a code that, from the caller's side, never
-        # was.
-        original = ICMPv4.__type__.get(Type.Timestamp)
+        # was. An experiment type has no format shipped for it (#2983).
+        code = Type.RFC3692_style_Experiment_2
+        original = ICMPv4.__type__.get(code)
         try:
-            ICMPv4.register_type(Type.Timestamp, (custom_parser, custom_constructor))
+            ICMPv4.register_type(code, (custom_parser, custom_constructor))
 
-            packet = bytes.fromhex('0d00' '0000') + bytes(12)
+            packet = bytes.fromhex('fe00' '0000') + bytes(12)
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 parsed = ICMPv4(io.BytesIO(packet), len(packet))
             self.assertEqual(parsed.info.data, b'custom-parsed')
 
             proto = object.__new__(ICMPv4)
-            schema = proto.make(type=Type.Timestamp, code=0, checksum=b'\x00\x00', body={})
+            schema = proto.make(type=code, code=0, checksum=b'\x00\x00', body={})
             self.assertEqual(schema.data.data, b'custom-made')
         finally:
             # Delete rather than reassign when there was nothing to restore:
@@ -236,9 +242,9 @@ class ICMPv4RoundTripTests(unittest.TestCase):
             # back ``None`` would leave it mismatched against what the
             # dispatch code in ``read``/``make`` expects.
             if original is None:
-                ICMPv4.__type__.pop(Type.Timestamp, None)
+                ICMPv4.__type__.pop(code, None)
             else:
-                ICMPv4.__type__[Type.Timestamp] = original
+                ICMPv4.__type__[code] = original
 
     def test_make_error_messages_use_the_shared_alias(self) -> None:
         """The shared make path words its errors with ``alias``, which is ``ICMPv4`` here."""

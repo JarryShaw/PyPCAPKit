@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
-"""The ``icmpv4-type``, ``icmpv6-type`` and ``icmpv6-nd-option`` families.
+"""The ``icmpv4-type``, ``icmpv6-type``, ``icmpv6-nd-option``, ``icmp-extension-object``,
+``icmp-mobility-subtype``, ``icmp-card-option`` and ``icmp-cxtp-message`` families.
 
-ICMP and ICMPv6 message types, and the Neighbor Discovery options of ICMPv6.
+ICMP and ICMPv6 message types, the Neighbor Discovery options of ICMPv6, and the
+extension objects, Experimental Mobility subtypes, CARD options and CXTP messages
+both read.
 
 A family module of :file:`examples/generators/options.py`, which loads it by
 path and binds ``generator`` to itself before this body runs (#2615).
@@ -26,6 +29,28 @@ generator = globals()['generator']  # type: Any
 ICMPV4_QUOTED = (bytes.fromhex('4500001c00010000401100000a0000010a000002')
                  + bytes.fromhex('3039003500080000'))
 
+#: The packet a Photuris message quotes: an IPv4 header and the SPI and sequence
+#: number of its ESP header, which its pointer locates [:rfc:`2521#section-2`].
+ICMPV4_QUOTED_ESP = (bytes.fromhex('4500003000010000403200000a0000010a000002')
+                     + bytes.fromhex('00001000') + bytes.fromhex('00000001'))
+
+#: A router on the quoted packet's network, and another.
+ICMPV4_ROUTER = '10.0.0.254'
+ICMPV4_ROUTER_2 = '10.0.0.253'
+
+#: A Maximum-Receive-Unit extension of 1500 octets
+#: [draft-simpson-ipv6-discov-formats-02 section 2.8].
+ICMPV4_MRU = {'type': 14, 'data': (1500).to_bytes(2, 'big')}
+
+#: A CARD Request asking for capabilities too [:rfc:`4066#section-5.1.2.1`].
+ICMPV4_CARD = {'type': 138, 'c': True, 'sequence': 1}
+
+#: A CTAR's fields but its type: from the mobile node at 10.0.0.1, naming the access
+#: router, asking for an acknowledgement and for the context of FPT 1
+#: [:rfc:`4067#section-2.5.1`].
+ICMPV4_CTAR = {'a': True, 'previous_address': '10.0.0.1', 'ar_address': ICMPV4_ROUTER, 'sequence': 1,
+               'token': bytes(range(1, 5)), 'blocks': [{'fpt': 1, 'length': 0}]}
+
 #: The invoking packet an ICMPv6 error message quotes: an IPv6 header and its
 #: UDP header [:rfc:`4443#section-3`].
 ICMPV6_QUOTED = (bytes.fromhex('6000000000081140') + bytes(15) + b'\x01' + bytes(15) + b'\x02'
@@ -34,6 +59,8 @@ ICMPV6_QUOTED = (bytes.fromhex('6000000000081140') + bytes(15) + b'\x01' + bytes
 #: Echo arguments shared by both versions. The defaults are all zero and empty,
 #: which cannot tell a swapped ``id`` and ``seq``, or a dropped ``data``, apart.
 ICMP_ECHO = {'id': 0x1234, 'seq': 0x5678, 'data': b'ping'}
+#: The identifier and sequence number alone, for the other ICMP queries.
+ICMP_IDS = {'id': 0x1234, 'seq': 0x5678}
 
 #: The multicast address an MLD message names, the all-MLDv2-routers group, and
 #: a source address [:rfc:`9777#section-5`].
@@ -61,9 +88,49 @@ def _icmpv4_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Type.Echo_Reply: dict(ICMP_ECHO),
         Enum_Type.Echo: dict(ICMP_ECHO),
         Enum_Type.Destination_Unreachable: {'data': ICMPV4_QUOTED},
-        Enum_Type.Time_Exceeded: {'data': ICMPV4_QUOTED},
+        Enum_Type.Source_Quench: {'data': ICMPV4_QUOTED},
+        Enum_Type.Redirect: {'gateway': ICMPV4_ROUTER, 'data': ICMPV4_QUOTED},
+        # Two routers, the second least preferred [RFC 1256 section 3].
+        Enum_Type.Router_Advertisement: {'lifetime': 1800, 'entries': [
+            {'address': ICMPV4_ROUTER, 'preference': 1}, {'address': ICMPV4_ROUTER_2, 'preference': -1},
+        ]},
+        # An MPLS Label Stack object after the datagram [RFC 4950 section 5].
+        Enum_Type.Time_Exceeded: {'data': ICMPV4_QUOTED, 'extension': {'objects': [
+            {'class_num': 1, 'entries': [{'label': 16, 's': True, 'ttl': 1}]},
+        ]}},
         # Octet 8 of the quoted header is its TTL.
         Enum_Type.Parameter_Problem: {'pointer': 8, 'data': ICMPV4_QUOTED},
+        # Milliseconds since midnight UT, 10:00 and after [RFC 792].
+        Enum_Type.Timestamp: dict(ICMP_IDS, originate=36000000, receive=36000010, transmit=36000011),
+        Enum_Type.Timestamp_Reply: dict(ICMP_IDS, originate=36000000, receive=36000010, transmit=36000011),
+        Enum_Type.Information_Request: dict(ICMP_IDS),
+        Enum_Type.Information_Reply: dict(ICMP_IDS),
+        Enum_Type.Address_Mask_Request: dict(ICMP_IDS, mask='255.255.255.0'),
+        Enum_Type.Address_Mask_Reply: dict(ICMP_IDS, mask='255.255.255.0'),
+        # A link of 100 Mb/s, in octets per second [RFC 1393 section 2.3].
+        Enum_Type.Traceroute: {'id': 0x1234, 'outbound_hop': 3, 'return_hop': 2,
+                               'output_link_speed': 12500000, 'output_link_mtu': 1500},
+        # Octet 9 of the quoted header is its Protocol.
+        Enum_Type.Datagram_Conversion_Error: {'pointer': 9, 'data': ICMPV4_QUOTED},
+        Enum_Type.IPv6_Where_Are_You: {'extensions': [ICMPV4_MRU]},
+        # Five minutes, in hundredths of seconds.
+        Enum_Type.IPv6_I_Am_Here: {'seq': 1, 'lifetime': 30000, 'extensions': [ICMPV4_MRU]},
+        Enum_Type.Mobile_Registration_Request: {'lifetime': 300, 'identification': 0x0102030405060708,
+                                                'home_agent': '2001:db8::1', 'care_of_address': '2001:db8:1::2'},
+        Enum_Type.Mobile_Registration_Reply: {'lifetime': 300, 'identification': 0x0102030405060708},
+        Enum_Type.Domain_Name_Request: dict(ICMP_IDS),
+        Enum_Type.Domain_Name_Reply: dict(ICMP_IDS, ttl=3600, names=['example.com', 'www.example.com']),
+        # Algorithms for TCP port 22 alone [draft-ietf-ipsec-skip-adp-00 section 1].
+        Enum_Type.SKIP: {'protocol': 6, 'port': 22, 'kij': [1], 'crypt': [1, 2], 'mac': [1]},
+        Enum_Type.Photuris: {'pointer': 20, 'data': ICMPV4_QUOTED_ESP},
+        Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby: {
+            'subtype': 0, 'body': {'options': [dict(ICMPV4_CARD)]},
+        },
+        # A probe of an interface of the proxy node, by name [RFC 8335 section 2].
+        Enum_Type.Extended_Echo_Request: {'id': 0x1234, 'seq': 1, 'local': True, 'extension': {'objects': [
+            {'class_num': 3, 'name': 'eth0'},
+        ]}},
+        Enum_Type.Extended_Echo_Reply: {'id': 0x1234, 'seq': 1, 'active': True, 'ipv4': True},
     }
 
 
@@ -203,10 +270,139 @@ def _nd_option_extract(parsed: 'Any') -> 'Any':
     return parsed.info.options
 
 
+def _object_registry() -> 'Any':
+    from pcapkit.protocols.internet.icmp.protocol import ICMP
+    return ICMP.__object__
+
+
+def _object_overrides() -> 'dict[Any, dict[str, Any]]':
+    return {
+        # Label 16, S set, TTL 1 [RFC 4950 section 5].
+        1: {'entries': [{'label': 16, 's': True, 'ttl': 1}]},
+        # The incoming interface, by every piece [RFC 5837 section 4.1].
+        2: {'role': 0, 'if_index': 7, 'address': {'address': ICMPV4_ROUTER}, 'name': {'name': 'eth0'},
+            'mtu': 1500},
+        3: {'name': 'eth0'},
+        # draft-fenner-intarea-extended-icmp-hostid-01 section 3.1.
+        5: {'address': ICMPV4_ROUTER, 'name': 'node'},
+        # A 4-bit role, the outgoing interface [draft-mitchell-intarea-rfc5837bis-02 section 5.1].
+        7: {'role': 2, 'if_index': 7},
+    }
+
+
+def _object_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
+    return _object_message([dict(kwargs, class_num=code)])
+
+
+def _object_message(objects: 'Any') -> 'Any':
+    """``objects`` in an extension structure, after a message their specifications append them to.
+
+    An Interface Identification Object goes in an Extended Echo Request
+    [:rfc:`8335#section-2`], and every other object after the datagram of a
+    Time Exceeded message [:rfc:`4884#section-4.1`].
+
+    """
+    from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+
+    first = objects[0]
+    extension = {'objects': list(objects)}
+    if (first['class_num'] if isinstance(first, dict) else first.class_num) == 3:
+        return ICMPv4.from_fields(type=42, code=0, body={'id': 0x1234, 'seq': 1, 'local': True,
+                                                         'extension': extension})
+    return ICMPv4.from_fields(type=11, code=0, body={'data': ICMPV4_QUOTED, 'extension': extension})
+
+
+def _object_extract(parsed: 'Any') -> 'Any':
+    return parsed.info.extension.objects
+
+
+def _mobility_registry() -> 'Any':
+    from pcapkit.protocols.internet.icmp.protocol import ICMP
+    return ICMP.__mobility__
+
+
+def _mobility_overrides() -> 'dict[Any, dict[str, Any]]':
+    return {
+        0: {'options': [dict(ICMPV4_CARD)]},
+        1: dict(ICMPV4_CTAR, type=1),
+    }
+
+
+def _mobility_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
+    return _mobility_message((code, dict(kwargs)))
+
+
+def _mobility_message(pair: 'Any') -> 'Any':
+    """An Experimental Mobility message of a ``(subtype, body)`` pair [:rfc:`4065#section-8`]."""
+    from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+
+    subtype, body = pair
+    return ICMPv4.from_fields(type=41, code=0, body={'subtype': subtype, 'body': body})
+
+
+def _mobility_extract(parsed: 'Any') -> 'Any':
+    return parsed.info.subtype, parsed.info.body
+
+
+def _card_option_registry() -> 'Any':
+    from pcapkit.protocols.internet.icmp.protocol import ICMP
+    return ICMP.__card_option__
+
+
+def _card_option_overrides() -> 'dict[Any, dict[str, Any]]':
+    return {
+        # A sub-option of type 1 and three octets of data, padded to the 8-octet unit
+        # [RFC 4066 section 5.1.3].
+        138: {'c': True, 'sequence': 1, 'sub_options': [{'type': 1, 'data': b'abc'}]},
+        # The last message of a reply [RFC 4066 section 5.1.2.2].
+        139: {'l': True, 'sequence': 1},
+    }
+
+
+def _card_option_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
+    return _card_option_message([dict(kwargs, type=code)])
+
+
+def _card_option_message(options: 'Any') -> 'Any':
+    """A CARD message of ``options`` [:rfc:`4066#section-5.1.1`]."""
+    return _mobility_message((0, {'options': list(options)}))
+
+
+def _card_option_extract(parsed: 'Any') -> 'Any':
+    return parsed.info.body.options
+
+
+def _cxtp_message_registry() -> 'Any':
+    from pcapkit.protocols.internet.icmp.protocol import ICMP
+    return ICMP.__cxtp_message__
+
+
+def _cxtp_message_overrides() -> 'dict[Any, dict[str, Any]]':
+    return {
+        1: dict(ICMPV4_CTAR),
+        # A context data block of FPT 1 not transferred, for a context-specific reason
+        # [RFC 4067 section 2.5.2].
+        2: {'previous_address': ICMPV4_ROUTER, 'statuses': [{'fpt': 1, 'status': 1}]},
+    }
+
+
+def _cxtp_message_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
+    return _cxtp_message_message(dict(kwargs, type=code))
+
+
+def _cxtp_message_message(message: 'Any') -> 'Any':
+    """A CXTP message, ``message``, on the MN-AR interface [:rfc:`4067#section-3.2`]."""
+    return _mobility_message((1, message))
+
+
+def _cxtp_message_extract(parsed: 'Any') -> 'Any':
+    return parsed.info.body
+
+
 #: The families this module adds.
 FAMILIES = (
     # NOTE: The ICMP families write no capture; their wire form is pinned against
-    # RFC 792 and RFC 4443 by test_option_generator_icmp_2560_unit instead.
+    # their specifications by test_option_generator_icmp_2560_unit instead.
     generator.Family('icmpv4-type', _icmpv4_registry, _icmpv4_overrides,
                      _icmpv4_build, _icmpv4_parse, _icmp_extract, _icmpv4_rebuild,
                      capture=None, envelope=None),
@@ -215,5 +411,18 @@ FAMILIES = (
                      capture=None, envelope=None),
     generator.Family('icmpv6-nd-option', _nd_option_registry, _nd_option_overrides,
                      _nd_option_build, _icmpv6_parse, _nd_option_extract, _nd_option_message,
+                     capture=None, envelope=None),
+    # The maps on the ICMP base both members read, exercised through ICMPv4.
+    generator.Family('icmp-extension-object', _object_registry, _object_overrides,
+                     _object_build, _icmpv4_parse, _object_extract, _object_message,
+                     capture=None, envelope=None),
+    generator.Family('icmp-mobility-subtype', _mobility_registry, _mobility_overrides,
+                     _mobility_build, _icmpv4_parse, _mobility_extract, _mobility_message,
+                     capture=None, envelope=None),
+    generator.Family('icmp-card-option', _card_option_registry, _card_option_overrides,
+                     _card_option_build, _icmpv4_parse, _card_option_extract, _card_option_message,
+                     capture=None, envelope=None),
+    generator.Family('icmp-cxtp-message', _cxtp_message_registry, _cxtp_message_overrides,
+                     _cxtp_message_build, _icmpv4_parse, _cxtp_message_extract, _cxtp_message_message,
                      capture=None, envelope=None),
 )

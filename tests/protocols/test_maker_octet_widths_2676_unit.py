@@ -445,20 +445,27 @@ class OtherMakerTests(_Case):
     def test_icmp_checksum_and_unused_octets(self) -> None:
         # RFC 792 and RFC 4443 sections 2.1 and 3: the checksum is octets 2 and
         # 3, and the unused octets follow it, after a pointer octet for
-        # Parameter Problem.
+        # Parameter Problem. RFC 4884 section 4.1 puts a length attribute in
+        # octet 5 of an ICMPv4 error, which splits Destination Unreachable's
+        # and Time Exceeded's unused octets in two.
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        for alias, cls, rows in (('ICMPv4', ICMPv4, ((3, 4, 4), (11, 4, 4), (12, 3, 5))),
-                                 ('ICMPv6', ICMPv6, ((1, 4, 4), (3, 4, 4)))):
+        # Each row is ``(type, body keyword, field name, width, offset)``.
+        for alias, cls, rows in (
+                ('ICMPv4', ICMPv4, ((3, 'unused', 'unused octet', 1, 4), (3, 'unused_2', 'unused octets', 2, 6),
+                                    (11, 'unused', 'unused octet', 1, 4), (11, 'unused_2', 'unused octets', 2, 6),
+                                    (12, 'unused', 'unused octets', 2, 6))),
+                ('ICMPv6', ICMPv6, ((1, 'unused', 'unused octets', 4, 4), (3, 'unused', 'unused octets', 4, 4))),
+        ):
             rebuild = (lambda data, cls=cls: cls.from_data(cls(data).info).data)  # noqa: E731
             self.assertWidth(alias, 'checksum', 2, lambda value, cls=cls: cls.from_fields(type=8 if cls is ICMPv4 else 128,
                                                                              checksum=value).data,
                              rebuild, offset=2)
-            for kind, size, offset in rows:
-                with self.subTest(protocol=alias, type=kind):
-                    self.assertWidth(alias, 'unused octets', size,
-                                     lambda value, cls=cls, kind=kind: cls.from_fields(type=kind, body={'unused': value}).data,
+            for kind, key, name, size, offset in rows:
+                with self.subTest(protocol=alias, type=kind, key=key):
+                    self.assertWidth(alias, name, size,
+                                     lambda value, cls=cls, kind=kind, key=key: cls.from_fields(type=kind, body={key: value}).data,
                                      rebuild, offset=offset)
 
     def test_igmp_checksum_and_reserved(self) -> None:

@@ -167,6 +167,14 @@ Internet Layer Registries
 
 .. autofunction:: pcapkit.foundation.registry.protocols.internet.register_icmpv6_option
 
+.. autofunction:: pcapkit.foundation.registry.protocols.internet.register_icmp_object
+
+.. autofunction:: pcapkit.foundation.registry.protocols.internet.register_icmp_mobility
+
+.. autofunction:: pcapkit.foundation.registry.protocols.internet.register_icmp_card_option
+
+.. autofunction:: pcapkit.foundation.registry.protocols.internet.register_icmp_cxtp_message
+
 .. autofunction:: pcapkit.foundation.registry.protocols.internet.register_hip_parameter
 
 .. autofunction:: pcapkit.foundation.registry.protocols.internet.register_hopopt_option

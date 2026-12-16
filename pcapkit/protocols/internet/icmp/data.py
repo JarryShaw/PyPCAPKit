@@ -1,0 +1,561 @@
+# -*- coding: utf-8 -*-
+"""data model for the ICMP Extension Structure
+
+.. versionadded:: 1.13.0
+
+"""
+
+from typing import TYPE_CHECKING
+
+from pcapkit.corekit.infoclass import info_final
+from pcapkit.protocols.data import Data
+
+if TYPE_CHECKING:
+    from ipaddress import IPv4Address, IPv6Address
+    from typing import Optional
+
+    from pcapkit.corekit.checksum.internet import ChecksumStatus
+
+__all__ = [
+    'Extension',
+
+    'ExtensionObject', 'UnknownObject', 'MPLSLabelStackObject', 'InterfaceInformationObject',
+    'NodeIdentificationObject', 'ExtendedInterfaceInformationObject',
+    'InterfaceIdentificationByName', 'InterfaceIdentificationByIndex', 'InterfaceIdentificationByAddress',
+
+    'LabelStackEntry', 'AddressSubObject', 'NameSubObject',
+
+    'MobilityMessage', 'CARDMessage', 'CXTPMessage',
+    'CARDOption', 'UnknownCARDOption', 'CARDRequestOption', 'CARDReplyOption', 'CARDSubOption',
+    'UnknownCXTPMessage', 'CTARMessage', 'CTAAMessage', 'ContextDataBlock', 'ContextStatus',
+]
+
+
+@info_final
+class Extension(Data):
+    """Data model for the ICMP Extension Structure (:rfc:`4884#section-7`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: ICMP extension version number, ``2``.
+    version: 'int'
+    #: Reserved, the 12 bits after :attr:`version`.
+    reserved: 'int'
+    #: Checksum over the structure; all zero when none was sent.
+    checksum: 'bytes'
+    #: Extension objects, in the order read.
+    objects: 'tuple[ExtensionObject, ...]'
+
+    if TYPE_CHECKING:
+        #: Outcome of verifying :attr:`checksum`, present only when
+        #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
+        checksum_status: 'ChecksumStatus'
+
+        def __init__(self, version: 'int', reserved: 'int', checksum: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     objects: 'tuple[ExtensionObject, ...]') -> 'None': ...  # pylint: disable=unused-argument
+
+
+class ExtensionObject(Data):
+    """Data model for an ICMP extension object (:rfc:`4884#section-8`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Length of the object, in octets, object header included.
+    length: 'int'
+    #: Object class.
+    class_num: 'int'
+    #: Object sub-type.
+    c_type: 'int'
+
+
+@info_final
+class UnknownObject(ExtensionObject):
+    """Data model for an extension object not decoded.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Object payload, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
+class LabelStackEntry(Data):
+    """Data model for an MPLS label stack entry (:rfc:`4950#section-5`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Label.
+    label: 'int'
+    #: Experimental use.
+    exp: 'int'
+    #: Bottom of stack.
+    s: 'bool'
+    #: Time to live.
+    ttl: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, label: 'int', exp: 'int', s: 'bool', ttl: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
+class MPLSLabelStackObject(ExtensionObject):
+    """Data model for the Incoming MPLS Label Stack object (:rfc:`4950#section-5`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Label stack entries, top of the stack first.
+    entries: 'tuple[LabelStackEntry, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     entries: 'tuple[LabelStackEntry, ...]') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class AddressSubObject(Data):
+    """Data model for an IP Address Sub-Object (:rfc:`5837#section-4.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Address family identifier, ``1`` for IPv4 or ``2`` for IPv6.
+    afi: 'int'
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: IP address.
+    address: 'IPv4Address | IPv6Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, afi: 'int', reserved: 'bytes', address: 'IPv4Address | IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
+class NameSubObject(Data):
+    """Data model for an Interface or Node Name Sub-Object (:rfc:`5837#section-4.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Length of the sub-object, in octets, this field included.
+    length: 'int'
+    #: Name octets, in UTF-8, with their ASCII NUL padding, as captured.
+    name: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', name: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
+class InterfaceInformationObject(ExtensionObject):
+    """Data model for the Interface Information Object (:rfc:`5837#section-4`).
+
+    Which of the optional pieces are present is what :attr:`c_type` says.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Interface role, bits 0 and 1 of :attr:`c_type`.
+    role: 'int'
+    #: Reserved 1, bit 2 of :attr:`c_type`.
+    reserved_1: 'int'
+    #: Reserved 2, bit 3 of :attr:`c_type`.
+    reserved_2: 'int'
+    #: ifIndex.
+    if_index: 'Optional[int]'
+    #: IP Address Sub-Object.
+    address: 'Optional[AddressSubObject]'
+    #: Interface Name Sub-Object.
+    name: 'Optional[NameSubObject]'
+    #: MTU.
+    mtu: 'Optional[int]'
+    #: Octets after the pieces present, which a receiver ignores, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', role: 'int', reserved_1: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     reserved_2: 'int', if_index: 'Optional[int]', address: 'Optional[AddressSubObject]',  # pylint: disable=unused-argument
+                     name: 'Optional[NameSubObject]', mtu: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class NodeIdentificationObject(ExtensionObject):
+    """Data model for the Node Identification Object (draft-fenner-intarea-extended-icmp-hostid-01 section 3).
+
+    Which of the optional pieces are present is what :attr:`c_type` says.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved, bits 0 to 4 of :attr:`c_type`.
+    reserved: 'int'
+    #: Rsvd2, bit 7 of :attr:`c_type`.
+    reserved_2: 'int'
+    #: Node IP Address Sub-Object.
+    address: 'Optional[AddressSubObject]'
+    #: Node Name Sub-Object.
+    name: 'Optional[NameSubObject]'
+    #: Octets after the pieces present, which a receiver ignores, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', reserved: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     reserved_2: 'int', address: 'Optional[AddressSubObject]', name: 'Optional[NameSubObject]',  # pylint: disable=unused-argument
+                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class ExtendedInterfaceInformationObject(ExtensionObject):
+    """Data model for the Extended Interface Information Object (draft-mitchell-intarea-rfc5837bis-02 section 5).
+
+    Which of the optional pieces are present is what :attr:`c_type` says.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Extended interface role, bits 0 to 3 of :attr:`c_type`.
+    role: 'int'
+    #: ifIndex.
+    if_index: 'Optional[int]'
+    #: IP Address Sub-Object.
+    address: 'Optional[AddressSubObject]'
+    #: Interface Name Sub-Object.
+    name: 'Optional[NameSubObject]'
+    #: MTU.
+    mtu: 'Optional[int]'
+    #: Octets after the pieces present, which a receiver ignores, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', role: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     if_index: 'Optional[int]', address: 'Optional[AddressSubObject]',  # pylint: disable=unused-argument
+                     name: 'Optional[NameSubObject]', mtu: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class InterfaceIdentificationByName(ExtensionObject):
+    """Data model for an Interface Identification Object naming the interface (:rfc:`8335#section-2.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Interface name, with its ASCII NUL padding, as captured.
+    name: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', name: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
+class InterfaceIdentificationByIndex(ExtensionObject):
+    """Data model for an Interface Identification Object giving the interface's index (:rfc:`8335#section-2.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: if-index.
+    if_index: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', if_index: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
+class InterfaceIdentificationByAddress(ExtensionObject):
+    """Data model for an Interface Identification Object giving an address of the interface (:rfc:`8335#section-2.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Address family identifier, from IANA's Address Family Numbers.
+    afi: 'int'
+    #: Number of significant octets of :attr:`address`.
+    address_length: 'int'
+    #: Reserved.
+    reserved: 'int'
+    #: Address, its significant octets and their zero padding, as captured.
+    address: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', afi: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     address_length: 'int', reserved: 'int', address: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+class MobilityMessage(Data):
+    """Data model for the body of an Experimental Mobility message (:rfc:`4065#section-8`), by subtype.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+
+@info_final
+class CARDMessage(MobilityMessage):
+    """Data model for the body of a CARD message (:rfc:`4066#section-5.1.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Options, in the order read.
+    options: 'tuple[CARDOption, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, options: 'tuple[CARDOption, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+class CARDOption(Data):
+    """Data model for a CARD option (:rfc:`4066#section-5.1.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option type.
+    type: 'int'
+    #: Length of the option, in units of 8 octets, type and length included.
+    length: 'int'
+
+
+@info_final
+class UnknownCARDOption(CARDOption):
+    """Data model for a CARD option not decoded.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option data, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+
+
+@info_final
+class CARDSubOption(Data):
+    """Data model for a CARD sub-option (:rfc:`4066#section-5.1.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Sub-option type.
+    type: 'int'
+    #: Length of the sub-option, in units of 8 octets, type and length included.
+    length: 'int'
+    #: Sub-option data, with its padding, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+
+
+@info_final
+class CARDRequestOption(CARDOption):
+    """Data model for the CARD Request option (:rfc:`4066#section-5.1.2.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Version, ``1``.
+    version: 'int'
+    #: P flag, set when the sender can piggyback CARD messages.
+    p: 'bool'
+    #: C flag, set when the sender wants the capabilities of the candidate access routers.
+    c: 'bool'
+    #: A flag, set when the sender wants no reverse address translation.
+    a: 'bool'
+    #: T flag, set when the sender wants all certificates.
+    t: 'bool'
+    #: Reserved.
+    reserved: 'int'
+    #: Sequence number.
+    sequence: 'int'
+    #: Sub-options, in the order read.
+    sub_options: 'tuple[CARDSubOption, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', length: 'int', version: 'int', p: 'bool', c: 'bool', a: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     t: 'bool', reserved: 'int', sequence: 'int',  # pylint: disable=unused-argument
+                     sub_options: 'tuple[CARDSubOption, ...]') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class CARDReplyOption(CARDOption):
+    """Data model for the CARD Reply option (:rfc:`4066#section-5.1.2.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Version, ``1``.
+    version: 'int'
+    #: P flag, set when the sender can piggyback CARD messages.
+    p: 'bool'
+    #: U flag, set on an unsolicited reply.
+    u: 'bool'
+    #: L flag, set on the last message of a reply.
+    l: 'bool'
+    #: Reserved.
+    reserved: 'int'
+    #: Sequence number.
+    sequence: 'int'
+    #: Sub-options, in the order read.
+    sub_options: 'tuple[CARDSubOption, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', length: 'int', version: 'int', p: 'bool', u: 'bool', l: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: 'int', sequence: 'int', sub_options: 'tuple[CARDSubOption, ...]') -> 'None': ...  # pylint: disable=unused-argument
+
+
+class CXTPMessage(MobilityMessage):
+    """Data model for a CXTP message (:rfc:`4067#section-2.5`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Version, ``1``.
+    version: 'int'
+    #: Message type.
+    type: 'int'
+    #: V flag, set when the addresses are IPv4 rather than IPv6.
+    v: 'bool'
+    #: Message length, in octets.
+    length: 'int'
+
+
+@info_final
+class UnknownCXTPMessage(CXTPMessage):
+    """Data model for a CXTP message not decoded.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: The 7 bits after :attr:`v`.
+    flags: 'int'
+    #: Message body, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, version: 'int', type: 'int', v: 'bool', length: 'int', flags: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class ContextDataBlock(Data):
+    """Data model for a Context Data Block (:rfc:`4067#section-2.4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Feature profile type.
+    fpt: 'int'
+    #: Length of the block, in units of 8 octets, its first four octets included.
+    length: 'int'
+    #: P flag, set when the presence vector is present.
+    p: 'bool'
+    #: Reserved.
+    reserved: 'int'
+    #: Presence vector.
+    presence_vector: 'Optional[int]'
+    #: Context data, with its padding, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, fpt: 'int', length: 'int', p: 'bool', reserved: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     presence_vector: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class CTARMessage(CXTPMessage):
+    """Data model for the Context Transfer Activate Request message (:rfc:`4067#section-2.5.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: A flag, set when the MN requests an acknowledgement.
+    a: 'bool'
+    #: Reserved.
+    reserved: 'int'
+    #: MN's previous IP address.
+    previous_address: 'IPv4Address | IPv6Address'
+    #: Previous or new AR IP address.
+    ar_address: 'IPv4Address | IPv6Address'
+    #: Sequence number.
+    sequence: 'int'
+    #: MN authorization token.
+    token: 'bytes'
+    #: Requested context data blocks.
+    blocks: 'tuple[ContextDataBlock, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, version: 'int', type: 'int', v: 'bool', length: 'int', a: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: 'int', previous_address: 'IPv4Address | IPv6Address',  # pylint: disable=unused-argument
+                     ar_address: 'IPv4Address | IPv6Address', sequence: 'int', token: 'bytes',  # pylint: disable=unused-argument
+                     blocks: 'tuple[ContextDataBlock, ...]') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class ContextStatus(Data):
+    """Data model for an FPT and its status code in a CTAA message (:rfc:`4067#section-2.5.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Feature profile type not transferred.
+    fpt: 'int'
+    #: Status code, the reason.
+    status: 'int'
+    #: Reserved.
+    reserved: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, fpt: 'int', status: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
+class CTAAMessage(CXTPMessage):
+    """Data model for the Context Transfer Activate Acknowledge message (:rfc:`4067#section-2.5.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved.
+    reserved: 'int'
+    #: MN's previous IP address.
+    previous_address: 'IPv4Address | IPv6Address'
+    #: FPTs not transferred, and why.
+    statuses: 'tuple[ContextStatus, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, version: 'int', type: 'int', v: 'bool', length: 'int', reserved: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     previous_address: 'IPv4Address | IPv6Address',  # pylint: disable=unused-argument
+                     statuses: 'tuple[ContextStatus, ...]') -> 'None': ...  # pylint: disable=unused-argument
