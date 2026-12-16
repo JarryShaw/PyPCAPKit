@@ -1,4 +1,4 @@
-## 1.12.0 -- unreleased
+## 1.12.0 -- 2026-12-16
 
 1.12.0 adds dissectors for EAPOL and EAP, L2TPv3 and L2F, MQTT, NNTP, SNMP and RADIUS, for the SCTP payload protocols an RFC specifies, and for the 3GPP and O-RAN application protocols `pycrate` ships, on a base NGAP joins; decodes 802.11 Management frame bodies and their elements, PPP's remaining control protocols and Multilink fragments, and a TLS or DTLS `ServerKeyExchange` and `ClientKeyExchange` by the negotiated cipher suite; and verifies AH's AES-GMAC transforms. Its breaking changes, each marked **a breaking change to** and ending with how to migrate, are to an IPsec integrity suite built by hand, to where NGAP's decoder, enumerations, schema and data models live, to an 802.11 frame's body and FCS, to PPP's data model and the frames whose packets it now reads, to a TLS or DTLS key exchange's `body`, and to the aliases of the protocol classes that shared one.
 

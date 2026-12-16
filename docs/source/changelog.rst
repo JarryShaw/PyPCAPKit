@@ -36,7 +36,7 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
-* **1.12.0** (unreleased) -- Dissectors for EAPOL and EAP, L2TPv3, L2F, MQTT, NNTP,
+* **1.12.0** (2026-12-16) -- Dissectors for EAPOL and EAP, L2TPv3, L2F, MQTT, NNTP,
   SNMP and RADIUS, the RFC-specified SCTP payload protocols and the 3GPP and O-RAN
   application protocols, 802.11 Management frame bodies and PPP's remaining control
   protocols decoded, TLS key exchanges read by the negotiated cipher suite, and AH's

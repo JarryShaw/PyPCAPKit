@@ -1,4 +1,4 @@
-1.12.0 -- unreleased
+1.12.0 -- 2026-12-16
 ====================
 
 1.12.0 adds dissectors for EAPOL and EAP, L2TPv3 and L2F, MQTT, NNTP, SNMP and
