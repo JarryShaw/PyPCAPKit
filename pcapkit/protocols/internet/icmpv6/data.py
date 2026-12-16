@@ -27,9 +27,10 @@ __all__ = [
     'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDv1', 'MLDv2Query', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+    'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
+    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
-    'MulticastAddressRecord',
+    'MulticastAddressRecord', 'ILNPLocator',
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
@@ -557,6 +558,96 @@ class ExperimentalMobility(ICMPv6):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      subtype: 'int', reserved: 'bytes', body: 'Optional[MobilityMessage]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class MulticastRouterAdvertisement(ICMPv6):
+    """Data model for ICMPv6 Multicast Router Advertisement message (type 151).
+
+    ``code`` is the Advertisement Interval (:rfc:`4286#section-3.2`), which
+    :attr:`interval` names.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Advertisement Interval, in seconds.
+    interval: 'int'
+    #: Query Interval, in seconds.
+    query_interval: 'int'
+    #: Robustness Variable.
+    robustness: 'int'
+    #: Octets past the fixed format, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     interval: 'int', query_interval: 'int', robustness: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class MulticastRouterDiscovery(ICMPv6):
+    """Data model for ICMPv6 Multicast Router Solicitation and Termination messages (types 152 and 153).
+
+    ``code`` is the Reserved field (:rfc:`4286#section-4.1`,
+    :rfc:`4286#section-5.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Octets past the fixed format, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class ILNPLocator(Data):
+    """Data model for a locator of an ILNPv6 Locator Update message (:rfc:`6743#section-2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Locator, the 64-bit value.
+    locator: 'int'
+    #: Preference, as an L64 record's (:rfc:`6742#section-2.3.1.1`).
+    preference: 'int'
+    #: Lifetime, in seconds.
+    lifetime: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, locator: 'int', preference: 'int', lifetime: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
+
+
+@info_final
+class ILNPv6LocatorUpdate(ICMPv6):
+    """Data model for ICMPv6 ILNPv6 Locator Update message (type 156).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Num of Locs, the number of locators.
+    num_locs: 'int'
+    #: Operation, 1 for a Locator Update Advertisement and 2 for its
+    #: Acknowledgement (:rfc:`6743#section-2`).
+    operation: 'int'
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: Locators; none where the capture cut the message.
+    locators: 'tuple[ILNPLocator, ...]'
+    #: Octets past the locators, or in their place where the capture cut the
+    #: message, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     num_locs: 'int', operation: 'int', reserved: 'bytes', locators: 'tuple[ILNPLocator, ...]',  # pylint: disable=unused-argument
+                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @info_final

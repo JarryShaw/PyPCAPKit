@@ -63,6 +63,8 @@ from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoRequest as Data_E
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentInformationOption as Data_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
+from pcapkit.protocols.internet.icmpv6.data import ILNPLocator as Data_ILNPLocator
+from pcapkit.protocols.internet.icmpv6.data import ILNPv6LocatorUpdate as Data_ILNPv6LocatorUpdate
 from pcapkit.protocols.internet.icmpv6.data import \
     InverseNeighborDiscovery as Data_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -73,6 +75,10 @@ from pcapkit.protocols.internet.icmpv6.data import MLDv2Report as Data_MLDv2Repo
 from pcapkit.protocols.internet.icmpv6.data import MTUOption as Data_MTUOption
 from pcapkit.protocols.internet.icmpv6.data import \
     MulticastAddressRecord as Data_MulticastAddressRecord
+from pcapkit.protocols.internet.icmpv6.data import \
+    MulticastRouterAdvertisement as Data_MulticastRouterAdvertisement
+from pcapkit.protocols.internet.icmpv6.data import \
+    MulticastRouterDiscovery as Data_MulticastRouterDiscovery
 from pcapkit.protocols.internet.icmpv6.data import NDOption as Data_NDOption
 from pcapkit.protocols.internet.icmpv6.data import \
     NeighborAdvertisement as Data_NeighborAdvertisement
@@ -116,6 +122,8 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6 as Schema_ICMPv6
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6Type as Schema_ICMPv6Type
 from pcapkit.protocols.internet.icmpv6.schema import \
+    ILNPv6LocatorUpdate as Schema_ILNPv6LocatorUpdate
+from pcapkit.protocols.internet.icmpv6.schema import \
     InverseNeighborDiscovery as Schema_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.schema import \
     LinkLayerAddressOption as Schema_LinkLayerAddressOption
@@ -127,6 +135,10 @@ from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2
 from pcapkit.protocols.internet.icmpv6.schema import MTUOption as Schema_MTUOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     MulticastAddressRecord as Schema_MulticastAddressRecord
+from pcapkit.protocols.internet.icmpv6.schema import \
+    MulticastRouterAdvertisement as Schema_MulticastRouterAdvertisement
+from pcapkit.protocols.internet.icmpv6.schema import \
+    MulticastRouterDiscovery as Schema_MulticastRouterDiscovery
 from pcapkit.protocols.internet.icmpv6.schema import NDOption as Schema_NDOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     NeighborAdvertisement as Schema_NeighborAdvertisement
@@ -253,6 +265,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Experimental Mobility
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_experimental_mobility`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_experimental_mobility`
+       * - Multicast Router Advertisement
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_multicast_router_advertisement`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_multicast_router_advertisement`
+       * - Multicast Router Solicitation and Termination
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_multicast_router_discovery`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_multicast_router_discovery`
+       * - ILNPv6 Locator Update
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_ilnpv6_locator_update`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_ilnpv6_locator_update`
        * - Extended Echo Request
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_extended_echo_request`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_extended_echo_request`
@@ -347,7 +368,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Decodes the Experimental Mobility messages (:rfc:`4065`), Extended Echo
        (:rfc:`8335`), and the ICMP Extension Structure of :rfc:`4884` after the
        original datagram of Destination Unreachable and Time Exceeded
-       (:issue:`3750`).
+       (:issue:`3750`); Multicast Router Discovery (:rfc:`4286`) and the ILNPv6
+       Locator Update (:rfc:`6743`) (:issue:`3752`).
 
     """
 
@@ -382,6 +404,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Version_2_Multicast_Listener_Report: 'mldv2_report',
             Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby:
                                                            'experimental_mobility',
+            Enum_Type.Multicast_Router_Advertisement:      'multicast_router_advertisement',
+            Enum_Type.Multicast_Router_Solicitation:       'multicast_router_discovery',
+            Enum_Type.Multicast_Router_Termination:        'multicast_router_discovery',
+            Enum_Type.ILNPv6_Locator_Update_Message:       'ilnpv6_locator_update',
             Enum_Type.Extended_Echo_Request:               'extended_echo_request',
             Enum_Type.Extended_Echo_Reply:                 'extended_echo_reply',
         },
@@ -671,8 +697,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             ProtocolError: If ``type`` is a name, a :obj:`bool`, or a member
                 or code that does not fit in one octet; if ``body`` is
                 :obj:`bytes` that do not parse as the message body of
-                ``type``, or is of none of the accepted types; or if
-                ``checksum`` is not two octets. A Neighbor Discovery, Inverse
+                ``type``, or is of none of the accepted types; if ``checksum``
+                is not two octets; or if ``body`` gives a Multicast Router
+                Advertisement an Advertisement Interval other than ``code``
+                (:rfc:`4286#section-3.2`). A Neighbor Discovery, Inverse
                 Neighbor Discovery or MLD message it makes short of its fixed
                 part is refused as it is read, see :meth:`unpack`.
             UnexpectedKeyword: If ``body`` is a :obj:`dict` holding a key that
@@ -683,6 +711,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            A Neighbor Discovery or Inverse Neighbor Discovery message made
            short of its options is refused (:issue:`3516`), and so is an MLD
            message made short of its fixed part (:issue:`3523`).
+
+        .. versionchanged:: 1.13.0
+
+           A Multicast Router Advertisement whose Advertisement Interval is not
+           ``code`` is refused (:issue:`3752`).
 
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
@@ -711,6 +744,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 data_val = meth(type_val, **body)
             else:
                 data_val = meth(type_val, body)
+            # NOTE: Type 151 carries its Advertisement Interval as its Code (RFC 4286 section 3.2).
+            interval = body.get('interval') if isinstance(body, dict) else getattr(body, 'interval', None)
+            if type_val == Enum_Type.Multicast_Router_Advertisement and interval is not None and interval != code:
+                raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] invalid code: {code!r}, not the '
+                                    f'advertisement interval {interval!r}')
         elif isinstance(body, Schema_ICMPv6Type):
             data_val = body
         else:
@@ -1822,6 +1860,170 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             subtype=schema.subtype,
             reserved=schema.reserved,
             body=body,
+            data=data,
+        )
+
+    def _read_data_type_multicast_router_advertisement(self, schema: 'Schema_MulticastRouterAdvertisement', *,
+                                                       header: 'Schema_ICMPv6',
+                                                       length: 'int') -> 'Data_MulticastRouterAdvertisement':
+        """Read ICMPv6 Multicast Router Advertisement message.
+
+        Structure of ICMPv6 Multicast Router Advertisement message [:rfc:`4286#section-3.2`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |      Type     |  Ad. Interval |            Checksum           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |         Query Interval        |      Robustness Variable      |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The Code octet is the Advertisement Interval, kept as ``code`` and
+        named ``interval``.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Warns:
+            ProtocolWarning: If the Advertisement Interval is not 4 to 180
+                seconds (:rfc:`4286#section-3.1.1`), unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``, which read it silently.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: Octets past the fixed format "MUST be ignored" (RFC 4286 section 2), so they are kept as read.
+        if not 4 <= header.code <= 180:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid advertisement interval: {header.code} '
+                          'seconds, not 4 to 180', mimic=self._mimic(wireshark='accept', scapy='accept'))
+        return Data_MulticastRouterAdvertisement(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            interval=header.code,
+            query_interval=schema.query_interval,
+            robustness=schema.robustness,
+            data=schema.data,
+        )
+
+    def _read_data_type_multicast_router_discovery(self, schema: 'Schema_MulticastRouterDiscovery', *,
+                                                   header: 'Schema_ICMPv6',
+                                                   length: 'int') -> 'Data_MulticastRouterDiscovery':
+        """Read ICMPv6 Multicast Router Solicitation or Termination message.
+
+        Structure of ICMPv6 Multicast Router Solicitation and Termination
+        messages [:rfc:`4286#section-4.1`, :rfc:`4286#section-5.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |   Reserved    |            Checksum           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The Code octet is the Reserved field, kept as ``code``.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: The Reserved field is "ignored on reception" (RFC 4286 sections 4.1.2 and 5.1.2) and octets past
+        # the fixed format "MUST be ignored" (section 2), so both are kept as read.
+        return Data_MulticastRouterDiscovery(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            data=schema.data,
+        )
+
+    def _read_data_type_ilnpv6_locator_update(self, schema: 'Schema_ILNPv6LocatorUpdate', *,
+                                              header: 'Schema_ICMPv6',
+                                              length: 'int') -> 'Data_ILNPv6LocatorUpdate':
+        """Read ICMPv6 ILNPv6 Locator Update message.
+
+        Structure of ICMPv6 ILNPv6 Locator Update message [:rfc:`6743#section-2`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |           Checksum            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |  Num of Locs  |   Operation   |           RESERVED            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           /                       Locator [1]                             /
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |        Preference [1]         |           Lifetime [1]        |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                               .                               |
+
+        Past a cut no locator is decoded, so the octets after the second word
+        are all ``data``.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: If the locators Num of Locs counts run past the
+                message.
+
+        Warns:
+            ProtocolWarning: If Num of Locs is zero (:rfc:`6743#section-2`),
+                unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'``, which reads it silently.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: Receivers "should ignore" the reserved octets (RFC 6743 section 2), so they are kept as read.
+        data, locators = schema.data, []  # type: bytes, list[Data_ILNPLocator]
+        if not self._cut_short(schema):
+            if not schema.num_locs:
+                nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid num_locs: 0, no locator',
+                              mimic=self._mimic(wireshark='accept'))
+            if schema.num_locs * 12 > len(data):
+                raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid num_locs: {schema.num_locs} '
+                                    f'locator(s) run past the {len(data)} octet(s) after the second word')
+            for offset in range(0, schema.num_locs * 12, 12):
+                locators.append(Data_ILNPLocator(
+                    locator=int.from_bytes(data[offset:offset + 8], 'big'),
+                    preference=int.from_bytes(data[offset + 8:offset + 10], 'big'),
+                    lifetime=int.from_bytes(data[offset + 10:offset + 12], 'big'),
+                ))
+            data = data[schema.num_locs * 12:]
+        return Data_ILNPv6LocatorUpdate(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            num_locs=schema.num_locs,
+            operation=schema.operation,
+            reserved=schema.reserved,
+            locators=tuple(locators),
             data=data,
         )
 
@@ -3461,6 +3663,125 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                            reserved=self._make_octets(reserved, size=3, name='reserved octets'),
                                            data=octets + bytes(data))
 
+    def _make_data_type_multicast_router_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                                       message: 'Optional[Data_MulticastRouterAdvertisement]' = None,
+                                                       /, *, query_interval: 'int' = 0, robustness: 'int' = 0,
+                                                       data: 'bytes' = b'',
+                                                       **kwargs: 'Any') -> 'Schema_MulticastRouterAdvertisement':
+        """Make ICMPv6 Multicast Router Advertisement message.
+
+        Its Advertisement Interval is the Code, which :meth:`make` takes as
+        ``code``.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            query_interval: MLD Query Interval, in seconds.
+            robustness: MLD Robustness Variable.
+            data: octets after the second word.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            query_interval, robustness, data = message.query_interval, message.robustness, message.data
+        return Schema_MulticastRouterAdvertisement(
+            query_interval=self._make_uint(query_interval, bits=16, name='query interval'),
+            robustness=self._make_uint(robustness, bits=16, name='robustness variable'),
+            data=data,
+        )
+
+    def _make_data_type_multicast_router_discovery(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                                   message: 'Optional[Data_MulticastRouterDiscovery]' = None, /, *,
+                                                   data: 'bytes' = b'',
+                                                   **kwargs: 'Any') -> 'Schema_MulticastRouterDiscovery':
+        """Make ICMPv6 Multicast Router Solicitation or Termination message.
+
+        Its Reserved field is the Code, which :meth:`make` takes as ``code``.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            data: octets after the header.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            data = message.data
+        return Schema_MulticastRouterDiscovery(data=data)
+
+    def _make_data_type_ilnpv6_locator_update(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                              message: 'Optional[Data_ILNPv6LocatorUpdate]' = None, /, *,
+                                              num_locs: 'Optional[int]' = None, operation: 'int' = 1,
+                                              reserved: 'bytes' = b'\x00\x00',
+                                              locators: 'Optional[Iterable[dict[str, Any] | Data_ILNPLocator]]' = None,
+                                              data: 'bytes' = b'',
+                                              **kwargs: 'Any') -> 'Schema_ILNPv6LocatorUpdate':
+        """Make ICMPv6 ILNPv6 Locator Update message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            num_locs: number of locators, the length of ``locators`` when not
+                given; a count above it is written as given, the octets of
+                ``data`` holding the locators past those of ``locators``.
+            operation: 1 for a Locator Update Advertisement, 2 for its
+                Acknowledgement (:rfc:`6743#section-2`).
+            reserved: the two reserved octets.
+            locators: locators, each an
+                :class:`~pcapkit.protocols.internet.icmpv6.data.ILNPLocator` or
+                a :obj:`dict` of the keyword arguments
+                :meth:`_make_ilnp_locator` takes.
+            data: octets after ``locators``.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If ``num_locs`` is below the length of ``locators``,
+                ``reserved`` is not two octets, a value does not fit its field,
+                or a locator is refused, see :meth:`_make_ilnp_locator`.
+            UnexpectedKeyword: If a locator given as a :obj:`dict` holds a key
+                that :meth:`_make_ilnp_locator` does not take.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            num_locs, operation, locators, data = message.num_locs, message.operation, message.locators, message.data
+            reserved = self._fill_short_read(message.reserved, size=2, model=message, field='data', offset=2)
+        octets = []  # type: list[bytes]
+        for index, entry in enumerate(() if locators is None else locators):
+            if isinstance(entry, dict):
+                self._check_builder(self._make_ilnp_locator, entry, name=f'[Locator {index}]', positional=0)
+                octets.append(self._make_ilnp_locator(**entry))
+            else:
+                octets.append(self._make_ilnp_locator(entry))
+        if num_locs is None:
+            num_locs = len(octets)
+        if self._make_uint(num_locs, bits=8, name='num_locs') < len(octets):
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid num_locs: {num_locs!r} '
+                                f'for {len(octets)} locator(s)')
+        return Schema_ILNPv6LocatorUpdate(
+            num_locs=num_locs,
+            operation=self._make_uint(operation, bits=8, name='operation'),
+            reserved=self._make_octets(reserved, size=2, name='reserved octets'),
+            data=b''.join(octets) + bytes(data),
+        )
+
     def _make_data_type_extended_echo_request(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                               message: 'Optional[Data_ExtendedEchoRequest]' = None, /, *,
                                               id: 'int' = 0, seq: 'int' = 0, reserved: 'int' = 0,  # pylint: disable=redefined-builtin
@@ -4484,6 +4805,35 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             sources=source_list,
             aux_data=aux_data,
         )
+
+    def _make_ilnp_locator(self, entry: 'Optional[Data_ILNPLocator]' = None, *,
+                           locator: 'int' = 0, preference: 'int' = 0, lifetime: 'int' = 0,
+                           **kwargs: 'Any') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a locator of an ILNPv6 Locator Update (:rfc:`6743#section-2`).
+
+        Args:
+            entry: locator data, taking precedence over the keyword arguments
+                below.
+            locator: the 64-bit Locator.
+            preference: its preference, as an L64 record's
+                (:rfc:`6742#section-2.3.1.1`).
+            lifetime: seconds it may be taken as valid.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed locator.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if entry is not None:
+            locator, preference, lifetime = entry.locator, entry.preference, entry.lifetime
+        return (self._make_pack(self._make_uint(locator, bits=64, name='locator'), size=8)
+                + self._make_pack(self._make_uint(preference, bits=16, name='preference'), size=2)
+                + self._make_pack(self._make_uint(lifetime, bits=16, name='lifetime'), size=2))
 
     def _read_nd_options(self, options_schema: 'list[Schema_NDOption]') -> 'NDOptions':
         """Read Neighbor Discovery options.

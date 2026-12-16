@@ -206,6 +206,13 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby: {
             'subtype': 0, 'body': {'options': [dict(ICMPV4_CARD)]},
         },
+        # The default Advertisement Interval [RFC 4286 section 3.1.1], and MLD's
+        # default Query Interval and Robustness Variable.
+        Enum_Type.Multicast_Router_Advertisement: {'interval': 20, 'query_interval': 125, 'robustness': 2},
+        # A Locator Update Advertisement of one locator [RFC 6743 section 2].
+        Enum_Type.ILNPv6_Locator_Update_Message: {'locators': [
+            {'locator': 0x20010DB800000001, 'preference': 10, 'lifetime': 3600},
+        ]},
         # A probe of an interface of the proxy node, by name [RFC 8335 section 2].
         Enum_Type.Extended_Echo_Request: {'id': 0x1234, 'seq': 1, 'local': True, 'extension': {'objects': [
             {'class_num': 3, 'name': 'eth0'},
@@ -218,8 +225,9 @@ def _icmpv6_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
     from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
     # With no enclosing IPv6 layer to supply the pseudo-header, the checksum is
-    # left zero, and the rebuild passes the parsed zero back.
-    return ICMPv6.from_fields(type=code, code=0, body=dict(kwargs))
+    # left zero, and the rebuild passes the parsed zero back. A Multicast Router
+    # Advertisement's Code is its Advertisement Interval [RFC 4286 section 3.2].
+    return ICMPv6.from_fields(type=code, code=kwargs.get('interval', 0), body=dict(kwargs))
 
 
 def _icmpv6_parse(octets: 'bytes') -> 'Any':
