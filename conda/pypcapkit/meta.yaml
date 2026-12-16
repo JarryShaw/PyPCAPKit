@@ -35,6 +35,11 @@ requirements:
     - aenum
     - chardet
     - typing_extensions
+  # #3732: an installed vendored package shadows build.sh's copy, so it is held to
+  # pyproject.toml's specifier, a cap such as <1 as <1.0a0 so that 1.0's pre-releases are refused too.
+  run_constrained:
+    - dictdumper >=0.8.5,<1.0a0
+    - tbtrim >=0.2.1
 
 test:
   imports:
