@@ -29,6 +29,7 @@ import collections.abc
 import ipaddress
 from typing import TYPE_CHECKING, cast
 
+from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.icmp.type import Type as Enum_Type
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
@@ -2534,7 +2535,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
     def _make_data_type_experimental_mobility(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                               message: 'Optional[Data_ExperimentalMobility]' = None, /, *,
-                                              subtype: 'int' = 0, reserved: 'bytes' = b'\x00\x00\x00',
+                                              subtype: 'Enum_MobilitySubtype | int' = Enum_MobilitySubtype.CARD,
+                                              reserved: 'bytes' = b'\x00\x00\x00',
                                               body: 'Optional[Data_MobilityMessage | Mapping[str, Any]]' = None,
                                               data: 'bytes' = b'',
                                               **kwargs: 'Any') -> 'Schema_ExperimentalMobility':
@@ -2563,7 +2565,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         if message is not None:
             subtype, body, data = message.subtype, message.body, message.data
             reserved = self._fill_short_read(message.reserved, size=3, model=message, field='data', offset=1)
-        code = self._make_uint(subtype, bits=8, name='subtype')
+        code = self._make_index(subtype, Enum_MobilitySubtype, bits=8, name='subtype')
         octets = b'' if body is None else self._make_mobility(code, body, message=type)
         return Schema_ExperimentalMobility(subtype=code,
                                            reserved=self._make_octets(reserved, size=3, name='reserved octets'),
