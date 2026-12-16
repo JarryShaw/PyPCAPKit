@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.transtype import TransType
     from pcapkit.corekit.infoclass import OrderedMultiInfo
     from pcapkit.corekit.multidict import OrderedMultiDict
+    from pcapkit.protocols.internet.ipv6_route.protocol import SRHAuthStatus
 
 __all__ = [
     'IPv6_Route',
@@ -261,5 +262,9 @@ class HMACTLV(TLV):
     hmac: 'bytes'
 
     if TYPE_CHECKING:
+        #: Outcome of verifying :attr:`hmac`, present only under an
+        #: :class:`~pcapkit.protocols.internet.ipv6_route.protocol.SRHContext`.
+        hmac_status: 'SRHAuthStatus'
+
         def __init__(self, type: 'SRHTLV', change: 'bool', length: 'int', dst_disabled: 'bool', reserved: 'int',
                      key_id: 'int', hmac: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
