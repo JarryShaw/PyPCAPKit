@@ -138,6 +138,7 @@ def same(outcome: 'Outcome') -> 'tuple[Outcome, Outcome, Outcome]':
 ZERO = 'invalid marker: ' + '00' * 16
 CAP_PAST = '[Type 1] capability past the Capabilities parameter at octet {}'
 WIDTHS = '[Attribute 2] invalid AS path: no AS number width lays it out'
+AT_TWO = '[Attribute 2] invalid AS path: {} octet(s) at 2-octet AS numbers'
 FLAGGED = '[Type 5] {} octet(s) past the SAFI flagged, as Wireshark reads them'
 READ_PAST = '[Type 5] {} octet(s) past the SAFI read past the message, as Wireshark reads them'
 SCAPY_PAST = '[Type 5] {} octet(s) past the SAFI refused, as Scapy reads them'
@@ -313,19 +314,20 @@ CASES = (
      *same(('[Attribute 1] invalid length: 2 octet(s)',))[:2], ()),
     ('origin 3', update(attr(0x40, 1, b'\x03') + AS_PATH + NEXT_HOP), ('[Attribute 1] invalid origin: 3',), (), ()),
     ('as_path AS 0', path(b'\x02\x01\x00\x00'), ('[Attribute 2] invalid AS number: 0',), (), ()),
-    ('as_path of 4-octet AS numbers', path(b'\x02\x01\x00\x00\xfd\xe9'), *same(())),
-    ('as_path of two 4-octet segments', path(b'\x02\x01\x00\x00\xfd\xe9\x01\x01\x00\x00\xfd\xea'), *same(())),
+    ('as_path of 4-octet AS numbers', path(b'\x02\x01\x00\x00\xfd\xe9'), (), (), (AT_TWO.format(6),)),
+    ('as_path of two 4-octet segments', path(b'\x02\x01\x00\x00\xfd\xe9\x01\x01\x00\x00\xfd\xea'), (), (),
+     (AT_TWO.format(12),)),
     ('as_path of either width', path(EITHER), *same(())),
     ('as_path of either width, an aggregator of 6', path(EITHER, attr(0xc0, 7, b'\xfd\xe9\x0a\x00\x00\x01')),
      *same(())),
     ('as_path of either width, an aggregator of 8',
      path(EITHER, attr(0xc0, 7, b'\x00\x00\xfd\xe9\x0a\x00\x00\x01')), *same(())),
     ('as_path empty', path(b''), *same(())),
-    ('as_path of neither width', path(b'\x02\x02\xfd'), (WIDTHS,), (WIDTHS,), Refused(WIDTHS)),
+    ('as_path of neither width', path(b'\x02\x02\xfd'), (WIDTHS,), (WIDTHS,), Refused(AT_TWO.format(3))),
     ('as_path segment type 9', path(b'\x09\x01\xfd\xe9'), (WIDTHS,), (), ()),
     ('as_path segment of no AS', path(b'\x02\x00'), (WIDTHS,), (), ()),
-    ('as_path of 1', path(b'\x02'), (WIDTHS,), Refused(WIDTHS), Refused(WIDTHS)),
-    ('as_path segment past', path(b'\x02\x03\xfd\xe9'), *same((WIDTHS,))),
+    ('as_path of 1', path(b'\x02'), (WIDTHS,), Refused(WIDTHS), Refused(AT_TWO.format(1))),
+    ('as_path segment past', path(b'\x02\x03\xfd\xe9'), (WIDTHS,), (WIDTHS,), (AT_TWO.format(4),)),
     ('next_hop of 0', update(ORIGIN + AS_PATH + attr(0x40, 3, b'')),
      *same(('[Attribute 3] invalid length: 0 octet(s)',))[:2], ()),
     ('next_hop of 3', update(ORIGIN + AS_PATH + attr(0x40, 3, bytes(3))), ('[Attribute 3] invalid length: 3 octet(s)',),
@@ -344,7 +346,7 @@ CASES = (
     ('aggregator of 7', extra(attr(0xc0, 7, bytes(7))), *same(('[Attribute 7] invalid length: 7 octet(s)',))[:2], ()),
     ('aggregator of 6 at 4-octet AS numbers',
      path(b'\x02\x01\x00\x00\xfd\xe9', attr(0xc0, 7, b'\xfd\xe9\x0a\x00\x00\x01')),
-     ('[Attribute 7] invalid length: 6 octet(s)',), (), ()),
+     ('[Attribute 7] invalid length: 6 octet(s)',), (), (AT_TWO.format(6),)),
     ('aggregator AS 0', extra(attr(0xc0, 7, b'\x00\x00\x0a\x00\x00\x01')), ('[Attribute 7] invalid AS number: 0',),
      (), ()),
     ('communities of 0', extra(attr(0xc0, 8, b'')), ('[Attribute 8] invalid length: 0 octet(s)',), (), ()),
@@ -396,13 +398,13 @@ CASES = (
      ('[Attribute 17] invalid AS path: 6 octet(s) at 4-octet AS numbers',), (),
      ('[Attribute 17] invalid AS path: 6 octet(s) at 4-octet AS numbers',)),
     ('as4_path at 4-octet AS numbers', path(b'\x02\x01\x00\x00\xfd\xe9', attr(0xc0, 17, b'\x02\x01\x00\x00\xfd\xe9')),
-     ('[Attribute 17] carried where AS numbers are of four octets',), (), ()),
+     ('[Attribute 17] carried where AS numbers are of four octets',), (), (AT_TWO.format(6),)),
     ('as4_aggregator', extra(attr(0xc0, 18, b'\xfa\x56\xea\x00\x0a\x00\x00\x01')), *same(())),
     ('as4_aggregator of 3', extra(attr(0xc0, 18, bytes(3))), *same(('[Attribute 18] invalid length: 3 octet(s)',))),
     ('as4_aggregator of 7', extra(attr(0xc0, 18, bytes(7))), *same(('[Attribute 18] invalid length: 7 octet(s)',))),
     ('as4_aggregator at 4-octet AS numbers',
      path(b'\x02\x01\x00\x00\xfd\xe9', attr(0xc0, 18, b'\xfa\x56\xea\x00\x0a\x00\x00\x01')),
-     ('[Attribute 18] carried where AS numbers are of four octets',), (), ()),
+     ('[Attribute 18] carried where AS numbers are of four octets',), (), (AT_TWO.format(6),)),
     ('large communities', extra(attr(0xc0, 32, bytes(range(12)))), *same(())),
     ('large communities of 1', extra(attr(0xc0, 32, bytes(1))), ('[Attribute 32] invalid length: 1 octet(s)',), (), ()),
     ('large communities of 13', extra(attr(0xc0, 32, bytes(13))),
@@ -1204,6 +1206,111 @@ class BGPContextTests(BGPTestCase):
         built = BGP.from_fields(type=2, message={'path_attributes': WELL_KNOWN, 'nlri': [{'prefix': '192.0.2.0/24'}]},
                                 context=BGPContext(four_octet_as=True))
         self.assertEqual(built.data, path(b'\x02\x01\x00\x00\xfd\xe9'))
+
+
+#: An AS_PATH of 4-octet AS numbers, and an AGGREGATOR of 2-octet and of 4-octet ones.
+FOUR = b'\x02\x01\x00\x00\xfd\xe9'
+AGGREGATOR_6 = attr(0xc0, 7, b'\xfd\xe9\x0a\x00\x00\x01')
+AGGREGATOR_8 = attr(0xc0, 7, b'\x00\x00\xfd\xe9\x0a\x00\x00\x01')
+
+
+class BGPWidthTests(BGPTestCase):
+    """The octets of an AS number, as each value of ``PCAPKIT_MIMIC`` reads them (RFC 6793 section 4)."""
+
+    @staticmethod
+    def as_path(layer: 'Any') -> 'Any':
+        """The AS_PATH of ``layer``: its width and each segment's AS numbers, or its raw octets."""
+        value = layer.info.message.path_attributes[1].value
+        return value if isinstance(value, bytes) else (value.asn_length, [segment.asns for segment in value.segments])
+
+    @staticmethod
+    def aggregator(layer: 'Any') -> 'Any':
+        """The width of the AGGREGATOR after the well-known attributes of ``layer``, or its raw octets."""
+        value = layer.info.message.path_attributes[3].value
+        return value if isinstance(value, bytes) else value.asn_length
+
+    def test_wireshark_guesses_them(self) -> None:
+        from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
+
+        zero = b'\x02\x02\x00\x00\xfd\xe9\x02\x01\xfd\xea'
+        off = b'\x02\x01\x00\x01\x02\x03'
+        # NOTE: ``heuristic_as2_or_4_from_as_path`` reads the first segment at two octets, then walks
+        # every segment at the width it guesses, returning -1 where the walk misses the value's end.
+        for label, raw, context, unset, wireshark in (
+            # Type 2 at octet 6, after AS numbers none of which is 0: two. Both widths lay it out.
+            ('either width', path(EITHER), None, (EITHER, ()), ((2, [(65001, 65002), (65003,)]), ())),
+            # AS number 0 at octet 2: four. Unset, the AGGREGATOR of six picks two.
+            ('AS number 0', path(zero, AGGREGATOR_6), None,
+             ((2, [(0, 65001), (65002,)]), ('[Attribute 2] invalid AS number: 0',)), ((4, [(65001, 0x0201FDEA)]), ())),
+            # Type 2 at octet 4: two, whose walk ends at octet 12 of 6, so -1. Unset, only four lays it out.
+            ('no width', path(off), None, ((4, [(0x00010203,)]), ()),
+             (off, ('[Attribute 2] flagged, as Wireshark reads it',))),
+            # The context stands for the ``bgp_asn_len`` preference, whose walk checks no end.
+            ('no width, a context of four', path(off), BGPContext(four_octet_as=True),
+             ((4, [(0x00010203,)]), ()), ((4, [(0x00010203,)]), ())),
+            ('no width, a context of two', path(off), BGPContext(four_octet_as=False),
+             (off, (AT_TWO.format(6),)), (off, ())),
+            ('either width, a context of four', path(EITHER), BGPContext(four_octet_as=True),
+             ((4, [(0xFDE9FDEA, 0x0201FDEB)]), ()), ((4, [(0xFDE9FDEA, 0x0201FDEB)]), ())),
+            # Its second segment at two runs to octet 472, past the message, which throws.
+            ('4-octet AS numbers, a context of two', path(FOUR, AGGREGATOR_6), BGPContext(four_octet_as=False),
+             (FOUR, (AT_TWO.format(6),)), (None, Refused(AT_TWO.format(6)))),
+        ):
+            for value, (expected, warned) in ((None, unset), ('wireshark', wireshark)):
+                with self.subTest(case=label, mimic=value), mimic(value):
+                    self.assertOutcome(raw, warned, context)
+                    if isinstance(warned, Refused):
+                        continue
+                    with warnings.catch_warnings():
+                        warnings.simplefilter('ignore')
+                        self.assertEqual(self.as_path(BGP(raw, context=context)), expected)
+        # NOTE: ``dissect_bgp_path_attr`` reads an AGGREGATOR at its length less four, whatever the
+        # preference or the AS_PATH, and so a construction builds it.
+        for raw, context, expected in ((path(EITHER, AGGREGATOR_8), None, ((2, [(65001, 65002), (65003,)]), 4)),
+                                       (path(FOUR, AGGREGATOR_6), BGPContext(four_octet_as=True),
+                                        ((4, [(65001,)]), 2))):
+            with self.subTest(raw=raw.hex()), mimic('wireshark'):
+                layer = self.assertClean(raw, context)
+                self.assertEqual((self.as_path(layer), self.aggregator(layer)), expected)
+
+    def test_scapy_takes_two(self) -> None:
+        from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
+
+        # NOTE: ``use_2_bytes_asn`` has ``ASPathSegmentPacketListField`` read two octets, and a context
+        # stands for it; ``BGPPAAggregator`` reads a ``ShortField``, whatever it is.
+        four = BGPContext(four_octet_as=True)
+        for label, raw, context, as_path, aggregator, warned in (
+            ('either width', path(EITHER), None, (2, [(65001, 65002), (65003,)]), None, ()),
+            ('4-octet AS numbers', path(FOUR), None, FOUR, None, (AT_TWO.format(6),)),
+            ('4-octet AS numbers, a context of four', path(FOUR), four, (4, [(65001,)]), None, ()),
+            ('an aggregator of eight', path(EITHER, AGGREGATOR_8), None, (2, [(65001, 65002), (65003,)]),
+             AGGREGATOR_8[3:], ()),
+            ('an aggregator of six, a context of four', path(FOUR, AGGREGATOR_6), four, (4, [(65001,)]), 2, ()),
+            ('an aggregator of eight, a context of four', path(FOUR, AGGREGATOR_8), four, (4, [(65001,)]),
+             AGGREGATOR_8[3:], ()),
+        ):
+            with self.subTest(case=label), mimic('scapy'):
+                self.assertOutcome(raw, warned, context)
+                with warnings.catch_warnings():
+                    warnings.simplefilter('ignore')
+                    layer = BGP(raw, context=context)
+                self.assertEqual(self.as_path(layer), as_path)
+                if aggregator is not None:
+                    self.assertEqual(self.aggregator(layer), aggregator)
+
+    def test_an_empty_as_path(self) -> None:
+        from pcapkit.protocols.application.bgp.protocol import BGP
+
+        # NOTE: An empty AS_PATH, as iBGP sends (RFC 4271 section 5.1.2), holds no AS number, and takes
+        # two octets where nothing settles them (RFC 6793 section 4); unset, an AGGREGATOR does.
+        for value, aggregated in ((None, 4), ('dpkt', 4), ('wireshark', 2), ('scapy', 2)):
+            with self.subTest(mimic=value), mimic(value):
+                self.assertEqual(self.as_path(self.assertClean(path(b''))), (2, []))
+                self.assertEqual(self.as_path(self.assertClean(path(b'', AGGREGATOR_8))), (aggregated, []))
+        built = BGP.from_fields(type=2, message={'path_attributes': [WELL_KNOWN[0], {'type': 2, 'value': {}},
+                                                                     WELL_KNOWN[2]],
+                                                 'nlri': [{'prefix': '192.0.2.0/24'}]})
+        self.assertEqual((built.data, self.as_path(built)), (path(b''), (2, [])))
 
 
 class BGPRegistryTests(BGPTestCase):
