@@ -11,6 +11,10 @@ The crawler reads :data:`DATA` rather than a URL: :rfc:`4065#section-8` asks IAN
 the registry, but IANA's table for ICMP type 41 lists no code, and ICMPv6 type 150 has
 none. A value is the octet after the checksum of an ICMP Experimental Mobility message.
 
+:rfc:`4068#section-9` takes subtypes 2 to 5 from that registry for its Fast Handovers
+messages. They stay, as superseded registrations do (:issue:`2805`), though
+:rfc:`5268`, which obsoletes :rfc:`4068`, moves the messages to ICMPv6 type 154.
+
 .. versionadded:: 1.13.0
 
 """
@@ -25,13 +29,17 @@ if TYPE_CHECKING:
 
 __all__ = ['MobilitySubtype']
 
-#: Initial allocations of :rfc:`4065#section-8`.
+#: Initial allocations of :rfc:`4065#section-8`, and those of :rfc:`4068#section-9`.
 #:
 #: Maps a value to the enumeration name it takes and the comment rendered
 #: above it.
 DATA = {
     0: ('CARD', 'Candidate Access Router Discovery [:rfc:`4066#section-5.1.1`]'),
     1: ('CXTP', 'Context Transfer Protocol [:rfc:`4067#section-3.2`]'),
+    2: ('RtSolPr', 'Router Solicitation for Proxy Advertisement [:rfc:`4068#section-6.1.1`]'),
+    3: ('PrRtAdv', 'Proxy Router Advertisement [:rfc:`4068#section-6.1.2`]'),
+    4: ('HI', 'Handover Initiate [:rfc:`4068#section-6.2.1`]'),
+    5: ('HAck', 'Handover Acknowledge [:rfc:`4068#section-6.2.2`]'),
 }  # type: dict[int, tuple[str, str]]
 
 
@@ -71,7 +79,7 @@ class MobilitySubtype(Vendor):
 
         Returns:
             Enumeration fields and missing fields, the latter resolving the values
-            :rfc:`4065#section-8` leaves to later allocations.
+            no allocation has taken.
 
         """
         enum = []  # type: list[str]

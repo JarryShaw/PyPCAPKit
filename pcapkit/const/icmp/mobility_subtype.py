@@ -32,6 +32,18 @@ class MobilitySubtype(EnumRegistry, IntEnum):
     #: Context Transfer Protocol [:rfc:`4067#section-3.2`]
     CXTP = 1
 
+    #: Router Solicitation for Proxy Advertisement [:rfc:`4068#section-6.1.1`]
+    RtSolPr = 2
+
+    #: Proxy Router Advertisement [:rfc:`4068#section-6.1.2`]
+    PrRtAdv = 3
+
+    #: Handover Initiate [:rfc:`4068#section-6.2.1`]
+    HI = 4
+
+    #: Handover Acknowledge [:rfc:`4068#section-6.2.2`]
+    HAck = 5
+
     @classmethod
     def _validate_value(cls, value: 'Any') -> 'None':
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.

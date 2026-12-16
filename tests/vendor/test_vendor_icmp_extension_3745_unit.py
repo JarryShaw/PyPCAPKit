@@ -8,8 +8,8 @@ ICMP Router Discovery messages and the IPv6 Neighbor Discovery options. Each fix
 is its CSV, whole but for the second of those, fed through the crawler's own
 ``request``, ``count`` and ``context``. IANA keeps no registry of the type 41
 subtypes or the CXTP message types, so their crawlers read ``DATA`` literals
-transcribed from RFC 4065, section 8, and RFC 4067, section 2.5. Nothing is fetched
-or written.
+transcribed from RFC 4065, section 8, RFC 4068, section 9, and RFC 4067, section
+2.5. Nothing is fetched or written.
 
 """
 from __future__ import annotations
@@ -211,14 +211,14 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
             self.assertEqual(render(crawler.CARDOptionType), _committed(CARD_CRAWLER[0]))
 
     def test_data_is_the_rfc(self) -> None:
-        """RFC 4065, section 8, and RFC 4067, section 2.5."""
+        """RFC 4065, section 8, RFC 4068, section 9, and RFC 4067, section 2.5."""
         from pcapkit.vendor.icmp.cxtp_message_type import DATA as MESSAGES
         from pcapkit.vendor.icmp.mobility_subtype import DATA as SUBTYPES
 
         def names(data: 'dict[int, tuple[str, str]]') -> 'dict[int, str]':
             return {code: name for code, (name, _) in data.items()}
 
-        self.assertEqual(names(SUBTYPES), {0: 'CARD', 1: 'CXTP'})
+        self.assertEqual(names(SUBTYPES), {0: 'CARD', 1: 'CXTP', 2: 'RtSolPr', 3: 'PrRtAdv', 4: 'HI', 5: 'HAck'})
         self.assertEqual(names(MESSAGES), {1: 'CTAR', 2: 'CTAA', 3: 'CTD', 4: 'PCTD', 5: 'CTDR', 6: 'CTC',
                                            7: 'CTREQ'})
 
@@ -279,7 +279,7 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
                 self.assertEqual((int(member), member.name), (min(unassigned)[0], 'Unassigned'))
         for enum, value, name in (
                 (ExtensionClass, 0xF7, 'Reserved_for_Private_Use'), (ExtensionClass, 0xFF, 'Reserved_for_Private_Use'),
-                (MPLSLabelStackSubtype, 0xF7, 'Reserved_for_private_use'), (MobilitySubtype, 2, 'Unassigned'),
+                (MPLSLabelStackSubtype, 0xF7, 'Reserved_for_private_use'), (MobilitySubtype, 6, 'Unassigned'),
                 (CXTPMessageType, 0, 'Unassigned'), (CXTPMessageType, 0x1F, 'Unassigned'),
         ):
             with self.subTest(enum=enum.__name__, value=value):
