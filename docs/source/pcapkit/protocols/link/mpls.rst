@@ -212,7 +212,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ending inside it, a Format B entry with its R bit set, a Format B or C
        entry of opcode 0 or with a NAL past the sub-stack's end, a Format D
        entry with its most significant bit clear, and a sub-stack of
-       ingress-to-egress scope before one of hop-by-hop or select scope,
+       ingress-to-egress scope before one of hop-by-hop or select scope, each
+       holding an opcode other than 2,
        :meth:`MPLS.read <pcapkit.protocols.link.mpls.protocol.MPLS.read>`
      - unset
      - each entry is read as its format's data model, as
@@ -222,7 +223,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        and reads on, rebuilds byte-exactly, and is refused on a fresh
        construction, as :rfc:`9994#section-4.1` to :rfc:`9994#section-4.4`,
        :rfc:`9994#section-5`, :rfc:`9994#section-5.3` and
-       :rfc:`9994#section-6.1` rule them out
+       :rfc:`9994#section-6.1` rule them out; a sub-stack whose every opcode
+       is the No-Operation Opcode 2 has no scope to order, as
+       :rfc:`9994#section-6.3` ignores its scope
    * -
      - ``wireshark``
      - each entry is read as unset, though ``dissect_mpls`` reads it as a label

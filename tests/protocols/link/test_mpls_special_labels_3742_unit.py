@@ -61,7 +61,23 @@ def additional(data: int, *, msb: int = 1, s: int = 0) -> bytes:
     return struct.pack('!I', msb << 31 | data >> 8 << 9 | s << 8 | (data & 0xFF))
 
 
+def flags(ihs: int = 0) -> bytes:
+    """A sub-stack of scope ``ihs`` setting the first Flag-Based NAI (RFC 9994 Section 6.2)."""
+    return entry(4) + initial(1, 1 << 12, ihs=ihs)
+
+
+def noop(ihs: int = 0) -> bytes:
+    """A sub-stack of the No-Operation Opcode alone, whose scope is ignored (RFC 9994 Section 6.3)."""
+    return entry(4) + initial(2, ihs=ihs)
+
+
+def figure7(ihs: int = 0) -> bytes:
+    """RFC 9994 Figure 7: a no-op Format B entry of scope ``ihs``, then Flag-Based NAIs in Formats C and D."""
+    return entry(4) + initial(2, ihs=ihs, nasl=2) + subsequent(1, nal=1) + additional(1)
+
+
 ENDS_INSIDE = 'the stack ends inside a network action sub-stack'
+ORDER = 'a network action sub-stack of ingress-to-egress scope is before one of hop-by-hop or select scope'
 
 #: A stack breaking one rule, what its parse warns of, and whether Wireshark flags the
 #: entry, as it does label 13 with its S bit clear.
@@ -99,11 +115,11 @@ RULES = (
     ('a Format D entry with its MSB clear',
      entry(4) + initial(1, nasl=1, nal=1) + additional(0x12345678, msb=0) + entry(0, s=1) + IPV4,
      'a Format D entry has its most significant bit clear', False),
-    ('an I2E sub-stack before an HbH one', entry(4) + initial(2) + entry(4) + initial(2, ihs=1) + entry(0, s=1) + IPV4,
-     'a network action sub-stack of ingress-to-egress scope is before one of hop-by-hop or select scope', False),
-    ('an I2E sub-stack before a Select one',
-     entry(4) + initial(2) + entry(4) + initial(2, ihs=2) + entry(0, s=1) + IPV4,
-     'a network action sub-stack of ingress-to-egress scope is before one of hop-by-hop or select scope', False),
+    ('an I2E sub-stack before an HbH one', flags() + flags(1) + entry(0, s=1) + IPV4, ORDER, False),
+    ('an I2E sub-stack before a Select one', flags() + flags(2) + entry(0, s=1) + IPV4, ORDER, False),
+    # NOTE: A no-op Format B entry still gives the NAIs after it its scope (RFC 9994 s5.3).
+    ('an I2E sub-stack of Figure 7 before an HbH one', figure7() + flags(1) + entry(0, s=1) + IPV4, ORDER, False),
+    ('an I2E sub-stack before an HbH one of Figure 7', flags() + figure7(1) + entry(0, s=1) + IPV4, ORDER, False),
 )
 
 OFF = 'a Generic Associated Channel Label is off the bottom of the stack, which Wireshark flags'
@@ -128,8 +144,14 @@ CONFORMING = (
     ('an Entropy Label after its indicator', entry(100) + entry(7) + entry(16, ttl=0) + entry(0, s=1) + IPV4,
      'MPLS:IPv4:UDP'),
     ('a sub-stack of each format', FORMATS, 'MPLS:IPv4:UDP'),
-    ('an HbH sub-stack before an I2E one', entry(4) + initial(2, ihs=1) + entry(4) + initial(2) + entry(2, s=1) + IPV6,
-     'MPLS:IPv6:UDP'),
+    ('an HbH sub-stack before an I2E one', flags(1) + flags() + entry(2, s=1) + IPV6, 'MPLS:IPv6:UDP'),
+    # NOTE: A sub-stack of no opcode but 2 has no scope to order, either side (RFC 9994 s6.3).
+    ('a no-op I2E sub-stack before an HbH one', noop() + flags(1) + entry(0, s=1) + IPV4, 'MPLS:IPv4:UDP'),
+    ('a no-op I2E sub-stack before a Select one', noop() + flags(2) + entry(0, s=1) + IPV4, 'MPLS:IPv4:UDP'),
+    ('an I2E sub-stack before a no-op HbH one', flags() + noop(1) + entry(0, s=1) + IPV4, 'MPLS:IPv4:UDP'),
+    ('an I2E sub-stack before a no-op Select one', flags() + noop(2) + entry(0, s=1) + IPV4, 'MPLS:IPv4:UDP'),
+    ('a no-op I2E sub-stack with a no-op Format C entry before an HbH one',
+     entry(4) + initial(2, nasl=1) + subsequent(2) + flags(1) + entry(0, s=1) + IPV4, 'MPLS:IPv4:UDP'),
     # RFC 9994 Section 5.3 reads a reserved scope by the U bit, and Section 6.4 drops
     # opcode 127 only where a node lacks it; neither is a format rule.
     ('a reserved scope and opcode 127', entry(4) + initial(2, ihs=3, nasl=1) + subsequent(127) + entry(0, s=1) + IPV4,

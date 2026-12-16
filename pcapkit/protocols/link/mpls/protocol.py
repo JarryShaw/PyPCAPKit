@@ -122,7 +122,8 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
       sub-stack [:rfc:`9994#section-4.2`, :rfc:`9994#section-5`], a Format D entry
       with its most significant bit clear [:rfc:`9994#section-4.4`], and a
       sub-stack of ingress-to-egress scope before one of hop-by-hop or select
-      scope [:rfc:`9994#section-5.3`].
+      scope [:rfc:`9994#section-5.3`], each holding an opcode other than the
+      No-Operation Opcode 2, whose scope is ignored [:rfc:`9994#section-6.3`].
 
     So does an Implicit NULL Label anywhere in the stack: an LSR pops the stack
     rather than swap one in, so one never appears in the encapsulation
@@ -274,6 +275,9 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         # NOTE: Wireshark flags label 13 wherever S is clear, so a value there is as unset (#3316).
         flagged = None if config.MIMIC == 'wireshark' else accept  # type: Optional[Literal["accept"]]
         gal = i2e = False
+        # NOTE: A sub-stack takes its Format B entry's scope at its first opcode but 2, the no-op whose
+        # scope RFC 9994 s6.3 ignores; held here until then, with that entry's mimic.
+        scope = None  # type: Optional[tuple[int, Optional[Literal["accept"]]]]
         for index, entry in enumerate(stack):
             # NOTE: On its own, a label or S bit the data ends before is a zero the cut left (#2880),
             # and so is a TTL octet.
@@ -289,12 +293,15 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
                     name, room = 'B', entry.nasl
                     if entry.reserved:
                         nonconforming(f'{self.alias}: a Format B entry has its R bit set', mimic=mimic)
-                    if entry.ihs in (1, 2) and i2e:
-                        nonconforming(f'{self.alias}: a network action sub-stack of ingress-to-egress scope '
-                                      'is before one of hop-by-hop or select scope', mimic=mimic)
-                    i2e = i2e or not entry.ihs
+                    scope = (entry.ihs, mimic)
                 else:
                     name, room = 'C', left - 1
+                if scope is not None and entry.opcode != 2:
+                    ihs, owner = scope
+                    if ihs in (1, 2) and i2e:
+                        nonconforming(f'{self.alias}: a network action sub-stack of ingress-to-egress scope '
+                                      'is before one of hop-by-hop or select scope', mimic=owner)
+                    i2e, scope = i2e or not ihs, None
                 if not entry.opcode:
                     nonconforming(f'{self.alias}: a Format {name} entry has opcode 0, which is reserved', mimic=mimic)
                 if whole and entry.nal > room:
