@@ -6,9 +6,10 @@
 Values (:rfc:`6775#section-12`, reduced to 64 values by :rfc:`9010#section-8`),
 the two Code Suffix crawlers its Type 157 and Type 158 Code Suffix registries
 (:rfc:`8505#section-9.3`), and :mod:`pcapkit.vendor.icmpv6.p_field` its P-Field
-Values (:rfc:`9685#section-14.1`), each through the default CSV pipeline. This
-suite hands that pipeline recorded copies of the registries, so nothing is fetched
-or written.
+Values (:rfc:`9685#section-14.1`), each through the default CSV pipeline, which
+the Qtype crawler carries past IANA's listing to the field's 16 bits
+(:rfc:`4620#section-4`). This suite hands that pipeline recorded copies of the
+registries, so nothing is fetched or written.
 
 """
 from __future__ import annotations
@@ -118,14 +119,22 @@ class ICMPv6RegistryCrawlerTests(unittest.TestCase):
                     registry(value)
 
     def test_qtype_takes_its_fields_sixteen_bits(self) -> None:
-        """IANA lists Qtypes up to 255 only, so one past them registers but resolves to no member."""
+        """IANA lists Qtypes up to 255 only, but the rest of the 16-bit field resolves as ``Unassigned`` too."""
         from pcapkit.const.icmpv6.qtype import Qtype
+        from pcapkit.utilities.exceptions import EnumValueError
 
-        Qtype._validate_value(65535)
-        with self.assertRaises(ValueError):
-            Qtype(256)
-        with self.assertRaises(ValueError):
-            Qtype._validate_value(65536)
+        for value in (256, 300, 65535):
+            for lookup in (Qtype, Qtype.get):
+                with self.subTest(value=value, lookup=lookup.__name__):
+                    member = lookup(value)
+                    self.assertEqual((member.name, int(member)), ('Unassigned', value))
+                    self.assertNotIn(value, Qtype._value2member_map_)
+        for value in (-1, 65536):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    Qtype(value)
+                with self.assertRaises(EnumValueError):
+                    Qtype.get(value)
 
     def test_exports(self) -> None:
         import pcapkit.const.icmpv6 as const

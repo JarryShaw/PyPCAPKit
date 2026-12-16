@@ -76,4 +76,5 @@ class Qtype(EnumRegistry, IntEnum):
         if 5 <= value <= 255:
             #: Unassigned
             return cls._unregistered_member(value, 'Unassigned')
-        return super()._missing_(value)
+        #: Unassigned, past IANA's listing [:rfc:`4620#section-4`]
+        return cls._unregistered_member(value, 'Unassigned')
