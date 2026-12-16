@@ -113,10 +113,14 @@ class TestMPLS(RebuildMixin, unittest.TestCase):
     def test_a_label_is_a_member_below_16_and_an_int_from_16(self) -> None:
         from pcapkit.const.mpls.label import Label
 
+        # NOTE: An MPLS Network Actions label and an Entropy Label Indicator take an entry of their own
+        # after them, a no-operation Format B one and an Entropy Label (#3742).
+        follow = {4: struct.pack('!I', 2 << 25), 7: entry(16, ttl=0)}
         for value in (0, 1, 2, 4, 5, 7, 12, 13, 14, 16, 17, 0xFFFFF):
             with self.subTest(label=value):
                 with collect_protocol_warnings() as messages:
-                    label = self._mpls(entry(value) + entry(0, s=1) + IPV4).info.stack[0].label
+                    data = entry(value) + follow.get(value, b'') + entry(0, s=1) + IPV4
+                    label = self._mpls(data).info.stack[0].label
                 self.assertEqual(messages, [])
                 self.assertEqual(label, value)
                 if value < 16:

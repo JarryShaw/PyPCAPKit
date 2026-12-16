@@ -104,6 +104,8 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
          - :class:`pcapkit.protocols.link.linux_sll1.protocol.LinuxSLL1`
        * - :attr:`pcapkit.const.reg.linktype.LinkType.IEEE802_11_RADIOTAP`
          - :class:`pcapkit.protocols.link.radiotap.protocol.Radiotap`
+       * - :attr:`pcapkit.const.reg.linktype.LinkType.MPLS`
+         - :class:`pcapkit.protocols.link.mpls.protocol.MPLS`
        * - :attr:`pcapkit.const.reg.linktype.LinkType.IPV4`
          - :class:`pcapkit.protocols.internet.ipv4.protocol.IPv4`
        * - :attr:`pcapkit.const.reg.linktype.LinkType.IPV6`
@@ -140,6 +142,7 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
             Enum_LinkType.LOOP:                ModuleDescriptor('pcapkit.protocols.link', 'Loopback'),
             Enum_LinkType.LINUX_SLL:           ModuleDescriptor('pcapkit.protocols.link', 'LinuxSLL1'),
             Enum_LinkType.IEEE802_11_RADIOTAP: ModuleDescriptor('pcapkit.protocols.link', 'Radiotap'),
+            Enum_LinkType.MPLS:                ModuleDescriptor('pcapkit.protocols.link', 'MPLS'),
             Enum_LinkType.IPV4:                ModuleDescriptor('pcapkit.protocols.internet', 'IPv4'),
             Enum_LinkType.IPV6:                ModuleDescriptor('pcapkit.protocols.internet', 'IPv6'),
             Enum_LinkType.LINUX_SLL2:          ModuleDescriptor('pcapkit.protocols.link', 'LinuxSLL2'),

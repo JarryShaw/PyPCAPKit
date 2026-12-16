@@ -22,6 +22,9 @@ from pcapkit.protocols.link.mpls.schema import LabelEntry as Schema_LabelEntry
 
 # Data Models
 from pcapkit.protocols.link.mpls.data import MPLS as Data_MPLS
+from pcapkit.protocols.link.mpls.data import AdditionalData as Data_AdditionalData
+from pcapkit.protocols.link.mpls.data import InitialOpcode as Data_InitialOpcode
 from pcapkit.protocols.link.mpls.data import LabelEntry as Data_LabelEntry
+from pcapkit.protocols.link.mpls.data import SubsequentOpcode as Data_SubsequentOpcode
 
 __all__ = ['MPLS']
