@@ -133,9 +133,14 @@ ND_DESTINATION = bytes.fromhex('20010db8' + '0' * 22 + '01')
 #: header (:rfc:`4443#section-3`, :rfc:`4443#section-4`, :rfc:`2710#section-3`,
 #: :rfc:`9777#section-5`, :rfc:`4861#section-4`, :rfc:`3122#section-2`).
 ICMPV6 = {
-    1: ('DestinationUnreachable', bytes(4) + QUOTED6),        # 4 unused octets
+    # A zero Length, unused (RFC 4884 section 4.4)
+    1: ('DestinationUnreachable', bytes(4) + QUOTED6),
     2: ('PacketTooBig', (1280).to_bytes(4, 'big') + QUOTED6),  # 32-bit MTU
-    3: ('TimeExceeded', bytes(4) + QUOTED6),                  # 4 unused octets
+    # Length 16 words, unused; the datagram zero-padded to 128 octets, then the
+    # extension header, version 2, and an MPLS Label Stack object of one entry: label 16,
+    # S set, TTL 1 (RFC 4884 sections 4.5 and 7, RFC 4950 section 5).
+    3: ('TimeExceeded', bytes.fromhex('10' '000000') + QUOTED6 + bytes(80)
+        + bytes.fromhex('2000' 'ddf4' '0008' '01' '01' '00010101')),
     4: ('ParameterProblem', (6).to_bytes(4, 'big') + QUOTED6),  # 32-bit Pointer
     128: ('Echo', ECHO),                                      # Echo Request
     129: ('Echo', ECHO),                                      # Echo Reply
@@ -160,6 +165,14 @@ ICMPV6 = {
     # Flags, one record: type 4, one word of aux data, one source.
     143: ('MLDv2Report', bytes.fromhex('8000' '0001' '04' '01' '0001') + MLD_GROUP + MLD_SOURCE
           + b'AUX!'),
+    # Subtype 0, CARD, and Reserved; a CARD Request option: Type 138, Length 1, Version 1
+    # and the C flag, Sequence Number 1 (RFC 4065 section 8, RFC 4066 section 5.1.2.1).
+    150: ('ExperimentalMobility', bytes.fromhex('00' '000000' '8a' '01' '2800' '00000001')),
+    # Identifier, Sequence Number and the L bit; an extension structure holding an
+    # Interface Identification Object by name (RFC 8335 sections 2 and 2.1).
+    160: ('ExtendedEchoRequest', bytes.fromhex('1234' '01' '01' '2000' '0f52' '0008' '03' '01') + b'eth0'),
+    # Identifier, Sequence Number, State 0 and the A and 6 bits (RFC 8335 section 3).
+    161: ('ExtendedEchoReply', bytes.fromhex('1234' '01' '05')),
 }
 
 #: Family label -> (protocol module and class, data module, expected table).

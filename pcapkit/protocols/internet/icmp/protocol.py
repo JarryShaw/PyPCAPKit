@@ -144,7 +144,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     ##########################################################################
 
     #: Extension object class to method mapping (:rfc:`4884#section-8`), which
-    #: ICMPv4 reads. A :obj:`str` value names the methods
+    #: ICMPv4 and ICMPv6 read. A :obj:`str` value names the methods
     #: ``_read_obj_${name}`` and ``_make_obj_${name}``, falling back to
     #: ``_read_obj_none`` / ``_make_obj_none`` when they do not exist; any other
     #: value is a ``(parser, constructor)`` pair of callables. An object is
@@ -161,7 +161,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     )  # type: DefaultDict[int, str | tuple[ObjectParser, ObjectConstructor]]
 
     #: Experimental Mobility subtype to method mapping (:rfc:`4065#section-8`),
-    #: which ICMPv4 reads. A :obj:`str` value names the methods
+    #: which ICMPv4 and ICMPv6 read. A :obj:`str` value names the methods
     #: ``_read_mobility_${name}`` and ``_make_mobility_${name}``, falling back to
     #: ``_read_mobility_none`` / ``_make_mobility_none``; any other value is a
     #: ``(parser, constructor)`` pair of callables.
@@ -174,7 +174,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     )  # type: DefaultDict[int, str | tuple[MobilityParser, MobilityConstructor]]
 
     #: CARD option type to method mapping (:rfc:`4066#section-5.1.2`), which
-    #: ICMPv4 reads. A :obj:`str` value names the methods ``_read_card_${name}``
+    #: ICMPv4 and ICMPv6 read. A :obj:`str` value names the methods ``_read_card_${name}``
     #: and ``_make_card_${name}``, falling back to ``_read_card_none`` /
     #: ``_make_card_none``; any other value is a ``(parser, constructor)`` pair
     #: of callables.
@@ -187,7 +187,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     )  # type: DefaultDict[int, str | tuple[CARDOptionParser, CARDOptionConstructor]]
 
     #: CXTP message type to method mapping (:rfc:`4067#section-3.2`), which
-    #: ICMPv4 reads, for the CXTP messages ICMP carries. A :obj:`str` value
+    #: ICMPv4 and ICMPv6 read, for the CXTP messages ICMP carries. A :obj:`str` value
     #: names the methods ``_read_cxtp_${name}`` and ``_make_cxtp_${name}``,
     #: falling back to ``_read_cxtp_none`` / ``_make_cxtp_none``; any other
     #: value is a ``(parser, constructor)`` pair of callables.
@@ -2391,7 +2391,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         """
         if cut:
             return None, data
-        # NOTE: Wireshark reads the request checking none of these rules (epan/dissectors/packet-icmp.c).
+        # NOTE: Wireshark reads the request checking none of these rules (epan/dissectors/packet-icmp.c,
+        # packet-icmpv6.c).
         mimic = self._mimic(wireshark='accept')
         if not data:
             nonconforming(f'{self.alias}: [TypeNo {message}] invalid format: no extension structure identifies '

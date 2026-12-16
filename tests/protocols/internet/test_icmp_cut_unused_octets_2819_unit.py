@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """A cut ICMP error message rebuilds from its unused octets. C.f. #2819.
 
-The unused octets of an ICMPv6 Destination Unreachable or Time Exceeded message
-(RFC 4443, sections 3.1 and 3.3), and of an ICMP Destination Unreachable, Time Exceeded
-or Parameter Problem message (RFC 4884, sections 4.1 to 4.3), are padding fields, which
+The unused octets of an ICMP Destination Unreachable, Time Exceeded or Parameter
+Problem message, and of an ICMPv6 Destination Unreachable or Time Exceeded message
+(RFC 4884, sections 4.1 to 4.5), are padding fields, which
 keep only the octets a capture cut left. The maker refused that short value, so ``from_data(info)``
 raised where the parse had succeeded. It zero-fills the octets the cut left out through
 ``Protocol._fill_short_read``, and the rebuild is cut back to the octets captured.
@@ -25,12 +25,13 @@ __tier__ = 'ALL'
 QUOTED = b'invoking-packet'
 
 #: ICMPv6 error messages: type, code, checksum, the four octets after them, and the
-#: quoted packet. The unused octets are not zero, so a rebuild that zero-filled an
-#: octet the capture kept would differ.
+#: quoted packet; in Destination Unreachable and Time Exceeded, the length attribute,
+#: zero with no extension structure, and three unused octets. The unused octets are
+#: not zero, so a rebuild that zero-filled an octet the capture kept would differ.
 ICMPV6 = {
-    'destination-unreachable': bytes.fromhex('0103' 'abcd' 'a1a2a3a4') + QUOTED,
+    'destination-unreachable': bytes.fromhex('0103' 'abcd' '00' 'a2a3a4') + QUOTED,
     'packet-too-big':          bytes.fromhex('0200' 'abcd' '000005dc') + QUOTED,
-    'time-exceeded':           bytes.fromhex('0301' 'abcd' 'a1a2a3a4') + QUOTED,
+    'time-exceeded':           bytes.fromhex('0301' 'abcd' '00' 'a2a3a4') + QUOTED,
     'parameter-problem':       bytes.fromhex('0401' 'abcd' '00000028') + QUOTED,
 }
 
@@ -44,9 +45,9 @@ ICMPV4 = {
 
 #: The fields each message holds after its header, as RFC 4443 and RFC 4884 lay them out.
 FIELDS = {
-    ('ICMPv6', 'destination-unreachable'): {'unused': b'\xa1\xa2\xa3\xa4'},
+    ('ICMPv6', 'destination-unreachable'): {'datagram_length': 0, 'unused': b'\xa2\xa3\xa4'},
     ('ICMPv6', 'packet-too-big'): {'mtu': 1500},
-    ('ICMPv6', 'time-exceeded'): {'unused': b'\xa1\xa2\xa3\xa4'},
+    ('ICMPv6', 'time-exceeded'): {'datagram_length': 0, 'unused': b'\xa2\xa3\xa4'},
     ('ICMPv6', 'parameter-problem'): {'pointer': 40},
     ('ICMPv4', 'destination-unreachable'): {'unused': b'\xa1', 'datagram_length': 0, 'unused_2': b'\xa3\xa4'},
     ('ICMPv4', 'time-exceeded'): {'unused': b'\xa1', 'datagram_length': 0, 'unused_2': b'\xa3\xa4'},

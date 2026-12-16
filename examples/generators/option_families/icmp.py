@@ -168,7 +168,10 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Type.Destination_Unreachable: {'data': ICMPV6_QUOTED},
         # The IPv6 minimum link MTU [RFC 8200 section 5].
         Enum_Type.Packet_Too_Big: {'mtu': 1280, 'data': ICMPV6_QUOTED},
-        Enum_Type.Time_Exceeded: {'data': ICMPV6_QUOTED},
+        # An MPLS Label Stack object after the datagram [RFC 4950 section 5].
+        Enum_Type.Time_Exceeded: {'data': ICMPV6_QUOTED, 'extension': {'objects': [
+            {'class_num': 1, 'entries': [{'label': 16, 's': True, 'ttl': 1}]},
+        ]}},
         # Octet 6 of the quoted header is its Next Header.
         Enum_Type.Parameter_Problem: {'pointer': 6, 'data': ICMPV6_QUOTED},
         Enum_Type.Echo_Request: dict(ICMP_ECHO),
@@ -200,6 +203,14 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: {
             'options': [ND_SLLA, (2, ND_SLLA[1]), (10, {'addresses': [ND_DESTINATION]})],
         },
+        Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby: {
+            'subtype': 0, 'body': {'options': [dict(ICMPV4_CARD)]},
+        },
+        # A probe of an interface of the proxy node, by name [RFC 8335 section 2].
+        Enum_Type.Extended_Echo_Request: {'id': 0x1234, 'seq': 1, 'local': True, 'extension': {'objects': [
+            {'class_num': 3, 'name': 'eth0'},
+        ]}},
+        Enum_Type.Extended_Echo_Reply: {'id': 0x1234, 'seq': 1, 'active': True, 'ipv6': True},
     }
 
 
@@ -412,7 +423,8 @@ FAMILIES = (
     generator.Family('icmpv6-nd-option', _nd_option_registry, _nd_option_overrides,
                      _nd_option_build, _icmpv6_parse, _nd_option_extract, _nd_option_message,
                      capture=None, envelope=None),
-    # The maps on the ICMP base, which ICMPv4 reads.
+    # The maps on the ICMP base, which ICMPv4 and ICMPv6 read, each case built
+    # through ICMPv4.
     generator.Family('icmp-extension-object', _object_registry, _object_overrides,
                      _object_build, _icmpv4_parse, _object_extract, _object_message,
                      capture=None, envelope=None),

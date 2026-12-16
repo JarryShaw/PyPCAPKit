@@ -16,11 +16,11 @@ refused without it, since an ICMP message carries no version of its own. Its
 :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP.from_data` gives the one whose data
 model it is handed (:issue:`2574`).
 
-The base also reads and makes, for ICMPv4, the ICMP Extension Structure of
-:rfc:`4884` after an original datagram field, and the bodies of the
-Experimental Mobility messages of :rfc:`4065` (:issue:`2983`). An ICMPv4 message
-reaches the structure, and each object in it the reader its registry names, by
-its type:
+The base also reads and makes, for ICMPv4 and ICMPv6, the ICMP Extension
+Structure of :rfc:`4884` after an original datagram field, and the bodies of
+the Experimental Mobility messages of :rfc:`4065` (:issue:`2983`,
+:issue:`3750`). A message reaches the structure, and each object in it the
+reader its registry names, by its type:
 
 .. mermaid::
 
@@ -30,9 +30,9 @@ its type:
        nodeSpacing: 20
    ---
    flowchart TD
-       TYPE{"the ICMPv4<br/>message type"}
-       TYPE -->|"3, 11, 12"| ORIG["_read_original_datagram<br/>the original datagram field"]
-       TYPE -->|"42"| PROBE["_read_probe"]
+       TYPE{"the message type"}
+       TYPE -->|"ICMPv4 3, 11, 12<br/>ICMPv6 1, 3"| ORIG["_read_original_datagram<br/>the original datagram field"]
+       TYPE -->|"ICMPv4 42<br/>ICMPv6 160"| PROBE["_read_probe"]
        ORIG -->|"a structure the<br/>length attribute places"| EXT
        PROBE --> EXT
        EXT["_read_extension<br/>the ICMP Extension Structure"] --> OBJ{"_read_object<br/>__object__,<br/>by Class-Num"}
@@ -46,7 +46,8 @@ its type:
        click EXT "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_extension"
        click OBJ "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_object"
 
-An Experimental Mobility message, of type 41, its body by its subtype:
+An Experimental Mobility message, of ICMPv4 type 41 or ICMPv6 type 150, its body
+by its subtype:
 
 .. mermaid::
 
@@ -163,8 +164,12 @@ Mimic Mode
 ----------
 
 Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
-by the rules on :ref:`Engine Support <mimic-mode>`. No engine reads the bodies of
-the Experimental Mobility messages, whose rules have no site.
+by the rules on :ref:`Engine Support <mimic-mode>`. No engine reads the CARD and
+CXTP bodies of the Experimental Mobility messages, whose rules have no site:
+Wireshark reads an ICMPv6 one of any subtype as the FMIPv6 message of :rfc:`4068`
+that subtypes 2 to 5 carry, its body as Neighbor Discovery options, a misreading of
+subtypes 0 and 1 (:rfc:`4065#section-8`) that :mod:`pcapkit` does not follow
+(:file:`dissectors/packet-icmpv6.c`).
 
 .. list-table::
    :header-rows: 1
@@ -188,12 +193,13 @@ the Experimental Mobility messages, whose rules have no site.
    * -
      - ``wireshark``
      - an attribute short of 128 octets before more of the field is read silently and
-       built, as ``dissect_icmp`` checks no attribute; any other is as unset. In a
-       message over 136 octets, after a quoted datagram whose Total Length is at most
-       128, ``dissect_icmp`` reads a structure at the larger of the attribute and 128
-       octets (:file:`dissectors/packet-icmp.c`). :mod:`pcapkit` reads the same one
-       after an attribute of 32 words or more, and none after a short or zero
-       attribute. After a longer quoted datagram, ``dissect_icmp`` reads none while
+       built, as neither ``dissect_icmp`` nor ``dissect_icmpv6`` checks the attribute;
+       any other is as unset. For ICMPv4, in a message over 136 octets, after a
+       quoted datagram whose Total Length is at most 128, ``dissect_icmp`` reads a
+       structure at the larger of the attribute and 128 octets
+       (:file:`dissectors/packet-icmp.c`). :mod:`pcapkit` reads the same one after
+       an attribute of 32 words or more, and none after a short or zero attribute.
+       After a longer quoted datagram, ``dissect_icmp`` reads none while
        its ``favor_icmp_mpls`` preference is off, as by default, and :mod:`pcapkit`
        the one the attribute places. In a message of 136 octets or fewer neither
        reads one. Where they differ, :mod:`pcapkit` does not follow
@@ -203,20 +209,29 @@ the Experimental Mobility messages, whose rules have no site.
        specifies no length attribute (:rfc:`4884#section-5.5`); so the attribute
        alone places a structure, and the octets a fixed lookup would read stay in
        the field, with no superset decoding, ruled in review of :pr:`2874`
-       (:issue:`2853`)
+       (:issue:`2853`). For ICMPv6, ``dissect_icmpv6`` reads a structure wherever a
+       nonzero attribute places it, and none after a zero one
+       (:file:`dissectors/packet-icmpv6.c`). :mod:`pcapkit` reads the same one after
+       an attribute of 16 words or more, and none after a short one, as a structure
+       begins 128 octets or more into the field (:rfc:`4884#section-5.1`), so the
+       octets after a short attribute stay in the field, with no superset decoding.
+       An attribute of 128 words or more is as unset, by design, as
+       ``dissect_icmpv6`` reads it into a ``char``, a negative count where that is
+       signed, as on x86-64, a misreading
    * -
      - ``dpkt``
-     - as unset: ``ICMP`` reads no extension structure
-       (:file:`dpkt/icmp.py`)
+     - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
+       (:file:`dpkt/icmp.py`, :file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
      - an attribute short of 128 octets before more of the field is read silently and
        built, as Scapy checks no attribute; any other is as unset. In a message of
        144 octets or more, ``_ICMPExtensionField`` reads a structure at octet 136
        whatever the attribute. :mod:`pcapkit` reads the same one after an attribute
-       of 32 words, none after a short or zero attribute, and after a longer
-       attribute the one it places. In a message under 144 octets Scapy reads none,
-       as :mod:`pcapkit` does after a short or zero attribute. Where they differ,
+       of 32 words for ICMPv4 and 16 for ICMPv6, none after a short or zero
+       attribute, and after a longer attribute the one it places. In a message under
+       144 octets Scapy reads none, as :mod:`pcapkit` does after a short or zero
+       attribute. Where they differ,
        :mod:`pcapkit` does not follow Scapy, as :rfc:`4884#section-5.4` has a
        compliant application examine the attribute, and the parse at a fixed
        location, which assumes a 128-octet field, is a non-default TRACEROUTE mode
@@ -225,7 +240,8 @@ the Experimental Mobility messages, whose rules have no site.
        would read stay in the field, with no superset decoding, ruled in review of
        :pr:`2874` (:issue:`2853`). Scapy decodes no object after the first, while
        :mod:`pcapkit` reads each, as a structure holds one or more
-       (:rfc:`4884#section-7`, :file:`scapy/layers/inet.py`)
+       (:rfc:`4884#section-7`, :file:`scapy/layers/inet.py`,
+       :file:`scapy/layers/inet6.py`)
    * - ICMP, an extension version other than 2, :meth:`ICMP._read_extension
        <pcapkit.protocols.internet.icmp.protocol.ICMP._read_extension>`
      - unset
@@ -238,13 +254,14 @@ the Experimental Mobility messages, whose rules have no site.
        object is then read as not decoded (:file:`dissectors/packet-icmp.c`)
    * -
      - ``dpkt``
-     - as unset: ``ICMP`` reads no extension structure
-       (:file:`dpkt/icmp.py`)
+     - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
+       (:file:`dpkt/icmp.py`, :file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
      - after an error message it is read silently and built, as
        ``ICMPExtension_Header`` checks no version; after a probe, as unset, as Scapy
-       reads no structure there (:file:`scapy/layers/inet.py`)
+       reads no structure there (:file:`scapy/layers/inet.py`,
+       :file:`scapy/layers/inet6.py`)
    * - ICMP, the reserved bits, object lengths and objects of an extension, :meth:`ICMP._read_extension
        <pcapkit.protocols.internet.icmp.protocol.ICMP._read_extension>`
      - unset
@@ -260,15 +277,15 @@ the Experimental Mobility messages, whose rules have no site.
        which it does not decode, is as unset (:file:`dissectors/packet-icmp.c`)
    * -
      - ``dpkt``
-     - as unset: ``ICMP`` reads no extension structure
-       (:file:`dpkt/icmp.py`)
+     - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
+       (:file:`dpkt/icmp.py`, :file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
      - after an error message they are read silently and built, as
        ``ICMPExtension_Header`` and ``ICMPExtension_Object`` check none of them, but
        a role given twice among Extended Interface Information Objects, which Scapy
        does not decode, is as unset; after a probe, as unset, as Scapy reads no
-       structure there (:file:`scapy/layers/inet.py`)
+       structure there (:file:`scapy/layers/inet.py`, :file:`scapy/layers/inet6.py`)
    * - ICMP, an object whose C-Type's pieces run past its length, :meth:`ICMP._read_object
        <pcapkit.protocols.internet.icmp.protocol.ICMP._read_object>`
      - unset
@@ -283,8 +300,8 @@ the Experimental Mobility messages, whose rules have no site.
        which it does not decode, is as unset (:file:`dissectors/packet-icmp.c`)
    * -
      - ``dpkt``
-     - as unset: ``ICMP`` reads no extension structure
-       (:file:`dpkt/icmp.py`)
+     - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
+       (:file:`dpkt/icmp.py`, :file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
      - an Interface Information Object is as unset, by design, as
@@ -304,12 +321,12 @@ the Experimental Mobility messages, whose rules have no site.
        addresses on past the object's end (:file:`dissectors/packet-icmp.c`)
    * -
      - ``dpkt``
-     - as unset: ``ICMP`` reads no extension structure
-       (:file:`dpkt/icmp.py`)
+     - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
+       (:file:`dpkt/icmp.py`, :file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
      - as unset: Scapy reads no structure after a probe
-       (:file:`scapy/layers/inet.py`)
+       (:file:`scapy/layers/inet.py`, :file:`scapy/layers/inet6.py`)
    * - ICMP, an IP Address Sub-Object AFI, :meth:`ICMP._read_sub_objects
        <pcapkit.protocols.internet.icmp.protocol.ICMP._read_sub_objects>`
      - unset
@@ -325,8 +342,8 @@ the Experimental Mobility messages, whose rules have no site.
        (:file:`dissectors/packet-icmp.c`)
    * -
      - ``dpkt``
-     - as unset: ``ICMP`` reads no extension structure
-       (:file:`dpkt/icmp.py`)
+     - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
+       (:file:`dpkt/icmp.py`, :file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
      - in an Interface Information Object, one not of the datagram's family is read
@@ -348,8 +365,8 @@ the Experimental Mobility messages, whose rules have no site.
        Wireshark does not decode, as unset (:file:`dissectors/packet-icmp.c`)
    * -
      - ``dpkt``
-     - as unset: ``ICMP`` reads no extension structure
-       (:file:`dpkt/icmp.py`)
+     - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
+       (:file:`dpkt/icmp.py`, :file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
      - in an Interface Information Object, it is read silently and built, as
@@ -364,16 +381,17 @@ the Experimental Mobility messages, whose rules have no site.
        and refused on construction (:rfc:`8335#section-2`)
    * -
      - ``wireshark``
-     - they are read silently and built, as ``dissect_icmp`` checks none of them
-       (:file:`dissectors/packet-icmp.c`)
+     - they are read silently and built, as neither ``dissect_icmp`` nor
+       ``dissect_icmpv6`` checks any of them (:file:`dissectors/packet-icmp.c`,
+       :file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
-     - as unset: ``ICMP`` reads no extension structure
-       (:file:`dpkt/icmp.py`)
+     - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
+       (:file:`dpkt/icmp.py`, :file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
      - as unset: Scapy reads no structure after a probe
-       (:file:`scapy/layers/inet.py`)
+       (:file:`scapy/layers/inet.py`, :file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------

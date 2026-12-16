@@ -447,7 +447,8 @@ class OtherMakerTests(_Case):
         # 3, and the unused octets follow it, after a pointer octet for
         # Parameter Problem. RFC 4884 section 4.1 puts a length attribute in
         # octet 5 of an ICMPv4 error, which splits Destination Unreachable's
-        # and Time Exceeded's unused octets in two.
+        # and Time Exceeded's unused octets in two, and sections 4.4 and 4.5
+        # put one in octet 4 of the ICMPv6 ones, before three unused octets.
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
@@ -456,7 +457,7 @@ class OtherMakerTests(_Case):
                 ('ICMPv4', ICMPv4, ((3, 'unused', 'unused octet', 1, 4), (3, 'unused_2', 'unused octets', 2, 6),
                                     (11, 'unused', 'unused octet', 1, 4), (11, 'unused_2', 'unused octets', 2, 6),
                                     (12, 'unused', 'unused octets', 2, 6))),
-                ('ICMPv6', ICMPv6, ((1, 'unused', 'unused octets', 4, 4), (3, 'unused', 'unused octets', 4, 4))),
+                ('ICMPv6', ICMPv6, ((1, 'unused', 'unused octets', 3, 5), (3, 'unused', 'unused octets', 3, 5))),
         ):
             rebuild = (lambda data, cls=cls: cls.from_data(cls(data).info).data)  # noqa: E731
             self.assertWidth(alias, 'checksum', 2, lambda value, cls=cls: cls.from_fields(type=8 if cls is ICMPv4 else 128,

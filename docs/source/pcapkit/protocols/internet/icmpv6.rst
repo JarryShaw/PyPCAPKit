@@ -21,6 +21,14 @@ Octets      Bits        Name                    Description
 
 .. versionadded:: 1.6.0
 
+.. versionchanged:: 1.13.0
+
+   Destination Unreachable and Time Exceeded read the length attribute of
+   :rfc:`4884` from their second word, so ``unused`` keeps what is left of it,
+   and the ICMP Extension Structure after the original datagram field; the
+   Experimental Mobility message of :rfc:`4065` and the Extended Echo Request
+   and Reply of :rfc:`8335` are read and made (:issue:`3750`).
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.protocol.ICMPv6
    :no-members:
    :show-inheritance:
@@ -70,6 +78,9 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_redirect
    .. automethod:: _read_data_type_inverse_neighbor_discovery
    .. automethod:: _read_data_type_mldv2_report
+   .. automethod:: _read_data_type_experimental_mobility
+   .. automethod:: _read_data_type_extended_echo_request
+   .. automethod:: _read_data_type_extended_echo_reply
    .. automethod:: _read_opt_none
    .. automethod:: _read_opt_link_layer_address
    .. automethod:: _read_opt_prefix_information
@@ -100,6 +111,9 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data_type_redirect
    .. automethod:: _make_data_type_inverse_neighbor_discovery
    .. automethod:: _make_data_type_mldv2_report
+   .. automethod:: _make_data_type_experimental_mobility
+   .. automethod:: _make_data_type_extended_echo_request
+   .. automethod:: _make_data_type_extended_echo_reply
    .. automethod:: _make_opt_none
    .. automethod:: _make_opt_link_layer_address
    .. automethod:: _make_opt_prefix_information
@@ -132,7 +146,12 @@ Mimic Mode
 ----------
 
 Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
-by the rules on :ref:`Engine Support <mimic-mode>`.
+by the rules on :ref:`Engine Support <mimic-mode>`. The sites of the ICMP
+Extension Structure are on :ref:`the ICMP page <mimic-mode-icmp>`. Wireshark
+reads the octets after an Extended Echo Reply's second word as an extension
+structure (:file:`dissectors/packet-icmpv6.c`), which :mod:`pcapkit` keeps as
+their octets, as :rfc:`8335#section-3` lays out none there, with no superset
+decoding, ruled in review of :pr:`2874` (:issue:`2853`).
 
 .. list-table::
    :header-rows: 1
@@ -909,6 +928,18 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.ExperimentalMobility
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.ExtendedEchoRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.ExtendedEchoReply
+   :members:
+   :show-inheritance:
+
 Neighbor Discovery Schemas
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1048,6 +1079,14 @@ Type Stubs
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.ExtendedEchoRequestFlags
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.ExtendedEchoReplyFlags
+   :members:
+   :show-inheritance:
+
 Data Models
 -----------
 
@@ -1094,6 +1133,18 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.MulticastAddressRecord
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.ExperimentalMobility
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.ExtendedEchoRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.ExtendedEchoReply
    :members:
    :show-inheritance:
 

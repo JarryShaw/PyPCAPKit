@@ -43,7 +43,6 @@ class ICMPCodesTests(_ledger.CodesLedger):
             'Mobile_Prefix_Advertisement',
             'Certification_Path_Solicitation_Message',
             'Certification_Path_Advertisement_Message',
-            'ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby',
             'Multicast_Router_Advertisement',
             'Multicast_Router_Solicitation',
             'Multicast_Router_Termination',
@@ -53,8 +52,6 @@ class ICMPCodesTests(_ledger.CodesLedger):
             'Duplicate_Address_Request',
             'Duplicate_Address_Confirmation',
             'MPL_Control_Message',
-            'Extended_Echo_Request',
-            'Extended_Echo_Reply',
         ),
         'icmpv6-nd-option': (
             'NBMA_Shortcut_Limit_Option',

@@ -27,6 +27,11 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import DNSSLOption as Schema_DNSSLOption
 from pcapkit.protocols.internet.icmpv6.schema import Echo as Schema_Echo
 from pcapkit.protocols.internet.icmpv6.schema import \
+    ExperimentalMobility as Schema_ExperimentalMobility
+from pcapkit.protocols.internet.icmpv6.schema import ExtendedEchoReply as Schema_ExtendedEchoReply
+from pcapkit.protocols.internet.icmpv6.schema import \
+    ExtendedEchoRequest as Schema_ExtendedEchoRequest
+from pcapkit.protocols.internet.icmpv6.schema import \
     HomeAgentInformationOption as Schema_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6 as Schema_ICMPv6
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6Type as Schema_ICMPv6Type
@@ -80,6 +85,9 @@ from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.data import DNSSLOption as Data_DNSSLOption
 from pcapkit.protocols.internet.icmpv6.data import Echo as Data_Echo
+from pcapkit.protocols.internet.icmpv6.data import ExperimentalMobility as Data_ExperimentalMobility
+from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoReply as Data_ExtendedEchoReply
+from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoRequest as Data_ExtendedEchoRequest
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentInformationOption as Data_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
