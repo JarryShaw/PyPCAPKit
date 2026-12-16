@@ -62,7 +62,7 @@ Actors and Roles
    * - Coordinator
      - The session's main thread. Runs the loops below, dispatches, verifies every
        agent claim before acting on it, and **alone** sets labels, posts comments and
-       pushes straight to ``main``.
+       pushes straight to ``main`` or ``develop``.
      - Does the hands-on work itself -- edits, test runs and investigations go to
        agents -- or merges, tags or releases.
    * - Worker
@@ -317,14 +317,14 @@ The Pull Request Lifecycle
 .. image:: /_static/diagrams/maintenance-issue-to-review.svg
    :alt: Flowchart from an issue labelled pending through a dispatched worker's commit,
       the docs-only and Actions-queue checks and the pushed pull request, to the
-      coordinator's verification, which sends the work back, pushes it straight to main
+      coordinator's verification, which sends the work back, pushes it straight to its branch
       or starts a cross-review
    :class: only-light
 
 .. image:: /_static/diagrams/maintenance-issue-to-review-dark.svg
    :alt: Flowchart from an issue labelled pending through a dispatched worker's commit,
       the docs-only and Actions-queue checks and the pushed pull request, to the
-      coordinator's verification, which sends the work back, pushes it straight to main
+      coordinator's verification, which sends the work back, pushes it straight to its branch
       or starts a cross-review
    :class: only-dark
 
@@ -513,13 +513,15 @@ can lose its runner is contained -- capped, bounded, timed out -- rather than ex
 ruled on :issue:`3062`: they catch upstream drift, which both branches share, and
 ``develop``'s own push and pull-request CI covers its changes.
 
-**What may go straight to** ``main``. A change that only touches docs -- pages,
-docstrings and comments, under :file:`pcapkit/` as anywhere else, conventions and
-process pages included -- or only tests needs no issue and no pull request, and is
-pushed straight to ``main``. A pull request is for a change to code or behaviour. A fix
-for a red ``main`` goes direct, whatever it touches, freeze or not. Every other direct
-push waits out the release freeze below, and first checks that no open pull request
-edits the same hunk.
+**What may go straight to** ``main`` **or** ``develop`` (:issue:`3776`). A change that
+only touches docs -- pages, docstrings and comments, under :file:`pcapkit/` as anywhere
+else, conventions and process pages included -- or only tests, or only both, needs no
+issue and no pull request, unless it needs the owner's review. It is pushed straight to
+the branch it targets: ``main`` for the released line, ``develop`` for the next minor.
+A pull request is for a change to code or behaviour. A fix for a red ``main`` goes
+direct, whatever it touches, freeze or not. Every other direct push to ``main`` waits
+out the release freeze below, which does not hold for ``develop``. Every direct push, to
+either branch, first checks that no open pull request edits the same hunk.
 It lands as one commit per logical change, never a stack of worker or fix commits, its
 squashed tree checked against the verified tree. All of ``tests/project/`` runs first,
 not only the docs tests.
@@ -739,8 +741,9 @@ Post-Merge Sweep Runner
    checks -- each in its own process with a time limit and the file-size cap.
 *  Asserts in each process that :mod:`pcapkit` imports from the scratch tree, and
    prints each module's summary line with its exit code. A red one is fixed on that
-   branch, and pushed straight to it when it is ``main``. A red ``develop`` is fixed
-   through a pull request into ``develop``, since no ruling allows a direct push there.
+   branch. On ``main`` it is pushed straight to it. On ``develop`` it is pushed straight
+   to it when it touches only docs or tests, and goes through a pull request into
+   ``develop`` otherwise.
 
 Worktree Pruner
 ~~~~~~~~~~~~~~~

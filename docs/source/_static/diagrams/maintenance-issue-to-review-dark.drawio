@@ -28,7 +28,7 @@
         <mxCell id="V" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Coordinator verifies&lt;br&gt;the diff and the tests;&lt;br&gt;do the new tests fail&lt;br&gt;with pcapkit/ reverted?" vertex="1">
           <mxGeometry height="200" width="384" x="228" y="820" as="geometry" />
         </mxCell>
-        <mxCell id="MAIN" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Push straight to main,&lt;br&gt;close the issue" vertex="1">
+        <mxCell id="MAIN" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Push straight to its branch,&lt;br&gt;close the issue" vertex="1">
           <mxGeometry height="62" width="235" x="172.5" y="1090" as="geometry" />
         </mxCell>
         <mxCell id="R" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Type label, then&lt;br&gt;a cross-review&lt;br&gt;on another model&lt;br&gt;review: running" vertex="1">
