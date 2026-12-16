@@ -27,7 +27,7 @@ __all__ = [
     'ICMPv6Type', 'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'InverseNeighborDiscovery',
+    'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MLDv2QueryExtension', 'MulticastAddressRecord',
 
@@ -141,6 +141,36 @@ if TYPE_CHECKING:
         scaled_lifetime: int
         #: Prefix Length Code.
         plc: int
+
+    class ExtendedEchoRequestFlags(TypedDict):
+        """Reserved bits and L bit of an Extended Echo Request message (:rfc:`8335#section-2`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Reserved.
+        reserved: int
+        #: Local.
+        l: int
+
+    class ExtendedEchoReplyFlags(TypedDict):
+        """State and flags of an Extended Echo Reply message (:rfc:`8335#section-3`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: State.
+        state: int
+        #: Reserved.
+        reserved: int
+        #: Active.
+        a: int
+        #: IPv4.
+        ipv4: int
+        #: IPv6.
+        ipv6: int
 
 
 def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
@@ -754,15 +784,23 @@ class Unknown(ICMPv6Type):
 
 @schema_final
 class DestinationUnreachable(ICMPv6Type, code=Enum_Type.Destination_Unreachable):
-    """Header schema for ICMPv6 Destination Unreachable message."""
+    """Header schema for ICMPv6 Destination Unreachable message.
 
+    .. versionchanged:: 1.13.0
+
+       The second word holds the length attribute (:rfc:`4884#section-4.4`).
+
+    """
+
+    #: Length attribute, in 64-bit words.
+    length: 'int' = UInt8Field()
     #: Unused.
-    unused: 'bytes' = PaddingField(length=4)
-    #: As much of the invoking packet as fits the minimum IPv6 MTU.
+    unused: 'bytes' = PaddingField(length=3)
+    #: Original datagram field, and the extension structure after it.
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, unused: 'bytes', data: 'bytes') -> 'None': ...
+        def __init__(self, length: 'int', unused: 'bytes', data: 'bytes') -> 'None': ...
 
 
 @schema_final
@@ -780,15 +818,23 @@ class PacketTooBig(ICMPv6Type, code=Enum_Type.Packet_Too_Big):
 
 @schema_final
 class TimeExceeded(ICMPv6Type, code=Enum_Type.Time_Exceeded):
-    """Header schema for ICMPv6 Time Exceeded message."""
+    """Header schema for ICMPv6 Time Exceeded message.
 
+    .. versionchanged:: 1.13.0
+
+       The second word holds the length attribute (:rfc:`4884#section-4.5`).
+
+    """
+
+    #: Length attribute, in 64-bit words.
+    length: 'int' = UInt8Field()
     #: Unused.
-    unused: 'bytes' = PaddingField(length=4)
-    #: As much of the invoking packet as fits the minimum IPv6 MTU.
+    unused: 'bytes' = PaddingField(length=3)
+    #: Original datagram field, and the extension structure after it.
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, unused: 'bytes', data: 'bytes') -> 'None': ...
+        def __init__(self, length: 'int', unused: 'bytes', data: 'bytes') -> 'None': ...
 
 
 @schema_final
@@ -1995,3 +2041,76 @@ class InverseNeighborDiscovery(ICMPv6Type, code=[Enum_Type.Inverse_Neighbor_Disc
 
     if TYPE_CHECKING:
         def __init__(self, reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...
+
+
+@schema_final
+class ExperimentalMobility(ICMPv6Type,
+                           code=Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby):
+    """Header schema for ICMPv6 Experimental Mobility message (:rfc:`4065#section-8`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Subtype.
+    subtype: 'int' = UInt8Field()
+    #: Reserved.
+    reserved: 'bytes' = PaddingField(length=3)
+    #: Body, as the subtype lays it out.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, subtype: 'int', reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+
+
+@schema_final
+class ExtendedEchoRequest(ICMPv6Type, code=Enum_Type.Extended_Echo_Request):
+    """Header schema for ICMPv6 Extended Echo Request message (:rfc:`8335#section-2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Sequence number.
+    seq: 'int' = UInt8Field()
+    #: Reserved bits and L bit.
+    flags: 'ExtendedEchoRequestFlags' = BitField(length=1, namespace={
+        'reserved': (0, 7),
+        'l': (7, 1),
+    })
+    #: Extension structure.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', seq: 'int', flags: 'ExtendedEchoRequestFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@schema_final
+class ExtendedEchoReply(ICMPv6Type, code=Enum_Type.Extended_Echo_Reply):
+    """Header schema for ICMPv6 Extended Echo Reply message (:rfc:`8335#section-3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Sequence number.
+    seq: 'int' = UInt8Field()
+    #: State and flags.
+    flags: 'ExtendedEchoReplyFlags' = BitField(length=1, namespace={
+        'state': (0, 3),
+        'reserved': (3, 2),
+        'a': (5, 1),
+        'ipv4': (6, 1),
+        'ipv6': (7, 1),
+    })
+    #: Octets after the second word.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', seq: 'int', flags: 'ExtendedEchoReplyFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument

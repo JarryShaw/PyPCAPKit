@@ -41,6 +41,8 @@ from pcapkit.corekit.schema.declared_length import check_declared, declared_octe
 from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_name, text_to_labels
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import hoist_short_read
+from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
+from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, IND_REQUIRED_OPTIONS,
                                                      MLD_FIXED_LENGTH, MLDV2_QUERY_SOURCES_OFFSET,
@@ -55,6 +57,9 @@ from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.data import DNSSLOption as Data_DNSSLOption
 from pcapkit.protocols.internet.icmpv6.data import Echo as Data_Echo
+from pcapkit.protocols.internet.icmpv6.data import ExperimentalMobility as Data_ExperimentalMobility
+from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoReply as Data_ExtendedEchoReply
+from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoRequest as Data_ExtendedEchoRequest
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentInformationOption as Data_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
@@ -101,6 +106,11 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     DestinationUnreachable as Schema_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.schema import DNSSLOption as Schema_DNSSLOption
 from pcapkit.protocols.internet.icmpv6.schema import Echo as Schema_Echo
+from pcapkit.protocols.internet.icmpv6.schema import \
+    ExperimentalMobility as Schema_ExperimentalMobility
+from pcapkit.protocols.internet.icmpv6.schema import ExtendedEchoReply as Schema_ExtendedEchoReply
+from pcapkit.protocols.internet.icmpv6.schema import \
+    ExtendedEchoRequest as Schema_ExtendedEchoRequest
 from pcapkit.protocols.internet.icmpv6.schema import \
     HomeAgentInformationOption as Schema_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6 as Schema_ICMPv6
@@ -155,8 +165,8 @@ from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import (Any, Callable, DefaultDict, Dict, Iterable, List, NoReturn, Optional, Tuple,
-                        Union)
+    from typing import (Any, Callable, DefaultDict, Dict, Iterable, List, Mapping, NoReturn,
+                        Optional, Tuple, Union)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal
@@ -240,6 +250,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Version 2 Multicast Listener Report
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mldv2_report`
+       * - Experimental Mobility
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_experimental_mobility`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_experimental_mobility`
+       * - Extended Echo Request
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_extended_echo_request`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_extended_echo_request`
+       * - Extended Echo Reply
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_extended_echo_reply`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_extended_echo_reply`
 
     Any other type is kept as its raw message body, see
     :meth:`_read_data_type_none` and :meth:`_make_data_type_none`.
@@ -323,6 +342,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Decodes Inverse Neighbor Discovery and its Source and Target Address
        List options (:rfc:`3122`).
 
+    .. versionchanged:: 1.13.0
+
+       Decodes the Experimental Mobility messages (:rfc:`4065`), Extended Echo
+       (:rfc:`8335`), and the ICMP Extension Structure of :rfc:`4884` after the
+       original datagram of Destination Unreachable and Time Exceeded
+       (:issue:`3750`).
+
     """
 
     ##########################################################################
@@ -354,6 +380,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: 'inverse_neighbor_discovery',
             Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 'inverse_neighbor_discovery',
             Enum_Type.Version_2_Multicast_Listener_Report: 'mldv2_report',
+            Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby:
+                                                           'experimental_mobility',
+            Enum_Type.Extended_Echo_Request:               'extended_echo_request',
+            Enum_Type.Extended_Echo_Reply:                 'extended_echo_reply',
         },
     )  # type: DefaultDict[Enum_Type | int, str | tuple[TypeParser, TypeConstructor]]
 
@@ -818,7 +848,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                                 length: 'int') -> 'Data_DestinationUnreachable':
         """Read ICMPv6 Destination Unreachable message.
 
-        Structure of ICMPv6 Destination Unreachable message [:rfc:`4443`]:
+        Structure of ICMPv6 Destination Unreachable message [:rfc:`4884#section-4.4`]:
 
         .. code-block:: text
 
@@ -827,12 +857,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
            |     Type      |     Code      |          Checksum             |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-           |                             Unused                           |
+           |    Length     |                  Unused                       |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-           |                    As much of invoking packet                |
-           |                   as will fit without the ICMPv6             |
-           |                   packet exceeding the minimum IPv6 MTU      |
+           |                    As much of invoking packet                 |
+           +                as possible without the ICMPv6 packet          +
+           |                exceeding the minimum IPv6 MTU                 |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The original datagram field and the extension structure after it are
+        split as :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._read_original_datagram`
+        reads them.
 
         Args:
             schema: parsed message body schema
@@ -842,14 +876,23 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        .. versionchanged:: 1.13.0
+
+           Reads the length attribute and the extension structure
+           (:rfc:`4884#section-4.4`).
+
         """
+        data, extension = self._read_original_datagram(schema.data, words=schema.length, unit=8,
+                                                       message=header.type, cut=self._cut_short(schema))
         return Data_DestinationUnreachable(
             type=header.type,
             code=header.code,
             checksum=header.checksum,
             length=length,
+            datagram_length=schema.length,
             unused=schema.unused,
-            data=schema.data,
+            data=data,
+            extension=extension,
         )
 
     def _read_data_type_packet_too_big(self, schema: 'Schema_PacketTooBig', *, header: 'Schema_ICMPv6',
@@ -894,9 +937,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                       length: 'int') -> 'Data_TimeExceeded':
         """Read ICMPv6 Time Exceeded message.
 
-        Structure of ICMPv6 Time Exceeded message [:rfc:`4443`] is identical
-        to that of :meth:`_read_data_type_destination_unreachable`, but for
-        the type code.
+        Structure of ICMPv6 Time Exceeded message [:rfc:`4884#section-4.5`] is
+        identical to that of :meth:`_read_data_type_destination_unreachable`,
+        but for the type code.
 
         Args:
             schema: parsed message body schema
@@ -906,14 +949,23 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        .. versionchanged:: 1.13.0
+
+           Reads the length attribute and the extension structure
+           (:rfc:`4884#section-4.5`).
+
         """
+        data, extension = self._read_original_datagram(schema.data, words=schema.length, unit=8,
+                                                       message=header.type, cut=self._cut_short(schema))
         return Data_TimeExceeded(
             type=header.type,
             code=header.code,
             checksum=header.checksum,
             length=length,
+            datagram_length=schema.length,
             unused=schema.unused,
-            data=schema.data,
+            data=data,
+            extension=extension,
         )
 
     def _read_data_type_parameter_problem(self, schema: 'Schema_ParameterProblem', *,
@@ -1725,6 +1777,152 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
+    def _read_data_type_experimental_mobility(self, schema: 'Schema_ExperimentalMobility', *,
+                                              header: 'Schema_ICMPv6',
+                                              length: 'int') -> 'Data_ExperimentalMobility':
+        """Read ICMPv6 message utilized by experimental mobility protocols.
+
+        Structure of ICMPv6 Experimental Mobility message [:rfc:`4065#section-8`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Code       |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Subtype   |              Reserved                         |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |           Options...
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The body is read as
+        :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._read_mobility`
+        reads it.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: The reserved octets are "ignored by the receiver" (RFC 4065 section 8), so they are kept as read.
+        body, data = self._read_mobility(schema.data, code=schema.subtype, message=header.type,
+                                         cut=self._cut_short(schema))
+        return Data_ExperimentalMobility(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            subtype=schema.subtype,
+            reserved=schema.reserved,
+            body=body,
+            data=data,
+        )
+
+    def _read_data_type_extended_echo_request(self, schema: 'Schema_ExtendedEchoRequest', *,
+                                              header: 'Schema_ICMPv6',
+                                              length: 'int') -> 'Data_ExtendedEchoRequest':
+        """Read ICMPv6 Extended Echo Request message.
+
+        Structure of ICMPv6 Extended Echo Request message [:rfc:`8335#section-2`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |           Identifier          |Sequence Number|   Reserved  |L|
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                   ICMP Extension Structure
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The extension structure is read as
+        :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._read_probe`
+        reads it.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: The reserved bits are "ignored upon receipt" (RFC 8335 section 2), so they are kept as read.
+        local = bool(schema.flags['l'])
+        extension, data = self._read_probe(schema.data, local=local, message=header.type,
+                                           cut=self._cut_short(schema))
+        return Data_ExtendedEchoRequest(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            id=schema.id,
+            seq=schema.seq,
+            reserved=schema.flags['reserved'],
+            local=local,
+            extension=extension,
+            data=data,
+        )
+
+    def _read_data_type_extended_echo_reply(self, schema: 'Schema_ExtendedEchoReply', *,
+                                            header: 'Schema_ICMPv6',
+                                            length: 'int') -> 'Data_ExtendedEchoReply':
+        """Read ICMPv6 Extended Echo Reply message.
+
+        Structure of ICMPv6 Extended Echo Reply message [:rfc:`8335#section-3`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |           Identifier          |Sequence Number|State|Res|A|4|6|
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The octets after the second word are kept as captured, as
+        :rfc:`8335#section-3` lays out none.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: The reserved bits are "ignored upon receipt" (RFC 8335 section 3), so they are kept as read.
+        return Data_ExtendedEchoReply(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            id=schema.id,
+            seq=schema.seq,
+            state=schema.flags['state'],
+            reserved=schema.flags['reserved'],
+            active=bool(schema.flags['a']),
+            ipv4=bool(schema.flags['ipv4']),
+            ipv6=bool(schema.flags['ipv6']),
+            data=schema.data,
+        )
+
     def _read_opt_none(self, schema: 'Schema_UnknownOption', *,
                        options: 'NDOptions') -> 'Data_UnknownOption':  # pylint: disable=unused-argument
         """Read ND option of a type not decoded.
@@ -2451,37 +2649,53 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
     def _make_data_type_destination_unreachable(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                                 message: 'Optional[Data_DestinationUnreachable]' = None, /, *,
-                                                unused: 'bytes' = b'\x00\x00\x00\x00',
+                                                datagram_length: 'Optional[int]' = None,
+                                                unused: 'bytes' = b'\x00\x00\x00',
                                                 data: 'bytes' = b'',
+                                                extension: 'Optional[Data_Extension | Mapping[str, Any]]' = None,
                                                 **kwargs: 'Any') -> 'Schema_DestinationUnreachable':
         """Make ICMPv6 Destination Unreachable message.
 
         Args:
             type: ICMPv6 type.
             message: message data.
-            unused: the four unused octets.
-            data: as much of the invoking packet as fits the minimum IPv6
-                MTU.
+            datagram_length: length attribute, see
+                :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._make_original_datagram`.
+            unused: the three unused octets after it.
+            data: original datagram field: as much of the invoking packet as
+                fits the minimum IPv6 MTU.
+            extension: ICMP Extension Structure after the original datagram
+                field, see :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._make_extension`.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
             Constructed message body schema.
 
         Raises:
-            ProtocolError: If ``unused`` is not four octets.
+            ProtocolError: If ``unused`` is not three octets, a value does not
+                fit its field, or the extension structure cannot be made.
 
         .. versionchanged:: 1.10.1
 
            ``type`` is positional-only, so the data model's own ``type`` among the
            fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           Takes the length attribute and the extension structure
+           (:rfc:`4884#section-4.4`); ``unused`` is the last three octets of
+           the second word alone.
+
         """
         if message is not None:
-            unused = self._fill_short_read(getattr(message, 'unused', b'\x00\x00\x00\x00'),
-                                           size=4, model=message, field='data')
-            data = message.data
-        return Schema_DestinationUnreachable(unused=self._make_octets(unused, size=4, name='unused octets'),
-                                             data=data)
+            datagram_length = message.datagram_length
+            unused = self._fill_short_read(message.unused, size=3, model=message, field='data', offset=1)
+            data, extension = message.data, message.extension
+        octets, words = self._make_original_datagram(data, extension, datagram_length, unit=8, message=type,
+                                                     model=message)
+        return Schema_DestinationUnreachable(length=words,
+                                             unused=self._make_octets(unused, size=3, name='unused octets'),
+                                             data=octets)
 
     def _make_data_type_packet_too_big(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                        message: 'Optional[Data_PacketTooBig]' = None, /, *,
@@ -2513,36 +2727,51 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
     def _make_data_type_time_exceeded(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                       message: 'Optional[Data_TimeExceeded]' = None, /, *,
-                                      unused: 'bytes' = b'\x00\x00\x00\x00',
-                                      data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_TimeExceeded':
+                                      datagram_length: 'Optional[int]' = None, unused: 'bytes' = b'\x00\x00\x00',
+                                      data: 'bytes' = b'',
+                                      extension: 'Optional[Data_Extension | Mapping[str, Any]]' = None,
+                                      **kwargs: 'Any') -> 'Schema_TimeExceeded':
         """Make ICMPv6 Time Exceeded message.
 
         Args:
             type: ICMPv6 type.
             message: message data.
-            unused: the four unused octets.
-            data: as much of the invoking packet as fits the minimum IPv6
-                MTU.
+            datagram_length: length attribute, see
+                :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._make_original_datagram`.
+            unused: the three unused octets after it.
+            data: original datagram field: as much of the invoking packet as
+                fits the minimum IPv6 MTU.
+            extension: ICMP Extension Structure after the original datagram
+                field, see :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._make_extension`.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
             Constructed message body schema.
 
         Raises:
-            ProtocolError: If ``unused`` is not four octets.
+            ProtocolError: If ``unused`` is not three octets, a value does not
+                fit its field, or the extension structure cannot be made.
 
         .. versionchanged:: 1.10.1
 
            ``type`` is positional-only, so the data model's own ``type`` among the
            fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           Takes the length attribute and the extension structure
+           (:rfc:`4884#section-4.5`); ``unused`` is the last three octets of
+           the second word alone.
+
         """
         if message is not None:
-            unused = self._fill_short_read(getattr(message, 'unused', b'\x00\x00\x00\x00'),
-                                           size=4, model=message, field='data')
-            data = message.data
-        return Schema_TimeExceeded(unused=self._make_octets(unused, size=4, name='unused octets'),
-                                   data=data)
+            datagram_length = message.datagram_length
+            unused = self._fill_short_read(message.unused, size=3, model=message, field='data', offset=1)
+            data, extension = message.data, message.extension
+        octets, words = self._make_original_datagram(data, extension, datagram_length, unit=8, message=type,
+                                                     model=message)
+        return Schema_TimeExceeded(length=words, unused=self._make_octets(unused, size=3, name='unused octets'),
+                                   data=octets)
 
     def _make_data_type_parameter_problem(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                           message: 'Optional[Data_ParameterProblem]' = None, /, *,
@@ -3192,6 +3421,137 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             flags=self._make_uint(flags, bits=16, name='flags'),
             num_records=num_records,
             records=record_list,
+            data=data,
+        )
+
+    def _make_data_type_experimental_mobility(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                              message: 'Optional[Data_ExperimentalMobility]' = None, /, *,
+                                              subtype: 'int' = 0, reserved: 'bytes' = b'\x00\x00\x00',
+                                              body: 'Optional[Data_MobilityMessage | Mapping[str, Any]]' = None,
+                                              data: 'bytes' = b'',
+                                              **kwargs: 'Any') -> 'Schema_ExperimentalMobility':
+        """Make ICMPv6 message utilized by experimental mobility protocols.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            subtype: subtype.
+            reserved: the three reserved octets.
+            body: body, as ``subtype`` lays it out, see
+                :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._make_mobility`.
+            data: octets after the body, or in its place.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If ``reserved`` is not three octets, a value does not
+                fit its field, or the body cannot be made.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            subtype, body, data = message.subtype, message.body, message.data
+            reserved = self._fill_short_read(message.reserved, size=3, model=message, field='data', offset=1)
+        code = self._make_uint(subtype, bits=8, name='subtype')
+        octets = b'' if body is None else self._make_mobility(code, body, message=type)
+        return Schema_ExperimentalMobility(subtype=code,
+                                           reserved=self._make_octets(reserved, size=3, name='reserved octets'),
+                                           data=octets + bytes(data))
+
+    def _make_data_type_extended_echo_request(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                              message: 'Optional[Data_ExtendedEchoRequest]' = None, /, *,
+                                              id: 'int' = 0, seq: 'int' = 0, reserved: 'int' = 0,  # pylint: disable=redefined-builtin
+                                              local: 'bool' = False,
+                                              extension: 'Optional[Data_Extension | Mapping[str, Any]]' = None,
+                                              data: 'bytes' = b'',
+                                              **kwargs: 'Any') -> 'Schema_ExtendedEchoRequest':
+        """Make ICMPv6 Extended Echo Request message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            id: identifier.
+            seq: sequence number.
+            reserved: the seven reserved bits.
+            local: L bit: the probed interface resides on the proxy node.
+            extension: ICMP Extension Structure identifying the probed
+                interface, see :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._make_extension`.
+            data: octets of the extension structure, in its place.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If both ``extension`` and ``data`` are given, a value
+                does not fit its field, or the extension structure cannot be
+                made.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            id, seq, reserved, local = message.id, message.seq, message.reserved, message.local
+            extension, data = message.extension, message.data
+        if extension is not None and data:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] both an extension structure and the octets in '
+                                'its place given')
+        return Schema_ExtendedEchoRequest(
+            id=self._make_uint(id, bits=16, name='identifier'),
+            seq=self._make_uint(seq, bits=8, name='sequence number'),
+            flags={
+                'reserved': self._make_uint(reserved, bits=7, name='reserved bits'),
+                'l': self._make_uint(local, bits=1, name='L bit'),
+            },
+            data=bytes(data) if extension is None else self._make_extension(extension, message=type),
+        )
+
+    def _make_data_type_extended_echo_reply(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                            message: 'Optional[Data_ExtendedEchoReply]' = None, /, *,
+                                            id: 'int' = 0, seq: 'int' = 0, state: 'int' = 0,  # pylint: disable=redefined-builtin
+                                            reserved: 'int' = 0, active: 'bool' = False, ipv4: 'bool' = False,
+                                            ipv6: 'bool' = False, data: 'bytes' = b'',
+                                            **kwargs: 'Any') -> 'Schema_ExtendedEchoReply':
+        """Make ICMPv6 Extended Echo Reply message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            id: identifier, copied from the request.
+            seq: sequence number, copied from the request.
+            state: state of the Neighbor Cache entry for the probed interface.
+            reserved: the two reserved bits.
+            active: A bit: the probed interface is active.
+            ipv4: 4 bit: IPv4 runs on the probed interface.
+            ipv6: 6 bit: IPv6 runs on the probed interface.
+            data: octets after the second word.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            id, seq, state, reserved = message.id, message.seq, message.state, message.reserved
+            active, ipv4, ipv6, data = message.active, message.ipv4, message.ipv6, message.data
+        return Schema_ExtendedEchoReply(
+            id=self._make_uint(id, bits=16, name='identifier'),
+            seq=self._make_uint(seq, bits=8, name='sequence number'),
+            flags={
+                'state': self._make_uint(state, bits=3, name='state'),
+                'reserved': self._make_uint(reserved, bits=2, name='reserved bits'),
+                'a': self._make_uint(active, bits=1, name='A bit'),
+                'ipv4': self._make_uint(ipv4, bits=1, name='4 bit'),
+                'ipv6': self._make_uint(ipv6, bits=1, name='6 bit'),
+            },
             data=data,
         )
 

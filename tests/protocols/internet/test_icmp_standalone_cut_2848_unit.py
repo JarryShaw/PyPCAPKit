@@ -27,11 +27,13 @@ __tier__ = 'ALL'
 #: The quoted invoking packet, or the echoed data.
 QUOTED = b'invoking-packet'
 
-#: ICMPv6 messages: type, code, checksum, the four octets after them, and the rest.
+#: ICMPv6 messages: type, code, checksum, the four octets after them, and the rest;
+#: an error message's second word holds the length attribute, zero with no extension
+#: structure, before three unused octets.
 ICMPV6 = {
-    'destination-unreachable': bytes.fromhex('0103' 'abcd' 'a1a2a3a4') + QUOTED,
+    'destination-unreachable': bytes.fromhex('0103' 'abcd' '00' 'a2a3a4') + QUOTED,
     'packet-too-big':          bytes.fromhex('0200' 'abcd' '000005dc') + QUOTED,
-    'time-exceeded':           bytes.fromhex('0301' 'abcd' 'a1a2a3a4') + QUOTED,
+    'time-exceeded':           bytes.fromhex('0301' 'abcd' '00' 'a2a3a4') + QUOTED,
     'parameter-problem':       bytes.fromhex('0401' 'abcd' '00000028') + QUOTED,
     'echo-request':            bytes.fromhex('8000' 'abcd' '1234' '5678') + QUOTED,
     'echo-reply':              bytes.fromhex('8100' 'abcd' '1234' '5678') + QUOTED,
@@ -50,9 +52,9 @@ ICMPV4 = {
 #: The fields each message holds after its header, as RFC 4443, RFC 792 and RFC 4884
 #: lay them out.
 FIELDS = {
-    ('ICMPv6', 'destination-unreachable'): {'unused': b'\xa1\xa2\xa3\xa4'},
+    ('ICMPv6', 'destination-unreachable'): {'datagram_length': 0, 'unused': b'\xa2\xa3\xa4'},
     ('ICMPv6', 'packet-too-big'): {'mtu': 1500},
-    ('ICMPv6', 'time-exceeded'): {'unused': b'\xa1\xa2\xa3\xa4'},
+    ('ICMPv6', 'time-exceeded'): {'datagram_length': 0, 'unused': b'\xa2\xa3\xa4'},
     ('ICMPv6', 'parameter-problem'): {'pointer': 40},
     ('ICMPv6', 'echo-request'): {'id': 0x1234, 'seq': 0x5678},
     ('ICMPv6', 'echo-reply'): {'id': 0x1234, 'seq': 0x5678},

@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.checksum.internet import ChecksumStatus
     from pcapkit.corekit.infoclass import OrderedMultiInfo
     from pcapkit.corekit.multidict import OrderedMultiDict
+    from pcapkit.protocols.internet.icmp.data import Extension, MobilityMessage
 
 __all__ = [
     'ICMPv6',
@@ -26,7 +27,7 @@ __all__ = [
     'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDv1', 'MLDv2Query', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'InverseNeighborDiscovery',
+    'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MulticastAddressRecord',
 
@@ -96,17 +97,31 @@ class DestinationUnreachable(ICMPv6):
 
        :class:`pcapkit.const.icmpv6.destination_unreachable_code.DestinationUnreachableCode`
 
+    .. versionchanged:: 1.13.0
+
+       ``unused`` holds only the last three octets of the second word, as
+       :rfc:`4884#section-4.4` lays the word out. New required fields
+       ``datagram_length``, its first octet, and ``extension``, the ICMP
+       Extension Structure after the original datagram field (:issue:`3750`).
+
     """
 
-    #: Unused (four octets, :rfc:`4443#section-3.1`), as captured.
+    #: Length attribute, in 64-bit words, of the original datagram field
+    #: (:rfc:`4884#section-4.4`), as captured; a zero says no extension
+    #: structure follows (:rfc:`4884#section-5.4`).
+    datagram_length: 'int'
+    #: Unused, the last three octets of the second word, as captured.
     unused: 'bytes'
-    #: As much of the invoking packet as fits the minimum IPv6 MTU, per
-    #: :rfc:`4443#section-3.1`, as captured.
+    #: Original datagram field, as much of the invoking packet as fits the
+    #: minimum IPv6 MTU (:rfc:`4443#section-3.1`), as captured.
     data: 'bytes'
+    #: ICMP Extension Structure after the original datagram field.
+    extension: 'Optional[Extension]'
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     unused: 'bytes', data: 'bytes') -> 'None': ...
+                     datagram_length: 'int', unused: 'bytes', data: 'bytes',  # pylint: disable=unused-argument
+                     extension: 'Optional[Extension]') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -137,17 +152,31 @@ class TimeExceeded(ICMPv6):
 
        :class:`pcapkit.const.icmpv6.time_exceeded_code.TimeExceededCode`
 
+    .. versionchanged:: 1.13.0
+
+       ``unused`` holds only the last three octets of the second word, as
+       :rfc:`4884#section-4.5` lays the word out. New required fields
+       ``datagram_length``, its first octet, and ``extension``, the ICMP
+       Extension Structure after the original datagram field (:issue:`3750`).
+
     """
 
-    #: Unused (four octets, :rfc:`4443#section-3.3`), as captured.
+    #: Length attribute, in 64-bit words, of the original datagram field
+    #: (:rfc:`4884#section-4.5`), as captured; a zero says no extension
+    #: structure follows (:rfc:`4884#section-5.4`).
+    datagram_length: 'int'
+    #: Unused, the last three octets of the second word, as captured.
     unused: 'bytes'
-    #: As much of the invoking packet as fits the minimum IPv6 MTU, per
-    #: :rfc:`4443#section-3.3`, as captured.
+    #: Original datagram field, as much of the invoking packet as fits the
+    #: minimum IPv6 MTU (:rfc:`4443#section-3.3`), as captured.
     data: 'bytes'
+    #: ICMP Extension Structure after the original datagram field.
+    extension: 'Optional[Extension]'
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     unused: 'bytes', data: 'bytes') -> 'None': ...
+                     datagram_length: 'int', unused: 'bytes', data: 'bytes',  # pylint: disable=unused-argument
+                     extension: 'Optional[Extension]') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -506,6 +535,93 @@ class InverseNeighborDiscovery(ICMPv6):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      reserved: 'bytes', options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+
+
+@info_final
+class ExperimentalMobility(ICMPv6):
+    """Data model for ICMPv6 messages utilized by experimental mobility protocols (type 150).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Subtype (:rfc:`4065#section-8`).
+    subtype: 'int'
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: Body, as its subtype lays it out; :data:`None` where it is not decoded.
+    body: 'Optional[MobilityMessage]'
+    #: Octets after the body, or all of it where it is not decoded, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     subtype: 'int', reserved: 'bytes', body: 'Optional[MobilityMessage]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class ExtendedEchoRequest(ICMPv6):
+    """Data model for ICMPv6 Extended Echo Request message (type 160).
+
+    ``code`` is always ``0`` (:rfc:`8335#section-2`), so it is read as a bare
+    :obj:`int` rather than typed against a registry of one member.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: Sequence number.
+    seq: 'int'
+    #: Reserved, the seven bits before :attr:`local`.
+    reserved: 'int'
+    #: L bit, set when the probed interface resides on the proxy node.
+    local: 'bool'
+    #: ICMP Extension Structure identifying the probed interface; :data:`None`
+    #: where it is not decoded.
+    extension: 'Optional[Extension]'
+    #: Octets of the extension structure where it is not decoded, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', seq: 'int', reserved: 'int', local: 'bool', extension: 'Optional[Extension]',  # pylint: disable=redefined-builtin,unused-argument
+                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class ExtendedEchoReply(ICMPv6):
+    """Data model for ICMPv6 Extended Echo Reply message (type 161).
+
+    ``code`` is read as a bare :obj:`int`, its values those of IANA's Type 161
+    code registry (:rfc:`8335#section-3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier, copied from the request.
+    id: 'int'
+    #: Sequence number, copied from the request.
+    seq: 'int'
+    #: State of the Neighbor Cache entry for the probed interface.
+    state: 'int'
+    #: Reserved, the two bits after :attr:`state`.
+    reserved: 'int'
+    #: A bit, set when the probed interface is active.
+    active: 'bool'
+    #: 4 bit, set when IPv4 runs on the probed interface.
+    ipv4: 'bool'
+    #: 6 bit, set when IPv6 runs on the probed interface.
+    ipv6: 'bool'
+    #: Octets after the second word, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', seq: 'int', state: 'int', reserved: 'int', active: 'bool', ipv4: 'bool',  # pylint: disable=redefined-builtin,unused-argument
+                     ipv6: 'bool', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 class NDOption(Data):
