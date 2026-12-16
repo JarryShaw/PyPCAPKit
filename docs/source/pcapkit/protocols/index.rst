@@ -115,10 +115,6 @@ Each layer's protocols subclass its base, directly or through a family:
      - :class:`~pcapkit.protocols.internet.internet.Internet`
      - :class:`~pcapkit.protocols.internet.ipx.protocol.IPX`
    * -
-     - :class:`~pcapkit.protocols.internet.ip.protocol.IP`
-     - :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`,
-       :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`
-   * -
      - :class:`~pcapkit.protocols.internet.icmp.protocol.ICMP`
      - :class:`~pcapkit.protocols.internet.icmpv4.protocol.ICMPv4`,
        :class:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6`
@@ -127,6 +123,10 @@ Each layer's protocols subclass its base, directly or through a family:
      - :class:`~pcapkit.protocols.internet.igmpv1.protocol.IGMPv1`,
        :class:`~pcapkit.protocols.internet.igmpv2.protocol.IGMPv2`,
        :class:`~pcapkit.protocols.internet.igmpv3.protocol.IGMPv3`
+   * -
+     - :class:`~pcapkit.protocols.internet.ip.protocol.IP`
+     - :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`,
+       :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`
    * -
      - :class:`~pcapkit.protocols.internet.ipsec.protocol.IPsec`
      - :class:`~pcapkit.protocols.internet.ah.protocol.AH`,
@@ -183,6 +183,12 @@ Each layer's protocols subclass its base, directly or through a family:
        :class:`~pcapkit.protocols.application.dhcpv4.protocol.DHCPv4`,
        :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`
    * -
+     - FTP Family
+     - :class:`~pcapkit.protocols.application.ftp.protocol.FTP`,
+       :class:`~pcapkit.protocols.application.ftp_data.protocol.FTP_DATA`, with no
+       family base; :class:`~pcapkit.protocols.application.ftp_data.protocol.FTP_DATA`
+       subclasses :class:`~pcapkit.protocols.misc.raw.protocol.Raw` too
+   * -
      - :class:`~pcapkit.protocols.application.http.protocol.HTTP`
      - :class:`~pcapkit.protocols.application.httpv1.protocol.HTTPv1`,
        :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2`
@@ -199,6 +205,11 @@ Each layer's protocols subclass its base, directly or through a family:
      - :class:`~pcapkit.protocols.application.ospfv1.protocol.OSPFv1`,
        :class:`~pcapkit.protocols.application.ospfv2.protocol.OSPFv2`,
        :class:`~pcapkit.protocols.application.ospfv3.protocol.OSPFv3`
+   * -
+     - :class:`~pcapkit.protocols.application.rarp.protocol.RARP`
+     - :class:`~pcapkit.protocols.application.drarp.protocol.DRARP`;
+       :class:`~pcapkit.protocols.application.rarp.protocol.RARP` subclasses
+       :class:`~pcapkit.protocols.link.arp.protocol.ARP` too
    * -
      - :class:`~pcapkit.protocols.application.rserpool.protocol.RSerPool`
      - :class:`~pcapkit.protocols.application.asap.protocol.ASAP`,
@@ -224,17 +235,6 @@ Each layer's protocols subclass its base, directly or through a family:
      - :class:`~pcapkit.protocols.application.tali.protocol.TALI`
      - :class:`~pcapkit.protocols.application.taliv1.protocol.TALIv1`,
        :class:`~pcapkit.protocols.application.taliv2.protocol.TALIv2`
-   * -
-     - :class:`~pcapkit.protocols.application.rarp.protocol.RARP`
-     - :class:`~pcapkit.protocols.application.drarp.protocol.DRARP`;
-       :class:`~pcapkit.protocols.application.rarp.protocol.RARP` subclasses
-       :class:`~pcapkit.protocols.link.arp.protocol.ARP` too
-   * -
-     - FTP Family
-     - :class:`~pcapkit.protocols.application.ftp.protocol.FTP`,
-       :class:`~pcapkit.protocols.application.ftp_data.protocol.FTP_DATA`, with no
-       family base; :class:`~pcapkit.protocols.application.ftp_data.protocol.FTP_DATA`
-       subclasses :class:`~pcapkit.protocols.misc.raw.protocol.Raw` too
 
 Protocol Registry
 -----------------

@@ -8,11 +8,23 @@ layer package and ``autoclass``-ed on its page in that layer's toctree. The tabl
 links each of them as a ``:class:`` role, and any other class it links is a base one
 of them subclasses: a layer's base, or a second base from another layer.
 
+A layer's first row names its base and lists the protocols deriving from it directly
+and in no family. Each row after it is a family, named by its base, or in plain text
+when its members share none; a family base's row lists only classes deriving from it,
+and a plain-text family's only classes deriving from the layer's base directly. Text
+after a ``;`` in a row is a note, whose links name other rows' classes. A layer's
+family rows run in order of name, case-insensitive, as ruled in review of
+:pr:`3730` (:issue:`3721`).
+
 """
 from __future__ import annotations
 
 import re
 import unittest
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Callable, Optional
 
 from tests.project.test_readme_protocols_3710_unit import (HAS_RUNTIME, PROTOCOLS_DOCS, documented, load,
                                                            registered)
@@ -49,6 +61,55 @@ def faults(text: 'str', protocols: 'set[tuple[str, str]]',
     return found
 
 
+def rows(text: 'str') -> 'list[tuple[str, str, str]]':
+    """Each body row of the page's layer table, as the text of its layer, family and protocols cells."""
+    found = []
+    for row in re.split(r'(?m)^   \* -', table(text))[1:]:
+        cells = [' '.join(cell.split()) for cell in re.split(r'(?m)^     - ', row)]
+        found.append((cells + ['', '', ''])[:3])
+    return [tuple(row) for row in found[1:]]  # type: ignore[misc]
+
+
+def misplaced(text: 'str', resolve: 'Callable[[str], type]') -> 'list[str]':
+    """Each class listed in a row it does not belong in, and each layer whose family rows run out of order.
+
+    ``resolve`` maps a class's full path to the class.
+    """
+    parsed = []  # type: list[tuple[str, Optional[str], list[str]]]
+    order = {}  # type: dict[str, list[str]]
+    grouped = set()  # type: set[str]
+    layer = ''
+    for layer_cell, family_cell, protocols_cell in rows(text):
+        family = ROLE.search(family_cell)
+        listed = [match['path'] for match in ROLE.finditer(protocols_cell.split(';', 1)[0])]
+        if layer_cell:
+            layer = family['path'] if family else family_cell
+            order[layer] = []
+            parsed.append((layer, None, listed))
+            continue
+        name = family['path'].rpartition('.')[2] if family else family_cell
+        order[layer].append(name[:-len(' Family')] if name.endswith(' Family') else name)
+        parsed.append((layer, family['path'] if family else '', listed))
+        grouped |= set(listed) | ({family['path']} if family else set())
+
+    found = []
+    for layer, family, listed in parsed:
+        base, short = resolve(layer), layer.rpartition('.')[2]
+        for path in listed:
+            cls, name = resolve(path), path.rpartition('.')[2]
+            if family is None and base not in cls.__bases__:
+                found.append(f'{name} is in the first {short} row, but does not subclass {short} directly')
+            elif family is None and path in grouped:
+                found.append(f'{name} is in the first {short} row, but is in a {short} family too')
+            elif family and resolve(family) not in cls.__mro__:
+                found.append(f'{name} is in the {family.rpartition(".")[2]} row, but does not subclass it')
+            elif family == '' and base not in cls.__bases__:
+                found.append(f'{name} is in a {short} family with no base, but does not subclass {short} directly')
+    found += [f'the {layer.rpartition(".")[2]} family rows run {names}, not in order of name'
+              for layer, names in order.items() if names != sorted(names, key=str.casefold)]
+    return found
+
+
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ProtocolFamilyTableTests(unittest.TestCase):
     """The family page's layer table lists the documented protocols."""
@@ -77,6 +138,57 @@ class ProtocolFamilyTableTests(unittest.TestCase):
         ])
         self.assertEqual(faults('No table here.\n', protocols, bases)[0],
                          'pcapkit.protocols.link.eap.protocol.EAP is not in the table')
+
+    def test_every_class_sits_in_its_own_row(self) -> 'None':
+        text = PAGE.read_text(encoding='utf-8')
+        self.assertTrue(rows(text), 'the page has no layer table, so this guards nothing')
+        self.assertEqual(misplaced(text, lambda path: load(tuple(path.rsplit('.', 1)))), [])  # type: ignore[arg-type]
+
+    def test_a_misplaced_class_or_row_is_named(self) -> 'None':
+        """A class in a row it does not derive from, a family base or member in a layer's first
+        row, and a family row out of order each fail; a note's links are not read."""
+
+        class Link: ...  # pylint: disable=multiple-statements
+        class EAP(Link): ...  # pylint: disable=multiple-statements
+        class ARP(Link): ...  # pylint: disable=multiple-statements
+        class InARP(ARP): ...  # pylint: disable=multiple-statements
+        class VLAN(Link): ...  # pylint: disable=multiple-statements
+        class C_Tag(VLAN): ...  # pylint: disable=multiple-statements
+        class FTP(Link): ...  # pylint: disable=multiple-statements
+
+        classes = {cls.__name__: cls for cls in (Link, EAP, ARP, InARP, VLAN, C_Tag, FTP)}
+
+        def role(name: 'str') -> 'str':
+            return f':class:`~pcapkit.protocols.link.{name.lower()}.protocol.{name}`'
+
+        def page(*body: 'tuple[str, str, str]') -> 'str':
+            lines = ['Lead-in:', '', '.. list-table::', '   :header-rows: 1', '   :merge-leading:', '',
+                     '   * - Layer', '     - Family', '     - Protocols']
+            for layer, family, protocols in body:
+                lines += [f'   * - {layer}'.rstrip(), f'     - {family}', f'     - {protocols}']
+            return '\n'.join(lines) + '\n\nNext\n----\n'
+
+        def resolve(path: 'str') -> 'type':
+            return classes[path.rpartition('.')[2]]
+
+        self.assertEqual(misplaced(page(
+            (':doc:`Link <link/index>`', role('Link'), role('EAP')),
+            ('', role('ARP'), f'{role("InARP")}; a note on {role("VLAN")}'),
+            ('', 'FTP Family', role('FTP')),
+            ('', role('VLAN'), role('C_Tag')),
+        ), resolve), [])
+        self.assertEqual(misplaced(page(
+            (':doc:`Link <link/index>`', role('Link'), f'{role("EAP")}, {role("InARP")}, {role("VLAN")}'),
+            ('', role('VLAN'), f'{role("C_Tag")}, {role("InARP")}'),
+            ('', role('ARP'), role('InARP')),
+            ('', 'FTP Family', role('C_Tag')),
+        ), resolve), [
+            'InARP is in the first Link row, but does not subclass Link directly',
+            'VLAN is in the first Link row, but is in a Link family too',
+            'InARP is in the VLAN row, but does not subclass it',
+            'C_Tag is in a Link family with no base, but does not subclass Link directly',
+            "the Link family rows run ['VLAN', 'ARP', 'FTP'], not in order of name",
+        ])
 
 
 if __name__ == '__main__':
