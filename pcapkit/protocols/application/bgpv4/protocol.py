@@ -2640,9 +2640,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         """
         head = 3 if extended else 2
-        # NOTE: Wireshark reads a Parameter Length of one octet in the extended format too, so it
-        # misreads every parameter there, as flagging it; Scapy, which knows no such format, reads
-        # the octets by the other format, flagging nothing.
+        # NOTE: Wireshark reads a one-octet Parameter Length in the extended format too, misreading
+        # each parameter there, as flagging it; Scapy reads them by the other format, flagging none.
         wireshark = None if extended else 'accept'  # type: Verdict
         parameters = []  # type: list[Data_OptionalParameter]
         offset = 0
