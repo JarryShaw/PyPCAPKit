@@ -65,6 +65,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.protocols.internet.ah.protocol import AH
+    from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
@@ -553,8 +554,10 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         Once parsed, the checksum of the upper layer is verified over this
         layer's pseudo-header if :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`
         is on, see :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`,
-        and the ICV of each Authentication Header it carries over this layer,
-        see :meth:`_ah_input`.
+        the ICV of each Authentication Header it carries over this layer,
+        see :meth:`_ah_input`, and the HMAC TLVs of each Segment Routing Header
+        it carries, see :meth:`IPv6_Route._verify_hmac
+        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._verify_hmac>`.
 
         Args:
             file: Source packet stream.
@@ -568,6 +571,10 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
 
            Verifies the ICV of each Authentication Header it carries (:issue:`2965`).
 
+        .. versionchanged:: 1.13.0
+
+           Verifies the HMAC TLVs of each Segment Routing Header it carries (:issue:`3748`).
+
         """
         super().__post_init__(file, length, **kwargs)
         if config.CHECKSUM_VERIFY:
@@ -575,6 +582,9 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         # NOTE: The ICV covers this header as the receiver sees it, so it is verified here (#2965).
         for header in self._exthdr.getlist(Enum_ExtensionHeader.AH):  # type: ignore[arg-type]
             cast('AH', header)._verify_icv(self)  # pylint: disable=protected-access
+        # NOTE: So is an SRH's HMAC, over this header's Source Address and against its Destination (#3748).
+        for header in self._exthdr.getlist(Enum_ExtensionHeader.IPv6_Route):  # type: ignore[arg-type]
+            cast('IPv6_Route', header)._verify_hmac(self)  # pylint: disable=protected-access
 
     ##########################################################################
     # Utilities.

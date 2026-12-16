@@ -5,9 +5,10 @@ IPv6-Route - Routing Header for IPv6
 .. module:: pcapkit.protocols.internet.ipv6_route.protocol
 
 :mod:`pcapkit.protocols.internet.ipv6_route.protocol` contains
-:class:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route`
-only, which implements the extractor for Routing Header for IPv6
-(IPv6-Route) [*]_, whose structure is:
+:class:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route`,
+which implements the extractor for Routing Header for IPv6
+(IPv6-Route) [*]_, and the types that verify a Segment Routing Header's
+HMAC (:ref:`srh-hmac-verification`). IPv6-Route's structure is:
 
 ======= ========= ==================== ===============================
 Octets      Bits        Name                    Description
@@ -76,6 +77,172 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_srh_tlv_hmac
    .. automethod:: _read_srh_tlvs
    .. automethod:: _make_srh_tlvs
+   .. automethod:: _verify_hmac
+
+.. _srh-reduced:
+
+Reduced Segment Routing Headers
+-------------------------------
+
+A reduced SRH leaves the first segment of its SR Policy out of the Segment
+List (:rfc:`8754#section-4.1.1`), and :rfc:`8754` Errata ID 7081 (verified)
+adds: "When an SRH includes TLVs and only one 128-bit Segment, the reduced SRH
+MUST NOT be used to avoid errors of SRH TLV processing defined in section
+2.1." Its notes give the error: the reduced SRH of a one-segment SR Policy
+holds no segment, but ``Last Entry`` cannot fall below ``0``, so a node reads
+the first 16 octets of its TLVs as ``Segment List[0]``.
+
+* :meth:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._make_data_type_srh`
+  refuses an empty Segment List, so a construction never builds one.
+* A parse cannot tell one from a header holding a segment, so reads it as that
+  node does.
+* A reduced SRH that holds one segment, ``Last Entry`` ``0`` with
+  ``Segments Left`` ``1``, is not flagged: its TLVs are where ``Last Entry``
+  puts them, and the erratum's notes find no error in it (:issue:`3764`).
+
+.. _srh-hmac-verification:
+
+HMAC Verification
+-----------------
+
+Given an :class:`~pcapkit.protocols.internet.ipv6_route.protocol.SRHContext`,
+the HMAC TLVs of a Segment Routing Header are verified as
+:rfc:`8754#section-2.1.2.1` has it, each against the pre-shared key and hash
+algorithm its HMAC Key ID names (:issue:`3748`). The context is supplied as
+AH's is, through :mod:`pcapkit.corekit.context`:
+
+.. code-block:: python
+
+   import pcapkit
+   from pcapkit.protocols.internet.ipv6_route.protocol import SRHContext, SRHKey
+
+   key = SRHKey(0x01020304, bytes.fromhex('00' * 32))   # SHA-256 unless algorithm= names another
+   extraction = pcapkit.extract('srh.pcap', context=SRHContext(key))
+
+Each TLV's ``hmac_status`` records the outcome, an
+:class:`~pcapkit.protocols.internet.ipv6_route.protocol.SRHAuthStatus`, and a
+mismatch warns with a :exc:`~pcapkit.utilities.warnings.ProtocolWarning`.
+Without a context, a TLV has no ``hmac_status``.
+
+.. mermaid::
+
+   flowchart TD
+       READ["_read_srh_tlv_hmac"] --> CUT{"is the TLV<br/>cut short?"}
+       CUT -->|"yes"| TRUNCATED["TRUNCATED"]
+       CUT -->|"no"| KEY{"a key for its<br/>HMAC Key ID?"}
+       KEY -->|"no"| NO_KEY["NO_KEY"]
+       KEY -->|"yes"| IP{"an IPv6 layer<br/>carrying it?"}
+       IP -->|"no"| NO_IP_HEADER["NO_IP_HEADER"]
+       IP -->|"yes, once it is parsed"| DA{"_verify_hmac<br/>the Destination<br/>Address check"}
+       DA -->|"fails"| DST_MISMATCH["DST_MISMATCH, warns"]
+       DA -->|"passes"| MAC{"the HMAC<br/>over the Text"}
+       MAC -->|"differs"| AUTH_FAILED["AUTH_FAILED, warns"]
+       MAC -->|"matches"| VERIFIED["VERIFIED"]
+
+       click READ "ipv6_route.html#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_srh_tlv_hmac"
+       click DA "ipv6_route.html#pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._verify_hmac"
+
+The check and the Text are those of :rfc:`8754#section-2.1.2.1`, over the
+fields as captured:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 50
+
+   * - :rfc:`8754#section-2.1.2.1`
+     - :mod:`pcapkit`
+   * - The check "is successful when either: HMAC D bit is 1 and Segments Left
+       is greater than Last Entry, or HMAC Segments Left is less than or equal
+       to Last Entry, and the destination address is equal to Segment
+       List[Segments Left]"
+     - the ``D`` bit is the TLV's ``dst_disabled``, and the destination
+       address the enclosing IPv6 layer's ``dst``
+   * - "IPv6 header: Source address (16 octets)"
+     - the enclosing IPv6 layer's ``src``, so a header parsed on its own or
+       behind IPv4 is ``NO_IP_HEADER``, with no warning
+   * - "SRH: Last Entry (1 octet)", "SRH: Flags (1 octet)"
+     - ``last_entry`` and ``flags``, its unassigned bits included
+   * - "SRH: HMAC 16 bits following Length"
+     - the TLV's ``dst_disabled`` and ``reserved``
+   * - "SRH: HMAC Key ID (4 octets)"
+     - the TLV's ``key_id``
+   * - "SRH: All addresses in the Segment List (variable octets)"
+     - ``segments``; ``Tag`` and ``Segments Left`` are not covered
+   * - "The HMAC digest is truncated to 32 octets", and one "less than 32
+       octets long [...] is placed in the lowest-order octets of the HMAC
+       field. Subsequent octets MUST be set to zero such that the HMAC length
+       is a multiple of 8 octets"
+     - an HMAC other than the key's digest so placed, in "multiples of 8
+       octets, at most 32 octets" (:rfc:`8754#section-2.1.2`), is
+       ``AUTH_FAILED``
+
+The HMAC Key ID "uniquely identifies the pre-shared key and HMAC algorithm"
+(:rfc:`8754#section-2.1.2.2`), so an
+:class:`~pcapkit.protocols.internet.ipv6_route.protocol.SRHKey` carries both.
+Its algorithm is any :mod:`hmac` applies, SHA-256 by default, since "An
+implementation supporting HMAC MUST implement SHA-2 [FIPS180-4] in its SHA-256
+variant", and one :mod:`hmac` cannot apply is refused when the key is made,
+before any packet is read. A Key ID the context holds no key for is
+``NO_KEY``, with no warning: "Local configuration determines when to check for
+an HMAC" (:rfc:`8754#section-2.1.2.1`), and a key rollover has "two key IDs in
+use" (:rfc:`8754#section-2.1.2.2`), so a capture holding one the caller has no
+key for is expected.
+
+Known Limitations
+~~~~~~~~~~~~~~~~~
+
+* The HMAC is *verified*, never computed: :meth:`IPv6_Route.make
+  <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.make>` writes
+  ``hmac`` as given.
+* ``Segment List[Segments Left]`` is compared with the destination address as
+  it is, a direct copy. :rfc:`10094#section-3.3` lets the address be mapped from
+  it by another function, such as the compressed SIDs of :rfc:`9800`, which
+  :mod:`pcapkit` does not expand, so such a header is ``DST_MISMATCH``.
+* Linux's ``seg6_hmac_compute`` (``net/ipv6/seg6_hmac.c``) leaves
+  "SRH: HMAC 16 bits following Length" out of its Text, so an HMAC it computes
+  is ``AUTH_FAILED`` here, even when those bits are zero. :mod:`pcapkit` keeps
+  the Text of :rfc:`8754#section-2.1.2.1`, since those bits hold the ``D`` bit,
+  which can disable the Destination Address check, and a Text without them
+  leaves that bit unauthenticated.
+* As for AH, a failure is reported rather than raised.
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.protocol.SRHAuthStatus
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.protocol.SRHKey
+   :no-members:
+   :show-inheritance:
+
+   .. rubric:: Properties
+
+   .. autoproperty:: key
+
+   .. rubric:: Methods
+
+   .. automethod:: compute_hmac
+
+   .. rubric:: Data Models
+
+   .. automethod:: __repr__
+
+.. autoclass:: pcapkit.protocols.internet.ipv6_route.protocol.SRHContext
+   :no-members:
+   :show-inheritance:
+
+   .. rubric:: Properties
+
+   .. autoproperty:: keys
+
+   .. rubric:: Methods
+
+   .. automethod:: protocol
+   .. automethod:: register
+   .. automethod:: match
+
+   .. rubric:: Data Models
+
+   .. automethod:: __repr__
 
 .. _mimic-mode-ipv6-route:
 
@@ -508,6 +675,25 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read and built silently, as ``IPv6ExtHdrSegmentRouting`` reads
        each TLV where the last ends and checks no alignment
        (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Segment Routing Header's HMAC, :meth:`IPv6_Route._verify_hmac
+       <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._verify_hmac>`
+     - unset
+     - under an :class:`~pcapkit.protocols.internet.ipv6_route.protocol.SRHContext`,
+       it is verified as :rfc:`8754#section-2.1.2.1` has it
+       (:ref:`srh-hmac-verification`)
+   * -
+     - ``wireshark``
+     - as unset, since ``dissect_routing6_srh`` shows the ``D`` flag, the HMAC
+       Key ID and the HMAC as given and verifies no HMAC
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since ``IP6RoutingHeader.unpack`` reads no TLV
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since ``IPv6ExtHdrSegmentRoutingTLVHMAC`` declares the TLV's
+       fields alone and verifies no HMAC (:file:`scapy/layers/inet6.py`)
    * - IPv6-Route, a Segment Routing Header's final destination,
        :meth:`IP_Pseudo._destination
        <pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo._destination>`

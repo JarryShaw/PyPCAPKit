@@ -5,9 +5,11 @@
 .. module:: pcapkit.protocols.internet.ipv6_route.protocol
 
 :mod:`pcapkit.protocols.internet.ipv6_route.protocol` contains
-:class:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route`
-only, which implements the extractor for Routing Header for IPv6
-(IPv6-Route) [*]_, whose structure is described as below:
+:class:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route`,
+which implements the extractor for Routing Header for IPv6
+(IPv6-Route) [*]_, and the key, context and status types that
+verify a Segment Routing Header's HMAC. Its structure is described
+as below:
 
 ======= ========= ==================== ===============================
 Octets      Bits        Name                    Description
@@ -23,7 +25,9 @@ Octets      Bits        Name                    Description
 
 """
 import collections
+import enum
 import functools
+import hmac
 import itertools
 import math
 from typing import TYPE_CHECKING, cast, overload
@@ -31,6 +35,8 @@ from typing import TYPE_CHECKING, cast, overload
 from pcapkit.const.ipv6.routing import Routing as Enum_Routing
 from pcapkit.const.ipv6.srh_tlv import SRHTLV as Enum_SRHTLV
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.context import ProtocolContext
+from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import (check_declared, declared_octets, keep_declared,
                                                     replay_declared)
@@ -71,7 +77,7 @@ from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
 from pcapkit.utilities.functools import keyword_aliases
-from pcapkit.utilities.warnings import RegistryWarning, warn
+from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
@@ -81,6 +87,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.corekit.protochain import ProtoChain
+    from pcapkit.protocols.internet.ipv6.protocol import IPv6
     from pcapkit.protocols.internet.ipv6_route.data import TLV as Data_TLV
     from pcapkit.protocols.internet.ipv6_route.schema import TLV as Schema_TLV
     from pcapkit.protocols.protocol import ProtocolBase
@@ -93,7 +100,7 @@ if TYPE_CHECKING:
     TLVParser = Callable[[Schema_TLV, NamedArg(TLVs, 'tlvs')], Data_TLV]
     TLVConstructor = Callable[[Enum_SRHTLV, DefaultArg(Optional[Data_TLV]), KwArg(Any)], Schema_TLV]
 
-__all__ = ['IPv6_Route']
+__all__ = ['IPv6_Route', 'SRHAuthStatus', 'SRHKey', 'SRHContext']
 
 
 def _common_prefix(octets: 'list[bytes]') -> 'bytes':
@@ -112,6 +119,200 @@ def _common_prefix(octets: 'list[bytes]') -> 'bytes':
         if head != tail:
             return first[:index]
     return first
+
+
+##############################################################################
+# HMAC verification.
+##############################################################################
+
+
+class SRHAuthStatus(EnumLookup, enum.IntEnum):
+    """Outcome of verifying a Segment Routing Header's HMAC TLV, recorded as its ``hmac_status``.
+
+    ``get`` / ``get_all`` come from :class:`~pcapkit.corekit.enum.EnumLookup`;
+    the class defines no ``_missing_``, so an unknown value raises
+    :exc:`ValueError`.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: The Destination Address check and the HMAC verify.
+    VERIFIED = 0
+    #: The context holds no key for the TLV's HMAC Key ID. Expected, as in a
+    #: key rollover (:rfc:`8754#section-2.1.2.2`), so **not** an error.
+    NO_KEY = 1
+    #: A key is held, but the HMAC is not the key's digest, truncated to 32
+    #: octets or zero-filled to a multiple of 8 up to 32
+    #: (:rfc:`8754#section-2.1.2.1`), which warns with a
+    #: :exc:`~pcapkit.utilities.warnings.ProtocolWarning`.
+    AUTH_FAILED = 2
+    #: The TLV ends before its HMAC Key ID or HMAC does, cut short by the
+    #: capture or by its ``Length``, so is not verified.
+    TRUNCATED = 3
+    #: The Destination Address check fails: the address is not the current
+    #: segment, ``Segment List[Segments Left]``, nor do the ``D`` flag and a
+    #: ``Segments Left`` past ``Last Entry`` disable the check. Warns as
+    #: :attr:`AUTH_FAILED` does.
+    DST_MISMATCH = 4
+    #: No enclosing IPv6 layer gives the Source Address the HMAC covers and the
+    #: Destination Address the check compares: the header was parsed on its own,
+    #: or behind IPv4.
+    NO_IP_HEADER = 5
+
+
+class SRHKey:
+    """A pre-shared key of Segment Routing Header HMACs, with the hash algorithm its HMAC Key ID names.
+
+    Args:
+        key_id: HMAC Key ID.
+        key: Pre-shared key.
+        algorithm: Hash algorithm, a name :func:`hmac.new` takes, which can
+            vary by build; ``'sha256'``, which :rfc:`8754#section-2.1.2.2` has
+            every implementation support, by default.
+
+    Raises:
+        ProtocolError: If ``key_id`` is a :obj:`bool` or does not fit in 4
+            octets, ``key`` is not :obj:`bytes`, or :mod:`hmac` cannot apply
+            ``algorithm``.
+
+    Important:
+        The key is held in a *private* attribute, exposed only through
+        :attr:`key`, and never copied into the data model or
+        :meth:`~object.__repr__`.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    ##########################################################################
+    # Properties.
+    ##########################################################################
+
+    @property
+    def key(self) -> 'bytes':
+        """Pre-shared key."""
+        return self.__key__
+
+    ##########################################################################
+    # Methods.
+    ##########################################################################
+
+    def compute_hmac(self, text: 'bytes') -> 'bytes':
+        """Compute the HMAC of ``text`` (:rfc:`2104`), as :rfc:`8754#section-2.1.2.1` has it.
+
+        Args:
+            text: Octets the HMAC covers.
+
+        Returns:
+            The digest, truncated to 32 octets.
+
+        """
+        return hmac.new(self.__key__, text, self.algorithm).digest()[:32]
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    def __init__(self, key_id: 'int', key: 'bytes', *, algorithm: 'str' = 'sha256') -> 'None':
+        if isinstance(key_id, bool) or not isinstance(key_id, int) or not 0 <= key_id <= 0xFFFFFFFF:
+            raise ProtocolError(f'IPv6-Route: invalid HMAC Key ID: {key_id!r}')
+        if not isinstance(key, (bytes, bytearray)):
+            raise ProtocolError(f'IPv6-Route: invalid HMAC key: must be bytes, not {type(key).__name__}')
+        if not isinstance(algorithm, str):
+            raise ProtocolError(f'IPv6-Route: unsupported HMAC algorithm: {algorithm!r}')
+        try:
+            # NOTE: Python 3.8 makes an HMAC of a SHAKE, whose digest then needs a length.
+            hmac.new(b'', b'', algorithm).digest()
+        except (TypeError, ValueError) as error:
+            raise ProtocolError(f'IPv6-Route: unsupported HMAC algorithm: {algorithm!r}') from error
+
+        #: int: HMAC Key ID.
+        self.key_id = key_id
+        #: str: Hash algorithm.
+        self.algorithm = algorithm
+        self.__key__ = bytes(key)
+
+    def __repr__(self) -> 'str':
+        """Representation of the key, free of the key itself."""
+        return f'<SRHKey key_id={self.key_id:#010x} algorithm={self.algorithm}>'
+
+
+class SRHContext(ProtocolContext):
+    """Caller supplied HMAC keys for :class:`IPv6_Route`, by the HMAC Key ID of a Segment Routing Header.
+
+    Args:
+        *keys: Keys to verify HMACs with.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    ##########################################################################
+    # Properties.
+    ##########################################################################
+
+    @property
+    def keys(self) -> 'tuple[SRHKey, ...]':
+        """Registered keys."""
+        return tuple(self.__keys__.values())
+
+    ##########################################################################
+    # Methods.
+    ##########################################################################
+
+    @classmethod
+    def protocol(cls) -> 'tuple[Literal["IPv6_Route"]]':
+        """Index ID of the protocol this context applies to."""
+        return ('IPv6_Route',)
+
+    def register(self, key: 'SRHKey') -> 'None':
+        """Add a key to the context.
+
+        Args:
+            key: Key to add.
+
+        Raises:
+            ProtocolError: If ``key`` is not an :class:`SRHKey`, or the context
+                holds a key of its HMAC Key ID, which names one key
+                (:rfc:`8754#section-2.1.2`).
+
+        """
+        if not isinstance(key, SRHKey):
+            raise ProtocolError(f'IPv6-Route: not an HMAC key: {key!r}')
+        if key.key_id in self.__keys__:
+            raise ProtocolError(f'IPv6-Route: HMAC Key ID {key.key_id:#010x} already has a key')
+        self.__keys__[key.key_id] = key
+
+    def match(self, key_id: 'int') -> 'Optional[SRHKey]':
+        """Find the key an HMAC Key ID names.
+
+        Args:
+            key_id: HMAC Key ID read from the packet.
+
+        Returns:
+            The key, or :data:`None` when the context holds none.
+
+        """
+        return self.__keys__.get(key_id)
+
+    ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    def __init__(self, *keys: 'SRHKey') -> 'None':
+        self.__keys__ = {}  # type: dict[int, SRHKey]
+        for key in keys:
+            self.register(key)
+
+    def __repr__(self) -> 'str':
+        """Representation of the context, free of any key material."""
+        return f'<SRHContext keys={len(self.__keys__)}>'
+
+
+##############################################################################
+# Protocol.
+##############################################################################
 
 
 class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
@@ -263,10 +464,12 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
     .. versionchanged:: 1.13.0
 
-       A Segment Routing Header (:rfc:`8754`), its TLVs included, and a CRH-16
-       or CRH-32 header (:rfc:`9631`) are read and built by their fields,
-       where their routing data was kept as octets, and their rules are
-       checked as :ref:`mimic-mode-ipv6-route` lists (:issue:`2984`).
+       * A Segment Routing Header (:rfc:`8754`), its TLVs included, and a
+         CRH-16 or CRH-32 header (:rfc:`9631`) are read and built by their
+         fields, where their routing data was kept as octets, and their rules
+         are checked as :ref:`mimic-mode-ipv6-route` lists (:issue:`2984`).
+       * Given an :class:`SRHContext`, a Segment Routing Header's HMAC TLVs are
+         verified, as :ref:`srh-hmac-verification` describes (:issue:`3748`).
 
     """
 
@@ -1485,6 +1688,13 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 multiple of 8 octets up to 32 (:rfc:`8754#section-2.1.2`), unless
                 :data:`~pcapkit.utilities.config.MIMIC` names an engine.
 
+        Notes:
+            Under an :class:`SRHContext`, ``hmac_status`` is
+            :attr:`~SRHAuthStatus.TRUNCATED` if the TLV is cut short,
+            :attr:`~SRHAuthStatus.NO_KEY` if no key has its HMAC Key ID, and
+            :attr:`~SRHAuthStatus.NO_IP_HEADER` otherwise, until the enclosing
+            IPv6 layer verifies the HMAC once parsed, see :meth:`_verify_hmac`.
+
         .. versionadded:: 1.13.0
 
         """
@@ -1509,6 +1719,18 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             key_id=schema.key_id,
             hmac=schema.hmac,
         )
+
+        context = self._get_context(SRHContext)
+        if context is not None:
+            # NOTE: Provisional, as the HMAC covers the IPv6 Source Address, which the IPv6 layer
+            # verifies it over once parsed (#3748).
+            if '__short_read__' in schema.__dict__:
+                status = SRHAuthStatus.TRUNCATED
+            elif context.match(tlv.key_id) is None:
+                status = SRHAuthStatus.NO_KEY
+            else:
+                status = SRHAuthStatus.NO_IP_HEADER
+            tlv.__update__(hmac_status=status)
         return tlv
 
     def _make_data_type_none(self, type: 'Enum_Routing', route: 'Optional[Data_UnknownType]' = None, /, *,
@@ -1868,7 +2090,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             segments_val = list(route.segments)  # type: list[IPv6Address | str | int | bytes]
             tlvs = route.tlvs
         else:
-            # NOTE: RFC 8754 s2 counts Last Entry as an index, so a header always carries Segment List[0].
+            # NOTE: RFC 8754 s2 counts Last Entry as an index, so a header always carries Segment List[0]; one
+            # carrying none is a one-segment SR Policy's reduced SRH, which erratum 7081 forbids with TLVs (#3764).
             if not segments:
                 raise ProtocolError(f'{self.alias}: [TypeNo {type}] Segment Routing Header needs at least '
                                     'one segment')
@@ -2031,7 +2254,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                            dst_disabled: 'bool' = False,
                            reserved: 'int' = 0,
                            key_id: 'int' = 0,
-                           hmac: 'bytes' = b'',
+                           hmac: 'bytes' = b'',  # pylint: disable=redefined-outer-name
                            **kwargs: 'Any') -> 'Schema_HMACTLV':
         """Make IPv6-Route Segment Routing Header HMAC TLVs.
 
@@ -2240,9 +2463,10 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 meth = name[1]
 
             # NOTE: One whose Length disagreed with its fields is the octets that Length declared, which a
-            # construction reads again (#3519).
+            # construction reads again, its HMAC's verification outcome aside (#3519, #3748).
             declared = check_declared(value, f'{self.alias}: [TLVNo {code}]', self._reread_srh_tlv,
-                                      lambda read, meth=meth, code=code: meth(code, read).pack())
+                                      lambda read, meth=meth, code=code: meth(code, read).pack(),
+                                      outside=('hmac_status',))
             if declared is not None:
                 tlvs_list.append(declared)
                 total_length += len(declared)
@@ -2324,3 +2548,61 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if config.MIMIC in ('dpkt', 'scapy'):
             return 'accept'
         return None
+
+    def _verify_hmac(self, ip: 'IPv6') -> 'None':
+        """Verify the HMAC TLVs of a Segment Routing Header over the IPv6 layer ``ip`` that carries it.
+
+        ``ip`` calls this once parsed, for each Routing header it carries. Each
+        HMAC TLV :meth:`_read_srh_tlv_hmac` left
+        :attr:`~SRHAuthStatus.NO_IP_HEADER` is checked as
+        :rfc:`8754#section-2.1.2.1` has it, the Destination Address first, and
+        its outcome replaces that one. Without an :class:`SRHContext`, nothing
+        is verified.
+
+        Args:
+            ip: IPv6 layer carrying this header.
+
+        Warns:
+            ProtocolWarning: If an outcome is :attr:`~SRHAuthStatus.DST_MISMATCH`
+                or :attr:`~SRHAuthStatus.AUTH_FAILED`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        context = self._get_context(SRHContext)
+        route = self._info
+        if context is None or not isinstance(route, Data_SRH):
+            return
+        dst, seg_left, last_entry = ip.info.dst, route.seg_left, route.last_entry
+        # NOTE: The text is the Source Address, Last Entry, Flags, the TLV's 16 bits after Length, its Key ID
+        # and every Segment List address, as the verifying node receives them (RFC 8754 s2.1.2.1).
+        flags = route.flags.unassigned | route.flags.oam << 5
+        head = ip.info.src.packed + bytes([last_entry, flags])
+        segments = b''.join(segment.packed for segment in route.segments)
+        for code, tlv in route.tlvs.items(multi=True):
+            if not isinstance(tlv, Data_HMACTLV) or tlv.get('hmac_status') is not SRHAuthStatus.NO_IP_HEADER:
+                continue
+            if seg_left > last_entry and not tlv.dst_disabled:
+                status, reason = SRHAuthStatus.DST_MISMATCH, (f'Segments Left {seg_left} is past Last Entry '
+                                                              f'{last_entry}, with the D flag clear')
+            elif seg_left <= last_entry and route.segments[seg_left] != dst:
+                status, reason = SRHAuthStatus.DST_MISMATCH, (f'Destination Address {dst} is not Segment '
+                                                              f'List[{seg_left}], {route.segments[seg_left]}')
+            else:
+                text = head + ((tlv.dst_disabled << 15) | tlv.reserved).to_bytes(2, 'big') \
+                    + tlv.key_id.to_bytes(4, 'big') + segments
+                digest, size = cast('SRHKey', context.match(tlv.key_id)).compute_hmac(text), len(tlv.hmac)
+                # NOTE: A digest under 32 octets is zero-filled to a multiple of 8 (RFC 8754 s2.1.2.1), and
+                # the field is at most 32 octets (s2.1.2), so no other length verifies.
+                if size < len(digest) or size % 8 or size > 32:
+                    status, reason = SRHAuthStatus.AUTH_FAILED, (f'HMAC of {size} octet(s) cannot be the '
+                                                                 f'{len(digest)}-octet digest of Key ID '
+                                                                 f'{tlv.key_id:#010x}, zero-filled to a '
+                                                                 'multiple of 8 up to 32')
+                elif not hmac.compare_digest(tlv.hmac, digest + bytes(size - len(digest))):
+                    status, reason = SRHAuthStatus.AUTH_FAILED, f'HMAC does not verify for Key ID {tlv.key_id:#010x}'
+                else:
+                    status, reason = SRHAuthStatus.VERIFIED, None
+            if reason is not None:
+                warn(f'{self.alias}: [TLVNo {code}] {reason}', ProtocolWarning)
+            tlv.__update__(hmac_status=status)
