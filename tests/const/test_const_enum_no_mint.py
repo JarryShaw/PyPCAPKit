@@ -154,6 +154,20 @@ if TYPE_CHECKING:
 REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.arp.hardware', 'Hardware'),
     ('pcapkit.const.arp.operation', 'Operation'),
+    ('pcapkit.const.bgp.afi', 'AFI'),
+    ('pcapkit.const.bgp.capability', 'Capability'),
+    ('pcapkit.const.bgp.cease', 'Cease'),
+    ('pcapkit.const.bgp.error_code', 'ErrorCode'),
+    ('pcapkit.const.bgp.fsm_error', 'FSMError'),
+    ('pcapkit.const.bgp.message_header_error', 'MessageHeaderError'),
+    ('pcapkit.const.bgp.message_type', 'MessageType'),
+    ('pcapkit.const.bgp.open_message_error', 'OpenMessageError'),
+    ('pcapkit.const.bgp.optional_parameter', 'OptionalParameter'),
+    ('pcapkit.const.bgp.path_attribute', 'PathAttribute'),
+    ('pcapkit.const.bgp.route_refresh_error', 'RouteRefreshError'),
+    ('pcapkit.const.bgp.route_refresh_subtype', 'RouteRefreshSubtype'),
+    ('pcapkit.const.bgp.safi', 'SAFI'),
+    ('pcapkit.const.bgp.update_message_error', 'UpdateMessageError'),
     # NOTE: dccp.ack_vector_state.AckVectorState is absent: as for hip.transport.Transport
     # below, each value its _missing_ admits, 0 to 3, is a member.
     ('pcapkit.const.dccp.drop_code', 'DropCode'),
