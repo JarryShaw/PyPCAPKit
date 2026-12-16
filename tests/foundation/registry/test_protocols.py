@@ -870,9 +870,6 @@ class ProtocolRegistryTests(unittest.TestCase):
     def test_option_like_registry_wrappers_validate_methods_and_register_schema(self) -> None:
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.const.http.frame import Frame as HTTPFrame
-        from pcapkit.const.icmp.card_option_type import CARDOptionType
-        from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType
-        from pcapkit.const.icmp.extension_class import ExtensionClass
         from pcapkit.const.ipv4.option_number import OptionNumber
         from pcapkit.const.ipv6.option import Option as IPv6Option
         from pcapkit.const.ipv6.routing import Routing
@@ -918,11 +915,11 @@ class ProtocolRegistryTests(unittest.TestCase):
             (registry.register_mh_extension, reg_internet.MH, '_read_ext_unit',
              reg_internet.Schema_MH_CGAExtension, 'register_extension', CGAExtension.Multi_Prefix),
             (registry.register_icmp_object, reg_internet.ICMP, '_read_obj_unit',
-             reg_internet.Schema_ICMP_ExtensionObject, 'register_object', ExtensionClass.MPLS_Label_Stack_Class),
+             reg_internet.Schema_ICMP_ExtensionObject, 'register_object', 1),
             (registry.register_icmp_card_option, reg_internet.ICMP, '_read_card_unit',
-             reg_internet.Schema_ICMP_CARDOption, 'register_card_option', CARDOptionType.CARD_Request_option),
+             reg_internet.Schema_ICMP_CARDOption, 'register_card_option', 138),
             (registry.register_icmp_cxtp_message, reg_internet.ICMP, '_read_cxtp_unit',
-             reg_internet.Schema_ICMP_CXTPMessage, 'register_cxtp_message', CXTPMessageType.CTAR),
+             reg_internet.Schema_ICMP_CXTPMessage, 'register_cxtp_message', 1),
             (registry.register_tcp_option, reg_transport.TCP, '_read_mode_unit',
              reg_transport.Schema_TCP_Option, 'register_option', TCPOption.No_Operation),
             (registry.register_tcp_mp_option, reg_transport.TCP, '_read_mptcp_unit',

@@ -13,12 +13,8 @@ import io
 import re
 import unittest
 import warnings
-from typing import TYPE_CHECKING
 
 from tests._support import collect_protocol_warnings
-
-if TYPE_CHECKING:
-    from typing import Any
 
 #: Test tier (#1958): a handful of hand-picked routing and rejection cases.
 __tier__ = 'ALL'
@@ -98,19 +94,13 @@ class RegisterICMPTypeTests(unittest.TestCase):
 class RegisterICMPBaseMapTests(unittest.TestCase):
     """The registrars of the maps :class:`~pcapkit.protocols.internet.icmp.protocol.ICMP` keeps (#2983)."""
 
-    def maps(self) -> 'dict[str, tuple[str, Any, str]]':
-        """``registrar -> (map, a shipped code, its shipped method name)``."""
-        from pcapkit.const.icmp.card_option_type import CARDOptionType
-        from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType
-        from pcapkit.const.icmp.extension_class import ExtensionClass
-        from pcapkit.const.icmp.mobility_subtype import MobilitySubtype
-
-        return {
-            'register_icmp_object': ('__object__', ExtensionClass.MPLS_Label_Stack_Class, 'mpls_label_stack'),
-            'register_icmp_mobility': ('__mobility__', MobilitySubtype.CARD, 'card'),
-            'register_icmp_card_option': ('__card_option__', CARDOptionType.CARD_Request_option, 'request'),
-            'register_icmp_cxtp_message': ('__cxtp_message__', CXTPMessageType.CTAR, 'ctar'),
-        }
+    #: ``registrar -> (map, a shipped code, its shipped method name)``.
+    MAPS = {
+        'register_icmp_object': ('__object__', 1, 'mpls_label_stack'),
+        'register_icmp_mobility': ('__mobility__', 0, 'card'),
+        'register_icmp_card_option': ('__card_option__', 138, 'request'),
+        'register_icmp_cxtp_message': ('__cxtp_message__', 1, 'ctar'),
+    }
 
     def test_each_writes_the_base_map_and_restores_by_name(self) -> None:
         """An override lands in the base's map, which both members inherit, and the shipped name restores it."""
@@ -122,7 +112,7 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
 
         def parser(*args: 'object', **kwargs: 'object') -> None: ...
 
-        for name, (attr, code, shipped) in self.maps().items():
+        for name, (attr, code, shipped) in self.MAPS.items():
             with self.subTest(registrar=name):
                 table = getattr(ICMP, attr)
                 before = dict(table)
@@ -147,7 +137,7 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
         from pcapkit.protocols.internet.icmp.protocol import ICMP
         from pcapkit.utilities.exceptions import RegistryError
 
-        for name, (attr, code, _) in self.maps().items():
+        for name, (attr, code, _) in self.MAPS.items():
             with self.subTest(registrar=name):
                 before = dict(getattr(ICMP, attr))
                 with self.assertRaisesRegex(RegistryError, '^method must be a valid '):
@@ -156,7 +146,6 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
 
     def test_a_registered_mobility_pair_reads_and_makes_the_body(self) -> None:
         """A ``(parser, constructor)`` pair for a new subtype is what the message reads and makes with."""
-        from pcapkit.const.icmp.mobility_subtype import MobilitySubtype
         from pcapkit.foundation.registry import register_icmp_mobility
         from pcapkit.protocols.internet.icmp.data import MobilityMessage
         from pcapkit.protocols.internet.icmp.protocol import ICMP
@@ -173,7 +162,7 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
 
         before = dict(ICMP.__mobility__)
         try:
-            register_icmp_mobility(MobilitySubtype.get(200), (reader, maker))
+            register_icmp_mobility(200, (reader, maker))
             packet = bytes.fromhex('2900' '0000' 'c8000000') + b'body'
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
@@ -189,9 +178,6 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
 
     def test_a_registered_pair_reads_and_makes_each_item(self) -> None:
         """A pair for a new object class, CARD option or CXTP message type is what reads and makes it."""
-        from pcapkit.const.icmp.card_option_type import CARDOptionType
-        from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType
-        from pcapkit.const.icmp.extension_class import ExtensionClass
         from pcapkit.foundation import registry
         from pcapkit.protocols.internet.icmp import data, schema
         from pcapkit.protocols.internet.icmp.protocol import ICMP
@@ -231,21 +217,19 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
         quoted = bytes.fromhex('4500001c00010000401100000a0000010a000002' '3039003500080000')
         for name, attr, code, pair, packet, octets, body, item in (
                 # A Time Exceeded with a structure of one object of Class-Num 200 (RFC 4884 sections 7 and 8).
-                ('register_icmp_object', '__object__', ExtensionClass.get(200), (read_object, make_object),
+                ('register_icmp_object', '__object__', 200, (read_object, make_object),
                  bytes.fromhex('0b00' '0000' '0020' '0000') + quoted + bytes(100)
                  + bytes.fromhex('2000' '0000' '0008' 'c800') + b'body', b'body',
                  {'data': quoted, 'extension': {'checksum': b'\x00\x00', 'objects': [
                      {'class_num': 200, 'octets': b'body'}]}},
                  lambda info: info.extension.objects[0]),
                 # A CARD message of one option of type 200 (RFC 4066 section 5.1.2).
-                ('register_icmp_card_option', '__card_option__', CARDOptionType.get(200),
-                 (read_option, make_option),
+                ('register_icmp_card_option', '__card_option__', 200, (read_option, make_option),
                  bytes.fromhex('2900' '0000' '0000' '0000' 'c801') + b'option', b'option',
                  {'subtype': 0, 'body': {'options': [{'type': 200, 'octets': b'option'}]}},
                  lambda info: info.body.options[0]),
                 # A CXTP message of type 9 (RFC 4067 section 2.5).
-                ('register_icmp_cxtp_message', '__cxtp_message__', CXTPMessageType.get(9),
-                 (read_message, make_message),
+                ('register_icmp_cxtp_message', '__cxtp_message__', 9, (read_message, make_message),
                  bytes.fromhex('2900' '0000' '0100' '0000' '2980' '0008') + b'body', b'body',
                  {'subtype': 1, 'body': {'type': 9, 'octets': b'body'}},
                  lambda info: info.body),
@@ -267,7 +251,6 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
 
     def test_an_option_short_of_its_registered_schema_reads_undecoded(self) -> None:
         """A CARD option ending inside the schema registered for its type is kept as its octets, and warned of."""
-        from pcapkit.const.icmp.card_option_type import CARDOptionType
         from pcapkit.corekit.fields.numbers import UInt64Field
         from pcapkit.foundation.registry import register_icmp_card_option
         from pcapkit.protocols.internet.icmp import data, schema
@@ -288,7 +271,7 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
         message = 'ICMPv4: [TypeNo 41] [CARD 201] invalid option length: 8 octet(s), short of the fields of its type'
         before = dict(ICMP.__card_option__)
         try:
-            register_icmp_card_option(CARDOptionType.get(201), (reader, maker), schema=Wide)
+            register_icmp_card_option(201, (reader, maker), schema=Wide)
             # A CARD message of one option of 8 octets (RFC 4066 section 5.1.2), the schema reading 10.
             packet = bytes.fromhex('2900' '0000' '0000' '0000' 'c901') + b'option'
             with collect_protocol_warnings() as messages:

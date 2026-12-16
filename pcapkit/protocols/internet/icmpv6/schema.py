@@ -5,7 +5,6 @@
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, cast
 
-from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
@@ -2054,14 +2053,14 @@ class ExperimentalMobility(ICMPv6Type,
     """
 
     #: Subtype.
-    subtype: 'Enum_MobilitySubtype' = EnumField(length=1, namespace=Enum_MobilitySubtype)
+    subtype: 'int' = UInt8Field()
     #: Reserved.
     reserved: 'bytes' = PaddingField(length=3)
     #: Body, as the subtype lays it out.
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, subtype: 'Enum_MobilitySubtype', reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, subtype: 'int', reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final

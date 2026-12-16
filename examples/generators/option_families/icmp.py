@@ -287,20 +287,17 @@ def _object_registry() -> 'Any':
 
 
 def _object_overrides() -> 'dict[Any, dict[str, Any]]':
-    from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
     return {
         # Label 16, S set, TTL 1 [RFC 4950 section 5].
-        Enum_ExtensionClass.MPLS_Label_Stack_Class: {'entries': [{'label': 16, 's': True, 'ttl': 1}]},
+        1: {'entries': [{'label': 16, 's': True, 'ttl': 1}]},
         # The incoming interface, by every piece [RFC 5837 section 4.1].
-        Enum_ExtensionClass.Interface_Information_Object: {
-            'role': 0, 'if_index': 7, 'address': {'address': ICMPV4_ROUTER}, 'name': {'name': 'eth0'},
-            'mtu': 1500,
-        },
-        Enum_ExtensionClass.Interface_Identification_Object: {'name': 'eth0'},
+        2: {'role': 0, 'if_index': 7, 'address': {'address': ICMPV4_ROUTER}, 'name': {'name': 'eth0'},
+            'mtu': 1500},
+        3: {'name': 'eth0'},
         # draft-fenner-intarea-extended-icmp-hostid-01 section 3.1.
-        Enum_ExtensionClass.Node_Identification_Object: {'address': ICMPV4_ROUTER, 'name': 'node'},
+        5: {'address': ICMPV4_ROUTER, 'name': 'node'},
         # A 4-bit role, the outgoing interface [draft-mitchell-intarea-rfc5837bis-02 section 5.1].
-        Enum_ExtensionClass.Extended_Interface_Information_Object: {'role': 2, 'if_index': 7},
+        7: {'role': 2, 'if_index': 7},
     }
 
 
@@ -316,13 +313,11 @@ def _object_message(objects: 'Any') -> 'Any':
     Time Exceeded message [:rfc:`4884#section-4.1`].
 
     """
-    from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
     from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
 
     first = objects[0]
     extension = {'objects': list(objects)}
-    code = first['class_num'] if isinstance(first, dict) else first.class_num
-    if code == Enum_ExtensionClass.Interface_Identification_Object:
+    if (first['class_num'] if isinstance(first, dict) else first.class_num) == 3:
         return ICMPv4.from_fields(type=42, code=0, body={'id': 0x1234, 'seq': 1, 'local': True,
                                                          'extension': extension})
     return ICMPv4.from_fields(type=11, code=0, body={'data': ICMPV4_QUOTED, 'extension': extension})
@@ -338,11 +333,9 @@ def _mobility_registry() -> 'Any':
 
 
 def _mobility_overrides() -> 'dict[Any, dict[str, Any]]':
-    from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as Enum_CXTPMessageType
-    from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
     return {
-        Enum_MobilitySubtype.CARD: {'options': [dict(ICMPV4_CARD)]},
-        Enum_MobilitySubtype.CXTP: dict(ICMPV4_CTAR, type=Enum_CXTPMessageType.CTAR),
+        0: {'options': [dict(ICMPV4_CARD)]},
+        1: dict(ICMPV4_CTAR, type=1),
     }
 
 
@@ -368,14 +361,12 @@ def _card_option_registry() -> 'Any':
 
 
 def _card_option_overrides() -> 'dict[Any, dict[str, Any]]':
-    from pcapkit.const.icmp.card_option_type import CARDOptionType as Enum_CARDOptionType
     return {
         # A sub-option of type 1 and three octets of data, padded to the 8-octet unit
         # [RFC 4066 section 5.1.3].
-        Enum_CARDOptionType.CARD_Request_option: {'c': True, 'sequence': 1,
-                                                  'sub_options': [{'type': 1, 'data': b'abc'}]},
+        138: {'c': True, 'sequence': 1, 'sub_options': [{'type': 1, 'data': b'abc'}]},
         # The last message of a reply [RFC 4066 section 5.1.2.2].
-        Enum_CARDOptionType.CARD_Reply_option: {'l': True, 'sequence': 1},
+        139: {'l': True, 'sequence': 1},
     }
 
 
@@ -385,8 +376,7 @@ def _card_option_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
 
 def _card_option_message(options: 'Any') -> 'Any':
     """A CARD message of ``options`` [:rfc:`4066#section-5.1.1`]."""
-    from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
-    return _mobility_message((Enum_MobilitySubtype.CARD, {'options': list(options)}))
+    return _mobility_message((0, {'options': list(options)}))
 
 
 def _card_option_extract(parsed: 'Any') -> 'Any':
@@ -399,12 +389,11 @@ def _cxtp_message_registry() -> 'Any':
 
 
 def _cxtp_message_overrides() -> 'dict[Any, dict[str, Any]]':
-    from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as Enum_CXTPMessageType
     return {
-        Enum_CXTPMessageType.CTAR: dict(ICMPV4_CTAR),
+        1: dict(ICMPV4_CTAR),
         # A context data block of FPT 1 not transferred, for a context-specific reason
         # [RFC 4067 section 2.5.2].
-        Enum_CXTPMessageType.CTAA: {'previous_address': ICMPV4_ROUTER, 'statuses': [{'fpt': 1, 'status': 1}]},
+        2: {'previous_address': ICMPV4_ROUTER, 'statuses': [{'fpt': 1, 'status': 1}]},
     }
 
 
@@ -414,8 +403,7 @@ def _cxtp_message_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
 
 def _cxtp_message_message(message: 'Any') -> 'Any':
     """A CXTP message, ``message``, on the MN-AR interface [:rfc:`4067#section-3.2`]."""
-    from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
-    return _mobility_message((Enum_MobilitySubtype.CXTP, message))
+    return _mobility_message((1, message))
 
 
 def _cxtp_message_extract(parsed: 'Any') -> 'Any':

@@ -4,7 +4,6 @@
 
 from typing import TYPE_CHECKING, cast
 
-from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.icmp.type import Type as Enum_Type
 from pcapkit.corekit.fields.ipaddress import IPv4AddressField, IPv6AddressField
 from pcapkit.corekit.fields.misc import SchemaField, SwitchField
@@ -565,14 +564,14 @@ class ExperimentalMobility(ICMPv4Type,
     """
 
     #: Subtype.
-    subtype: 'Enum_MobilitySubtype' = EnumField(length=1, namespace=Enum_MobilitySubtype)
+    subtype: 'int' = UInt8Field()
     #: Reserved.
     reserved: 'bytes' = PaddingField(length=3)
     #: Body, as the subtype lays it out.
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, subtype: 'Enum_MobilitySubtype', reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, subtype: 'int', reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final

@@ -14,9 +14,6 @@ if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
     from typing import Optional
 
-    from pcapkit.const.icmp.card_option_type import CARDOptionType as Enum_CARDOptionType
-    from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as Enum_CXTPMessageType
-    from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
 __all__ = [
@@ -70,7 +67,7 @@ class ExtensionObject(Data):
     #: Length of the object, in octets, object header included.
     length: 'int'
     #: Object class.
-    class_num: 'Enum_ExtensionClass'
+    class_num: 'int'
     #: Object sub-type.
     c_type: 'int'
 
@@ -87,7 +84,7 @@ class UnknownObject(ExtensionObject):
     data: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -123,7 +120,7 @@ class MPLSLabelStackObject(ExtensionObject):
     entries: 'tuple[LabelStackEntry, ...]'
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
                      entries: 'tuple[LabelStackEntry, ...]') -> 'None': ...  # pylint: disable=unused-argument
 
 
@@ -191,7 +188,7 @@ class InterfaceInformationObject(ExtensionObject):
     data: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', role: 'int', reserved_1: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', role: 'int', reserved_1: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
                      reserved_2: 'int', if_index: 'Optional[int]', address: 'Optional[AddressSubObject]',  # pylint: disable=unused-argument
                      name: 'Optional[NameSubObject]', mtu: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
@@ -218,7 +215,7 @@ class NodeIdentificationObject(ExtensionObject):
     data: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', reserved: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', reserved: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
                      reserved_2: 'int', address: 'Optional[AddressSubObject]', name: 'Optional[NameSubObject]',  # pylint: disable=unused-argument
                      data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
@@ -247,7 +244,7 @@ class ExtendedInterfaceInformationObject(ExtensionObject):
     data: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', role: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', role: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
                      if_index: 'Optional[int]', address: 'Optional[AddressSubObject]',  # pylint: disable=unused-argument
                      name: 'Optional[NameSubObject]', mtu: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
@@ -264,7 +261,7 @@ class InterfaceIdentificationByName(ExtensionObject):
     name: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', name: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', name: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -279,7 +276,7 @@ class InterfaceIdentificationByIndex(ExtensionObject):
     if_index: 'int'
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', if_index: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', if_index: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -300,7 +297,7 @@ class InterfaceIdentificationByAddress(ExtensionObject):
     address: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', afi: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', afi: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
                      address_length: 'int', reserved: 'int', address: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
@@ -335,7 +332,7 @@ class CARDOption(Data):
     """
 
     #: Option type.
-    type: 'Enum_CARDOptionType'
+    type: 'int'
     #: Length of the option, in units of 8 octets, type and length included.
     length: 'int'
 
@@ -352,7 +349,7 @@ class UnknownCARDOption(CARDOption):
     data: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -400,7 +397,7 @@ class CARDRequestOption(CARDOption):
     sub_options: 'tuple[CARDSubOption, ...]'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', version: 'int', p: 'bool', c: 'bool', a: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: 'int', length: 'int', version: 'int', p: 'bool', c: 'bool', a: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      t: 'bool', reserved: 'int', sequence: 'int',  # pylint: disable=unused-argument
                      sub_options: 'tuple[CARDSubOption, ...]') -> 'None': ...  # pylint: disable=unused-argument
 
@@ -429,7 +426,7 @@ class CARDReplyOption(CARDOption):
     sub_options: 'tuple[CARDSubOption, ...]'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', version: 'int', p: 'bool', u: 'bool', l: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: 'int', length: 'int', version: 'int', p: 'bool', u: 'bool', l: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      reserved: 'int', sequence: 'int', sub_options: 'tuple[CARDSubOption, ...]') -> 'None': ...  # pylint: disable=unused-argument
 
 
@@ -443,7 +440,7 @@ class CXTPMessage(MobilityMessage):
     #: Version, ``1``.
     version: 'int'
     #: Message type.
-    type: 'Enum_CXTPMessageType'
+    type: 'int'
     #: V flag, set when the addresses are IPv4 rather than IPv6.
     v: 'bool'
     #: Message length, in octets.
@@ -464,7 +461,7 @@ class UnknownCXTPMessage(CXTPMessage):
     data: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Enum_CXTPMessageType', v: 'bool', length: 'int', flags: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, version: 'int', type: 'int', v: 'bool', length: 'int', flags: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
@@ -518,7 +515,7 @@ class CTARMessage(CXTPMessage):
     blocks: 'tuple[ContextDataBlock, ...]'
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Enum_CXTPMessageType', v: 'bool', length: 'int', a: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, version: 'int', type: 'int', v: 'bool', length: 'int', a: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      reserved: 'int', previous_address: 'IPv4Address | IPv6Address',  # pylint: disable=unused-argument
                      ar_address: 'IPv4Address | IPv6Address', sequence: 'int', token: 'bytes',  # pylint: disable=unused-argument
                      blocks: 'tuple[ContextDataBlock, ...]') -> 'None': ...  # pylint: disable=unused-argument
@@ -559,6 +556,6 @@ class CTAAMessage(CXTPMessage):
     statuses: 'tuple[ContextStatus, ...]'
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Enum_CXTPMessageType', v: 'bool', length: 'int', reserved: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, version: 'int', type: 'int', v: 'bool', length: 'int', reserved: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      previous_address: 'IPv4Address | IPv6Address',  # pylint: disable=unused-argument
                      statuses: 'tuple[ContextStatus, ...]') -> 'None': ...  # pylint: disable=unused-argument
