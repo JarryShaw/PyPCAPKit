@@ -263,9 +263,9 @@ settled on, and describe a change by what it did rather than by its number. Rule
 :issue:`719`.
 
 **Cite a ruling given in a pull request's review by the issue that pull request
-closes**, as ``ruled in review of <PR> (:issue:`N`)``. Where it closes none, cite the
-pull request with ``:pr:`` and say that no issue holds the ruling. Ruled in review of
-:pr:`2599` (:issue:`2557`).
+closes**, as ``ruled in review of <PR> (:issue:`N`)``. Where it closes several, cite
+the one the ruling concerns. Where it closes none, cite the pull request with ``:pr:``
+and say that no issue holds the ruling. Ruled in review of :pr:`2599` (:issue:`2557`).
 
 **The changelog and** :file:`tests/` **are exempt.** A changelog entry exists so a
 reader can find the change, and the pull-request number *is* that pointer --
