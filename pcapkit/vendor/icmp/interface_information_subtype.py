@@ -112,11 +112,9 @@ class InterfaceInformationSubtype(Vendor):
             data: CSV data.
 
         Returns:
-            Enumeration fields, each the mask of the bits its row assigns, and for a
-            row of several bits one per bit too, suffixed with its number, so the
-            members declare every bit ``FLAG`` admits. A row described in clauses,
-            such as ``Unallocated - allocatable with Standards Action``, is named by
-            the first.
+            Enumeration fields, each the mask of the bits its row assigns. A row
+            described in clauses, such as ``Unallocated - allocatable with
+            Standards Action``, is named by the first.
 
         """
         reader = csv.reader(data)
@@ -138,17 +136,13 @@ class InterfaceInformationSubtype(Vendor):
 
             code = item[0]
             start, _, stop = code.partition('-')
-            first, last = int(start), int(stop or start)
             renm = self.rename(dscp.split(' - ', maxsplit=1)[0], code, original=dscp)
 
             # NOTE: RFC 5837 numbers the C-Type from its top bit, so bits ``a`` to ``b``
             # mask ``(1 << (b - a + 1)) - 1`` shifted by ``7 - b``.
-            mask = '1' if first == last else f"0b{'1' * (last - first + 1)}"
-            enum.append(f'#: {desc}\n    {renm} = {mask} << {7 - last}')
-            if first != last:
-                for bit in range(first, last + 1):
-                    desc = self.wrap_comment(f'{dscp}, bit {bit}{tmp1}')
-                    enum.append(f'#: {desc}\n    {renm}_{bit} = 1 << {7 - bit}')
+            width = int(stop or start) - int(start) + 1
+            mask = '1' if width == 1 else f"0b{'1' * width}"
+            enum.append(f'#: {desc}\n    {renm} = {mask} << {7 - int(stop or start)}')
         return enum
 
     def context(self, data: 'list[str]') -> 'str':

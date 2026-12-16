@@ -29,12 +29,6 @@ class InterfaceInformationSubtype(EnumRegistry, IntFlag):
     #: Interface Role field [:rfc:`5837`]
     Interface_Role_field = 0b11 << 6
 
-    #: Interface Role field, bit 0 [:rfc:`5837`]
-    Interface_Role_field_0 = 1 << 7
-
-    #: Interface Role field, bit 1 [:rfc:`5837`]
-    Interface_Role_field_1 = 1 << 6
-
     #: Unallocated - allocatable with Standards Action [:rfc:`5837`]
     Unallocated_2 = 1 << 5
 

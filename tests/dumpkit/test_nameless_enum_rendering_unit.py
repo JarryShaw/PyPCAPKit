@@ -434,10 +434,13 @@ def _flag_registries() -> 'dict[str, FlagRegistry]':
 def _declared_bits(registry: 'FlagRegistry') -> int:
     """The union of every bit *registry* declares a member for.
 
-    Iteration over a flag enumeration yields the canonical single-bit members,
-    skipping a zero member and any alias, which is what makes this the registry's
-    *declared bits* rather than a member count: ``Flags`` declares every bit
-    of its 12-bit field, so this is ``0xFFF``.
+    Read from ``__members__`` rather than by iteration, which on :mod:`aenum`
+    yields the single-bit members alone: it skips a member of several bits, such
+    as :class:`~pcapkit.const.icmp.interface_information_subtype.InterfaceInformationSubtype`'s
+    two-bit ``Interface_Role_field`` (#3745), whose bits would then read as
+    undeclared. A zero member or an alias adds no bit, so this is the registry's
+    *declared bits* rather than a member count: ``Flags`` declares every bit of
+    its 12-bit field, so this is ``0xFFF``.
 
     Args:
         registry: The flag enumeration to inspect.
@@ -447,7 +450,7 @@ def _declared_bits(registry: 'FlagRegistry') -> int:
 
     """
     declared = 0
-    for member in registry:
+    for member in registry.__members__.values():
         declared |= member.value
     return declared
 
