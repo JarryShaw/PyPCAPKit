@@ -726,9 +726,12 @@ UNRELATED = {
                                                 'IPv6-Opts option fields, widths and sizes'),
     'pcapkit/protocols/internet/ipv6_opts/schema.py': ((6, 16), 'IPv6-Opts option field sizes '
                                                       'and bit-fields'),
-    'pcapkit/protocols/internet/ipv6_route/protocol.py': ((6, 16), 'Routing header address sizes'),
-    'pcapkit/protocols/internet/ipv6_route/schema.py': ((16, 20), 'an IPv6 address is 16 '
-                                                       'octets; a 20-bit reserved bit-field'),
+    'pcapkit/protocols/internet/ipv6_route/protocol.py': ((6, 16, 32), 'Routing header address sizes, '
+                                                         'the SRH O-flag and the longest SRH HMAC '
+                                                         '(RFC 8754 section 2.1.2)'),
+    'pcapkit/protocols/internet/ipv6_route/schema.py': ((6, 16, 20), 'an IPv6 address is 16 '
+                                                       'octets; a 20-bit reserved bit-field; the '
+                                                       'fixed octets of an SRH HMAC TLV'),
     'pcapkit/protocols/internet/ipx/protocol.py': ((12,), 'an IPX address is 12 octets'),
     'pcapkit/protocols/internet/ipx/schema.py': ((12,), 'an IPX address is 12 octets'),
     'pcapkit/protocols/internet/mh/protocol.py': ((6, 16, 20, 24, 32),

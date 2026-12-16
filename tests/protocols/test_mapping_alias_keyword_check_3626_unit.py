@@ -65,6 +65,8 @@ def _cases() -> 'list[Case]':
         ]
     return [
         *ipv6,
+        Case('ipv6-route-type', 'Segment_Routing_Header', 'IPv6_Route._make_data_type_srh',
+             {'segments': ['2001:db8::1']}, 'flags', {'oam': True}, ('oma', 'oam')),
         Case('tcp-mptcp', 'MP_CAPABLE', 'TCP._make_mptcp_capable', {'skey': 0x0102030405060708}, 'flags',
              {'req': True, 'hsa': True}, ('hsaa', 'hsa')),
         Case('hip-parameter', 'ROUTE_DST', 'HIP._make_param_route_dst', {}, 'flags',

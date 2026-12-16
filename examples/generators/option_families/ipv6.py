@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""The ``hopopt-option``, ``ipv6-opts-option`` and ``ipv6-route-type`` families: the
-IPv6 extension headers HOPOPT, IPv6-Opts and IPv6-Route.
+"""The ``hopopt-option``, ``ipv6-opts-option``, ``ipv6-route-type`` and
+``ipv6-route-srh-tlv`` families: the IPv6 extension headers HOPOPT, IPv6-Opts and
+IPv6-Route, and the TLVs of IPv6-Route's Segment Routing Header.
 
 A family module of :file:`examples/generators/options.py`, which loads it by
 path and binds ``generator`` to itself before this body runs (#2615).
@@ -114,6 +115,9 @@ def _ipv6_route_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Routing.Source_Route: {'ip': ['2001:db8::1', '2001:db8::2']},
         Enum_Routing.Type_2_Routing_Header: {'ip': '2001:db8::2'},
         Enum_Routing.RPL_Source_Route_Header: {'ip': ['2001:db8::1', '2001:db8::2']},
+        Enum_Routing.Segment_Routing_Header: {'segments': ['2001:db8::1', '2001:db8::2'], 'tag': 1},
+        Enum_Routing.CRH_16: {'sids': [1, 2, 3]},
+        Enum_Routing.CRH_32: {'sids': [1, 2, 3]},
     }
 
 
@@ -150,6 +154,35 @@ def _ipv6_route_rebuild(info: 'Any') -> 'Any':
                                   seg_left=info.seg_left, payload=b'')
 
 
+def _ipv6_route_srh_tlv_registry() -> 'Any':
+    from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
+    return IPv6_Route.__srh_tlv__
+
+
+def _ipv6_route_srh_tlv_overrides() -> 'dict[Any, dict[str, Any]]':
+    from pcapkit.const.ipv6.srh_tlv import SRHTLV as Enum_SRHTLV
+
+    # An HMAC of 32 octets, the most RFC 8754 s2.1.2 allows.
+    return {Enum_SRHTLV.HMAC_TLV: {'key_id': 1, 'hmac': bytes(range(32))}}
+
+
+def _ipv6_route_srh_tlv_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
+    return _ipv6_route_srh_tlv_rebuild([(code, kwargs)])
+
+
+def _ipv6_route_srh_tlv_extract(parsed: 'Any') -> 'Any':
+    return parsed.info.tlvs
+
+
+def _ipv6_route_srh_tlv_rebuild(tlvs: 'Any') -> 'Any':
+    from pcapkit.const.ipv6.routing import Routing as Enum_Routing
+    from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
+
+    # A Segment Routing Header holding one segment, which its TLVs follow.
+    data = {'segments': ['2001:db8::1'], 'tlvs': tlvs}
+    return IPv6_Route.from_fields(type=Enum_Routing.Segment_Routing_Header, data=data, **_ipv6_route_base())
+
+
 #: The families this module adds.
 FAMILIES = (
     generator.Family('hopopt-option', _hopopt_registry, _hopopt_overrides,
@@ -162,17 +195,23 @@ FAMILIES = (
                      _ipv6_route_build, _ipv6_route_parse, _ipv6_route_extract,
                      _ipv6_route_rebuild,
                      capture='options-ipv6.pcap', envelope='ipv6', proto=43),
+    generator.Family('ipv6-route-srh-tlv', _ipv6_route_srh_tlv_registry, _ipv6_route_srh_tlv_overrides,
+                     _ipv6_route_srh_tlv_build, _ipv6_route_parse, _ipv6_route_srh_tlv_extract,
+                     _ipv6_route_srh_tlv_rebuild,
+                     capture='options-ipv6.pcap', envelope='ipv6', proto=43),
 )
 
 #: Codes of :data:`FAMILIES` left out of the case list, with the reason; see
 #: :data:`examples.generators.options.SKIP`.
 #:
-#: Every padding option has a case except PadN in HOPOPT and IPv6-Opts. Their
-#: ``_make_*_options`` keep the padding of parsed options in place, but drop
-#: any in a list of fresh options and insert their own to reach 8-octet
-#: alignment. A case is built from such a list, so the Pad1 and PadN cases
-#: would both emit the same option-less header; Pad1 is kept, PadN skipped.
+#: Every padding item has a case except PadN in HOPOPT and IPv6-Opts, and the
+#: PadN TLV of a Segment Routing Header. Their ``_make_*_options`` and
+#: ``_make_srh_tlvs`` keep the padding of parsed items in place, but drop any in
+#: a list of fresh ones and insert their own to reach 8-octet alignment. A case
+#: is built from such a list, so the Pad1 and PadN cases would both emit the
+#: same header; Pad1 is kept, PadN skipped.
 SKIP = {
     ('hopopt-option', 'PadN'): 'padding, indistinguishable from Pad1 here',
     ('ipv6-opts-option', 'PadN'): 'padding, indistinguishable from Pad1 here',
+    ('ipv6-route-srh-tlv', 'PadN_TLV'): 'padding, indistinguishable from Pad1_TLV here',
 }

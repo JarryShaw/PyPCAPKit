@@ -134,7 +134,8 @@ class BodyKeywordTests(unittest.TestCase):
         with self.subTest('HTTPv2'):
             self.assertRefused(r"\[Type 6\] .*'opaque' \(did you mean 'opaque_data'\?\)$", HTTPv2.from_fields,
                                type=Frame.PING, sid=0, frame={'opaque': bytes(8), '__next_name__': 'opaque'})
-        for kind, data in ((0, {'ip': ['2001:db8::1']}), (2, {'ip': '2001:db8::1'}), (4, {'data': bytes(4)})):
+        for kind, data in ((0, {'ip': ['2001:db8::1']}), (2, {'ip': '2001:db8::1'}), (1, {'data': bytes(4)}),
+                           (4, {'segments': ['2001:db8::1']}), (5, {'sids': [1]})):
             with self.subTest('IPv6_Route', type=kind):
                 self.assertRefused(rf"^IPv6-Route: \[TypeNo {kind}\] unexpected keyword\(s\): 'typo'",
                                    IPv6_Route.from_fields, next=6, type=kind, seg_left=1,

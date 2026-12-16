@@ -63,8 +63,8 @@ ROUTES = {
     'Type 253, Hdr Ext Len 255': routing(253, 255),
 }
 
-#: The PadN TLV of RFC 8754 section 2.1.1, eight octets.
-PADN = bytes([4, 6]) + bytes(6)
+#: Two PadN TLVs of RFC 8754 section 2.1.1.2, eight octets, as one pads no more than seven (#2984).
+PADN = bytes([4, 2, 0, 0]) * 2
 
 
 def srh(hdr_ext_len: int, last_entry: int, body: bytes) -> bytes:
@@ -267,16 +267,25 @@ class TheInstalledScapyTests(unittest.TestCase):
                 self.assertEqual((len(theirs) - len(theirs.payload), ours.length), (len(route), len(route)))
 
     def test_a_segment_routing_header_past_last_entry_departs(self) -> None:
+        from scapy.layers.inet6 import IPv6 as Scapy_IPv6
         from scapy.layers.inet6 import IPv6ExtHdrSegmentRouting
 
-        # Scapy reads Last Entry's addresses past Hdr Ext Len, as the Mimic Mode table has it
+        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+
+        # Scapy reads Last Entry's addresses past Hdr Ext Len, which overrun the header, so it is
+        # refused and kept raw, as the Mimic Mode table has it (#2984)
         for route in (srh(1, 0, HOME[:8]), srh(3, 1, HOME + HOME[:8])):
+            packet = wire.ipv6(route + TCP, nxt=43)
             with self.subTest(route=route.hex()):
-                theirs, ours = self.dissect(route)
+                theirs = Scapy_IPv6(packet).payload
                 self.assertIsInstance(theirs, IPv6ExtHdrSegmentRouting)
                 self.assertEqual(len(theirs.addresses), route[4] + 1)
-                self.assertGreater(len(theirs) - len(theirs.payload), ours.length)
-                self.assertEqual(ours.length, len(route))
+                self.assertGreater(len(theirs) - len(theirs.payload), len(route))
+                with mimic('scapy'), collect_warnings() as parsed:
+                    ours = IPv6(packet)
+                self.assertEqual((str(ours.protochain), parsed), ('IPv6:IPv6_Route', []))
+                self.assertEqual(list(ours.extension_headers.items(multi=True)), [])
+                self.assertEqual(ours.payload.data.hex(), (route + TCP).hex())
 
 
 if __name__ == '__main__':

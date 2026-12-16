@@ -69,6 +69,7 @@ ITEMS = {
     'icmpv4-type': lambda info, code: info,
     'icmpv6-type': lambda info, code: info,
     'ipv6-route-type': lambda info, code: info,
+    'ipv6-route-srh-tlv': lambda info, code: _first(info.tlvs, code),
     'icmpv6-nd-option': lambda info, code: _first(info.options, code),
     'icmp-extension-object': lambda info, code: info.extension.objects[0],
     'icmp-mobility-subtype': lambda info, code: info.body,

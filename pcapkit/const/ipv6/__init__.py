@@ -27,6 +27,8 @@ enumerations include:
      - Seed-ID Types
    * - :class:`IPv6_SMFDPDMode <pcapkit.const.ipv6.smf_dpd_mode.SMFDPDMode>`
      - Simplified Multicast Forwarding Duplicate Packet Detection (``SMF_DPD``) Options
+   * - :class:`IPv6_SRHTLV <pcapkit.const.ipv6.srh_tlv.SRHTLV>`
+     - Segment Routing Header TLVs [*]_
    * - :class:`IPv6_TaggerID <pcapkit.const.ipv6.tagger_id.TaggerID>`
      - Tagger-ID Types [*]_
 
@@ -35,6 +37,7 @@ enumerations include:
 .. [*] https://www.rfc-editor.org/rfc/rfc8200#section-4.2
 .. [*] https://www.iana.org/assignments/ipv6-routeralert-values/ipv6-routeralert-values.xhtml#ipv6-routeralert-values-1
 .. [*] https://www.iana.org/assignments/ipv6-parameters/ipv6-parameters.xhtml#ipv6-parameters-3
+.. [*] https://www.iana.org/assignments/ipv6-parameters/ipv6-parameters.xhtml#segment-routing-header-tlvs
 .. [*] https://www.iana.org/assignments/ipv6-parameters/ipv6-parameters.xhtml#taggerId-types
 
 """
@@ -52,10 +55,11 @@ if TYPE_CHECKING:
     from pcapkit.const.ipv6.routing import Routing as IPv6_Routing
     from pcapkit.const.ipv6.seed_id import SeedID as IPv6_SeedID
     from pcapkit.const.ipv6.smf_dpd_mode import SMFDPDMode as IPv6_SMFDPDMode
+    from pcapkit.const.ipv6.srh_tlv import SRHTLV as IPv6_SRHTLV
     from pcapkit.const.ipv6.tagger_id import TaggerID as IPv6_TaggerID
 
 __all__ = ['IPv6_ExtensionHeader', 'IPv6_Option', 'IPv6_QSFunction', 'IPv6_RouterAlert', 'IPv6_Routing',
-           'IPv6_SeedID', 'IPv6_SMFDPDMode', 'IPv6_TaggerID', 'IPv6_OptionAction']
+           'IPv6_SeedID', 'IPv6_SMFDPDMode', 'IPv6_SRHTLV', 'IPv6_TaggerID', 'IPv6_OptionAction']
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'IPv6_ExtensionHeader': ('extension_header', 'ExtensionHeader'),
@@ -65,6 +69,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'IPv6_Routing': ('routing', 'Routing'),
     'IPv6_SeedID': ('seed_id', 'SeedID'),
     'IPv6_SMFDPDMode': ('smf_dpd_mode', 'SMFDPDMode'),
+    'IPv6_SRHTLV': ('srh_tlv', 'SRHTLV'),
     'IPv6_TaggerID': ('tagger_id', 'TaggerID'),
     'IPv6_OptionAction': ('option_action', 'OptionAction'),
 })
