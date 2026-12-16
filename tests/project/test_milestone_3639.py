@@ -6,7 +6,8 @@ v1.10`` for 1.10.x, not on the next minor's.
 
 * :class:`TestLine` -- the milestone ``__version__`` names, open or closed.
 * :class:`TestShipsInReleasedLine` -- a pull request into ``main`` ships there,
-  except ``develop``'s own, a minor release's merge.
+  except ``develop``'s own or one from a copy of it, a minor release's merge
+  (#3737).
 * :class:`TestReadPull` -- the GraphQL read of a pull request's branches.
 * :class:`TestOneItem` and :class:`TestBackfill` drive the script against the fake
   endpoint of :mod:`tests.project.test_milestone_2218`: the pull request and the
@@ -43,6 +44,8 @@ FOUND = (V19_CLOSED, V110_CLOSED, V111, V112)
 MERGED = {'state': 'closed', 'pull_request': {'merged_at': '2026-12-12T00:00:00Z'}}
 UNMERGED = {'state': 'closed', 'pull_request': {'merged_at': None}}
 COMPLETED = {'state': 'closed', 'state_reason': 'completed'}
+#: The copy of ``develop`` that 1.11.0's merge into ``main`` is opened from (#3737).
+COPY = 'merge/develop-1.11.0'
 
 
 class TestLine(unittest.TestCase):
@@ -59,7 +62,7 @@ class TestLine(unittest.TestCase):
 
 
 class TestShipsInReleasedLine(unittest.TestCase):
-    """A pull request into ``main`` ships in its line, except ``develop``'s own."""
+    """A pull request into ``main`` ships in its line, except ``develop``'s own or one from a copy of it."""
 
     def test_each_case(self) -> None:
         for case, pull_request, want in (
@@ -67,7 +70,10 @@ class TestShipsInReleasedLine(unittest.TestCase):
                 ('into develop', branches('develop'), False),
                 ('develop into main', branches('main', head='develop'), False),
                 ("a fork's develop into main", branches('main', head='develop', repo='someone/PyPCAPKit'), True),
-                ("a deleted fork's develop into main", branches('main', head='develop', repo=None), True)):
+                ("a deleted fork's develop into main", branches('main', head='develop', repo=None), True),
+                ('a copy of develop into main', branches('main', head=COPY), False),
+                ("a fork's copy of develop into main", branches('main', head=COPY, repo='someone/PyPCAPKit'), True),
+                ('a branch only naming develop into main', branches('main', head='fix/develop-1.11.0'), True)):
             with self.subTest(case=case):
                 self.assertIs(milestone.ships_in_released_line(pull_request, REPO), want)
 
@@ -152,7 +158,8 @@ class TestOneItem(_Line):
 
     def test_develop_keeps_the_lowest_open_milestone(self) -> None:
         for case, pull_request in (('into develop', branches('develop', closes=(3634,))),
-                                   ('develop into main', branches('main', head='develop', closes=(3634,)))):
+                                   ('develop into main', branches('main', head='develop', closes=(3634,))),
+                                   ('a copy of develop into main', branches('main', head=COPY, closes=(3634,)))):
             with self.subTest(case=case):
                 fake = FakeRest([pull(3637, merged=False, state='open'),
                                  issue(3634, state='open', reason=None, current=V112)],
@@ -228,6 +235,7 @@ class TestHandBack(_Events):
                 ('a branch here', branches('main', closes=closes), [(3637, None), (3630, 22)]),
                 ("a fork's", branches('main', repo='someone/PyPCAPKit', closes=closes), [(3637, None)]),
                 ("develop's own", branches('main', head='develop', closes=closes), [(3637, None)]),
+                ('a copy of develop', branches('main', head=COPY, closes=closes), [(3637, None)]),
                 ('into develop', branches('develop', closes=closes), [(3637, None)])):
             with self.subTest(case=case):
                 fake = FakeRest([pull(3637, merged=False, current=V110_CLOSED),
@@ -254,6 +262,7 @@ class TestHandBack(_Events):
                 ('into main', branches('main', closes=(3634,)), True),
                 ("a fork's into main", branches('main', repo='someone/PyPCAPKit', closes=(3634,)), False),
                 ("develop's own into main", branches('main', head='develop', closes=(3634,)), False),
+                ('a copy of develop into main', branches('main', head=COPY, closes=(3634,)), False),
                 ('into develop', branches('develop', closes=(3634,)), False)):
             with self.subTest(case=case):
                 fake = FakeRest([issue(3634, state='open', reason=None), pull(3637, merged=False, state='open'),
