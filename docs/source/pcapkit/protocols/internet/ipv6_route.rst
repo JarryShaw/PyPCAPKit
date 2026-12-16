@@ -508,6 +508,36 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read and built silently, as ``IPv6ExtHdrSegmentRouting`` reads
        each TLV where the last ends and checks no alignment
        (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a Segment Routing Header's final destination,
+       :meth:`IP_Pseudo._destination
+       <pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo._destination>`
+     - unset
+     - where ``Segments Left`` is not ``0``, it is ``Segment List[0]``, the
+       last segment (:rfc:`8754#section-2`), whatever ``Segments Left`` counts
+       against ``Last Entry``, so a checksum behind the header is verified and
+       computed over it (:rfc:`8200#section-8.1`); a Segment List the capture
+       cut gives none, and ``dst`` is to be given
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_routing6_srh`` sets ``pinfo->dst``, which UDP's
+       checksum reads, to ``Segment List[0]`` where ``Segments Left`` is above
+       ``0``, whatever it counts against ``Last Entry``
+       (:file:`dissectors/packet-ipv6.c`, :file:`dissectors/packet-udp.c`)
+   * -
+     - ``dpkt``
+     - as unset. ``IP6.__bytes__`` puts the IPv6 Destination Address in the
+       pseudo-header behind any Routing header, a derivation :mod:`pcapkit`
+       follows under no value, keeping :rfc:`8200#section-8.1`'s
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, as ``in6_pseudoheader`` takes ``addresses[0]`` of an
+       ``IPv6ExtHdrSegmentRouting`` whose ``segleft`` is not ``0``. It falls
+       back to the IPv6 Destination Address where ``addresses`` is empty, as in
+       the header of no segment Scapy 2.8.0 builds from ``addresses=[]``, which
+       :mod:`pcapkit` refuses on a construction and keeps as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` on a parse
+       (:file:`scapy/layers/inet6.py`)
    * - IPv6-Route, a CRH's ``Segments Left``,
        :meth:`IPv6_Route._read_data_type_crh
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_crh>`
@@ -539,6 +569,33 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``segleft`` as a plain ``ByteField`` and checks it nowhere; an odd
        ``Hdr Ext Len`` leaves the header's last eight octets to the next layer,
        as Scapy 2.8.0 reads any (:file:`scapy/layers/inet6.py`)
+   * - IPv6-Route, a CRH's final destination, :meth:`IP_Pseudo._destination
+       <pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo._destination>`
+     - unset
+     - where ``Segments Left`` is not ``0``, the header holds none, as each SID
+       names a CRH-FIB entry, which holds the address (:rfc:`9631#section-4`),
+       so ``dst`` is to be given and a checksum behind the header has no
+       pseudo-header; under ``0`` it is the IPv6 Destination Address
+   * -
+     - ``wireshark``
+     - as unset, though ``dissect_routing6_crh`` sets no ``pinfo->dst``, which
+       UDP's checksum reads, so it stays the IPv6 Destination Address, a
+       derivation :mod:`pcapkit` follows under no value, keeping
+       :rfc:`8200#section-8.1`'s (:file:`dissectors/packet-ipv6.c`,
+       :file:`dissectors/packet-udp.c`)
+   * -
+     - ``dpkt``
+     - as unset. ``IP6.__bytes__`` puts the IPv6 Destination Address in the
+       pseudo-header behind any Routing header, a derivation :mod:`pcapkit`
+       follows under no value, keeping :rfc:`8200#section-8.1`'s
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, though ``in6_pseudoheader`` takes the last of the addresses
+       ``IPv6ExtHdrRouting`` reads, 16 octets of SIDs taken as one, where
+       ``Hdr Ext Len`` is ``2`` or more, and the IPv6 Destination Address
+       otherwise, derivations :mod:`pcapkit` follows under no value, as a SID
+       is no address (:rfc:`9631#section-4`, :file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
