@@ -102,7 +102,7 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
     * where its Version is not ``2``;
     * where, inside a frame, its octets on the wire end inside its headers, or,
       for a command carrying entries, inside an entry;
-    * where an update header's Version is not ``1``, as :rfc:`2091` Section 5 has
+    * where an update header's Version is not ``1``, as :rfc:`2091` Section 5.1 has
       the message discarded;
     * under cryptographic authentication, where the RIPv2 Packet Length does not
       end a whole number of entries after the headers, any for a command carrying
@@ -120,7 +120,7 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
     * an Update Response's entry of the IP family whose Next Hop is not zero
       (:rfc:`2091` Section 5);
     * an Update Request whose must-be-zero octets are not zero, or an update
-      header whose Flush is neither ``0`` nor ``1`` (:rfc:`2091` Section 5);
+      header whose Flush is neither ``0`` nor ``1`` (:rfc:`2091` Section 5.1);
     * cryptographic authentication whose reserved octets are not zero, whose Auth
       Data Len is not the octets of the trailer's Authentication Data, or whose
       trailer does not open with ``0xFFFF`` and ``0x0001`` (:rfc:`4822#section-2.1`);

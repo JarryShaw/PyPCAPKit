@@ -250,8 +250,9 @@ And the member ``from_data`` gives through that base:
      - the Version octet
      - ``version``
    * - :class:`~pcapkit.protocols.application.rip.protocol.RIP`
-     - ``1``, ``2``
-     - the Version octet
+     - ``1``, ``2``, and one over ``2``, RIPv1's
+     - the Version octet, one over ``2`` RIPv1's to read, as
+       :rfc:`1058#section-3.4` has it
      - the data model; a :obj:`dict` is refused
    * - :class:`~pcapkit.protocols.application.snmp.protocol.SNMP`
      - ``0``, ``1``, ``3``

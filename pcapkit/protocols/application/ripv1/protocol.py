@@ -11,30 +11,32 @@ it. Its message (:rfc:`1058#section-3.1`) is laid out as below:
 
 .. table::
 
-   ====== ===== ======================== =========================================
-   Octets Bits  Name                     Description
-   ====== ===== ======================== =========================================
-   0          0 ``rip.command``          Command
-   ------ ----- ------------------------ -----------------------------------------
-   1          8 ``rip.version``          Version, ``1``
-   ------ ----- ------------------------ -----------------------------------------
-   2         16 ``rip.reserved``         Must be zero
-   ------ ----- ------------------------ -----------------------------------------
-   4         32 ``rip.trigger``          Triggered Response and Acknowledgement
-                                         header (:rfc:`1582` Section 3)
-   ------ ----- ------------------------ -----------------------------------------
-   4         32 ``rip.update_request``   Update Request header (:rfc:`2091`)
-   ------ ----- ------------------------ -----------------------------------------
-   4         32 ``rip.update``           Update Response and Acknowledge header
-                                         (:rfc:`2091`)
-   ------ ----- ------------------------ -----------------------------------------
-   4, 8  32, 64 ``rip.entries``          Entries, 20 octets each
-   ====== ===== ======================== =========================================
+   ====== ====== ======================== =========================================
+   Octets Bits   Name                     Description
+   ====== ====== ======================== =========================================
+   0           0 ``rip.command``          Command
+   ------ ------ ------------------------ -----------------------------------------
+   1           8 ``rip.version``          Version, ``1``, or one over ``2``
+                                          (:rfc:`1058#section-3.4`)
+   ------ ------ ------------------------ -----------------------------------------
+   2          16 ``rip.reserved``         Must be zero
+   ------ ------ ------------------------ -----------------------------------------
+   4          32 ``rip.trigger``          Triggered Response and Acknowledgement
+                                          header (:rfc:`1582` Section 3)
+   ------ ------ ------------------------ -----------------------------------------
+   4          32 ``rip.update_request``   Update Request header (:rfc:`2091`)
+   ------ ------ ------------------------ -----------------------------------------
+   4          32 ``rip.update``           Update Response and Acknowledge header
+                                          (:rfc:`2091`)
+   ------ ------ ------------------------ -----------------------------------------
+   4, 8   32, 64 ``rip.entries``          Entries, 20 octets each
+   ====== ====== ======================== =========================================
 
-At most one of the three headers is present, as the Command gives. Each entry
-(:rfc:`1058#section-3.1`) is laid out as below; one of a family other than IP
-(``2``) and Unspecified (``0``) is kept as its Address Family Identifier and
-the 18 octets after it, as
+At most one of the three headers is present, as the Command gives. A version over
+2 is read as version 1, its must-be-zero fields ignored and kept as captured, as
+:rfc:`1058#section-3.4` has it read. Each entry (:rfc:`1058#section-3.1`) is laid
+out as below; one of a family other than IP (``2``) and Unspecified (``0``) is kept
+as its Address Family Identifier and the 18 octets after it, as
 :class:`~pcapkit.protocols.application.ripv1.data.OtherEntry`.
 
 .. table::
@@ -67,7 +69,7 @@ from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.rip.const import (RIP_ENTRY_COMMANDS, RIP_ENTRY_LENGTH,
                                                      RIP_HEADER_LENGTH, RIP_HEADER_ONLY_COMMANDS,
                                                      RIP_INFINITY, RIP_IP_FAMILIES,
-                                                     RIP_RESPONSE_COMMANDS)
+                                                     RIP_LATER_VERSIONS, RIP_RESPONSE_COMMANDS)
 from pcapkit.protocols.application.rip.protocol import RIP
 from pcapkit.protocols.application.ripv1.data import Entry as Data_Entry
 from pcapkit.protocols.application.ripv1.data import OtherEntry as Data_OtherEntry
@@ -98,27 +100,31 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
     A message is refused, and behind UDP kept as
     :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, where it is not one:
 
-    * where its Version is not ``1``;
+    * where its Version is ``0``, which :rfc:`1058#section-3.4` has ignored, or
+      ``2``, RIPv2's;
     * where, inside a frame, its octets on the wire end inside its headers, or,
       for a command carrying entries, inside an entry;
-    * where an update header's Version is not ``1``, as :rfc:`2091` Section 5 has
-      the message discarded.
+    * where an update header's Version is not ``1``, as :rfc:`2091` Section 5.1
+      has the message discarded.
 
     It is read past, with a :exc:`~pcapkit.utilities.warnings.ProtocolWarning`, and a
     construction is refused, where it breaks a format or value rule:
 
-    * a must-be-zero field of the header or of an entry of the IP or the
-      Unspecified family that is not zero, as :rfc:`1058#section-3.4` has the
-      message ignored;
+    * in a message of version 1, a must-be-zero field of the header or of an entry
+      of the IP or the Unspecified family that is not zero, as
+      :rfc:`1058#section-3.4` has the message ignored;
     * a response's entry of the IP family whose metric is outside ``1..16``
       (:rfc:`1058#section-3.1`);
     * more than 25 entries (:rfc:`1058#section-3.1`);
     * an Update Request whose must-be-zero octets are not zero, or an update
-      header whose Flush is neither ``0`` nor ``1`` (:rfc:`2091` Section 5);
+      header whose Flush is neither ``0`` nor ``1`` (:rfc:`2091` Section 5.1);
     * octets past a Triggered Request, a Triggered Acknowledgement, an Update
       Request or an Update Acknowledge, which end with their headers
       (:rfc:`1582` Section 3, :rfc:`2091` Section 5), kept as the payload.
 
+    A message of a version over 2 is read as one of version 1, as
+    :rfc:`1058#section-3.4` has it read, but its must-be-zero fields are ignored:
+    neither checked nor warned of, they are kept as captured, and built as given.
     The body of a command none of :rfc:`1058`, :rfc:`1582` and :rfc:`2091` gives a
     format, traceon and traceoff among them, is kept as the payload. With
     :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` or ``'scapy'``, the
@@ -201,14 +207,18 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
             Parsed packet data.
 
         Raises:
-            ProtocolError: If the Version is not 1; if, inside a frame, the octets
+            ProtocolError: If the Version is 0 or 2; if, inside a frame, the octets
                 on the wire end inside the headers or an entry; or if an update
                 header's Version is not 1.
 
         """
         schema = self.__header__
-        if not cut_on_its_own(schema, 'version') and schema.version != 1:
-            raise ProtocolError(f'RIPv1: invalid version: {schema.version}')
+        version = schema.version
+        if not cut_on_its_own(schema, 'version') and version != 1 and version not in RIP_LATER_VERSIONS:
+            raise ProtocolError(f'RIPv1: invalid version: {version}')
+        # NOTE: RFC 1058 section 3.4 checks the must-be-zero fields of version 1 alone, and
+        # has a later version's ignored.
+        checked = version == 1
 
         command = schema.command
         start = RIP_HEADER_LENGTH + self._extension_length(schema)
@@ -216,8 +226,8 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
         extension = self._read_extension(schema)
 
         held = self._held(schema, 'entries')
-        entries = [self._read_entry(item, index, command, held is None or held >= RIP_ENTRY_LENGTH * (index + 1))
-                   for index, item in enumerate(schema.entries)]
+        entries = [self._read_entry(item, index, command, held is None or held >= RIP_ENTRY_LENGTH * (index + 1),
+                                    checked) for index, item in enumerate(schema.entries)]
 
         rip = Data_RIPv1(
             command=command,
@@ -228,7 +238,7 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
         if extension:
             rip.__update__(extension)
 
-        if schema.reserved and self._held(schema, 'reserved') is None:
+        if checked and schema.reserved and self._held(schema, 'reserved') is None:
             nonconforming(f'RIPv1: must-be-zero field: {schema.reserved:#06x}', mimic=self._mimic('reserved'))
         self._check_entries(command, len(entries))
         payload = len(self._get_payload())
@@ -255,7 +265,8 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
 
         Args:
             command: Command.
-            version: Version, ``1``.
+            version: Version, ``1``, or one over ``2``, whose must-be-zero fields
+                are built as given (:rfc:`1058#section-3.4`).
             reserved: The must-be-zero field after the Version.
             trigger: The header of a Triggered Response or Triggered
                 Acknowledgement, its data model or a mapping of its fields; zeros
@@ -276,11 +287,12 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
             Constructed packet data.
 
         Raises:
-            ProtocolError: If ``version`` is not 1; if a header or entries are given
-                for a command that carries none; if an entry is no mapping, or holds
-                fields its family does not have; if a field does not fit; or if
-                ``command`` (8 bits) or an Address Family Identifier (16 bits) is a
-                name, a :obj:`bool`, or a member or code its field cannot carry.
+            ProtocolError: If ``version`` is 0, 2 or no octet; if a header or
+                entries are given for a command that carries none; if an entry is no
+                mapping, or holds fields its family does not have; if a field does
+                not fit; or if ``command`` (8 bits) or an Address Family Identifier
+                (16 bits) is a name, a :obj:`bool`, or a member or code its field
+                cannot carry.
 
         """
         version = self._make_version(version)
@@ -327,7 +339,7 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
         }
 
     def _read_entry(self, entry: 'Schema_Entry', index: 'int', command: 'int',
-                    whole: 'bool') -> 'Data_Entry | Data_OtherEntry':
+                    whole: 'bool', checked: 'bool') -> 'Data_Entry | Data_OtherEntry':
         """Read an entry, and check it where the data holds all of it.
 
         Args:
@@ -335,26 +347,28 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
             index: Its index.
             command: Its message's command.
             whole: Whether the data holds all of it.
+            checked: Whether its must-be-zero fields are checked, as in a message
+                of version 1 alone (:rfc:`1058#section-3.4`).
 
         Returns:
             Its data model.
 
         Warns:
             ProtocolWarning: Where an entry of the IP or the Unspecified family has
-                a must-be-zero field that is not zero (:rfc:`1058#section-3.4`), or,
-                in a response, an IP entry's metric is outside ``1..16``
-                (:rfc:`1058#section-3.1`).
+                a must-be-zero field that is not zero, where ``checked``
+                (:rfc:`1058#section-3.4`), or, in a response, an IP entry's metric
+                is outside ``1..16`` (:rfc:`1058#section-3.1`).
 
         """
         if entry.afi not in RIP_IP_FAMILIES:
             return Data_OtherEntry(afi=entry.afi, value=entry.value)
-        if whole:
+        if whole and checked:
             for name in ('reserved_1', 'reserved_2', 'reserved_3'):
                 if getattr(entry, name):
                     nonconforming(f'RIPv1: entry {index}: must-be-zero field {name}: {getattr(entry, name)}',
                                   mimic=self._mimic('entry_reserved'))
-            if command in RIP_RESPONSE_COMMANDS and entry.afi == 2 and not 1 <= entry.metric <= RIP_INFINITY:
-                nonconforming(f'RIPv1: entry {index}: invalid metric: {entry.metric}', mimic=self._mimic('metric'))
+        if whole and command in RIP_RESPONSE_COMMANDS and entry.afi == 2 and not 1 <= entry.metric <= RIP_INFINITY:
+            nonconforming(f'RIPv1: entry {index}: invalid metric: {entry.metric}', mimic=self._mimic('metric'))
         return Data_Entry(
             afi=entry.afi,
             reserved_1=entry.reserved_1,

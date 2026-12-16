@@ -15,7 +15,7 @@ Routing Information Protocol (RIP) family [*]_. Each version is a member of its 
      - Class
      - Specification
      - UDP port
-   * - 1
+   * - 1, 3 to 255
      - :class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1`
      - :rfc:`1058`, :rfc:`1582`, :rfc:`2091`
      - 520
@@ -35,9 +35,11 @@ carries an IPv6 prefix. UDP port 520 is RIP's in versions 1 and 2, so
 :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>` binds
 this base there, which picks the member by the Version octet; port 521 binds
 :class:`~pcapkit.protocols.application.ripng.protocol.RIPng`, whose version 1 the
-octet does not tell from RIPv1's. A version none of them reads is refused, and
-behind UDP the message is left :class:`~pcapkit.protocols.misc.raw.protocol.Raw`:
-IANA lists version 0 as one to discard and the others as unassigned [*]_.
+octet does not tell from RIPv1's. A version over 2, which IANA has not assigned
+[*]_, is RIPv1's to read, its must-be-zero fields ignored, as :rfc:`1058#section-3.4`
+has it read (:rfc:`2453#section-5`). Version 0 is refused, and behind UDP the message
+is left :class:`~pcapkit.protocols.misc.raw.protocol.Raw`: that section has it
+ignored, its format machine-specific, and IANA lists it as one to discard.
 
 .. [*] https://en.wikipedia.org/wiki/Routing_Information_Protocol
 .. [*] https://www.iana.org/assignments/rip-types/rip-types.xhtml#rip-types-2
@@ -54,7 +56,7 @@ from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.rip.const import (RIP_AUTHENTICATION, RIP_ENTRY_COMMANDS,
                                                      RIP_ENTRY_LENGTH, RIP_EXTENSION_LENGTH,
                                                      RIP_HEADER_LENGTH, RIP_IP_FAMILIES,
-                                                     RIP_MAX_ENTRIES, RIP_MIMIC,
+                                                     RIP_LATER_VERSIONS, RIP_MAX_ENTRIES, RIP_MIMIC,
                                                      RIP_TRIGGER_COMMANDS, RIP_TRIGGERED_REQUEST,
                                                      RIP_UPDATE_COMMANDS, RIP_UPDATE_REQUEST,
                                                      RIP_UPDATE_VERSION)
@@ -88,9 +90,10 @@ __all__ = ['RIP']
 #: An address class :meth:`RIP._make_address` checks a value against.
 _AT = TypeVar('_AT', ipaddress.IPv4Address, ipaddress.IPv6Address)
 
-#: Each version and the member that reads it, resolved in
+#: Each member's own version and the member, resolved in
 #: :meth:`RIP._member_of_version` rather than imported, so its first import holds
-#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
+#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`); RIPv1 reads
+#: :data:`~pcapkit.protocols.application.rip.const.RIP_LATER_VERSIONS` too.
 _MEMBERS: 'tuple[tuple[int, ModuleDescriptor[RIP]], ...]' = (
     (1, ModuleDescriptor('pcapkit.protocols.application.ripv1.protocol', 'RIPv1')),
     (2, ModuleDescriptor('pcapkit.protocols.application.ripv2.protocol', 'RIPv2')),
@@ -237,19 +240,19 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
         def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[Literal[1, 2]]' = ...,
+                     version: 'Optional[int]' = ...,
                      layer: 'Optional[str]' = ...,
                      protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
                      context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                      ) -> 'None': ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[Literal[1, 2]]' = ...,
+        def __init__(self, *, version: 'Optional[int]' = ...,
                      context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                      **fields: 'Any') -> 'None': ...
 
     def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
                  length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[1, 2]]' = None,
+                 version: 'Optional[int]' = None,
                  layer: 'Optional[str]' = None,
                  protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
@@ -259,7 +262,8 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         Args:
             file: Source packet stream; omitted to construct.
             length: Length of packet data.
-            version: Version of RIP, ``1`` or ``2``: the member :meth:`__new__`
+            version: Version of RIP, ``1`` or ``2``, or one over ``2``, which
+                RIPv1 reads (:rfc:`1058#section-3.4`): the member :meth:`__new__`
                 picks, which must be this class's own; RIPng's is ``1``.
             layer: As :meth:`Protocol.__init__
                 <pcapkit.protocols.protocol.Protocol.__init__>`.
@@ -351,17 +355,23 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         Returns:
             :class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1` for ``1``
-            and :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2` for
-            ``2``.
+            and for one of
+            :data:`~pcapkit.protocols.application.rip.const.RIP_LATER_VERSIONS`,
+            which :rfc:`1058#section-3.4` has read as version 1, their must-be-zero
+            fields ignored (:rfc:`2453#section-5`), and
+            :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2` for ``2``.
 
         Raises:
-            ProtocolError: For any other ``version``, or one that is no :obj:`int`, as
-                a :obj:`bool` or a :obj:`float` is even where it equals one.
+            ProtocolError: For ``0``, which :rfc:`1058#section-3.4` has ignored, its
+                format machine-specific; for one the octet cannot carry; or for one
+                that is no :obj:`int`, as a :obj:`bool` or a :obj:`float` is even
+                where it equals one.
 
         """
         if isinstance(version, int) and not isinstance(version, bool):
+            own = 1 if version in RIP_LATER_VERSIONS else version
             for number, member in _MEMBERS:
-                if version == number:
+                if own == number:
                     return member.klass
         raise ProtocolError(f'RIP: invalid version: {version!r}')
 
@@ -527,11 +537,11 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         Raises:
             ProtocolError: If an update header's Version is held and is not ``1``,
-                which :rfc:`2091` Section 5 discards.
+                which :rfc:`2091` Section 5.1 discards.
 
         Warns:
             ProtocolWarning: Where an Update Request's must-be-zero octets are not
-                zero, or a Flush is neither ``0`` nor ``1`` (:rfc:`2091` Section 5).
+                zero, or a Flush is neither ``0`` nor ``1`` (:rfc:`2091` Section 5.1).
 
         """
         trigger = schema.trigger
@@ -616,7 +626,7 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         Raises:
             ProtocolError: If the Version is held and is not ``1``, as
-                :rfc:`2091` Section 5 has the message discarded.
+                :rfc:`2091` Section 5.1 has the message discarded.
 
         """
         held = self._held(schema, name)

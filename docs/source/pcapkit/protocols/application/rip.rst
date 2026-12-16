@@ -17,7 +17,7 @@ modules of their own:
      - Class
      - Specification
      - UDP port
-   * - 1
+   * - 1, 3 to 255
      - :class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1`
      - :rfc:`1058`, :rfc:`1582`, :rfc:`2091`
      - 520
@@ -33,9 +33,11 @@ modules of their own:
 Every version opens with the same four octets, Command, Version and two more, but
 its entries differ: a RIPv1 entry carries an address and a metric, a RIPv2 entry adds
 a route tag, a mask and a next hop, or authenticates the message, and a RIPng entry
-carries an IPv6 prefix. A version none of them reads is refused, and behind UDP the
-message is left :class:`~pcapkit.protocols.misc.raw.protocol.Raw`: IANA lists
-version 0 as one to discard and versions 3 to 254 as unassigned [*]_.
+carries an IPv6 prefix. A version over 2, which IANA has not assigned [*]_, is
+RIPv1's to read, its must-be-zero fields ignored, as :rfc:`1058#section-3.4` has it
+read (:rfc:`2453#section-5`). Version 0 is refused, and behind UDP the message is left
+:class:`~pcapkit.protocols.misc.raw.protocol.Raw`: that section has it ignored, its
+format machine-specific, and IANA lists it as one to discard.
 
 .. versionadded:: 1.13.0
 
@@ -90,8 +92,10 @@ second, names, and fields are refused, since no field picks a member
 (:issue:`2574`). Parsing a member, ``version`` must be its own (:issue:`2840`).
 :meth:`~pcapkit.protocols.application.rip.protocol.RIP._member_of_version` maps
 ``1`` to :class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1` and ``2`` to
-:class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2`, and refuses any other
-version, for that keyword and for the octets.
+:class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2`, a version over ``2`` to
+RIPv1 as well, as :rfc:`1058#section-3.4` has a version over 1 read by RIPv1's
+specification, and refuses any other, ``0`` among them, for that keyword and for the
+octets.
 :meth:`~pcapkit.protocols.application.rip.protocol.RIP.from_data` picks the member
 by the class of the data model it is handed, and refuses a :obj:`dict`, whose
 ``version`` does not tell RIPv1 from RIPng.
@@ -124,26 +128,47 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
    * - Site
      - Value
      - Behaviour
-   * - RIP, a Version neither member reads, :meth:`RIP.__new__
-       <pcapkit.protocols.application.rip.protocol.RIP.__new__>`
+   * - RIP, a Version of 0, :meth:`RIP._member_of_version
+       <pcapkit.protocols.application.rip.protocol.RIP._member_of_version>`
      - unset
-     - it is refused, and UDP keeps the datagram as ``Raw``, as IANA lists
-       version 0 as one to discard and versions 3 to 254 as unassigned, which no
-       RFC lays out
+     - it is refused, and UDP keeps the datagram as ``Raw``, as
+       :rfc:`1058#section-3.4` has it ignored, its format machine-specific, and
+       IANA lists it as one to discard
    * -
      - ``wireshark``
-     - as unset, departing from ``dissect_rip``, which reads a message of any
-       version, its entries laid out as RIPv1's but for version 2
-       (:file:`dissectors/packet-rip.c`), which :mod:`pcapkit` does not follow,
-       as no layout is given for such a version to read it by
+     - as unset, departing from ``dissect_rip``, which reads it silently, its
+       entries laid out as RIPv1's (:file:`dissectors/packet-rip.c`), which
+       :mod:`pcapkit` does not follow, as no layout is given for version 0 to
+       read it by
    * -
      - ``dpkt``
      - as unset, since DPKT's ``UDP`` dispatches no port to its ``RIP``
    * -
      - ``scapy``
-     - as unset, departing from Scapy 2.8.0's ``RIP``, which reads a message of
-       any version, its entries laid out as RIPv2's
-       (:file:`scapy/layers/rip.py`), for the same reason
+     - as unset, departing from Scapy 2.8.0's ``RIP``, which reads it silently,
+       its entries laid out as RIPv2's (:file:`scapy/layers/rip.py`), for the
+       same reason
+   * - RIP, a Version over 2, :meth:`RIP._member_of_version
+       <pcapkit.protocols.application.rip.protocol.RIP._member_of_version>`
+     - unset
+     - it is read and built as RIPv1, its must-be-zero fields neither checked
+       nor warned of and kept as captured, as :rfc:`1058#section-3.4` has a
+       version over 1 read by RIPv1's specification, its must-be-zero fields
+       ignored (:rfc:`2453#section-5`); IANA has assigned none of them
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_rip`` reads it silently, its entries laid out as
+       RIPv1's, as it does those of any version but 2
+       (:file:`dissectors/packet-rip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``UDP`` dispatches no port to its ``RIP``
+   * -
+     - ``scapy``
+     - as unset, as Scapy 2.8.0's ``RIP`` reads it silently, though it lays the
+       entries out as RIPv2's, as it does those of any version
+       (:file:`scapy/layers/rip.py`), where :mod:`pcapkit` reads them as RIPv1's,
+       as :rfc:`1058#section-3.4` has the message read as one of version 1
    * - RIP, octets on the wire that end inside the headers or, for a command
        carrying entries, inside an entry, :meth:`RIP._check_framing
        <pcapkit.protocols.application.rip.protocol.RIP._check_framing>`
@@ -223,7 +248,9 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
        <pcapkit.protocols.application.rip.protocol.RIP._check_update_version>`
      - unset
      - it is refused, and UDP keeps the datagram as ``Raw``, as :rfc:`2091`
-       Section 5 has the message discarded
+       Section 5.1 has the message silently discarded, and another Version may
+       lay the header out otherwise, which makes it structural rather than a
+       value rule, as the Flush of the site below is (:issue:`3234`)
    * -
      - ``wireshark``
      - as unset, departing from ``dissect_rip``, which knows no update header,
@@ -240,7 +267,10 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
        <pcapkit.protocols.application.rip.protocol.RIP._read_extension>`
      - unset
      - it warns on a parse and is refused on a construction (:rfc:`2091`
-       Section 5)
+       Section 5.1). That section words the discard of such a Flush as it does
+       that of another Version, but the header's layout is known, so it is a
+       value rule, where the Version of the site above is structural
+       (:issue:`3234`)
    * -
      - ``wireshark``
      - it is read and built silently, as ``dissect_rip`` knows no update header
@@ -395,6 +425,8 @@ Constants
 ---------
 
 .. module:: pcapkit.protocols.application.rip.const
+
+.. autodata:: pcapkit.protocols.application.rip.const.RIP_LATER_VERSIONS
 
 .. autodata:: pcapkit.protocols.application.rip.const.RIP_HEADER_LENGTH
 

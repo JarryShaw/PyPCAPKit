@@ -4,11 +4,13 @@
 ``RIPv1`` reads RFC 1058's message and ``RIPv2`` RFC 2453's, each with the header a
 triggered message of RFC 1582 or an update message of RFC 2091 adds, and RIPv2 its
 authentication entry (RFC 2453, section 4.1) and RFC 4822's cryptographic
-authentication and trailer. A rule broken warns on a parse and a rebuild and is
-refused on a construction; under ``PCAPKIT_MIMIC`` each engine follows the family's
-Mimic Mode rows. ``TheInstalledScapyTests`` checks those of Scapy 2.8.0 against Scapy
-itself, and the Wireshark mimic replays the flags tshark 5.0.0 gives each frame
-measured. Every octet string is built here, and every message rebuilds byte-exactly.
+authentication and trailer. ``RIPv1`` reads a version over 2 too, its must-be-zero
+fields ignored (RFC 1058, section 3.4). A rule broken warns on a parse and a rebuild
+and is refused on a construction; under ``PCAPKIT_MIMIC`` each engine follows the
+family's Mimic Mode rows. ``TheInstalledScapyTests`` checks those of Scapy 2.8.0
+against Scapy itself, and the Wireshark mimic replays the flags tshark 5.0.0 gives
+each frame measured. Every octet string is built here, and every message rebuilds
+byte-exactly.
 
 """
 
@@ -71,6 +73,8 @@ RULES = (
     ('RIPv1 Unspecified entry must-be-zero', header(1, 1) + v1_entry(0, (0, 0, 0, 0), 16, (0, 0, 5)),
      'RIPv1: entry 0: must-be-zero field reserved_3: 5', ()),
     ('RIPv1 Response metric 17', header(2, 1) + v1_entry(metric=17), 'RIPv1: entry 0: invalid metric: 17', ()),
+    ('RIPv1 version 3 Response metric 17', header(2, 3) + v1_entry(metric=17), 'RIPv1: entry 0: invalid metric: 17',
+     ()),
     ('RIPv1 Triggered Response metric 0', header(7, 1) + struct.pack('!HBB', 5, 0, 1) + v1_entry(metric=0),
      'RIPv1: entry 0: invalid metric: 0',
      ('RIPv1: octet 4: unknown address family 5, which Wireshark flags',
@@ -221,6 +225,33 @@ class RIPv1Tests(unittest.TestCase):
                 self.assertEqual((str(layer.protochain), layer.payload.data), ('RIPv1:Raw', b'/tmp/trace'))
                 self.assertEqual((rebuilt, built, messages), (octets, octets, []))
 
+    def test_a_later_version_is_read_as_version_1_its_must_be_zero_fields_ignored(self) -> 'None':
+        """RFC 1058, section 3.4: they are neither checked nor warned of, under every mimic, and kept."""
+        from pcapkit.protocols.application.rip.protocol import RIP
+        from pcapkit.protocols.application.ripv1.protocol import RIPv1
+        from pcapkit.protocols.transport.udp.protocol import UDP
+
+        for version in (3, 4, 255):
+            octets = (header(2, version, 0x1234) + v1_entry(mbz=(5, 6, 7))
+                      + v1_entry(0, (0, 0, 0, 0), 16, (8, 9, 10)))
+            fields = {'version': version, 'command': 2, 'reserved': 0x1234, 'entries': [
+                {'address': '10.0.0.0', 'metric': 1, 'reserved_1': 5, 'reserved_2': 6, 'reserved_3': 7},
+                {'afi': 0, 'metric': 16, 'reserved_1': 8, 'reserved_2': 9, 'reserved_3': 10}]}
+            for value in VALUES:
+                with self.subTest(version=version, mimic=value), mimic(value):
+                    with collect_protocol_warnings() as messages:
+                        layer = RIP(octets)
+                        framed = UDP(udp(520, 520, octets))
+                        rebuilt = RIP.from_data(layer.info).data
+                        built = RIPv1.from_fields(**fields).data
+                    self.assertIs(type(layer), RIPv1)
+                    self.assertEqual(str(framed.protochain), 'UDP:RIPv1')
+                    info = layer.info
+                    self.assertEqual((info.version, info.reserved), (version, 0x1234))
+                    self.assertEqual([(entry.reserved_1, entry.reserved_2, entry.reserved_3) for entry in info.entries],
+                                     [(5, 6, 7), (8, 9, 10)])
+                    self.assertEqual((rebuilt, built, messages), (octets, octets, []))
+
     def test_make_takes_an_enum_or_an_int(self) -> 'None':
         from pcapkit.const.rip.address_family import AddressFamily
         from pcapkit.const.rip.command import Command
@@ -271,11 +302,13 @@ class RIPv2Tests(unittest.TestCase):
     """The RFC 2453 message, its authentication, and RFC 4822's."""
 
     def test_a_response_reads_route_tag_mask_and_next_hop(self) -> 'None':
+        from pcapkit.const.rip.command import Command
         from pcapkit.protocols.application.ripv2.protocol import RIPv2
 
         with collect_protocol_warnings() as messages:
             layer = RIPv2(V2_RESPONSE)
         self.assertEqual(messages, [])
+        self.assertIs(layer.command, Command.Response)
         entry, = layer.info.entries
         self.assertEqual((entry.route_tag, str(entry.address), str(entry.mask), str(entry.next_hop), entry.metric),
                          (7, '10.0.0.0', '255.255.255.0', '192.0.2.1', 1))
@@ -284,6 +317,22 @@ class RIPv2Tests(unittest.TestCase):
         self.assertEqual(RIPv2.from_fields(command=2, entries=[{'route_tag': 7, 'address': '10.0.0.0',
                                                                 'mask': '255.255.255.0', 'next_hop': '192.0.2.1',
                                                                 'metric': 1}]).data, V2_RESPONSE)
+
+    def test_a_command_with_no_format_keeps_its_body(self) -> 'None':
+        """Even one opening with ``0xFFFF``: only a command with a format carries authentication."""
+        from pcapkit.protocols.application.ripv2.protocol import RIPv2
+
+        for command in (0, 3, 4, 5, 12, 255):
+            octets = header(command, 2) + PASSWORD
+            with self.subTest(command=command):
+                with collect_protocol_warnings() as messages:
+                    layer = RIPv2(octets)
+                    rebuilt = RIPv2.from_data(layer.info).data
+                    built = RIPv2.from_fields(command=command, payload=PASSWORD).data
+                self.assertEqual((layer.length, layer.info.entries, int(layer.info.command)), (4, (), command))
+                self.assertNotIn('auth', layer.info)
+                self.assertEqual((str(layer.protochain), layer.payload.data), ('RIPv2:Raw', PASSWORD))
+                self.assertEqual((rebuilt, built, messages), (octets, octets, []))
 
     def test_the_first_entry_alone_authenticates(self) -> 'None':
         """RFC 2453, section 4.1: an entry of ``0xFFFF`` past the first is one of a family not known."""
@@ -436,6 +485,7 @@ class RIPv2Tests(unittest.TestCase):
                 ({'command': 2, 'auth': {'type': 3, 'packet_length': 30}},
                  'invalid packet length: 30, not 24 octet(s) of headers and whole 20-octet entries'),
                 ({'command': 2, 'entries': [{'metric': 0}]}, 'entry 0: invalid metric: 0'),
+                ({'command': 2, 'entries': [5]}, 'invalid entry 0: 5'),
         ):
             with self.subTest(fields=fields):
                 with self.assertRaises(ProtocolError) as context:
@@ -645,6 +695,8 @@ class WiresharkReplayTests(unittest.TestCase):
         ('RIPv1 must-be-zero', header(2, 1) + v1_entry(mbz=(1, 0, 0)), None, (), False),
         ('RIPv1 header must-be-zero', header(2, 1, 1) + v1_entry(), None, (), False),
         ('RIPv1 metric 17', header(2, 1) + v1_entry(metric=17), None, (), False),
+        ('version 3', header(1, 3) + v2_entry(), None, (), False),
+        ('version 255 must-be-zero', header(2, 255, 1) + v1_entry(mbz=(1, 2, 3)), None, (), False),
         ('RIPv1 traceon', header(3, 1) + b'/tmp/trace-file-name-xx', None, (12148, 11640), True),
         ('RIPv1 command 5', header(5, 1) + b'abc', None, (24930,), True),
         ('RIPv1 command 5, an entry long', header(5, 1) + b'a' * 20, None, (24929,), False),
@@ -652,15 +704,17 @@ class WiresharkReplayTests(unittest.TestCase):
         ('Response cut at 25', header(2, 2) + v2_entry() * 2, 25, (), False),
         ('family 9 cut at 30', header(2, 2) + v2_entry() + v2_entry(9), 30, (9,), False),
         ('Keyed-MD5 cut at 50', header(2, 2) + crypto(44) + v2_entry() + TRAILER + bytes(16), 50, (), False),
+        ('Keyed-MD5 cut at 10', header(2, 2) + crypto(44) + v2_entry() + TRAILER + bytes(16), 10, (), False),
+        ('password cut at 6', header(2, 2) + PASSWORD + v2_entry(), 6, (), False),
+        ('password cut at 10', header(2, 2) + PASSWORD + v2_entry(), 10, (), False),
         ('Triggered Response cut at 20', header(7, 2) + struct.pack('!HBB', 5, 0, 1) + v2_entry(), 20, (5,), False),
     )
 
-    #: Frames UDP keeps as ``Raw``, with the error each holds: tshark reads the first
-    #: nine silently, as the Version, framing and Packet Length rows have it, and
-    #: marks the rest malformed.
+    #: Frames UDP keeps as ``Raw``, with the error each holds: tshark reads those
+    #: before ``1 octet`` silently, as the Version, framing and Packet Length rows
+    #: have it, and marks the rest malformed.
     REFUSED = (
         ('version 0', header(1, 0) + v2_entry(), 'RIP: invalid version: 0'),
-        ('version 3', header(1, 3) + v2_entry(), 'RIP: invalid version: 3'),
         ('2 octets', bytes((2, 2)), 'RIPv2: 2 octet(s) on the wire, short of its 4-octet header'),
         ('3 octets', bytes((2, 2, 0)), 'RIPv2: 3 octet(s) on the wire, short of its 4-octet header'),
         ('RIPv1 Triggered Response of 4 octets', header(7, 1),
@@ -701,6 +755,34 @@ class WiresharkReplayTests(unittest.TestCase):
                 self.assertEqual(flagged, list(families), messages)
                 self.assertEqual(any('Wireshark marks malformed' in text for text in messages), malformed, messages)
                 self.assertEqual(len(messages), len(families) + malformed, messages)
+
+    #: Messages parsed on their own, whose data is the message, and the read
+    #: ``dissect_rip`` makes that runs past it: tshark marks each malformed as a
+    #: frame of those octets alone.
+    ALONE = (
+        ('1 octet', bytes((2,)), (0, 1)),
+        ('an authentication entry of its family alone', header(2, 2) + b'\xff\xff', (6, 7)),
+        ('a password of 3 octets', header(2, 2) + struct.pack('!HH', 0xFFFF, 2) + b'abc', (8, 23)),
+        ('cryptographic authentication to its Packet Length', header(2, 2) + struct.pack('!HHH', 0xFFFF, 3, 44),
+         (10, 10)),
+    )
+
+    def test_a_message_on_its_own_ends_with_its_data(self) -> 'None':
+        """A read past it is marked malformed, where inside a frame it is a capture cut, unflagged."""
+        from pcapkit.protocols.application.ripv1.protocol import RIPv1
+        from pcapkit.protocols.application.ripv2.protocol import RIPv2
+
+        for label, octets, (start, end) in self.ALONE:
+            member = RIPv1 if len(octets) < 2 else RIPv2
+            message = (f'{member.__name__}: a read of octets {start} to {end} runs past the {len(octets)}-octet '
+                       'message, which Wireshark marks malformed')
+            with self.subTest(case=label):
+                with mimic('wireshark'), collect_protocol_warnings() as messages:
+                    layer = member(octets)
+                with collect_protocol_warnings() as unset:
+                    rebuilt = member.from_data(member(octets).info).data
+                self.assertIs(type(layer), member)
+                self.assertEqual((messages, unset, rebuilt), ([message], [], octets))
 
     def test_a_frame_the_members_refuse_stays_raw_quietly(self) -> 'None':
         from pcapkit.protocols.transport.udp.protocol import UDP

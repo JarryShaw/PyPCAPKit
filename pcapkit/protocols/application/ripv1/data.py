@@ -63,7 +63,7 @@ class RIPv1(Protocol):
 
     #: Command.
     command: 'Command'
-    #: Version, ``1``.
+    #: Version, ``1``, or one over ``2``, read alike (:rfc:`1058#section-3.4`).
     version: 'int'
     #: Must be zero, the two octets after the Version.
     reserved: 'int'

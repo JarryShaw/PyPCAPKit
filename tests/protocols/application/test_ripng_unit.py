@@ -284,6 +284,20 @@ class WiresharkReplayTests(unittest.TestCase):
                 self.assertIsInstance(layer.payload, RIPng)
                 self.assertEqual(messages, expected)
 
+    def test_a_message_on_its_own_ends_with_its_data(self) -> 'None':
+        """A read of its header past it is marked malformed, as tshark marks a frame of those octets alone."""
+        from pcapkit.protocols.application.ripng.protocol import RIPng
+
+        for octets, (start, end) in ((header(2)[:1], (0, 1)), (header(2)[:2], (2, 3)), (header(2)[:3], (2, 3))):
+            message = (f'RIPng: a read of octets {start} to {end} runs past the {len(octets)}-octet message, '
+                       'which Wireshark marks malformed')
+            with self.subTest(octets=octets.hex()):
+                with mimic('wireshark'), collect_protocol_warnings() as messages:
+                    layer = RIPng(octets)
+                with collect_protocol_warnings() as unset:
+                    rebuilt = RIPng.from_data(RIPng(octets).info).data
+                self.assertEqual((layer.data, messages, unset, rebuilt), (octets, [message], [], octets))
+
     def test_a_frame_ripng_refuses_stays_raw_quietly(self) -> 'None':
         from pcapkit.protocols.transport.udp.protocol import UDP
 

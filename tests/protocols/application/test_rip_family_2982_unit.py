@@ -6,9 +6,10 @@
 the member RFC 1058 names plain ``RIP``. ``RIP.id()`` lists the family, so
 ``'RIP' in`` selects any member, and each member's ``id()`` narrows to its own name.
 UDP port 520 binds the base, which picks RIPv1 or RIPv2 by the Version octet, as a
-sender's port or a receiver's (RFC 1058, section 3.1; RFC 2453, section 3.6); port
-521 binds RIPng, whose version 1 the octet does not tell from RIPv1's (RFC 2080,
-section 2.1). A message no member reads is left ``Raw`` behind UDP, quietly.
+sender's port or a receiver's (RFC 1058, section 3.1; RFC 2453, section 3.6), and
+RIPv1 for a version over 2 (RFC 1058, section 3.4); port 521 binds RIPng, whose
+version 1 the octet does not tell from RIPv1's (RFC 2080, section 2.1). A message no
+member reads is left ``Raw`` behind UDP, quietly.
 
 """
 from __future__ import annotations
@@ -75,7 +76,9 @@ class RIPFamilyTests(unittest.TestCase):
             with self.subTest(index=klass.__name__):
                 self.assertIs(klass.index_member(), member)
         for value in VALUES:
-            for message, chain, selected in ((V1, 'UDP:RIPv1', 'RIPv1'), (V2, 'UDP:RIPv2', 'RIPv2')):
+            for message, chain, selected in ((V1, 'UDP:RIPv1', 'RIPv1'), (V2, 'UDP:RIPv2', 'RIPv2'),
+                                             (bytes((2, 3)) + V1[2:], 'UDP:RIPv1', 'RIPv1'),
+                                             (bytes((2, 255)) + V1[2:], 'UDP:RIPv1', 'RIPv1')):
                 for ports in ((520, 520), (50000, 520), (520, 50000)):
                     with self.subTest(mimic=value, chain=chain, ports=ports), mimic(value):
                         layer = UDP(udp(*ports, message))
@@ -98,7 +101,7 @@ class RIPFamilyTests(unittest.TestCase):
                     self.assertEqual(str(layer.info.ripng.entries[1].prefix), '2001:db8::')
 
     def test_a_message_no_member_reads_is_raw_behind_udp_quietly(self) -> 'None':
-        """Version 0 is IANA's to discard and 3 unassigned; a datagram ends inside its entry (#2588)."""
+        """Version 0 is RFC 1058's to ignore and IANA's to discard; a datagram ends inside its entry (#2588)."""
         from pcapkit.protocols.transport.udp.protocol import UDP
         from tests._support import VALUES, collect_protocol_warnings, mimic
 
@@ -106,7 +109,6 @@ class RIPFamilyTests(unittest.TestCase):
         for value in VALUES:
             for label, port, message, wire, error in (
                     ('version 0', 520, bytes((2, 0)) + V1[2:], None, 'RIP: invalid version: 0'),
-                    ('version 3', 520, bytes((2, 3)) + V1[2:], None, 'RIP: invalid version: 3'),
                     ('RIPng version 2', 521, bytes((2, 2)) + NG[2:], None, 'RIPng: invalid version: 2'),
                     ('RIPv2 ends inside an entry', 520, V2[:20], 20, f'RIPv2: 16 {entries}'),
                     ('RIPng ends inside an entry', 521, NG[:30], 30, f'RIPng: 26 {entries}')):

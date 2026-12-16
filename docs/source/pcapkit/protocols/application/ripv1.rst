@@ -12,30 +12,33 @@ message (:rfc:`1058#section-3.1`) is laid out as below:
 
 .. table::
 
-   ====== ===== ======================== =========================================
-   Octets Bits  Name                     Description
-   ====== ===== ======================== =========================================
-   0          0 ``rip.command``          Command
-   ------ ----- ------------------------ -----------------------------------------
-   1          8 ``rip.version``          Version, ``1``
-   ------ ----- ------------------------ -----------------------------------------
-   2         16 ``rip.reserved``         Must be zero
-   ------ ----- ------------------------ -----------------------------------------
-   4         32 ``rip.trigger``          Triggered Response and Acknowledgement
-                                         header (:rfc:`1582` Section 3)
-   ------ ----- ------------------------ -----------------------------------------
-   4         32 ``rip.update_request``   Update Request header (:rfc:`2091`)
-   ------ ----- ------------------------ -----------------------------------------
-   4         32 ``rip.update``           Update Response and Acknowledge header
-                                         (:rfc:`2091`)
-   ------ ----- ------------------------ -----------------------------------------
-   4, 8  32, 64 ``rip.entries``          Entries, 20 octets each
-   ====== ===== ======================== =========================================
+   ====== ====== ======================== =========================================
+   Octets Bits   Name                     Description
+   ====== ====== ======================== =========================================
+   0           0 ``rip.command``          Command
+   ------ ------ ------------------------ -----------------------------------------
+   1           8 ``rip.version``          Version, ``1``, or one over ``2``
+                                          (:rfc:`1058#section-3.4`)
+   ------ ------ ------------------------ -----------------------------------------
+   2          16 ``rip.reserved``         Must be zero
+   ------ ------ ------------------------ -----------------------------------------
+   4          32 ``rip.trigger``          Triggered Response and Acknowledgement
+                                          header (:rfc:`1582` Section 3)
+   ------ ------ ------------------------ -----------------------------------------
+   4          32 ``rip.update_request``   Update Request header (:rfc:`2091`)
+   ------ ------ ------------------------ -----------------------------------------
+   4          32 ``rip.update``           Update Response and Acknowledge header
+                                          (:rfc:`2091`)
+   ------ ------ ------------------------ -----------------------------------------
+   4, 8   32, 64 ``rip.entries``          Entries, 20 octets each
+   ====== ====== ======================== =========================================
 
-At most one of the three headers is present, as the Command gives. Each entry
-(:rfc:`1058#section-3.1`) is laid out as below; one of a family other than IP
-(``2``) and Unspecified (``0``) is kept as its Address Family Identifier and the 18
-octets after it, as :class:`~pcapkit.protocols.application.ripv1.data.OtherEntry`.
+At most one of the three headers is present, as the Command gives. A version over 2
+is read as version 1, its must-be-zero fields ignored and kept as captured, as
+:rfc:`1058#section-3.4` has it read. Each entry (:rfc:`1058#section-3.1`) is laid
+out as below; one of a family other than IP (``2``) and Unspecified (``0``) is kept
+as its Address Family Identifier and the 18 octets after it, as
+:class:`~pcapkit.protocols.application.ripv1.data.OtherEntry`.
 
 .. table::
 
@@ -102,7 +105,9 @@ and the engines' bindings, are in :ref:`the family's table <mimic-mode-rip>`.
        <pcapkit.protocols.application.ripv1.protocol.RIPv1.read>`
      - unset
      - it warns on a parse and is refused on a construction, as
-       :rfc:`1058#section-3.4` has the message ignored
+       :rfc:`1058#section-3.4` has the message ignored; in a message of a version
+       over 2, it is read and built silently, as that section has the field
+       ignored there
    * -
      - ``wireshark``
      - it is read and built silently, as ``dissect_rip`` reads nothing of the

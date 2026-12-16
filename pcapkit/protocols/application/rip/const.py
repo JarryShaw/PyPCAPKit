@@ -6,12 +6,15 @@
 """
 
 __all__ = [
-    'RIP_HEADER_LENGTH', 'RIP_EXTENSION_LENGTH', 'RIP_ENTRY_LENGTH', 'RIP_MAX_ENTRIES', 'RIP_INFINITY',
-    'RIP_AUTHENTICATION', 'RIP_IP_FAMILIES', 'RIP_ENTRY_COMMANDS', 'RIP_RESPONSE_COMMANDS',
+    'RIP_LATER_VERSIONS', 'RIP_HEADER_LENGTH', 'RIP_EXTENSION_LENGTH', 'RIP_ENTRY_LENGTH', 'RIP_MAX_ENTRIES',
+    'RIP_INFINITY', 'RIP_AUTHENTICATION', 'RIP_IP_FAMILIES', 'RIP_ENTRY_COMMANDS', 'RIP_RESPONSE_COMMANDS',
     'RIP_TRIGGER_COMMANDS', 'RIP_TRIGGERED_REQUEST', 'RIP_UPDATE_REQUEST', 'RIP_UPDATE_COMMANDS',
     'RIP_HEADER_ONLY_COMMANDS', 'RIP_COMMANDS', 'RIP_UPDATE_VERSION', 'RIP_MIMIC',
 ]
 
+#: The Versions after RIPv2's, which RIPv1 reads, its must-be-zero fields ignored, as
+#: :rfc:`1058#section-3.4` has a version over 1 processed (:rfc:`2453#section-5`).
+RIP_LATER_VERSIONS = range(3, 256)
 #: The octets of the header every version opens with, its Command, its Version and
 #: two more (:rfc:`1058#section-3.1`, :rfc:`2453#section-4`, :rfc:`2080#section-2.1`).
 RIP_HEADER_LENGTH = 4
@@ -60,7 +63,7 @@ RIP_HEADER_ONLY_COMMANDS = frozenset({6, 8, 9, 11})
 #: The commands that have a format; the body of another is kept as captured, as
 #: :rfc:`1058#section-3.1` has traceon and traceoff ignored.
 RIP_COMMANDS = RIP_ENTRY_COMMANDS | RIP_HEADER_ONLY_COMMANDS
-#: The Version of an update message's own header, the one :rfc:`2091` Section 5
+#: The Version of an update message's own header, the one :rfc:`2091` Section 5.1
 #: defines.
 RIP_UPDATE_VERSION = 1
 
