@@ -600,6 +600,22 @@ UNRELATED = {
                                                          'value (RFC 8044 section 3.16), the IP version '
                                                          'of an IPv6 address and its 16 octets, and the '
                                                          'longest IPv4 prefix (RFC 8044 section 3.11)'),
+    'pcapkit/protocols/application/rip/const.py': ((6, 9, 16, 20, 65535),
+                                                   'the Triggered Request command (RFC 1582 section 3) '
+                                                   'and the Update Request one (RFC 2091 section 4.1), '
+                                                   'the infinity metric (RFC 1058 section 3.1), the '
+                                                   '20-octet entry (RFC 2453 section 4) and the '
+                                                   "authentication entry's Address Family Identifier "
+                                                   '(RFC 2453 section 4.1)'),
+    'pcapkit/protocols/application/rip/protocol.py': ((6, 12, 16, 20),
+                                                      'the octet offsets of the fields of a '
+                                                      'cryptographic authentication entry (RFC 4822 '
+                                                      "section 2.1) and of a route entry's metric (RFC "
+                                                      '2453 section 4), and the 16 octets of '
+                                                      'Authentication Data Wireshark reads after the '
+                                                      'RIPv2 Packet Length'),
+    'pcapkit/protocols/application/ripv2/const.py': ((16,), 'the 16-octet Keyed-MD5 digest (RFC 2082 '
+                                                     'section 3)'),
     'pcapkit/protocols/application/rserpool/const.py': ((6, 16), 'the UDP Transport and Opaque '
                                                         'Transport parameter types (RFC 5354 '
                                                         'section 3), and a 16-octet IPv6 address'),

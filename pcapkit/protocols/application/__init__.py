@@ -16,7 +16,7 @@
 
 """
 # TODO: Implements BGP, LDAP,
-#       ONC:RPC, RIP, RTP, SIP,
+#       ONC:RPC, RTP, SIP,
 #       TELNET, XMPP.
 #
 # NB: The AP family's decoder, ``pycrate``, is an optional dependency imported
@@ -55,6 +55,9 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.radius import RADIUS
     from pcapkit.protocols.application.rarp import RARP
     from pcapkit.protocols.application.drarp import DRARP
+    from pcapkit.protocols.application.ripv1 import RIPv1
+    from pcapkit.protocols.application.ripv2 import RIPv2
+    from pcapkit.protocols.application.ripng import RIPng
     from pcapkit.protocols.application.smtp import SMTP
     from pcapkit.protocols.application.snmpv1 import SNMPv1
     from pcapkit.protocols.application.snmpv2c import SNMPv2c
@@ -97,6 +100,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.mqtt import MQTT
     from pcapkit.protocols.application.ntp import NTP
     from pcapkit.protocols.application.ospf import OSPF
+    from pcapkit.protocols.application.rip import RIP
     from pcapkit.protocols.application.rserpool import RSerPool
     from pcapkit.protocols.application.snmp import SNMP
     from pcapkit.protocols.application.ssl import SSL
@@ -122,6 +126,7 @@ __all__ = [
     'POP3',
     'RADIUS',
     'RARP', 'DRARP',
+    'RIP', 'RIPv1', 'RIPv2', 'RIPng',
     'RSerPool', 'ASAP', 'ENRP',
     'SIMCO',
     'SMTP',
@@ -178,6 +183,10 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'RADIUS': ('radius', 'RADIUS'),
     'RARP': ('rarp', 'RARP'),
     'DRARP': ('drarp', 'DRARP'),
+    'RIP': ('rip', 'RIP'),
+    'RIPv1': ('ripv1', 'RIPv1'),
+    'RIPv2': ('ripv2', 'RIPv2'),
+    'RIPng': ('ripng', 'RIPng'),
     'RSerPool': ('rserpool', 'RSerPool'),
     'ASAP': ('asap', 'ASAP'),
     'ENRP': ('enrp', 'ENRP'),

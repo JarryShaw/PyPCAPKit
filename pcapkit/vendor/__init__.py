@@ -148,6 +148,7 @@ else:
     from pcapkit.vendor.pppoe import *
     from pcapkit.vendor.radiotap import *
     from pcapkit.vendor.radius import *
+    from pcapkit.vendor.rip import *
     from pcapkit.vendor.rna import *
     from pcapkit.vendor.rserpool import *
     from pcapkit.vendor.rua import *
@@ -303,6 +304,8 @@ __all__ = [
     'RADIUS_ARAPZoneAccess', 'RADIUS_Prompt', 'RADIUS_ErrorCause', 'RADIUS_OperatorNamespace',
     'RADIUS_LocationProfile', 'RADIUS_EntityType', 'RADIUS_PrivacyFlag', 'RADIUS_LocationCapable',
     'RADIUS_RequestedLocationInfo', 'RADIUS_FramedManagementProtocol', 'RADIUS_ManagementTransportProtection',
+    # RIP
+    'RIP_Command', 'RIP_AddressFamily', 'RIP_Authentication', 'RIP_RIPngCommand',
     # RNA
     'RNA_ProcedureCode', 'RNA_ProtocolIE',
     # RSerPool

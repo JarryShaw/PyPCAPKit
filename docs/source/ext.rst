@@ -207,6 +207,14 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  + RARP Family    +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.drarp.protocol.DRARP`                                |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.rip.protocol.RIP`                                    |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  | RIP Family     | :class:`pcapkit.protocols.application.ripv1.protocol.RIPv1`                                |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ripv2.protocol.RIPv2`                                |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ripng.protocol.RIPng`                                |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.rserpool.protocol.RSerPool`                          |
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
 |                                                                  | RSerPool       | :class:`pcapkit.protocols.application.asap.protocol.ASAP`                                  |

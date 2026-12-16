@@ -107,6 +107,7 @@ Application Layer
    ospfv1
    pop3
    radius
+   rip
    rna
    rserpool
    rua
