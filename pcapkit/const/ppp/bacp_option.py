@@ -26,6 +26,9 @@ __all__ = ['BACPOption']
 class BACPOption(EnumRegistry, IntEnum):
     """[BACPOption] PPP BACP Configuration Option Types [:rfc:`2125`]"""
 
+    #: Vendor-Specific [:rfc:`2153#section-2.1`]
+    Vendor_Specific = 0
+
     #: Favored-Peer [:rfc:`2125#section-4.1`]
     Favored_Peer = 1
 

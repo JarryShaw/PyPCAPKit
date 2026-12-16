@@ -47,7 +47,8 @@ from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.link import Link
-from pcapkit.protocols.link.ppp.const import PPP_BAP_RESPONSES, PPP_CONFIGURE_CODES
+from pcapkit.protocols.link.ppp.const import (_SILENT_SHORT_LENGTH, PPP_BAP_RESPONSES,
+                                              PPP_CONFIGURE_CODES)
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
 from pcapkit.protocols.link.ppp.data import BAPPacket as Data_BAPPacket
 from pcapkit.protocols.link.ppp.data import ControlPacket as Data_ControlPacket
@@ -369,20 +370,27 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 :rfc:`5072#section-3`), and PAP, CHAP and BAP count the same
                 fields (:rfc:`1334#section-2.2`, :rfc:`1994#section-4`,
                 :rfc:`2125#section-5.5`); or if a Multilink header's reserved
-                bits are not zero (:rfc:`1990#section-3`), but as
-                :ref:`mimic-mode-ppp` has it.
+                bits are not zero (:rfc:`1990#section-3`). Under
+                :envvar:`PCAPKIT_MIMIC`, either is as :ref:`mimic-mode-ppp` has
+                it.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a control packet's
                 Length is below its fixed fields; its data is then empty, as
                 :func:`~pcapkit.utilities.conformance.nonconforming` reads on.
-                Likewise for a Multilink header's reserved bits other than zero,
-                but as :ref:`mimic-mode-ppp` has it.
+                Likewise for a Multilink header's reserved bits other than zero.
+                Under :envvar:`PCAPKIT_MIMIC`, either is as
+                :ref:`mimic-mode-ppp` has it.
 
         .. versionchanged:: 1.10.0
 
            Such a Length is refused on a construction alone, and warned of on a
            parse (:issue:`3235`).
+
+        .. versionchanged:: 1.13.0
+
+           Such a Length follows the engine :envvar:`PCAPKIT_MIMIC` names
+           (:issue:`3761`).
 
         """
         if length is None:
@@ -399,7 +407,9 @@ class PPP(Link[Data_PPP, Schema_PPP],
         if packet is not None:
             if (type(packet).__fixed__ is None and packet.length < 4
                     and getattr(schema, '__short_read__', None) is None):
-                nonconforming(f'{self.alias}: invalid control packet length: {packet.length}')
+                silent = schema.protocol in _SILENT_SHORT_LENGTH.get(config.MIMIC or '', frozenset())
+                nonconforming(f'{self.alias}: invalid control packet length: {packet.length}',
+                              mimic='accept' if silent else None)
             parser, _ = self._lookup_control(schema.protocol)
             control_packet = parser(schema.protocol, packet)
         multilink = self._read_multilink(schema)

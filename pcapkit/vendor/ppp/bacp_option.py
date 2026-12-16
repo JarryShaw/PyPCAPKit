@@ -9,7 +9,8 @@ which is automatically generating :class:`pcapkit.const.ppp.bacp_option.BACPOpti
 
 The crawler reads :data:`DATA` rather than a URL, as IANA keeps no registry of
 these values. A value is the Type of a Configuration Option of the Bandwidth Allocation
-Control Protocol (:rfc:`2125#section-4`).
+Control Protocol (:rfc:`2125#section-4`), or type 0, the Vendor-Specific option
+:rfc:`2153#section-2.1` gives every control protocol.
 
 """
 
@@ -23,11 +24,17 @@ if TYPE_CHECKING:
 
 __all__ = ['BACPOption']
 
-#: Configuration Option Types of :rfc:`2125#section-4`.
+#: Configuration Option Types of :rfc:`2125#section-4`, and the Vendor-Specific
+#: option of :rfc:`2153#section-2.1`.
 #:
 #: Maps a value to the enumeration name it takes and the comment rendered
 #: above it.
+#:
+#: .. versionchanged:: 1.13.0
+#:
+#:    Lists type 0, the Vendor-Specific option (:issue:`3760`).
 DATA = {
+    0: ('Vendor_Specific', 'Vendor-Specific [:rfc:`2153#section-2.1`]'),
     1: ('Favored_Peer', 'Favored-Peer [:rfc:`2125#section-4.1`]'),
 }  # type: dict[int, tuple[str, str]]
 

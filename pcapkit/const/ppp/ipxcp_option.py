@@ -26,6 +26,9 @@ __all__ = ['IPXCPOption']
 class IPXCPOption(EnumRegistry, IntEnum):
     """[IPXCPOption] PPP (IPXCP) Configuration Options"""
 
+    #: Vendor-Specific [:rfc:`2153#section-2.1`]
+    Vendor_Specific = 0
+
     #: IPX-Network-Number [:rfc:`1552`]
     IPX_Network_Number = 1
 

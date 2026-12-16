@@ -25,7 +25,6 @@ a construction or a rebuild reads as a parse. Every octet string is built here.
 from __future__ import annotations
 
 import contextlib
-import functools
 import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
@@ -66,11 +65,11 @@ class TestPPPControlLength(unittest.TestCase):
 
     @contextlib.contextmanager
     def mimic(self, value: 'Optional[str]') -> 'Iterator[None]':
-        """PPP's site declaring ``mimic=value``, as a caller covered by a mimic setting would."""
+        """PPP's site declaring ``mimic=value``, over what the engine named would give it (#3761)."""
         from pcapkit.utilities.conformance import nonconforming
 
         with mock.patch('pcapkit.protocols.link.ppp.protocol.nonconforming',
-                        functools.partial(nonconforming, mimic=value)):
+                        lambda message, **_: nonconforming(message, mimic=value)):
             yield
 
     def assertRebuilds(self, layer: 'Any', expected: 'list[str]') -> None:  # pylint: disable=invalid-name

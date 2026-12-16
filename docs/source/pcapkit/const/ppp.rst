@@ -134,6 +134,11 @@ PPP BACP Configuration Option Types
 
 Generated from :class:`pcapkit.vendor.ppp.bacp_option.BACPOption`.
 
+.. versionchanged:: 1.13.0
+
+   Type ``0`` is ``Vendor_Specific``, the option :rfc:`2153#section-2.1` gives
+   every control protocol, where it was ``Unassigned`` (:issue:`3760`).
+
 .. autoclass:: pcapkit.const.ppp.bacp_option.BACPOption
    :members:
    :undoc-members:

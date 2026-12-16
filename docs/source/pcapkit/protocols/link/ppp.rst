@@ -60,9 +60,10 @@ The control packets are read as ``ppp.control_packet``:
 
 The data of an option is kept as octets. A packet whose Length is below its fixed
 fields, which it counts, is read with empty data and warned of, and refused on
-construction (:issue:`3235`). LCP discards such a packet (:rfc:`1661#section-5`),
-as the protocols sharing its format do, and PAP, CHAP and BAP count the same
-fields (:rfc:`1334#section-2.2`, :rfc:`1994#section-4`). An option Length below
+construction (:issue:`3235`), but as :ref:`mimic-mode-ppp` has it. LCP discards
+such a packet (:rfc:`1661#section-5`), as the protocols sharing its format do,
+and PAP, CHAP and BAP count the same fields (:rfc:`1334#section-2.2`,
+:rfc:`1994#section-4`). An option Length below
 its Type and Length fields, options overrunning their packet's Length, a BAP Type
 :rfc:`2125` does not define and a Response datagram short of its Response Code
 are refused, as nothing more can be read.
@@ -207,6 +208,43 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``scapy``
      - as unset, since Scapy 2.8.0 binds nothing to ``PPP`` at ``0x003D``
+       (:file:`scapy/layers/ppp.py`)
+   * - PPP, a control packet's Length below its fixed fields, :meth:`PPP.read
+       <pcapkit.protocols.link.ppp.protocol.PPP.read>`
+     - unset
+     - it is read with empty data and warned of, rebuilt byte-exactly, and
+       refused on a fresh construction, as LCP discards such a packet
+       (:rfc:`1661#section-5`) and the other control protocols count the same
+       fields; a BAP Response is warned of and refused, as short of its
+       Response Code
+   * -
+     - ``wireshark``
+     - read and built silently for LCP, IPCP, IPv6CP, OSINLCP, CCP, MPLSCP,
+       BACP, BAP and PAP, as ``dissect_cp``, ``dissect_bap`` and
+       ``dissect_pap`` read the Length unflagged, but a BAP Response is
+       refused, as under every value; as unset for CHAP, whose Length
+       ``dissect_chap`` labels ``invalid, must be >= 4``, and for XNSCP, DNCP,
+       ATCP, IPXCP, ECP and the individual-link forms of ECP and CCP, which
+       Wireshark does not dissect. Where the Length leaves out a field,
+       Wireshark reads it from the octets past the Length: ``dissect_cp`` those
+       of Codes 0 and 8 to 13, such as an Echo-Request's Magic-Number,
+       ``dissect_bap`` a Response's Response Code, and ``dissect_pap`` any of
+       PAP's, such as an Authenticate-Ack's Msg-Length. :mod:`pcapkit` does not
+       follow, as those octets are padding, ignored on reception
+       (:rfc:`1661#section-5`, :rfc:`1334#section-2.2`,
+       :rfc:`2125#section-5.5`), and keeps them as ``Raw``
+       (:file:`dissectors/packet-ppp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
+       (:file:`dpkt/ppp.py`)
+   * -
+     - ``scapy``
+     - read and built silently for LCP, IPCP, ECP, PAP and CHAP, which Scapy
+       2.8.0 binds to ``PPP`` and reads unflagged, but with empty data, as the
+       Length counts none, where Scapy's bounds from it go negative and read in
+       the octets past the packet, which :rfc:`1661#section-5` treats as
+       padding; as unset for the rest, which it does not bind
        (:file:`scapy/layers/ppp.py`)
 
 Header Schemas
