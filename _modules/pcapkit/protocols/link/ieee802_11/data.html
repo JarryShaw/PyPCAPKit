@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.11.2 (stable)</strong></p>
+  <p>Version <strong>1.12.0 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/_modules/pcapkit/protocols/link/ieee802_11/data.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/link/ieee802_11/data.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.2/_modules/pcapkit/protocols/link/ieee802_11/data.html">v1.11.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/_modules/pcapkit/protocols/link/ieee802_11/data.html">v1.12.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -264,13 +264,17 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/link/index.html">Link Layer</a><input aria-label="Toggle navigation of Link Layer" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/link.html">Link Layer Base Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/ethernet.html">Ethernet Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/eap.html">EAP - Extensible Authentication Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/eapol.html">EAPOL - EAP over LANs</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/arp.html">ARP - Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/inarp.html">InARP - Inverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/frad.html">FRAD - Frame Relay Access Device</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/gre.html">GRE - Generic Routing Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/ieee802_11.html">IEEE 802.11 - Wireless LAN MAC Header</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2tp.html">L2TP - Layer Two Tunnelling Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2f.html">L2F - Layer Two Forwarding Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2tpv2.html">L2TPv2 - Layer Two Tunnelling Protocol Version 2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2tpv3.html">L2TPv3 - Layer Two Tunnelling Protocol Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/linux_sll.html">LinuxSLL - Linux “Cooked” Capture Encapsulation Family</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/linux_sll1.html">Linux “Cooked” Capture Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/linux_sll2.html">Linux “Cooked” Capture Encapsulation v2</a></li>
@@ -322,18 +326,39 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ap.html">AP - 3GPP Application Protocols</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/s1ap.html">S1AP - S1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rua.html">RUA - RANAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/hnbap.html">HNBAP - Home Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/nbap.html">NBAP - Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/x2ap.html">X2AP - X2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sabp.html">SABP - Service Area Broadcast Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rna.html">RNA - RNSAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/m2ap.html">M2AP - M2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/m3ap.html">M3AP - M3 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/xwap.html">XwAP - Xw Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/xnap.html">XnAP - Xn Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/f1ap.html">F1AP - F1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/e1ap.html">E1AP - E1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/e2ap.html">E2AP - E2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ddp.html">DDP - Direct Data Placement</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/forces.html">ForCES - Forwarding and Control Element Separation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mqtt.html">MQTT - Message Queuing Telemetry Transport</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mqttv311.html">MQTTv311 - MQTT Version 3.1.1</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mqttv5.html">MQTTv5 - MQTT Version 5.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/nntp.html">NNTP - Network News Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
@@ -342,9 +367,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/radius.html">RADIUS - Remote Authentication Dial In User Service</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rserpool.html">RSerPool - Reliable Server Pooling</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/asap.html">ASAP - Aggregate Server Access Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/enrp.html">ENRP - Endpoint Handlespace Redundancy Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/simco.html">SIMCO - Simple Middlebox Configuration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmp.html">SNMP - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmpv1.html">SNMPv1 - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmpv2c.html">SNMPv2c - Community-based SNMPv2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmpv3.html">SNMPv3 - Simple Network Management Protocol version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
@@ -355,6 +389,9 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/stpv0.html">STPv0 - Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rstp.html">RSTP - Rapid Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mstp.html">MSTP - Multiple Spanning Tree Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tali.html">TALI - Transport Adapter Layer Interface</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/taliv1.html">TALIv1 - Transport Adapter Layer Interface Version 1.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/taliv2.html">TALIv2 - Transport Adapter Layer Interface Version 2.0</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/misc/index.html">Auxiliary Protocols</a><input aria-label="Toggle navigation of Auxiliary Protocols" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -450,7 +487,10 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../../pcapkit/const/index.html">Constant Enumerations</a><input aria-label="Toggle navigation of Constant Enumerations" class="toctree-checkbox" id="toctree-checkbox-23" name="toctree-checkbox-23" role="switch" type="checkbox"/><label for="toctree-checkbox-23"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/reg.html">Protocol Type Registry Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/linux.html">Linux-Specific Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Constant Enumerations</a></li>
@@ -473,19 +513,42 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv2.html">SNMPv2 Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv2.html#module-pcapkit.const.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv2.html#module-pcapkit.const.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pcapng.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Constant Enumerations</a></li>
 </ul>
 </li>
@@ -493,7 +556,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/default.html">Base Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/reg.html">Protocol Type Registry Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/linux.html">Linux-Specific Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Vendor Crawlers</a></li>
@@ -516,19 +582,42 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv2.html">SNMPv2 Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv2.html#module-pcapkit.vendor.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv2.html#module-pcapkit.vendor.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pcapng.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Vendor Crawlers</a></li>
 </ul>
 </li>
@@ -542,6 +631,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
@@ -656,7 +746,14 @@
         <article role="main" id="furo-main-content">
           <h1>Source code for pcapkit.protocols.link.ieee802_11.data</h1><div class="highlight"><pre>
 <span></span><span class="c1"># -*- coding: utf-8 -*-</span>
-<span class="sd">"""data models for IEEE 802.11 MAC headers"""</span>
+<span class="sd">"""data models for IEEE 802.11 MAC headers</span>
+
+<span class="sd">.. versionchanged:: 1.12.0</span>
+
+<span class="sd">   The management frame bodies and the elements they carry have data models of</span>
+<span class="sd">   their own (:issue:`2975`).</span>
+
+<span class="sd">"""</span>
 
 <span class="c1"># NOTE: ``Optional`` is imported at run time so that ``from_dict`` can resolve the</span>
 <span class="c1"># nested annotations below and rebuild them as their own classes.</span>
@@ -670,6 +767,8 @@
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ieee802_11.control_subtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">ControlSubtype</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ieee802_11.data_subtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSubtype</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ieee802_11.element_id</span><span class="w"> </span><span class="kn">import</span> <span class="n">ElementID</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ieee802_11.element_id_extension</span><span class="w"> </span><span class="kn">import</span> <span class="n">ElementIDExtension</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ieee802_11.extension_subtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExtensionSubtype</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ieee802_11.management_subtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">ManagementSubtype</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ieee802_11.type</span><span class="w"> </span><span class="kn">import</span> <span class="n">Type</span>
@@ -677,6 +776,14 @@
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s1">'IEEE802_11'</span><span class="p">,</span>
     <span class="s1">'FrameControl'</span><span class="p">,</span> <span class="s1">'SequenceControl'</span><span class="p">,</span> <span class="s1">'QoSControl'</span><span class="p">,</span> <span class="s1">'HTControl'</span><span class="p">,</span>
+
+    <span class="s1">'ManagementBody'</span><span class="p">,</span> <span class="s1">'AssociationRequest'</span><span class="p">,</span> <span class="s1">'AssociationResponse'</span><span class="p">,</span> <span class="s1">'ReassociationRequest'</span><span class="p">,</span>
+    <span class="s1">'ProbeRequest'</span><span class="p">,</span> <span class="s1">'Beacon'</span><span class="p">,</span> <span class="s1">'ATIM'</span><span class="p">,</span> <span class="s1">'Disassociation'</span><span class="p">,</span> <span class="s1">'Authentication'</span><span class="p">,</span>
+
+    <span class="s1">'Element'</span><span class="p">,</span> <span class="s1">'ElementData'</span><span class="p">,</span> <span class="s1">'SSID'</span><span class="p">,</span> <span class="s1">'Rate'</span><span class="p">,</span> <span class="s1">'SupportedRates'</span><span class="p">,</span> <span class="s1">'DSSSParameterSet'</span><span class="p">,</span> <span class="s1">'TIM'</span><span class="p">,</span>
+    <span class="s1">'CountryTriplet'</span><span class="p">,</span> <span class="s1">'SubbandTriplet'</span><span class="p">,</span> <span class="s1">'OperatingTriplet'</span><span class="p">,</span> <span class="s1">'Country'</span><span class="p">,</span> <span class="s1">'HTCapabilities'</span><span class="p">,</span>
+    <span class="s1">'Suite'</span><span class="p">,</span> <span class="s1">'RSN'</span><span class="p">,</span> <span class="s1">'HTOperation'</span><span class="p">,</span> <span class="s1">'VHTCapabilities'</span><span class="p">,</span> <span class="s1">'VHTOperation'</span><span class="p">,</span> <span class="s1">'VendorSpecific'</span><span class="p">,</span>
+    <span class="s1">'HECapabilities'</span><span class="p">,</span> <span class="s1">'HEOperation'</span><span class="p">,</span>
 <span class="p">]</span>
 
 
@@ -835,11 +942,696 @@
     <span class="n">ht_control</span><span class="p">:</span> <span class="s1">'Optional[HTControl]'</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="c1">#: Frame body of an unprotected Management frame whose subtype</span>
+        <span class="c1">#: :attr:`IEEE802_11.__management__ &lt;pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__management__&gt;`</span>
+        <span class="c1">#: decodes, present only where the body holds its fixed fields.</span>
+        <span class="n">body</span><span class="p">:</span> <span class="s1">'ManagementBody'</span>
+        <span class="c1">#: FCS (§9.2.4.8), as a little-endian integer, present only where the</span>
+        <span class="c1">#: frame was built with one or the radiotap header carrying it says it</span>
+        <span class="c1">#: ends with one.</span>
+        <span class="n">fcs</span><span class="p">:</span> <span class="s1">'int'</span>
+        <span class="c1">#: Octets of the FCS a capture cut short inside it holds, which no FCS</span>
+        <span class="c1">#: is read from, present only when there are any.</span>
+        <span class="n">trailer</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame_control</span><span class="p">:</span> <span class="s1">'FrameControl'</span><span class="p">,</span> <span class="n">duration_id</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">addr1</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
                      <span class="n">addr2</span><span class="p">:</span> <span class="s1">'Optional[str]'</span><span class="p">,</span> <span class="n">addr3</span><span class="p">:</span> <span class="s1">'Optional[str]'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
                      <span class="n">seq_ctrl</span><span class="p">:</span> <span class="s1">'Optional[SequenceControl]'</span><span class="p">,</span> <span class="n">addr4</span><span class="p">:</span> <span class="s1">'Optional[str]'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
                      <span class="n">qos_control</span><span class="p">:</span> <span class="s1">'Optional[QoSControl]'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
                      <span class="n">ht_control</span><span class="p">:</span> <span class="s1">'Optional[HTControl]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="ManagementBody">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.ManagementBody">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ManagementBody</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the frame body of a Management frame (:ieee:`802.11-2020` §9.3.3).</span>
+
+<span class="sd">    Its fixed fields lead, numeric ones little-endian, and the elements follow</span>
+<span class="sd">    where the subtype carries them.</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span></div>
+
+
+
+<div class="viewcode-block" id="AssociationRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.AssociationRequest">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AssociationRequest</span><span class="p">(</span><span class="n">ManagementBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the body of an Association Request frame (:ieee:`802.11-2020` §9.3.3.5).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Capability Information (§9.4.1.4), kept whole.</span>
+    <span class="n">capability</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Listen Interval (§9.4.1.6).</span>
+    <span class="n">listen_interval</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: The elements that follow.</span>
+    <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">capability</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">listen_interval</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="AssociationResponse">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.AssociationResponse">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AssociationResponse</span><span class="p">(</span><span class="n">ManagementBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the body of an Association Response or Reassociation</span>
+<span class="sd">    Response frame (:ieee:`802.11-2020` §9.3.3.6 and §9.3.3.8).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Capability Information (§9.4.1.4), kept whole.</span>
+    <span class="n">capability</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Status Code (§9.4.1.9).</span>
+    <span class="n">status_code</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: AID (§9.4.1.8), kept whole.</span>
+    <span class="n">aid</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: The elements that follow.</span>
+    <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">capability</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">status_code</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">aid</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="ReassociationRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.ReassociationRequest">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ReassociationRequest</span><span class="p">(</span><span class="n">ManagementBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the body of a Reassociation Request frame (:ieee:`802.11-2020` §9.3.3.7).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Capability Information (§9.4.1.4), kept whole.</span>
+    <span class="n">capability</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Listen Interval (§9.4.1.6).</span>
+    <span class="n">listen_interval</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Current AP Address (§9.4.1.5).</span>
+    <span class="n">current_ap</span><span class="p">:</span> <span class="s1">'str'</span>
+    <span class="c1">#: The elements that follow.</span>
+    <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">capability</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">listen_interval</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">current_ap</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="ProbeRequest">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.ProbeRequest">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ProbeRequest</span><span class="p">(</span><span class="n">ManagementBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the body of a Probe Request frame (:ieee:`802.11-2020` §9.3.3.9).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The elements, which are all the body carries.</span>
+    <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="Beacon">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.Beacon">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Beacon</span><span class="p">(</span><span class="n">ManagementBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the body of a Beacon or Probe Response frame</span>
+<span class="sd">    (:ieee:`802.11-2020` §9.3.3.2 and §9.3.3.10).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Timestamp (§9.4.1.10).</span>
+    <span class="n">timestamp</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Beacon Interval (§9.4.1.3), in TUs.</span>
+    <span class="n">beacon_interval</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Capability Information (§9.4.1.4), kept whole.</span>
+    <span class="n">capability</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: The elements that follow.</span>
+    <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">beacon_interval</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">capability</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="ATIM">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.ATIM">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ATIM</span><span class="p">(</span><span class="n">ManagementBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the body of an ATIM frame, which is null (:ieee:`802.11-2020` §9.3.3.3).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="Disassociation">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.Disassociation">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Disassociation</span><span class="p">(</span><span class="n">ManagementBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the body of a Disassociation or Deauthentication frame</span>
+<span class="sd">    (:ieee:`802.11-2020` §9.3.3.4 and §9.3.3.12).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Reason Code (§9.4.1.7).</span>
+    <span class="n">reason_code</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: The elements that follow.</span>
+    <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">reason_code</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">elements</span><span class="p">:</span> <span class="s1">'tuple[Element, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="Authentication">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.Authentication">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Authentication</span><span class="p">(</span><span class="n">ManagementBody</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the body of an Authentication frame (:ieee:`802.11-2020` §9.3.3.11).</span>
+
+<span class="sd">    Only Open System, Shared Key, FT and FILS Shared Key authentication</span>
+<span class="sd">    without PFS follow the Status Code with elements alone; for any other</span>
+<span class="sd">    algorithm fields lead, and what follows the Status Code is not read.</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Authentication Algorithm Number (§9.4.1.1).</span>
+    <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Authentication Transaction Sequence Number (§9.4.1.2).</span>
+    <span class="n">sequence</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Status Code (§9.4.1.9).</span>
+    <span class="n">status_code</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: The elements that follow, or :obj:`None` for an algorithm whose fields</span>
+    <span class="c1">#: are not read.</span>
+    <span class="n">elements</span><span class="p">:</span> <span class="s1">'Optional[tuple[Element, ...]]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">sequence</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">status_code</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">elements</span><span class="p">:</span> <span class="s1">'Optional[tuple[Element, ...]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="ElementData">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.ElementData">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ElementData</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the decoded data of an element.</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span></div>
+
+
+
+<div class="viewcode-block" id="Element">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.Element">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Element</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for an element (:ieee:`802.11-2020` §9.4.2.1).</span>
+
+<span class="sd">    :attr:`data` holds the decoded data where the element's parser decodes</span>
+<span class="sd">    :attr:`id`, or :attr:`extension` under Element ID Extension, and reads it</span>
+<span class="sd">    exactly, and the raw octets otherwise.</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Element ID.</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="s1">'ElementID'</span>
+    <span class="c1">#: Length, the octets after it, the Element ID Extension included.</span>
+    <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Element ID Extension, present only under the Element ID that announces</span>
+    <span class="c1">#: one, and only where the Length holds it; :obj:`None` otherwise.</span>
+    <span class="n">extension</span><span class="p">:</span> <span class="s1">'Optional[ElementIDExtension]'</span>
+    <span class="c1">#: Data, decoded or as raw octets, the Element ID Extension left out.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'ElementData | bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">id</span><span class="p">:</span> <span class="s1">'ElementID'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">extension</span><span class="p">:</span> <span class="s1">'Optional[ElementIDExtension]'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin</span>
+                     <span class="n">data</span><span class="p">:</span> <span class="s1">'ElementData | bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="SSID">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.SSID">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SSID</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the SSID element (:ieee:`802.11-2020` §9.4.2.2).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: SSID, up to 32 octets; no encoding is assumed.</span>
+    <span class="n">ssid</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ssid</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="Rate">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.Rate">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Rate</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for one octet of a Supported Rates and BSS Membership</span>
+<span class="sd">    Selectors element (:ieee:`802.11-2020` §9.4.2.3).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Whether the rate is in the basic rate set, or :attr:`value` is a BSS</span>
+    <span class="c1">#: membership selector (B7).</span>
+    <span class="n">basic</span><span class="p">:</span> <span class="s1">'bool'</span>
+    <span class="c1">#: A rate, in units of 500 kb/s, or a BSS membership selector (B0-B6).</span>
+    <span class="n">value</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">basic</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="SupportedRates">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.SupportedRates">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SupportedRates</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the Supported Rates and BSS Membership Selectors element</span>
+<span class="sd">    (:ieee:`802.11-2020` §9.4.2.3) and the Extended Supported Rates and BSS</span>
+<span class="sd">    Membership Selectors element (§9.4.2.13).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: The rates and selectors, one per octet, up to 8 in the first element</span>
+    <span class="c1">#: and up to 255 in the second.</span>
+    <span class="n">rates</span><span class="p">:</span> <span class="s1">'tuple[Rate, ...]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rates</span><span class="p">:</span> <span class="s1">'tuple[Rate, ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="DSSSParameterSet">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.DSSSParameterSet">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DSSSParameterSet</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the DSSS Parameter Set element (:ieee:`802.11-2020` §9.4.2.4).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Current Channel.</span>
+    <span class="n">current_channel</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">current_channel</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="TIM">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.TIM">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TIM</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the TIM element (:ieee:`802.11-2020` §9.4.2.5).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: DTIM Count.</span>
+    <span class="n">dtim_count</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: DTIM Period.</span>
+    <span class="n">dtim_period</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: B0 of Bitmap Control, the Traffic Indicator.</span>
+    <span class="n">traffic_indicator</span><span class="p">:</span> <span class="s1">'bool'</span>
+    <span class="c1">#: B1-B7 of Bitmap Control, the Bitmap Offset.</span>
+    <span class="n">bitmap_offset</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Partial Virtual Bitmap, 1 to 251 octets.</span>
+    <span class="n">partial_virtual_bitmap</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dtim_count</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">dtim_period</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">traffic_indicator</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">bitmap_offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">partial_virtual_bitmap</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="CountryTriplet">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.CountryTriplet">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CountryTriplet</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a triplet of the Country element (:ieee:`802.11-2020` §9.4.2.8).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span></div>
+
+
+
+<div class="viewcode-block" id="SubbandTriplet">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.SubbandTriplet">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SubbandTriplet</span><span class="p">(</span><span class="n">CountryTriplet</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a Subband triplet of the Country element, whose first</span>
+<span class="sd">    octet is up to 200 (:ieee:`802.11-2020` §9.4.2.8).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: First Channel Number.</span>
+    <span class="n">first_channel</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Number of Channels.</span>
+    <span class="n">number_of_channels</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Maximum Transmit Power Level, in dBm, signed.</span>
+    <span class="n">max_tx_power</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">first_channel</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">number_of_channels</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">max_tx_power</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="OperatingTriplet">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.OperatingTriplet">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OperatingTriplet</span><span class="p">(</span><span class="n">CountryTriplet</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for an Operating triplet of the Country element, whose</span>
+<span class="sd">    first octet is 201 or more (:ieee:`802.11-2020` §9.4.2.8).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Operating Extension Identifier.</span>
+    <span class="n">operating_extension_id</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Operating Class.</span>
+    <span class="n">operating_class</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Coverage Class.</span>
+    <span class="n">coverage_class</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operating_extension_id</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">operating_class</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">coverage_class</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="Country">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.Country">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Country</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the Country element (:ieee:`802.11-2020` §9.4.2.8).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Country String, the country code and the environment in three octets.</span>
+    <span class="n">country</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: The triplets, at least one.</span>
+    <span class="n">triplets</span><span class="p">:</span> <span class="s1">'tuple[CountryTriplet, ...]'</span>
+    <span class="c1">#: Pad, the octet that evens the Length after an even number of</span>
+    <span class="c1">#: triplets; :obj:`None` after an odd number.</span>
+    <span class="n">pad</span><span class="p">:</span> <span class="s1">'Optional[int]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">country</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">triplets</span><span class="p">:</span> <span class="s1">'tuple[CountryTriplet, ...]'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">pad</span><span class="p">:</span> <span class="s1">'Optional[int]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="HTCapabilities">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.HTCapabilities">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HTCapabilities</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the HT Capabilities element (:ieee:`802.11-2020` §9.4.2.56).</span>
+
+<span class="sd">    Each field is kept whole, numeric ones as little-endian integers.</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: HT Capability Information, 2 octets.</span>
+    <span class="n">capability_information</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: A-MPDU Parameters, 1 octet.</span>
+    <span class="n">ampdu_parameters</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Supported MCS Set, 16 octets.</span>
+    <span class="n">supported_mcs_set</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: HT Extended Capabilities, 2 octets.</span>
+    <span class="n">extended_capabilities</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Transmit Beamforming Capabilities, 4 octets.</span>
+    <span class="n">txbf_capabilities</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: ASEL Capabilities, 1 octet.</span>
+    <span class="n">asel_capabilities</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">capability_information</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">ampdu_parameters</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">supported_mcs_set</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">extended_capabilities</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                     <span class="n">txbf_capabilities</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">asel_capabilities</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="Suite">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.Suite">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Suite</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for a cipher or AKM suite selector of the RSNE</span>
+<span class="sd">    (:ieee:`802.11-2020` §9.4.2.24.2 and §9.4.2.24.3).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: OUI or CID, three octets.</span>
+    <span class="n">oui</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Suite Type.</span>
+    <span class="nb">type</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">oui</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin</span></div>
+
+
+
+<div class="viewcode-block" id="RSN">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.RSN">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RSN</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the RSNE, version 1 (:ieee:`802.11-2020` §9.4.2.24.1).</span>
+
+<span class="sd">    Every field after Version is optional, and one absent leaves out every</span>
+<span class="sd">    field after it: each is :obj:`None` from the first the element ends before.</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Version.</span>
+    <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Group Data Cipher Suite.</span>
+    <span class="n">group_data_cipher</span><span class="p">:</span> <span class="s1">'Optional[Suite]'</span>
+    <span class="c1">#: Pairwise Cipher Suite List, its count implied.</span>
+    <span class="n">pairwise_ciphers</span><span class="p">:</span> <span class="s1">'Optional[tuple[Suite, ...]]'</span>
+    <span class="c1">#: AKM Suite List, its count implied.</span>
+    <span class="n">akm_suites</span><span class="p">:</span> <span class="s1">'Optional[tuple[Suite, ...]]'</span>
+    <span class="c1">#: RSN Capabilities, kept whole.</span>
+    <span class="n">rsn_capabilities</span><span class="p">:</span> <span class="s1">'Optional[int]'</span>
+    <span class="c1">#: PMKID List, 16 octets each, its count implied.</span>
+    <span class="n">pmkids</span><span class="p">:</span> <span class="s1">'Optional[tuple[bytes, ...]]'</span>
+    <span class="c1">#: Group Management Cipher Suite.</span>
+    <span class="n">group_management_cipher</span><span class="p">:</span> <span class="s1">'Optional[Suite]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">group_data_cipher</span><span class="p">:</span> <span class="s1">'Optional[Suite]'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">pairwise_ciphers</span><span class="p">:</span> <span class="s1">'Optional[tuple[Suite, ...]]'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                     <span class="n">akm_suites</span><span class="p">:</span> <span class="s1">'Optional[tuple[Suite, ...]]'</span><span class="p">,</span> <span class="n">rsn_capabilities</span><span class="p">:</span> <span class="s1">'Optional[int]'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                     <span class="n">pmkids</span><span class="p">:</span> <span class="s1">'Optional[tuple[bytes, ...]]'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                     <span class="n">group_management_cipher</span><span class="p">:</span> <span class="s1">'Optional[Suite]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="HTOperation">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.HTOperation">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HTOperation</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the HT Operation element (:ieee:`802.11-2020` §9.4.2.57).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Primary Channel.</span>
+    <span class="n">primary_channel</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: HT Operation Information, 5 octets, as a little-endian integer.</span>
+    <span class="n">information</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Basic HT-MCS Set, 16 octets.</span>
+    <span class="n">basic_mcs_set</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">primary_channel</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">information</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">basic_mcs_set</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="VHTCapabilities">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.VHTCapabilities">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VHTCapabilities</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the VHT Capabilities element (:ieee:`802.11-2020` §9.4.2.157).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: VHT Capabilities Information, 4 octets, as a little-endian integer.</span>
+    <span class="n">information</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Supported VHT-MCS and NSS Set, 8 octets, as a little-endian integer.</span>
+    <span class="n">mcs_nss_set</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">information</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">mcs_nss_set</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="VHTOperation">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.VHTOperation">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VHTOperation</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the VHT Operation element (:ieee:`802.11-2020` §9.4.2.158).</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Channel Width.</span>
+    <span class="n">channel_width</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Channel Center Frequency Segment 0.</span>
+    <span class="n">ccfs0</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Channel Center Frequency Segment 1.</span>
+    <span class="n">ccfs1</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Basic VHT-MCS and NSS Set, 2 octets, as a little-endian integer.</span>
+    <span class="n">basic_mcs_nss_set</span><span class="p">:</span> <span class="s1">'int'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel_width</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">ccfs0</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">ccfs1</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">basic_mcs_nss_set</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="VendorSpecific">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.VendorSpecific">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">VendorSpecific</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the Vendor Specific element (:ieee:`802.11-2020` §9.4.2.25).</span>
+
+<span class="sd">    The Organization Identifier is read as three octets, an OUI or CID; the</span>
+<span class="sd">    last two octets of a five-octet OUI-36 stay in :attr:`data`.</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: Organization Identifier, three octets.</span>
+    <span class="n">oui</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: Vendor-specific content.</span>
+    <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">oui</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span></div>
+
+
+
+<div class="viewcode-block" id="HECapabilities">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.HECapabilities">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HECapabilities</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the HE Capabilities element (:ieee:`802.11ax-2021` §9.4.2.248).</span>
+
+<span class="sd">    The Supported HE-MCS And NSS Set holds 4 octets, 4 more where B3 of HE</span>
+<span class="sd">    PHY Capabilities Information (160 MHz) is set, and 4 more where B4</span>
+<span class="sd">    (80+80 MHz) is; PPE Thresholds is present where B55 is set.</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: HE MAC Capabilities Information, 6 octets, as a little-endian integer.</span>
+    <span class="n">mac_capabilities</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: HE PHY Capabilities Information, 11 octets, as a little-endian integer.</span>
+    <span class="n">phy_capabilities</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Supported HE-MCS And NSS Set, 4, 8 or 12 octets.</span>
+    <span class="n">mcs_nss_set</span><span class="p">:</span> <span class="s1">'bytes'</span>
+    <span class="c1">#: PPE Thresholds, or :obj:`None` where absent.</span>
+    <span class="n">ppe_thresholds</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mac_capabilities</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">phy_capabilities</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">mcs_nss_set</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">ppe_thresholds</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
+
+
+
+<div class="viewcode-block" id="HEOperation">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.data.HEOperation">[docs]</a>
+<span class="nd">@info_final</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">HEOperation</span><span class="p">(</span><span class="n">ElementData</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data model for the HE Operation element (:ieee:`802.11ax-2021` §9.4.2.249).</span>
+
+<span class="sd">    HE Operation Parameters announces the optional fields: B14 VHT Operation</span>
+<span class="sd">    Information, B15 Max Co-Hosted BSSID Indicator, and B17 6 GHz Operation</span>
+<span class="sd">    Information.</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">#: HE Operation Parameters, 3 octets, as a little-endian integer.</span>
+    <span class="n">parameters</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: BSS Color Information.</span>
+    <span class="n">bss_color_information</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: Basic HE-MCS And NSS Set, 2 octets, as a little-endian integer.</span>
+    <span class="n">basic_mcs_nss_set</span><span class="p">:</span> <span class="s1">'int'</span>
+    <span class="c1">#: VHT Operation Information, 3 octets, or :obj:`None` where absent.</span>
+    <span class="n">vht_operation_information</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span>
+    <span class="c1">#: Max Co-Hosted BSSID Indicator, or :obj:`None` where absent.</span>
+    <span class="n">max_cohosted_bssid_indicator</span><span class="p">:</span> <span class="s1">'Optional[int]'</span>
+    <span class="c1">#: 6 GHz Operation Information, 5 octets, or :obj:`None` where absent.</span>
+    <span class="n">six_ghz_operation_information</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span>
+
+    <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parameters</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">bss_color_information</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument,super-init-not-called,multiple-statements</span>
+                     <span class="n">basic_mcs_nss_set</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">vht_operation_information</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                     <span class="n">max_cohosted_bssid_indicator</span><span class="p">:</span> <span class="s1">'Optional[int]'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                     <span class="n">six_ghz_operation_information</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># pylint: disable=unused-argument</span></div>
 
 </pre></div>
         </article>
@@ -880,13 +1672,13 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=6e1acfe0"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=4abb51a1"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../../_static/copybutton.js?v=f281be69"></script>
-    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs";
 
 
 
@@ -1211,7 +2003,7 @@ const load = async () => {
             darkTheme = newDarkTheme;
             console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
             await mermaid.initialize(
-                {...{"startOnLoad": false, "flowchart": {"useMaxWidth": false}, "state": {"useMaxWidth": false}, "sequence": {"useMaxWidth": false}},
+                {...{"startOnLoad": false, "layout": "dagre", "look": "classic", "flowchart": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "state": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "sequence": {"useMaxWidth": false}},
                 ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
                 }
             );
@@ -1237,7 +2029,7 @@ const load = async () => {
 
 console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
 mermaid.initialize(
-    {...{"startOnLoad": false, "flowchart": {"useMaxWidth": false}, "state": {"useMaxWidth": false}, "sequence": {"useMaxWidth": false}},
+    {...{"startOnLoad": false, "layout": "dagre", "look": "classic", "flowchart": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "state": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "sequence": {"useMaxWidth": false}},
     ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
     }
 );

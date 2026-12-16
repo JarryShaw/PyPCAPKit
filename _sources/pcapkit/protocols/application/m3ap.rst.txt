@@ -1,0 +1,34 @@
+M3AP - M3 Application Protocol
+==============================
+
+.. module:: pcapkit.protocols.application.m3ap
+.. module:: pcapkit.protocols.application.m3ap.protocol
+
+:mod:`pcapkit.protocols.application.m3ap.protocol` contains
+:class:`~pcapkit.protocols.application.m3ap.protocol.M3AP`, which implements an
+extractor for the M3 Application Protocol (M3AP), as specified in 3GPP TS 36.444. It is
+a member of the :doc:`AP family <ap>`, whose page gives the decoding, the data models
+and the limitations its members share; its procedure codes and protocol IE IDs resolve
+to :class:`~pcapkit.const.m3ap.procedure_code.ProcedureCode` and
+:class:`~pcapkit.const.m3ap.protocol_ie.ProtocolIE`.
+
+M3AP is the MBMS control plane between the MCE and the MME, over M3.
+:attr:`SCTP.__proto__ <pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__>`
+dispatches PPID 44
+(:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_M3AP`)
+to it.
+
+.. versionadded:: 1.12.0
+
+.. autoclass:: pcapkit.protocols.application.m3ap.protocol.M3AP
+   :no-members:
+   :show-inheritance:
+
+   .. rubric:: Properties
+
+   .. autoproperty:: name
+
+   .. rubric:: Methods
+
+   .. automethod:: id
+   .. automethod:: index_member

@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.11.2 (stable)</strong></p>
+  <p>Version <strong>1.12.0 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/_modules/pcapkit/protocols/application/ngap/protocol.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/application/ngap/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.2/_modules/pcapkit/protocols/application/ngap/protocol.html">v1.11.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/_modules/pcapkit/protocols/application/ngap/protocol.html">v1.12.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -264,13 +264,17 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/link/index.html">Link Layer</a><input aria-label="Toggle navigation of Link Layer" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/link.html">Link Layer Base Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/ethernet.html">Ethernet Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/eap.html">EAP - Extensible Authentication Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/eapol.html">EAPOL - EAP over LANs</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/arp.html">ARP - Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/inarp.html">InARP - Inverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/frad.html">FRAD - Frame Relay Access Device</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/gre.html">GRE - Generic Routing Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/ieee802_11.html">IEEE 802.11 - Wireless LAN MAC Header</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2tp.html">L2TP - Layer Two Tunnelling Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2f.html">L2F - Layer Two Forwarding Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2tpv2.html">L2TPv2 - Layer Two Tunnelling Protocol Version 2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2tpv3.html">L2TPv3 - Layer Two Tunnelling Protocol Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/linux_sll.html">LinuxSLL - Linux “Cooked” Capture Encapsulation Family</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/linux_sll1.html">Linux “Cooked” Capture Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/linux_sll2.html">Linux “Cooked” Capture Encapsulation v2</a></li>
@@ -322,18 +326,39 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ap.html">AP - 3GPP Application Protocols</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/s1ap.html">S1AP - S1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rua.html">RUA - RANAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/hnbap.html">HNBAP - Home Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/nbap.html">NBAP - Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/x2ap.html">X2AP - X2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sabp.html">SABP - Service Area Broadcast Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rna.html">RNA - RNSAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/m2ap.html">M2AP - M2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/m3ap.html">M3AP - M3 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/xwap.html">XwAP - Xw Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/xnap.html">XnAP - Xn Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/f1ap.html">F1AP - F1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/e1ap.html">E1AP - E1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/e2ap.html">E2AP - E2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ddp.html">DDP - Direct Data Placement</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/forces.html">ForCES - Forwarding and Control Element Separation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mqtt.html">MQTT - Message Queuing Telemetry Transport</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mqttv311.html">MQTTv311 - MQTT Version 3.1.1</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mqttv5.html">MQTTv5 - MQTT Version 5.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/nntp.html">NNTP - Network News Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
@@ -342,9 +367,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/radius.html">RADIUS - Remote Authentication Dial In User Service</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rserpool.html">RSerPool - Reliable Server Pooling</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/asap.html">ASAP - Aggregate Server Access Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/enrp.html">ENRP - Endpoint Handlespace Redundancy Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/simco.html">SIMCO - Simple Middlebox Configuration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmp.html">SNMP - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmpv1.html">SNMPv1 - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmpv2c.html">SNMPv2c - Community-based SNMPv2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmpv3.html">SNMPv3 - Simple Network Management Protocol version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
@@ -355,6 +389,9 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/stpv0.html">STPv0 - Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rstp.html">RSTP - Rapid Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mstp.html">MSTP - Multiple Spanning Tree Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tali.html">TALI - Transport Adapter Layer Interface</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/taliv1.html">TALIv1 - Transport Adapter Layer Interface Version 1.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/taliv2.html">TALIv2 - Transport Adapter Layer Interface Version 2.0</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/misc/index.html">Auxiliary Protocols</a><input aria-label="Toggle navigation of Auxiliary Protocols" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -450,7 +487,10 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../../pcapkit/const/index.html">Constant Enumerations</a><input aria-label="Toggle navigation of Constant Enumerations" class="toctree-checkbox" id="toctree-checkbox-23" name="toctree-checkbox-23" role="switch" type="checkbox"/><label for="toctree-checkbox-23"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/reg.html">Protocol Type Registry Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/linux.html">Linux-Specific Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Constant Enumerations</a></li>
@@ -473,19 +513,42 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv2.html">SNMPv2 Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv2.html#module-pcapkit.const.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv2.html#module-pcapkit.const.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pcapng.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Constant Enumerations</a></li>
 </ul>
 </li>
@@ -493,7 +556,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/default.html">Base Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/reg.html">Protocol Type Registry Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/linux.html">Linux-Specific Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Vendor Crawlers</a></li>
@@ -516,19 +582,42 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv2.html">SNMPv2 Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv2.html#module-pcapkit.vendor.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv2.html#module-pcapkit.vendor.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pcapng.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Vendor Crawlers</a></li>
 </ul>
 </li>
@@ -542,6 +631,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
@@ -664,8 +754,8 @@
 
 <span class="sd">:mod:`pcapkit.protocols.application.ngap.protocol` holds</span>
 <span class="sd">:class:`~pcapkit.protocols.application.ngap.protocol.NGAP`, the extractor for the</span>
-<span class="sd">NG Application Protocol (NGAP) [*]_ of 3GPP TS 38.413, and the enumerations its</span>
-<span class="sd">decoded fields resolve to.</span>
+<span class="sd">NG Application Protocol (NGAP) [*]_ of 3GPP TS 38.413, a member of the</span>
+<span class="sd">:class:`~pcapkit.protocols.application.ap.protocol.AP` family.</span>
 
 <span class="sd">NGAP is the control plane between a 5G RAN node (gNB or ng-eNB) and an AMF.</span>
 <span class="sd">It runs over SCTP and is named by the DATA or I-DATA chunk's *payload</span>
@@ -674,82 +764,9 @@
 <span class="sd">PPID 60</span>
 <span class="sd">(:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NG_Application_Protocol`);</span>
 <span class="sd">see</span>
-<span class="sd">:func:`pcapkit.foundation.registry.protocols.transport.register_sctp`.</span>
-
-<span class="sd">An SCTP DATA or I-DATA chunk that names NGAP carries exactly one ``NGAP-PDU``,</span>
-<span class="sd">encoded in **aligned PER** (ALIGNED PACKED ENCODING RULES, :abbr:`APER`). The</span>
-<span class="sd">whole payload is the encoding, with no header or framing of its own, so none of</span>
-<span class="sd">its structure is visible until an ASN.1 decoder has run over it.</span>
-
-<span class="sd">Decoding therefore needs the optional |pycrate|_ dependency</span>
-<span class="sd">(``pip install pypcapkit[asn1]``). Without it an NGAP payload degrades as an</span>
-<span class="sd">unregistered PPID would, because</span>
-<span class="sd">:meth:`~pcapkit.protocols.protocol.Protocol._import_next_layer`, which</span>
-<span class="sd">:class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` inherits, is wrapped in</span>
-<span class="sd">:func:`~pcapkit.corekit.decorators.beholder` and falls back to</span>
-<span class="sd">:class:`~pcapkit.protocols.misc.raw.protocol.Raw`.</span>
-
-<span class="sd">Decoder Dependency</span>
-<span class="sd">------------------</span>
-
-<span class="sd">|pycrate|_ is used rather than a PER codec of our own. It</span>
-<span class="sd">**ships NGAP already compiled**, at ``pycrate_asn1dir/NGAP.py``, so the 3GPP</span>
-<span class="sd">ASN.1 source does not have to be vendored here and tracked across releases; and</span>
-<span class="sd">it is **pure Python**, with no compiled extension to build on any platform.</span>
-<span class="sd">Decoding costs 0.15 ms per PDU, the same order as :mod:`pcapkit`'s own</span>
-<span class="sd">per-packet cost, so the generic strategy below is not paying for the</span>
-<span class="sd">convenience.</span>
-
-<span class="sd">Generic Conversion</span>
-<span class="sd">------------------</span>
-
-<span class="sd">The decoded value tree is mapped into :class:`~pcapkit.corekit.infoclass.Info`</span>
-<span class="sd">objects **structurally**, by ASN.1 shape rather than by procedure:</span>
-
-<span class="sd">==========================================================  ==========================================================</span>
-<span class="sd">ASN.1 / |pycrate|_ shape                                    :mod:`pcapkit` model</span>
-<span class="sd">==========================================================  ==========================================================</span>
-<span class="sd">``SEQUENCE`` / ``SET`` (a dict)                             :class:`~pcapkit.protocols.application.ngap.data.Sequence`</span>
-<span class="sd">``SEQUENCE OF`` (a list)                                    :obj:`list`</span>
-<span class="sd">``CHOICE`` / open type                                      :class:`~pcapkit.protocols.application.ngap.data.Choice`</span>
-<span class="sd">``BIT STRING``                                              :class:`~pcapkit.protocols.application.ngap.data.BitString`</span>
-<span class="sd">``INTEGER``, ``OCTET STRING``, ``ENUMERATED``, ``BOOLEAN``  kept as :obj:`int`, :obj:`bytes`, :obj:`str`, :obj:`bool`</span>
-<span class="sd">==========================================================  ==========================================================</span>
-
-<span class="sd">That is a deliberate trade: every elementary procedure and protocol IE</span>
-<span class="sd">decodes, and a new 3GPP release needs no code change here, at the cost of</span>
-<span class="sd">per-IE typing, so an IE's value is reported in the specification's own shape.</span>
-<span class="sd">The PDU kind, procedure code, criticality, message type name and IE list are</span>
-<span class="sd">first-class fields on :class:`~pcapkit.protocols.application.ngap.data.NGAP`</span>
-<span class="sd">regardless.</span>
-
-<span class="sd">Known Limitations</span>
-<span class="sd">-----------------</span>
-
-<span class="sd">* **NGAP over DTLS over SCTP is not decoded as NGAP.** :attr:`SCTP.__proto__</span>
-<span class="sd">  &lt;pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__&gt;` dispatches PPID 66</span>
-<span class="sd">  (:attr:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier.PayloadProtocolIdentifier_3GPP_NGAP_over_DTLS_over_SCTP`)</span>
-<span class="sd">  to :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`, which decodes the</span>
-<span class="sd">  handshake and keeps the ``application_data`` record carrying the ``NGAP-PDU`` as</span>
-<span class="sd">  ciphertext.</span>
-<span class="sd">* **The specification version is that of the installed decoder, not this</span>
-<span class="sd">  package's.** :class:`~pcapkit.const.ngap.procedure_code.ProcedureCode` and</span>
-<span class="sd">  :class:`~pcapkit.const.ngap.protocol_ie.ProtocolIE` were generated from</span>
-<span class="sd">  ``NGAP_Constants`` of |pycrate|_ 0.8.1 (Release-18-era), so a newer NGAP in</span>
-<span class="sd">  |pycrate|_ decodes values these enumerations do not name. Such a value</span>
-<span class="sd">  resolves to a non-registering member called ``Unassigned`` rather than</span>
-<span class="sd">  failing or adding a member to either enumeration -- see</span>
-<span class="sd">  :meth:`pcapkit.corekit.enum.EnumRegistry._unregistered_member`.</span>
-<span class="sd">* **NGAP over a fragmented SCTP association is not reassembled here.** A DATA</span>
-<span class="sd">  or I-DATA chunk is decoded on its own, so an ``NGAP-PDU`` split across chunks</span>
-<span class="sd">  by SCTP fragmentation fails to decode, and a later I-DATA fragment, which</span>
-<span class="sd">  carries no PPID, is kept raw. ``Extractor(fin, reassembly=['sctp'])``</span>
-<span class="sd">  reassembles the message</span>
-<span class="sd">  (:class:`~pcapkit.foundation.reassembly.sctp.reassembly.SCTP`), and</span>
-<span class="sd">  :func:`~pcapkit.foundation.analysis.sctp.sctp_message` decodes it.</span>
-<span class="sd">* **Private IEs** (``PrivateMessage``) **carry no schema.** Their contents are</span>
-<span class="sd">  vendor defined, so the generic conversion reports whatever ASN.1 shape the</span>
-<span class="sd">  encoding declares and cannot name the fields.</span>
+<span class="sd">:func:`pcapkit.foundation.registry.protocols.transport.register_sctp`. Its</span>
+<span class="sd">``NGAP-PDU`` is read through |pycrate|_'s ``pycrate_asn1dir.NGAP``, as the family</span>
+<span class="sd">base describes.</span>
 
 <span class="sd">.. versionchanged:: 1.11.0</span>
 
@@ -758,267 +775,41 @@
 <span class="sd">   registered to :class:`NGAP` and fell back to</span>
 <span class="sd">   :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`2971`).</span>
 
+<span class="sd">.. versionremoved:: 1.12.0</span>
+
+<span class="sd">   ``pcapkit.protocols.application.ngap.protocol.load_pycrate``,</span>
+<span class="sd">   ``pcapkit.protocols.application.ngap.protocol.PDUKind``,</span>
+<span class="sd">   ``pcapkit.protocols.application.ngap.protocol.Criticality``,</span>
+<span class="sd">   ``pcapkit.protocols.application.ngap.protocol._PYCRATE``,</span>
+<span class="sd">   ``pcapkit.protocols.application.ngap.protocol._PDU_LOCK``,</span>
+<span class="sd">   ``pcapkit.protocols.application.ngap.protocol._convert`` and</span>
+<span class="sd">   ``pcapkit.protocols.application.ngap.protocol._revert``, and the modules</span>
+<span class="sd">   ``pcapkit.protocols.application.ngap.schema`` and</span>
+<span class="sd">   ``pcapkit.protocols.application.ngap.data``, with no alias: they moved to</span>
+<span class="sd">   :mod:`pcapkit.protocols.application.ap`, the family base every 3GPP</span>
+<span class="sd">   application protocol shares (:issue:`3012`).</span>
+
 <span class="sd">.. [*] https://en.wikipedia.org/wiki/NG_Application_Protocol</span>
 
 <span class="sd">"""</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
-
-<span class="kn">from</span><span class="w"> </span><span class="nn">aenum</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntEnum</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ngap.procedure_code</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProcedureCode</span> <span class="k">as</span> <span class="n">Enum_ProcedureCode</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.ngap.protocol_ie</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolIE</span> <span class="k">as</span> <span class="n">Enum_ProtocolIE</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.apptype.sctp</span><span class="w"> </span><span class="kn">import</span> <span class="n">SCTP</span> <span class="k">as</span> <span class="n">Enum_SCTP</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumLookup</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.infoclass</span><span class="w"> </span><span class="kn">import</span> <span class="n">Info</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.application</span><span class="w"> </span><span class="kn">import</span> <span class="n">Application</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ngap.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">IE</span> <span class="k">as</span> <span class="n">Data_IE</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ngap.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">NGAP</span> <span class="k">as</span> <span class="n">Data_NGAP</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ngap.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">BitString</span> <span class="k">as</span> <span class="n">Data_BitString</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ngap.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Choice</span> <span class="k">as</span> <span class="n">Data_Choice</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ngap.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span> <span class="k">as</span> <span class="n">Data_Sequence</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ngap.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">NGAP</span> <span class="k">as</span> <span class="n">Schema_NGAP</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.compat</span><span class="w"> </span><span class="kn">import</span> <span class="n">StrEnum</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn_missing_extra</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ap.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">AP</span> <span class="k">as</span> <span class="n">Data_AP</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ap.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">AP</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ap.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">AP</span> <span class="k">as</span> <span class="n">Schema_AP</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NoReturn</span><span class="p">,</span> <span class="n">Optional</span>
-
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
 
-<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'NGAP'</span><span class="p">,</span> <span class="s1">'PDUKind'</span><span class="p">,</span> <span class="s1">'Criticality'</span><span class="p">]</span>
-
-<span class="c1">#: Cached ``NGAP-PDU`` object; see :func:`load_pycrate`. :data:`NotImplemented`</span>
-<span class="c1">#: means the import has not been attempted yet, :data:`None` that it was</span>
-<span class="c1">#: attempted and |pycrate|_ is not installed, and anything else is the loaded</span>
-<span class="c1">#: object. "Not installed" is kept apart from "not attempted" so that a capture</span>
-<span class="c1">#: full of NGAP packets does not pay for a failing import on every frame.</span>
-<span class="n">_PYCRATE</span> <span class="o">=</span> <span class="bp">NotImplemented</span>  <span class="c1"># type: Any</span>
-
-<span class="c1">#: Guards the module-level ``NGAP-PDU`` object returned by :func:`load_pycrate`.</span>
-<span class="c1">#: That object is *stateful*: ``from_aper`` stores the decoded value on it</span>
-<span class="c1">#: and ``get_val`` hands back the decoder's own containers rather than</span>
-<span class="c1">#: copies, so two decodes running concurrently through it would each see the</span>
-<span class="c1">#: other's tree. The lock is held across the conversion, not merely across the</span>
-<span class="c1">#: decode, for that second reason.</span>
-<span class="n">_PDU_LOCK</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
-
-
-<div class="viewcode-block" id="load_pycrate">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.load_pycrate">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">load_pycrate</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Any]'</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Load the optional |pycrate|_ ``NGAP-PDU`` object.</span>
-
-<span class="sd">    Returns:</span>
-<span class="sd">        ``pycrate_asn1dir.NGAP.NGAP_PDU_Descriptions.NGAP_PDU``, the ``CHOICE``</span>
-<span class="sd">        over ``initiatingMessage`` / ``successfulOutcome`` /</span>
-<span class="sd">        ``unsuccessfulOutcome`` that is the entry point of the compiled</span>
-<span class="sd">        specification, or :data:`None` when |pycrate|_ is not installed.</span>
-
-<span class="sd">    Notes:</span>
-<span class="sd">        The import is attempted at most once and the outcome is cached. It is</span>
-<span class="sd">        not free even when it succeeds -- ``pycrate_asn1dir.NGAP`` is a 4.9 MB</span>
-<span class="sd">        module -- which is the other reason it happens here rather than at</span>
-<span class="sd">        module import: neither ``import pcapkit`` nor the documentation build</span>
-<span class="sd">        should pay for it.</span>
-
-<span class="sd">    """</span>
-    <span class="k">global</span> <span class="n">_PYCRATE</span>  <span class="c1"># pylint: disable=global-statement</span>
-
-    <span class="k">if</span> <span class="n">_PYCRATE</span> <span class="ow">is</span> <span class="bp">NotImplemented</span><span class="p">:</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="kn">from</span><span class="w"> </span><span class="nn">pycrate_asn1dir.NGAP</span><span class="w"> </span><span class="kn">import</span> \
-                <span class="n">NGAP_PDU_Descriptions</span>  <span class="c1"># pylint: disable=import-outside-toplevel</span>
-        <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-            <span class="n">_PYCRATE</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">_PYCRATE</span> <span class="o">=</span> <span class="n">NGAP_PDU_Descriptions</span><span class="o">.</span><span class="n">NGAP_PDU</span>
-    <span class="k">return</span> <span class="n">_PYCRATE</span></div>
-
-
-
-<span class="c1">##############################################################################</span>
-<span class="c1"># Enumerations.</span>
-<span class="c1">#</span>
-<span class="c1"># PDUKind and Criticality are closed ASN.1 ENUMERATED types, so they are</span>
-<span class="c1"># hand-written here, like the closed mh.py helper enums (#877).</span>
-<span class="c1">#</span>
-<span class="c1"># ProcedureCode and ProtocolIE grow with 3GPP TS 38.413, which is published</span>
-<span class="c1"># only as a PDF, so they are generated from pycrate's compiled specification</span>
-<span class="c1"># (pycrate_asn1dir.NGAP's NGAP_Constants, #880) into pcapkit.const.ngap by</span>
-<span class="c1"># pcapkit.vendor.ngap.procedure_code and pcapkit.vendor.ngap.protocol_ie, and</span>
-<span class="c1"># imported here with no re-export (#1744). Only the crawler needs pycrate.</span>
-<span class="c1">#</span>
-<span class="c1"># The SCTP payload protocol identifiers are IANA's, from</span>
-<span class="c1"># pcapkit.const.sctp.payload_protocol_identifier.</span>
-<span class="c1">##############################################################################</span>
-
-
-<div class="viewcode-block" id="PDUKind">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.PDUKind">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">PDUKind</span><span class="p">(</span><span class="n">EnumLookup</span><span class="p">,</span> <span class="n">StrEnum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Which alternative of the ``NGAP-PDU`` ``CHOICE`` a PDU is.</span>
-
-<span class="sd">    The values are spelled as the ASN.1 identifiers, so that a name decoded by</span>
-<span class="sd">    |pycrate|_ resolves by value.</span>
-
-<span class="sd">    Built on :class:`~pcapkit.corekit.enum.EnumLookup`, the lookup contract</span>
-<span class="sd">    shared by every non-registry enumeration (:issue:`877`). The class defines</span>
-<span class="sd">    neither ``get`` nor ``_missing_`` of its own.</span>
-
-<span class="sd">    """</span>
-
-    <span class="c1">#: A procedure's request, or a class 2 procedure's only message.</span>
-    <span class="n">INITIATING_MESSAGE</span> <span class="o">=</span> <span class="s1">'initiatingMessage'</span>
-    <span class="c1">#: A class 1 procedure's successful response.</span>
-    <span class="n">SUCCESSFUL_OUTCOME</span> <span class="o">=</span> <span class="s1">'successfulOutcome'</span>
-    <span class="c1">#: A class 1 procedure's unsuccessful response.</span>
-    <span class="n">UNSUCCESSFUL_OUTCOME</span> <span class="o">=</span> <span class="s1">'unsuccessfulOutcome'</span></div>
-
-
-
-<div class="viewcode-block" id="Criticality">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.Criticality">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">Criticality</span><span class="p">(</span><span class="n">EnumLookup</span><span class="p">,</span> <span class="n">IntEnum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""[Criticality] What a receiver must do with an IE it does not understand.</span>
-
-<span class="sd">    Members are named for the ASN.1 identifiers rather than upper-cased, so</span>
-<span class="sd">    that :meth:`~pcapkit.corekit.enum.EnumLookup.get` resolves a name decoded</span>
-<span class="sd">    by |pycrate|_ through the standard member map. The values are the</span>
-<span class="sd">    ``ENUMERATED`` indices, which is what goes on the wire.</span>
-
-<span class="sd">    Carries no ``get`` of its own: the inherited</span>
-<span class="sd">    :meth:`~pcapkit.corekit.enum.EnumLookup.get` is used as is, so an unknown</span>
-<span class="sd">    *name* is :exc:`KeyError`-shaped, exactly as ``E['nosuch']`` is on a stdlib</span>
-<span class="sd">    :class:`~enum.Enum` (:issue:`923`), and an unknown *value* raises</span>
-<span class="sd">    :exc:`ValueError`.</span>
-
-<span class="sd">    A ``default`` is honoured only when it names a registered value:</span>
-<span class="sd">    ``get('nosuch', Criticality.reject)`` answers ``reject``, and</span>
-<span class="sd">    ``get('nosuch', 99)`` raises. A member-valued ``default`` resolves through</span>
-<span class="sd">    ``_value2member_map_`` and never through the constructor, so on this closed</span>
-<span class="sd">    ASN.1 ``ENUMERATED`` with no extension marker no path can mint a fourth</span>
-<span class="sd">    value; see :meth:`_missing_`, which refuses one outright.</span>
-
-<span class="sd">    """</span>
-
-    <span class="c1">#: Reject the whole message.</span>
-    <span class="n">reject</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="c1">#: Ignore the IE and carry on.</span>
-    <span class="n">ignore</span> <span class="o">=</span> <span class="mi">1</span>
-    <span class="c1">#: Ignore the IE, carry on, and report it.</span>
-    <span class="n">notify</span> <span class="o">=</span> <span class="mi">2</span>
-
-
-<div class="viewcode-block" id="Criticality._missing_">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.Criticality._missing_">[docs]</a>
-    <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_missing_</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'NoReturn'</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Lookup function used when value is not found.</span>
-
-<span class="sd">        Args:</span>
-<span class="sd">            value: Value to get enum item.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ValueError: Always. :class:`~pcapkit.protocols.application.ngap.protocol.Criticality` is an ``ENUMERATED``</span>
-<span class="sd">                with no extension marker, so a fourth value cannot be encoded and a</span>
-<span class="sd">                lookup for one is a bug rather than a newer specification.</span>
-
-<span class="sd">        """</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'</span><span class="si">%r</span><span class="s1"> is not a valid </span><span class="si">%s</span><span class="s1">'</span> <span class="o">%</span> <span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span><span class="p">))</span></div>
-</div>
-
-
-
-
-
-<span class="c1">##############################################################################</span>
-<span class="c1"># Value tree conversion.</span>
-<span class="c1">##############################################################################</span>
-
-
-<div class="viewcode-block" id="_convert">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol._convert">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">_convert</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Any'</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Convert a |pycrate|_ decoded value into :mod:`pcapkit` data models.</span>
-
-<span class="sd">    Args:</span>
-<span class="sd">        value: A node of the tree returned by ``NGAP_PDU.get_val()``.</span>
-
-<span class="sd">    Returns:</span>
-<span class="sd">        The same tree, with mappings as</span>
-<span class="sd">        :class:`~pcapkit.protocols.application.ngap.data.Sequence`, ``CHOICE``</span>
-<span class="sd">        pairs as :class:`~pcapkit.protocols.application.ngap.data.Choice`, and</span>
-<span class="sd">        ``BIT STRING`` pairs as</span>
-<span class="sd">        :class:`~pcapkit.protocols.application.ngap.data.BitString`.</span>
-
-<span class="sd">    Notes:</span>
-<span class="sd">        The 2-tuple shapes are told apart by their first element, which is</span>
-<span class="sd">        unambiguous: |pycrate|_ spells a ``CHOICE`` as ``(name, value)`` with a</span>
-<span class="sd">        :obj:`str` name and a ``BIT STRING`` as ``(bits, length)`` with two</span>
-<span class="sd">        :obj:`int`. Any other tuple is passed through with its members</span>
-<span class="sd">        converted, so an ASN.1 construct not listed above degrades to its own</span>
-<span class="sd">        shape rather than being mangled into one of these.</span>
-
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">Data_Sequence</span><span class="p">({</span><span class="n">key</span><span class="p">:</span> <span class="n">_convert</span><span class="p">(</span><span class="n">val</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">_convert</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="p">]</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="nb">str</span><span class="p">):</span>
-                <span class="k">return</span> <span class="n">Data_Choice</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">value</span><span class="o">=</span><span class="n">_convert</span><span class="p">(</span><span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="nb">int</span><span class="p">):</span>
-                <span class="k">return</span> <span class="n">Data_BitString</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">length</span><span class="o">=</span><span class="n">value</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
-        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">_convert</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">value</span></div>
-
-
-
-<div class="viewcode-block" id="_revert">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol._revert">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">_revert</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Any'</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Convert :mod:`pcapkit` data models back into a |pycrate|_ value.</span>
-
-<span class="sd">    Args:</span>
-<span class="sd">        value: A node of a tree produced by :func:`_convert`, or the equivalent</span>
-<span class="sd">            plain Python value.</span>
-
-<span class="sd">    Returns:</span>
-<span class="sd">        The same tree in the shape ``NGAP_PDU.set_val()`` expects.</span>
-
-<span class="sd">    Notes:</span>
-<span class="sd">        :class:`~pcapkit.protocols.application.ngap.data.Choice` and</span>
-<span class="sd">        :class:`~pcapkit.protocols.application.ngap.data.BitString` are tested</span>
-<span class="sd">        before :class:`~pcapkit.corekit.infoclass.Info`, since they are</span>
-<span class="sd">        subclasses of it and would otherwise be reverted to mappings.</span>
-
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Data_Choice</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">_revert</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">value</span><span class="p">))</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Data_BitString</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">value</span><span class="o">.</span><span class="n">length</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Info</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">_revert</span><span class="p">(</span><span class="n">value</span><span class="p">[</span><span class="n">key</span><span class="p">])</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">value</span><span class="p">}</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">_revert</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="p">]</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
-        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">_revert</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">value</span></div>
-
-
-
-<span class="c1">##############################################################################</span>
-<span class="c1"># Protocol.</span>
-<span class="c1">##############################################################################</span>
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'NGAP'</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="NGAP">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">NGAP</span><span class="p">(</span><span class="n">Application</span><span class="p">[</span><span class="n">Data_NGAP</span><span class="p">,</span> <span class="n">Schema_NGAP</span><span class="p">],</span>
-           <span class="n">data</span><span class="o">=</span><span class="n">Data_NGAP</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">Schema_NGAP</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NGAP</span><span class="p">(</span><span class="n">AP</span><span class="p">[</span><span class="n">Data_AP</span><span class="p">,</span> <span class="n">Schema_AP</span><span class="p">],</span> <span class="n">schema</span><span class="o">=</span><span class="n">Schema_AP</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">Data_AP</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""This class implements NG Application Protocol.</span>
 
 <span class="sd">    .. versionchanged:: 1.6.0</span>
@@ -1035,7 +826,22 @@
 <span class="sd">       :exc:`~pcapkit.utilities.warnings.MissingExtraWarning` naming</span>
 <span class="sd">       ``pip install pypcapkit[asn1]`` before raising (:issue:`3659`).</span>
 
+<span class="sd">    .. versionchanged:: 1.12.0</span>
+
+<span class="sd">       A member of the :class:`~pcapkit.protocols.application.ap.protocol.AP`</span>
+<span class="sd">       family, which reads and makes the PDU, and whose data model,</span>
+<span class="sd">       :class:`~pcapkit.protocols.application.ap.data.AP`, :meth:`read` returns</span>
+<span class="sd">       (:issue:`3012`).</span>
+
 <span class="sd">    """</span>
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Defaults.</span>
+    <span class="c1">##########################################################################</span>
+
+    <span class="n">__asn1__</span> <span class="o">=</span> <span class="s1">'NGAP'</span>
+    <span class="n">__procedure__</span> <span class="o">=</span> <span class="n">Enum_ProcedureCode</span>
+    <span class="n">__ie__</span> <span class="o">=</span> <span class="n">Enum_ProtocolIE</span>
 
     <span class="c1">##########################################################################</span>
     <span class="c1"># Properties.</span>
@@ -1046,180 +852,21 @@
 <span class="w">        </span><span class="sd">"""Name of current protocol."""</span>
         <span class="k">return</span> <span class="s1">'NG Application Protocol'</span>
 
-    <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">length</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Header length of current protocol.</span>
-
-<span class="sd">        NGAP prefixes its payload with nothing and carries no next layer, so the</span>
-<span class="sd">        whole ``NGAP-PDU`` *is* the header and this is its length. That is not</span>
-<span class="sd">        :meth:`self.__length_hint__ &lt;NGAP.__length_hint__&gt;`, which reports the</span>
-<span class="sd">        four-octet prefix common to every PDU rather than this PDU's size.</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__header__</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
-
     <span class="c1">##########################################################################</span>
     <span class="c1"># Methods.</span>
     <span class="c1">##########################################################################</span>
 
-<div class="viewcode-block" id="NGAP.read">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP.read">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Data_NGAP'</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
-<span class="w">        </span><span class="sd">"""Read NG Application Protocol (NGAP).</span>
-
-<span class="sd">        Args:</span>
-<span class="sd">            length: Length of packet data.</span>
-<span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
+<div class="viewcode-block" id="NGAP.id">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP.id">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">id</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Literal["NGAP"]]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Index ID of the protocol.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Parsed packet data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If |pycrate|_ is not installed, if the payload is</span>
-<span class="sd">                not a well formed aligned PER ``NGAP-PDU``, or if octets follow</span>
-<span class="sd">                the ``NGAP-PDU``. A whole octet left over is not part of it: an</span>
-<span class="sd">                SCTP DATA chunk holds one whole message (RFC 9260 §1.3, §3.3.1),</span>
-<span class="sd">                and APER pads to the octet (X.691 (02/2021) §11.1.4-5).</span>
-
-<span class="sd">        Warns:</span>
-<span class="sd">            MissingExtraWarning: If |pycrate|_ is not installed, the first time</span>
-<span class="sd">                the ``asn1`` extra is needed (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).</span>
+<span class="sd">            Index ID of the protocol.</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">length</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-        <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span>
-
-        <span class="n">pdu</span> <span class="o">=</span> <span class="n">load_pycrate</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">pdu</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">warn_missing_extra</span><span class="p">(</span><span class="s1">'asn1'</span><span class="p">,</span> <span class="s1">'decoding NGAP needs the optional "pycrate" dependency, '</span>
-                                       <span class="s1">'which is not installed'</span><span class="p">)</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s1">'NGAP: decoding needs the optional "pycrate" dependency, '</span>
-                                <span class="s1">'which is not installed; pip install pypcapkit[asn1]'</span><span class="p">)</span>
-
-        <span class="k">with</span> <span class="n">_PDU_LOCK</span><span class="p">:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="c1"># NOTE: No `reset_val()`: it costs ~105 ms against the decode's</span>
-                <span class="c1"># ~0.15 ms, and `from_aper()` overwrites the stored value anyway.</span>
-                <span class="kn">from</span><span class="w"> </span><span class="nn">pycrate_core.charpy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Charpy</span>  <span class="c1"># pylint: disable=import-outside-toplevel</span>
-
-                <span class="c1"># NOTE: Decoded from a `Charpy`, so the unconsumed suffix that a</span>
-                <span class="c1"># bare `from_aper(bytes)` ignores can be measured.</span>
-                <span class="n">char</span> <span class="o">=</span> <span class="n">Charpy</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
-                <span class="n">pdu</span><span class="o">.</span><span class="n">from_aper</span><span class="p">(</span><span class="n">char</span><span class="p">)</span>
-                <span class="n">trailing</span> <span class="o">=</span> <span class="n">char</span><span class="o">.</span><span class="n">len_byte</span><span class="p">()</span>
-                <span class="k">if</span> <span class="n">trailing</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'NGAP: </span><span class="si">{</span><span class="n">trailing</span><span class="si">}</span><span class="s1"> octet(s) after the NGAP-PDU'</span><span class="p">)</span>
-                <span class="n">kind</span><span class="p">,</span> <span class="n">body</span> <span class="o">=</span> <span class="n">pdu</span><span class="o">.</span><span class="n">get_val</span><span class="p">()</span>
-
-                <span class="n">message</span><span class="p">,</span> <span class="n">message_body</span> <span class="o">=</span> <span class="n">body</span><span class="p">[</span><span class="s1">'value'</span><span class="p">]</span>
-
-                <span class="c1"># NOTE: Converted under the lock: `get_val()` returns the decoder's own</span>
-                <span class="c1"># containers, which the next decode through this shared object rewrites.</span>
-                <span class="n">value</span> <span class="o">=</span> <span class="n">_convert</span><span class="p">(</span><span class="n">message_body</span><span class="p">)</span>
-
-                <span class="n">ies</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[Data_IE]</span>
-                <span class="k">for</span> <span class="n">ie</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'protocolIEs'</span><span class="p">)</span> <span class="ow">or</span> <span class="p">():</span>
-                    <span class="n">choice</span> <span class="o">=</span> <span class="n">ie</span><span class="p">[</span><span class="s1">'value'</span><span class="p">]</span>
-                    <span class="n">ies</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Data_IE</span><span class="p">(</span>
-                        <span class="nb">id</span><span class="o">=</span><span class="n">Enum_ProtocolIE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ie</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]),</span>
-                        <span class="n">criticality</span><span class="o">=</span><span class="n">Criticality</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ie</span><span class="p">[</span><span class="s1">'criticality'</span><span class="p">]),</span>
-                        <span class="nb">type</span><span class="o">=</span><span class="n">choice</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-                        <span class="n">value</span><span class="o">=</span><span class="n">choice</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-                    <span class="p">))</span>
-
-                <span class="n">ngap</span> <span class="o">=</span> <span class="n">Data_NGAP</span><span class="p">(</span>
-                    <span class="n">kind</span><span class="o">=</span><span class="n">PDUKind</span><span class="p">(</span><span class="n">kind</span><span class="p">),</span>
-                    <span class="n">procedure</span><span class="o">=</span><span class="n">Enum_ProcedureCode</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">body</span><span class="p">[</span><span class="s1">'procedureCode'</span><span class="p">]),</span>
-                    <span class="n">criticality</span><span class="o">=</span><span class="n">Criticality</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">body</span><span class="p">[</span><span class="s1">'criticality'</span><span class="p">]),</span>
-                    <span class="n">message</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
-                    <span class="n">ies</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">ies</span><span class="p">),</span>
-                    <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
-                <span class="p">)</span>
-            <span class="k">except</span> <span class="n">ProtocolError</span><span class="p">:</span>
-                <span class="c1"># NOTE: Already specific, such as the trailing-octet check, so</span>
-                <span class="c1"># not relabelled "malformed NGAP-PDU" below.</span>
-                <span class="k">raise</span>
-            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-                <span class="c1"># NOTE: `Exception` on purpose: pycrate raises `ASN1Err`, `CharpyErr`,</span>
-                <span class="c1"># `KeyError` or `IndexError` (when truncated), none a pcapkit exception.</span>
-                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'NGAP: malformed NGAP-PDU: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
-        <span class="k">return</span> <span class="n">ngap</span></div>
-
-
-<div class="viewcode-block" id="NGAP.make">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP.make">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">make</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
-             <span class="n">kind</span><span class="p">:</span> <span class="s1">'PDUKind | str'</span> <span class="o">=</span> <span class="n">PDUKind</span><span class="o">.</span><span class="n">INITIATING_MESSAGE</span><span class="p">,</span>
-             <span class="n">procedure</span><span class="p">:</span> <span class="s1">'Optional[Enum_ProcedureCode | int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-             <span class="n">criticality</span><span class="p">:</span> <span class="s1">'Criticality | int'</span> <span class="o">=</span> <span class="n">Criticality</span><span class="o">.</span><span class="n">reject</span><span class="p">,</span>
-             <span class="n">message</span><span class="p">:</span> <span class="s1">'Optional[str]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-             <span class="n">value</span><span class="p">:</span> <span class="s1">'Any'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-             <span class="n">data</span><span class="p">:</span> <span class="s1">'Optional[bytes]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-             <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Schema_NGAP'</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Make (construct) packet data.</span>
-
-<span class="sd">        Args:</span>
-<span class="sd">            kind: Which ``NGAP-PDU`` alternative to construct.</span>
-<span class="sd">            procedure: Procedure code.</span>
-<span class="sd">            criticality: Criticality of the procedure.</span>
-<span class="sd">            message: Name of the message type, e.g. ``NGSetupRequest``.</span>
-<span class="sd">            value: Message body, either as</span>
-<span class="sd">                :class:`~pcapkit.protocols.application.ngap.data.Sequence` from</span>
-<span class="sd">                a previous :meth:`read` or as the plain Python value</span>
-<span class="sd">                |pycrate|_ expects.</span>
-<span class="sd">            data: Pre-encoded ``NGAP-PDU``. When given, it is used verbatim and</span>
-<span class="sd">                every other argument is ignored, which is also the only path</span>
-<span class="sd">                that does not need |pycrate|_.</span>
-<span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            Constructed packet data.</span>
-
-<span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If ``data`` is not given and either ``procedure`` or</span>
-<span class="sd">                ``message`` is missing, if ``procedure`` (``0..255``) or</span>
-<span class="sd">                ``criticality`` (two bits) is a name, a :obj:`bool`, or a</span>
-<span class="sd">                member or code its field cannot carry, if |pycrate|_ is not</span>
-<span class="sd">                installed, or if the arguments do not describe a message the</span>
-<span class="sd">                specification can encode.</span>
-
-<span class="sd">        Warns:</span>
-<span class="sd">            MissingExtraWarning: If |pycrate|_ is not installed, the first time</span>
-<span class="sd">                the ``asn1`` extra is needed (:func:`~pcapkit.utilities.warnings.warn_missing_extra`).</span>
-
-<span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">Schema_NGAP</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="nb">bytes</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
-
-        <span class="k">if</span> <span class="n">procedure</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">message</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s2">"NGAP: 'procedure' and 'message' are required "</span>
-                                <span class="s2">"when 'data' is not given"</span><span class="p">)</span>
-        <span class="c1"># NOTE: ProcedureCode is INTEGER (0..255); Criticality, an ENUMERATED of</span>
-        <span class="c1"># three, takes two bits in aligned PER (3GPP TS 38.413).</span>
-        <span class="n">procedure_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">procedure</span><span class="p">,</span> <span class="n">Enum_ProcedureCode</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'procedure code'</span><span class="p">)</span>
-        <span class="n">criticality_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">criticality</span><span class="p">,</span> <span class="n">Criticality</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'criticality'</span><span class="p">)</span>
-
-        <span class="n">pdu</span> <span class="o">=</span> <span class="n">load_pycrate</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">pdu</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">warn_missing_extra</span><span class="p">(</span><span class="s1">'asn1'</span><span class="p">,</span> <span class="s1">'encoding NGAP needs the optional "pycrate" dependency, '</span>
-                                       <span class="s1">'which is not installed'</span><span class="p">)</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="s1">'NGAP: encoding needs the optional "pycrate" dependency, '</span>
-                                <span class="s1">'which is not installed; pip install pypcapkit[asn1]'</span><span class="p">)</span>
-
-        <span class="k">with</span> <span class="n">_PDU_LOCK</span><span class="p">:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">pdu</span><span class="o">.</span><span class="n">set_val</span><span class="p">((</span><span class="n">PDUKind</span><span class="p">(</span><span class="n">kind</span><span class="p">)</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="p">{</span>
-                    <span class="s1">'procedureCode'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">procedure_</span><span class="p">),</span>
-                    <span class="s1">'criticality'</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">criticality_</span><span class="p">,</span> <span class="s1">'name'</span><span class="p">,</span> <span class="n">criticality_</span><span class="p">),</span>
-                    <span class="s1">'value'</span><span class="p">:</span> <span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">_revert</span><span class="p">(</span><span class="n">value</span><span class="p">)),</span>
-                <span class="p">}))</span>
-                <span class="n">encoded</span> <span class="o">=</span> <span class="n">pdu</span><span class="o">.</span><span class="n">to_aper</span><span class="p">()</span>
-            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-                <span class="c1"># NOTE: same reasoning as the read path -- pycrate's encoder</span>
-                <span class="c1"># raises from its own hierarchies, none of them pcapkit's.</span>
-                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'NGAP: cannot encode NGAP-PDU: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
-        <span class="k">return</span> <span class="n">Schema_NGAP</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">encoded</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="p">(</span><span class="s1">'NGAP'</span><span class="p">,)</span></div>
 
 
 <div class="viewcode-block" id="NGAP.index_member">
@@ -1246,53 +893,6 @@
 
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">Enum_SCTP</span><span class="o">.</span><span class="n">ng_control</span>  <span class="c1"># type: ignore[return-value]</span></div>
-
-
-    <span class="c1">##########################################################################</span>
-    <span class="c1"># Data models.</span>
-    <span class="c1">##########################################################################</span>
-
-<div class="viewcode-block" id="NGAP.__length_hint__">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP.__length_hint__">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__length_hint__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Literal[4]'</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return an estimated length for the object.</span>
-
-<span class="sd">        Every ``NGAP-PDU`` opens with the same four octets under aligned PER --</span>
-<span class="sd">        the ``CHOICE`` index, the procedure code, the criticality, and the</span>
-<span class="sd">        first octet of the open type's length determinant -- so four is the</span>
-<span class="sd">        fixed prefix NGAP has in place of a header. It is not a minimum PDU</span>
-<span class="sd">        length: the smallest complete ``NGAP-PDU`` measured here, a message</span>
-<span class="sd">        whose ``protocolIEs`` list is empty, is seven octets.</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="mi">4</span></div>
-
-
-    <span class="c1">##########################################################################</span>
-    <span class="c1"># Utilities.</span>
-    <span class="c1">##########################################################################</span>
-
-<div class="viewcode-block" id="NGAP._make_data">
-<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP._make_data">[docs]</a>
-    <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_data</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'Data_NGAP'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'dict[str, Any]'</span><span class="p">:</span>  <span class="c1"># type: ignore[override]</span>
-<span class="w">        </span><span class="sd">"""Create key-value pairs from ``data`` for protocol construction.</span>
-
-<span class="sd">        Args:</span>
-<span class="sd">            data: protocol data</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            Key-value pairs for protocol construction.</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="p">{</span>
-            <span class="s1">'kind'</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">kind</span><span class="p">,</span>
-            <span class="s1">'procedure'</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">procedure</span><span class="p">,</span>
-            <span class="s1">'criticality'</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">criticality</span><span class="p">,</span>
-            <span class="s1">'message'</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">message</span><span class="p">,</span>
-            <span class="s1">'value'</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-            <span class="s1">'data'</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="p">}</span></div>
 </div>
 
 </pre></div>
@@ -1334,13 +934,13 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=6e1acfe0"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=4abb51a1"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../../_static/copybutton.js?v=f281be69"></script>
-    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs";
 
 
 
@@ -1665,7 +1265,7 @@ const load = async () => {
             darkTheme = newDarkTheme;
             console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
             await mermaid.initialize(
-                {...{"startOnLoad": false, "flowchart": {"useMaxWidth": false}, "state": {"useMaxWidth": false}, "sequence": {"useMaxWidth": false}},
+                {...{"startOnLoad": false, "layout": "dagre", "look": "classic", "flowchart": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "state": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "sequence": {"useMaxWidth": false}},
                 ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
                 }
             );
@@ -1691,7 +1291,7 @@ const load = async () => {
 
 console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
 mermaid.initialize(
-    {...{"startOnLoad": false, "flowchart": {"useMaxWidth": false}, "state": {"useMaxWidth": false}, "sequence": {"useMaxWidth": false}},
+    {...{"startOnLoad": false, "layout": "dagre", "look": "classic", "flowchart": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "state": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "sequence": {"useMaxWidth": false}},
     ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
     }
 );

@@ -106,17 +106,30 @@ Header -- or another Authentication Header, inserted after this one's ICV was
 computed. With :envvar:`PCAPKIT_MIMIC` at ``scapy``, both views and the
 high-order bits are Scapy's instead (:ref:`mimic-mode-ah`).
 
+An ``AUTH_AES_*_GMAC`` ICV field holds an 8-octet IV ahead of the 16-octet tag
+(:rfc:`4543` §4), and 4 octets of padding under IPv6 (:rfc:`4543` Errata ID
+3643). Only the tag is zeroed, since §7 has the IV in the AAD, and the nonce is
+the SA's salt and that IV (§3.2). The salt ends the integrity keying material,
+as IKEv2 derives it (§5.4), unless given as ``salt``:
+
+.. code-block:: python
+
+   sa = AHAssociation(
+       spi=0x1234,
+       integrity='AES_128_GMAC',
+       integrity_key=bytes.fromhex('00' * 16 + '01020304'),   # the key, then the salt
+   )
+
 Known Limitations
 ~~~~~~~~~~~~~~~~~
 
 * The ICV is *verified*, never computed: :meth:`AH.make
   <pcapkit.protocols.internet.ah.protocol.AH.make>` writes ``icv`` as given.
 * The integrity algorithms are :data:`~pcapkit.corekit.ipsec.INTEGRITY_SUITES`,
-  which ESP shares. ``AUTH_AES_CMAC_96`` and ``AUTH_AES_XCBC_96`` need the
-  optional |cryptography|_ dependency, the ``crypto`` :ref:`extra <extras>`, and
-  are :attr:`~pcapkit.protocols.internet.ah.protocol.AHStatus.UNSUPPORTED`
-  without it. ``AUTH_AES_*_GMAC`` (:rfc:`4543` §4) is not implemented, as its ICV field
-  carries an IV as well as the tag.
+  which ESP shares. ``AUTH_AES_CMAC_96``, ``AUTH_AES_XCBC_96`` and
+  ``AUTH_AES_*_GMAC`` need the optional |cryptography|_ dependency, the
+  ``crypto`` :ref:`extra <extras>`, and are
+  :attr:`~pcapkit.protocols.internet.ah.protocol.AHStatus.UNSUPPORTED` without it.
 * As for ESP, an ESN is inferred, never re-synchronised, anti-replay is not
   performed, and an ICV failure is reported rather than raised.
 
@@ -131,6 +144,7 @@ Known Limitations
    .. rubric:: Properties
 
    .. autoproperty:: integrity_key
+   .. autoproperty:: salt
    .. autoproperty:: icv_length
    .. autoproperty:: seq
 

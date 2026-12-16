@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.11.2 (stable)</strong></p>
+  <p>Version <strong>1.12.0 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/contributing/conventions/documentation.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/contributing/conventions/documentation.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.2/contributing/conventions/documentation.html">v1.11.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/contributing/conventions/documentation.html">v1.12.0</a></li>
     <li><a href="../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -271,13 +271,17 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../pcapkit/protocols/link/index.html">Link Layer</a><input aria-label="Toggle navigation of Link Layer" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/link.html">Link Layer Base Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/ethernet.html">Ethernet Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/eap.html">EAP - Extensible Authentication Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/eapol.html">EAPOL - EAP over LANs</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/arp.html">ARP - Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/inarp.html">InARP - Inverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/frad.html">FRAD - Frame Relay Access Device</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/gre.html">GRE - Generic Routing Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/ieee802_11.html">IEEE 802.11 - Wireless LAN MAC Header</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/l2tp.html">L2TP - Layer Two Tunnelling Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/l2f.html">L2F - Layer Two Forwarding Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/l2tpv2.html">L2TPv2 - Layer Two Tunnelling Protocol Version 2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/l2tpv3.html">L2TPv3 - Layer Two Tunnelling Protocol Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/linux_sll.html">LinuxSLL - Linux “Cooked” Capture Encapsulation Family</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/linux_sll1.html">Linux “Cooked” Capture Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/link/linux_sll2.html">Linux “Cooked” Capture Encapsulation v2</a></li>
@@ -329,18 +333,39 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ap.html">AP - 3GPP Application Protocols</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/s1ap.html">S1AP - S1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/rua.html">RUA - RANAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/hnbap.html">HNBAP - Home Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/nbap.html">NBAP - Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/x2ap.html">X2AP - X2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/sabp.html">SABP - Service Area Broadcast Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/rna.html">RNA - RNSAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/m2ap.html">M2AP - M2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/m3ap.html">M3AP - M3 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/xwap.html">XwAP - Xw Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/xnap.html">XnAP - Xn Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/f1ap.html">F1AP - F1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/e1ap.html">E1AP - E1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/e2ap.html">E2AP - E2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ddp.html">DDP - Direct Data Placement</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/forces.html">ForCES - Forwarding and Control Element Separation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/mqtt.html">MQTT - Message Queuing Telemetry Transport</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/mqttv311.html">MQTTv311 - MQTT Version 3.1.1</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/mqttv5.html">MQTTv5 - MQTT Version 5.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/nntp.html">NNTP - Network News Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
@@ -349,9 +374,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/radius.html">RADIUS - Remote Authentication Dial In User Service</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/rserpool.html">RSerPool - Reliable Server Pooling</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/asap.html">ASAP - Aggregate Server Access Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/enrp.html">ENRP - Endpoint Handlespace Redundancy Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/simco.html">SIMCO - Simple Middlebox Configuration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/snmp.html">SNMP - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/snmpv1.html">SNMPv1 - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/snmpv2c.html">SNMPv2c - Community-based SNMPv2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/snmpv3.html">SNMPv3 - Simple Network Management Protocol version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
@@ -362,6 +396,9 @@
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/stpv0.html">STPv0 - Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/rstp.html">RSTP - Rapid Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/mstp.html">MSTP - Multiple Spanning Tree Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/tali.html">TALI - Transport Adapter Layer Interface</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/taliv1.html">TALIv1 - Transport Adapter Layer Interface Version 1.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../pcapkit/protocols/application/taliv2.html">TALIv2 - Transport Adapter Layer Interface Version 2.0</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../pcapkit/protocols/misc/index.html">Auxiliary Protocols</a><input aria-label="Toggle navigation of Auxiliary Protocols" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -457,7 +494,10 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../pcapkit/const/index.html">Constant Enumerations</a><input aria-label="Toggle navigation of Constant Enumerations" class="toctree-checkbox" id="toctree-checkbox-23" name="toctree-checkbox-23" role="switch" type="checkbox"/><label for="toctree-checkbox-23"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/reg.html">Protocol Type Registry Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/linux.html">Linux-Specific Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Constant Enumerations</a></li>
@@ -480,19 +520,42 @@
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/snmpv2.html">SNMPv2 Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/snmpv2.html#module-pcapkit.const.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/snmpv2.html#module-pcapkit.const.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/const/pcapng.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Constant Enumerations</a></li>
 </ul>
 </li>
@@ -500,7 +563,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/default.html">Base Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/reg.html">Protocol Type Registry Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/linux.html">Linux-Specific Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Vendor Crawlers</a></li>
@@ -523,19 +589,42 @@
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/snmpv2.html">SNMPv2 Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/snmpv2.html#module-pcapkit.vendor.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/snmpv2.html#module-pcapkit.vendor.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/vendor/pcapng.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Vendor Crawlers</a></li>
 </ul>
 </li>
@@ -549,6 +638,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
@@ -770,36 +860,51 @@ its shape out better, judged on the render, as the owner ruled in session. What 
 does well:</p>
 <ul class="simple">
 <li><p><strong>Mermaid</strong> sits inline in the source, diffs as text, and renders in GitHub issue
-and pull request prose too.</p></li>
+and pull request prose too. Its nodes can link to pages, which an SVG embedded as an
+image cannot, so <strong>a diagram whose nodes link to pages stays Mermaid</strong>; the owner
+ruled so on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3721">#3721</a>.</p></li>
 <li><p><strong>draw.io</strong> lays a diagram out precisely and carries many components, dense
-cross-links and architecture views. Commit the source as
-<code class="file docutils literal notranslate"><span class="pre">docs/source/_static/diagrams/&lt;name&gt;.drawio</span></code> beside its SVG export
-<code class="file docutils literal notranslate"><span class="pre">&lt;name&gt;.svg</span></code>, embed the SVG with an <code class="docutils literal notranslate"><span class="pre">:alt:</span></code> saying what it shows, as
-<code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">figure::</span> <span class="pre">/_static/diagrams/&lt;name&gt;.svg</span></code> or <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">image::</span></code>, and re-export it
-after every edit to the source.
-<code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_diagram_sources_unit.py</span></code> fails on either file
-without the other.</p></li>
+cross-links and architecture views. It takes the styling of Mermaid’s default
+theme, so the two kinds look alike, as the owner ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3721">#3721</a>, and ships
+a light and a dark export, in Mermaid’s default and dark palettes, so it matches in
+either of furo’s modes, as ruled in review of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3730">#3730</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3721">#3721</a>). Commit the
+source as <code class="file docutils literal notranslate"><span class="pre">docs/source/_static/diagrams/&lt;name&gt;.drawio</span></code> beside its SVG export
+<code class="file docutils literal notranslate"><span class="pre">&lt;name&gt;.svg</span></code>, and its dark twin, the same file recoloured, as
+<code class="file docutils literal notranslate"><span class="pre">&lt;name&gt;-dark.drawio</span></code> beside <code class="file docutils literal notranslate"><span class="pre">&lt;name&gt;-dark.svg</span></code>. Re-export both after
+every edit to the source. A page shows the pair as two <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">image::</span></code> directives
+with the same <code class="docutils literal notranslate"><span class="pre">:alt:</span></code> saying what it shows, <code class="docutils literal notranslate"><span class="pre">:class:</span> <span class="pre">only-light</span></code> and then
+<code class="docutils literal notranslate"><span class="pre">:class:</span> <span class="pre">only-dark</span></code>; a <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">figure::</span></code> pair takes <code class="docutils literal notranslate"><span class="pre">:figclass:</span></code> instead, so one
+caption shows. <code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_diagram_sources_unit.py</span></code> fails on a
+file without its pair or its twin, an export not carrying an uncompressed copy of
+its current source, a cell off its palette, a twin that changes more than colours,
+an embed missing its <code class="docutils literal notranslate"><span class="pre">:alt:</span></code>, its export or its pair, and an export nothing
+embeds.</p></li>
 </ul>
-<p>The Mermaid diagrams in the tree are not migrated.</p>
+<p>The diagrams in the tree follow the same rule.</p>
 <p><strong>Every diagram is vertical</strong>, of either kind, because a horizontal one renders too
-small to read. Ruled by the owner in session and recorded on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2787">#2787</a>. Vertical is
-judged on the render, which must come out taller than wide. Where a vertical layout
-runs wide or piles up its labels, regroup it, break its long labels or split it –
-never turn it on its side.</p>
+small to read. Ruled by the owner in session and recorded on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2787">#2787</a>. Vertical
+means the flow runs top to bottom, as the owner ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3721">#3721</a>. Where a
+vertical layout runs wide or piles up its labels, regroup it, break its long labels or
+split it – never turn it on its side.</p>
 <p><strong>In Mermaid</strong>, that means:</p>
 <ul class="simple">
-<li><p>A flowchart is <code class="docutils literal notranslate"><span class="pre">flowchart</span> <span class="pre">TD</span></code> or <code class="docutils literal notranslate"><span class="pre">flowchart</span> <span class="pre">TB</span></code>, and a subgraph inside one
-stacks too, so it sets no horizontal <code class="docutils literal notranslate"><span class="pre">direction</span></code> of its own.</p></li>
+<li><p>A flowchart is <code class="docutils literal notranslate"><span class="pre">flowchart</span> <span class="pre">TD</span></code> or <code class="docutils literal notranslate"><span class="pre">flowchart</span> <span class="pre">TB</span></code>, and so is every subgraph in
+one. A subgraph with no edge to a node outside it takes the other direction unless
+it sets its own, so it sets <code class="docutils literal notranslate"><span class="pre">direction</span> <span class="pre">TB</span></code>.</p></li>
 <li><p>A state diagram is <code class="docutils literal notranslate"><span class="pre">stateDiagram-v2</span></code> with <code class="docutils literal notranslate"><span class="pre">direction</span> <span class="pre">TB</span></code>.</p></li>
 <li><p>A sequence diagram is allowed only while its participants are few, since they lay
 out side by side; <code class="docutils literal notranslate"><span class="pre">wrap:</span> <span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">width</span></code> and <code class="docutils literal notranslate"><span class="pre">actorMargin</span></code> in its front matter
 wrap its messages between narrow participants.</p></li>
-<li><p>A flowchart is <code class="docutils literal notranslate"><span class="pre">LR</span></code> only where that render measures both taller than wide and
-larger than every <code class="docutils literal notranslate"><span class="pre">TD</span></code> attempt, as the workflow trigger map and the field and
-protocol hierarchies do.</p></li>
 <li><p>A layout that runs wide stacks siblings with an invisible link (<code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">~~~</span> <span class="pre">B</span></code>),
 groups nodes in subgraphs, breaks a long label with <code class="docutils literal notranslate"><span class="pre">&lt;br/&gt;</span></code> or lowers
-<code class="docutils literal notranslate"><span class="pre">nodeSpacing</span></code> in the front matter.</p></li>
+<code class="docutils literal notranslate"><span class="pre">nodeSpacing</span></code> in the front matter. The <code class="docutils literal notranslate"><span class="pre">dagre</span></code> layout ranks a node from the
+nodes below it, so a short chain of invisible links sinks to the bottom: every
+chain in a grid ends on its bottom row. A base with many subclasses points one edge
+at a subgraph holding them, as <code class="docutils literal notranslate"><span class="pre">NumberField</span> <span class="pre">--&gt;</span> <span class="pre">numbers</span></code> does in
+<code class="file docutils literal notranslate"><span class="pre">docs/source/pcapkit/corekit/fields/index.rst</span></code>.</p></li>
+<li><p>A subgraph title wraps at 200 pixels and clips past its first line. A longer one
+sets <code class="docutils literal notranslate"><span class="pre">themeCSS:</span> <span class="pre">&quot;.cluster-label</span> <span class="pre">div</span> <span class="pre">{</span> <span class="pre">max-width:</span> <span class="pre">none</span> <span class="pre">!important;</span> <span class="pre">}&quot;</span></code> in the
+front matter, as <code class="file docutils literal notranslate"><span class="pre">docs/source/pcapkit/foundation/extraction.rst</span></code> does.</p></li>
 </ul>
 <p>For the rest of the mechanics, follow the Mermaid diagrams in the tree: each builds and
 is a bare <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">mermaid::</span></code> with no directive options. This page names the directive in
@@ -814,26 +919,28 @@ grep<span class="w"> </span>-rl<span class="w"> </span><span class="s1">'mermaid
 <li><p><strong>Quote a node label whose text Mermaid would otherwise parse</strong>, and leave a bare
 identifier bare. A graph whose labels are prose quotes all of them. A type hierarchy
 keeps the bare <code class="docutils literal notranslate"><span class="pre">A{{Meta}}</span></code>, <code class="docutils literal notranslate"><span class="pre">B(Base)</span></code>, <code class="docutils literal notranslate"><span class="pre">D([user</span> <span class="pre">customisation</span> <span class="pre">...])</span></code> and
-<code class="docutils literal notranslate"><span class="pre">subgraph</span> <span class="pre">name</span> <span class="pre">[Title]</span></code> forms, and quotes only where the text forces it –
-<code class="docutils literal notranslate"><span class="pre">h1[&quot;HTTP/1.*&quot;]</span></code> in <code class="file docutils literal notranslate"><span class="pre">docs/source/pcapkit/protocols/index.rst</span></code> – and on
+<code class="docutils literal notranslate"><span class="pre">subgraph</span> <span class="pre">name</span> <span class="pre">[Title]</span></code> forms, and quotes only where the text forces it and on
 <code class="docutils literal notranslate"><span class="pre">click</span></code> targets.</p></li>
 <li><p><strong>Write a</strong> <code class="docutils literal notranslate"><span class="pre">click</span></code> <strong>target relative to its page</strong> – <code class="docutils literal notranslate"><span class="pre">protocol.html#...</span></code>,
 <code class="docutils literal notranslate"><span class="pre">../../ext.html#...</span></code>. The site is served under <code class="docutils literal notranslate"><span class="pre">/PyPCAPKit/</span></code>, so a target
 starting with <code class="docutils literal notranslate"><span class="pre">/</span></code> resolves outside it and 404s.</p></li>
 <li><p><strong>Edge labels follow no rule.</strong> The exemplars quote some and leave others bare, such
-as <code class="docutils literal notranslate"><span class="pre">|workflow_run:</span> <span class="pre">completed|</span></code> and <code class="docutils literal notranslate"><span class="pre">|02:00|</span></code>, which Mermaid accepts; match the
+as <code class="docutils literal notranslate"><span class="pre">|workflow_run:</span> <span class="pre">completed|</span></code> and <code class="docutils literal notranslate"><span class="pre">|metaclass|</span></code>, which Mermaid accepts; match the
 graph being edited.</p></li>
 <li><p><strong>Inside a quoted label</strong>, <code class="docutils literal notranslate"><span class="pre">&lt;br/&gt;</span></code> breaks the line and a literal <code class="docutils literal notranslate"><span class="pre">&lt;</span></code> or <code class="docutils literal notranslate"><span class="pre">&gt;</span></code> is
-<code class="docutils literal notranslate"><span class="pre">&amp;lt;</span></code> or <code class="docutils literal notranslate"><span class="pre">&amp;gt;</span></code>. Mermaid reads label text as Markdown, so an underscore that
-opens or closes a name is <code class="docutils literal notranslate"><span class="pre">\_</span></code> – <code class="docutils literal notranslate"><span class="pre">\_missing\_</span></code>, <code class="docutils literal notranslate"><span class="pre">pcapkit.\_\_version\_\_</span></code>
-– or the name renders as emphasis. Mermaid’s <code class="docutils literal notranslate"><span class="pre">#95;</span></code> escape is no substitute: in a
-label with a <code class="docutils literal notranslate"><span class="pre">&lt;br/&gt;</span></code> it is decoded before the Markdown pass.</p></li>
+<code class="docutils literal notranslate"><span class="pre">&amp;lt;</span></code> or <code class="docutils literal notranslate"><span class="pre">&amp;gt;</span></code>. A flowchart label is plain text, so an underscore is written as
+it is – <code class="docutils literal notranslate"><span class="pre">_missing_</span></code>, <code class="docutils literal notranslate"><span class="pre">pcapkit.__version__</span></code>. Only a state diagram’s label is
+Markdown, and there an underscore that opens or closes a name is <code class="docutils literal notranslate"><span class="pre">\_</span></code>, or the name
+renders as emphasis. <code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_mermaid_version_2950_unit.py</span></code>
+fails on a <code class="docutils literal notranslate"><span class="pre">\_</span></code> in a flowchart.</p></li>
 <li><p><strong>Where a steep edge runs under a neighbouring edge label</strong>, <code class="docutils literal notranslate"><span class="pre">curve:</span> <span class="pre">monotoneX</span></code> in
 the front matter keeps it clear, as the mint criterion’s decision graph does.</p></li>
-<li><p><strong>Leave the sizing to</strong> <code class="file docutils literal notranslate"><span class="pre">docs/source/conf.py</span></code>. Its <code class="docutils literal notranslate"><span class="pre">mermaid_init_config</span></code>
-turns <code class="docutils literal notranslate"><span class="pre">useMaxWidth</span></code> off for flowchart, state and sequence diagrams, each of which
-reads its own copy, so a diagram renders at its own size; a new diagram type needs
-its own entry there.</p></li>
+<li><p><strong>Leave the sizing and layout to</strong> <code class="file docutils literal notranslate"><span class="pre">docs/source/conf.py</span></code>. Its
+<code class="docutils literal notranslate"><span class="pre">mermaid_init_config</span></code> sets the dagre layout and the classic look for every
+diagram. Each diagram type reads its own copy of the rest: <code class="docutils literal notranslate"><span class="pre">useMaxWidth</span></code> is off for
+flowchart, state and sequence diagrams, so a diagram renders at its own size, and
+flowchart and state labels wrap at 200 pixels. A new diagram type needs its own
+entry there.</p></li>
 </ul>
 <p><a class="reference internal" href="../releasing.html"><span class="doc">The release pipeline</span></a> is the example of a vertical
 pipeline, <a class="reference internal" href="../../pcapkit/foundation/engines/index.html"><span class="doc">the engine hierarchy</span></a> of a vertical
@@ -1166,7 +1273,7 @@ still be diffed against upstream, which a house-style rewrite destroys.</p></li>
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=6e1acfe0"></script>
+</div><script src="../../_static/documentation_options.js?v=4abb51a1"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

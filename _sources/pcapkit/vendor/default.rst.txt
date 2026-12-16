@@ -46,19 +46,19 @@ Instantiating a crawler fetches its registry and writes the constant module:
 .. mermaid::
 
    flowchart TD
-       NEW["a crawler instantiated: Vendor.\_\_init\_\_"]
+       NEW["a crawler instantiated: Vendor.__init__"]
        L{"LINK set?"}
-       G["GET LINK<br/>a non-OK or empty page retried,<br/>up to MAX\_RETRY"]
-       P{"get\_proxies() gives any?"}
+       G["GET LINK<br/>a non-OK or empty page retried,<br/>up to MAX_RETRY"]
+       P{"get_proxies() gives any?"}
        GP["GET LINK through the proxies<br/>retried the same way"]
-       CI{"PCAPKIT\_CI\_MODE on?"}
+       CI{"PCAPKIT_CI_MODE on?"}
        TTY{"stdin interactive?"}
        RAISE["the request error is raised"]
        MAN["manual: LINK opened in a browser,<br/>wait for its saved page source"]
        REQ["request(text): the registry's records"]
        CNT["count(data)"]
        CTX["context(data): process(), then the module template"]
-       DEST["\_dest\_path(): the matching module under pcapkit/const/"]
+       DEST["_dest_path(): the matching module under pcapkit/const/"]
        WR["the constant module written"]
 
        NEW --> L

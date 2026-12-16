@@ -1,0 +1,117 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="p1">
+    <mxGraphModel grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="NEW" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="a new dissector" vertex="1">
+          <mxGeometry height="42" width="165" x="285.5" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="WIRE" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="a layer on the wire?" vertex="1">
+          <mxGeometry height="67" width="303" x="216.5" y="102" as="geometry" />
+        </mxCell>
+        <mxCell id="MISC" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="misc" vertex="1">
+          <mxGeometry height="42" width="80" x="636" y="114.5" as="geometry" />
+        </mxCell>
+        <mxCell id="REG" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="an IANA assignment:&lt;br&gt;Protocol Numbers,&lt;br&gt;Ether Types or a port" vertex="1">
+          <mxGeometry height="80" width="219" x="30.5" y="238.5" as="geometry" />
+        </mxCell>
+        <mxCell id="TIE" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="tie-break, in order:&lt;br&gt;its RFC&#39;s functional&lt;br&gt;self-description,&lt;br&gt;its closest functional&lt;br&gt;peers here,&lt;br&gt;encapsulation last" vertex="1">
+          <mxGeometry height="139" width="228" x="486" y="209" as="geometry" />
+        </mxCell>
+        <mxCell id="FN" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="by its designed function,&lt;br&gt;per RFC 1122 and RFC 1812:&lt;br&gt;a user of the stack, or&lt;br&gt;part of its forwarding path?" vertex="1">
+          <mxGeometry height="200" width="400" x="168" y="398" as="geometry" />
+        </mxCell>
+        <mxCell id="FWD" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="by its own function" vertex="1">
+          <mxGeometry height="67" width="260" x="270" y="668" as="geometry" />
+        </mxCell>
+        <mxCell id="APP" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="application&lt;br&gt;e.g. OSPF,&lt;br&gt;RARP" vertex="1">
+          <mxGeometry height="80" width="130" x="13" y="895" as="geometry" />
+        </mxCell>
+        <mxCell id="LINK" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="link&lt;br&gt;e.g. L2TP,&lt;br&gt;L2TPv2" vertex="1">
+          <mxGeometry height="80" width="130" x="180" y="895" as="geometry" />
+        </mxCell>
+        <mxCell id="INET" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="internet&lt;br&gt;IP, ICMP, IGMP,&lt;br&gt;IPX, IPsec, IPv6&lt;br&gt;extension headers" vertex="1">
+          <mxGeometry height="100" width="180" x="355" y="885" as="geometry" />
+        </mxCell>
+        <mxCell id="TRANS" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="transport" vertex="1">
+          <mxGeometry height="42" width="110" x="585" y="914" as="geometry" />
+        </mxCell>
+        <mxCell id="BASES" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="bases: the layer base first,&lt;br&gt;then the family, e.g.&lt;br&gt;FTP_DATA(Application, Raw)" vertex="1">
+          <mxGeometry height="80" width="420" x="158" y="1045" as="geometry" />
+        </mxCell>
+        <mxCell id="e0" edge="1" parent="1" source="NEW" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;" target="WIRE" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="WIRE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="MISC" value="no: a file format,&lt;br&gt;a layerless sentinel or&lt;br&gt;a checksum pseudo-header">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-20" y="-56" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="WIRE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="FN" value="yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="REG" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;dashed=1;dashPattern=2 2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0.25;entryDx=0;entryDy=0;fixDash=1;" target="FN" value="encapsulation only,&lt;br&gt;not evidence">
+          <mxGeometry relative="1" x="-0.497087" as="geometry">
+            <Array as="points">
+              <mxPoint x="140" y="448" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="TIE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;dashed=1;dashPattern=2 2;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0.25;entryDx=0;entryDy=0;fixDash=1;" target="FN" value="an ambiguous case">
+          <mxGeometry relative="1" x="-0.568966" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="448" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="FN" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="APP" value="a user, routing&#39;s&lt;br&gt;control plane&lt;br&gt;included">
+          <mxGeometry relative="1" x="0.184805" as="geometry">
+            <Array as="points">
+              <mxPoint x="78" y="498" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="FN" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.58;exitY=0.92;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="FWD" value="forwarding path">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="FWD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="LINK" value="frames,&lt;br&gt;link-address,&lt;br&gt;tagging; a tunnel,&lt;br&gt;by its payload">
+          <mxGeometry relative="1" x="0.568254" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="759" />
+              <mxPoint x="245" y="759" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="FWD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="INET" value="layer-3&lt;br&gt;addressing, the&lt;br&gt;forwarding path&lt;br&gt;itself">
+          <mxGeometry relative="1" x="0.353846" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="759" />
+              <mxPoint x="445" y="759" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="FWD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="TRANS" value="an IANA&lt;br&gt;transport&lt;br&gt;protocol">
+          <mxGeometry relative="1" x="0.630072" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="759" />
+              <mxPoint x="640" y="759" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="APP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.1;entryY=0;entryDx=0;entryDy=0;" target="BASES" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="LINK" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.4;entryY=0;entryDx=0;entryDy=0;" target="BASES" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="INET" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.62;entryY=0;entryDx=0;entryDy=0;" target="BASES" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="TRANS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.9;entryY=0;entryDx=0;entryDy=0;" target="BASES" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

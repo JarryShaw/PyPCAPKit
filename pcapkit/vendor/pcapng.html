@@ -9,7 +9,7 @@
 <meta property="og:site_name" content="PyPCAPKit" />
 <meta property="og:description" content=",, PCAPNG_BlockType, Block Types*,, PCAPNG_OptionType, Option Types †,, PCAPNG_HashAlgorithm, Hash Algorithms ‡,, PCAPNG_VerdictType, Verdict Types §,, PCAPNG_RecordType, Record Types ¶,, PCAPNG_Se..." />
 <meta name="description" content=",, PCAPNG_BlockType, Block Types*,, PCAPNG_OptionType, Option Types †,, PCAPNG_HashAlgorithm, Hash Algorithms ‡,, PCAPNG_VerdictType, Verdict Types §,, PCAPNG_RecordType, Record Types ¶,, PCAPNG_Se..." />
-<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Engine Comparison" href="../../engines.html"><link rel="prev" title="SSL Vendor Crawlers" href="tls.html">
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Engine Comparison" href="../../engines.html"><link rel="prev" title="XwAP Vendor Crawlers" href="xwap.html">
         <link rel="canonical" href="https://jarryshaw.github.io/PyPCAPKit/pcapkit/vendor/pcapng.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.11.2 (stable)</strong></p>
+  <p>Version <strong>1.12.0 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/pcapkit/vendor/pcapng.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/vendor/pcapng.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.2/pcapkit/vendor/pcapng.html">v1.11.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/pcapkit/vendor/pcapng.html">v1.12.0</a></li>
     <li><a href="../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -271,13 +271,17 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../protocols/link/index.html">Link Layer</a><input aria-label="Toggle navigation of Link Layer" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/link.html">Link Layer Base Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/ethernet.html">Ethernet Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/link/eap.html">EAP - Extensible Authentication Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/link/eapol.html">EAPOL - EAP over LANs</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/arp.html">ARP - Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/inarp.html">InARP - Inverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/frad.html">FRAD - Frame Relay Access Device</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/gre.html">GRE - Generic Routing Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/ieee802_11.html">IEEE 802.11 - Wireless LAN MAC Header</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/l2tp.html">L2TP - Layer Two Tunnelling Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/link/l2f.html">L2F - Layer Two Forwarding Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/l2tpv2.html">L2TPv2 - Layer Two Tunnelling Protocol Version 2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/link/l2tpv3.html">L2TPv3 - Layer Two Tunnelling Protocol Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/linux_sll.html">LinuxSLL - Linux “Cooked” Capture Encapsulation Family</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/linux_sll1.html">Linux “Cooked” Capture Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/link/linux_sll2.html">Linux “Cooked” Capture Encapsulation v2</a></li>
@@ -329,18 +333,39 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/ap.html">AP - 3GPP Application Protocols</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/s1ap.html">S1AP - S1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/rua.html">RUA - RANAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/hnbap.html">HNBAP - Home Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/nbap.html">NBAP - Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/x2ap.html">X2AP - X2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/sabp.html">SABP - Service Area Broadcast Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/rna.html">RNA - RNSAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/m2ap.html">M2AP - M2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/m3ap.html">M3AP - M3 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/xwap.html">XwAP - Xw Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/xnap.html">XnAP - Xn Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/f1ap.html">F1AP - F1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/e1ap.html">E1AP - E1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/e2ap.html">E2AP - E2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/ddp.html">DDP - Direct Data Placement</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/dns.html">DNS - Domain Name System</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/forces.html">ForCES - Forwarding and Control Element Separation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/mqtt.html">MQTT - Message Queuing Telemetry Transport</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/mqttv311.html">MQTTv311 - MQTT Version 3.1.1</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/mqttv5.html">MQTTv5 - MQTT Version 5.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/nntp.html">NNTP - Network News Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
@@ -349,9 +374,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/radius.html">RADIUS - Remote Authentication Dial In User Service</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/rserpool.html">RSerPool - Reliable Server Pooling</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/asap.html">ASAP - Aggregate Server Access Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/enrp.html">ENRP - Endpoint Handlespace Redundancy Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/simco.html">SIMCO - Simple Middlebox Configuration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/snmp.html">SNMP - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/snmpv1.html">SNMPv1 - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/snmpv2c.html">SNMPv2c - Community-based SNMPv2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/snmpv3.html">SNMPv3 - Simple Network Management Protocol version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
@@ -362,6 +396,9 @@
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/stpv0.html">STPv0 - Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/rstp.html">RSTP - Rapid Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../protocols/application/mstp.html">MSTP - Multiple Spanning Tree Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/tali.html">TALI - Transport Adapter Layer Interface</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/taliv1.html">TALIv1 - Transport Adapter Layer Interface Version 1.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../protocols/application/taliv2.html">TALIv2 - Transport Adapter Layer Interface Version 2.0</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../protocols/misc/index.html">Auxiliary Protocols</a><input aria-label="Toggle navigation of Auxiliary Protocols" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -457,7 +494,10 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="../const/index.html">Constant Enumerations</a><input aria-label="Toggle navigation of Constant Enumerations" class="toctree-checkbox" id="toctree-checkbox-23" name="toctree-checkbox-23" role="switch" type="checkbox"/><label for="toctree-checkbox-23"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="../const/reg.html">Protocol Type Registry Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/linux.html">Linux-Specific Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Constant Enumerations</a></li>
@@ -480,19 +520,42 @@
 <li class="toctree-l3"><a class="reference internal" href="../const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/snmpv2.html">SNMPv2 Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/snmpv2.html#module-pcapkit.const.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/snmpv2.html#module-pcapkit.const.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../const/xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../const/pcapng.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Constant Enumerations</a></li>
 </ul>
 </li>
@@ -500,7 +563,10 @@
 <li class="toctree-l3"><a class="reference internal" href="default.html">Base Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="reg.html">Protocol Type Registry Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="linux.html">Linux-Specific Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Vendor Crawlers</a></li>
@@ -523,19 +589,42 @@
 <li class="toctree-l3"><a class="reference internal" href="dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="snmpv2.html">SNMPv2 Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="snmpv2.html#module-pcapkit.vendor.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="snmpv2.html#module-pcapkit.vendor.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3 current current-page"><a class="current reference internal" href="#"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Vendor Crawlers</a></li>
 </ul>
 </li>
@@ -549,6 +638,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
@@ -921,14 +1011,14 @@ is the <code class="docutils literal notranslate"><span class="pre">-03</span></
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="tls.html">
+          <a class="prev-page" href="xwap.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</div>
+                <div class="title"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Vendor Crawlers</div>
                 
               </div>
             </a>
@@ -989,7 +1079,7 @@ is the <code class="docutils literal notranslate"><span class="pre">-03</span></
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=6e1acfe0"></script>
+</div><script src="../../_static/documentation_options.js?v=4abb51a1"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

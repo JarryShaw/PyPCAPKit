@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.11.2 (stable)</strong></p>
+  <p>Version <strong>1.12.0 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/contributing/pep.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/contributing/pep.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.2/contributing/pep.html">v1.11.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/contributing/pep.html">v1.12.0</a></li>
     <li><a href="../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -271,13 +271,17 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../pcapkit/protocols/link/index.html">Link Layer</a><input aria-label="Toggle navigation of Link Layer" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/link.html">Link Layer Base Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/ethernet.html">Ethernet Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/eap.html">EAP - Extensible Authentication Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/eapol.html">EAPOL - EAP over LANs</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/arp.html">ARP - Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/inarp.html">InARP - Inverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/frad.html">FRAD - Frame Relay Access Device</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/gre.html">GRE - Generic Routing Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/ieee802_11.html">IEEE 802.11 - Wireless LAN MAC Header</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/l2tp.html">L2TP - Layer Two Tunnelling Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/l2f.html">L2F - Layer Two Forwarding Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/l2tpv2.html">L2TPv2 - Layer Two Tunnelling Protocol Version 2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/l2tpv3.html">L2TPv3 - Layer Two Tunnelling Protocol Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/linux_sll.html">LinuxSLL - Linux “Cooked” Capture Encapsulation Family</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/linux_sll1.html">Linux “Cooked” Capture Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/link/linux_sll2.html">Linux “Cooked” Capture Encapsulation v2</a></li>
@@ -329,18 +333,39 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ap.html">AP - 3GPP Application Protocols</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/s1ap.html">S1AP - S1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/rua.html">RUA - RANAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/hnbap.html">HNBAP - Home Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/nbap.html">NBAP - Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/x2ap.html">X2AP - X2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/sabp.html">SABP - Service Area Broadcast Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/rna.html">RNA - RNSAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/m2ap.html">M2AP - M2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/m3ap.html">M3AP - M3 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/xwap.html">XwAP - Xw Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/xnap.html">XnAP - Xn Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/f1ap.html">F1AP - F1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/e1ap.html">E1AP - E1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/e2ap.html">E2AP - E2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ddp.html">DDP - Direct Data Placement</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/forces.html">ForCES - Forwarding and Control Element Separation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/mqtt.html">MQTT - Message Queuing Telemetry Transport</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/mqttv311.html">MQTTv311 - MQTT Version 3.1.1</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/mqttv5.html">MQTTv5 - MQTT Version 5.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/nntp.html">NNTP - Network News Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
@@ -349,9 +374,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/radius.html">RADIUS - Remote Authentication Dial In User Service</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/rserpool.html">RSerPool - Reliable Server Pooling</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/asap.html">ASAP - Aggregate Server Access Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/enrp.html">ENRP - Endpoint Handlespace Redundancy Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/simco.html">SIMCO - Simple Middlebox Configuration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/snmp.html">SNMP - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/snmpv1.html">SNMPv1 - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/snmpv2c.html">SNMPv2c - Community-based SNMPv2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/snmpv3.html">SNMPv3 - Simple Network Management Protocol version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
@@ -362,6 +396,9 @@
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/stpv0.html">STPv0 - Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/rstp.html">RSTP - Rapid Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/mstp.html">MSTP - Multiple Spanning Tree Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/tali.html">TALI - Transport Adapter Layer Interface</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/taliv1.html">TALIv1 - Transport Adapter Layer Interface Version 1.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../pcapkit/protocols/application/taliv2.html">TALIv2 - Transport Adapter Layer Interface Version 2.0</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../pcapkit/protocols/misc/index.html">Auxiliary Protocols</a><input aria-label="Toggle navigation of Auxiliary Protocols" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -457,7 +494,10 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="../pcapkit/const/index.html">Constant Enumerations</a><input aria-label="Toggle navigation of Constant Enumerations" class="toctree-checkbox" id="toctree-checkbox-23" name="toctree-checkbox-23" role="switch" type="checkbox"/><label for="toctree-checkbox-23"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/reg.html">Protocol Type Registry Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/linux.html">Linux-Specific Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Constant Enumerations</a></li>
@@ -480,19 +520,42 @@
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/snmpv2.html">SNMPv2 Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/snmpv2.html#module-pcapkit.const.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/snmpv2.html#module-pcapkit.const.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/const/pcapng.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Constant Enumerations</a></li>
 </ul>
 </li>
@@ -500,7 +563,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/default.html">Base Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/reg.html">Protocol Type Registry Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/linux.html">Linux-Specific Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Vendor Crawlers</a></li>
@@ -523,19 +589,42 @@
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/snmpv2.html">SNMPv2 Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/snmpv2.html#module-pcapkit.vendor.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/snmpv2.html#module-pcapkit.vendor.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/vendor/pcapng.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Vendor Crawlers</a></li>
 </ul>
 </li>
@@ -549,6 +638,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
@@ -700,27 +790,26 @@ as sketched in
 whose reply is the closest thing to a step-by-step guide. Outstanding, by TCP/IP
 layer and alphabetically, each with its issue:</p>
 <ul class="simple">
-<li><p>Link Layer: EAPOL (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2974">#2974</a>), FDDI (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3005">#3005</a>), Geneve (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3113">#3113</a>),
-VXLAN (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3112">#3112</a>)</p></li>
+<li><p>Link Layer: FDDI (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3005">#3005</a>), Geneve (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3113">#3113</a>), VXLAN (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3112">#3112</a>)</p></li>
 <li><p>Internet Layer: Shim6 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3014">#3014</a>), which
 <a class="reference internal" href="../pcapkit/protocols/internet/ipv6_ext.html#pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext" title="pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6_Ext</span></code></a> frames without
 decoding its message bodies</p></li>
 <li><p>Transport Layer: QUIC (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3001">#3001</a>)</p></li>
 <li><p>Application Layer: BFD (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3118">#3118</a>), BGP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2981">#2981</a>), IKE
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3125">#3125</a>), Kerberos (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3122">#3122</a>), LACP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3116">#3116</a>), LDAP
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2988">#2988</a>), LLDP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3114">#3114</a>), mDNS and LLMNR (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3128">#3128</a>), MQTT
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2977">#2977</a>), NetBIOS (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3120">#3120</a>), NNTP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2980">#2980</a>), ONC/RPC
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2992">#2992</a>), OSPF’s packet bodies and LSAs (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3119">#3119</a>), RADIUS
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3123">#3123</a>), RIP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2982">#2982</a>), RSVP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2985">#2985</a>), RTP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2995">#2995</a>),
-SIP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2998">#2998</a>), SMB (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3121">#3121</a>), SNMP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2979">#2979</a>), SSDP
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3129">#3129</a>), syslog (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3127">#3127</a>), Telnet (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3004">#3004</a>), VRRP
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3117">#3117</a>), XMPP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3020">#3020</a>)</p></li>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2988">#2988</a>), LLDP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3114">#3114</a>), mDNS and LLMNR (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3128">#3128</a>), NetBIOS
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3120">#3120</a>), ONC/RPC (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2992">#2992</a>), OSPF’s packet bodies and LSAs
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3119">#3119</a>), RIP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2982">#2982</a>), RSVP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2985">#2985</a>), RTP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2995">#2995</a>),
+SIP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2998">#2998</a>), SMB (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3121">#3121</a>), SSDP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3129">#3129</a>), syslog
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3127">#3127</a>), Telnet (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3004">#3004</a>), VRRP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3117">#3117</a>), XMPP
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3020">#3020</a>)</p></li>
 </ul>
 <p>QUIC and RSVP sit where <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2805">#2805</a> placed them: QUIC in transport, and RSVP in
 application beside OSPF.</p>
 <p>For a protocol <a class="reference external" href="https://github.com/pycrate-org/pycrate"><code class="docutils literal notranslate"><span class="pre">pycrate</span></code></a> ships, <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> dissects the protocol structure
-itself, and ASN.1 or XML payloads go through <a class="reference external" href="https://github.com/pycrate-org/pycrate"><code class="docutils literal notranslate"><span class="pre">pycrate</span></code></a> or another parser, as
-<a class="reference internal" href="../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP" title="pcapkit.protocols.application.ngap.protocol.NGAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code></a> does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3106">#3106</a>).</p>
+itself, and ASN.1 or XML payloads go through <a class="reference external" href="https://github.com/pycrate-org/pycrate"><code class="docutils literal notranslate"><span class="pre">pycrate</span></code></a> or another parser, as the
+members of <a class="reference internal" href="../pcapkit/protocols/application/ap.html#pcapkit.protocols.application.ap.protocol.AP" title="pcapkit.protocols.application.ap.protocol.AP"><code class="xref py py-class docutils literal notranslate"><span class="pre">AP</span></code></a> and
+<a class="reference internal" href="../pcapkit/protocols/application/snmp.html#pcapkit.protocols.application.snmp.protocol.SNMP" title="pcapkit.protocols.application.snmp.protocol.SNMP"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMP</span></code></a> do (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3106">#3106</a>).</p>
 <p><strong>Done</strong>: <a class="reference internal" href="../pcapkit/protocols/link/ppp.html#pcapkit.protocols.link.ppp.protocol.PPP" title="pcapkit.protocols.link.ppp.protocol.PPP"><code class="xref py py-class docutils literal notranslate"><span class="pre">PPP</span></code></a> and
 <a class="reference internal" href="../pcapkit/protocols/link/pppoe.html#pcapkit.protocols.link.pppoe.protocol.PPPoE" title="pcapkit.protocols.link.pppoe.protocol.PPPoE"><code class="xref py py-class docutils literal notranslate"><span class="pre">PPPoE</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2817">#2817</a>),
 <a class="reference internal" href="../pcapkit/protocols/application/dns.html#pcapkit.protocols.application.dns.protocol.DNS" title="pcapkit.protocols.application.dns.protocol.DNS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2816">#2816</a>), and
@@ -748,7 +837,7 @@ message carries more than once is concatenated per <span class="target" id="inde
 <li><p><a class="reference internal" href="../pcapkit/protocols/application/smtp.html#pcapkit.protocols.application.smtp.protocol.SMTP" title="pcapkit.protocols.application.smtp.protocol.SMTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code></a> over TCP ports 25 and
 587 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2960">#2960</a>) and <a class="reference internal" href="../pcapkit/protocols/application/pop3.html#pcapkit.protocols.application.pop3.protocol.POP3" title="pcapkit.protocols.application.pop3.protocol.POP3"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code></a>
 over TCP port 110 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2964">#2964</a>), reading their lines through
-<a class="reference internal" href="../pcapkit/utilities/lines.html#module-pcapkit.utilities.lines" title="pcapkit.utilities.lines"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.utilities.lines</span></code></a>, which FTP shares and NNTP is to reuse.</p></li>
+<a class="reference internal" href="../pcapkit/utilities/lines.html#module-pcapkit.utilities.lines" title="pcapkit.utilities.lines"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.utilities.lines</span></code></a>, which FTP, IMAP and NNTP share.</p></li>
 <li><p>Inverse Neighbor Discovery in ICMPv6, types 141 and 142 (<span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3122.html"><strong>RFC 3122</strong></a>,
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3449">#3449</a>), and its Source and Target Address List options
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3416">#3416</a>). Decoding the remaining specified Neighbor Discovery options is
@@ -776,6 +865,49 @@ reads its own lines, and writes them through
 and 547 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2973">#2973</a>), a member of the DHCP family by name (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3624">#3624</a>),
 with a decoder for every option IANA registers (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3601">#3601</a>), the Kerberos
 ones through <a class="reference external" href="https://github.com/pycrate-org/pycrate"><code class="docutils literal notranslate"><span class="pre">pycrate</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3632">#3632</a>).</p></li>
+</ul>
+<p><strong>Done</strong> in 1.12.0:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../pcapkit/protocols/link/eapol.html#pcapkit.protocols.link.eapol.protocol.EAPOL" title="pcapkit.protocols.link.eapol.protocol.EAPOL"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code></a> at EtherType <code class="docutils literal notranslate"><span class="pre">0x888E</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2974">#2974</a>), whose EAPOL-EAP body is
+<a class="reference internal" href="../pcapkit/protocols/link/eap.html#pcapkit.protocols.link.eap.protocol.EAP" title="pcapkit.protocols.link.eap.protocol.EAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code></a> (<span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3748.html"><strong>RFC 3748</strong></a>), a protocol of its
+own that PPP and RADIUS carry too: a carrier is not in its payload’s family
+(<a class="reference internal" href="conventions/protocol-family-grouping.html#protocol-family-grouping"><span class="std std-ref">Protocol Family Grouping</span></a>).</p></li>
+<li><p>L2TPv3 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2976">#2976</a>) and L2F (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3011">#3011</a>), as the members
+<a class="reference internal" href="../pcapkit/protocols/link/l2tpv3.html#pcapkit.protocols.link.l2tpv3.protocol.L2TPv3" title="pcapkit.protocols.link.l2tpv3.protocol.L2TPv3"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TPv3</span></code></a> and
+<a class="reference internal" href="../pcapkit/protocols/link/l2f.html#pcapkit.protocols.link.l2f.protocol.L2F" title="pcapkit.protocols.link.l2f.protocol.L2F"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code></a> of
+<a class="reference internal" href="../pcapkit/protocols/link/l2tp.html#pcapkit.protocols.link.l2tp.protocol.L2TP" title="pcapkit.protocols.link.l2tp.protocol.L2TP"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code></a>, bound as
+<a class="reference internal" href="#registered-but-not-dissected">Registered, but Not Dissected</a> below gives.</p></li>
+<li><p>PPP’s EAP, CCP, ECP, LQR and BAP/BACP, and its Multi-Link fragments
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2978">#2978</a>), and the bodies of 802.11 management frames with their
+information elements (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2975">#2975</a>).</p></li>
+<li><p>MQTT 3.1.1 and 5.0 over TCP port 1883 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2977">#2977</a>), as the members of
+<a class="reference internal" href="../pcapkit/protocols/application/mqtt.html#pcapkit.protocols.application.mqtt.protocol.MQTT" title="pcapkit.protocols.application.mqtt.protocol.MQTT"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code></a>; a packet whose octets
+do not tell the versions apart takes the one an
+<a class="reference internal" href="../pcapkit/protocols/application/mqtt.html#pcapkit.protocols.application.mqtt.protocol.MQTTContext" title="pcapkit.protocols.application.mqtt.protocol.MQTTContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTTContext</span></code></a> names.</p></li>
+<li><p>SNMP over UDP ports 161 and 162 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2979">#2979</a>), as the members of
+<a class="reference internal" href="../pcapkit/protocols/application/snmp.html#pcapkit.protocols.application.snmp.protocol.SNMP" title="pcapkit.protocols.application.snmp.protocol.SNMP"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMP</span></code></a>: SNMPv1 through
+<a class="reference external" href="https://github.com/pycrate-org/pycrate"><code class="docutils literal notranslate"><span class="pre">pycrate</span></code></a>’s own module, and SNMPv2c and SNMPv3 through its <code class="docutils literal notranslate"><span class="pre">pycrate_asn1c</span></code>
+compiles in <a class="reference internal" href="../pcapkit/protocols/application/snmp.html#module-pcapkit.protocols.application.snmp.asn1" title="pcapkit.protocols.application.snmp.asn1"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.protocols.application.snmp.asn1</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3688">#3688</a>), until
+<a class="reference external" href="https://github.com/pycrate-org/pycrate"><code class="docutils literal notranslate"><span class="pre">pycrate</span></code></a> ships them (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3697">#3697</a>). An <code class="docutils literal notranslate"><span class="pre">encryptedPDU</span></code> stays octets, as no
+key is known to decrypt it.</p></li>
+<li><p><a class="reference internal" href="../pcapkit/protocols/application/nntp.html#pcapkit.protocols.application.nntp.protocol.NNTP" title="pcapkit.protocols.application.nntp.protocol.NNTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code></a> over TCP port 119
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2980">#2980</a>), reading its lines through <a class="reference internal" href="../pcapkit/utilities/lines.html#module-pcapkit.utilities.lines" title="pcapkit.utilities.lines"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.utilities.lines</span></code></a>.</p></li>
+<li><p>The 3GPP and O-RAN application protocols <a class="reference external" href="https://github.com/pycrate-org/pycrate"><code class="docutils literal notranslate"><span class="pre">pycrate</span></code></a> ships (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3012">#3012</a>), as
+the members of <a class="reference internal" href="../pcapkit/protocols/application/ap.html#pcapkit.protocols.application.ap.protocol.AP" title="pcapkit.protocols.application.ap.protocol.AP"><code class="xref py py-class docutils literal notranslate"><span class="pre">AP</span></code></a>, the base
+NGAP joins, each bound to its SCTP PPIDs.</p></li>
+<li><p>The SCTP payload protocols an RFC specifies (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3010">#3010</a>):
+<a class="reference internal" href="../pcapkit/protocols/application/tali.html#pcapkit.protocols.application.tali.protocol.TALI" title="pcapkit.protocols.application.tali.protocol.TALI"><code class="xref py py-class docutils literal notranslate"><span class="pre">TALI</span></code></a>, ASAP and ENRP on
+<a class="reference internal" href="../pcapkit/protocols/application/rserpool.html#pcapkit.protocols.application.rserpool.protocol.RSerPool" title="pcapkit.protocols.application.rserpool.protocol.RSerPool"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code></a>,
+<a class="reference internal" href="../pcapkit/protocols/application/simco.html#pcapkit.protocols.application.simco.protocol.SIMCO" title="pcapkit.protocols.application.simco.protocol.SIMCO"><code class="xref py py-class docutils literal notranslate"><span class="pre">SIMCO</span></code></a>,
+<a class="reference internal" href="../pcapkit/protocols/application/ddp.html#pcapkit.protocols.application.ddp.protocol.DDP" title="pcapkit.protocols.application.ddp.protocol.DDP"><code class="xref py py-class docutils literal notranslate"><span class="pre">DDP</span></code></a> and
+<a class="reference internal" href="../pcapkit/protocols/application/forces.html#pcapkit.protocols.application.forces.protocol.ForCES" title="pcapkit.protocols.application.forces.protocol.ForCES"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code></a>, and HTTP at PPID
+63, which IANA registers as HTTP/SCTP.</p></li>
+<li><p><a class="reference internal" href="../pcapkit/protocols/application/radius.html#pcapkit.protocols.application.radius.protocol.RADIUS" title="pcapkit.protocols.application.radius.protocol.RADIUS"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code></a> over UDP ports
+1812, 1813 and 3799 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3123">#3123</a>), each value read by its attribute’s data
+type, an enumerated one as the member of IANA’s value registry naming it
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3706">#3706</a>), and its EAP-Message attributes joined into one EAP
+(<span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3579.html#section-3.1"><strong>RFC 3579 Section 3.1</strong></a>).</p></li>
 </ul>
 <p>ECN is decoded where its bits are a field of their own: IPv4’s as <code class="docutils literal notranslate"><span class="pre">tos.ecn</span></code>, a
 <a class="reference internal" href="../pcapkit/const/ipv4.html#pcapkit.const.ipv4.tos_ecn.ToSECN" title="pcapkit.const.ipv4.tos_ecn.ToSECN"><code class="xref py py-class docutils literal notranslate"><span class="pre">ToSECN</span></code></a>, beside its precedence and
@@ -812,12 +944,12 @@ record and ignore the folder.</p>
 <section id="sctp">
 <h3>SCTP<a class="headerlink" href="#sctp" title="Link to this heading">¶</a></h3>
 <p><strong>Done.</strong> <a class="reference internal" href="../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP" title="pcapkit.protocols.transport.sctp.protocol.SCTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code></a> is a first-class
-transport layer protocol implemented per <span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html"><strong>RFC 9260</strong></a>: the common header, every
+transport layer protocol implemented per <span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html"><strong>RFC 9260</strong></a>: the common header, every
 chunk type, chunk parameter and error cause the RFC defines, and CRC32c checksum
 verification. It also reads and builds the I-DATA and I-FORWARD-TSN chunks
-(<span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8260.html"><strong>RFC 8260</strong></a>), the FORWARD TSN chunk and Forward-TSN-Supported parameter
-(<span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3758.html"><strong>RFC 3758</strong></a>), the PAD chunk and Padding parameter (<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4820.html"><strong>RFC 4820</strong></a>), and the
-Supported Extensions parameter (<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5061.html"><strong>RFC 5061</strong></a>) (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2811">#2811</a>).</p>
+(<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8260.html"><strong>RFC 8260</strong></a>), the FORWARD TSN chunk and Forward-TSN-Supported parameter
+(<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3758.html"><strong>RFC 3758</strong></a>), the PAD chunk and Padding parameter (<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4820.html"><strong>RFC 4820</strong></a>), and the
+Supported Extensions parameter (<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5061.html"><strong>RFC 5061</strong></a>) (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2811">#2811</a>).</p>
 <p>Unlike its siblings, it dispatches the next layer on the <em>payload protocol
 identifier</em> of the first DATA or I-DATA chunk through
 <a class="reference internal" href="../pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.transport.register_sctp" title="pcapkit.foundation.registry.protocols.transport.register_sctp"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_sctp()</span></code></a>, not on port
@@ -849,21 +981,21 @@ decrypts when a Security Association is supplied through the protocol keyed
 registered, and <a class="reference internal" href="../pcapkit/protocols/internet/esp.html#pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES" title="pcapkit.protocols.internet.esp.protocol.CIPHER_SUITES"><code class="xref py py-data docutils literal notranslate"><span class="pre">CIPHER_SUITES</span></code></a> and
 <a class="reference internal" href="../pcapkit/corekit/ipsec.html#pcapkit.corekit.ipsec.INTEGRITY_SUITES" title="pcapkit.corekit.ipsec.INTEGRITY_SUITES"><code class="xref py py-data docutils literal notranslate"><span class="pre">INTEGRITY_SUITES</span></code></a>, which AH shares, hold the ones
 applied, which <a class="reference internal" href="../pcapkit/protocols/internet/esp.html"><span class="doc">ESP - Encapsulating Security Payload</span></a> tabulates.</p>
-<p><strong>Done</strong> in 1.10.0: AES-CTR [<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3686.html"><strong>RFC 3686</strong></a>], AES-CCM at every tag length
-[<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4309.html"><strong>RFC 4309</strong></a>], ChaCha20-Poly1305 [<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7634.html"><strong>RFC 7634</strong></a>], <code class="docutils literal notranslate"><span class="pre">ENCR_NULL_AUTH_AES_GMAC</span></code>
-[<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4543.html"><strong>RFC 4543</strong></a>], Camellia-CBC [<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5529.html"><strong>RFC 5529</strong></a>] and AES-CMAC-96 [<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4494.html"><strong>RFC 4494</strong></a>]
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2958">#2958</a>) join AES-CBC, AES-GCM, HMAC-SHA1-96 and the <span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4868.html"><strong>RFC 4868</strong></a> HMAC-SHA2
+<p><strong>Done</strong> in 1.10.0: AES-CTR [<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3686.html"><strong>RFC 3686</strong></a>], AES-CCM at every tag length
+[<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4309.html"><strong>RFC 4309</strong></a>], ChaCha20-Poly1305 [<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7634.html"><strong>RFC 7634</strong></a>], <code class="docutils literal notranslate"><span class="pre">ENCR_NULL_AUTH_AES_GMAC</span></code>
+[<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4543.html"><strong>RFC 4543</strong></a>], Camellia-CBC [<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5529.html"><strong>RFC 5529</strong></a>] and AES-CMAC-96 [<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4494.html"><strong>RFC 4494</strong></a>]
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2958">#2958</a>) join AES-CBC, AES-GCM, HMAC-SHA1-96 and the <span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4868.html"><strong>RFC 4868</strong></a> HMAC-SHA2
 truncations; and Extended Sequence Numbers arrive with the implicit-IV
-transforms of <span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8750.html"><strong>RFC 8750</strong></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2963">#2963</a>).</p>
-<p><strong>Done</strong> in 1.11.0: the MGM [<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9227.html"><strong>RFC 9227</strong></a>] family, on <code class="docutils literal notranslate"><span class="pre">gostcrypto</span></code>
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3009">#3009</a>), and Camellia-CTR, Camellia-CCM [<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5529.html"><strong>RFC 5529</strong></a>] and AES-XCBC-MAC-96
-[<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3566.html"><strong>RFC 3566</strong></a>] (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3550">#3550</a>), which run in-tree on <a class="reference external" href="https://cryptography.io"><code class="docutils literal notranslate"><span class="pre">cryptography</span></code></a>’s Camellia-ECB
+transforms of <span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8750.html"><strong>RFC 8750</strong></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2963">#2963</a>).</p>
+<p><strong>Done</strong> in 1.11.0: the MGM [<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9227.html"><strong>RFC 9227</strong></a>] family, on <code class="docutils literal notranslate"><span class="pre">gostcrypto</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3009">#3009</a>), and Camellia-CTR, Camellia-CCM [<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5529.html"><strong>RFC 5529</strong></a>] and AES-XCBC-MAC-96
+[<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3566.html"><strong>RFC 3566</strong></a>] (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3550">#3550</a>), which run in-tree on <a class="reference external" href="https://cryptography.io"><code class="docutils literal notranslate"><span class="pre">cryptography</span></code></a>’s Camellia-ECB
 and AES-ECB, as it has no primitive for those modes. The rest of the registry is
 refused, as <a class="reference internal" href="../pcapkit/protocols/internet/esp.html"><span class="doc">ESP - Encapsulating Security Payload</span></a> tabulates, the AES-GMAC
-integrity transforms among them, which belong to AH alone (<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4543.html"><strong>RFC 4543</strong></a> §5.3). An
-unsupported algorithm is refused loudly, when the Security Association is
-constructed rather than when a packet is read, so nothing decodes wrongly in the
-meantime.</p>
+integrity transforms among them, which belong to AH alone (<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4543.html"><strong>RFC 4543</strong></a> §5.3) and
+which AH verifies (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3652">#3652</a>). An unsupported algorithm is refused loudly,
+when the Security Association is constructed rather than when a packet is read,
+so nothing decodes wrongly in the meantime.</p>
 </section>
 <section id="mobility-header">
 <h3>Mobility Header<a class="headerlink" href="#mobility-header" title="Link to this heading">¶</a></h3>
@@ -891,15 +1023,15 @@ traffic selector formats and QoS attributes are all generated in full under
 <a class="reference internal" href="../pcapkit/const/mh.html"><span class="doc">MH Constant Enumerations</span></a>. Value sets that IANA does not register live in
 <a class="reference internal" href="../pcapkit/protocols/internet/mh.html#module-pcapkit.protocols.internet.mh.protocol" title="pcapkit.protocols.internet.mh.protocol"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.protocols.internet.mh.protocol</span></code></a> rather than in <a class="reference internal" href="../pcapkit/const/mh.html#module-pcapkit.const.mh" title="pcapkit.const.mh"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.const.mh</span></code></a>:
 the localized routing acknowledgment status codes of
-<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6705.html#section-10.2"><strong>RFC 6705 Section 10.2</strong></a>
+<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6705.html#section-10.2"><strong>RFC 6705 Section 10.2</strong></a>
 (<a class="reference internal" href="../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.LocalizedRoutingStatus" title="pcapkit.protocols.internet.mh.protocol.LocalizedRoutingStatus"><code class="xref py py-class docutils literal notranslate"><span class="pre">LocalizedRoutingStatus</span></code></a>) and the local
-mobility anchor address option codes of <span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5949.html#section-6.2.2"><strong>RFC 5949 Section 6.2.2</strong></a>
-(<a class="reference internal" href="../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.LMAAddressCode" title="pcapkit.protocols.internet.mh.protocol.LMAAddressCode"><code class="xref py py-class docutils literal notranslate"><span class="pre">LMAAddressCode</span></code></a>). Sets from <span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5568.html"><strong>RFC 5568</strong></a>
+mobility anchor address option codes of <span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5949.html#section-6.2.2"><strong>RFC 5949 Section 6.2.2</strong></a>
+(<a class="reference internal" href="../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.LMAAddressCode" title="pcapkit.protocols.internet.mh.protocol.LMAAddressCode"><code class="xref py py-class docutils literal notranslate"><span class="pre">LMAAddressCode</span></code></a>). Sets from <span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5568.html"><strong>RFC 5568</strong></a>
 live there alongside them.</p>
 <p><strong>Done</strong> in 1.9.0 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2937">#2937</a>): <strong>the payloads that belong to another
-protocol</strong> – the <span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3810.html"><strong>RFC 3810</strong></a> MLD or <span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html"><strong>RFC 3376</strong></a> IGMP address records of the
-multicast options (54, 56, 57, 60 and 61), and the <span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6088.html"><strong>RFC 6088</strong></a> range lists of the
-traffic selectors of <span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6089.html"><strong>RFC 6089</strong></a> and <span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7222.html"><strong>RFC 7222</strong></a> – are parsed as the protocol class
+protocol</strong> – the <span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3810.html"><strong>RFC 3810</strong></a> MLD or <span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html"><strong>RFC 3376</strong></a> IGMP address records of the
+multicast options (54, 56, 57, 60 and 61), and the <span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6088.html"><strong>RFC 6088</strong></a> range lists of the
+traffic selectors of <span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6089.html"><strong>RFC 6089</strong></a> and <span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7222.html"><strong>RFC 7222</strong></a> – are parsed as the protocol class
 a <strong>per-payload registry</strong> holds, and are
 <a class="reference internal" href="../pcapkit/protocols/misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a> where none is registered, as an
 unregistered dispatch is everywhere else in the package.
@@ -910,7 +1042,7 @@ and <a class="reference internal" href="../pcapkit/protocols/internet/mh.html#pc
 on the option and the octet naming its payload’s format: <code class="docutils literal notranslate"><span class="pre">protocol</span></code> on option 54,
 <code class="docutils literal notranslate"><span class="pre">igmp_type</span></code> and <code class="docutils literal notranslate"><span class="pre">mld_type</span></code> on 56 and 57, and <code class="docutils literal notranslate"><span class="pre">code</span></code> on 60 and 61. Not the
 <code class="docutils literal notranslate"><span class="pre">M</span></code> flag on option 54, which selects the routing mode rather than the record
-format [<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7028.html#section-5.1.2"><strong>RFC 7028 Section 5.1.2</strong></a>]. A format octet its RFC rules out warns and
+format [<span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7028.html#section-5.1.2"><strong>RFC 7028 Section 5.1.2</strong></a>]. A format octet its RFC rules out warns and
 keeps the payload raw.</p>
 <p>A payload is parsed apart from the frame rather than through
 <a class="reference internal" href="../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol._decode_next_layer" title="pcapkit.protocols.protocol.Protocol._decode_next_layer"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_decode_next_layer()</span></code></a>, which appends to
@@ -918,15 +1050,15 @@ the frame’s protocol chain: an MLD address record inside a mobility option doe
 follow MH on the wire, so in that chain <code class="docutils literal notranslate"><span class="pre">layer=</span></code> and <code class="docutils literal notranslate"><span class="pre">protocol=</span></code> limits would
 behave wrongly.</p>
 <p>What is left is the dissectors to register: <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2994">#2994</a> for the MLD and IGMPv3
-records and <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2990">#2990</a> for the <span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6088.html"><strong>RFC 6088</strong></a> traffic selectors.</p>
+records and <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2990">#2990</a> for the <span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6088.html"><strong>RFC 6088</strong></a> traffic selectors.</p>
 <p>Wire-format traps are worth knowing before touching this code, since each
 looks like an ordinary field and is not:</p>
 <ul class="simple">
-<li><p><span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7411.html"><strong>RFC 7411</strong></a>’s multicast options measure their length field in <strong>32-bit
+<li><p><span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7411.html"><strong>RFC 7411</strong></a>’s multicast options measure their length field in <strong>32-bit
 words</strong>, and exclude the option-code and status octets as well as the type and
 length ones – so the option occupies <code class="docutils literal notranslate"><span class="pre">4</span> <span class="pre">+</span> <span class="pre">length</span> <span class="pre">*</span> <span class="pre">4</span></code> octets, not
 <code class="docutils literal notranslate"><span class="pre">length</span> <span class="pre">+</span> <span class="pre">2</span></code>.</p></li>
-<li><p><span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5213.html#section-8.8"><strong>RFC 5213 Section 8.8</strong></a>’s timestamp is <strong>not</strong> an <span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1305.html"><strong>RFC 1305</strong></a> NTP timestamp,
+<li><p><span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5213.html#section-8.8"><strong>RFC 5213 Section 8.8</strong></a>’s timestamp is <strong>not</strong> an <span class="target" id="index-36"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1305.html"><strong>RFC 1305</strong></a> NTP timestamp,
 though the mobility header carries both. It counts from the UNIX epoch in a
 48/16 fixed-point split, where NTP counts from 1900 in a 32/32 one, so reading
 one as the other is wrong in the epoch and in both field widths. They have
@@ -938,10 +1070,10 @@ separate types for that reason:
 <section id="dtls">
 <h3>DTLS<a class="headerlink" href="#dtls" title="Link to this heading">¶</a></h3>
 <p><strong>Done</strong> for the record layer and the handshake messages:
-<a class="reference internal" href="../pcapkit/protocols/application/tls.html#pcapkit.protocols.application.tls.protocol.TLS" title="pcapkit.protocols.application.tls.protocol.TLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">TLS</span></code></a> (SSLv3, <span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6101.html"><strong>RFC 6101</strong></a>; TLS
-1.0, <span class="target" id="index-36"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2246.html"><strong>RFC 2246</strong></a>; TLS 1.1, <span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4346.html"><strong>RFC 4346</strong></a>; TLS 1.2, <span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html"><strong>RFC 5246</strong></a>; TLS 1.3,
-<span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9846.html"><strong>RFC 9846</strong></a>) and <a class="reference internal" href="../pcapkit/protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a> (DTLS
-1.0, <span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4347.html"><strong>RFC 4347</strong></a>; DTLS 1.2, <span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6347.html"><strong>RFC 6347</strong></a>; DTLS 1.3, <span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9147.html"><strong>RFC 9147</strong></a>) share
+<a class="reference internal" href="../pcapkit/protocols/application/tls.html#pcapkit.protocols.application.tls.protocol.TLS" title="pcapkit.protocols.application.tls.protocol.TLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">TLS</span></code></a> (SSLv3, <span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6101.html"><strong>RFC 6101</strong></a>; TLS
+1.0, <span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2246.html"><strong>RFC 2246</strong></a>; TLS 1.1, <span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4346.html"><strong>RFC 4346</strong></a>; TLS 1.2, <span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5246.html"><strong>RFC 5246</strong></a>; TLS 1.3,
+<span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9846.html"><strong>RFC 9846</strong></a>) and <a class="reference internal" href="../pcapkit/protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a> (DTLS
+1.0, <span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4347.html"><strong>RFC 4347</strong></a>; DTLS 1.2, <span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6347.html"><strong>RFC 6347</strong></a>; DTLS 1.3, <span class="target" id="index-44"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9147.html"><strong>RFC 9147</strong></a>) share
 <a class="reference internal" href="../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL" title="pcapkit.protocols.application.ssl.protocol.SSL"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code></a> as their record-layer base –
 content type, legacy version, length, and content-type dispatch – with
 DTLS’s own divergence (the epoch/sequence-number pair in its record header,
@@ -950,10 +1082,18 @@ and the fragment header each handshake message carries) staying in
 <code class="docutils literal notranslate"><span class="pre">ServerHello</span></code> decode down to their cipher suite(s), compression method(s)
 and extension list, and <code class="docutils literal notranslate"><span class="pre">EncryptedExtensions</span></code> down to its extension list.</p>
 <p><strong>Done</strong> in 1.11.0: every other handshake message an RFC defines decodes, but for
-<code class="docutils literal notranslate"><span class="pre">ServerKeyExchange</span></code> and <code class="docutils literal notranslate"><span class="pre">ClientKeyExchange</span></code>, whose structure the cipher suite
-selects (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3653">#3653</a>), and <code class="docutils literal notranslate"><span class="pre">message_hash</span></code>, which is never sent; so do a
-<code class="docutils literal notranslate"><span class="pre">heartbeat</span></code> record, and DTLS’s <code class="docutils literal notranslate"><span class="pre">ack</span></code> record (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2969">#2969</a>). An extension body
-decodes where
+<code class="docutils literal notranslate"><span class="pre">ServerKeyExchange</span></code> and <code class="docutils literal notranslate"><span class="pre">ClientKeyExchange</span></code> and for <code class="docutils literal notranslate"><span class="pre">message_hash</span></code>, which is
+never sent; so do a <code class="docutils literal notranslate"><span class="pre">heartbeat</span></code> record, and DTLS’s <code class="docutils literal notranslate"><span class="pre">ack</span></code> record
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2969">#2969</a>). <strong>Done</strong> in 1.12.0: <code class="docutils literal notranslate"><span class="pre">ServerKeyExchange</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ClientKeyExchange</span></code>, whose structure the cipher suite selects, decode by the
+suite a <code class="docutils literal notranslate"><span class="pre">ServerHello</span></code> before them in their record names (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3653">#3653</a>), or else
+the one a <a class="reference internal" href="../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.TLSContext" title="pcapkit.protocols.application.ssl.protocol.TLSContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">TLSContext</span></code></a> carries
+across records and directions (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3679">#3679</a>), since a <code class="docutils literal notranslate"><span class="pre">ClientKeyExchange</span></code> comes
+from the client and the <code class="docutils literal notranslate"><span class="pre">ServerHello</span></code> from the server. The caller supplies that
+context, which stands for one connection, as the layers below hand TLS no
+endpoints. Without a suite, under TLS and DTLS 1.3, and wherever the suite gives
+no layout, the body stays octets, as <a class="reference internal" href="../pcapkit/protocols/application/ssl.html"><span class="doc">SSL - Secure Sockets Layer</span></a>
+details. An extension body decodes where
 <a class="reference internal" href="../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL.__extension__" title="pcapkit.protocols.application.ssl.protocol.SSL.__extension__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SSL.__extension__</span></code></a>
 registers a decoder for its type, as it does for every type an RFC, an
 Internet-Draft or an ETSI specification defines (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2810">#2810</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2966">#2966</a>),
@@ -984,7 +1124,7 @@ with everything after it, and <a class="reference internal" href="../pcapkit/uti
 bounds how many are dissected. <a class="reference internal" href="conventions/protocol-family-grouping.html#protocol-family-ssl"><span class="std std-ref">The SSL Family</span></a> gives how <code class="docutils literal notranslate"><span class="pre">id()</span></code> and
 <code class="docutils literal notranslate"><span class="pre">alias</span></code> tell the family’s members apart.</p>
 <p><strong>Done: reassembling a handshake message DTLS has fragmented across several
-records</strong> (<span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6347.html#section-4.2.3"><strong>RFC 6347 Section 4.2.3</strong></a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2440">#2440</a>), via
+records</strong> (<span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6347.html#section-4.2.3"><strong>RFC 6347 Section 4.2.3</strong></a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2440">#2440</a>), via
 <a class="reference internal" href="../pcapkit/foundation/reassembly/dtls.html#pcapkit.foundation.reassembly.dtls.reassembly.DTLS" title="pcapkit.foundation.reassembly.dtls.reassembly.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a>, keyed on the UDP
 4-tuple and the epoch. <code class="docutils literal notranslate"><span class="pre">reassembly=['dtls']</span></code> opts in, on the default engine
 alone, which feeds it through the <code class="docutils literal notranslate"><span class="pre">dtls_reassembly</span></code> adapters of
@@ -997,7 +1137,7 @@ An unfragmented message is unaffected either way.</p>
 <p><strong>Done</strong> in 1.11.0: NGAP over DTLS over SCTP (PPID 66,
 <a class="reference internal" href="../pcapkit/const/sctp.html#pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier" title="pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier"><code class="xref py py-class docutils literal notranslate"><span class="pre">PayloadProtocolIdentifier</span></code></a>),
 asked for in <a class="reference external" href="https://github.com/JarryShaw/PyPCAPKit/discussions/251">discussion #251</a>, and the other
-payloads SCTP carries over DTLS (<span class="target" id="index-44"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6083.html"><strong>RFC 6083</strong></a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2971">#2971</a>).
+payloads SCTP carries over DTLS (<span class="target" id="index-46"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6083.html"><strong>RFC 6083</strong></a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2971">#2971</a>).
 <a class="reference internal" href="../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__" title="pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SCTP.__proto__</span></code></a>
 maps the PPIDs IANA registers for a protocol over DTLS over SCTP, 47 and 66 to 69,
 to <a class="reference internal" href="../pcapkit/protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a>, and PPID 60 to
@@ -1024,21 +1164,28 @@ in <a class="reference internal" href="../pcapkit/protocols/misc/pcap.html#pcapk
 <a class="reference internal" href="../pcapkit/protocols/internet/internet.html#pcapkit.protocols.internet.internet.Internet.__proto__" title="pcapkit.protocols.internet.internet.Internet.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Internet.__proto__</span></code></a>.</p></li>
 <li><p><a class="reference internal" href="../pcapkit/const/reg.html#pcapkit.const.reg.ethertype.EtherType" title="pcapkit.const.reg.ethertype.EtherType"><code class="xref py py-class docutils literal notranslate"><span class="pre">EtherType</span></code></a> – the values in
 <a class="reference internal" href="../pcapkit/protocols/link/link.html#pcapkit.protocols.link.link.Link.__proto__" title="pcapkit.protocols.link.link.Link.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Link.__proto__</span></code></a>: ARP,
-RARP, IPv4, IPv6, IPX, PPP, both PPPoE stages and both VLAN tags. Handing
+RARP, IPv4, IPv6, IPX, PPP, both PPPoE stages, both VLAN tags and EAPOL. Handing
 Transparent Ethernet Bridging, <code class="docutils literal notranslate"><span class="pre">0x6558</span></code>, and IP protocol 143 on to Ethernet is
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3111">#3111</a>.</p></li>
 <li><p><a class="reference internal" href="../pcapkit/const/llc.html#pcapkit.const.llc.lsap.LSAP" title="pcapkit.const.llc.lsap.LSAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">LSAP</span></code></a> – the values in <a class="reference internal" href="../pcapkit/protocols/link/llc.html#pcapkit.protocols.link.llc.protocol.LLC.__proto__" title="pcapkit.protocols.link.llc.protocol.LLC.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">LLC.__proto__</span></code></a>: <code class="docutils literal notranslate"><span class="pre">0x42</span></code> to STP and <code class="docutils literal notranslate"><span class="pre">0xAA</span></code>
 to SNAP, each as DSAP and SSAP both. Behind SNAP, the OUI <code class="docutils literal notranslate"><span class="pre">00-00-00</span></code> hands its
 protocol identifier on as an EtherType, and any other OUI is
 <a class="reference internal" href="../pcapkit/protocols/misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a>.</p></li>
+<li><p><a class="reference internal" href="../pcapkit/const/ppp.html#pcapkit.const.ppp.protocol.Protocol" title="pcapkit.const.ppp.protocol.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a> – the values in <a class="reference internal" href="../pcapkit/protocols/link/ppp.html#pcapkit.protocols.link.ppp.protocol.PPP.__proto__" title="pcapkit.protocols.link.ppp.protocol.PPP.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">PPP.__proto__</span></code></a>: IPv4, IPv6, IPX and EAP, and
+Multi-Link (<code class="docutils literal notranslate"><span class="pre">0x003D</span></code>), whose fragment holding a whole packet reads as PPP
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2978">#2978</a>). Its control protocols are read as PPP’s own control packets.
+The remaining specified numbers are <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3546">#3546</a>, and the MPLS label stack
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3013">#3013</a>.</p></li>
 <li><p><a class="reference internal" href="../pcapkit/const/reg.html#pcapkit.const.reg.apptype.apptype.AppType" title="pcapkit.const.reg.apptype.apptype.AppType"><code class="xref py py-class docutils literal notranslate"><span class="pre">AppType</span></code></a> – the ports bound in
 <a class="reference internal" href="../pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP.__proto__" title="pcapkit.protocols.transport.tcp.protocol.TCP.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">TCP.__proto__</span></code></a> and
 <a class="reference internal" href="../pcapkit/protocols/transport/udp.html#pcapkit.protocols.transport.udp.protocol.UDP.__proto__" title="pcapkit.protocols.transport.udp.protocol.UDP.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">UDP.__proto__</span></code></a>, out of
 a registry carrying every IANA service name: TCP 20 to FTP-DATA, 21 to FTP, 22
-to SSH, 25 and 587 to SMTP, 110 to POP3, 143 to IMAP and 443 to TLS, ports 53 to
-DNS and 80 and 8080 to HTTP on both TCP and UDP, and UDP 67 and 68 to DHCP, 123
-to NTP, 546 and 547 to DHCPv6, 1701 to L2TPv2 and 5684 to DTLS. Demultiplexing
-UDP 4500 into ESP, IKE and NAT-keepalive is <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3124">#3124</a>. <a class="reference internal" href="../pcapkit/protocols/transport/dccp.html#pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__" title="pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">DCCP.__proto__</span></code></a>, keyed by the same
+to SSH, 25 and 587 to SMTP, 110 to POP3, 119 to NNTP, 143 to IMAP, 443 to TLS
+and 1883 to MQTT, ports 53 to DNS and 80 and 8080 to HTTP on both TCP and UDP,
+and UDP 67 and 68 to DHCP, 123 to NTP, 161 and 162 to SNMP, 546 and 547 to
+DHCPv6, 1701 to L2TP, 1812, 1813 and 3799 to RADIUS, and 5684 to DTLS.
+Demultiplexing UDP 4500 into ESP, IKE and NAT-keepalive is <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3124">#3124</a>.
+<a class="reference internal" href="../pcapkit/protocols/transport/dccp.html#pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__" title="pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">DCCP.__proto__</span></code></a>, keyed by the same
 registry, binds no port, so every DCCP payload is
 <a class="reference internal" href="../pcapkit/protocols/misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a> until something calls
 <a class="reference internal" href="../pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.transport.register_dccp" title="pcapkit.foundation.registry.protocols.transport.register_dccp"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_dccp()</span></code></a>; binding
@@ -1048,23 +1195,27 @@ its syslog-tls and avt-profile ports is <a class="extlink-issue reference extern
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2460">#2460</a>): <code class="docutils literal notranslate"><span class="pre">NETLINK</span></code>, <code class="docutils literal notranslate"><span class="pre">IPGRE</span></code>, <code class="docutils literal notranslate"><span class="pre">IP6GRE</span></code>, <code class="docutils literal notranslate"><span class="pre">FRAD</span></code> and
 <code class="docutils literal notranslate"><span class="pre">IEEE80211_RADIOTAP</span></code>. Behind radiotap,
 <a class="reference internal" href="../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11" title="pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code></a> dissects the MAC header
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2575">#2575</a>), and the body of a data frame carrying an MSDU as
-<a class="reference internal" href="../pcapkit/protocols/link/llc.html#pcapkit.protocols.link.llc.protocol.LLC" title="pcapkit.protocols.link.llc.protocol.LLC"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2936">#2936</a>); any other frame
-body stays <a class="reference internal" href="../pcapkit/protocols/misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a>, and management frame
-bodies are <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2975">#2975</a>.</p></li>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2575">#2575</a>), the body of a data frame carrying an MSDU as
+<a class="reference internal" href="../pcapkit/protocols/link/llc.html#pcapkit.protocols.link.llc.protocol.LLC" title="pcapkit.protocols.link.llc.protocol.LLC"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2936">#2936</a>), and that of an
+unprotected management frame by its subtype, with its information elements
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2975">#2975</a>); any other frame body stays
+<a class="reference internal" href="../pcapkit/protocols/misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a>.</p></li>
 <li><p><a class="reference internal" href="../pcapkit/const/sctp.html#pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier" title="pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier"><code class="xref py py-class docutils literal notranslate"><span class="pre">PayloadProtocolIdentifier</span></code></a>
-– the values in <a class="reference internal" href="../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__" title="pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SCTP.__proto__</span></code></a>: PPID 60 to
-<a class="reference internal" href="../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP" title="pcapkit.protocols.application.ngap.protocol.NGAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code></a>, and the over-DTLS
-PPIDs, 47 and 66 to 69, to
-<a class="reference internal" href="../pcapkit/protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a>. Every other DATA chunk
-payload is <a class="reference internal" href="../pcapkit/protocols/misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a> until something calls
+– the values in <a class="reference internal" href="../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__" title="pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SCTP.__proto__</span></code></a>: those of the 3GPP
+and O-RAN application protocols to the members of
+<a class="reference internal" href="../pcapkit/protocols/application/ap.html#pcapkit.protocols.application.ap.protocol.AP" title="pcapkit.protocols.application.ap.protocol.AP"><code class="xref py py-class docutils literal notranslate"><span class="pre">AP</span></code></a>, PPID 60 to
+<a class="reference internal" href="../pcapkit/protocols/application/ngap.html#pcapkit.protocols.application.ngap.protocol.NGAP" title="pcapkit.protocols.application.ngap.protocol.NGAP"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code></a> among them
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3012">#3012</a>); 9, 11, 12, 15 to 17 and 21 to 23 to the RFC-specified payload
+protocols, and 63 to HTTP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3010">#3010</a>); and the over-DTLS PPIDs, 47 and 66 to
+69, to <a class="reference internal" href="../pcapkit/protocols/application/dtls.html#pcapkit.protocols.application.dtls.protocol.DTLS" title="pcapkit.protocols.application.dtls.protocol.DTLS"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLS</span></code></a>. Every other
+DATA chunk payload is <a class="reference internal" href="../pcapkit/protocols/misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a> until
+something calls
 <a class="reference internal" href="../pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.transport.register_sctp" title="pcapkit.foundation.registry.protocols.transport.register_sctp"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_sctp()</span></code></a>. The PPIDs
 a document formats are planned: DTLS’s key management messages, 4242
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2989">#2989</a>), the SIGTRAN adaptation layers (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3016">#3016</a>), Diameter
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3019">#3019</a>), WebRTC’s data channels (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3015">#3015</a>), the 3GPP and O-RAN
-application protocols (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3012">#3012</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3018">#3018</a>), ITU-T signalling
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3021">#3021</a>) and the other RFC-specified ones (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3010">#3010</a>).
-<a class="reference internal" href="#not-planned">Not Planned</a> lists the rest.</p></li>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3019">#3019</a>), WebRTC’s data channels (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3015">#3015</a>), the 3GPP application
+protocols <a class="reference external" href="https://github.com/pycrate-org/pycrate"><code class="docutils literal notranslate"><span class="pre">pycrate</span></code></a> does not ship (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3018">#3018</a>) and ITU-T signalling
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3021">#3021</a>). <a class="reference internal" href="#not-planned">Not Planned</a> lists the rest.</p></li>
 </ul>
 <p>How much of each registry is bound is measurable:</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"from pcapkit.protocols.internet.internet import Internet; \</span>
@@ -1077,10 +1228,11 @@ Some wanted only a table entry, because the dissector was already there:</p>
 <ul class="simple">
 <li><p><strong>Done.</strong> <a class="reference internal" href="../pcapkit/protocols/application/ospf.html#pcapkit.protocols.application.ospf.protocol.OSPF" title="pcapkit.protocols.application.ospf.protocol.OSPF"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code></a> is bound at
 <a class="reference internal" href="../pcapkit/const/reg.html#pcapkit.const.reg.transtype.TransType" title="pcapkit.const.reg.transtype.TransType"><code class="xref py py-class docutils literal notranslate"><span class="pre">TransType</span></code></a> 89 (<code class="docutils literal notranslate"><span class="pre">OSPFIGP</span></code>) and
-<a class="reference internal" href="../pcapkit/protocols/link/l2tpv2.html#pcapkit.protocols.link.l2tpv2.protocol.L2TPv2" title="pcapkit.protocols.link.l2tpv2.protocol.L2TPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TPv2</span></code></a> at UDP port 1701, and
-<a class="reference internal" href="../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol.index_member" title="pcapkit.protocols.protocol.Protocol.index_member"><code class="xref py py-meth docutils literal notranslate"><span class="pre">index_member()</span></code></a> returns those members,
-<code class="docutils literal notranslate"><span class="pre">TransType.OSPFIGP</span></code> and <code class="docutils literal notranslate"><span class="pre">UDP.l2tp</span></code>, whose <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, 89 and 1701, is
-<a class="reference internal" href="../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol.__index__" title="pcapkit.protocols.protocol.Protocol.__index__"><code class="xref py py-meth docutils literal notranslate"><span class="pre">__index__()</span></code></a>
+<a class="reference internal" href="../pcapkit/protocols/link/l2tpv2.html#pcapkit.protocols.link.l2tpv2.protocol.L2TPv2" title="pcapkit.protocols.link.l2tpv2.protocol.L2TPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TPv2</span></code></a>, through the
+<a class="reference internal" href="../pcapkit/protocols/link/l2tp.html#pcapkit.protocols.link.l2tp.protocol.L2TP" title="pcapkit.protocols.link.l2tp.protocol.L2TP"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code></a> family base, at UDP port 1701,
+and <a class="reference internal" href="../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol.index_member" title="pcapkit.protocols.protocol.Protocol.index_member"><code class="xref py py-meth docutils literal notranslate"><span class="pre">index_member()</span></code></a> returns those
+members, <code class="docutils literal notranslate"><span class="pre">TransType.OSPFIGP</span></code> and <code class="docutils literal notranslate"><span class="pre">UDP.l2tp</span></code>, whose <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, 89 and 1701,
+is <a class="reference internal" href="../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol.__index__" title="pcapkit.protocols.protocol.Protocol.__index__"><code class="xref py py-meth docutils literal notranslate"><span class="pre">__index__()</span></code></a>
 (<a class="reference internal" href="conventions/registry-protocol.html#registry-protocol-index"><span class="std std-ref">The Registry Index</span></a>).</p></li>
 <li><p><strong>Done.</strong> <a class="reference internal" href="../pcapkit/protocols/application/ftp_data.html#pcapkit.protocols.application.ftp_data.protocol.FTP_DATA" title="pcapkit.protocols.application.ftp_data.protocol.FTP_DATA"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP_DATA</span></code></a> is bound at TCP
 port 20 (IANA <code class="docutils literal notranslate"><span class="pre">ftp-data</span></code>). It is a thin
@@ -1112,15 +1264,16 @@ a link-layer name it cannot resolve rather than defaulting to <a class="referenc
 </ul>
 <p>Follow-ups to the bindings above:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="../pcapkit/const/reg.html#pcapkit.const.reg.transtype.TransType" title="pcapkit.const.reg.transtype.TransType"><code class="xref py py-class docutils literal notranslate"><span class="pre">TransType</span></code></a> 115 (<code class="docutils literal notranslate"><span class="pre">L2TP</span></code>) stays unbound, and the
-reason is structural: it references <span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3931.html"><strong>RFC 3931</strong></a>, i.e. L2TPv3 over IP, and <strong>there is
-no</strong> <code class="docutils literal notranslate"><span class="pre">L2TPv3</span></code> <strong>class for it to point at</strong>. What exists is
-<a class="reference internal" href="../pcapkit/protocols/link/l2tpv2.html#pcapkit.protocols.link.l2tpv2.protocol.L2TPv2" title="pcapkit.protocols.link.l2tpv2.protocol.L2TPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TPv2</span></code></a>, the <span class="target" id="index-46"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2661.html"><strong>RFC 2661</strong></a> v2 framing, reached over
-UDP 1701, which is its <a class="reference internal" href="../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol.__index__" title="pcapkit.protocols.protocol.Protocol.__index__"><code class="xref py py-meth docutils literal notranslate"><span class="pre">__index__()</span></code></a>. So the
-binding waits on a v3 dissector, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2976">#2976</a>. <a class="reference internal" href="../pcapkit/protocols/link/l2tp.html#module-pcapkit.protocols.link.l2tp.protocol" title="pcapkit.protocols.link.l2tp.protocol"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.protocols.link.l2tp.protocol</span></code></a>
-records what v3 needs, and what <code class="docutils literal notranslate"><span class="pre">L2F</span></code> needs alongside it: the version nibble
-reading <code class="docutils literal notranslate"><span class="pre">1</span></code> selects L2F [<span class="target" id="index-47"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2341.html"><strong>RFC 2341</strong></a>], a separate protocol, not an earlier
-L2TP, which is <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3011">#3011</a>.</p></li>
+<li><p><strong>Done</strong> in 1.12.0. <a class="reference internal" href="../pcapkit/const/reg.html#pcapkit.const.reg.transtype.TransType" title="pcapkit.const.reg.transtype.TransType"><code class="xref py py-class docutils literal notranslate"><span class="pre">TransType</span></code></a> 115
+(<code class="docutils literal notranslate"><span class="pre">L2TP</span></code>), which references <span class="target" id="index-47"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3931.html"><strong>RFC 3931</strong></a>’s L2TPv3 over IP, is bound to
+<a class="reference internal" href="../pcapkit/protocols/link/l2tpv3.html#pcapkit.protocols.link.l2tpv3.protocol.L2TPv3" title="pcapkit.protocols.link.l2tpv3.protocol.L2TPv3"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TPv3</span></code></a> itself, as no version
+nibble opens the message there (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2976">#2976</a>). UDP port 1701 is bound to the
+<a class="reference internal" href="../pcapkit/protocols/link/l2tp.html#pcapkit.protocols.link.l2tp.protocol.L2TP" title="pcapkit.protocols.link.l2tp.protocol.L2TP"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code></a> family base, which reads the
+version nibble: <code class="docutils literal notranslate"><span class="pre">1</span></code>, or <code class="docutils literal notranslate"><span class="pre">9</span></code> under L2F’s <code class="docutils literal notranslate"><span class="pre">C</span></code> flag, selects
+<a class="reference internal" href="../pcapkit/protocols/link/l2f.html#pcapkit.protocols.link.l2f.protocol.L2F" title="pcapkit.protocols.link.l2f.protocol.L2F"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code></a> [<span class="target" id="index-48"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2341.html"><strong>RFC 2341</strong></a>], a separate
+protocol rather than an earlier L2TP (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3011">#3011</a>), <code class="docutils literal notranslate"><span class="pre">2</span></code>
+<a class="reference internal" href="../pcapkit/protocols/link/l2tpv2.html#pcapkit.protocols.link.l2tpv2.protocol.L2TPv2" title="pcapkit.protocols.link.l2tpv2.protocol.L2TPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TPv2</span></code></a> and <code class="docutils literal notranslate"><span class="pre">3</span></code>
+<a class="reference internal" href="../pcapkit/protocols/link/l2tpv3.html#pcapkit.protocols.link.l2tpv3.protocol.L2TPv3" title="pcapkit.protocols.link.l2tpv3.protocol.L2TPv3"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TPv3</span></code></a>.</p></li>
 <li><p>The <a class="reference internal" href="../pcapkit/protocols/link/l2tp.html#pcapkit.protocols.link.l2tp.protocol.L2TP" title="pcapkit.protocols.link.l2tp.protocol.L2TP"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code></a> family lives under
 <a class="reference internal" href="../pcapkit/protocols/link/index.html#module-pcapkit.protocols.link" title="pcapkit.protocols.link"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.protocols.link</span></code></a> and so reports <code class="docutils literal notranslate"><span class="pre">layer</span> <span class="pre">==</span> <span class="pre">'Link'</span></code>, although it
 is carried inside UDP. That is deliberate: a tunnelling protocol is placed by what
@@ -1442,7 +1595,7 @@ tool-internal link types, stay out, as work with no specification is <code class
 <li><p>MGCP – UDP ports 2427 and 2727</p></li>
 <li><p>MIKEY – UDP port 2269</p></li>
 <li><p>MRCPv2 – no registered identifier</p></li>
-<li><p>MSRP (<span class="target" id="index-48"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4975.html"><strong>RFC 4975</strong></a>) – TCP port 2855</p></li>
+<li><p>MSRP (<span class="target" id="index-49"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4975.html"><strong>RFC 4975</strong></a>) – TCP port 2855</p></li>
 <li><p>MTP2 – LinkTypes 139 and 140</p></li>
 <li><p>MTP3 – LinkType 141</p></li>
 <li><p>SCCP – LinkType 142</p></li>
@@ -1455,36 +1608,36 @@ tool-internal link types, stay out, as work with no specification is <code class
 </li>
 <li><p>Legacy application protocols:</p>
 <ul>
-<li><p>ACAP – TCP port 674 (<span class="target" id="index-49"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2244.html"><strong>RFC 2244</strong></a>)</p></li>
-<li><p>AgentX – TCP port 705 (<span class="target" id="index-50"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2741.html"><strong>RFC 2741</strong></a>)</p></li>
-<li><p>BEEP – no registered identifier (<span class="target" id="index-51"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3080.html"><strong>RFC 3080</strong></a>, <span class="target" id="index-52"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3081.html"><strong>RFC 3081</strong></a>)</p></li>
-<li><p>CMP over TCP – TCP port 829 (<span class="target" id="index-53"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2510.html"><strong>RFC 2510</strong></a>)</p></li>
-<li><p>COPS – TCP port 3288 (<span class="target" id="index-54"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2748.html"><strong>RFC 2748</strong></a>)</p></li>
-<li><p>DHCP failover – TCP port 647 (<span class="target" id="index-55"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8156.html"><strong>RFC 8156</strong></a>, and draft-ietf-dhc-failover-12 for
+<li><p>ACAP – TCP port 674 (<span class="target" id="index-50"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2244.html"><strong>RFC 2244</strong></a>)</p></li>
+<li><p>AgentX – TCP port 705 (<span class="target" id="index-51"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2741.html"><strong>RFC 2741</strong></a>)</p></li>
+<li><p>BEEP – no registered identifier (<span class="target" id="index-52"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3080.html"><strong>RFC 3080</strong></a>, <span class="target" id="index-53"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3081.html"><strong>RFC 3081</strong></a>)</p></li>
+<li><p>CMP over TCP – TCP port 829 (<span class="target" id="index-54"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2510.html"><strong>RFC 2510</strong></a>)</p></li>
+<li><p>COPS – TCP port 3288 (<span class="target" id="index-55"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2748.html"><strong>RFC 2748</strong></a>)</p></li>
+<li><p>DHCP failover – TCP port 647 (<span class="target" id="index-56"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8156.html"><strong>RFC 8156</strong></a>, and draft-ietf-dhc-failover-12 for
 DHCPv4)</p></li>
-<li><p>Finger – TCP port 79 (<span class="target" id="index-56"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1288.html"><strong>RFC 1288</strong></a>)</p></li>
-<li><p>Gopher – TCP port 70 (<span class="target" id="index-57"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1436.html"><strong>RFC 1436</strong></a>)</p></li>
+<li><p>Finger – TCP port 79 (<span class="target" id="index-57"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1288.html"><strong>RFC 1288</strong></a>)</p></li>
+<li><p>Gopher – TCP port 70 (<span class="target" id="index-58"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1436.html"><strong>RFC 1436</strong></a>)</p></li>
 <li><p>Handle System resolution, which DOI uses – TCP and UDP port 2641
-(<span class="target" id="index-58"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3652.html"><strong>RFC 3652</strong></a>)</p></li>
+(<span class="target" id="index-59"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3652.html"><strong>RFC 3652</strong></a>)</p></li>
 <li><p>IAPP – UDP port 3517 (IEEE 802.11F)</p></li>
-<li><p>ICAP – TCP port 1344 (<span class="target" id="index-59"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3507.html"><strong>RFC 3507</strong></a>)</p></li>
-<li><p>ICP – UDP port 3130 (<span class="target" id="index-60"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2186.html"><strong>RFC 2186</strong></a>)</p></li>
+<li><p>ICAP – TCP port 1344 (<span class="target" id="index-60"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3507.html"><strong>RFC 3507</strong></a>)</p></li>
+<li><p>ICP – UDP port 3130 (<span class="target" id="index-61"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2186.html"><strong>RFC 2186</strong></a>)</p></li>
 <li><p>Kerberos version 4 – UDP port 750 (Project Athena’s Kerberos V4 specification)</p></li>
-<li><p>KINK – TCP and UDP port 910 (<span class="target" id="index-61"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4430.html"><strong>RFC 4430</strong></a>)</p></li>
-<li><p>LPD – TCP port 515 (<span class="target" id="index-62"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1179.html"><strong>RFC 1179</strong></a>)</p></li>
-<li><p>RELOAD – no registered identifier (<span class="target" id="index-63"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6940.html"><strong>RFC 6940</strong></a>)</p></li>
+<li><p>KINK – TCP and UDP port 910 (<span class="target" id="index-62"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4430.html"><strong>RFC 4430</strong></a>)</p></li>
+<li><p>LPD – TCP port 515 (<span class="target" id="index-63"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1179.html"><strong>RFC 1179</strong></a>)</p></li>
+<li><p>RELOAD – no registered identifier (<span class="target" id="index-64"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6940.html"><strong>RFC 6940</strong></a>)</p></li>
 <li><p>rexec – TCP port 512 (4.2BSD’s rexecd)</p></li>
-<li><p>rlogin – TCP port 513 (<span class="target" id="index-64"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1282.html"><strong>RFC 1282</strong></a>)</p></li>
+<li><p>rlogin – TCP port 513 (<span class="target" id="index-65"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1282.html"><strong>RFC 1282</strong></a>)</p></li>
 <li><p>rsh – TCP port 514 (4.2BSD’s rshd)</p></li>
-<li><p>RSIP – TCP and UDP port 4555 (<span class="target" id="index-65"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3103.html"><strong>RFC 3103</strong></a>)</p></li>
+<li><p>RSIP – TCP and UDP port 4555 (<span class="target" id="index-66"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3103.html"><strong>RFC 3103</strong></a>)</p></li>
 <li><p>rwho – UDP port 513 (4.2BSD’s rwhod)</p></li>
-<li><p>SASP – TCP port 3860 (<span class="target" id="index-66"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4678.html"><strong>RFC 4678</strong></a>)</p></li>
-<li><p>SMUX – TCP port 199 (<span class="target" id="index-67"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1227.html"><strong>RFC 1227</strong></a>)</p></li>
+<li><p>SASP – TCP port 3860 (<span class="target" id="index-67"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4678.html"><strong>RFC 4678</strong></a>)</p></li>
+<li><p>SMUX – TCP port 199 (<span class="target" id="index-68"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1227.html"><strong>RFC 1227</strong></a>)</p></li>
 <li><p>SPDY – no registered identifier (draft-mbelshe-httpbis-spdy-00)</p></li>
-<li><p>TACACS – UDP port 49 (<span class="target" id="index-68"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1492.html"><strong>RFC 1492</strong></a>)</p></li>
-<li><p>Time – TCP and UDP port 37 (<span class="target" id="index-69"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc868.html"><strong>RFC 868</strong></a>)</p></li>
-<li><p>TSP – TCP and UDP port 3653 (<span class="target" id="index-70"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5572.html"><strong>RFC 5572</strong></a>)</p></li>
-<li><p>Whois – TCP port 43 (<span class="target" id="index-71"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3912.html"><strong>RFC 3912</strong></a>)</p></li>
+<li><p>TACACS – UDP port 49 (<span class="target" id="index-69"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1492.html"><strong>RFC 1492</strong></a>)</p></li>
+<li><p>Time – TCP and UDP port 37 (<span class="target" id="index-70"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc868.html"><strong>RFC 868</strong></a>)</p></li>
+<li><p>TSP – TCP and UDP port 3653 (<span class="target" id="index-71"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5572.html"><strong>RFC 5572</strong></a>)</p></li>
+<li><p>Whois – TCP port 43 (<span class="target" id="index-72"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3912.html"><strong>RFC 3912</strong></a>)</p></li>
 <li><p>X11 – TCP ports 6000 to 6063 (the X Window System Protocol)</p></li>
 <li><p>XDMCP – UDP port 177 (the X Display Manager Control Protocol)</p></li>
 <li><p>Z39.50 – TCP port 210 (ANSI/NISO Z39.50)</p></li>
@@ -1569,27 +1722,27 @@ DHCPv4)</p></li>
 </li>
 <li><p>Tunnelling, routing and rarely seen L2 to L4:</p>
 <ul>
-<li><p>AMT – UDP port 2268 (<span class="target" id="index-72"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7450.html"><strong>RFC 7450</strong></a>)</p></li>
+<li><p>AMT – UDP port 2268 (<span class="target" id="index-73"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7450.html"><strong>RFC 7450</strong></a>)</p></li>
 <li><p>AYIYA – UDP port 5072 (draft-massar-v6ops-ayiya)</p></li>
-<li><p>Babel – UDP port 6696 (<span class="target" id="index-73"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8966.html"><strong>RFC 8966</strong></a>)</p></li>
-<li><p>BIER – EtherType IEEE 0xAB37, and above MPLS, with no UDP port (<span class="target" id="index-74"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8296.html"><strong>RFC 8296</strong></a>)</p></li>
-<li><p>ForCES IFE – EtherType IEEE 0xED3E (<span class="target" id="index-75"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8013.html"><strong>RFC 8013</strong></a>)</p></li>
+<li><p>Babel – UDP port 6696 (<span class="target" id="index-74"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8966.html"><strong>RFC 8966</strong></a>)</p></li>
+<li><p>BIER – EtherType IEEE 0xAB37, and above MPLS, with no UDP port (<span class="target" id="index-75"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8296.html"><strong>RFC 8296</strong></a>)</p></li>
+<li><p>ForCES IFE – EtherType IEEE 0xED3E (<span class="target" id="index-76"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8013.html"><strong>RFC 8013</strong></a>)</p></li>
 <li><p>IEEE 802.1BR’s E-Tag – EtherType IEEE 0x893F (IEEE 802.1BR)</p></li>
 <li><p>IEEE 802.1Qbg’s ECP – EtherType 0x8940 (IEEE 802.1Qbg)</p></li>
 <li><p>IEEE 802.21’s MIH – EtherType 0x8917 (IEEE 802.21)</p></li>
 <li><p>IEEE 802a’s OUI-extended EtherType – EtherType 0x88B7 (IEEE 802a)</p></li>
 <li><p>IEEE 1905.1 – EtherType IEEE 0x893A (IEEE 1905.1)</p></li>
-<li><p>IPComp – IP protocol 108 (<span class="target" id="index-76"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3173.html"><strong>RFC 3173</strong></a>)</p></li>
-<li><p>LISP – UDP ports 4341 and 4342 (<span class="target" id="index-77"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9300.html"><strong>RFC 9300</strong></a>, <span class="target" id="index-78"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9301.html"><strong>RFC 9301</strong></a>)</p></li>
-<li><p>MSDP – TCP port 639 (<span class="target" id="index-79"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3618.html"><strong>RFC 3618</strong></a>)</p></li>
-<li><p>PCEP – TCP port 4189 (<span class="target" id="index-80"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5440.html"><strong>RFC 5440</strong></a>)</p></li>
-<li><p>PGM – IP protocol 113 (<span class="target" id="index-81"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3208.html"><strong>RFC 3208</strong></a>)</p></li>
+<li><p>IPComp – IP protocol 108 (<span class="target" id="index-77"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3173.html"><strong>RFC 3173</strong></a>)</p></li>
+<li><p>LISP – UDP ports 4341 and 4342 (<span class="target" id="index-78"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9300.html"><strong>RFC 9300</strong></a>, <span class="target" id="index-79"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9301.html"><strong>RFC 9301</strong></a>)</p></li>
+<li><p>MSDP – TCP port 639 (<span class="target" id="index-80"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3618.html"><strong>RFC 3618</strong></a>)</p></li>
+<li><p>PCEP – TCP port 4189 (<span class="target" id="index-81"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5440.html"><strong>RFC 5440</strong></a>)</p></li>
+<li><p>PGM – IP protocol 113 (<span class="target" id="index-82"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3208.html"><strong>RFC 3208</strong></a>)</p></li>
 <li><p>PSP – no registered identifier, as UDP port 1000 is IANA’s <code class="docutils literal notranslate"><span class="pre">cadlock2</span></code>
 (Google’s PSP Architecture Specification)</p></li>
-<li><p>SCTP over UDP – UDP port 9899 (<span class="target" id="index-82"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6951.html"><strong>RFC 6951</strong></a>)</p></li>
+<li><p>SCTP over UDP – UDP port 9899 (<span class="target" id="index-83"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6951.html"><strong>RFC 6951</strong></a>)</p></li>
 <li><p>TIPC – EtherType IEEE 0x88CA (the TIPC protocol specification)</p></li>
-<li><p>TRILL – EtherType 0x22F3 (<span class="target" id="index-83"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6325.html"><strong>RFC 6325</strong></a>)</p></li>
-<li><p>TRILL’s RBridge Channel – EtherType 0x8946 (<span class="target" id="index-84"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7178.html"><strong>RFC 7178</strong></a>)</p></li>
+<li><p>TRILL – EtherType 0x22F3 (<span class="target" id="index-84"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6325.html"><strong>RFC 6325</strong></a>)</p></li>
+<li><p>TRILL’s RBridge Channel – EtherType 0x8946 (<span class="target" id="index-85"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7178.html"><strong>RFC 7178</strong></a>)</p></li>
 <li><p>WireGuard – no registered identifier, as UDP port 51820 is unassigned (the
 WireGuard whitepaper)</p></li>
 </ul>
@@ -1601,7 +1754,7 @@ as octets:</p>
 <li><p>DRSR – no registered identifier, a DCE/RPC interface (MS-DRSR)</p></li>
 <li><p>EPM – the DCE/RPC interface at TCP and UDP port 135 (MS-RPCE)</p></li>
 <li><p>GSS-API’s initial context token – no registered identifier, inside SMB, HTTP
-and others (<span class="target" id="index-85"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2743.html"><strong>RFC 2743</strong></a>)</p></li>
+and others (<span class="target" id="index-86"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2743.html"><strong>RFC 2743</strong></a>)</p></li>
 <li><p>MS-PAC – no registered identifier, inside Kerberos’s authorization data
 (MS-PAC)</p></li>
 <li><p>NEGOEX – no registered identifier, inside SPNEGO (MS-NEGOEX)</p></li>
@@ -1609,7 +1762,7 @@ and others (<span class="target" id="index-85"></span><a class="rfc reference ex
 <li><p>NTLM – no registered identifier, a token inside SMB, HTTP and others (MS-NLMP)</p></li>
 <li><p>SAMR – no registered identifier, a DCE/RPC interface (MS-SAMR)</p></li>
 <li><p>SPNEGO – no registered identifier, a token inside SMB, HTTP and others
-(<span class="target" id="index-86"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4178.html"><strong>RFC 4178</strong></a>)</p></li>
+(<span class="target" id="index-87"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4178.html"><strong>RFC 4178</strong></a>)</p></li>
 <li><p>SRVSVC – no registered identifier, a DCE/RPC interface (MS-SRVS)</p></li>
 <li><p>WKSSVC – no registered identifier, a DCE/RPC interface (MS-WKST)</p></li>
 </ul>
@@ -1710,7 +1863,7 @@ through its own child obtained from
 <code class="docutils literal notranslate"><span class="pre">pcapkit.foundation.extraction</span></code>;</p></li>
 <li><p><strong>library-safe defaults</strong> – importing <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> attaches only a
 <a class="reference external" href="https://docs.python.org/3/library/logging.handlers.html#logging.NullHandler" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">logging.NullHandler</span></code></a> and sets no level, leaving the destination and
-verbosity to the application. <span class="target" id="index-87"></span><a class="reference internal" href="../pcapkit/index.html#envvar-PCAPKIT_DEVMODE"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_DEVMODE</span></code></a> bootstraps a
+verbosity to the application. <span class="target" id="index-88"></span><a class="reference internal" href="../pcapkit/index.html#envvar-PCAPKIT_DEVMODE"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_DEVMODE</span></code></a> bootstraps a
 <a class="reference external" href="https://docs.python.org/3/library/sys.html#sys.stderr" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sys.stderr</span></code></a> handler at <a class="reference external" href="https://docs.python.org/3/library/logging.html#logging.DEBUG" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">logging.DEBUG</span></code></a>;</p></li>
 <li><p>a <strong>runtime configuration API</strong> –
 <a class="reference internal" href="../pcapkit/utilities/logging.html#pcapkit.utilities.logging.configure" title="pcapkit.utilities.logging.configure"><code class="xref py py-func docutils literal notranslate"><span class="pre">configure()</span></code></a>,
@@ -1878,13 +2031,13 @@ exact value stays in the sibling field every timestamp already has, such as
 <a class="reference internal" href="../pcapkit/foundation/reassembly/index.html"><span class="doc">Packets Reassembly</span></a> covers IPv4, IPv6, TCP, SCTP user
 messages, and the DTLS handshake messages and TLS records <a class="reference internal" href="#dtls">DTLS</a> above
 describes.
-IPv4 and IPv6 share the <span class="target" id="index-88"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc791.html"><strong>RFC 791</strong></a> procedure, except that a fragment overlapping
-another abandons an IPv6 datagram, as <span class="target" id="index-89"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.5"><strong>RFC 8200 Section 4.5</strong></a> requires, where IPv4
-overwrites the octets it overlaps (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2547">#2547</a>). TCP uses the <span class="target" id="index-90"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc815.html"><strong>RFC 815</strong></a>
+IPv4 and IPv6 share the <span class="target" id="index-89"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc791.html"><strong>RFC 791</strong></a> procedure, except that a fragment overlapping
+another abandons an IPv6 datagram, as <span class="target" id="index-90"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.5"><strong>RFC 8200 Section 4.5</strong></a> requires, where IPv4
+overwrites the octets it overlaps (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2547">#2547</a>). TCP uses the <span class="target" id="index-91"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc815.html"><strong>RFC 815</strong></a>
 hole-descriptor algorithm, which does handle out-of-order and overlapping
 segments.</p>
 <p><strong>Done</strong> in 1.9.0: reassembling an SCTP user message split across DATA chunks
-(<span class="target" id="index-91"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-6.9"><strong>RFC 9260 Section 6.9</strong></a>) or I-DATA chunks (<span class="target" id="index-92"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8260.html#section-2.2.3"><strong>RFC 8260 Section 2.2.3</strong></a>)
+(<span class="target" id="index-92"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-6.9"><strong>RFC 9260 Section 6.9</strong></a>) or I-DATA chunks (<span class="target" id="index-93"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8260.html#section-2.2.3"><strong>RFC 8260 Section 2.2.3</strong></a>)
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2935">#2935</a>), via <a class="reference internal" href="../pcapkit/foundation/reassembly/sctp.html#pcapkit.foundation.reassembly.sctp.reassembly.SCTP" title="pcapkit.foundation.reassembly.sctp.reassembly.SCTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code></a>,
 keyed on the ports and verification tag. <code class="docutils literal notranslate"><span class="pre">reassembly=['sctp']</span></code> opts in, and
 <a class="reference internal" href="../pcapkit/foundation/analysis/sctp.html#pcapkit.foundation.analysis.sctp.sctp_message" title="pcapkit.foundation.analysis.sctp.sctp_message"><code class="xref py py-func docutils literal notranslate"><span class="pre">sctp_message()</span></code></a> dispatches each message’s
@@ -1916,7 +2069,7 @@ tracers by name (<a class="extlink-issue reference external" href="https://githu
 flows end at the end of the capture or, given a <code class="docutils literal notranslate"><span class="pre">timeout</span></code>, once idle that
 long on the capture’s clock. An SCTP flow is an association, found by its
 Verification Tags rather than its addresses, since a multi-homed endpoint sends
-from several (<span class="target" id="index-93"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-6.4"><strong>RFC 9260 Section 6.4</strong></a>); it ends on a packet bundling an ABORT or
+from several (<span class="target" id="index-94"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-6.4"><strong>RFC 9260 Section 6.4</strong></a>); it ends on a packet bundling an ABORT or
 a SHUTDOWN COMPLETE chunk, or as UDP’s does.</p>
 <p>Each treats both directions of a conversation as one flow.
 <a class="reference internal" href="../pcapkit/foundation/traceflow/traceflow.html#pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid" title="pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid"><code class="xref py py-meth docutils literal notranslate"><span class="pre">TraceFlow.make_bufid</span></code></a> orders the two
@@ -1934,7 +2087,7 @@ selects per-direction flows instead.</p>
 <p>What ends a bidirectional flow is worth stating, because the obvious answer is
 wrong. A teardown – a FIN from each endpoint, or a RST from either – is
 <em>recorded</em> but does not finalise the flow: the four-way close of
-<span class="target" id="index-94"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9293.html#section-3.6"><strong>RFC 9293 Section 3.6</strong></a> is FIN, ACK, FIN, ACK, so the final acknowledgement
+<span class="target" id="index-95"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9293.html#section-3.6"><strong>RFC 9293 Section 3.6</strong></a> is FIN, ACK, FIN, ACK, so the final acknowledgement
 arrives after the second FIN, and finalising on that FIN drops the ACK from the
 flow and lets it open a fresh buffer under the same canonical buffer ID – which
 a later connection reusing those endpoints then merges into. Duplicates of that
@@ -1949,14 +2102,14 @@ recorded teardown is for.</p>
 no teardown, and then has its endpoints reused opens a new flow for the new
 connection (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2962">#2962</a>). The rule is Wireshark’s: a SYN opens a new flow where
 its sequence number differs from its direction’s base, or after a FIN-ACK or a
-RST, so a retransmitted SYN and a simultaneous open (<span class="target" id="index-95"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9293.html#section-3.5"><strong>RFC 9293 Section 3.5</strong></a>)
+RST, so a retransmitted SYN and a simultaneous open (<span class="target" id="index-96"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9293.html#section-3.5"><strong>RFC 9293 Section 3.5</strong></a>)
 stay in their flow, as <a class="reference internal" href="../pcapkit/foundation/traceflow/tcp.html#pcapkit.foundation.traceflow.tcp.traceflow.TCP._supersedes" title="pcapkit.foundation.traceflow.tcp.traceflow.TCP._supersedes"><code class="xref py py-meth docutils literal notranslate"><span class="pre">TCP._supersedes</span></code></a> sets out.</p>
 <p><strong>The application layer is wired into flow tracing</strong> as well. Of the ways
 of buffering a traced payload, the tracer <strong>delegates to</strong>
 <a class="reference internal" href="../pcapkit/foundation/reassembly/tcp.html#pcapkit.foundation.reassembly.tcp.reassembly.TCP" title="pcapkit.foundation.reassembly.tcp.reassembly.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code></a> rather than growing a
 per-direction payload buffer of its own. A buffer that concatenated payloads in
 capture order would be silently wrong on the first retransmission or reordered
-segment, where the <span class="target" id="index-96"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc815.html"><strong>RFC 815</strong></a> hole-descriptor algorithm already in the
+segment, where the <span class="target" id="index-97"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc815.html"><strong>RFC 815</strong></a> hole-descriptor algorithm already in the
 reassembler is not – so
 <a class="reference internal" href="../pcapkit/foundation/traceflow/tcp.html#pcapkit.foundation.traceflow.tcp.data.Packet" title="pcapkit.foundation.traceflow.tcp.data.Packet"><code class="xref py py-class docutils literal notranslate"><span class="pre">Packet</span></code></a> carries the segment
 fields (<code class="docutils literal notranslate"><span class="pre">seq</span></code>, <code class="docutils literal notranslate"><span class="pre">ack</span></code>, <code class="docutils literal notranslate"><span class="pre">header</span></code>, <code class="docutils literal notranslate"><span class="pre">payload</span></code>) that reassembler needs, and
@@ -2000,21 +2153,21 @@ frame passes its deadline, whatever that frame’s protocol. A reassembler fed b
 hand sees only the packets handed to it, so a buffer none follows is reported
 as <a class="reference internal" href="../pcapkit/foundation/reassembly/index.html#pcapkit.foundation.reassembly.data.Completion.PARTIAL" title="pcapkit.foundation.reassembly.data.Completion.PARTIAL"><code class="xref py py-attr docutils literal notranslate"><span class="pre">PARTIAL</span></code></a> at the end
 of the capture.</p>
-<p>On the numbers: the 15 seconds <span class="target" id="index-97"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc791.html"><strong>RFC 791</strong></a> names is that RFC’s <em>initial</em> timer
+<p>On the numbers: the 15 seconds <span class="target" id="index-98"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc791.html"><strong>RFC 791</strong></a> names is that RFC’s <em>initial</em> timer
 setting, a lower bound which
 <code class="docutils literal notranslate"><span class="pre">TIMER</span> <span class="pre">&lt;-</span> <span class="pre">MAX(TIMER,TTL)</span></code> then raises toward the 4.25-minute TTL ceiling –
-not a deadline. <span class="target" id="index-98"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1122.html#section-3.3.2"><strong>RFC 1122 Section 3.3.2</strong></a> supersedes the scheme outright
+not a deadline. <span class="target" id="index-99"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1122.html#section-3.3.2"><strong>RFC 1122 Section 3.3.2</strong></a> supersedes the scheme outright
 (“The reassembly timeout value SHOULD be a fixed value, not set from the
 remaining TTL… between 60 seconds and 120 seconds”), so IPv4 uses 60
-seconds, agreeing with the 60 <span class="target" id="index-99"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.5"><strong>RFC 8200 Section 4.5</strong></a> mandates for IPv6.
+seconds, agreeing with the 60 <span class="target" id="index-100"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.5"><strong>RFC 8200 Section 4.5</strong></a> mandates for IPv6.
 <strong>TCP, DTLS, SCTP and TLS are left with no timeout at all</strong>, since no
 specification gives their reassembly a deadline, and an idle TCP connection is
 ordinary rather than pathological; <code class="docutils literal notranslate"><span class="pre">timeout</span></code> enables one on request.</p>
 <p>The memory motive is met: an in-flight IP datagram identifier holds a buffer
 that grows with the fragments it holds (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2957">#2957</a>), for at most the
 timeout’s worth of capture time rather than for the life of the
-<a class="reference internal" href="../pcapkit/foundation/extraction.html#pcapkit.foundation.extraction.Extractor" title="pcapkit.foundation.extraction.Extractor"><code class="xref py py-class docutils literal notranslate"><span class="pre">Extractor</span></code></a>. <span class="target" id="index-100"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.5"><strong>RFC 8200 Section 4.5</strong></a> and
-<span class="target" id="index-101"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1122.html#section-3.3.2"><strong>RFC 1122 Section 3.3.2</strong></a> also want an ICMP Time Exceeded sent on expiry when
+<a class="reference internal" href="../pcapkit/foundation/extraction.html#pcapkit.foundation.extraction.Extractor" title="pcapkit.foundation.extraction.Extractor"><code class="xref py py-class docutils literal notranslate"><span class="pre">Extractor</span></code></a>. <span class="target" id="index-101"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-4.5"><strong>RFC 8200 Section 4.5</strong></a> and
+<span class="target" id="index-102"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1122.html#section-3.3.2"><strong>RFC 1122 Section 3.3.2</strong></a> also want an ICMP Time Exceeded sent on expiry when
 the offset-zero fragment has been received; a parser sends nothing, so the
 condition is only reported in the log record.</p>
 </li>
@@ -2027,9 +2180,9 @@ reassembly, and the <code class="docutils literal notranslate"><span class="pre"
 </section>
 <section id="checksum-and-integrity-verification">
 <h2>Checksum and Integrity Verification<a class="headerlink" href="#checksum-and-integrity-verification" title="Link to this heading">¶</a></h2>
-<p><strong>Done</strong>: the one’s-complement checksums, CALIPSO’s CRC-16, and the cryptographic
-checks of ESP, HIP and AH, within the limits below. IPX’s checksum is
-<a class="reference internal" href="#not-planned">Not Planned</a>.</p>
+<p><strong>Done</strong>: the one’s-complement checksums, CALIPSO’s and L2F’s CRC-16, and the
+cryptographic checks of ESP, HIP and AH, within the limits below. IPX’s checksum
+is <a class="reference internal" href="#not-planned">Not Planned</a>.</p>
 <p>These protocols parse a checksum or CRC field —
 <a class="reference internal" href="../pcapkit/protocols/link/gre.html#pcapkit.protocols.link.gre.protocol.GRE" title="pcapkit.protocols.link.gre.protocol.GRE"><code class="xref py py-class docutils literal notranslate"><span class="pre">GRE</span></code></a>,
 <a class="reference internal" href="../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP" title="pcapkit.protocols.internet.hip.protocol.HIP"><code class="xref py py-class docutils literal notranslate"><span class="pre">HIP</span></code></a>,
@@ -2041,6 +2194,8 @@ checks of ESP, HIP and AH, within the limits below. IPX’s checksum is
 <a class="reference internal" href="../pcapkit/protocols/internet/ipv6_opts.html#pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts" title="pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPv6_Opts</span></code></a>,
 <a class="reference internal" href="../pcapkit/protocols/internet/ipx.html#pcapkit.protocols.internet.ipx.protocol.IPX" title="pcapkit.protocols.internet.ipx.protocol.IPX"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPX</span></code></a>,
 <a class="reference internal" href="../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.protocol.MH" title="pcapkit.protocols.internet.mh.protocol.MH"><code class="xref py py-class docutils literal notranslate"><span class="pre">MH</span></code></a>,
+<a class="reference internal" href="../pcapkit/protocols/link/ieee802_11.html#pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11" title="pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code></a>,
+<a class="reference internal" href="../pcapkit/protocols/link/l2f.html#pcapkit.protocols.link.l2f.protocol.L2F" title="pcapkit.protocols.link.l2f.protocol.L2F"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code></a>,
 <a class="reference internal" href="../pcapkit/protocols/application/ospf.html#pcapkit.protocols.application.ospf.protocol.OSPF" title="pcapkit.protocols.application.ospf.protocol.OSPF"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code></a>,
 <a class="reference internal" href="../pcapkit/protocols/transport/dccp.html#pcapkit.protocols.transport.dccp.protocol.DCCP" title="pcapkit.protocols.transport.dccp.protocol.DCCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code></a>,
 <a class="reference internal" href="../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP" title="pcapkit.protocols.transport.sctp.protocol.SCTP"><code class="xref py py-class docutils literal notranslate"><span class="pre">SCTP</span></code></a>,
@@ -2050,10 +2205,13 @@ the value is <em>right</em>, through
 <a class="reference internal" href="../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP.checksum_valid" title="pcapkit.protocols.transport.sctp.protocol.SCTP.checksum_valid"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SCTP.checksum_valid</span></code></a>.
 IPv4, OSPF, TCP, UDP and DCCP check it too, as do ICMP, ICMPv6, IGMP, GRE, MH and
 HIP, as the one’s-complement half below describes, and HOPOPT and IPv6-Opts check
-the CALIPSO option’s CRC-16 (<span class="target" id="index-102"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5570.html#section-5.1.7"><strong>RFC 5570 Section 5.1.7</strong></a>) through
+the CALIPSO option’s CRC-16 (<span class="target" id="index-103"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5570.html#section-5.1.7"><strong>RFC 5570 Section 5.1.7</strong></a>) through
 <a class="reference internal" href="../pcapkit/corekit/checksum/crc.html#module-pcapkit.corekit.checksum.crc" title="pcapkit.corekit.checksum.crc"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.corekit.checksum.crc</span></code></a>, computing it for a construction that leaves it
-out (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2970">#2970</a>). IPX alone records the field and never questions it: its
-checksum is unused in practice, and its check is <a class="reference internal" href="#not-planned">Not Planned</a>.</p>
+out (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2970">#2970</a>). <strong>Done</strong> in 1.12.0: L2F checks its Checksum, the FCS-16 of
+<span class="target" id="index-104"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1662.html"><strong>RFC 1662</strong></a> Appendix C, through <a class="reference internal" href="../pcapkit/corekit/checksum/crc.html#pcapkit.corekit.checksum.crc.crc16" title="pcapkit.corekit.checksum.crc.crc16"><code class="xref py py-func docutils literal notranslate"><span class="pre">crc16()</span></code></a>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3011">#3011</a>). IPX and IEEE 802.11 record the field and never question it.
+IPX’s checksum is unused in practice, and its check is <a class="reference internal" href="#not-planned">Not Planned</a>; 802.11’s
+FCS is read as <code class="docutils literal notranslate"><span class="pre">fcs</span></code> where radiotap announces it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2975">#2975</a>).</p>
 <p><strong>These are different problems and they want separating</strong>, because only one
 of them is cryptographic and the distinction decides what is actually hard.</p>
 <p><strong>The one’s-complement Internet checksum</strong>, which covers IPv4’s header, TCP, UDP,
@@ -2063,7 +2221,7 @@ pseudo-header</strong>: the TCP, UDP, DCCP, ICMPv6, MH and HIP checksums cover s
 destination addresses, the protocol number and the payload length, all of which
 live in the <em>enclosing</em> layer, so verification is a structural question about
 <a class="reference internal" href="../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.Protocol" title="pcapkit.protocols.protocol.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a> rather than an arithmetic one.
-SCTP has no such dependency: <span class="target" id="index-103"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-6.8"><strong>RFC 9260 Section 6.8</strong></a> defines its CRC32c over the
+SCTP has no such dependency: <span class="target" id="index-105"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc9260.html#section-6.8"><strong>RFC 9260 Section 6.8</strong></a> defines its CRC32c over the
 common header and chunks with the checksum field zeroed and <strong>no pseudo-header</strong>,
 so the SCTP packet alone verifies it. Its CRC32c is a hand-rolled lookup table in
 <a class="reference internal" href="../pcapkit/protocols/transport/sctp.html#module-pcapkit.protocols.transport.sctp.protocol" title="pcapkit.protocols.transport.sctp.protocol"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.protocols.transport.sctp.protocol</span></code></a>, not a library call, so it is no
@@ -2085,10 +2243,10 @@ and <code class="docutils literal notranslate"><span class="pre">RELAY_HMAC</spa
 <p><strong>Done</strong> in 1.11.0: <a class="reference internal" href="../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AH" title="pcapkit.protocols.internet.ah.protocol.AH"><code class="xref py py-class docutils literal notranslate"><span class="pre">AH</span></code></a> verifies
 its ICV given an <a class="reference internal" href="../pcapkit/protocols/internet/ah.html#pcapkit.protocols.internet.ah.protocol.AHContext" title="pcapkit.protocols.internet.ah.protocol.AHContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">AHContext</span></code></a>, in the
 shape ESP established, over the enclosing IP header’s immutable fields as the
-receiver sees them (<span class="target" id="index-104"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3"><strong>RFC 4302 Section 3.3.3</strong></a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2965">#2965</a>), with the integrity
+receiver sees them (<span class="target" id="index-106"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4302.html#section-3.3.3"><strong>RFC 4302 Section 3.3.3</strong></a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2965">#2965</a>), with the integrity
 algorithms ESP shares from <a class="reference internal" href="../pcapkit/corekit/ipsec.html#module-pcapkit.corekit.ipsec" title="pcapkit.corekit.ipsec"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.corekit.ipsec</span></code></a>. The ICV is verified, never
-computed, and <code class="docutils literal notranslate"><span class="pre">AUTH_AES_*_GMAC</span></code> (<span class="target" id="index-105"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4543.html"><strong>RFC 4543</strong></a> §4, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3652">#3652</a>) is not
-implemented, as its ICV field carries an IV as well as the tag;
+computed. <strong>Done</strong> in 1.12.0: <code class="docutils literal notranslate"><span class="pre">AUTH_AES_*_GMAC</span></code> as well, whose ICV field carries
+an 8-octet IV ahead of the 16-octet tag (<span class="target" id="index-107"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4543.html"><strong>RFC 4543</strong></a> §4, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3652">#3652</a>);
 <a class="reference internal" href="../pcapkit/protocols/internet/ah.html"><span class="doc">AH - Authentication Header</span></a> gives the rest.</p>
 <p>The policy questions this raised have all been settled by the repo
 owner, and each lands on a precedent the library already has:</p>
@@ -2132,9 +2290,9 @@ as the offload question above asked; the owner accepted the toggles and the
 offload heuristic on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2470">#2470</a>.</p>
 <ul class="simple">
 <li><p><strong>Every checksum path is togglable, and verifying and computing default apart.</strong> Parsing
-verifies only under <span class="target" id="index-106"></span><a class="reference internal" href="../pcapkit/utilities/config.html#envvar-PCAPKIT_CHECKSUM_VERIFY"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_CHECKSUM_VERIFY</span></code></a>, off by default;
+verifies only under <span class="target" id="index-108"></span><a class="reference internal" href="../pcapkit/utilities/config.html#envvar-PCAPKIT_CHECKSUM_VERIFY"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_CHECKSUM_VERIFY</span></code></a>, off by default;
 construction computes a checksum the caller leaves out unless
-<span class="target" id="index-107"></span><a class="reference internal" href="../pcapkit/utilities/config.html#envvar-PCAPKIT_CHECKSUM_COMPUTE"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_CHECKSUM_COMPUTE</span></code></a> turns it off.</p></li>
+<span class="target" id="index-109"></span><a class="reference internal" href="../pcapkit/utilities/config.html#envvar-PCAPKIT_CHECKSUM_COMPUTE"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_CHECKSUM_COMPUTE</span></code></a> turns it off.</p></li>
 <li><p><strong>The toggle is an environment variable</strong>, with a per-call override only where
 a caller needs one. A checksum given to <code class="docutils literal notranslate"><span class="pre">make()</span></code> is written as given, which is
 what keeps a rebuild byte for byte; there is no
@@ -2148,8 +2306,8 @@ itself. MH’s checksum is defined over IPv6 alone, so over IPv4 it is
 <li><p><strong>Offload is</strong> <a class="reference internal" href="../pcapkit/corekit/checksum/internet.html#pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED" title="pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED"><code class="xref py py-attr docutils literal notranslate"><span class="pre">NOT_COMPUTED</span></code></a>,
 modelled on <code class="docutils literal notranslate"><span class="pre">NO_SA</span></code>: a zero IPv4 or TCP checksum, or a TCP or UDP one holding
 the pseudo-header’s sum alone, as Linux offload leaves it, never warns. So does
-a zero UDP checksum over IPv4 (<span class="target" id="index-108"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc768.html"><strong>RFC 768</strong></a>), but not over IPv6, where it is
-mandatory (<span class="target" id="index-109"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-8.1"><strong>RFC 8200 Section 8.1</strong></a>).</p></li>
+a zero UDP checksum over IPv4 (<span class="target" id="index-110"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc768.html"><strong>RFC 768</strong></a>), but not over IPv6, where it is
+mandatory (<span class="target" id="index-111"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8200.html#section-8.1"><strong>RFC 8200 Section 8.1</strong></a>).</p></li>
 <li><p><strong>A fragment is</strong>
 <a class="reference internal" href="../pcapkit/corekit/checksum/internet.html#pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER" title="pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER"><code class="xref py py-attr docutils literal notranslate"><span class="pre">NO_PSEUDO_HEADER</span></code></a>,
 atomic ones aside: TCP, UDP, ICMP, ICMPv6 and IGMP checksums cover all of the
@@ -2158,9 +2316,9 @@ checksum covers, so it is verified when the fragment holds that much, and
 <a class="reference internal" href="../pcapkit/corekit/checksum/internet.html#pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED" title="pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED"><code class="xref py py-attr docutils literal notranslate"><span class="pre">TRUNCATED</span></code></a>
 otherwise.</p></li>
 <li><p><strong>IGMP covers the whole IP payload in every version, and GRE its header and
-payload only when</strong> <code class="docutils literal notranslate"><span class="pre">C</span></code> <strong>is set</strong> (<span class="target" id="index-110"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2236.html#section-2.5"><strong>RFC 2236 Section 2.5</strong></a>,
-<span class="target" id="index-111"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.2"><strong>RFC 3376 Section 4.1.2</strong></a>, <span class="target" id="index-112"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2784.html#section-2.5"><strong>RFC 2784 Section 2.5</strong></a>). The IGMPv1 rule follows
-<span class="target" id="index-113"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2236.html"><strong>RFC 2236</strong></a>, which updates <span class="target" id="index-114"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1112.html"><strong>RFC 1112</strong></a>’s 8-octet one. A GRE header with <code class="docutils literal notranslate"><span class="pre">C</span></code>
+payload only when</strong> <code class="docutils literal notranslate"><span class="pre">C</span></code> <strong>is set</strong> (<span class="target" id="index-112"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2236.html#section-2.5"><strong>RFC 2236 Section 2.5</strong></a>,
+<span class="target" id="index-113"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3376.html#section-4.1.2"><strong>RFC 3376 Section 4.1.2</strong></a>, <span class="target" id="index-114"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2784.html#section-2.5"><strong>RFC 2784 Section 2.5</strong></a>). The IGMPv1 rule follows
+<span class="target" id="index-115"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2236.html"><strong>RFC 2236</strong></a>, which updates <span class="target" id="index-116"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1112.html"><strong>RFC 1112</strong></a>’s 8-octet one. A GRE header with <code class="docutils literal notranslate"><span class="pre">C</span></code>
 clear is <a class="reference internal" href="../pcapkit/corekit/checksum/internet.html#pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED" title="pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED"><code class="xref py py-attr docutils literal notranslate"><span class="pre">NOT_COMPUTED</span></code></a>,
 and <code class="docutils literal notranslate"><span class="pre">make()</span></code> computes one when <code class="docutils literal notranslate"><span class="pre">checksum_present</span></code> asks without giving it
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2618">#2618</a>). Neither GRE nor the Linux cooked-capture header carries a
@@ -2176,7 +2334,7 @@ header the data ends inside is
 the message rebuilt on its own reads
 <a class="reference internal" href="../pcapkit/corekit/checksum/internet.html#pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED" title="pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED"><code class="xref py py-attr docutils literal notranslate"><span class="pre">TRUNCATED</span></code></a> as well, an
 ICMP one included (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2711">#2711</a>).</p></li>
-<li><p><strong>DCCP covers what its Checksum Coverage gives</strong> (<span class="target" id="index-115"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.2"><strong>RFC 4340 Section 9.2</strong></a>), over
+<li><p><strong>DCCP covers what its Checksum Coverage gives</strong> (<span class="target" id="index-117"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.2"><strong>RFC 4340 Section 9.2</strong></a>), over
 a pseudo-header that carries the whole packet’s length, as TCP’s does, so a
 fragment is
 <a class="reference internal" href="../pcapkit/corekit/checksum/internet.html#pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER" title="pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER"><code class="xref py py-attr docutils literal notranslate"><span class="pre">NO_PSEUDO_HEADER</span></code></a>
@@ -2266,12 +2424,12 @@ field reads <code class="docutils literal notranslate"><span class="pre">0xFFFF<
 registered without a format, and Hone’s and Sysdig’s are defined only in those
 projects’ sources.</p></li>
 <li><p><a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3041">#3041</a> – the IPv4 options ZSU, FINN, IMITD, ENCODE, VISA and DPS, and
-the <span class="target" id="index-116"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4727.html"><strong>RFC 4727</strong></a> experiments: none has a public option layout.</p></li>
+the <span class="target" id="index-118"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4727.html"><strong>RFC 4727</strong></a> experiments: none has a public option layout.</p></li>
 <li><p><a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3042">#3042</a> – the TCP options Skeeter, Bubba, Trailer Checksum, SNAP and TCP
 Compression Filter: registered to people, with no document.</p></li>
 <li><p><a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3043">#3043</a> – IPv6 routing type 1, Nimrod: IANA cites no document, and
 Nimrod’s specification defines no routing-header layout.</p></li>
-<li><p><a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3044">#3044</a> – ICMPv4 types 6 and 32: <span class="target" id="index-117"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6918.html"><strong>RFC 6918</strong></a> records no public
+<li><p><a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3044">#3044</a> – ICMPv4 types 6 and 32: <span class="target" id="index-119"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6918.html"><strong>RFC 6918</strong></a> records no public
 information on type 6, and type 32’s only reference is a work in progress no
 archive holds.</p></li>
 <li><p><a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3045">#3045</a> – the SCTP PPIDs whose registration names no document, or only a
@@ -2336,18 +2494,14 @@ an item, say so on its issue.</p>
 <li><p><strong>SCTP</strong>, under <a class="reference internal" href="#sctp">SCTP</a>: the remaining chunk codes (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2989">#2989</a>), and every
 DATA and I-DATA chunk of a bundle dispatched (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2993">#2993</a>). Its payload
 protocols are under <a class="reference internal" href="#registered-but-not-dissected">Registered, but Not Dissected</a>.</p></li>
-<li><p><strong>Integrity verification</strong>, under <a class="reference internal" href="#checksum-and-integrity-verification">Checksum and Integrity Verification</a>: the
-ICV of AH’s <code class="docutils literal notranslate"><span class="pre">AUTH_AES_*_GMAC</span></code> transforms (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3652">#3652</a>).</p></li>
-<li><p><strong>TLS and DTLS</strong>, under <a class="reference internal" href="#dtls">DTLS</a>: the <code class="docutils literal notranslate"><span class="pre">ServerKeyExchange</span></code> and
-<code class="docutils literal notranslate"><span class="pre">ClientKeyExchange</span></code> handshake bodies (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3653">#3653</a>).</p></li>
 <li><p><strong>The Mobility Header’s payload dissectors</strong>, under <a class="reference internal" href="#mobility-header">Mobility Header</a>: the MLD
-and IGMPv3 records of the multicast options (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2994">#2994</a>) and the <span class="target" id="index-118"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6088.html"><strong>RFC 6088</strong></a>
+and IGMPv3 records of the multicast options (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2994">#2994</a>) and the <span class="target" id="index-120"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc6088.html"><strong>RFC 6088</strong></a>
 traffic selectors (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2990">#2990</a>).</p></li>
-<li><p><strong>Bindings</strong>, under <a class="reference internal" href="#registered-but-not-dissected">Registered, but Not Dissected</a>: 802.11 management frame
-bodies (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2975">#2975</a>), L2TPv3 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2976">#2976</a>) and L2F (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3011">#3011</a>),
-Transparent Ethernet Bridging (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3111">#3111</a>), TCP 8443 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3017">#3017</a>) and the
-other ports over TLS (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3126">#3126</a>), UDP 4500 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3124">#3124</a>), and DCCP’s ports
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2999">#2999</a>).</p></li>
+<li><p><strong>Bindings</strong>, under <a class="reference internal" href="#registered-but-not-dissected">Registered, but Not Dissected</a>: Transparent Ethernet
+Bridging (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3111">#3111</a>), TCP 8443 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3017">#3017</a>) and the other ports over TLS
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3126">#3126</a>), UDP 4500 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3124">#3124</a>), and DCCP’s ports (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2999">#2999</a>).</p></li>
+<li><p><strong>SNMPv2c and SNMPv3 read from</strong> <a class="reference external" href="https://github.com/pycrate-org/pycrate"><code class="docutils literal notranslate"><span class="pre">pycrate</span></code></a> once it ships their modules
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3697">#3697</a>), under <a class="reference internal" href="#more-protocols-more">More Protocols, More!!!</a>.</p></li>
 <li><p><strong>IPv6’s Traffic Class</strong>, split into DSCP and ECN (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3000">#3000</a>), under
 <a class="reference internal" href="#more-protocols-more">More Protocols, More!!!</a>.</p></li>
 <li><p><strong>Per-entry coverage of the option and parameter registries</strong>, below.</p></li>
@@ -2365,9 +2519,8 @@ read/make pair behind it. The goal is to close that gap for every code whose
 format is specified, and <a class="reference internal" href="#not-planned">Not Planned</a> lists the codes without one. The planned
 ones:</p>
 <ul class="simple">
-<li><p>PPP’s control protocols (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2978">#2978</a>) and its remaining specified protocol
-numbers (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3546">#3546</a>), and the MPLS label stack behind PPP and Ethernet
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3013">#3013</a>);</p></li>
+<li><p>PPP’s remaining specified protocol numbers (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3546">#3546</a>), and the MPLS label
+stack behind PPP and Ethernet (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3013">#3013</a>);</p></li>
 <li><p>ICMPv4 message types (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2983">#2983</a>), ICMPv6’s beyond Neighbor Discovery
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2986">#2986</a>) with RPL (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2991">#2991</a>), and the remaining Neighbor Discovery
 options (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3545">#3545</a>);</p></li>
@@ -2499,7 +2652,7 @@ it.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=6e1acfe0"></script>
+</div><script src="../_static/documentation_options.js?v=4abb51a1"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

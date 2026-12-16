@@ -95,6 +95,17 @@ Module Structure
      - the crawlers that regenerate :mod:`pcapkit.const` from the upstream
        registries
 
+-------------------
+Supported Protocols
+-------------------
+
+:doc:`pcapkit/protocols/index` lists the protocols :mod:`pcapkit` dissects, by
+:doc:`link <pcapkit/protocols/link/index>`,
+:doc:`internet <pcapkit/protocols/internet/index>`,
+:doc:`transport <pcapkit/protocols/transport/index>` and
+:doc:`application <pcapkit/protocols/application/index>` layer, and draws their
+class hierarchy.
+
 -----------------
 Engine Comparison
 -----------------
@@ -167,8 +178,8 @@ alone; an extra, such as ``pypcapkit[crypto]``, also installs the vendored
 
 .. code-block:: shell
 
-   # NGAP and DHCPv6 Kerberos decoding, ESP decryption, AH's AES MACs, HIP
-   # signatures and the CLI display
+   # 3GPP and O-RAN application protocol, SNMP and DHCPv6 Kerberos decoding, ESP decryption,
+   # AH's AES MACs, HIP signatures and the CLI display
    pip install pycrate cryptography gostcrypto==1.2.5 emoji
    # an engine, such as DPKT
    pip install dpkt
@@ -201,13 +212,16 @@ once if needed:
      - ``cryptography>=3.4``, capped ``<46`` on PyPy older than 3.11, and
        ``gostcrypto==1.2.5``
      - decrypting :ref:`ESP <esp-algorithm-support>` payloads, and verifying
-       :doc:`AH <pcapkit/protocols/internet/ah>` AES-CMAC-96 and AES-XCBC-MAC-96
-       ICVs and :doc:`HIP <pcapkit/protocols/internet/hip>` signatures
+       :doc:`AH <pcapkit/protocols/internet/ah>` AES-CMAC-96, AES-XCBC-MAC-96 and
+       AES-GMAC ICVs and :doc:`HIP <pcapkit/protocols/internet/hip>` signatures
    * - ``asn1``
      - |pycrate|_
-     - decoding and constructing :doc:`NGAP <pcapkit/protocols/application/ngap>`
-       messages and :doc:`DHCPv6 <pcapkit/protocols/application/dhcpv6>`'s
-       Kerberos options
+     - decoding and constructing
+       :doc:`3GPP and O-RAN application protocol <pcapkit/protocols/application/ap>`,
+       :doc:`SNMPv1 <pcapkit/protocols/application/snmpv1>`,
+       :doc:`SNMPv2c <pcapkit/protocols/application/snmpv2c>` and
+       :doc:`SNMPv3 <pcapkit/protocols/application/snmpv3>` messages and
+       :doc:`DHCPv6 <pcapkit/protocols/application/dhcpv6>`'s Kerberos options
    * - ``all``
      - the requirements of ``cli``, ``crypto`` and ``asn1``
      - those features together, without any engine

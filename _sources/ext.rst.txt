@@ -23,7 +23,11 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  + ARP Family     +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.link.inarp.protocol.InARP`                                       |
 + Link Layer                                                       +----------------+-----------------------+--------------------------------------------------------------------+
-| (:class:`~pcapkit.protocols.link.link.Link` subclasses)          | :class:`pcapkit.protocols.link.ethernet.protocol.Ethernet`                                                  |
+| (:class:`~pcapkit.protocols.link.link.Link` subclasses)          | :class:`pcapkit.protocols.link.eap.protocol.EAP`                                                            |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.link.eapol.protocol.EAPOL`                                                        |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.link.ethernet.protocol.Ethernet`                                                  |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.link.frad.protocol.FRAD`                                                          |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
@@ -33,7 +37,11 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.link.l2tp.protocol.L2TP`                                         |
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
-|                                                                  | L2TP Family    | :class:`pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`                                     |
+|                                                                  | L2TP Family    | :class:`pcapkit.protocols.link.l2f.protocol.L2F`                                           |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`                                     |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`                                     |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.link.linux_sll.protocol.LinuxSLL`                                |
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
@@ -111,6 +119,40 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.transport.dccp.protocol.DCCP`                                                     |
 +------------------------------------------------------------------+----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ap.protocol.AP`                                      |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.s1ap.protocol.S1AP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.rua.protocol.RUA`                                    |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.hnbap.protocol.HNBAP`                                |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.nbap.protocol.NBAP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.x2ap.protocol.X2AP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.sabp.protocol.SABP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  | AP Family      | :class:`pcapkit.protocols.application.rna.protocol.RNA`                                    |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.m2ap.protocol.M2AP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.m3ap.protocol.M3AP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.xwap.protocol.XwAP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ngap.protocol.NGAP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.xnap.protocol.XnAP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.f1ap.protocol.F1AP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.e1ap.protocol.E1AP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.e2ap.protocol.E2AP`                                  |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.application.ddp.protocol.DDP`                                                     |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.dhcp.protocol.DHCP`                                  |
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
 |                                                                  | DHCP Family    | :class:`pcapkit.protocols.application.bootp.protocol.BOOTP`                                |
@@ -120,6 +162,8 @@ The protocol classes :mod:`pcapkit` ships:
 |                                                                  |                | :class:`pcapkit.protocols.application.dhcpv6.protocol.DHCPv6`                              |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.dns.protocol.DNS`                                                     |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.application.forces.protocol.ForCES`                                               |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.ftp.protocol.FTP`                                    |
 +                                                                  + FTP Family     +-----------------------+--------------------------------------------------------------------+
@@ -133,7 +177,13 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.imap.protocol.IMAP`                                                   |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
-|                                                                  | :class:`pcapkit.protocols.application.ngap.protocol.NGAP`                                                   |
+|                                                                  |                | :class:`pcapkit.protocols.application.mqtt.protocol.MQTT`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  | MQTT Family    | :class:`pcapkit.protocols.application.mqttv311.protocol.MQTTv311`                          |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.mqttv5.protocol.MQTTv5`                              |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.application.nntp.protocol.NNTP`                                                   |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.ntp.protocol.NTP`                                    |
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
@@ -141,15 +191,39 @@ The protocol classes :mod:`pcapkit` ships:
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.ntp_control.protocol.NTPControl`                     |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
-|                                                                  | :class:`pcapkit.protocols.application.ospf.protocol.OSPF`                                                   |
+|                                                                  |                | :class:`pcapkit.protocols.application.ospf.protocol.OSPF`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  | OSPF Family    | :class:`pcapkit.protocols.application.ospfv1.protocol.OSPFv1`                              |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ospfv2.protocol.OSPFv2`                              |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.ospfv3.protocol.OSPFv3`                              |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.pop3.protocol.POP3`                                                   |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.application.radius.protocol.RADIUS`                                               |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.rarp.protocol.RARP`                                  |
 +                                                                  + RARP Family    +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.drarp.protocol.DRARP`                                |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.rserpool.protocol.RSerPool`                          |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  | RSerPool       | :class:`pcapkit.protocols.application.asap.protocol.ASAP`                                  |
++                                                                  + Family         +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.enrp.protocol.ENRP`                                  |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  | :class:`pcapkit.protocols.application.simco.protocol.SIMCO`                                                 |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.smtp.protocol.SMTP`                                                   |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.snmp.protocol.SNMP`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.snmpv1.protocol.SNMPv1`                              |
++                                                                  + SNMP Family    +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c`                            |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.snmpv3.protocol.SNMPv3`                              |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  | :class:`pcapkit.protocols.application.ssh.protocol.SSH`                                                     |
 +                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
@@ -170,6 +244,12 @@ The protocol classes :mod:`pcapkit` ships:
 |                                                                  | STP Family     | :class:`pcapkit.protocols.application.rstp.protocol.RSTP`                                  |
 +                                                                  +                +-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.application.mstp.protocol.MSTP`                                  |
++                                                                  +----------------+-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.tali.protocol.TALI`                                  |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  | TALI Family    | :class:`pcapkit.protocols.application.taliv1.protocol.TALIv1`                              |
++                                                                  +                +-----------------------+--------------------------------------------------------------------+
+|                                                                  |                | :class:`pcapkit.protocols.application.taliv2.protocol.TALIv2`                              |
 +------------------------------------------------------------------+----------------+-----------------------+--------------------------------------------------------------------+
 |                                                                  |                | :class:`pcapkit.protocols.misc.pcap.header.protocol.Header`                                |
 +                                                                  + PCAP Format    +-----------------------+--------------------------------------------------------------------+
@@ -213,34 +293,19 @@ Then register the class through :mod:`pcapkit.foundation.registry.protocols`,
 into the table of the protocol that carries it. A table belongs to the protocol
 that reads it, and is keyed by that protocol's own code for its payload:
 
-.. mermaid::
+.. image:: /_static/diagrams/ext-new-protocol.svg
+   :alt: The registry tables a new protocol registers into: Frame by link type, Link by
+      EtherType, Loopback by address family, Internet by TransType, IPX by packet type,
+      and the TCP, UDP, SCTP and DCCP tables by port or PPID, each reaching an
+      application layer protocol
+   :class: only-light
 
-   flowchart TD
-       FR["Frame.\_\_proto\_\_ for PCAP,<br/>PCAPNG.\_\_proto\_\_ for PCAP-NG<br/>keyed by LinkType<br/>register\_linktype for both,<br/>register\_pcap or register\_pcapng for one"]
-       LK["Link.\_\_proto\_\_<br/>keyed by EtherType<br/>register\_ethertype<br/>a VLAN tag reads on through it"]
-       LB["Loopback.\_\_proto\_\_<br/>keyed by BSD address family<br/>register\_loopback"]
-       IN["Internet.\_\_proto\_\_<br/>keyed by TransType<br/>register\_transtype"]
-       IPX["IPX.\_\_proto\_\_<br/>keyed by IPX Packet Type<br/>register\_ipx"]
-       subgraph TR ["Transport layer tables"]
-           direction TB
-           TU["TCP.\_\_proto\_\_ and UDP.\_\_proto\_\_<br/>keyed by port<br/>register\_tcp, register\_udp,<br/>register\_apptype for either or both"]
-           SC["SCTP.\_\_proto\_\_<br/>keyed by the DATA or I-DATA<br/>chunk's PPID<br/>register\_sctp"]
-           DC["DCCP.\_\_proto\_\_<br/>keyed by port<br/>register\_dccp"]
-           TU ~~~ SC ~~~ DC
-       end
-       APP["an application layer protocol"]
-
-       FR -->|"a link layer protocol, e.g. Ethernet"| LK
-       FR -->|"Loopback"| LB
-       FR -->|"IPv4 or IPv6, for a raw IP link type"| IN
-       LK -->|"an internet layer protocol, e.g. IPv4"| IN
-       LK -->|"IPX"| IPX
-       LK -->|"RARP"| APP
-       LB -->|"IPv4 or IPv6"| IN
-       IN -->|"TCP, UDP, SCTP or DCCP"| TR
-       IN -->|"IPX_in_IP"| IPX
-       IN -->|"OSPF"| APP
-       TR & IPX -->|"a registered protocol"| APP
+.. image:: /_static/diagrams/ext-new-protocol-dark.svg
+   :alt: The registry tables a new protocol registers into: Frame by link type, Link by
+      EtherType, Loopback by address family, Internet by TransType, IPX by packet type,
+      and the TCP, UDP, SCTP and DCCP tables by port or PPID, each reaching an
+      application layer protocol
+   :class: only-dark
 
 A miss in any table gives that table's fallback, normally
 :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
@@ -442,6 +507,13 @@ The extension points, with the registry function that writes each:
 +-------------------+---------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
 | Protocol Type     | Protocol Class                                                      | Extensible Registry                                                                                    | Registry Function                                                                   |
 +===================+=====================================================================+========================================================================================================+=====================================================================================+
+|                   | :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`     | :attr:`IEEE802_11.__management__                                                                       | :func:`~pcapkit.foundation.registry.protocols.link.register_ieee802_11_management`  |
+|                   |                                                                     | <pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__management__>`                                |                                                                                     |
+|                   +---------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
+|                   | :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`     | :attr:`IEEE802_11.__element__ <pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__element__>`     | :func:`~pcapkit.foundation.registry.protocols.link.register_ieee802_11_element`     |
+|                   +---------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
+|                   | :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`     | :attr:`IEEE802_11.__extension__ <pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__extension__>` | :func:`~pcapkit.foundation.registry.protocols.link.register_ieee802_11_extension`   |
+|                   +---------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
 |                   | :class:`~pcapkit.protocols.link.ppp.protocol.PPP`                   | :attr:`PPP.__control__ <pcapkit.protocols.link.ppp.protocol.PPP.__control__>`                          | :func:`~pcapkit.foundation.registry.protocols.link.register_ppp_control`            |
 + Link Layer        +---------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------+
 |                   | :class:`~pcapkit.protocols.link.radiotap.protocol.Radiotap`         | :attr:`Radiotap.__field__ <pcapkit.protocols.link.radiotap.protocol.Radiotap.__field__>`               | :func:`~pcapkit.foundation.registry.protocols.link.register_radiotap_field`         |

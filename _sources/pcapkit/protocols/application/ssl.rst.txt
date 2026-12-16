@@ -31,6 +31,9 @@ dispatch, handshake-message decoding (including the DTLS fragment header), the
 extension registry and the header schema of each extension's ``extension_data``
 (:mod:`pcapkit.protocols.application.ssl.schema`), and the record-level validation that keeps dispatch from
 accepting bytes that cannot be a genuine record.
+It also contains
+:class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`, which holds the
+cipher suite a connection negotiated.
 
 .. versionadded:: 1.6.0
 
@@ -59,6 +62,7 @@ accepting bytes that cannot be a genuine record.
    .. autoattribute:: _dtls
    .. autoattribute:: _version13
    .. autoattribute:: _peeking
+   .. autoattribute:: _cipher_suite
 
    .. rubric:: Methods
 
@@ -144,9 +148,11 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _read_hnd_request_connection_id
    .. automethod:: _read_hnd_new_connection_id
    .. automethod:: _read_hnd_certificate
+   .. automethod:: _read_hnd_server_key_exchange
    .. automethod:: _read_hnd_certificate_request
    .. automethod:: _read_hnd_server_hello_done
    .. automethod:: _read_hnd_certificate_verify
+   .. automethod:: _read_hnd_client_key_exchange
    .. automethod:: _read_hnd_client_certificate_request
    .. automethod:: _read_hnd_finished
    .. automethod:: _read_hnd_certificate_url
@@ -231,9 +237,11 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _make_hnd_request_connection_id
    .. automethod:: _make_hnd_new_connection_id
    .. automethod:: _make_hnd_certificate
+   .. automethod:: _make_hnd_server_key_exchange
    .. automethod:: _make_hnd_certificate_request
    .. automethod:: _make_hnd_server_hello_done
    .. automethod:: _make_hnd_certificate_verify
+   .. automethod:: _make_hnd_client_key_exchange
    .. automethod:: _make_hnd_client_certificate_request
    .. automethod:: _make_hnd_finished
    .. automethod:: _make_hnd_certificate_url
@@ -245,6 +253,11 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _check_hnd_body
    .. automethod:: _read_tls_vectors
    .. automethod:: _make_tls_vectors
+   .. automethod:: _read_tls_signed
+   .. automethod:: _make_tls_signed
+   .. automethod:: _key_exchange
+   .. automethod:: _read_tls_dh_params
+   .. automethod:: _read_tls_ecdh_params
    .. automethod:: _scapy_reads_raw
    .. automethod:: _dtls13_reads
    .. automethod:: _extension_negotiated
@@ -271,6 +284,19 @@ accepting bytes that cannot be a genuine record.
    .. automethod:: _check_placement
    .. automethod:: _conform
    .. automethod:: _mimic
+
+.. autoclass:: pcapkit.protocols.application.ssl.protocol.TLSContext
+   :no-members:
+   :show-inheritance:
+
+   .. rubric:: Properties
+
+   .. autoproperty:: cipher_suite
+
+   .. rubric:: Methods
+
+   .. automethod:: protocol
+   .. automethod:: negotiate
 
 .. _mimic-mode-ssl:
 
@@ -1030,10 +1056,13 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        its octets, as ``dissect_dtls_handshake`` has no ``case`` for either
        (:file:`dissectors/packet-dtls.c`). Wireshark reads a body under the
        version its session negotiated, which :mod:`pcapkit` does not follow,
-       as it keeps no state between records
-       (:mod:`pcapkit.protocols.application.tls.protocol`), and a type only
-       TLS 1.3 defines under any version, which it does not follow either, as
-       no earlier version defines one
+       as a
+       :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`
+       carries the cipher suite alone: before TLS 1.3 a record's version is
+       the one in use (:rfc:`5246#section-6.2.1`), and TLS 1.3 encrypts every
+       handshake message after the ``ServerHello`` (:rfc:`9846#section-1.3`).
+       Nor does it follow Wireshark in reading a type only TLS 1.3 defines
+       under any version, as no earlier version defines one
    * -
      - ``dpkt``
      - in a TLS record, as unset, but each value the rows below report is
@@ -1127,6 +1156,69 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:file:`scapy/layers/tls/handshake.py`), which :mod:`pcapkit` does not
        follow, as it keeps a certificate as its DER octets and reads no ASN.1
        in it. A DTLS record's as unset
+   * - TLS and DTLS ``ServerKeyExchange``, :meth:`SSL._read_hnd_server_key_exchange
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_server_key_exchange>`
+     - unset
+     - read by the key exchange of the cipher suite a ``ServerHello`` before it
+       in its record selects, or else a
+       :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext` holds
+       (:meth:`SSL._key_exchange
+       <pcapkit.protocols.application.ssl.protocol.SSL._key_exchange>`). It stays
+       its octets without either, under a suite of another key
+       exchange, under TLS 1.3 and DTLS 1.3 (:rfc:`9846#appendix-B.3`), under an
+       elliptic-curve or PSK suite in SSL 3.0, which defines neither
+       (:rfc:`6101#section-5.6.3`), with a ``curve_type`` other than
+       ``named_curve``, the only one :rfc:`8422#section-5.4` keeps, and under
+       ``rsa``, ``dh_dss`` and ``dh_rsa``, which send none
+       (:rfc:`5246#section-7.4.3`), an export ``rsa`` suite's ``ServerRSAParams``
+       of SSL 3.0 and TLS 1.0 included (:rfc:`2246#section-7.4.3`). An empty
+       ``dh_p``, ``dh_g``, ``dh_Ys`` or ``point`` warns on a parse and is refused
+       on a construction (:rfc:`5246#section-7.4.3`, :rfc:`8422#section-5.4`),
+       and an SSL 3.0 ``signed_params`` has a 2-octet length, as OpenSSL 1.0.2's
+       ``ssl3_get_key_exchange`` (:file:`ssl/s3_clnt.c`) reads one: the RFC
+       gives a ``digitally-signed`` element no encoding
+   * -
+     - ``wireshark``
+     - as unset, but under an ARIA suite it stays its octets, as Wireshark's
+       ``cipher_suites`` lists none, and the empty vectors are read and built
+       silently, as ``dissect_ssl3_hnd_srv_keyex_dhe`` and
+       ``dissect_ssl3_hnd_srv_keyex_ecdh`` bound none
+       (:file:`dissectors/packet-tls-utils.c`). Wireshark reads the message by
+       the suite its session negotiated, which :mod:`pcapkit` follows only
+       when given a :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`,
+       as TCP and UDP hand TLS no endpoints to tell sessions apart by.
+       It reads an ``rsa`` suite's as ``ServerRSAParams`` and an
+       ``ECDH_ECDSA`` or ``ECDH_RSA`` one's as ``ServerECDHParams``, which
+       :mod:`pcapkit` does not follow, as only an export suite sends
+       ``ServerRSAParams``, which TLS 1.1 forbids negotiating
+       (:rfc:`4346#section-7.4.3`), and :rfc:`8422#appendix-B` removes the other
+       two
+   * -
+     - ``dpkt``
+     - in a TLS record, as unset, but the empty vectors are read and built
+       silently, as ``TLSServerKeyExchange`` is ``TLSUnknownHandshake``, which
+       keeps the body as octets (:file:`dpkt/ssl.py`); a DTLS record's as unset
+   * -
+     - ``scapy``
+     - in a TLS record, as unset, but it stays its octets under a suite
+       ``_tls_cipher_suites_cls`` makes no key exchange usable for, as a
+       ``DHE_DSS``, PSK, ARIA or Camellia GCM one
+       (:file:`scapy/layers/tls/crypto/suites.py`), and with parameters
+       ``register_pubkey`` loads no key from, as ``post_dissection`` lets the
+       failure through and the message is kept as ``Raw``: an empty vector, a
+       ``dh_p`` under 512 bits, a ``dh_g`` under 2, and, where |cryptography|_
+       is installed, a ``point`` it imports no key from
+       (:file:`scapy/layers/tls/keyexchange.py`). Scapy reads the message by the
+       suite its session negotiated, which :mod:`pcapkit` follows only when
+       given a :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`,
+       as for ``wireshark``. It guesses its structure where no
+       ``ServerHello`` was seen, reads an export ``rsa`` suite's as
+       ``ServerRSAParams``, and keeps as ``Raw`` a ``ServerDHParams`` whose
+       group OpenSSL refuses, which :mod:`pcapkit` does not follow, as it reads
+       no structure the cipher suite does not select, decodes no
+       ``ServerRSAParams``, as for ``wireshark``, and runs none of the
+       finite-field Diffie-Hellman |cryptography|_ deprecates
+       (:mod:`pcapkit.foundation.engines.scapy`). A DTLS record's as unset
    * - TLS and DTLS ``CertificateRequest``, :meth:`SSL._read_hnd_certificate_request
        <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_certificate_request>`
      - unset
@@ -1155,6 +1247,57 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - in a TLS record, read and built silently, as ``TLSCertificateRequest``
        bounds none of them (:file:`scapy/layers/tls/handshake.py`); a DTLS
        record's as unset
+   * - TLS and DTLS ``ClientKeyExchange``, :meth:`SSL._read_hnd_client_key_exchange
+       <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_client_key_exchange>`
+     - unset
+     - read by the key exchange of the cipher suite a ``ServerHello`` before it
+       in its record selects, or else a
+       :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext` holds,
+       as a ``ServerKeyExchange`` is, and kept as its octets under a key
+       exchange or a version that defines none. The client sends it and the
+       server the ``ServerHello``, so no record on the wire carries both, and a
+       ``ClientKeyExchange`` from a capture decodes only when the parse is
+       given a :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`.
+       ``dh_public`` is implicit where no octets are left for it
+       (:rfc:`5246#section-7.4.7.2`), and an SSL 3.0
+       ``EncryptedPreMasterSecret`` is the rest of the body, as many SSL 3.0
+       implementations encode it with no length bytes, the specification being
+       unclear (:rfc:`5246#section-7.4.7.1`). An empty ``dh_Yc`` or ``ecdh_Yc``
+       warns on a parse and is refused on a construction
+       (:rfc:`5246#section-7.4.7.2`, :rfc:`8422#section-5.7`)
+   * -
+     - ``wireshark``
+     - as unset, but under an ARIA suite it stays its octets, as Wireshark's
+       ``cipher_suites`` lists none, so does an implicit ``dh_public``, as
+       ``dissect_ssl3_hnd_cli_keyex_dhe`` reads an explicit ``dh_Yc`` alone and
+       throws past the body's end, and the empty vectors are read and built
+       silently, as it and ``dissect_ssl3_hnd_cli_keyex_ecdh`` bound neither
+       (:file:`dissectors/packet-tls-utils.c`). Wireshark reads the message by
+       the suite its session negotiated, which :mod:`pcapkit` follows only
+       when given a :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`,
+       as for a ``ServerKeyExchange``, and an ``ECDH_ECDSA`` or
+       ``ECDH_RSA`` one's as ``ClientECDiffieHellmanPublic``, which it does not
+       follow, as :rfc:`8422#appendix-B` removes those two
+   * -
+     - ``dpkt``
+     - in a TLS record, as unset, but the empty vectors are read and built
+       silently, as ``TLSClientKeyExchange`` is ``TLSUnknownHandshake``, which
+       keeps the body as octets (:file:`dpkt/ssl.py`); a DTLS record's as unset
+   * -
+     - ``scapy``
+     - in a TLS record, as unset, but it stays its octets under a suite whose
+       ``ServerKeyExchange`` does, and under an ``rsa`` one, as
+       ``EncryptedPreMasterSecret.dispatch_hook`` keeps the body as
+       ``_UnEncryptedPreMasterSecret``'s octets without the server's RSA key,
+       and the empty vectors are read and built silently, as
+       ``ClientDiffieHellmanPublic`` and ``ClientECDiffieHellmanPublic`` bound
+       neither (:file:`scapy/layers/tls/keyexchange.py`). Scapy reads the message
+       by the suite its session negotiated, which :mod:`pcapkit` follows only
+       when given a :class:`~pcapkit.protocols.application.ssl.protocol.TLSContext`,
+       as for a ``ServerKeyExchange``, and loads ``dh_Yc`` or
+       ``ecdh_Yc`` as a key after a ``ServerKeyExchange`` in it, which
+       :mod:`pcapkit` does not follow, as the context carries the suite and not
+       the server's parameters. A DTLS record's as unset
    * - TLS and DTLS ``ClientCertificateRequest``, :meth:`SSL._read_hnd_client_certificate_request
        <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_client_certificate_request>`
      - unset
@@ -2122,6 +2265,18 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.ssl.data.ServerDHParams
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ServerECDHParams
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ServerKeyExchange
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.ssl.data.CertificateRequest
    :members:
    :show-inheritance:
@@ -2135,6 +2290,10 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.ssl.data.CertificateVerify
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.ssl.data.ClientKeyExchange
    :members:
    :show-inheritance:
 

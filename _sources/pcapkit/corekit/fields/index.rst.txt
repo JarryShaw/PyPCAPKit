@@ -21,61 +21,91 @@ parsing or formatting a field value:
 
 .. mermaid::
 
-   flowchart LR
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
+   flowchart TD
        A{{FieldMeta}} -.->|metaclass| B(FieldBase)
        B --> C(Field)
-
-       subgraph numbers [Numerical Fields]
-           %% direction TD
-
-           NumberField --> Int64Field & UInt64Field
-           NumberField --> Int32Field & UInt32Field
-           NumberField --> Int16Field & UInt16Field
-           NumberField --> Int8Field & UInt8Field
-           NumberField --> EnumField
-           EnumField --> PortEnumField
-           NumberField --> BitmapField
-       end
-       C --> NumberField
-
-       subgraph strings [Text Fields]
-           %% direction TD
-
-           _TextField --> BytesField & StringField
-           _TextField --> BitField
-           BytesField --> PaddingField
-       end
-       C --> _TextField
-
-       subgraph ipaddress [IP Address Fields]
-           %% direction TD
-
-           _IPField --> _IPAddressField & _IPInterfaceField
-           _IPAddressField --> IPv4AddressField & IPv6AddressField
-           _IPInterfaceField --> IPv4InterfaceField & IPv6InterfaceField
-       end
-       C --> _IPField
+       C --> NumberField & _TextField & _IPField
+       C --> D([user<br/>customisation ...])
 
        subgraph collections [Container Fields]
-           %% direction TD
-
+           direction TB
            ListField --> OptionField
        end
-       B --> ListField
+       B --> collections
 
        subgraph misc [Miscellaneous Fields]
-           %% direction TD
-
-           NoValueField & ConditionalField & PayloadField
-           SwitchField & SchemaField & ForwardMatchField
+           direction TB
+           NoValueField ~~~ ConditionalField ~~~ PayloadField
+           SwitchField ~~~ SchemaField ~~~ ForwardMatchField
        end
-       B --> NoValueField & ConditionalField & PayloadField
-       B --> SwitchField & SchemaField & ForwardMatchField
-
-       C --> D([user customisation ...])
+       B --> misc
+       _TextField ~~~ collections ~~~ misc
 
        click A "field.html#pcapkit.corekit.fields.field.FieldMeta"
        click B "field.html#pcapkit.corekit.fields.field.FieldBase"
+       click C "field.html#pcapkit.corekit.fields.field.Field"
+
+       click NumberField "numbers.html#pcapkit.corekit.fields.numbers.NumberField"
+
+       click _TextField "strings.html#pcapkit.corekit.fields.strings._TextField"
+
+       click _IPField "ipaddress.html#pcapkit.corekit.fields.ipaddress._IPField"
+
+       click ListField "collections.html#pcapkit.corekit.fields.collections.ListField"
+       click OptionField "collections.html#pcapkit.corekit.fields.collections.OptionField"
+
+       click NoValueField "misc.html#pcapkit.corekit.fields.misc.NoValueField"
+       click ConditionalField "misc.html#pcapkit.corekit.fields.misc.ConditionalField"
+       click PayloadField "misc.html#pcapkit.corekit.fields.misc.PayloadField"
+       click SwitchField "misc.html#pcapkit.corekit.fields.misc.SwitchField"
+       click SchemaField "misc.html#pcapkit.corekit.fields.misc.SchemaField"
+       click ForwardMatchField "misc.html#pcapkit.corekit.fields.misc.ForwardMatchField"
+
+:class:`~pcapkit.corekit.fields.field.Field` is the base of the numerical, text and IP
+address fields:
+
+.. mermaid::
+
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 40
+   ---
+   flowchart TD
+       C(Field) --> NumberField & _TextField & _IPField
+       NumberField --> numbers
+       _TextField --> strings
+       _IPField --> ipaddress
+
+       subgraph numbers [Numerical Fields]
+           direction TB
+           Int64Field ~~~ Int32Field ~~~ Int16Field ~~~ Int8Field ~~~ EnumField
+           UInt64Field ~~~ UInt32Field ~~~ UInt16Field ~~~ UInt8Field ~~~ BitmapField
+           EnumField --> PortEnumField
+           BitmapField ~~~ PortEnumField
+       end
+
+       subgraph strings [Text Fields]
+           direction TB
+           BytesField --> PaddingField
+           StringField ~~~ BitField
+       end
+
+       subgraph ipaddress [IP Address Fields]
+           direction TB
+           _IPAddressField --> IPv4AddressField & IPv6AddressField
+           _IPInterfaceField --> IPv4InterfaceField & IPv6InterfaceField
+           IPv4AddressField & IPv6AddressField ~~~ _IPInterfaceField
+       end
+
+       numbers ~~~ _TextField
+       strings ~~~ _IPField
+
        click C "field.html#pcapkit.corekit.fields.field.Field"
 
        click NumberField "numbers.html#pcapkit.corekit.fields.numbers.NumberField"
@@ -104,13 +134,3 @@ parsing or formatting a field value:
        click IPv6AddressField "ipaddress.html#pcapkit.corekit.fields.ipaddress.IPv6AddressField"
        click IPv4InterfaceField "ipaddress.html#pcapkit.corekit.fields.ipaddress.IPv4InterfaceField"
        click IPv6InterfaceField "ipaddress.html#pcapkit.corekit.fields.ipaddress.IPv6InterfaceField"
-
-       click ListField "collections.html#pcapkit.corekit.fields.collections.ListField"
-       click OptionField "collections.html#pcapkit.corekit.fields.collections.OptionField"
-
-       click NoValueField "misc.html#pcapkit.corekit.fields.misc.NoValueField"
-       click ConditionalField "misc.html#pcapkit.corekit.fields.misc.ConditionalField"
-       click PayloadField "misc.html#pcapkit.corekit.fields.misc.PayloadField"
-       click SwitchField "misc.html#pcapkit.corekit.fields.misc.SwitchField"
-       click SchemaField "misc.html#pcapkit.corekit.fields.misc.SchemaField"
-       click ForwardMatchField "misc.html#pcapkit.corekit.fields.misc.ForwardMatchField"

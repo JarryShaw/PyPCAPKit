@@ -128,7 +128,17 @@ Link Layer Registries
 
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_arphrd
 
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_eap_type
+
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_eapol
+
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_frad
+
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_ieee802_11_management
+
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_ieee802_11_element
+
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_ieee802_11_extension
 
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_lsap
 
@@ -216,6 +226,8 @@ Application Layer Registries
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_dns_option
 
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_http_frame
+
+.. autofunction:: pcapkit.foundation.registry.protocols.application.register_radius_attribute
 
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_tls_extension
 

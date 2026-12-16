@@ -20,13 +20,17 @@ Link Layer
 
    link
    ethernet
+   eap
+   eapol
    arp
    inarp
    frad
    gre
    ieee802_11
    l2tp
+   l2f
    l2tpv2
+   l2tpv3
    linux_sll
    linux_sll1
    linux_sll2
@@ -43,8 +47,7 @@ Link Layer
 
 .. todo::
 
-   Implement EAPOL, FDDI, Geneve, VXLAN; :doc:`/contributing/pep` gives each its
-   issue.
+   Implement FDDI, Geneve, VXLAN; :doc:`/contributing/pep` gives each its issue.
 
 Protocol Registry
 -----------------

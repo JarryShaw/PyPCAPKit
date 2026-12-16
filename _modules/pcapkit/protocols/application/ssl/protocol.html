@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.11.2 (stable)</strong></p>
+  <p>Version <strong>1.12.0 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/_modules/pcapkit/protocols/application/ssl/protocol.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/application/ssl/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.11.2/_modules/pcapkit/protocols/application/ssl/protocol.html">v1.11.2</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/_modules/pcapkit/protocols/application/ssl/protocol.html">v1.12.0</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -264,13 +264,17 @@
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/link/index.html">Link Layer</a><input aria-label="Toggle navigation of Link Layer" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/link.html">Link Layer Base Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/ethernet.html">Ethernet Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/eap.html">EAP - Extensible Authentication Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/eapol.html">EAPOL - EAP over LANs</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/arp.html">ARP - Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/inarp.html">InARP - Inverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/frad.html">FRAD - Frame Relay Access Device</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/gre.html">GRE - Generic Routing Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/ieee802_11.html">IEEE 802.11 - Wireless LAN MAC Header</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2tp.html">L2TP - Layer Two Tunnelling Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2f.html">L2F - Layer Two Forwarding Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2tpv2.html">L2TPv2 - Layer Two Tunnelling Protocol Version 2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/l2tpv3.html">L2TPv3 - Layer Two Tunnelling Protocol Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/linux_sll.html">LinuxSLL - Linux “Cooked” Capture Encapsulation Family</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/linux_sll1.html">Linux “Cooked” Capture Encapsulation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/link/linux_sll2.html">Linux “Cooked” Capture Encapsulation v2</a></li>
@@ -322,18 +326,39 @@
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/application/index.html">Application Layer</a><input aria-label="Toggle navigation of Application Layer" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/application.html">Application Layer Base Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ap.html">AP - 3GPP Application Protocols</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/s1ap.html">S1AP - S1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rua.html">RUA - RANAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/hnbap.html">HNBAP - Home Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/nbap.html">NBAP - Node B Application Part</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/x2ap.html">X2AP - X2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sabp.html">SABP - Service Area Broadcast Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rna.html">RNA - RNSAP User Adaption</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/m2ap.html">M2AP - M2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/m3ap.html">M3AP - M3 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/xwap.html">XwAP - Xw Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/xnap.html">XnAP - Xn Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/f1ap.html">F1AP - F1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/e1ap.html">E1AP - E1 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/e2ap.html">E2AP - E2 Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ddp.html">DDP - Direct Data Placement</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcp.html">DHCP - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/bootp.html">BOOTP - Bootstrap Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv4.html">DHCPv4 - Dynamic Host Configuration Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dhcpv6.html">DHCPv6 - Dynamic Host Configuration Protocol for IPv6</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/dns.html">DNS - Domain Name System</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/forces.html">ForCES - Forwarding and Control Element Separation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/http.html">HTTP - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv1.html">HTTP/1.* - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/httpv2.html">HTTP/2 - Hypertext Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp.html">FTP - File Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ftp_data.html">FTP_DATA - FTP Data Channel</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/imap.html">IMAP - Internet Message Access Protocol</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ngap.html">NGAP - NG Application Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mqtt.html">MQTT - Message Queuing Telemetry Transport</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mqttv311.html">MQTTv311 - MQTT Version 3.1.1</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mqttv5.html">MQTTv5 - MQTT Version 5.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/nntp.html">NNTP - Network News Transfer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp.html">NTP - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_message.html">NTPMessage - Network Time Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ntp_control.html">NTPControl - NTP Control Message</a></li>
@@ -342,9 +367,18 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv2.html">OSPFv2 - Open Shortest Path First Version 2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ospfv3.html">OSPFv3 - Open Shortest Path First Version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/pop3.html">POP3 - Post Office Protocol - Version 3</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/radius.html">RADIUS - Remote Authentication Dial In User Service</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rarp.html">RARP - Reverse Address Resolution Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/drarp.html">DRARP - Dynamic Reverse Address Resolution Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rserpool.html">RSerPool - Reliable Server Pooling</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/asap.html">ASAP - Aggregate Server Access Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/enrp.html">ENRP - Endpoint Handlespace Redundancy Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/simco.html">SIMCO - Simple Middlebox Configuration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/smtp.html">SMTP - Simple Mail Transfer Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmp.html">SNMP - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmpv1.html">SNMPv1 - Simple Network Management Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmpv2c.html">SNMPv2c - Community-based SNMPv2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/snmpv3.html">SNMPv3 - Simple Network Management Protocol version 3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssh.html">SSH - Secure Shell Transport Layer Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/ssl.html">SSL - Secure Sockets Layer</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/sslv2.html">SSLv2 - Secure Sockets Layer Version 2</a></li>
@@ -355,6 +389,9 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/stpv0.html">STPv0 - Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/rstp.html">RSTP - Rapid Spanning Tree Protocol</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/mstp.html">MSTP - Multiple Spanning Tree Protocol</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/tali.html">TALI - Transport Adapter Layer Interface</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/taliv1.html">TALIv1 - Transport Adapter Layer Interface Version 1.0</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../../pcapkit/protocols/application/taliv2.html">TALIv2 - Transport Adapter Layer Interface Version 2.0</a></li>
 </ul>
 </li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../../../pcapkit/protocols/misc/index.html">Auxiliary Protocols</a><input aria-label="Toggle navigation of Auxiliary Protocols" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -450,7 +487,10 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../../pcapkit/const/index.html">Constant Enumerations</a><input aria-label="Toggle navigation of Constant Enumerations" class="toctree-checkbox" id="toctree-checkbox-23" name="toctree-checkbox-23" role="switch" type="checkbox"/><label for="toctree-checkbox-23"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/reg.html">Protocol Type Registry Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/linux.html">Linux-Specific Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Constant Enumerations</a></li>
@@ -473,19 +513,42 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv2.html">SNMPv2 Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv2.html#module-pcapkit.const.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/snmpv2.html#module-pcapkit.const.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Constant Enumerations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Constant Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/const/pcapng.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Constant Enumerations</a></li>
 </ul>
 </li>
@@ -493,7 +556,10 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/default.html">Base Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/reg.html">Protocol Type Registry Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/arp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ARP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/eap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/eapol.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">EAPOL</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ieee802_11.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IEEE802_11</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/l2f.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2F</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/l2tp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">L2TP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/linux.html">Linux-Specific Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/llc.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">LLC</span></code> Vendor Crawlers</a></li>
@@ -516,19 +582,42 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dhcpv6.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHCPv6</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/dns.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">DNS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/e1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/e2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">E2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/f1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">F1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/forces.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">ForCES</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ftp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">FTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/hnbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HNBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/http.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTP</span></code> Vendor Crawler</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/imap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">IMAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/m2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/m3ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">M3AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/mqtt.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">MQTT</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/nbap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NBAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ngap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NGAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/nntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NNTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ntp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">NTP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospf.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPF</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ospfv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">OSPFv1</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pop3.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">POP3</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/radius.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RADIUS</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/rna.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RNA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/rserpool.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RSerPool</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/rua.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">RUA</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/s1ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">S1AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sabp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SABP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/smtp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SMTP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv1.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SNMPv1</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv2.html">SNMPv2 Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv2.html#module-pcapkit.vendor.snmpv2.pdu_type">SNMPv2 PDU Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/snmpv2.html#module-pcapkit.vendor.snmpv2.error_status">SNMPv2 Error Status Codes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/ssh.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSH</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/sslv2.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSLv2</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/stp.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">STP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/tls.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">SSL</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/x2ap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">X2AP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/xnap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XnAP</span></code> Vendor Crawlers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/xwap.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">XwAP</span></code> Vendor Crawlers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../pcapkit/vendor/pcapng.html"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code> Vendor Crawlers</a></li>
 </ul>
 </li>
@@ -542,6 +631,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.0.html">1.11.0 – 2026-12-14</a></li>
@@ -714,6 +804,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.tls.psk_key_exchange_mode</span><span class="w"> </span><span class="kn">import</span> <span class="n">PskKeyExchangeMode</span> <span class="k">as</span> <span class="n">Enum_PskKeyExchangeMode</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.tls.supplemental_data_type</span><span class="w"> </span><span class="kn">import</span> \
     <span class="n">SupplementalDataType</span> <span class="k">as</span> <span class="n">Enum_SupplementalDataType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.context</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolContext</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListField</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConditionalField</span><span class="p">,</span> <span class="n">SchemaField</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.numbers</span><span class="w"> </span><span class="kn">import</span> <span class="n">NumberField</span>
@@ -721,30 +812,36 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.protochain</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtoChain</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_declared</span><span class="p">,</span> <span class="n">keep_declared</span><span class="p">,</span> <span class="n">replay_declared</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.application</span><span class="w"> </span><span class="kn">import</span> <span class="n">Application</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.const</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">_AUTHORITIES_MIN</span><span class="p">,</span> <span class="n">_BINDING_HASH_LENGTHS</span><span class="p">,</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.const</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">_ARIA_SUITES</span><span class="p">,</span> <span class="n">_AUTHORITIES_MIN</span><span class="p">,</span>
+                                                     <span class="n">_BINDING_HASH_LENGTHS</span><span class="p">,</span>
                                                      <span class="n">_CACHED_INFO_HASH_LENGTH</span><span class="p">,</span>
                                                      <span class="n">_CACHED_INFO_SHA256_TYPES</span><span class="p">,</span>
                                                      <span class="n">_CLIENT_NAME_LABEL_MAX</span><span class="p">,</span> <span class="n">_CLIENT_NAME_MAX</span><span class="p">,</span>
                                                      <span class="n">_CLIENT_NAME_OCTETS</span><span class="p">,</span> <span class="n">_DELEGATE_TOKEN_LENGTH</span><span class="p">,</span>
-                                                     <span class="n">_DTLS10_COOKIE_MAX_LENGTH</span><span class="p">,</span> <span class="n">_DTLS_TLS_VERSIONS</span><span class="p">,</span>
-                                                     <span class="n">_DTLS_VERSION_MAJOR</span><span class="p">,</span> <span class="n">_DTLSV1_0_VERSION</span><span class="p">,</span>
+                                                     <span class="n">_DH_KEY_EXCHANGES</span><span class="p">,</span> <span class="n">_DTLS10_COOKIE_MAX_LENGTH</span><span class="p">,</span>
+                                                     <span class="n">_DTLS_TLS_VERSIONS</span><span class="p">,</span> <span class="n">_DTLS_VERSION_MAJOR</span><span class="p">,</span>
+                                                     <span class="n">_DTLSV1_0_VERSION</span><span class="p">,</span> <span class="n">_ECDH_KEY_EXCHANGES</span><span class="p">,</span>
                                                      <span class="n">_ECH_CONFIG_VERSION</span><span class="p">,</span> <span class="n">_ECH_CONFIRMATION_LENGTH</span><span class="p">,</span>
                                                      <span class="n">_ECH_INNER</span><span class="p">,</span> <span class="n">_ECH_OUTER</span><span class="p">,</span> <span class="n">_EKT_KEY_MAX</span><span class="p">,</span>
                                                      <span class="n">_EXTERNAL_SESSION_ID_MIN</span><span class="p">,</span> <span class="n">_GREASE_VERSIONS</span><span class="p">,</span>
                                                      <span class="n">_HEARTBEAT_HEADER_LENGTH</span><span class="p">,</span> <span class="n">_HEARTBEAT_MODES</span><span class="p">,</span>
                                                      <span class="n">_HEARTBEAT_PADDING_MIN</span><span class="p">,</span> <span class="n">_HEARTBEAT_TYPES</span><span class="p">,</span>
                                                      <span class="n">_HOST_NAME</span><span class="p">,</span> <span class="n">_HRR_RANDOM</span><span class="p">,</span> <span class="n">_IDENTIFIER_TYPES</span><span class="p">,</span>
-                                                     <span class="n">_KEY_UPDATE_REQUESTS</span><span class="p">,</span> <span class="n">_MAX_FRAGMENT_LENGTHS</span><span class="p">,</span>
-                                                     <span class="n">_OCSP_REQUEST_TYPES</span><span class="p">,</span> <span class="n">_RECORD_MAX_LENGTH</span><span class="p">,</span>
-                                                     <span class="n">_RECORD_NUMBER_LENGTH</span><span class="p">,</span> <span class="n">_RECORD_SIZE_LIMIT_MIN</span><span class="p">,</span>
+                                                     <span class="n">_KEY_EXCHANGES</span><span class="p">,</span> <span class="n">_KEY_UPDATE_REQUESTS</span><span class="p">,</span>
+                                                     <span class="n">_MAX_FRAGMENT_LENGTHS</span><span class="p">,</span> <span class="n">_NAMED_CURVE</span><span class="p">,</span>
+                                                     <span class="n">_OCSP_REQUEST_TYPES</span><span class="p">,</span> <span class="n">_PSK_KEY_EXCHANGES</span><span class="p">,</span>
+                                                     <span class="n">_RECORD_MAX_LENGTH</span><span class="p">,</span> <span class="n">_RECORD_NUMBER_LENGTH</span><span class="p">,</span>
+                                                     <span class="n">_RECORD_SIZE_LIMIT_MIN</span><span class="p">,</span> <span class="n">_RSA_KEY_EXCHANGES</span><span class="p">,</span>
                                                      <span class="n">_RSAE_SCHEMES</span><span class="p">,</span> <span class="n">_SCAPY_BY_MESSAGE</span><span class="p">,</span>
                                                      <span class="n">_SCAPY_CURVE_NAMES</span><span class="p">,</span> <span class="n">_SCAPY_CURVES</span><span class="p">,</span>
+                                                     <span class="n">_SCAPY_KEY_EXCHANGE_SUITES</span><span class="p">,</span>
                                                      <span class="n">_SESSION_ID_MAX_LENGTH</span><span class="p">,</span> <span class="n">_SHA1_HASH_LENGTH</span><span class="p">,</span>
-                                                     <span class="n">_SHA1_HASH_TYPES</span><span class="p">,</span> <span class="n">_STRICT_MESSAGES</span><span class="p">,</span>
-                                                     <span class="n">_TICKET_LIFETIME_MAX</span><span class="p">,</span> <span class="n">_TLMSP_ADDRESS_LENGTHS</span><span class="p">,</span>
-                                                     <span class="n">_TLMSP_ADDRESS_TYPES</span><span class="p">,</span> <span class="n">_TLMSP_CLIENT</span><span class="p">,</span>
-                                                     <span class="n">_TLMSP_DELETE</span><span class="p">,</span> <span class="n">_TLMSP_ENUMS</span><span class="p">,</span> <span class="n">_TLMSP_FALSE</span><span class="p">,</span>
-                                                     <span class="n">_TLMSP_FQDN</span><span class="p">,</span> <span class="n">_TLMSP_FQDN_LENGTHS</span><span class="p">,</span>
+                                                     <span class="n">_SHA1_HASH_TYPES</span><span class="p">,</span> <span class="n">_SIGNED_KEY_EXCHANGES</span><span class="p">,</span>
+                                                     <span class="n">_SSL30_KEY_EXCHANGES</span><span class="p">,</span> <span class="n">_STATIC_KEY_EXCHANGES</span><span class="p">,</span>
+                                                     <span class="n">_STRICT_MESSAGES</span><span class="p">,</span> <span class="n">_TICKET_LIFETIME_MAX</span><span class="p">,</span>
+                                                     <span class="n">_TLMSP_ADDRESS_LENGTHS</span><span class="p">,</span> <span class="n">_TLMSP_ADDRESS_TYPES</span><span class="p">,</span>
+                                                     <span class="n">_TLMSP_CLIENT</span><span class="p">,</span> <span class="n">_TLMSP_DELETE</span><span class="p">,</span> <span class="n">_TLMSP_ENUMS</span><span class="p">,</span>
+                                                     <span class="n">_TLMSP_FALSE</span><span class="p">,</span> <span class="n">_TLMSP_FQDN</span><span class="p">,</span> <span class="n">_TLMSP_FQDN_LENGTHS</span><span class="p">,</span>
                                                      <span class="n">_TLMSP_ID_LENGTH</span><span class="p">,</span> <span class="n">_TLMSP_PORT_LENGTH</span><span class="p">,</span>
                                                      <span class="n">_TLMSP_PORT_TYPES</span><span class="p">,</span> <span class="n">_TLMSP_RESERVED_ENTITY_IDS</span><span class="p">,</span>
                                                      <span class="n">_TLMSP_TRUE</span><span class="p">,</span> <span class="n">_TLMSP_URI</span><span class="p">,</span> <span class="n">_TLMSP_URI_MIN</span><span class="p">,</span>
@@ -796,6 +893,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> \
     <span class="n">ClientCertificateTypeSelection</span> <span class="k">as</span> <span class="n">Data_ClientCertificateTypeSelection</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientHello</span> <span class="k">as</span> <span class="n">Data_ClientHello</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientKeyExchange</span> <span class="k">as</span> <span class="n">Data_ClientKeyExchange</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientName</span> <span class="k">as</span> <span class="n">Data_ClientName</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientTicketRequest</span> <span class="k">as</span> <span class="n">Data_ClientTicketRequest</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> \
@@ -877,8 +975,11 @@
     <span class="n">ServerCertificateTypeList</span> <span class="k">as</span> <span class="n">Data_ServerCertificateTypeList</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> \
     <span class="n">ServerCertificateTypeSelection</span> <span class="k">as</span> <span class="n">Data_ServerCertificateTypeSelection</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ServerDHParams</span> <span class="k">as</span> <span class="n">Data_ServerDHParams</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ServerECDHParams</span> <span class="k">as</span> <span class="n">Data_ServerECDHParams</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ServerHello</span> <span class="k">as</span> <span class="n">Data_ServerHello</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ServerHelloDone</span> <span class="k">as</span> <span class="n">Data_ServerHelloDone</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ServerKeyExchange</span> <span class="k">as</span> <span class="n">Data_ServerKeyExchange</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ServerName</span> <span class="k">as</span> <span class="n">Data_ServerName</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ServerNameList</span> <span class="k">as</span> <span class="n">Data_ServerNameList</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.ssl.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ServerShareTail</span> <span class="k">as</span> <span class="n">Data_ServerShareTail</span>
@@ -1213,7 +1314,7 @@
     <span class="n">HandshakeConstructor</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Enum_HandshakeType</span><span class="p">,</span> <span class="n">Data_HandshakeBody</span><span class="p">,</span> <span class="n">NamedArg</span><span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="s1">'dtls'</span><span class="p">),</span>
                                      <span class="n">NamedArg</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="s1">'version'</span><span class="p">)],</span> <span class="nb">bytes</span><span class="p">]</span>
 
-<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'SSL'</span><span class="p">]</span>
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'SSL'</span><span class="p">,</span> <span class="s1">'TLSContext'</span><span class="p">]</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_negotiated_versions</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[int, ...]'</span><span class="p">:</span>
@@ -2814,6 +2915,38 @@
     <span class="k">return</span> <span class="kc">True</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_scapy_unloaded</span><span class="p">(</span><span class="n">params</span><span class="p">:</span> <span class="s1">'Data_ServerDHParams | Data_ServerECDHParams'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether Scapy 2.8.0's ``register_pubkey`` loads no key from a ``ServerKeyExchange``'s</span>
+<span class="sd">    ``params``, so that its ``post_dissection`` fails and Scapy keeps the message as ``Raw``</span>
+<span class="sd">    (:file:`scapy/layers/tls/keyexchange.py`).</span>
+
+<span class="sd">    ``ServerDHParams`` reads each vector as an integer with ``pkcs_os2ip``, which fails on</span>
+<span class="sd">    an empty one, and builds the group with |cryptography|_'s ``DHParameterNumbers``,</span>
+<span class="sd">    which refuses a ``dh_p`` under 512 bits or a ``dh_g`` under 2. The check OpenSSL then</span>
+<span class="sd">    makes of the group is not followed, as it would run the finite-field Diffie-Hellman</span>
+<span class="sd">    |cryptography|_ deprecates, which :mod:`pcapkit.foundation.engines.scapy` notes</span>
+<span class="sd">    :mod:`pcapkit` never runs. ``ServerECDHNamedCurveParams`` imports its point as</span>
+<span class="sd">    ``_tls_named_groups_import`` imports a ``key_share``'s (:func:`_scapy_imports`), an</span>
+<span class="sd">    empty one of a curve :data:`~pcapkit.protocols.application.ssl.const._SCAPY_CURVES`</span>
+<span class="sd">    holds failing as an empty ``key_exchange`` does.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        params: Parameters of the ``ServerKeyExchange``.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Whether the load fails.</span>
+
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">Data_ServerDHParams</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">dh_p</span> <span class="ow">and</span> <span class="n">params</span><span class="o">.</span><span class="n">dh_g</span> <span class="ow">and</span> <span class="n">params</span><span class="o">.</span><span class="n">dh_ys</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">dh_p</span><span class="p">,</span> <span class="s1">'big'</span><span class="p">)</span><span class="o">.</span><span class="n">bit_length</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mi">512</span> <span class="ow">or</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">dh_g</span><span class="p">,</span> <span class="s1">'big'</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span>
+    <span class="n">curve</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">named_curve</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">params</span><span class="o">.</span><span class="n">public</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">curve</span> <span class="ow">in</span> <span class="n">_SCAPY_CURVES</span>
+    <span class="k">return</span> <span class="ow">not</span> <span class="n">_scapy_imports</span><span class="p">(</span><span class="n">curve</span><span class="p">,</span> <span class="n">params</span><span class="o">.</span><span class="n">public</span><span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_scapy_unread</span><span class="p">(</span><span class="n">ext_type</span><span class="p">:</span> <span class="s1">'Enum_ExtensionType'</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType'</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[str]'</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""What Scapy 2.8.0's class for a TLS hello's ``server_name``, ``key_share`` or</span>
 <span class="sd">    ``pre_shared_key`` fails on, so that ``_TLSMsgListField.m2i`` keeps the hello</span>
@@ -3065,6 +3198,85 @@
         <span class="n">joined</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">Data_Handshake</span><span class="p">(</span><span class="n">msg_type</span><span class="o">=</span><span class="n">joined</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">joined</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
                                     <span class="n">body</span><span class="o">=</span><span class="n">_with_extension</span><span class="p">(</span><span class="n">hello</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="n">entry</span> <span class="o">+</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">joined</span>
+
+
+<div class="viewcode-block" id="TLSContext">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.TLSContext">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">TLSContext</span><span class="p">(</span><span class="n">ProtocolContext</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The cipher suite one TLS or DTLS connection negotiated, which selects the structure</span>
+<span class="sd">    of its ``ServerKeyExchange`` and ``ClientKeyExchange`` (:rfc:`5246#section-7.4.3`,</span>
+<span class="sd">    :rfc:`5246#section-7.4.7`).</span>
+
+<span class="sd">    The client sends a ``ClientKeyExchange`` and the server the ``ServerHello``, so no</span>
+<span class="sd">    record carries both (:issue:`3679`). Given this context, a parse sets</span>
+<span class="sd">    :attr:`cipher_suite` from each ``ServerHello`` that is no ``HelloRetryRequest``, and</span>
+<span class="sd">    reads both messages by it where no ``ServerHello`` comes before them in their record,</span>
+<span class="sd">    so a record of either direction reads the suite of an earlier one.</span>
+<span class="sd">    :class:`~pcapkit.protocols.application.tls.protocol.TLS` and</span>
+<span class="sd">    :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` look it up as ``TLS``, as</span>
+<span class="sd">    :class:`~pcapkit.protocols.application.dtls.protocol.DTLSContext` holds ``DTLS``.</span>
+
+<span class="sd">    The layers under TLS and DTLS hand them no endpoints to tell connections apart by, so</span>
+<span class="sd">    an instance stands for one connection: an extraction given one reads every frame as</span>
+<span class="sd">    of it. A parse given none creates none.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        cipher_suite: Cipher suite known out of band.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ProtocolError: If ``cipher_suite`` is not an :class:`int` from 0 to 65535.</span>
+
+<span class="sd">    .. versionadded:: 1.12.0</span>
+
+<span class="sd">    """</span>
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Properties.</span>
+    <span class="c1">##########################################################################</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">cipher_suite</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[int]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Cipher suite the connection negotiated, or :data:`None` before one is known."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__cipher_suite__</span>
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Methods.</span>
+    <span class="c1">##########################################################################</span>
+
+<div class="viewcode-block" id="TLSContext.protocol">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.TLSContext.protocol">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">protocol</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Literal["TLS"]]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Index ID of the protocol this context applies to."""</span>
+        <span class="k">return</span> <span class="p">(</span><span class="s1">'TLS'</span><span class="p">,)</span></div>
+
+
+<div class="viewcode-block" id="TLSContext.negotiate">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.TLSContext.negotiate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">negotiate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cipher_suite</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Set :attr:`cipher_suite`, as a ``ServerHello`` selects it.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            cipher_suite: The selected cipher suite.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``cipher_suite`` is not an :class:`int` from 0 to 65535.</span>
+
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">cipher_suite</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">cipher_suite</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">cipher_suite</span> <span class="o">&lt;=</span> <span class="mh">0xFFFF</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'TLS: invalid cipher suite: </span><span class="si">{</span><span class="n">cipher_suite</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__cipher_suite__</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">cipher_suite</span><span class="p">)</span>  <span class="c1"># type: Optional[int]</span></div>
+
+
+    <span class="c1">##########################################################################</span>
+    <span class="c1"># Data models.</span>
+    <span class="c1">##########################################################################</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cipher_suite</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__cipher_suite__</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">cipher_suite</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">negotiate</span><span class="p">(</span><span class="n">cipher_suite</span><span class="p">)</span></div>
+
 
 
 <div class="viewcode-block" id="SSL">
@@ -3489,9 +3701,11 @@
             <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">request_connection_id</span><span class="p">:</span> <span class="s1">'request_connection_id'</span><span class="p">,</span>     <span class="c1"># [RFC 9147]</span>
             <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">new_connection_id</span><span class="p">:</span> <span class="s1">'new_connection_id'</span><span class="p">,</span>             <span class="c1"># [RFC 9147]</span>
             <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">certificate</span><span class="p">:</span> <span class="s1">'certificate'</span><span class="p">,</span>                         <span class="c1"># [RFC 5246][RFC 9846]</span>
+            <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_key_exchange</span><span class="p">:</span> <span class="s1">'server_key_exchange'</span><span class="p">,</span>         <span class="c1"># [RFC 5246][RFC 9846]</span>
             <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">certificate_request</span><span class="p">:</span> <span class="s1">'certificate_request'</span><span class="p">,</span>         <span class="c1"># [RFC 5246][RFC 9846]</span>
             <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello_done</span><span class="p">:</span> <span class="s1">'server_hello_done'</span><span class="p">,</span>             <span class="c1"># [RFC 5246]</span>
             <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">certificate_verify</span><span class="p">:</span> <span class="s1">'certificate_verify'</span><span class="p">,</span>           <span class="c1"># [RFC 5246][RFC 9846]</span>
+            <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_key_exchange</span><span class="p">:</span> <span class="s1">'client_key_exchange'</span><span class="p">,</span>         <span class="c1"># [RFC 5246][RFC 9846]</span>
             <span class="c1"># [RFC 9261]</span>
             <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">client_certificate_request</span><span class="p">:</span> <span class="s1">'client_certificate_request'</span><span class="p">,</span>
             <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">finished</span><span class="p">:</span> <span class="s1">'finished'</span><span class="p">,</span>                               <span class="c1"># [RFC 5246][RFC 9846]</span>
@@ -3516,6 +3730,14 @@
     <span class="c1">#: Whether :meth:`_tls_negotiates` is peeking at the record, whose parse after</span>
     <span class="c1">#: it reports what the record breaks (:meth:`_conform`).</span>
     <span class="n">_peeking</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># type: bool</span>
+    <span class="c1">#: The ``cipher_suite`` of the ``ServerHello`` before the handshake message</span>
+    <span class="c1">#: :meth:`_read_tls_handshake_body` reads in its record, or else the one the</span>
+    <span class="c1">#: parse's :class:`TLSContext` holds, whose key exchange selects a</span>
+    <span class="c1">#: ``ServerKeyExchange``'s and a ``ClientKeyExchange``'s structure</span>
+    <span class="c1">#: (:meth:`_key_exchange`); :data:`None` where neither names one.</span>
+    <span class="c1">#:</span>
+    <span class="c1">#: .. versionadded:: 1.12.0</span>
+    <span class="n">_cipher_suite</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[int]</span>
 
     <span class="c1">##########################################################################</span>
     <span class="c1"># Methods.</span>
@@ -6722,6 +6944,129 @@
         <span class="k">return</span> <span class="n">Data_Certificate13</span><span class="p">(</span><span class="n">certificate_request_context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span> <span class="n">certificate_list</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">entries</span><span class="p">))</span></div>
 
 
+<div class="viewcode-block" id="SSL._read_hnd_server_key_exchange">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_server_key_exchange">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_hnd_server_key_exchange</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType'</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                                      <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Data_ServerKeyExchange | bytes'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read a ``ServerKeyExchange`` handshake message body.</span>
+
+<span class="sd">        Structure of ``ServerKeyExchange`` [:rfc:`5246#section-7.4.3`,</span>
+<span class="sd">        :rfc:`8422#section-5.4`, :rfc:`4279#section-2`, :rfc:`4279#section-3`,</span>
+<span class="sd">        :rfc:`4279#section-4`, :rfc:`5489#section-2`]:</span>
+
+<span class="sd">        .. code-block:: text</span>
+
+<span class="sd">           struct {</span>
+<span class="sd">               opaque dh_p&lt;1..2^16-1&gt;;</span>
+<span class="sd">               opaque dh_g&lt;1..2^16-1&gt;;</span>
+<span class="sd">               opaque dh_Ys&lt;1..2^16-1&gt;;</span>
+<span class="sd">           } ServerDHParams;     /* Ephemeral DH parameters */</span>
+
+<span class="sd">           struct {</span>
+<span class="sd">               ECCurveType    curve_type;</span>
+<span class="sd">               select (curve_type) {</span>
+<span class="sd">                   case named_curve:</span>
+<span class="sd">                       NamedCurve namedcurve;</span>
+<span class="sd">               };</span>
+<span class="sd">           } ECParameters;</span>
+
+<span class="sd">           struct {</span>
+<span class="sd">               opaque point &lt;1..2^8-1&gt;;</span>
+<span class="sd">           } ECPoint;</span>
+
+<span class="sd">           struct {</span>
+<span class="sd">               ECParameters    curve_params;</span>
+<span class="sd">               ECPoint         public;</span>
+<span class="sd">           } ServerECDHParams;</span>
+
+<span class="sd">           struct {</span>
+<span class="sd">               select (KeyExchangeAlgorithm) {</span>
+<span class="sd">                   case dh_anon:</span>
+<span class="sd">                       ServerDHParams params;</span>
+<span class="sd">                   case dhe_dss:</span>
+<span class="sd">                   case dhe_rsa:</span>
+<span class="sd">                       ServerDHParams params;</span>
+<span class="sd">                       digitally-signed struct {</span>
+<span class="sd">                           opaque client_random[32];</span>
+<span class="sd">                           opaque server_random[32];</span>
+<span class="sd">                           ServerDHParams params;</span>
+<span class="sd">                       } signed_params;</span>
+<span class="sd">                   case ec_diffie_hellman:</span>
+<span class="sd">                       ServerECDHParams    params;</span>
+<span class="sd">                       Signature           signed_params;</span>
+<span class="sd">                   case psk:</span>
+<span class="sd">                   case rsa_psk:</span>
+<span class="sd">                       opaque psk_identity_hint&lt;0..2^16-1&gt;;</span>
+<span class="sd">                   case diffie_hellman_psk:</span>
+<span class="sd">                       opaque psk_identity_hint&lt;0..2^16-1&gt;;</span>
+<span class="sd">                       ServerDHParams params;</span>
+<span class="sd">                   case ec_diffie_hellman_psk:</span>
+<span class="sd">                       opaque psk_identity_hint&lt;0..2^16-1&gt;;</span>
+<span class="sd">                       ServerECDHParams params;</span>
+<span class="sd">               };</span>
+<span class="sd">           } ServerKeyExchange;</span>
+
+<span class="sd">        It is read by the key exchange :meth:`_key_exchange` gives, and stays its</span>
+<span class="sd">        octets where that gives none, or one that sends no ``ServerKeyExchange``,</span>
+<span class="sd">        ``rsa``, ``dh_dss`` or ``dh_rsa``. ``ecdh_anon`` signs nothing</span>
+<span class="sd">        (:rfc:`8422#section-2.3`), and ``signed_params`` is a ``digitally-signed``</span>
+<span class="sd">        element, read as :meth:`_read_tls_signed` reads it. A ``curve_type`` other</span>
+<span class="sd">        than ``named_curve`` leaves the message its octets, as RFC 8422 defines</span>
+<span class="sd">        none, and so, with :data:`~pcapkit.utilities.config.MIMIC` at</span>
+<span class="sd">        ``'scapy'``, do parameters Scapy's ``register_pubkey`` loads no key from.</span>
+<span class="sd">        An empty ``dh_p``, ``dh_g``, ``dh_Ys`` or ``point`` is reported by</span>
+<span class="sd">        :meth:`_conform`.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            msg_type: Handshake message type.</span>
+<span class="sd">            body: Message body.</span>
+<span class="sd">            dtls: Whether this is a DTLS message.</span>
+<span class="sd">            version: The version the message is read under</span>
+<span class="sd">                (:meth:`_read_tls_handshake_messages`), which picks the structure.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Decoded ``ServerKeyExchange``, or ``body``.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``body`` is malformed.</span>
+
+<span class="sd">        .. versionadded:: 1.12.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">kind</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key_exchange</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">_STATIC_KEY_EXCHANGES</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">body</span>
+        <span class="n">pos</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">hint</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[bytes]</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">_PSK_KEY_EXCHANGES</span><span class="p">:</span>
+            <span class="n">hint</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_vector</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'server_key_exchange.psk_identity_hint'</span><span class="p">)</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[Data_ServerDHParams | Data_ServerECDHParams]</span>
+        <span class="n">empty</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[str]</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">_DH_KEY_EXCHANGES</span><span class="p">:</span>
+            <span class="n">dh_params</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_tls_dh_params</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span>
+            <span class="n">params</span><span class="p">,</span> <span class="n">empty</span> <span class="o">=</span> <span class="n">dh_params</span><span class="p">,</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span>
+                <span class="p">(</span><span class="s1">'dh_p'</span><span class="p">,</span> <span class="n">dh_params</span><span class="o">.</span><span class="n">dh_p</span><span class="p">),</span> <span class="p">(</span><span class="s1">'dh_g'</span><span class="p">,</span> <span class="n">dh_params</span><span class="o">.</span><span class="n">dh_g</span><span class="p">),</span> <span class="p">(</span><span class="s1">'dh_Ys'</span><span class="p">,</span> <span class="n">dh_params</span><span class="o">.</span><span class="n">dh_ys</span><span class="p">))</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">value</span><span class="p">]</span>
+        <span class="k">elif</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">_ECDH_KEY_EXCHANGES</span><span class="p">:</span>
+            <span class="n">ecdh_params</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_tls_ecdh_params</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span>
+            <span class="n">params</span><span class="p">,</span> <span class="n">empty</span> <span class="o">=</span> <span class="n">ecdh_params</span><span class="p">,</span> <span class="p">([]</span> <span class="k">if</span> <span class="n">ecdh_params</span><span class="o">.</span><span class="n">public</span> <span class="k">else</span> <span class="p">[</span><span class="s1">'point'</span><span class="p">])</span>
+        <span class="n">algorithm</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[int]</span>
+        <span class="n">signature</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[bytes]</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">_SIGNED_KEY_EXCHANGES</span><span class="p">:</span>
+            <span class="n">algorithm</span><span class="p">,</span> <span class="n">signature</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_tls_signed</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span>
+                                                              <span class="n">what</span><span class="o">=</span><span class="s1">'server_key_exchange'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">pos</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">body</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid format: server_key_exchange carries excess octets'</span><span class="p">)</span>
+
+        <span class="c1"># NOTE: Scapy keeps the message Raw where ``register_pubkey`` loads no key from the</span>
+        <span class="c1"># parameters, as from an empty vector (``scapy/layers/tls/keyexchange.py``).</span>
+        <span class="k">if</span> <span class="n">params</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">((</span><span class="s1">'scapy'</span><span class="p">,))</span> <span class="o">==</span> <span class="s1">'refuse'</span> <span class="ow">and</span> <span class="n">_scapy_unloaded</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid format: server_key_exchange.params: no key Scapy loads'</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">empty</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="sa">f</span><span class="s1">'invalid server_key_exchange.</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">: empty'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Data_ServerKeyExchange</span><span class="p">(</span><span class="n">psk_identity_hint</span><span class="o">=</span><span class="n">hint</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span> <span class="n">algorithm</span><span class="o">=</span><span class="n">algorithm</span><span class="p">,</span>
+                                      <span class="n">signature</span><span class="o">=</span><span class="n">signature</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="SSL._read_hnd_certificate_request">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_certificate_request">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_read_hnd_certificate_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType'</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span>
@@ -6908,6 +7253,121 @@
         <span class="k">if</span> <span class="n">pos</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">body</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid format: certificate_verify carries excess octets'</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">Data_CertificateVerify</span><span class="p">(</span><span class="n">algorithm</span><span class="o">=</span><span class="n">algorithm</span><span class="p">,</span> <span class="n">signature</span><span class="o">=</span><span class="n">signature</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SSL._read_hnd_client_key_exchange">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_client_key_exchange">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_hnd_client_key_exchange</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType'</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                                      <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Data_ClientKeyExchange | bytes'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read a ``ClientKeyExchange`` handshake message body.</span>
+
+<span class="sd">        Structure of ``ClientKeyExchange`` [:rfc:`5246#section-7.4.7`,</span>
+<span class="sd">        :rfc:`8422#section-5.7`, :rfc:`4279#section-2`, :rfc:`4279#section-3`,</span>
+<span class="sd">        :rfc:`4279#section-4`, :rfc:`5489#section-2`]:</span>
+
+<span class="sd">        .. code-block:: text</span>
+
+<span class="sd">           struct {</span>
+<span class="sd">               public-key-encrypted PreMasterSecret pre_master_secret;</span>
+<span class="sd">           } EncryptedPreMasterSecret;</span>
+
+<span class="sd">           struct {</span>
+<span class="sd">               select (PublicValueEncoding) {</span>
+<span class="sd">                   case implicit: struct { };</span>
+<span class="sd">                   case explicit: opaque dh_Yc&lt;1..2^16-1&gt;;</span>
+<span class="sd">               } dh_public;</span>
+<span class="sd">           } ClientDiffieHellmanPublic;</span>
+
+<span class="sd">           struct {</span>
+<span class="sd">               ECPoint ecdh_Yc;</span>
+<span class="sd">           } ClientECDiffieHellmanPublic;</span>
+
+<span class="sd">           struct {</span>
+<span class="sd">               select (KeyExchangeAlgorithm) {</span>
+<span class="sd">                   case rsa:</span>
+<span class="sd">                       EncryptedPreMasterSecret;</span>
+<span class="sd">                   case dhe_dss:</span>
+<span class="sd">                   case dhe_rsa:</span>
+<span class="sd">                   case dh_dss:</span>
+<span class="sd">                   case dh_rsa:</span>
+<span class="sd">                   case dh_anon:</span>
+<span class="sd">                       ClientDiffieHellmanPublic;</span>
+<span class="sd">                   case ec_diffie_hellman:</span>
+<span class="sd">                       ClientECDiffieHellmanPublic;</span>
+<span class="sd">                   case psk:</span>
+<span class="sd">                       opaque psk_identity&lt;0..2^16-1&gt;;</span>
+<span class="sd">                   case diffie_hellman_psk:</span>
+<span class="sd">                       opaque psk_identity&lt;0..2^16-1&gt;;</span>
+<span class="sd">                       ClientDiffieHellmanPublic public;</span>
+<span class="sd">                   case rsa_psk:</span>
+<span class="sd">                       opaque psk_identity&lt;0..2^16-1&gt;;</span>
+<span class="sd">                       EncryptedPreMasterSecret;</span>
+<span class="sd">                   case ec_diffie_hellman_psk:</span>
+<span class="sd">                       opaque psk_identity&lt;0..2^16-1&gt;;</span>
+<span class="sd">                       ClientECDiffieHellmanPublic public;</span>
+<span class="sd">               } exchange_keys;</span>
+<span class="sd">           } ClientKeyExchange;</span>
+
+<span class="sd">        It is read by the key exchange :meth:`_key_exchange` gives, and stays its</span>
+<span class="sd">        octets where that gives none. The client sends it and the server the</span>
+<span class="sd">        ``ServerHello``, so no record on the wire carries both, and one from a</span>
+<span class="sd">        capture decodes only by the suite a :class:`TLSContext` holds.</span>
+<span class="sd">        ``pre_master_secret`` is an ``opaque&lt;0..2^16-1&gt;`` from TLS 1.0 on</span>
+<span class="sd">        (:rfc:`2246#section-4.7`), and in SSL 3.0 the rest of the body, as many</span>
+<span class="sd">        SSL 3.0 implementations encode it with no length bytes, the</span>
+<span class="sd">        specification being unclear (:rfc:`5246#section-7.4.7.1`).</span>
+<span class="sd">        ``dh_public`` is implicit where no octets are left for it</span>
+<span class="sd">        (:rfc:`5246#section-7.4.7.2`), but stays its octets with</span>
+<span class="sd">        :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, as</span>
+<span class="sd">        ``dissect_ssl3_hnd_cli_keyex_dhe`` reads an explicit</span>
+<span class="sd">        ``dh_Yc`` alone. An empty ``dh_Yc`` or ``ecdh_Yc`` is reported by</span>
+<span class="sd">        :meth:`_conform`.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            msg_type: Handshake message type.</span>
+<span class="sd">            body: Message body.</span>
+<span class="sd">            dtls: Whether this is a DTLS message.</span>
+<span class="sd">            version: The version the message is read under</span>
+<span class="sd">                (:meth:`_read_tls_handshake_messages`), which picks the structure.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Decoded ``ClientKeyExchange``, or ``body``.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``body`` is malformed.</span>
+
+<span class="sd">        .. versionadded:: 1.12.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">kind</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key_exchange</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">body</span>
+        <span class="n">pos</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">identity</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[bytes]</span>
+        <span class="n">secret</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[bytes]</span>
+        <span class="n">dh_yc</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[bytes]</span>
+        <span class="n">ecdh_yc</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[bytes]</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">_PSK_KEY_EXCHANGES</span><span class="p">:</span>
+            <span class="n">identity</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_vector</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'client_key_exchange.psk_identity'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">_RSA_KEY_EXCHANGES</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">_tls_version</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">_TLSV1_0_VERSION</span><span class="p">:</span>
+                <span class="n">secret</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="n">body</span><span class="p">[</span><span class="n">pos</span><span class="p">:],</span> <span class="nb">len</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">secret</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_vector</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'client_key_exchange.pre_master_secret'</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">_DH_KEY_EXCHANGES</span> <span class="ow">and</span> <span class="n">pos</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">body</span><span class="p">):</span>
+            <span class="n">dh_yc</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_vector</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'client_key_exchange.dh_Yc'</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">_ECDH_KEY_EXCHANGES</span><span class="p">:</span>
+            <span class="n">ecdh_yc</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_vector</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'client_key_exchange.ecdh_Yc'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">pos</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">body</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid format: client_key_exchange carries excess octets'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">_DH_KEY_EXCHANGES</span> <span class="ow">and</span> <span class="n">dh_yc</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">(</span><span class="n">_WIRESHARK</span><span class="p">)</span> <span class="o">==</span> <span class="s1">'refuse'</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid format: client_key_exchange.dh_Yc is implicit'</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">dh_yc</span> <span class="o">==</span> <span class="sa">b</span><span class="s1">''</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'invalid client_key_exchange.dh_Yc: empty'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">ecdh_yc</span> <span class="o">==</span> <span class="sa">b</span><span class="s1">''</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conform</span><span class="p">(</span><span class="s1">'invalid client_key_exchange.ecdh_Yc: empty'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Data_ClientKeyExchange</span><span class="p">(</span><span class="n">psk_identity</span><span class="o">=</span><span class="n">identity</span><span class="p">,</span> <span class="n">pre_master_secret</span><span class="o">=</span><span class="n">secret</span><span class="p">,</span> <span class="n">dh_yc</span><span class="o">=</span><span class="n">dh_yc</span><span class="p">,</span> <span class="n">ecdh_yc</span><span class="o">=</span><span class="n">ecdh_yc</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="SSL._read_hnd_client_certificate_request">
@@ -10415,6 +10875,44 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">certificate_request_context</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="nb">bytes</span><span class="p">(</span><span class="n">entries</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="SSL._make_hnd_server_key_exchange">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._make_hnd_server_key_exchange">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_hnd_server_key_exchange</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType'</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'Data_ServerKeyExchange'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                                      <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
+<span class="w">        </span><span class="sd">"""Make a ``ServerKeyExchange`` handshake message body -- the inverse of</span>
+<span class="sd">        :meth:`_read_hnd_server_key_exchange`.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            msg_type: Handshake message type.</span>
+<span class="sd">            data: Decoded ``ServerKeyExchange``, whose fields of :data:`None` are</span>
+<span class="sd">                not written, and whose ``params``' type picks their structure.</span>
+<span class="sd">                ``signed_params`` is written as :meth:`_make_tls_signed` writes it.</span>
+<span class="sd">            dtls: Whether this is a DTLS message.</span>
+<span class="sd">            version: The version the message is made under</span>
+<span class="sd">                (:meth:`_make_tls_handshake_messages`).</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Encoded message body.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``data`` is not a ``ServerKeyExchange``.</span>
+
+<span class="sd">        .. versionadded:: 1.12.0</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_hnd_body</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">Data_ServerKeyExchange</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">psk_identity_hint</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">psk_identity_hint</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">params</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">Data_ServerDHParams</span><span class="p">):</span>
+            <span class="n">out</span> <span class="o">+=</span> <span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">dh_p</span><span class="p">,</span> <span class="n">params</span><span class="o">.</span><span class="n">dh_g</span><span class="p">,</span> <span class="n">params</span><span class="o">.</span><span class="n">dh_ys</span><span class="p">))</span>
+        <span class="k">elif</span> <span class="n">params</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">out</span> <span class="o">+=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="n">_NAMED_CURVE</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">named_curve</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+                    <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">public</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">signature</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_tls_signed</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">algorithm</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">signature</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span></div>
+
+
 <div class="viewcode-block" id="SSL._make_hnd_certificate_request">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._make_hnd_certificate_request">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_hnd_certificate_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType'</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
@@ -10511,6 +11009,44 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_check_hnd_body</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">Data_CertificateVerify</span><span class="p">)</span>
         <span class="n">algorithm</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">algorithm</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">algorithm</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">algorithm</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">signature</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SSL._make_hnd_client_key_exchange">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._make_hnd_client_key_exchange">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_hnd_client_key_exchange</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType'</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'Data_ClientKeyExchange'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>  <span class="c1"># pylint: disable=unused-argument</span>
+                                      <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Make a ``ClientKeyExchange`` handshake message body -- the inverse of</span>
+<span class="sd">        :meth:`_read_hnd_client_key_exchange`.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            msg_type: Handshake message type.</span>
+<span class="sd">            data: Decoded ``ClientKeyExchange``, whose fields of :data:`None` are</span>
+<span class="sd">                not written, nor its ``pre_master_secret``'s length in SSL 3.0.</span>
+<span class="sd">            dtls: Whether this is a DTLS message.</span>
+<span class="sd">            version: The version the message is made under</span>
+<span class="sd">                (:meth:`_make_tls_handshake_messages`).</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Encoded message body.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``data`` is not a ``ClientKeyExchange``.</span>
+
+<span class="sd">        .. versionadded:: 1.12.0</span>
+
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_hnd_body</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">Data_ClientKeyExchange</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">psk_identity</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">psk_identity</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">pre_master_secret</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">_tls_version</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">_TLSV1_0_VERSION</span><span class="p">:</span>
+                <span class="n">out</span> <span class="o">+=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">pre_master_secret</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">pre_master_secret</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">dh_yc</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">dh_yc</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">ecdh_yc</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">ecdh_yc</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span></div>
 
 
 <div class="viewcode-block" id="SSL._make_hnd_client_certificate_request">
@@ -10829,6 +11365,187 @@
 
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="sa">b</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">size</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="n">outer</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SSL._read_tls_signed">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._read_tls_signed">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_tls_signed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">pos</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
+                         <span class="n">what</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Optional[int], bytes, int]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read a ``digitally-signed`` element of a handshake message.</span>
+
+<span class="sd">        From TLS 1.2 and DTLS 1.2 on, it is a ``SignatureAndHashAlgorithm`` and an</span>
+<span class="sd">        ``opaque&lt;0..2^16-1&gt;`` signature (:rfc:`5246#section-4.7`), and before them</span>
+<span class="sd">        the signature alone (:rfc:`4346#section-4.7`). SSL 3.0's has the length</span>
+<span class="sd">        too, as OpenSSL 1.0.2's ``ssl3_get_key_exchange`` (:file:`ssl/s3_clnt.c`)</span>
+<span class="sd">        reads one: the RFC gives a ``digitally-signed`` element no encoding.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            body: Message body.</span>
+<span class="sd">            pos: Offset of the element in ``body``.</span>
+<span class="sd">            dtls: Whether this is a DTLS message.</span>
+<span class="sd">            version: The version the message is read under.</span>
+<span class="sd">            what: Name of the message, for an error.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The ``SignatureAndHashAlgorithm``, or :data:`None` before TLS 1.2 and</span>
+<span class="sd">            DTLS 1.2, the signature, and the offset past it.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If the element runs past the end of ``body``.</span>
+
+<span class="sd">        .. versionadded:: 1.12.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">algorithm</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[int]</span>
+        <span class="k">if</span> <span class="n">_tls_version</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">_TLSV1_2_VERSION</span><span class="p">:</span>
+            <span class="n">algorithm</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_uint</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s1">.algorithm'</span><span class="p">)</span>
+            <span class="n">pos</span> <span class="o">+=</span> <span class="mi">2</span>
+        <span class="n">signature</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_vector</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s1">.signature'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">algorithm</span><span class="p">,</span> <span class="n">signature</span><span class="p">,</span> <span class="n">pos</span></div>
+
+
+<div class="viewcode-block" id="SSL._make_tls_signed">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._make_tls_signed">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_make_tls_signed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">algorithm</span><span class="p">:</span> <span class="s1">'Optional[int]'</span><span class="p">,</span> <span class="n">signature</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Make a ``digitally-signed`` element -- the inverse of :meth:`_read_tls_signed`.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            algorithm: ``SignatureAndHashAlgorithm``, not written where :data:`None`.</span>
+<span class="sd">            signature: Signature.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Encoded element.</span>
+
+<span class="sd">        .. versionadded:: 1.12.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">''</span> <span class="k">if</span> <span class="n">algorithm</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">algorithm</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vector</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SSL._key_exchange">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._key_exchange">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_key_exchange</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[str]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The key exchange a ``ServerKeyExchange`` or ``ClientKeyExchange`` is read by.</span>
+
+<span class="sd">        It is that of :attr:`_cipher_suite`, the cipher suite a ``ServerHello``</span>
+<span class="sd">        before the message in its record selects, or else the parse's</span>
+<span class="sd">        :class:`TLSContext` holds, as :data:`_KEY_EXCHANGE_SUITES` names it. SSL</span>
+<span class="sd">        3.0 defines the ``rsa`` and finite-field Diffie-Hellman ones alone</span>
+<span class="sd">        (:rfc:`6101#section-5.6.3`), the others extend TLS from TLS 1.0 on,</span>
+<span class="sd">        and TLS 1.3 and DTLS 1.3 reserve both types (:rfc:`9846#appendix-B.3`).</span>
+<span class="sd">        With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, an ARIA</span>
+<span class="sd">        suite gives none (:data:`_ARIA_SUITES`), and at ``'scapy'``, in a TLS</span>
+<span class="sd">        record, a suite :data:`_SCAPY_KEY_EXCHANGE_SUITES` leaves out.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            version: The version the message is read or made under.</span>
+<span class="sd">            dtls: Whether this is a DTLS message.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The key exchange, or :data:`None` where neither names a suite, the</span>
+<span class="sd">            suite is none of :data:`_KEY_EXCHANGE_SUITES` or one the engine reads</span>
+<span class="sd">            neither message of, or ``version`` defines no such key exchange.</span>
+
+<span class="sd">        .. versionadded:: 1.12.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">suite</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cipher_suite</span>
+        <span class="n">kind</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">suite</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_KEY_EXCHANGES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">suite</span><span class="p">)</span>
+        <span class="n">tls_version</span> <span class="o">=</span> <span class="n">_tls_version</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">tls_version</span> <span class="o">&gt;=</span> <span class="n">_TLS13_VERSION</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">tls_version</span> <span class="o">&lt;</span> <span class="n">_TLSV1_0_VERSION</span> <span class="ow">and</span> <span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_SSL30_KEY_EXCHANGES</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">suite</span> <span class="ow">in</span> <span class="n">_ARIA_SUITES</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">(</span><span class="n">_WIRESHARK</span><span class="p">)</span> <span class="o">==</span> <span class="s1">'refuse'</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">suite</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_SCAPY_KEY_EXCHANGE_SUITES</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">((</span><span class="s1">'scapy'</span><span class="p">,))</span> <span class="o">==</span> <span class="s1">'refuse'</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">kind</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_tls_context</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[TLSContext]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The parse's :class:`TLSContext`, looked up as ``TLS`` from a TLS and a DTLS record alike.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The context, or :data:`None` where the parse was given none.</span>
+
+<span class="sd">        .. versionadded:: 1.12.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">registry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_exctx</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">registry</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">registry</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">TLSContext</span><span class="o">.</span><span class="n">protocol</span><span class="p">(),</span> <span class="n">TLSContext</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_learn_cipher_suite</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Set the parse's :class:`TLSContext` to the suite of the last ``ServerHello``</span>
+<span class="sd">        in ``content`` that is no ``HelloRetryRequest``, before the next record is read.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            content: Decoded record content.</span>
+
+<span class="sd">        .. versionadded:: 1.12.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tls_context</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">context</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">content</span><span class="p">:</span>
+            <span class="n">body</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s1">'body'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">Data_ServerHello</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_hello_type</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">random</span><span class="p">)</span> <span class="o">==</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">:</span>
+                <span class="n">context</span><span class="o">.</span><span class="n">negotiate</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">cipher_suite</span><span class="p">)</span>
+
+<div class="viewcode-block" id="SSL._read_tls_dh_params">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._read_tls_dh_params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_tls_dh_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">pos</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Data_ServerDHParams, int]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the ``ServerDHParams`` of a ``ServerKeyExchange``</span>
+<span class="sd">        (:meth:`_read_hnd_server_key_exchange`).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            body: Message body.</span>
+<span class="sd">            pos: Offset of the parameters in ``body``.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The parameters, and the offset past them.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If a vector runs past the end of ``body``.</span>
+
+<span class="sd">        .. versionadded:: 1.12.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">dh_p</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_vector</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'server_key_exchange.dh_p'</span><span class="p">)</span>
+        <span class="n">dh_g</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_vector</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'server_key_exchange.dh_g'</span><span class="p">)</span>
+        <span class="n">dh_ys</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_vector</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'server_key_exchange.dh_Ys'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Data_ServerDHParams</span><span class="p">(</span><span class="n">dh_p</span><span class="o">=</span><span class="n">dh_p</span><span class="p">,</span> <span class="n">dh_g</span><span class="o">=</span><span class="n">dh_g</span><span class="p">,</span> <span class="n">dh_ys</span><span class="o">=</span><span class="n">dh_ys</span><span class="p">),</span> <span class="n">pos</span></div>
+
+
+<div class="viewcode-block" id="SSL._read_tls_ecdh_params">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._read_tls_ecdh_params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_tls_ecdh_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">pos</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Data_ServerECDHParams, int]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the ``ServerECDHParams`` of a ``ServerKeyExchange``</span>
+<span class="sd">        (:meth:`_read_hnd_server_key_exchange`).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            body: Message body.</span>
+<span class="sd">            pos: Offset of the parameters in ``body``.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The parameters, and the offset past them.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If they run past the end of ``body``, or their</span>
+<span class="sd">                ``curve_type`` is not ``named_curve``.</span>
+
+<span class="sd">        .. versionadded:: 1.12.0</span>
+
+<span class="sd">        """</span>
+        <span class="n">curve_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_uint</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'server_key_exchange.curve_type'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">curve_type</span> <span class="o">!=</span> <span class="n">_NAMED_CURVE</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: invalid format: server_key_exchange.curve_type </span><span class="si">{</span><span class="n">curve_type</span><span class="si">}</span><span class="s1">, '</span>
+                                <span class="sa">f</span><span class="s1">'not named_curve (</span><span class="si">{</span><span class="n">_NAMED_CURVE</span><span class="si">}</span><span class="s1">)'</span><span class="p">)</span>
+        <span class="n">named_curve</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_uint</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'server_key_exchange.namedcurve'</span><span class="p">)</span>
+        <span class="n">public</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_vector</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">pos</span> <span class="o">+</span> <span class="mi">3</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s1">'server_key_exchange.point'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Data_ServerECDHParams</span><span class="p">(</span><span class="n">named_curve</span><span class="o">=</span><span class="n">named_curve</span><span class="p">,</span> <span class="n">public</span><span class="o">=</span><span class="n">public</span><span class="p">),</span> <span class="n">pos</span></div>
 
 
 <div class="viewcode-block" id="SSL._scapy_reads_raw">
@@ -11177,7 +11894,10 @@
 <span class="sd">                (:rfc:`9846#section-4.3.1`), else to its own ``legacy_version``.</span>
 <span class="sd">                One that selects a version before TLS 1.3 or DTLS 1.3 leaves each</span>
 <span class="sd">                message after it of a type only they define its octets, whatever</span>
-<span class="sd">                parser :attr:`__handshake__` registers for it.</span>
+<span class="sd">                parser :attr:`__handshake__` registers for it. Its ``cipher_suite``</span>
+<span class="sd">                selects the structure of a ``ServerKeyExchange`` or</span>
+<span class="sd">                ``ClientKeyExchange`` after it, and the parse's</span>
+<span class="sd">                :class:`TLSContext` that of one before any (:meth:`_key_exchange`).</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            The decoded handshake messages, in order. With</span>
@@ -11196,13 +11916,23 @@
 <span class="sd">            (:meth:`_read_tls_handshake_body`). A fragmented DTLS message is</span>
 <span class="sd">            decoded once reassembled, by</span>
 <span class="sd">            :func:`~pcapkit.foundation.analysis.dtls.dtls_handshake` (:issue:`2440`).</span>
-<span class="sd">            No state is kept between records, so a message is read under the</span>
+<span class="sd">            No version is kept between records, so a message is read under the</span>
 <span class="sd">            version of its own record and of any ``ServerHello`` before it in the</span>
-<span class="sd">            record, rather than the one its session negotiated.</span>
+<span class="sd">            record, rather than the one its session negotiated. A</span>
+<span class="sd">            ``ServerKeyExchange`` or ``ClientKeyExchange`` with no ``ServerHello``</span>
+<span class="sd">            before it in the record, as a captured ``ClientKeyExchange`` is, the</span>
+<span class="sd">            client sending it and the server the ``ServerHello``, stays its octets</span>
+<span class="sd">            unless the parse is given a :class:`TLSContext`.</span>
 
 <span class="sd">        .. versionchanged:: 1.11.0</span>
 
 <span class="sd">           Takes ``version`` (:issue:`2969`).</span>
+
+<span class="sd">        .. versionchanged:: 1.12.0</span>
+
+<span class="sd">           A ``ServerHello``'s ``cipher_suite`` selects the structure of a</span>
+<span class="sd">           ``ServerKeyExchange`` or ``ClientKeyExchange`` after it (:issue:`3653`),</span>
+<span class="sd">           and a :class:`TLSContext` that of one before any (:issue:`3679`).</span>
 
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dtls.data</span><span class="w"> </span><span class="kn">import</span> \
@@ -11210,6 +11940,8 @@
 
         <span class="n">messages</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[Any]</span>
         <span class="n">negotiated</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tls_context</span><span class="p">()</span>
+        <span class="n">suite</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">context</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">context</span><span class="o">.</span><span class="n">cipher_suite</span>
         <span class="n">pos</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="n">total</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">fragment</span><span class="p">)</span>
         <span class="k">while</span> <span class="n">pos</span> <span class="o">&lt;</span> <span class="n">total</span><span class="p">:</span>
@@ -11242,10 +11974,12 @@
                                  <span class="ow">and</span> <span class="n">_tls_version</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">_TLS13_VERSION</span><span class="p">):</span>
                 <span class="n">body</span> <span class="o">=</span> <span class="n">body_bytes</span>  <span class="c1"># type: Any</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">body</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_tls_handshake_body</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">body_bytes</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span>
+                <span class="n">body</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_tls_handshake_body</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">body_bytes</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span>
+                                                     <span class="n">cipher_suite</span><span class="o">=</span><span class="n">suite</span><span class="p">)</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">Data_ServerHello</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_hello_type</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">random</span><span class="p">)</span> <span class="o">==</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">:</span>
                 <span class="n">version</span> <span class="o">=</span> <span class="n">_selected_version</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
                 <span class="n">negotiated</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="n">suite</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">cipher_suite</span>
 
             <span class="k">if</span> <span class="n">dtls</span><span class="p">:</span>
                 <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Data_DTLSHandshake</span><span class="p">(</span>
@@ -11291,7 +12025,8 @@
 <span class="sd">                message's ``msg_type``/``length`` header.</span>
 <span class="sd">            version: The version the first message is made under, the record's</span>
 <span class="sd">                legacy version, which a ``ServerHello`` sets for the messages</span>
-<span class="sd">                after it, as for :meth:`_read_tls_handshake_messages`.</span>
+<span class="sd">                after it, with the cipher suite a fragment's message is read by,</span>
+<span class="sd">                as for :meth:`_read_tls_handshake_messages`.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            Encoded record fragment.</span>
@@ -11316,6 +12051,8 @@
 
 <span class="sd">        """</span>
         <span class="n">out</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">()</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tls_context</span><span class="p">()</span>
+        <span class="n">suite</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">context</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">context</span><span class="o">.</span><span class="n">cipher_suite</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">dtls</span><span class="p">:</span>
             <span class="n">messages</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">_scapy_rejoin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">messages</span><span class="p">))</span>
         <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">messages</span><span class="p">:</span>
@@ -11358,9 +12095,11 @@
             <span class="c1"># message it is made from here, as a whole one of its msg_type is read (#3362, #3403).</span>
             <span class="k">if</span> <span class="p">(</span><span class="n">dtls</span> <span class="ow">and</span> <span class="n">whole</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">constructing</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'fields'</span>
                     <span class="ow">and</span> <span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">fragment_offset</span> <span class="ow">or</span> <span class="n">fragment_length</span> <span class="o">!=</span> <span class="n">length</span><span class="p">)):</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_read_tls_handshake_body</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">whole</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_read_tls_handshake_body</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">whole</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span>
+                                              <span class="n">cipher_suite</span><span class="o">=</span><span class="n">suite</span><span class="p">)</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">Data_ServerHello</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_hello_type</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">random</span><span class="p">)</span> <span class="o">==</span> <span class="n">Enum_HandshakeType</span><span class="o">.</span><span class="n">server_hello</span><span class="p">:</span>
                 <span class="n">version</span> <span class="o">=</span> <span class="n">_selected_version</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
+                <span class="n">suite</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">cipher_suite</span>
 
             <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">msg_type</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_pack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">dtls</span><span class="p">:</span>
@@ -11374,7 +12113,7 @@
 <div class="viewcode-block" id="SSL._read_tls_handshake_body">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/ssl.html#pcapkit.protocols.application.ssl.protocol.SSL._read_tls_handshake_body">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_read_tls_handshake_body</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">:</span> <span class="s1">'Enum_HandshakeType'</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
-                                 <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Any'</span><span class="p">:</span>
+                                 <span class="n">dtls</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">cipher_suite</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Any'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Decode a whole handshake message's body by its ``msg_type``, with the</span>
 <span class="sd">        parser :attr:`__handshake__` registers for it.</span>
 
@@ -11398,6 +12137,10 @@
 <span class="sd">            dtls: Whether this is a DTLS message.</span>
 <span class="sd">            version: The version the message is read under</span>
 <span class="sd">                (:meth:`_read_tls_handshake_messages`).</span>
+<span class="sd">            cipher_suite: The ``cipher_suite`` of the ``ServerHello`` before the</span>
+<span class="sd">                message in its record, or else of the parse's :class:`TLSContext`,</span>
+<span class="sd">                or :data:`None` where neither names one, which</span>
+<span class="sd">                :attr:`_cipher_suite` holds while the parser reads.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            The decoded body, or ``body`` where the version it is read under</span>
@@ -11415,27 +12158,36 @@
 <span class="sd">           Reads every message type through :attr:`__handshake__`, and takes</span>
 <span class="sd">           ``version`` (:issue:`2969`).</span>
 
+<span class="sd">        .. versionchanged:: 1.12.0</span>
+
+<span class="sd">           Takes ``cipher_suite`` (:issue:`3653`).</span>
+
 <span class="sd">        """</span>
         <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_registry</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__handshake__</span><span class="p">,</span> <span class="n">msg_type</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="n">meth</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'HandshakeParser'</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'_read_hnd_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_hnd_unknown</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">msg_type</span> <span class="ow">in</span> <span class="n">_STRICT_MESSAGES</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">meth</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span>
-
-        <span class="n">peeking</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_peeking</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_peeking</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># pylint: disable=attribute-defined-outside-init</span>
+        <span class="n">suite</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cipher_suite</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cipher_suite</span> <span class="o">=</span> <span class="n">cipher_suite</span>  <span class="c1"># pylint: disable=attribute-defined-outside-init</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="c1"># NOTE: a rejected body is kept raw below, so its ProtocolError is quiet, as an</span>
-            <span class="c1"># extension's is (#1845); _peeking holds its rules for the read after it.</span>
-            <span class="k">with</span> <span class="n">CaughtByCaller</span><span class="p">(</span><span class="n">ProtocolError</span><span class="p">):</span>
-                <span class="n">meth</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span>
-        <span class="k">except</span> <span class="n">ProtocolError</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">body</span>
+            <span class="k">if</span> <span class="n">msg_type</span> <span class="ow">in</span> <span class="n">_STRICT_MESSAGES</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">meth</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span>
+
+            <span class="n">peeking</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_peeking</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_peeking</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># pylint: disable=attribute-defined-outside-init</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="c1"># NOTE: a rejected body is kept raw below, so its ProtocolError is quiet, as an</span>
+                <span class="c1"># extension's is (#1845); _peeking holds its rules for the read after it.</span>
+                <span class="k">with</span> <span class="n">CaughtByCaller</span><span class="p">(</span><span class="n">ProtocolError</span><span class="p">):</span>
+                    <span class="n">meth</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span>
+            <span class="k">except</span> <span class="n">ProtocolError</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">body</span>
+            <span class="k">finally</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_peeking</span> <span class="o">=</span> <span class="n">peeking</span>  <span class="c1"># pylint: disable=attribute-defined-outside-init</span>
+            <span class="k">return</span> <span class="n">meth</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span>
         <span class="k">finally</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_peeking</span> <span class="o">=</span> <span class="n">peeking</span>  <span class="c1"># pylint: disable=attribute-defined-outside-init</span>
-        <span class="k">return</span> <span class="n">meth</span><span class="p">(</span><span class="n">msg_type</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">dtls</span><span class="o">=</span><span class="n">dtls</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_cipher_suite</span> <span class="o">=</span> <span class="n">suite</span>  <span class="c1"># pylint: disable=attribute-defined-outside-init</span></div>
 
 
 <div class="viewcode-block" id="SSL._read_tls_heartbeat">
@@ -12194,13 +12946,13 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=6e1acfe0"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=4abb51a1"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../../_static/copybutton.js?v=f281be69"></script>
-    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs";
 
 
 
@@ -12525,7 +13277,7 @@ const load = async () => {
             darkTheme = newDarkTheme;
             console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
             await mermaid.initialize(
-                {...{"startOnLoad": false, "flowchart": {"useMaxWidth": false}, "state": {"useMaxWidth": false}, "sequence": {"useMaxWidth": false}},
+                {...{"startOnLoad": false, "layout": "dagre", "look": "classic", "flowchart": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "state": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "sequence": {"useMaxWidth": false}},
                 ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
                 }
             );
@@ -12551,7 +13303,7 @@ const load = async () => {
 
 console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
 mermaid.initialize(
-    {...{"startOnLoad": false, "flowchart": {"useMaxWidth": false}, "state": {"useMaxWidth": false}, "sequence": {"useMaxWidth": false}},
+    {...{"startOnLoad": false, "layout": "dagre", "look": "classic", "flowchart": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "state": {"useMaxWidth": false, "wrappingWidth": 200, "minNodeWidth": 0}, "sequence": {"useMaxWidth": false}},
     ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
     }
 );

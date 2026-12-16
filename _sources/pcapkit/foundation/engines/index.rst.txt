@@ -207,6 +207,9 @@ for each value, unset first:
      - Pages
    * - Reassembly
      - :ref:`IP datagrams <mimic-mode-reassembly-ip>`
+   * - Link
+     - :ref:`EAP <mimic-mode-eap>`, :ref:`L2TPv3 <mimic-mode-l2tpv3>`,
+       :ref:`PPP <mimic-mode-ppp>`
    * - Internet
      - :ref:`AH <mimic-mode-ah>`, :ref:`ESP <mimic-mode-esp>`,
        :ref:`HIP <mimic-mode-hip>`,
@@ -219,12 +222,19 @@ for each value, unset first:
      - :ref:`DCCP <mimic-mode-dccp>`, :ref:`SCTP <mimic-mode-sctp>`,
        :ref:`TCP <mimic-mode-tcp>`
    * - Application
-     - :ref:`DHCP <mimic-mode-dhcp>`, :ref:`DHCPv6 <mimic-mode-dhcpv6>`,
+     - :ref:`ASAP <mimic-mode-asap>`, :ref:`DDP <mimic-mode-ddp>`,
+       :ref:`DHCP <mimic-mode-dhcp>`, :ref:`DHCPv6 <mimic-mode-dhcpv6>`,
        :ref:`DNS <mimic-mode-dns>`, :ref:`DTLS <mimic-mode-dtls>`,
+       :ref:`ENRP <mimic-mode-enrp>`, :ref:`ForCES <mimic-mode-forces>`,
        :ref:`HTTP/1 <mimic-mode-httpv1>`, :ref:`HTTP/2 <mimic-mode-httpv2>`,
-       :ref:`IMAP <mimic-mode-imap>`,
-       :ref:`NTP <mimic-mode-ntp>`, :ref:`POP3 <mimic-mode-pop3>`,
-       :ref:`SSH <mimic-mode-ssh>`, :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`
+       :ref:`IMAP <mimic-mode-imap>`, :ref:`MQTT 3.1.1 <mimic-mode-mqttv311>`,
+       :ref:`MQTT 5.0 <mimic-mode-mqttv5>`, :ref:`NNTP <mimic-mode-nntp>`, :ref:`NTP <mimic-mode-ntp>`,
+       :ref:`POP3 <mimic-mode-pop3>`, :ref:`RADIUS <mimic-mode-radius>`,
+       :ref:`RSerPool <mimic-mode-rserpool>`,
+       :ref:`SIMCO <mimic-mode-simco>`, :ref:`SNMPv1 <mimic-mode-snmpv1>`,
+       :ref:`SNMPv2c <mimic-mode-snmpv2c>`, :ref:`SNMPv3 <mimic-mode-snmpv3>`,
+       :ref:`SSH <mimic-mode-ssh>`,
+       :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`, :ref:`TALI <mimic-mode-tali>`
    * - Misc
      - :ref:`PCAP-NG <mimic-mode-pcapng>`
    * - Toolkit
@@ -292,21 +302,26 @@ The constructor settles the engine in this order, each fallback with its own war
 
 .. mermaid::
 
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
    flowchart TD
-       REQ["engine= name, lowercased,<br/>'default' when not given,<br/>RegistryError when not a str"]
-       K{"a name in<br/>Extractor.\_\_engine\_\_?"}
-       U{"unsupported\_reason()<br/>gives a reason?"}
-       W2["EngineWarning:<br/>not supported on this interpreter"]
-       I{"import\_test(module)<br/>imports it?"}
-       W3["EngineWarning: not installed"]
-       RUN["the requested engine runs"]
-       D{"default or pcapkit?"}
-       W1["EngineWarning:<br/>unsupported extraction engine"]
+       REQ["engine= name,<br/>lowercased,<br/>'default' when not given,<br/>RegistryError<br/>when not a str"]
+       K{"a name in<br/>Extractor.__engine__?"}
+       U{"unsupported_reason()<br/>gives a reason?"}
+       W2["EngineWarning:<br/>not supported<br/>on this interpreter"]
+       I{"import_test(module)<br/>imports it?"}
+       W3["EngineWarning:<br/>not installed"]
+       RUN["the requested<br/>engine runs"]
+       D{"default<br/>or pcapkit?"}
+       W1["EngineWarning:<br/>unsupported<br/>extraction engine"]
        DEF["the default engine"]
-       M{"the input's magic number"}
-       PCAP["built-in PCAP engine"]
-       PCAPNG["built-in PCAP-NG engine"]
-       FE["FormatError: unknown file format"]
+       M{"the input's<br/>magic number"}
+       PCAP["built-in<br/>PCAP engine"]
+       PCAPNG["built-in<br/>PCAP-NG engine"]
+       FE["FormatError:<br/>unknown file format"]
 
        REQ --> K
        K -->|yes| U

@@ -40,7 +40,10 @@ Link Layer
    :maxdepth: 2
 
    arp
+   eap
+   eapol
    ieee802_11
+   l2f
    l2tp
    linux
    llc
@@ -84,19 +87,40 @@ Application Layer
    dhcp
    dhcpv6
    dns
+   e1ap
+   e2ap
+   f1ap
+   forces
    ftp
+   hnbap
    http
    imap
+   m2ap
+   m3ap
+   mqtt
+   nbap
    ngap
+   nntp
    ntp
    ospf
    ospfv1
    pop3
+   radius
+   rna
+   rserpool
+   rua
+   s1ap
+   sabp
    smtp
+   snmpv1
+   snmpv2
    ssh
    sslv2
    stp
    tls
+   x2ap
+   xnap
+   xwap
 
 Miscellaneous
 -------------

@@ -11,14 +11,14 @@ Internet Group Management Protocol (IGMP) [*]_ versions 1, 2 and 3:
 =========================================================== ============== =========================================
 Version class                                               ``alias``      Schema and data model
 =========================================================== ============== =========================================
-:class:`~pcapkit.protocols.internet.igmpv1.protocol.IGMPv1` ``'IGMP'``     this page's, keyed ``igmpv1``
+:class:`~pcapkit.protocols.internet.igmpv1.protocol.IGMPv1` ``'IGMPv1'``   this page's, keyed ``igmpv1``
 :class:`~pcapkit.protocols.internet.igmpv2.protocol.IGMPv2` ``'IGMPv2'``   this page's, keyed ``igmpv2``
 :class:`~pcapkit.protocols.internet.igmpv3.protocol.IGMPv3` ``'IGMPv3'``   its own, as its wire format differs by
                                                                            message (:doc:`igmpv3`)
 =========================================================== ============== =========================================
 
-IGMPv1's :attr:`~pcapkit.protocols.internet.igmp.protocol.IGMP.alias` is the name
-:rfc:`1112` gives it. Parsing octets through the base, or building it from
+Each alias is the name :rfc:`2236` or :rfc:`3376` gives the version. Parsing octets
+through the base, or building it from
 fields, gives the version class its ``version`` keyword names, which a
 class checks as its own on both paths (:issue:`2840`); without it, octets give the
 class the message classifies as, and fields are refused.
@@ -33,18 +33,23 @@ version class, or :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
 
 .. mermaid::
 
+   ---
+   config:
+     flowchart:
+       nodeSpacing: 20
+   ---
    flowchart TD
-       NEW["IGMP(octets) with no version=<br/>IGMP.\_\_new\_\_"] --> DISP
-       NET["an IP layer's IGMP payload<br/>Internet.\_next\_layer\_class"] --> DISP
-       DISP{"\_dispatch: at least 2 octets?"}
-       DISP -->|yes| TYPE{"\_classify: the Type"}
+       NEW["IGMP(octets)<br/>with no version=<br/>IGMP.__new__"] --> DISP
+       NET["an IP layer's<br/>IGMP payload<br/>Internet._next_layer_class"] --> DISP
+       DISP{"_dispatch:<br/>at least 2 octets?"}
+       DISP -->|yes| TYPE{"_classify:<br/>the Type"}
        DISP -->|no| RAW
-       TYPE -->|"0x12, v1 Report"| V1
+       TYPE -->|"0x12,<br/>v1 Report"| V1
        TYPE -->|"0x16, v2 Report<br/>0x17, Leave Group"| V2
-       TYPE -->|"0x22, v3 Report"| V3
-       TYPE -->|"0x11, Membership Query"| LEN{"the message length?"}
+       TYPE -->|"0x11,<br/>Membership<br/>Query"| LEN{"the message<br/>length?"}
+       TYPE -->|"0x22,<br/>v3 Report"| V3
        TYPE -->|"any other"| RAW
-       LEN -->|"8 octets"| MRT{"Max Resp Time zero?"}
+       LEN -->|"8 octets"| MRT{"Max Resp<br/>Time zero?"}
        LEN -->|"12 or more"| V3
        LEN -->|"any other"| RAW
        MRT -->|yes| V1
@@ -53,8 +58,9 @@ version class, or :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
        V2["IGMPv2"]
        V3["IGMPv3"]
        RAW["Raw"]
-       RAW -->|"from IGMP.\_\_new\_\_"| ERR["ProtocolError: unknown version"]
-       RAW -->|"from Internet"| KEPT["parsed as Raw, the next layer"]
+       RAW -->|"from IGMP.__new__"| ERR["ProtocolError:<br/>unknown version"]
+       RAW -->|"from Internet"| KEPT["parsed as Raw,<br/>the next layer"]
+       MRT ~~~ RAW
 
        click NEW "igmp.html#pcapkit.protocols.internet.igmp.protocol.IGMP.__new__"
        click NET "internet.html#pcapkit.protocols.internet.internet.Internet._next_layer_class"

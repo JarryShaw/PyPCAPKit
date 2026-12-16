@@ -33,12 +33,12 @@ Where the PDU comes from, and where its information field goes:
        WLAN["802.11 data frame carrying an MSDU"] --> LLC
        ATM["LINKTYPE_ATM_RFC1483"] --> LLC
        LLC{"control field format"}
-       LLC -->|"I PDU or UI PDU"| DSAP{"LLC.\_\_proto\_\_ by DSAP"}
+       LLC -->|"I PDU or UI PDU"| DSAP{"LLC.__proto__ by DSAP"}
        LLC -->|"S, or U other than UI"| RAW["Raw"]
        DSAP -->|"0xAA, paired: SSAP 0xAA too"| SNAP{"SNAP, by OUI"}
        DSAP -->|"paired, another SSAP"| RAW
        DSAP -->|"no entry"| RAW
-       SNAP -->|"00-00-00: the PID as an EtherType"| LINK["Link.\_\_proto\_\_"]
+       SNAP -->|"00-00-00: the PID as an EtherType"| LINK["Link.__proto__"]
        SNAP -->|"any other"| RAW
 
 .. versionadded:: 1.9.0

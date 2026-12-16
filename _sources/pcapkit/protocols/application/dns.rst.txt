@@ -34,25 +34,17 @@ moves two octets on (:rfc:`1035#section-4.2.2`, :rfc:`7766#section-8`).
 
 How a parse reads a message:
 
-.. mermaid::
+.. image:: /_static/diagrams/protocols-dns.svg
+   :alt: Decision flowchart reading DNS octets at port 53 as one framed or unframed
+      message, by the framed= argument, the length field, the header's section counts
+      and where each reading ends, then a further DNS layer or the rest as Raw
+   :class: only-light
 
-   flowchart TD
-       IN["octets at port 53"] --> GIVEN{"framed= given?"}
-       GIVEN -->|yes| READ["read as it says"]
-       GIVEN -->|no| WHOLE{"a whole message that fits<br/>behind a length field?"}
-       WHOLE -->|no| UNFRAMED["one message, unframed"]
-       WHOLE -->|yes| PLAIN{"do the sections the header<br/>counts fit the octets?"}
-       PLAIN -->|no| FRAMED["one message, framed"]
-       PLAIN -->|yes| EXACT{"does the framed one end<br/>exactly at its length?"}
-       EXACT -->|no| UNFRAMED
-       EXACT -->|yes| END{"does the plain one stop<br/>short of the end?"}
-       END -->|yes| FRAMED
-       END -->|no| TIE{"a question in the framed one only,<br/>or a further exact framed message?"}
-       TIE -->|yes| FRAMED
-       TIE -->|no| UNFRAMED
-       FRAMED --> NEXT{"a whole framed message after it?"}
-       NEXT -->|yes| CHAIN["a further DNS layer"]
-       NEXT -->|no| REST["the rest as Raw"]
+.. image:: /_static/diagrams/protocols-dns-dark.svg
+   :alt: Decision flowchart reading DNS octets at port 53 as one framed or unframed
+      message, by the framed= argument, the length field, the header's section counts
+      and where each reading ends, then a further DNS layer or the rest as Raw
+   :class: only-dark
 
 .. versionadded:: 1.7.0
 

@@ -153,11 +153,11 @@ Which branch a key takes, and what each miss ends in:
 .. mermaid::
 
    flowchart TD
-       GET["get(key, default)"] -->|"isinstance(key, str)"| NAME["\_member\_map\_ lookup"]
-       GET -->|"otherwise"| VALUE["\_validate\_value(key)<br/>then cls(key)"]
+       GET["get(key, default)"] -->|"isinstance(key, str)"| NAME["_member_map_ lookup"]
+       GET -->|"otherwise"| VALUE["_validate_value(key)<br/>then cls(key)"]
        NAME -->|"miss, no usable default"| KEYERR["EnumKeyError<br/>quiet, derives KeyError"]
        NAME -->|"hit,<br/>or miss, key is a registered value,<br/>or miss, default is a registered value"| OK["canonical member"]
-       VALUE -->|"resolves, or \_missing\_ answers,<br/>or ValueError, default is a registered value"| OK
+       VALUE -->|"resolves, or _missing_ answers,<br/>or ValueError, default is a registered value"| OK
        VALUE -->|"ValueError, no usable default"| VALERR["EnumValueError<br/>quiet, derives ValueError"]
        KEYERR ~~~ VALUE
 
@@ -574,18 +574,21 @@ That leaves the classes with something to decide:
        ``m [1]`` 2). Both tallies cover all 64 rows.
      - **open** -- see below
    * - The :mod:`~pcapkit.protocols.internet.mh.protocol` and
-       :mod:`~pcapkit.protocols.application.ngap.protocol` helper enumerations
-     - IANA Mobility Header registries, 3GPP TS 38.413
+       :class:`~pcapkit.protocols.application.ap.protocol.AP` family helper enumerations
+     - IANA Mobility Header registries, the AP family's specifications
      - :class:`~pcapkit.protocols.internet.mh.protocol.FastBindingAcknowledgmentStatus`,
        :class:`~pcapkit.protocols.internet.mh.protocol.IPv6AddressPrefixCode`,
        :class:`~pcapkit.protocols.internet.mh.protocol.LMAAddressCode`,
        :class:`~pcapkit.protocols.internet.mh.protocol.LocalizedRoutingStatus`,
-       :class:`~pcapkit.protocols.application.ngap.protocol.Criticality` and
-       :class:`~pcapkit.protocols.application.ngap.protocol.PDUKind`. **All but**
-       :class:`~pcapkit.protocols.application.ngap.protocol.PDUKind` carry numeric codes, so the
-       criterion is vacuous on them exactly as for the :class:`int` tier above;
-       :class:`~pcapkit.protocols.application.ngap.protocol.PDUKind`'s are :class:`str` ASN.1
-       identifiers from 3GPP TS 38.413, and ASN.1 identifiers are case-significant by
+       :class:`~pcapkit.protocols.application.ap.protocol.Criticality`,
+       :class:`~pcapkit.protocols.application.nbap.protocol.DDMode`,
+       :class:`~pcapkit.protocols.application.nbap.protocol.MessageDiscriminator`, and the
+       ``PDUKind`` of :class:`~pcapkit.protocols.application.ap.protocol.PDUKind`,
+       :class:`~pcapkit.protocols.application.nbap.protocol.PDUKind` and
+       :class:`~pcapkit.protocols.application.f1ap.protocol.PDUKind`. **All but** the
+       ``PDUKind`` enumerations carry numeric codes, so the criterion is vacuous on them
+       exactly as for the :class:`int` tier above; a ``PDUKind``'s are :class:`str` ASN.1
+       identifiers from its specification, and ASN.1 identifiers are case-significant by
        construction, so it lands the same way for a different reason. **None** of them
        defines a ``get`` of its own. Some did when this audit was taken --
        :class:`~pcapkit.protocols.internet.mh.protocol.FastBindingAcknowledgmentStatus` and
@@ -597,7 +600,7 @@ That leaves the classes with something to decide:
        :class:`~pcapkit.protocols.internet.mh.protocol.LMAAddressCode` and
        :class:`~pcapkit.protocols.internet.mh.protocol.LocalizedRoutingStatus` never carried a
        ``get`` at all, so they had no string lookup to fold.
-       :class:`~pcapkit.protocols.application.ngap.protocol.Criticality` had one when this audit
+       :class:`~pcapkit.protocols.application.ap.protocol.Criticality` had one when this audit
        was taken and inherits ``get`` unchanged: :issue:`877` re-parented it onto
        :class:`~pcapkit.corekit.enum.EnumLookup` and :issue:`923` retired the exception
        conversion that was the override's only remaining job.
@@ -985,7 +988,8 @@ abstract ``index_member()`` rather than overriding ``__index__``, as one overrid
 
 * **An AppType member's index is its port.** An
   :class:`~pcapkit.const.reg.apptype.apptype.AppType` member is a :class:`str`, whose
-  :func:`int` is its port: :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` returns
+  :func:`int` is its port: the :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP` family base,
+  which :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` inherits it from, returns
   ``UDP.l2tp``, so its index is 1701.
   :class:`~pcapkit.protocols.application.tls.protocol.TLS`, which
   :class:`~pcapkit.protocols.application.sslv3.protocol.SSLv3` inherits, and
@@ -1021,10 +1025,9 @@ abstract ``index_member()`` rather than overriding ``__index__``, as one overrid
   unimplemented, so ``index_member()`` returns :obj:`None` and ``__index__`` raises
   :exc:`TypeError`. The ``index_member()`` of these raises, and so does their ``__index__``:
 
-  - :class:`~pcapkit.protocols.link.vlan.protocol.VLAN`,
-    :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL` and
-    :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`, abstract family bases nothing dispatches
-    to, whose members each carry a value of their own;
+  - :class:`~pcapkit.protocols.link.vlan.protocol.VLAN` and
+    :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL`, abstract family bases nothing
+    dispatches to, whose members each carry a value of their own;
   - :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`, although
     :attr:`Internet.__proto__ <pcapkit.protocols.internet.internet.Internet.__proto__>`
     dispatches it at TransType 140, Shim6: one class parses Shim6 and any other

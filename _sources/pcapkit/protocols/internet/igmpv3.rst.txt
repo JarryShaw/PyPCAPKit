@@ -53,6 +53,7 @@ Octets      Bits        Name                               Description
 
    .. autoproperty:: name
    .. autoproperty:: version
+   .. autoproperty:: alias
    .. autoproperty:: length
 
    .. rubric:: Methods

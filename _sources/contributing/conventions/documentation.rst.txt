@@ -114,38 +114,53 @@ its shape out better, judged on the render, as the owner ruled in session. What 
 does well:
 
 *  **Mermaid** sits inline in the source, diffs as text, and renders in GitHub issue
-   and pull request prose too.
+   and pull request prose too. Its nodes can link to pages, which an SVG embedded as an
+   image cannot, so **a diagram whose nodes link to pages stays Mermaid**; the owner
+   ruled so on :issue:`3721`.
 *  **draw.io** lays a diagram out precisely and carries many components, dense
-   cross-links and architecture views. Commit the source as
-   :file:`docs/source/_static/diagrams/<name>.drawio` beside its SVG export
-   :file:`<name>.svg`, embed the SVG with an ``:alt:`` saying what it shows, as
-   ``.. figure:: /_static/diagrams/<name>.svg`` or ``.. image::``, and re-export it
-   after every edit to the source.
-   :file:`tests/project/test_docs_diagram_sources_unit.py` fails on either file
-   without the other.
+   cross-links and architecture views. It takes the styling of Mermaid's default
+   theme, so the two kinds look alike, as the owner ruled on :issue:`3721`, and ships
+   a light and a dark export, in Mermaid's default and dark palettes, so it matches in
+   either of furo's modes, as ruled in review of :pr:`3730` (:issue:`3721`). Commit the
+   source as :file:`docs/source/_static/diagrams/<name>.drawio` beside its SVG export
+   :file:`<name>.svg`, and its dark twin, the same file recoloured, as
+   :file:`<name>-dark.drawio` beside :file:`<name>-dark.svg`. Re-export both after
+   every edit to the source. A page shows the pair as two ``.. image::`` directives
+   with the same ``:alt:`` saying what it shows, ``:class: only-light`` and then
+   ``:class: only-dark``; a ``.. figure::`` pair takes ``:figclass:`` instead, so one
+   caption shows. :file:`tests/project/test_docs_diagram_sources_unit.py` fails on a
+   file without its pair or its twin, an export not carrying an uncompressed copy of
+   its current source, a cell off its palette, a twin that changes more than colours,
+   an embed missing its ``:alt:``, its export or its pair, and an export nothing
+   embeds.
 
-The Mermaid diagrams in the tree are not migrated.
+The diagrams in the tree follow the same rule.
 
 **Every diagram is vertical**, of either kind, because a horizontal one renders too
-small to read. Ruled by the owner in session and recorded on :issue:`2787`. Vertical is
-judged on the render, which must come out taller than wide. Where a vertical layout
-runs wide or piles up its labels, regroup it, break its long labels or split it --
-never turn it on its side.
+small to read. Ruled by the owner in session and recorded on :issue:`2787`. Vertical
+means the flow runs top to bottom, as the owner ruled on :issue:`3721`. Where a
+vertical layout runs wide or piles up its labels, regroup it, break its long labels or
+split it -- never turn it on its side.
 
 **In Mermaid**, that means:
 
-*  A flowchart is ``flowchart TD`` or ``flowchart TB``, and a subgraph inside one
-   stacks too, so it sets no horizontal ``direction`` of its own.
+*  A flowchart is ``flowchart TD`` or ``flowchart TB``, and so is every subgraph in
+   one. A subgraph with no edge to a node outside it takes the other direction unless
+   it sets its own, so it sets ``direction TB``.
 *  A state diagram is ``stateDiagram-v2`` with ``direction TB``.
 *  A sequence diagram is allowed only while its participants are few, since they lay
    out side by side; ``wrap: true``, ``width`` and ``actorMargin`` in its front matter
    wrap its messages between narrow participants.
-*  A flowchart is ``LR`` only where that render measures both taller than wide and
-   larger than every ``TD`` attempt, as the workflow trigger map and the field and
-   protocol hierarchies do.
 *  A layout that runs wide stacks siblings with an invisible link (``A ~~~ B``),
    groups nodes in subgraphs, breaks a long label with ``<br/>`` or lowers
-   ``nodeSpacing`` in the front matter.
+   ``nodeSpacing`` in the front matter. The ``dagre`` layout ranks a node from the
+   nodes below it, so a short chain of invisible links sinks to the bottom: every
+   chain in a grid ends on its bottom row. A base with many subclasses points one edge
+   at a subgraph holding them, as ``NumberField --> numbers`` does in
+   :file:`docs/source/pcapkit/corekit/fields/index.rst`.
+*  A subgraph title wraps at 200 pixels and clips past its first line. A longer one
+   sets ``themeCSS: ".cluster-label div { max-width: none !important; }"`` in the
+   front matter, as :file:`docs/source/pcapkit/foundation/extraction.rst` does.
 
 For the rest of the mechanics, follow the Mermaid diagrams in the tree: each builds and
 is a bare ``.. mermaid::`` with no directive options. This page names the directive in
@@ -161,26 +176,28 @@ its prose, so the listing excludes it:
 *  **Quote a node label whose text Mermaid would otherwise parse**, and leave a bare
    identifier bare. A graph whose labels are prose quotes all of them. A type hierarchy
    keeps the bare ``A{{Meta}}``, ``B(Base)``, ``D([user customisation ...])`` and
-   ``subgraph name [Title]`` forms, and quotes only where the text forces it --
-   ``h1["HTTP/1.*"]`` in :file:`docs/source/pcapkit/protocols/index.rst` -- and on
+   ``subgraph name [Title]`` forms, and quotes only where the text forces it and on
    ``click`` targets.
 *  **Write a** ``click`` **target relative to its page** -- ``protocol.html#...``,
    ``../../ext.html#...``. The site is served under ``/PyPCAPKit/``, so a target
    starting with ``/`` resolves outside it and 404s.
 *  **Edge labels follow no rule.** The exemplars quote some and leave others bare, such
-   as ``|workflow_run: completed|`` and ``|02:00|``, which Mermaid accepts; match the
+   as ``|workflow_run: completed|`` and ``|metaclass|``, which Mermaid accepts; match the
    graph being edited.
 *  **Inside a quoted label**, ``<br/>`` breaks the line and a literal ``<`` or ``>`` is
-   ``&lt;`` or ``&gt;``. Mermaid reads label text as Markdown, so an underscore that
-   opens or closes a name is ``\_`` -- ``\_missing\_``, ``pcapkit.\_\_version\_\_``
-   -- or the name renders as emphasis. Mermaid's ``#95;`` escape is no substitute: in a
-   label with a ``<br/>`` it is decoded before the Markdown pass.
+   ``&lt;`` or ``&gt;``. A flowchart label is plain text, so an underscore is written as
+   it is -- ``_missing_``, ``pcapkit.__version__``. Only a state diagram's label is
+   Markdown, and there an underscore that opens or closes a name is ``\_``, or the name
+   renders as emphasis. :file:`tests/project/test_docs_mermaid_version_2950_unit.py`
+   fails on a ``\_`` in a flowchart.
 *  **Where a steep edge runs under a neighbouring edge label**, ``curve: monotoneX`` in
    the front matter keeps it clear, as the mint criterion's decision graph does.
-*  **Leave the sizing to** :file:`docs/source/conf.py`. Its ``mermaid_init_config``
-   turns ``useMaxWidth`` off for flowchart, state and sequence diagrams, each of which
-   reads its own copy, so a diagram renders at its own size; a new diagram type needs
-   its own entry there.
+*  **Leave the sizing and layout to** :file:`docs/source/conf.py`. Its
+   ``mermaid_init_config`` sets the dagre layout and the classic look for every
+   diagram. Each diagram type reads its own copy of the rest: ``useMaxWidth`` is off for
+   flowchart, state and sequence diagrams, so a diagram renders at its own size, and
+   flowchart and state labels wrap at 200 pixels. A new diagram type needs its own
+   entry there.
 
 :doc:`The release pipeline </contributing/releasing>` is the example of a vertical
 pipeline, :doc:`the engine hierarchy </pcapkit/foundation/engines/index>` of a vertical
