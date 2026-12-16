@@ -68,6 +68,12 @@ def _from_ppp(options: 'Any', family: 'Any', parsed: 'Any') -> 'Any':
     return family.rebuild((protocol, packet.to_dict()))
 
 
+def _from_bgp_message(options: 'Any', family: 'Any', parsed: 'Any') -> 'Any':
+    type_, message = parsed
+    # NOTE: A KEEPALIVE's message is its octets, which have no ``to_dict()``.
+    return family.rebuild((type_, message if isinstance(message, bytes) else message.to_dict()))
+
+
 def _from_eap(options: 'Any', family: 'Any', info: 'Any') -> 'Any':
     return family.rebuild(types.SimpleNamespace(code=info.code, identifier=info.identifier,
                                                 type=info.type, data=info.data.to_dict()))
@@ -125,6 +131,9 @@ def _from_httpv2(options: 'Any', family: 'Any', frame: 'Any') -> 'Any':
 #: family whose dispatcher runs the keyword check, ``_check_builder`` or
 #: ``_read_fields`` (#3572, #3600).
 TO_DICT_FORMS = {
+    'bgp-attribute': _from_records,
+    'bgp-capability': _from_records,
+    'bgp-message': _from_bgp_message,
     'dccp-option': _from_pairs,
     'dhcp-option': _from_records,
     'dhcpv6-option': _from_records,

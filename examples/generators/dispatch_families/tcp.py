@@ -31,6 +31,9 @@ _DNS_MESSAGE = bytes.fromhex('0011' '0001 0100 0001 0000 0000 0000' '00 0001 000
 #: client identifier ``probe`` (MQTT Version 3.1.1, section 3.1).
 _MQTT_CONNECT = bytes.fromhex('1011' '00044d515454' '04' '02' '003c' '000570726f6265')
 
+#: A BGP KEEPALIVE, its header alone (RFC 4271 section 4.4).
+_BGP_KEEPALIVE = b'\xff' * 16 + b'\x00\x13\x04'
+
 #: The payload each registered port is probed with.
 _PORT_PAYLOAD = {
     20: b'binary-file-contents',
@@ -42,6 +45,7 @@ _PORT_PAYLOAD = {
     110: b'USER probe\r\n',
     119: b'CAPABILITIES\r\n',
     143: b'a001 CAPABILITY\r\n',
+    179: _BGP_KEEPALIVE,
     443: _TLS_RECORD,
     587: b'EHLO probe.invalid\r\n',
     1883: _MQTT_CONNECT,
@@ -81,6 +85,8 @@ PINNED_TARGETS = {
     'tcp/110': ('pcapkit.protocols.application.pop3.protocol', 'POP3'),
     'tcp/119': ('pcapkit.protocols.application.nntp.protocol', 'NNTP'),
     'tcp/143': ('pcapkit.protocols.application.imap.protocol', 'IMAP'),
+    # The version-dispatching BGP base, which gives BGPv4, its one member.
+    'tcp/179': ('pcapkit.protocols.application.bgp.protocol', 'BGP'),
     'tcp/443': ('pcapkit.protocols.application.tls.protocol', 'TLS'),
     'tcp/587': ('pcapkit.protocols.application.smtp.protocol', 'SMTP'),
     # The version-dispatching MQTT base, which the probe's CONNECT sends to MQTTv311.

@@ -27,6 +27,8 @@ protocol's layer is decided by function rather than encapsulation; see
    f1ap
    e1ap
    e2ap
+   bgp
+   bgpv4
    ddp
    dhcp
    bootp
@@ -84,7 +86,7 @@ protocol's layer is decided by function rather than encapsulation; see
 
 .. todo::
 
-   Implement BFD, BGP, IKE, Kerberos, LACP, LDAP, LLDP,
+   Implement BFD, IKE, Kerberos, LACP, LDAP, LLDP,
    mDNS and LLMNR, NetBIOS, ONC/RPC, RSVP, RTP, SIP,
    SMB, SSDP, syslog, Telnet, VRRP and XMPP, and
    decode OSPF's packet bodies; :doc:`/contributing/pep` gives each its issue.

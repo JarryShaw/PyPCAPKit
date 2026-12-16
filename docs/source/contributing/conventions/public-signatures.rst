@@ -111,6 +111,7 @@ form, :meth:`~pcapkit.protocols.protocol.Protocol.from_file` and
           :class:`~pcapkit.protocols.internet.icmp.protocol.ICMP`,
           :class:`~pcapkit.protocols.internet.igmp.protocol.IGMP`,
           :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL`,
+          :class:`~pcapkit.protocols.application.bgp.protocol.BGP`,
           :class:`~pcapkit.protocols.application.http.protocol.HTTP`,
           :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`,
           :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT`,

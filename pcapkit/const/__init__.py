@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
     # per protocol
     from pcapkit.const.arp import *
+    from pcapkit.const.bgp import *
     from pcapkit.const.dccp import *
     from pcapkit.const.dhcp import *
     from pcapkit.const.dhcpv6 import *
@@ -94,6 +95,11 @@ __all__ = [
     'ETHERTYPE', 'LINKTYPE', 'TRANSTYPE', 'APPTYPE',
     # ARP
     'ARP_Hardware', 'ARP_Operation',
+    # BGP
+    'BGP_MessageType', 'BGP_PathAttribute', 'BGP_ErrorCode', 'BGP_MessageHeaderError',
+    'BGP_OpenMessageError', 'BGP_UpdateMessageError', 'BGP_FSMError', 'BGP_Cease',
+    'BGP_RouteRefreshError', 'BGP_OptionalParameter', 'BGP_Capability', 'BGP_RouteRefreshSubtype',
+    'BGP_AFI', 'BGP_SAFI', 'BGP_Origin', 'BGP_ASPathSegment',
     # DCCP
     'DCCP_PacketType', 'DCCP_ResetCode', 'DCCP_Option', 'DCCP_Feature',
     'DCCP_AckVectorState', 'DCCP_DropCode',
@@ -271,7 +277,7 @@ __all__ = [
 # NOTE: the subpackages whose ``__all__`` this package re-exports, which the
 # type checkers star-import above.
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
-    'reg', 'pcapng', 'arp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'e1ap', 'e2ap', 'eap', 'eapol', 'esp',
+    'reg', 'pcapng', 'arp', 'bgp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'e1ap', 'e2ap', 'eap', 'eapol', 'esp',
     'f1ap', 'forces', 'ftp', 'hip', 'hnbap', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap',
     'ipv4', 'ipv6', 'ipx', 'l2f', 'l2tp', 'linux', 'llc', 'm2ap', 'm3ap', 'mh', 'mpls', 'mqtt',
     'nbap', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'radius', 'rip', 'rna',

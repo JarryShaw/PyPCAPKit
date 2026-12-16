@@ -78,7 +78,7 @@ EXPECTED = {
 
 #: Classes sharing an alias. Each base always builds a member in ``__new__``, so no
 #: layer reads the base's.
-SHARED = (frozenset({'STP', 'STPv0'}), frozenset({'NTP', 'NTPMessage'}))
+SHARED = (frozenset({'STP', 'STPv0'}), frozenset({'NTP', 'NTPMessage'}), frozenset({'BGP', 'BGPv4'}))
 
 #: An InARP-Request (operation 8) over Ethernet and IPv4, RFC 2390.
 INARP_REQUEST = bytes.fromhex('000108000604' '0008' '001122334455' '0a000001'

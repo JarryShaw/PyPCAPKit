@@ -222,7 +222,7 @@ _LAYERS = ('link', 'internet', 'transport', 'application')
 #: * ``version``, the enclosing IP version, ``extension``, whether the layer is an IPv6
 #:   extension header, and ``_exthdr_depth``, its place in a chain of them;
 #: * ``framed``, whether a DNS message carries the two-octet TCP length, and
-#:   ``chained``, whether a TLS record follows another in its segment;
+#:   ``chained``, whether a TLS record or a BGP message follows another in its segment;
 #: * ``fcs``, whether an 802.11 frame ends with its FCS, as radiotap's Flags say.
 _NEXT_LAYER_KEYWORDS = frozenset({'alias', 'error', 'packet', '__packet__', 'version',
                                   'extension', '_exthdr_depth', 'framed', 'chained', 'fcs'})
@@ -1128,6 +1128,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         # Application Layer
         'AP': ModuleDescriptor('pcapkit.protocols.application.ap.protocol', 'AP'),
         'ASAP': ModuleDescriptor('pcapkit.protocols.application.asap.protocol', 'ASAP'),
+        'BGP': ModuleDescriptor('pcapkit.protocols.application.bgp.protocol', 'BGP'),
+        'BGPV4': ModuleDescriptor('pcapkit.protocols.application.bgpv4.protocol', 'BGPv4'),
         'BOOTP': ModuleDescriptor('pcapkit.protocols.application.bootp.protocol', 'BOOTP'),
         'DDP': ModuleDescriptor('pcapkit.protocols.application.ddp.protocol', 'DDP'),
         'DHCP': ModuleDescriptor('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
