@@ -156,8 +156,8 @@ split it -- never turn it on its side.
    ``nodeSpacing`` in the front matter. The ``dagre`` layout ranks a node from the
    nodes below it, so a short chain of invisible links sinks to the bottom: every
    chain in a grid ends on its bottom row. A base with many subclasses points one edge
-   at a subgraph holding them, as ``Link --> link`` does in
-   :file:`docs/source/pcapkit/protocols/index.rst`.
+   at a subgraph holding them, as ``NumberField --> numbers`` does in
+   :file:`docs/source/pcapkit/corekit/fields/index.rst`.
 *  A subgraph title wraps at 200 pixels and clips past its first line. A longer one
    sets ``themeCSS: ".cluster-label div { max-width: none !important; }"`` in the
    front matter, as :file:`docs/source/pcapkit/foundation/extraction.rst` does.
@@ -176,8 +176,7 @@ its prose, so the listing excludes it:
 *  **Quote a node label whose text Mermaid would otherwise parse**, and leave a bare
    identifier bare. A graph whose labels are prose quotes all of them. A type hierarchy
    keeps the bare ``A{{Meta}}``, ``B(Base)``, ``D([user customisation ...])`` and
-   ``subgraph name [Title]`` forms, and quotes only where the text forces it --
-   ``h1["HTTP/1.*"]`` in :file:`docs/source/pcapkit/protocols/index.rst` -- and on
+   ``subgraph name [Title]`` forms, and quotes only where the text forces it and on
    ``click`` targets.
 *  **Write a** ``click`` **target relative to its page** -- ``protocol.html#...``,
    ``../../ext.html#...``. The site is served under ``/PyPCAPKit/``, so a target
