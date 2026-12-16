@@ -2758,11 +2758,11 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             end = offset + 2 + data[offset + 1] if offset + 2 <= len(data) else len(data) + 1
             if end > len(data):
                 # NOTE: Wireshark reads the capability on past the parameter, throwing only past the
-                # message; Scapy so reads a parameter's first, to the end of the parameter (#3296).
+                # message; Scapy reads only a parameter's first, so fails only on that (#3296).
                 past = offset + 2 > len(data) + len(after) or end > len(data) + len(after)
                 nonconforming(f'{self.alias}: [Type 1] capability past the Capabilities parameter at octet '
                               f'{offset}', mimic=self._mimic(wireshark=None if extended or not past else 'refuse',
-                                                             scapy='accept' if offset else first))
+                                                             scapy=first))
                 return data
             entries.append((Enum_Capability.get(data[offset]), data[offset + 1], data[offset + 2:end],
                             data[end:] + after, 'accept' if entries else first))

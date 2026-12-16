@@ -472,16 +472,17 @@ the value breaks is judged as that engine reads it.
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
    * -
      - ``scapy``
-     - it is refused where it is its parameter's first, and the parameter is
-       short of its Capability Code and Length or of the fixed fields Scapy
-       2.8.0 reads it by
+     - it is refused where the parameter is short of its first capability's
+       Capability Code and Length or of the fixed fields Scapy 2.8.0 reads
+       that one by
        (:data:`~pcapkit.protocols.application.bgpv4.const.BGP_SCAPY_CAPABILITY_FIXED`),
-       as those fail; read and built silently otherwise, and in the extended
-       format, as above, as ``BGPOptParam`` reads a parameter's first
-       capability no further than the parameter and keeps the rest as
-       ``Raw``, flagging neither; where ``BGPCapORF`` fails on an Outbound
-       Route Filtering capability, :mod:`pcapkit` does not follow, decoding no
-       format of one, as below (:file:`scapy/contrib/bgp.py`)
+       as those fail, whichever capability runs past; read and built silently
+       otherwise, and in the extended format, as above, as ``BGPOptParam``
+       reads a parameter's first capability no further than the parameter and
+       keeps the rest as ``Raw``, flagging neither; where ``BGPCapORF`` fails
+       on an Outbound Route Filtering capability, :mod:`pcapkit` does not
+       follow, decoding no format of one, as below
+       (:file:`scapy/contrib/bgp.py`)
    * - BGP-4, a capability value breaking its format,
        :meth:`BGPv4._read_bgp_capability
        <pcapkit.protocols.application.bgpv4.protocol.BGPv4._read_bgp_capability>`
