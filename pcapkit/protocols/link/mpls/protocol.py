@@ -470,7 +470,8 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         Returns:
             Registry member of the protocol in `IANA`_. EtherType ``0x8848``,
             PPP protocol numbers ``0x0281`` and ``0x0283``, LinkType ``219``, IP
-            protocol ``137`` and UDP port ``6635`` are dispatched here as well.
+            protocol ``137`` and UDP destination port ``6635`` are dispatched here
+            as well.
 
         .. _IANA: https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml
 

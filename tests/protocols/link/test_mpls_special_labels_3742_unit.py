@@ -7,9 +7,9 @@ sub-stack after an MPLS Network Actions label in the formats RFC 9994 lays out, 
 its data model. A rule of RFC 6790, RFC 5586 or RFC 9994 broken warns on a parse and a
 rebuild and is refused on a fresh construction, but as the MPLS page's Mimic Mode table
 has it, which :class:`TheInstalledScapyTests` and :class:`TheInstalledDpktTests` check
-against the engines themselves. LinkType 219, IP protocol 137 and UDP port 6635
-dispatch to it. Every octet string here is built by hand, and every layer rebuilds
-byte-exactly.
+against the engines themselves. LinkType 219, IP protocol 137 and UDP destination
+port 6635 dispatch to it (#3763). Every octet string here is built by hand, and every
+layer rebuilds byte-exactly.
 
 Each test imports :mod:`pcapkit` itself.
 
@@ -453,11 +453,11 @@ class TestMPLSSpecialLabels(RebuildMixin, unittest.TestCase):
                 self._assert_chain_rebuilds(layer)
 
     def test_udp_port_6635_hands_it_the_payload(self) -> None:
-        """MPLS-in-UDP (RFC 7510 Section 3), as its destination port; and from it, by UDP's lower port."""
+        """MPLS-in-UDP (RFC 7510 Section 3), by its destination port, whatever its source port."""
         from pcapkit.protocols.transport.udp.protocol import UDP
 
         stack = entry(2, s=1) + IPV6
-        for sport, dport in ((49152, 6635), (6635, 50000), (5000, 6635)):
+        for sport, dport in ((49152, 6635), (5000, 6635)):
             data = wire.udp(stack, sport=sport, dport=dport)
             with self.subTest(sport=sport, dport=dport):
                 layer = UDP(data, len(data))
@@ -476,11 +476,14 @@ class TestMPLSSpecialLabels(RebuildMixin, unittest.TestCase):
 
         package = ModuleDescriptor('pcapkit.protocols.link', 'MPLS')
         module = ModuleDescriptor('pcapkit.protocols.link.mpls.protocol', 'MPLS')
-        for cls, code, descriptor in ((Frame, LinkType.MPLS, package), (PCAPNG, LinkType.MPLS, package),
-                                      (Internet, TransType.MPLS_in_IP, module), (UDP, 6635, module)):
+        for cls, table, code, descriptor in ((Frame, Frame.__proto__, LinkType.MPLS, package),
+                                             (PCAPNG, PCAPNG.__proto__, LinkType.MPLS, package),
+                                             (Internet, Internet.__proto__, TransType.MPLS_in_IP, module),
+                                             (UDP, UDP.__dstport__, 6635, module)):
             with self.subTest(table=cls.__name__, code=code):
-                self.assertEqual(cls.__proto__[code], descriptor)
-                self.assertIs(cls._lookup_next_layer(cls.__proto__, code), MPLS)  # pylint: disable=protected-access
+                self.assertEqual(table[code], descriptor)
+                self.assertIs(cls._lookup_next_layer(table, code), MPLS)  # pylint: disable=protected-access
+        self.assertNotIn(6635, UDP.__proto__)
 
 
 @unittest.skipUnless(HAS_SCAPY, 'Scapy is not installed')
@@ -513,7 +516,7 @@ class TheInstalledScapyTests(unittest.TestCase):
                 self.assertEqual(entries, [(word >> 12, word >> 9 & 7, word >> 8 & 1, word & 0xFF) for word in words])
 
     def test_scapy_binds_ip_protocol_137_and_udp_destination_port_6635_alone(self) -> None:
-        """The departure: MPLS reads a datagram from port 6635 too, as UDP looks a payload up by either port."""
+        """As MPLS does; the departure is LinkType 219, which Scapy binds to no layer."""
         from scapy.config import conf
         from scapy.contrib.mpls import MPLS as ScapyMPLS
         from scapy.layers.inet import IP
@@ -530,7 +533,7 @@ class TheInstalledScapyTests(unittest.TestCase):
         data = wire.udp(stack, sport=6635, dport=50000)
         self.assertNotIsInstance(ScapyUDP(data).payload, ScapyMPLS)
         with mimic('scapy'):
-            self.assertEqual(UDP(data, len(data)).protochain.chain, 'UDP:MPLS:IPv4:UDP')
+            self.assertEqual(UDP(data, len(data)).protochain.chain, 'UDP:Raw')
 
 
 @unittest.skipUnless(HAS_DPKT, 'dpkt is not installed')

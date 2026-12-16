@@ -138,12 +138,13 @@ REGISTRAR_ENUMS = {
 
 #: Registrars that also take a plain ``int``: the port, PPID, packet type,
 #: address family, NLPID, message type or label used, the classes whose
-#: ``__proto__`` they write, and any keyword arguments they need.
+#: registries they write, and any keyword arguments they need.
 NUMBER_REGISTRARS = (
     ('register_loopback', 2, ('pcapkit.protocols.link.loopback.protocol:Loopback',), {}),
     ('register_ipx', 17, ('pcapkit.protocols.internet.ipx.protocol:IPX',), {}),
     ('register_tcp', 80, ('pcapkit.protocols.transport.tcp.protocol:TCP',), {}),
     ('register_udp', 53, ('pcapkit.protocols.transport.udp.protocol:UDP',), {}),
+    ('register_udp_dstport', 6635, ('pcapkit.protocols.transport.udp.protocol:UDP',), {}),
     ('register_sctp', 60, ('pcapkit.protocols.transport.sctp.protocol:SCTP',), {}),
     ('register_dccp', 5004, ('pcapkit.protocols.transport.dccp.protocol:DCCP',), {}),
     ('register_apptype', 80, ('pcapkit.protocols.transport.tcp.protocol:TCP',

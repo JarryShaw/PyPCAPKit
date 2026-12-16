@@ -27,9 +27,9 @@ payload of EtherType ``0x8847`` and ``0x8848`` (:rfc:`3032#section-5`,
 (:rfc:`3032#section-4.3`), though :rfc:`5332#section-5` now sends every labelled
 packet on ``0x0281``. A pcap or PCAP-NG capture of LinkType ``219`` holds it as
 its link layer, IPv4 and IPv6 hand it the payload of protocol ``137``
-(:rfc:`4023#section-3`, :rfc:`5332#section-7`), and UDP that of port ``6635``
-(:rfc:`7510#section-3`). The stack runs through the first entry with its S bit
-set, and what each entry is follows from the entries before it:
+(:rfc:`4023#section-3`, :rfc:`5332#section-7`), and UDP that of a datagram to
+port ``6635`` (:rfc:`7510#section-3`). The stack runs through the first entry with
+its S bit set, and what each entry is follows from the entries before it:
 
 .. mermaid::
 
@@ -247,28 +247,27 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        label stack entry, which :mod:`pcapkit` does not follow, as
        :rfc:`9994#section-4` lays it out otherwise; each rule is read and built
        silently, as it checks none (:file:`scapy/contrib/mpls.py`)
-   * - MPLS, LinkType 219, IP protocol 137 and UDP port 6635,
+   * - MPLS, LinkType 219, IP protocol 137 and UDP destination port 6635,
        :attr:`Frame.__proto__
        <pcapkit.protocols.misc.pcap.frame.protocol.Frame.__proto__>`,
        :attr:`PCAPNG.__proto__
        <pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__proto__>`,
        :attr:`Internet.__proto__
        <pcapkit.protocols.internet.internet.Internet.__proto__>` and
-       :attr:`UDP.__proto__
-       <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
+       :attr:`UDP.__dstport__
+       <pcapkit.protocols.transport.udp.protocol.UDP.__dstport__>`
      - unset
      - each is read as MPLS, as the tcpdump.org link-layer header types
        registry, :rfc:`4023#section-3` and :rfc:`5332#section-7`, and
-       :rfc:`7510#section-3` assign them; so is a datagram from port 6635,
-       unless to a lower port that is bound, as UDP looks a payload up by its
-       lower port, or by the higher one where only that is bound, though
-       :rfc:`7510#section-3` names the destination port alone, the source
-       port carrying entropy
+       :rfc:`7510#section-3` assign them, a datagram to port 6635 whatever its
+       source port, which carries entropy, though not one from it, as
+       :ref:`UDP's <mimic-mode-udp>` rows have it
    * -
      - ``wireshark``
-     - as unset, as ``proto_reg_handoff_mpls`` binds IP protocol 137 and UDP
-       port 6635, which Wireshark 5.0.0 reads on either side; but it refuses a
-       capture of LinkType 219, as a network type it does not support, which
+     - as unset, but a datagram from port 6635 too, as
+       ``proto_reg_handoff_mpls`` binds IP protocol 137 and UDP port 6635,
+       which Wireshark 5.0.0 reads on either side; and it refuses a capture of
+       LinkType 219, as a network type it does not support, which
        :mod:`pcapkit` does not follow, as the registry assigns that type to
        MPLS (:file:`dissectors/packet-mpls.c`)
    * -
@@ -276,14 +275,16 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - as unset, though DPKT reads a stack after EtherType ``0x8847`` and
        ``0x8848`` alone, keeping the payload of each of these as octets, which
        :mod:`pcapkit` does not follow, as the registry and the RFCs assign them
-       to MPLS (:file:`dpkt/ethernet.py`, :file:`dpkt/ip.py`)
+       to MPLS (:file:`dpkt/ethernet.py`, :file:`dpkt/ip.py`,
+       :file:`dpkt/udp.py`)
    * -
      - ``scapy``
-     - as unset, though Scapy 2.8.0 binds ``MPLS`` to IP protocol 137, IPv6
-       Next Header 137 and UDP destination port 6635 alone, reading a datagram
-       from port 6635 and a capture of LinkType 219 as octets, which
-       :mod:`pcapkit` does not follow, as UDP looks a payload up by either port
-       and the registry assigns LinkType 219 to MPLS
+     - as unset, as Scapy 2.8.0 binds ``MPLS`` to IP protocol 137, IPv6 Next
+       Header 137 and UDP destination port 6635 alone; but it reads a capture
+       of LinkType 219 as octets, and hands a datagram to port 6635 to a layer
+       it bound first to the source port, as UDP's ``scapy`` row has it, which
+       :mod:`pcapkit` does not follow, as the registry assigns LinkType 219 to
+       MPLS and Scapy's binding order is its import order
        (:file:`scapy/contrib/mpls.py`)
 
 Header Schemas
