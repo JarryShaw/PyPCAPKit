@@ -412,7 +412,7 @@ FAMILIES = (
     generator.Family('icmpv6-nd-option', _nd_option_registry, _nd_option_overrides,
                      _nd_option_build, _icmpv6_parse, _nd_option_extract, _nd_option_message,
                      capture=None, envelope=None),
-    # The maps on the ICMP base both members read, exercised through ICMPv4.
+    # The maps on the ICMP base, which ICMPv4 reads.
     generator.Family('icmp-extension-object', _object_registry, _object_overrides,
                      _object_build, _icmpv4_parse, _object_extract, _object_message,
                      capture=None, envelope=None),

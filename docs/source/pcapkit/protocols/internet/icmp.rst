@@ -16,8 +16,8 @@ refused without it, since an ICMP message carries no version of its own. Its
 :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP.from_data` gives the one whose data
 model it is handed (:issue:`2574`).
 
-The base also reads and makes what both members share: the ICMP Extension
-Structure of :rfc:`4884` after an original datagram field, and the bodies of the
+The base also reads and makes, for ICMPv4, the ICMP Extension Structure of
+:rfc:`4884` after an original datagram field, and the bodies of the
 Experimental Mobility messages of :rfc:`4065` (:issue:`2983`). An ICMPv4 message
 reaches the structure, and each object in it the reader its registry names, by
 its type:
@@ -178,26 +178,33 @@ the Experimental Mobility messages, whose rules have no site.
        <pcapkit.protocols.internet.icmp.protocol.ICMP._read_original_datagram>`
      - unset
      - the extension structure is the one the attribute places, and none follows a
-       zero (:rfc:`4884#section-5.4`); an attribute past the field, short of 128
-       octets before a structure, or not counting the field it is built with, is
-       warned of on a parse and a rebuild, and refused on construction
-       (:rfc:`4884#section-3`)
+       zero (:rfc:`4884#section-5.4`); nor does one follow an attribute short of 128
+       octets, since a structure begins 128 octets or more into the field
+       (:rfc:`4884#section-5.1`), so the octets after it stay in the field. An
+       attribute past the field, short of 128 octets before more of it, or not
+       counting the field it is built with, is warned of on a parse and a rebuild,
+       and refused on construction, and a structure after a field short of 128
+       octets is refused (:rfc:`4884#section-3`)
    * -
      - ``wireshark``
-     - as unset, by design: in a message over 136 octets, ``dissect_icmp`` looks for
-       a structure at the larger of the attribute and 128 octets, a zero included,
-       and only after a quoted datagram whose Total Length is at most 128, so an
-       attribute it reads silently can place the structure elsewhere or nowhere, and
-       following it would read or build a structure Wireshark does not find
-       (:file:`dissectors/packet-icmp.c`)
+     - an attribute short of 128 octets before more of the field is read silently and
+       built, no structure after it, as ``dissect_icmp`` checks no attribute; any
+       other is as unset, by design: in a message over 136 octets, ``dissect_icmp``
+       looks for a structure at the larger of the attribute and 128 octets, a zero
+       included, and only after a quoted datagram whose Total Length is at most 128,
+       so an attribute it reads silently can place the structure elsewhere or
+       nowhere, and following it would read or build a structure Wireshark does not
+       find; the attribute alone places it (:file:`dissectors/packet-icmp.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP`` reads no extension structure
        (:file:`dpkt/icmp.py`)
    * -
      - ``scapy``
-     - as unset, by design: ``_ICMPExtensionField`` reads a structure at octet 136 of
-       a message of 144 octets or more, whatever the attribute, and decodes its first
+     - an attribute short of 128 octets before more of the field is read silently and
+       built, no structure after it, as Scapy checks no attribute; any other is as
+       unset, by design: ``_ICMPExtensionField`` reads a structure at octet 136 of a
+       message of 144 octets or more, whatever the attribute, and decodes its first
        object alone, so following it would read or build a structure Scapy does not
        find; under ``scapy`` the attribute places the structure and every object is
        read (:file:`scapy/layers/inet.py`)

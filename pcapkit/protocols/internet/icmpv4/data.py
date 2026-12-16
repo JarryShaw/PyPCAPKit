@@ -106,16 +106,20 @@ class DestinationUnreachable(ICMPv4):
 
     .. versionchanged:: 1.13.0
 
-       The second word is read as :rfc:`4884#section-4.1` lays it out, and the
-       ICMP Extension Structure after the original datagram field is decoded.
+       ``unused`` holds only the first octet of the second word, as
+       :rfc:`4884#section-4.1` lays the word out. New required fields
+       ``datagram_length``, its second octet; ``next_hop_mtu``, its last two
+       octets under code 4, and ``unused_2``, those under any other code; and
+       ``extension``, the ICMP Extension Structure after the original datagram
+       field (:issue:`2983`).
 
     """
 
     #: Unused, the first octet of the second word, as captured.
     unused: 'bytes'
     #: Length attribute, in 32-bit words, of the original datagram field
-    #: an extension structure follows; zero where none does
-    #: (:rfc:`4884#section-4.1`).
+    #: (:rfc:`4884#section-4.1`), as captured; a zero says no extension
+    #: structure follows (:rfc:`4884#section-5.4`).
     datagram_length: 'int'
     #: Next-Hop MTU, under code 4 (:rfc:`1191#section-4`); :data:`None` under
     #: any other code.
@@ -246,16 +250,19 @@ class TimeExceeded(ICMPv4):
 
     .. versionchanged:: 1.13.0
 
-       The second word is read as :rfc:`4884#section-4.2` lays it out, and the
-       ICMP Extension Structure after the original datagram field is decoded.
+       ``unused`` holds only the first octet of the second word, as
+       :rfc:`4884#section-4.2` lays the word out. New required fields
+       ``datagram_length``, its second octet; ``unused_2``, its last two
+       octets; and ``extension``, the ICMP Extension Structure after the
+       original datagram field (:issue:`2983`).
 
     """
 
     #: Unused, the first octet of the second word, as captured.
     unused: 'bytes'
     #: Length attribute, in 32-bit words, of the original datagram field
-    #: an extension structure follows; zero where none does
-    #: (:rfc:`4884#section-4.2`).
+    #: (:rfc:`4884#section-4.2`), as captured; a zero says no extension
+    #: structure follows (:rfc:`4884#section-5.4`).
     datagram_length: 'int'
     #: Unused, the last two octets of the second word, as captured.
     unused_2: 'bytes'
@@ -281,8 +288,10 @@ class ParameterProblem(ICMPv4):
 
     .. versionchanged:: 1.13.0
 
-       The second word is read as :rfc:`4884#section-4.3` lays it out, and the
-       ICMP Extension Structure after the original datagram field is decoded.
+       ``unused`` holds only the last two octets of the second word, as
+       :rfc:`4884#section-4.3` lays the word out. New required fields
+       ``datagram_length``, its second octet, and ``extension``, the ICMP
+       Extension Structure after the original datagram field (:issue:`2983`).
 
     """
 
@@ -291,8 +300,8 @@ class ParameterProblem(ICMPv4):
     #: ``0``, but read and written regardless, as the wire layout requires.
     pointer: 'int'
     #: Length attribute, in 32-bit words, of the original datagram field
-    #: an extension structure follows; zero where none does
-    #: (:rfc:`4884#section-4.3`).
+    #: (:rfc:`4884#section-4.3`), as captured; a zero says no extension
+    #: structure follows (:rfc:`4884#section-5.4`).
     datagram_length: 'int'
     #: Unused, the last two octets of the second word, as captured.
     unused: 'bytes'

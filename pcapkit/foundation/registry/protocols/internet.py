@@ -306,7 +306,7 @@ def register_icmp_object(code: 'int', meth: 'str | tuple[ICMP_ObjectParser, ICMP
 
     The function will register the given object parser to the
     :data:`pcapkit.protocols.internet.icmp.protocol.ICMP.__object__` registry,
-    which both ICMP members read.
+    which ICMPv4 reads.
 
     Args:
         code: Class-Num of the object (:rfc:`4884#section-8`).
@@ -343,7 +343,7 @@ def register_icmp_mobility(code: 'int', meth: 'str | tuple[ICMP_MobilityParser, 
 
     The function will register the given body parser to the
     :data:`pcapkit.protocols.internet.icmp.protocol.ICMP.__mobility__` registry,
-    which both ICMP members read.
+    which ICMPv4 reads.
 
     Args:
         code: Subtype of the message (:rfc:`4065#section-8`).
@@ -377,7 +377,7 @@ def register_icmp_card_option(code: 'int', meth: 'str | tuple[ICMP_CARDOptionPar
 
     The function will register the given option parser to the
     :data:`pcapkit.protocols.internet.icmp.protocol.ICMP.__card_option__` registry,
-    which both ICMP members read.
+    which ICMPv4 reads.
 
     Args:
         code: Type of the option (:rfc:`4066#section-5.1.2`).
@@ -416,7 +416,7 @@ def register_icmp_cxtp_message(code: 'int',
 
     The function will register the given message parser to the
     :data:`pcapkit.protocols.internet.icmp.protocol.ICMP.__cxtp_message__` registry,
-    which both ICMP members read.
+    which ICMPv4 reads.
 
     Args:
         code: Type of the message (:rfc:`4067#section-2.5`).

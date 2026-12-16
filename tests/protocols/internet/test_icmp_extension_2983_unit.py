@@ -199,27 +199,76 @@ class ICMPExtensionTests(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         past = f'{TE} invalid length attribute: 60 words, past the 140 octet(s) of the original datagram field'
-        short = (f'{TE} invalid length attribute: 8 words, short of the 128 octets of original datagram an '
-                 'extension follows')
         built = f'{TE} invalid length attribute: 60 words, for an original datagram field of 140 octet(s)'
-        for case, packet, extension, parsed, rebuilt in (
-                ('past the field', error(b'', words=60, field=FIELD + structure(MPLS)), None, [past], [built, past]),
-                ('short of 128 octets', error(structure(MPLS), words=8, field=QUOTED + bytes(4)), MPLS, [short],
-                 [short]),
+        packet = error(b'', words=60, field=FIELD + structure(MPLS))
+        for value in VALUES:
+            with self.subTest(mimic=value), mimic(value):
+                with collect_protocol_warnings() as messages:
+                    layer = parse(packet)
+                self.assertEqual((layer.info.data, layer.info.extension, messages),
+                                 (FIELD + structure(MPLS), None, [past]))
+                with collect_protocol_warnings() as messages:
+                    again = ICMPv4.from_data(layer.info)
+                self.assertEqual((again.data.hex(), messages), (packet.hex(), [built, past]))
+                with collect_protocol_warnings(), self.assertRaisesRegex(ProtocolError, f'^{re.escape(built)}$'):
+                    construct(layer)
+
+    def test_an_attribute_short_of_128_octets_places_no_structure(self) -> None:
+        # RFC 4884 section 5.1: a structure begins 128 octets or more into the field, so the octets after an
+        # attribute counting fewer stay in it. Wireshark and Scapy check no attribute, and read it silently.
+        from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for case, packet, words, field in (
+                # A Port Unreachable whose attribute counts 8 of the 28 octets it quotes.
+                ('36 octets', bytes([3, 3, 0, 0, 0xAA, 2, 0, 0]) + QUOTED, 2, QUOTED),
+                ('a structure after 32 octets', error(structure(MPLS), words=8, field=QUOTED + bytes(4)), 8,
+                 QUOTED + bytes(4) + structure(MPLS)),
         ):
+            name = f'ICMPv4: [TypeNo {packet[0]}] invalid length attribute: {words} words'
+            short = f'{name}, short of the 128 octets of original datagram an extension follows'
+            built = f'{name}, for an original datagram field of {len(field)} octet(s)'
             for value in VALUES:
+                strict = value not in ('wireshark', 'scapy')
                 with self.subTest(case=case, mimic=value), mimic(value):
                     with collect_protocol_warnings() as messages:
                         layer = parse(packet)
-                    found = layer.info.extension
-                    self.assertEqual((None if found is None else len(found.objects), messages),
-                                     (None if extension is None else 1, parsed))
+                    info = layer.info
+                    self.assertEqual((info.datagram_length, info.data.hex(), info.extension, messages),
+                                     (words, field.hex(), None, [short] if strict else []))
                     with collect_protocol_warnings() as messages:
-                        again = ICMPv4.from_data(layer.info)
-                    self.assertEqual((again.data.hex(), messages), (packet.hex(), rebuilt))
-                    with collect_protocol_warnings(), self.assertRaisesRegex(ProtocolError,
-                                                                             f'^{re.escape(rebuilt[0])}$'):
-                        construct(layer)
+                        again = ICMPv4.from_data(info)
+                    self.assertEqual((again.data.hex(), messages), (packet.hex(), [built, short] if strict else []))
+                    if strict:
+                        with collect_protocol_warnings(), self.assertRaisesRegex(ProtocolError,
+                                                                                 f'^{re.escape(built)}$'):
+                            construct(layer)
+                    else:
+                        with collect_protocol_warnings() as messages:
+                            made = construct(layer)
+                        self.assertEqual((made.data.hex(), messages), (packet.hex(), []))
+
+    def test_a_structure_after_a_field_short_of_128_octets_is_refused(self) -> None:
+        # RFC 4884 section 3: no parse reads the structure back from where such an attribute places it.
+        from pcapkit.protocols.internet.icmp.data import Extension
+        from pcapkit.protocols.internet.icmpv4.data import TimeExceeded
+        from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        entry = {'class_num': 1, 'entries': [{'label': 16, 's': True, 'ttl': 1}]}
+        extension = parse(error(structure(MPLS))).info.extension
+        self.assertIsInstance(extension, Extension)
+        model = TimeExceeded(type=11, code=0, checksum=b'\x00\x00', length=52, unused=b'\x00', datagram_length=8,
+                             unused_2=b'\x00\x00', data=QUOTED + bytes(4), extension=extension)
+        message = (f'{TE} invalid length attribute: 8 words before an extension, short of the 128 octets of original '
+                   'datagram it follows')
+        for value in VALUES:
+            with self.subTest(mimic=value), mimic(value):
+                with self.assertRaisesRegex(ProtocolError, f'^{re.escape(message)}$'):
+                    ICMPv4.from_fields(type=11, code=0, body={'data': QUOTED + bytes(4), 'datagram_length': 8,
+                                                              'extension': {'objects': [entry]}})
+                with self.assertRaisesRegex(ProtocolError, f'^{re.escape(message)}$'):
+                    ICMPv4.from_data(model)
 
     def test_each_rule_under_each_value(self) -> None:
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
@@ -456,6 +505,16 @@ class ICMPExtensionTests(unittest.TestCase):
         with mimic('scapy'), collect_protocol_warnings() as messages:
             parse(RULES['version 3 after a probe'][0])
         self.assertEqual(messages, RULES['version 3 after a probe'][1])
+
+    @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
+    def test_the_installed_scapy_reads_an_attribute_short_of_128_octets_silently(self) -> None:
+        from scapy.layers.inet import ICMP
+
+        packet = bytes([3, 3, 0, 0, 0xAA, 2, 0, 0]) + QUOTED
+        self.assertEqual((ICMP(packet).length, ICMP(packet).ext), (2, None))
+        with mimic('scapy'), collect_protocol_warnings() as messages:
+            info = parse(packet).info
+        self.assertEqual((info.datagram_length, info.data, info.extension, messages), (2, QUOTED, None, []))
 
 
 if __name__ == '__main__':

@@ -143,8 +143,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     # Defaults.
     ##########################################################################
 
-    #: Extension object class to method mapping (:rfc:`4884#section-8`), shared
-    #: by both members. A :obj:`str` value names the methods
+    #: Extension object class to method mapping (:rfc:`4884#section-8`), which
+    #: ICMPv4 reads. A :obj:`str` value names the methods
     #: ``_read_obj_${name}`` and ``_make_obj_${name}``, falling back to
     #: ``_read_obj_none`` / ``_make_obj_none`` when they do not exist; any other
     #: value is a ``(parser, constructor)`` pair of callables. An object is
@@ -161,7 +161,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     )  # type: DefaultDict[int, str | tuple[ObjectParser, ObjectConstructor]]
 
     #: Experimental Mobility subtype to method mapping (:rfc:`4065#section-8`),
-    #: shared by both members. A :obj:`str` value names the methods
+    #: which ICMPv4 reads. A :obj:`str` value names the methods
     #: ``_read_mobility_${name}`` and ``_make_mobility_${name}``, falling back to
     #: ``_read_mobility_none`` / ``_make_mobility_none``; any other value is a
     #: ``(parser, constructor)`` pair of callables.
@@ -173,9 +173,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         },
     )  # type: DefaultDict[int, str | tuple[MobilityParser, MobilityConstructor]]
 
-    #: CARD option type to method mapping (:rfc:`4066#section-5.1.2`). A
-    #: :obj:`str` value names the methods ``_read_card_${name}`` and
-    #: ``_make_card_${name}``, falling back to ``_read_card_none`` /
+    #: CARD option type to method mapping (:rfc:`4066#section-5.1.2`), which
+    #: ICMPv4 reads. A :obj:`str` value names the methods ``_read_card_${name}``
+    #: and ``_make_card_${name}``, falling back to ``_read_card_none`` /
     #: ``_make_card_none``; any other value is a ``(parser, constructor)`` pair
     #: of callables.
     __card_option__ = collections.defaultdict(
@@ -186,11 +186,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         },
     )  # type: DefaultDict[int, str | tuple[CARDOptionParser, CARDOptionConstructor]]
 
-    #: CXTP message type to method mapping (:rfc:`4067#section-3.2`), of the
-    #: messages ICMP carries. A :obj:`str` value names the methods
-    #: ``_read_cxtp_${name}`` and ``_make_cxtp_${name}``, falling back to
-    #: ``_read_cxtp_none`` / ``_make_cxtp_none``; any other value is a
-    #: ``(parser, constructor)`` pair of callables.
+    #: CXTP message type to method mapping (:rfc:`4067#section-3.2`), which
+    #: ICMPv4 reads, for the CXTP messages ICMP carries. A :obj:`str` value
+    #: names the methods ``_read_cxtp_${name}`` and ``_make_cxtp_${name}``,
+    #: falling back to ``_read_cxtp_none`` / ``_make_cxtp_none``; any other
+    #: value is a ``(parser, constructor)`` pair of callables.
     __cxtp_message__ = collections.defaultdict(
         lambda: 'none',
         {
@@ -1823,8 +1823,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         The length attribute counts the field in words of ``unit`` octets
         (:rfc:`4884#section-3`), and a zero says there is no extension
-        (:rfc:`4884#section-5.4`). Past a cut nothing is decoded, so all of
-        ``data`` is the field.
+        (:rfc:`4884#section-5.4`). An extension begins 128 octets or more into
+        the field (:rfc:`4884#section-5.1`), so none follows an attribute
+        counting fewer, and the octets after it are the field's. Past a cut
+        nothing is decoded, so all of ``data`` is the field.
 
         Args:
             data: octets after the second word of the message
@@ -1842,8 +1844,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         Warns:
             ProtocolWarning: If the length attribute runs past ``data``, or counts
-                fewer than the 128 octets an extension follows
-                (:rfc:`4884#section-3`), on a parse or a rebuild; refused on a
+                fewer than the 128 octets an extension follows with octets after
+                it (:rfc:`4884#section-3`), on a parse or a rebuild; refused on a
                 construction (see :func:`~pcapkit.utilities.conformance.nonconforming`).
 
         .. versionadded:: 1.13.0
@@ -1856,8 +1858,12 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                               f'past the {len(data)} octet(s) of the original datagram field')
             return data, None
         if size < 128:
+            # NOTE: Neither Wireshark nor Scapy 2.8.0 checks the attribute.
             nonconforming(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, short of '
-                          'the 128 octets of original datagram an extension follows')
+                          'the 128 octets of original datagram an extension follows',
+                          mimic=self._mimic(wireshark='accept',
+                                            scapy='accept' if (self.alias, message) in _SCAPY_EXTENSIONS else None))
+            return data, None
         return data[:size], self._read_extension(data[size:], message=message)
 
     def _make_original_datagram(self, data: 'bytes', extension: 'Optional[Data_Extension | Mapping[str, Any]]',
@@ -1884,9 +1890,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             attribute.
 
         Raises:
-            ProtocolError: If ``words`` does not fit in an octet, or is zero
-                before an extension, which a zero says there is none of
-                (:rfc:`4884#section-5.4`).
+            ProtocolError: If ``words`` does not fit in an octet, or, before an
+                extension, is zero, which says there is none
+                (:rfc:`4884#section-5.4`), or counts fewer than the 128 octets an
+                extension follows (:rfc:`4884#section-3`), where no parse reads
+                it back.
 
         Warns:
             ProtocolWarning: If ``words`` does not count ``data``, on a rebuild;
@@ -1911,9 +1919,18 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         if extension is not None and not words:
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid length attribute: 0 words before an '
                                 'extension, which a zero says there is none of')
+        if extension is not None and words * unit < 128:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words before '
+                                'an extension, short of the 128 octets of original datagram it follows')
         if words and words * unit != len(data) and record is None:
+            mimic = None  # type: Optional[Literal['accept', 'refuse']]
+            if extension is None and words * unit < min(len(data), 128):
+                # NOTE: The attribute short of 128 octets that _read_original_datagram reads silently under
+                # Wireshark and Scapy 2.8.0 builds silently under them.
+                mimic = self._mimic(wireshark='accept',
+                                    scapy='accept' if (self.alias, message) in _SCAPY_EXTENSIONS else None)
             nonconforming(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, for an '
-                          f'original datagram field of {len(data)} octet(s)')
+                          f'original datagram field of {len(data)} octet(s)', mimic=mimic)
         return data + octets, words
 
     def _read_extension(self, data: 'bytes', *, message: 'int') -> 'Data_Extension':
@@ -2456,6 +2473,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     def _read_card_options(self, data: 'bytes', *, message: 'int') -> 'tuple[Data_CARDOption, ...]':
         """Read the options of a CARD message, each by the method :attr:`__card_option__` registers for its type.
 
+        An option whose length ends inside the fields of its type is read as not
+        decoded.
+
         Args:
             data: octets of the options
             message: type of the message
@@ -2465,6 +2485,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         Raises:
             ProtocolError: If an option length is zero or runs past ``data``.
+
+        Warns:
+            ProtocolWarning: If an option length ends inside the fields of its
+                type, on a parse or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
 
         .. versionadded:: 1.13.0
 
@@ -2488,6 +2513,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                     octets, size, {'__data_end__': True})
                 if '__short_read__' not in schema.__dict__:
                     model = meth(schema, message=message)
+                else:
+                    # NOTE: As an option whose Length ends inside its fields is warned of and read on (#3236);
+                    # a cut never reaches here, see _read_mobility.
+                    nonconforming(f'{self.alias}: [TypeNo {message}] [CARD {code}] invalid option length: '
+                                  f'{size} octet(s), short of the fields of its type')
             if model is None:
                 unknown = Schema_UnknownCARDOption.unpack(  # type: ignore[call-arg,misc]
                     octets, size, {'__data_end__': True})  # type: Schema_UnknownCARDOption

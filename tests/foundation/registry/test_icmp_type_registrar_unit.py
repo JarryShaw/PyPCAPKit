@@ -4,14 +4,17 @@
 ``register_icmp_type`` takes the family from the enum its code is a member of,
 validates the code against that enum, and writes through the family class's own
 ``register_type``. The extension object, Experimental Mobility, CARD option and
-CXTP message registrars write the maps on the base class, which both members
-read (#2983). Each test restores the shipped entry it overrides.
+CXTP message registrars write the maps on the base class, which ICMPv4 reads
+(#2983). Each test restores the shipped entry it overrides.
 
 """
 
 import io
+import re
 import unittest
 import warnings
+
+from tests._support import collect_protocol_warnings
 
 #: Test tier (#1958): a handful of hand-picked routing and rejection cases.
 __tier__ = 'ALL'
@@ -100,7 +103,7 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
     }
 
     def test_each_writes_the_base_map_and_restores_by_name(self) -> None:
-        """An override lands in the base's map, which both members see, and the shipped name restores it."""
+        """An override lands in the base's map, which both members inherit, and the shipped name restores it."""
         from pcapkit.foundation import registry
         from pcapkit.protocols.internet.icmp.protocol import ICMP
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
@@ -247,12 +250,13 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
                 table.update(before)
 
     def test_an_option_short_of_its_registered_schema_reads_undecoded(self) -> None:
-        """A CARD option ending inside the schema registered for its type is kept as its octets, quietly."""
+        """A CARD option ending inside the schema registered for its type is kept as its octets, and warned of."""
         from pcapkit.corekit.fields.numbers import UInt64Field
         from pcapkit.foundation.registry import register_icmp_card_option
         from pcapkit.protocols.internet.icmp import data, schema
         from pcapkit.protocols.internet.icmp.protocol import ICMP
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+        from pcapkit.utilities.exceptions import ProtocolError
 
         class Wide(schema.CARDOption):
             value: int = UInt64Field()
@@ -263,17 +267,22 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
         def maker(code, message=None, /, **kwargs):  # pylint: disable=unused-argument
             raise AssertionError('made the option kept as its octets')
 
+        # As an option whose Length ends inside its fields is warned of and read on (#3236).
+        message = 'ICMPv4: [TypeNo 41] [CARD 201] invalid option length: 8 octet(s), short of the fields of its type'
         before = dict(ICMP.__card_option__)
         try:
             register_icmp_card_option(201, (reader, maker), schema=Wide)
             # A CARD message of one option of 8 octets (RFC 4066 section 5.1.2), the schema reading 10.
             packet = bytes.fromhex('2900' '0000' '0000' '0000' 'c901') + b'option'
-            with warnings.catch_warnings():
-                warnings.simplefilter('error')
+            with collect_protocol_warnings() as messages:
                 parsed = ICMPv4(io.BytesIO(packet), len(packet))
-                self.assertEqual(parsed.info.body.options,
-                                 (data.UnknownCARDOption(type=201, length=1, data=b'option'),))
-                self.assertEqual(ICMPv4.from_data(parsed.info).data.hex(), packet.hex())
+            self.assertEqual((parsed.info.body.options, messages),
+                             ((data.UnknownCARDOption(type=201, length=1, data=b'option'),), [message]))
+            with collect_protocol_warnings() as messages:
+                rebuilt = ICMPv4.from_data(parsed.info)
+            self.assertEqual((rebuilt.data.hex(), messages), (packet.hex(), [message]))
+            with collect_protocol_warnings(), self.assertRaisesRegex(ProtocolError, f'^{re.escape(message)}$'):
+                ICMPv4.from_fields(type=41, code=0, checksum=b'\x00\x00', body=parsed.info)
         finally:
             ICMP.__card_option__.clear()
             ICMP.__card_option__.update(before)
