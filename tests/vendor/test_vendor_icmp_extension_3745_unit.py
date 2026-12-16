@@ -173,7 +173,7 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
                                            7: 'CTREQ'})
 
     def test_interface_information_subtype_masks_the_c_type(self) -> None:
-        """RFC 5837, section 4.1, numbers the C-Type from its top bit."""
+        """RFC 5837, section 4.1, numbers the C-Type's eight bits from its top, each a member."""
         from pcapkit.const.icmp.interface_information_subtype import \
             InterfaceInformationSubtype as Subtype
         from pcapkit.const.icmp.interface_role import InterfaceRole
@@ -181,10 +181,13 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
         (crawler,) = import_from_checkout(self, 'pcapkit.vendor.icmp.interface_information_subtype')
         vendor, data = make_crawler(crawler.InterfaceInformationSubtype, INTERFACE_INFORMATION_SUBTYPE)
         self.assertEqual([entry.split('\n    ')[-1] for entry in vendor.process(data)], [
-            'Interface_Role_field = 0b11 << 6', 'Unallocated_2 = 1 << 5', 'Unallocated_3 = 1 << 4',
+            'Interface_Role_field = 0b11 << 6', 'Interface_Role_field_0 = 1 << 7',
+            'Interface_Role_field_1 = 1 << 6', 'Unallocated_2 = 1 << 5', 'Unallocated_3 = 1 << 4',
             'ifIndex_included = 1 << 3', 'IP_Address_Sub_object_included = 1 << 2',
             'Name_Sub_object_included = 1 << 1', 'MTU_included = 1 << 0',
         ])
+        # Iteration skips a multi-bit member, so the single bits alone fill the octet.
+        self.assertEqual(sum(int(bit) for bit in Subtype), 0xFF)
 
         c_type = Subtype(0b10_00_1111)
         for bit in (Subtype.ifIndex_included, Subtype.IP_Address_Sub_object_included,

@@ -58,20 +58,25 @@ Measured against the tree, by class:
   :mod:`mh.dhcp_support_mode <pcapkit.const.mh.dhcp_support_mode>` and
   :mod:`vlan.priority_level <pcapkit.const.vlan.priority_level>`.
 * **Cache in the value table only**: :class:`~pcapkit.const.tcp.flags.Flags`,
-  :class:`~pcapkit.const.ftp.command.CommandType`, the Mobility Header flag
-  registries, such as :class:`~pcapkit.const.mh.binding_ack_flag.BindingACKFlag`, and
-  the radiotap flag registries, such as :class:`~pcapkit.const.radiotap.flags.Flags`. They
+  :class:`~pcapkit.const.ftp.command.CommandType`,
+  :class:`~pcapkit.const.icmp.interface_information_subtype.InterfaceInformationSubtype`,
+  the Mobility Header flag registries, such as
+  :class:`~pcapkit.const.mh.binding_ack_flag.BindingACKFlag`, and the radiotap flag
+  registries, such as :class:`~pcapkit.const.radiotap.flags.Flags`. They
   range-check and hand back to ``super()._missing_``, which for an ``aenum.IntFlag``
   reaches ``_create_pseudo_member_`` and ends in
   ``cls._value2member_map_.setdefault(value, pseudo_member)``.
 * **Raise for any unknown value**: :class:`~pcapkit.const.reg.apptype.apptype.AppType`,
   :class:`~pcapkit.const.ipv6.extension_header.ExtensionHeader`,
   :class:`~pcapkit.const.pcapng.tls_key_label.TLSKeyLabel`,
+  :class:`~pcapkit.const.icmp.extended_information_subtype.ExtendedInformationSubtype`,
+  whose values without a row reach ``super()._missing_`` and so raise, and
   :class:`~pcapkit.const.hip.transport.Transport`,
+  :class:`~pcapkit.const.icmp.interface_role.InterfaceRole`,
   :class:`~pcapkit.const.ieee802_11.type.Type` and
-  :class:`~pcapkit.const.ieee802_11.management_subtype.ManagementSubtype`. The last
-  three raise from their own range checks: each declared range is exactly its member
-  set, so the ``super()._missing_`` line after the check is unreachable.
+  :class:`~pcapkit.const.ieee802_11.management_subtype.ManagementSubtype`, which raise
+  from their own range checks: each declared range is exactly its member set, so the
+  ``super()._missing_`` line after the check is unreachable.
 
 These are |aenum|_ classes: ``issubclass(Flags, enum.IntFlag)`` is ``False`` against
 the standard library and ``True`` against ``aenum.IntFlag``, so a probe against
@@ -204,6 +209,8 @@ finds no unmint:
    :class:`~pcapkit.const.reg.apptype.apptype.AppType` as an unmint although it raises,
    prints nothing for the flag registries,
    :class:`~pcapkit.const.hip.transport.Transport`,
+   :class:`~pcapkit.const.icmp.extended_information_subtype.ExtendedInformationSubtype`,
+   :class:`~pcapkit.const.icmp.interface_role.InterfaceRole`,
    :class:`~pcapkit.const.ieee802_11.type.Type` and
    :class:`~pcapkit.const.ieee802_11.management_subtype.ManagementSubtype` (they call
    neither function) nor for
