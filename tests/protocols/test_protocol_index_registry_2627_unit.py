@@ -98,6 +98,7 @@ EXPECTED = {
     'pcapkit.protocols.application.ripv1.protocol.RIPv1': (APP_UDP, 520),
     'pcapkit.protocols.application.ripv2.protocol.RIPv2': (APP_UDP, 520),
     'pcapkit.protocols.application.rna.protocol.RNA': (APP_SCTP, 25471),
+    'pcapkit.protocols.application.rsvp.protocol.RSVP': (TRANSTYPE, 46),
     'pcapkit.protocols.application.rua.protocol.RUA': (APP_SCTP, 29169),
     'pcapkit.protocols.application.s1ap.protocol.S1AP': (APP_SCTP, 36412),
     'pcapkit.protocols.application.sabp.protocol.SABP': (APP_TCP, 3452),

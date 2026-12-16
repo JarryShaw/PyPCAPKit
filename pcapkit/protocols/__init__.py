@@ -93,6 +93,7 @@ __all__ = [
     'RARP', 'DRARP',
     'RIP', 'RIPv1', 'RIPv2', 'RIPng',
     'RSerPool', 'ASAP', 'ENRP',
+    'RSVP',
     'SIMCO',
     'SMTP',
     'SNMP', 'SNMPv1', 'SNMPv2c', 'SNMPv3',

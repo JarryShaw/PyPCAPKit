@@ -90,6 +90,8 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
          - :class:`pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.IPv6_Frag`
          - :class:`pcapkit.protocols.internet.ipv6_frag.protocol.IPv6_Frag`
+       * - :attr:`~pcapkit.const.reg.transtype.TransType.RSVP`
+         - :class:`pcapkit.protocols.application.rsvp.protocol.RSVP`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.GRE`
          - :class:`pcapkit.protocols.link.gre.protocol.GRE`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.ESP`
@@ -156,6 +158,9 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
             Enum_TransType.IPv6:            ModuleDescriptor('pcapkit.protocols.internet.ipv6.protocol',       'IPv6'),
             Enum_TransType.IPv6_Route:      ModuleDescriptor('pcapkit.protocols.internet.ipv6_route.protocol', 'IPv6_Route'),
             Enum_TransType.IPv6_Frag:       ModuleDescriptor('pcapkit.protocols.internet.ipv6_frag.protocol',  'IPv6_Frag'),
+            # RSVP rides directly on IP (protocol 46) but lives under ``protocols.application`` beside
+            # OSPF (#2805): RFC 2205 s1 calls it a control protocol that transports no application data.
+            Enum_TransType.RSVP:            ModuleDescriptor('pcapkit.protocols.application.rsvp.protocol', 'RSVP'),
             # NOTE: a tunnel is placed by its payload, so GRE lives under ``protocols.link``;
             # see :doc:`/contributing/conventions/protocol-layer-placement`.
             Enum_TransType.GRE:             ModuleDescriptor('pcapkit.protocols.link.gre.protocol',            'GRE'),

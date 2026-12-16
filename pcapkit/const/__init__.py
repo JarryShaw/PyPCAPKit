@@ -73,6 +73,7 @@ if TYPE_CHECKING:
     from pcapkit.const.rip import *
     from pcapkit.const.rna import *
     from pcapkit.const.rserpool import *
+    from pcapkit.const.rsvp import *
     from pcapkit.const.rua import *
     from pcapkit.const.s1ap import *
     from pcapkit.const.sabp import *
@@ -234,6 +235,11 @@ __all__ = [
     # RSerPool
     'RSerPool_ASAPMessageType', 'RSerPool_ENRPMessageType', 'RSerPool_UpdateAction',
     'RSerPool_ParameterType', 'RSerPool_ErrorCause', 'RSerPool_PolicyType',
+    # RSVP
+    'RSVP_MessageType', 'RSVP_ClassNum', 'RSVP_SessionCType', 'RSVP_RSVPHopCType', 'RSVP_IntegrityCType',
+    'RSVP_TimeValuesCType', 'RSVP_ErrorSpecCType', 'RSVP_ScopeCType', 'RSVP_StyleCType', 'RSVP_FlowspecCType',
+    'RSVP_FilterSpecCType', 'RSVP_SenderTemplateCType', 'RSVP_SenderTspecCType', 'RSVP_AdspecCType',
+    'RSVP_PolicyDataCType', 'RSVP_ResvConfirmCType',
     # RUA
     'RUA_ProcedureCode', 'RUA_ProtocolIE',
     # S1AP
@@ -281,6 +287,6 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
     'f1ap', 'forces', 'ftp', 'hip', 'hnbap', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap',
     'ipv4', 'ipv6', 'ipx', 'l2f', 'l2tp', 'linux', 'llc', 'm2ap', 'm3ap', 'mh', 'mpls', 'mqtt',
     'nbap', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'radius', 'rip', 'rna',
-    'rserpool', 'rua', 's1ap', 'sabp', 'sctp', 'smtp', 'snmpv1', 'snmpv2', 'ssh', 'sslv2', 'stp', 'tcp', 'tls',
-    'vlan', 'x2ap', 'xnap', 'xwap',
+    'rserpool', 'rsvp', 'rua', 's1ap', 'sabp', 'sctp', 'smtp', 'snmpv1', 'snmpv2', 'ssh', 'sslv2', 'stp', 'tcp',
+    'tls', 'vlan', 'x2ap', 'xnap', 'xwap',
 ))

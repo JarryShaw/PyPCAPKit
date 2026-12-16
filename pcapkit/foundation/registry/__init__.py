@@ -57,6 +57,7 @@ __all__ = [
     'register_dns_rdata', 'register_dns_option',
     'register_http_frame',
     'register_radius_attribute',
+    'register_rsvp_message', 'register_rsvp_object',
     'register_tls_extension', 'register_tls_handshake',
 
     'register_pcapng_block', 'register_pcapng_option', 'register_pcapng_secrets',

@@ -511,6 +511,8 @@ class TestRegistrySymmetry(harness.RoundTripBase):
             'register_bgp_message': 'no schema argument; override and restore are in test_bgp_unit',
             'register_bgp_capability': 'no schema argument; override and restore are in test_bgp_unit',
             'register_bgp_attribute': 'no schema argument; override and restore are in test_bgp_unit',
+            'register_rsvp_message': 'no schema argument; override and restore are in test_rsvp_unit',
+            'register_rsvp_object': 'no schema argument; override and restore are in test_rsvp_unit',
             'register_ieee802_11_management': 'no schema argument; override and restore are in '
                                               'test_ieee802_11_management_2975_unit',
             'register_ieee802_11_element': 'no schema argument; override and restore are in '

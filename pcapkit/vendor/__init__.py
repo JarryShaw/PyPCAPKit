@@ -152,6 +152,7 @@ else:
     from pcapkit.vendor.rip import *
     from pcapkit.vendor.rna import *
     from pcapkit.vendor.rserpool import *
+    from pcapkit.vendor.rsvp import *
     from pcapkit.vendor.rua import *
     from pcapkit.vendor.s1ap import *
     from pcapkit.vendor.sabp import *
@@ -318,6 +319,11 @@ __all__ = [
     # RSerPool
     'RSerPool_ASAPMessageType', 'RSerPool_ENRPMessageType', 'RSerPool_UpdateAction',
     'RSerPool_ParameterType', 'RSerPool_ErrorCause', 'RSerPool_PolicyType',
+    # RSVP
+    'RSVP_MessageType', 'RSVP_ClassNum', 'RSVP_SessionCType', 'RSVP_RSVPHopCType', 'RSVP_IntegrityCType',
+    'RSVP_TimeValuesCType', 'RSVP_ErrorSpecCType', 'RSVP_ScopeCType', 'RSVP_StyleCType', 'RSVP_FlowspecCType',
+    'RSVP_FilterSpecCType', 'RSVP_SenderTemplateCType', 'RSVP_SenderTspecCType', 'RSVP_AdspecCType',
+    'RSVP_PolicyDataCType', 'RSVP_ResvConfirmCType',
     # RUA
     'RUA_ProcedureCode', 'RUA_ProtocolIE',
     # S1AP

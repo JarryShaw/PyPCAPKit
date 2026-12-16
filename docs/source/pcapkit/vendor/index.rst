@@ -111,6 +111,7 @@ Application Layer
    rip
    rna
    rserpool
+   rsvp
    rua
    s1ap
    sabp
