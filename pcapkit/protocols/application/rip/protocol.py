@@ -808,7 +808,7 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: invalid {name}: {value!r}')
         try:
             return klass(value)
-        except (ipaddress.AddressValueError, TypeError, ValueError):
+        except (TypeError, ValueError):
             raise ProtocolError(f'{self.alias}: invalid {name}: {value!r}') from None
 
     @staticmethod
