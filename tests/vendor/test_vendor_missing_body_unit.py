@@ -80,6 +80,12 @@ VENDOR_ROOT = pathlib.Path(__file__).resolve().parents[2] / 'pcapkit' / 'vendor'
 CRAWLERS_WITH_CONSTANT_MISS_LINES = (
     'pcapkit/vendor/bgp/as_path_segment.py',
     'pcapkit/vendor/bgp/origin.py',
+    'pcapkit/vendor/bgpv2/error_code.py',
+    'pcapkit/vendor/bgpv2/message_type.py',
+    'pcapkit/vendor/bgpv2/open_message_error.py',
+    'pcapkit/vendor/bgpv2/path_attribute.py',
+    'pcapkit/vendor/bgpv2/update_message_error.py',
+    'pcapkit/vendor/bgpv3/open_message_error.py',
     'pcapkit/vendor/dhcp/opcode.py',
     'pcapkit/vendor/dhcpv6/binding_status.py',
     'pcapkit/vendor/dhcpv6/server_state.py',
