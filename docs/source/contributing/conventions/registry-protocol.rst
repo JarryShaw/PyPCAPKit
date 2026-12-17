@@ -837,7 +837,7 @@ module per protocol, since a per-layer file is a size a reader can scan
 (:issue:`2578`). A wrapper goes in the submodule matching the subpackage of the
 class owning its map, so the PCAP and PCAP-NG frames' registrars are in
 :mod:`~pcapkit.foundation.registry.protocols.misc`. What they share -- ``_check_code``,
-``_check_meth``, ``_register_name``,
+``_check_meth``, ``_register_name``, ``_restoring``, ``_held_entries``,
 :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol` and
 :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code` -- is
 in :mod:`~pcapkit.foundation.registry.protocols.protocol`, named after

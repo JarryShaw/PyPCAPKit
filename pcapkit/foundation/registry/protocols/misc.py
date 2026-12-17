@@ -24,7 +24,8 @@ from pcapkit.const.pcapng.record_type import RecordType as PCAPNG_RecordType
 from pcapkit.const.pcapng.secrets_type import SecretsType as PCAPNG_SecretsType
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth, _register_name
+from pcapkit.foundation.registry.protocols.protocol import (_check_code, _check_meth, _held_entries,
+                                                            _register_name, _restoring)
 from pcapkit.protocols.misc.pcap.frame.protocol import Frame
 from pcapkit.protocols.misc.pcapng.protocol import PCAPNG
 from pcapkit.protocols.misc.pcapng.schema import BlockType as Schema_PCAPNG_BlockType
@@ -77,6 +78,10 @@ def register_linktype(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase
     - :data:`pcapkit.protocols.misc.pcap.frame.protocol.Frame.__proto__`
     - :data:`pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__proto__`
 
+    A call that raises, a :exc:`~pcapkit.utilities.warnings.RegistryWarning`
+    raised as an error included, leaves both, and the by-name registry, as it
+    found them (:issue:`3854`).
+
     Arguments:
         code: protocol code as in :class:`~pcapkit.const.reg.linktype.LinkType`
         protocol: module descriptor or a
@@ -97,14 +102,16 @@ def register_linktype(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase
     # serves both and Frame names it.
     _check_code(code, Enum_LinkType, Frame)
 
-    Frame.register(code, protocol)
-    PCAPNG.register(code, protocol)
-    logger.debug('registered linktype protocol: %s', code.name)
+    with _restoring() as held:
+        for cls in (Frame, PCAPNG):
+            held.extend(_held_entries(cls, code))
+            cls.register(code, protocol)
+        logger.debug('registered linktype protocol: %s', code.name)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (Frame, code), (PCAPNG, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (Frame, code), (PCAPNG, code))
 
 
 # NOTE: pcapkit.protocols.misc.pcap.frame.protocol.Frame.__proto__
