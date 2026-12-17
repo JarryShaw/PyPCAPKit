@@ -1,0 +1,260 @@
+# -*- coding: utf-8 -*-
+"""ICMPv6 reads and makes the Node Information Query, type 139. C.f. #3753.
+
+RFC 4620 section 4 gives it a Qtype, Flags and a Nonce, then Data that its Code lays out,
+a Subject address or name. A value rule warns on a parse and a rebuild and is refused on a
+construction (#3234), and a structural one keeps the message as ``Raw`` behind IPv6; under
+``PCAPKIT_MIMIC`` each site follows its engine as the Mimic Mode table of the ICMPv6 page
+has it.
+
+"""
+from __future__ import annotations
+
+import io
+import ipaddress
+import re
+import unittest
+from typing import TYPE_CHECKING
+
+from tests._support import HAS_SCAPY, VALUES, collect_protocol_warnings, mimic, skip_unless_pinned
+
+if TYPE_CHECKING:
+    from typing import Any
+
+#: Test tier (#1958): per-protocol field tests and a process variable's switch at each
+#: site, interpreter-independent pure Python.
+__tier__ = 'LATEST'
+
+NONCE = bytes(range(1, 9))
+V6, V4 = ipaddress.ip_address('2001:db8::1'), ipaddress.ip_address('192.0.2.1')
+#: A fully-qualified name (RFC 4620 section 4).
+FQDN = b'\x03foo\x07example\x00'
+#: A name of five 63-octet labels, 321 octets in all (RFC 1035 section 2.3.4).
+LONG = b''.join(b'\x3f' + b'a' * 63 for _ in range(5)) + b'\x00'
+QUERY = 'ICMPv6: [TypeNo 139]'
+
+
+def message(kind: int, code: int, qtype: int, data: bytes = b'', flags: int = 0) -> bytes:
+    """A Node Information message of ``kind`` and a zero checksum (RFC 4620 section 4)."""
+    return bytes([kind, code, 0, 0]) + qtype.to_bytes(2, 'big') + flags.to_bytes(2, 'big') + NONCE + data
+
+
+def frame(packet: bytes, length: int) -> bytes:
+    """An IPv6 header carrying ICMPv6 and declaring ``length`` payload octets, then ``packet``."""
+    return (bytes.fromhex('60000000') + length.to_bytes(2, 'big') + bytes([58, 255])
+            + bytes(15) + b'\x01' + bytes(15) + b'\x02' + packet)
+
+
+def parse(packet: bytes) -> 'Any':
+    """``packet`` parsed on its own."""
+    from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+    return ICMPv6(io.BytesIO(packet), len(packet))
+
+
+class NodeInformationTestCase(unittest.TestCase):
+    """Helpers: a parse, its rebuild and a fresh construction, or a refusal."""
+
+    def reads(self, packet: bytes, *warned: str) -> 'Any':
+        """``packet`` parses warning ``warned`` and rebuilds byte-exactly warning it again; a fresh
+        construction is refused the first of them, or builds ``packet`` silently."""
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        with collect_protocol_warnings() as messages:
+            body = parse(packet).info
+        self.assertEqual(messages, list(warned))
+        with collect_protocol_warnings() as messages:
+            rebuilt = ICMPv6.from_data(body)
+        self.assertEqual((rebuilt.data.hex(), messages), (packet.hex(), list(warned)))
+        with collect_protocol_warnings() as messages:
+            if warned:
+                with self.assertRaisesRegex(ProtocolError, f'^{re.escape(warned[0])}$'):
+                    ICMPv6.from_fields(type=body.type, code=body.code, body=body)
+            else:
+                made = ICMPv6.from_fields(type=body.type, code=body.code, body=body)
+                self.assertEqual(made.data.hex(), packet.hex())
+        return body
+
+    def behind(self, part: bytes, length: int) -> 'Any':
+        """``part`` read behind IPv6 declaring ``length`` octets, silently, its frame rebuilt byte-exactly."""
+        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+
+        octets = frame(part, length)
+        with collect_protocol_warnings() as messages:
+            packet = IPv6(io.BytesIO(octets), len(octets))
+            again = IPv6.from_data(packet.info)
+        self.assertEqual((bytes(again).hex(), again.info, messages), (octets.hex(), packet.info, []))
+        return packet.payload
+
+    def refused(self, packet: bytes) -> None:
+        """``packet`` is refused, so kept as ``Raw`` behind IPv6."""
+        from pcapkit.protocols.misc.raw.protocol import Raw
+
+        layer = self.behind(packet, len(packet))
+        self.assertIsInstance(layer, Raw)
+        self.assertEqual(bytes(layer).hex(), packet.hex())
+
+
+class QueryTests(NodeInformationTestCase):
+    """The Query, its Subject as its Code declares it."""
+
+    def test_each_subject_reads_rebuilds_and_is_made(self) -> None:
+        for case, packet, subject, data in (
+                ('IPv6', message(139, 0, 3, V6.packed + b'xy', 0x22), V6, b'xy'),
+                ('IPv4', message(139, 2, 4, V4.packed, 0x02), V4, b''),
+                ('name', message(139, 1, 2, FQDN), 'foo.example.', b''),
+                ('single-component name', message(139, 1, 2, b'\x03foo\x00\x00'), 'foo', b''),
+                ('no name', message(139, 1, 2), None, b''),
+                # RFC 4620 section 6.1: a NOOP's Code is ignored.
+                ('NOOP', message(139, 0, 0, V6.packed), None, V6.packed),
+                ('Code 3', message(139, 3, 2, b'abcd'), None, b'abcd'),
+        ):
+            for value in VALUES:
+                with self.subTest(case=case, mimic=value), mimic(value):
+                    body = self.reads(packet)
+                    self.assertEqual((getattr(body.subject, 'name', body.subject), body.data, body.nonce),
+                                     (subject, data, NONCE))
+
+    def test_the_flags_its_qtype_defines(self) -> None:
+        # RFC 4620 sections 6.3 and 6.4: a Query defines no T flag, and the others are kept as read.
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        fields = ('g_flag', 's_flag', 'l_flag', 'c_flag', 'a_flag')
+        for qtype, flags, unused in ((3, (True,) * 5, 0xFFC1), (4, (None,) * 4 + (True,), 0xFFFD),
+                                     (2, (None,) * 5, 0xFFFF)):
+            with self.subTest(qtype=qtype):
+                body = self.reads(message(139, 1, qtype, flags=0xFFFF))
+                self.assertEqual((tuple(body[name] for name in fields), body.unused), (flags, unused))
+        made = ICMPv6.from_fields(type=139, code=0, body={'qtype': 3, 's_flag': True, 'nonce': NONCE, 'subject': V6})
+        self.assertEqual(made.data.hex(), message(139, 0, 3, V6.packed, 0x10).hex())
+        for body, error in (({'qtype': 2, 'g_flag': True}, 'invalid g_flag: Qtype 2 defines no such flag'),
+                            ({'qtype': 3, 'unused': 0x20}, 'invalid unused: 0x0020 holds a flag Qtype 3 defines'),
+                            ({'qtype': 3, 'unused': 1 << 16}, 'invalid unused: 65536')):
+            with self.subTest(body=body), self.assertRaisesRegex(ProtocolError, f'^ICMPv6: {re.escape(error)}$'):
+                ICMPv6.from_fields(type=139, code=1, body=body)
+
+    def test_a_query_is_made_from_its_fields(self) -> None:
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for subject, data in (('foo.example.', FQDN), ('foo', b'\x03foo\x00\x00')):
+            with self.subTest(subject=subject):
+                made = ICMPv6.from_fields(type=139, code=1, body={'qtype': 2, 'nonce': NONCE, 'subject': subject})
+                self.assertEqual(made.data.hex(), message(139, 1, 2, data).hex())
+        for body, error in (
+                ({'qtype': 2, 'subject': {'labels': (b'a', b'b'), 'qualified': False}},
+                 'ICMPv6: invalid name: single-component but 2 label(s) and pointer None'),
+                ({'qtype': 2, 'subject': 5}, "ICMPv6: invalid name type: <class 'int'>"),
+                # RFC 4620 section 4: a Query's name holds no pointer.
+                ({'qtype': 2, 'subject': {'labels': (b'foo', b'example'), 'literal': 1, 'pointer': 6},
+                  'data': b'\x07example\x00'}, f'{QUERY} invalid Subject Name: compression pointer'),
+        ):
+            with self.subTest(body=body), self.assertRaisesRegex(ProtocolError, f'^{re.escape(error)}$'):
+                ICMPv6.from_fields(type=139, code=1, body=body)
+
+    def test_a_subject_short_of_its_address(self) -> None:
+        for packet in (message(139, 0, 3, V6.packed[:8]), message(139, 2, 4, V4.packed[:2]),
+                       message(139, 0, 3), message(139, 2, 4)):
+            for value in VALUES:
+                with self.subTest(packet=packet.hex(), mimic=value), mimic(value):
+                    # dissect_nodeinfo reads no Subject of a Query with no Data.
+                    if value == 'wireshark' and len(packet) == 16:
+                        self.assertIsNone(self.reads(packet).subject)
+                    else:
+                        self.refused(packet)
+
+    def test_a_compressed_or_long_subject_name(self) -> None:
+        # RFC 4620 section 4: "DNS name compression MUST NOT be used" in a Query.
+        compressed = message(139, 1, 2, b'\x03foo\xc0\x06\x07example\x00')
+        long = message(139, 1, 2, LONG)
+        for value in VALUES:
+            strict = value in (None, 'dpkt')
+            with self.subTest(mimic=value), mimic(value):
+                warned = [f'{QUERY} invalid Subject Name: compression pointer'] if strict else []
+                self.assertEqual(self.reads(compressed, *warned).subject.name, 'foo.example.')
+                warned = [f'{QUERY} invalid name: 321 octets, over 255'] if strict else []
+                subject = self.reads(long, *warned).subject
+                self.assertEqual(subject.name, None if value == 'wireshark' else ('a' * 63 + '.') * 5)
+
+    def test_a_name_unset_refuses(self) -> None:
+        # A pointer loop, a label past the Data, and a bitstring label (RFC 1035 section 3.1).
+        for case, data, kept in (('loop', b'\x03foo\xc0\x04', ('wireshark',)), ('past', b'\x03foo\x07exa', ()),
+                                 ('bitstring', b'\x41\x08\xab\x00', ())):
+            packet = message(139, 1, 2, data)
+            for value in VALUES:
+                with self.subTest(case=case, mimic=value), mimic(value):
+                    if value == 'scapy':
+                        body = self.reads(packet)
+                        self.assertEqual((body.subject, body.data), (None, data))
+                    elif value in kept:
+                        self.assertIsNone(self.reads(packet).subject.name)
+                    else:
+                        self.refused(packet)
+
+    def test_scapy_reads_another_qtype_as_raw(self) -> None:
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for qtype in (1, 5, 300):
+            packet = message(139, 0, qtype, V6.packed)
+            with self.subTest(qtype=qtype), mimic('scapy'):
+                self.refused(packet)
+                error = f'{QUERY} Qtype {qtype} refused, as Scapy reads it'
+                with self.assertRaisesRegex(ProtocolError, f'^{re.escape(error)}$'):
+                    ICMPv6.from_fields(type=139, code=1, body={'qtype': qtype})
+            with self.subTest(qtype=qtype, mimic=None):
+                self.assertEqual(self.reads(packet).subject, V6)
+
+
+class CutTests(NodeInformationTestCase):
+    """A message the capture cuts keeps its Data as captured, but under ``scapy``."""
+
+    def test_each_cut_behind_ipv6_rebuilds_as_captured(self) -> None:
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+        for case, packet, cut, scapy in (
+                ('IPv6 Subject', message(139, 0, 3, V6.packed), 26, None),
+                ('name', message(139, 1, 2, FQDN + b'xyzw'), 31, 'foo.example.'),
+        ):
+            for value in VALUES:
+                with self.subTest(case=case, mimic=value), mimic(value):
+                    layer = self.behind(packet[:cut], len(packet))
+                    if value == 'scapy' and scapy is None:
+                        self.assertNotIsInstance(layer, ICMPv6)
+                        continue
+                    self.assertEqual(ICMPv6.from_data(layer.info).data.hex(), packet[:cut].hex())
+                    subject = layer.info.subject
+                    self.assertEqual(getattr(subject, 'name', subject), scapy if value == 'scapy' else None)
+
+
+@unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
+class ScapyTests(unittest.TestCase):
+    """The ``scapy`` rows the installed Scapy backs."""
+
+    def setUp(self) -> None:
+        from scapy import VERSION
+
+        skip_unless_pinned(self, 'scapy', VERSION)
+
+    def test_the_installed_scapy_reads_each_raw_row_as_raw(self) -> None:
+        from scapy.layers.inet6 import IPv6
+        from scapy.packet import Raw
+
+        for packet, cut in ((message(139, 0, 1, V6.packed), None), (message(139, 0, 3, V6.packed[:8]), None),
+                            (message(139, 0, 3, V6.packed), 26)):
+            with self.subTest(packet=packet.hex(), cut=cut):
+                self.assertIsInstance(IPv6(frame(packet[:cut], len(packet))).payload, Raw)
+
+    def test_the_installed_scapy_keeps_a_name_as_its_octets(self) -> None:
+        from scapy.layers.inet6 import IPv6
+
+        for data in (b'\x03foo\xc0\x04', b'\x03foo\x07exa', LONG):
+            packet = message(139, 1, 2, data)
+            with self.subTest(data=data[:8].hex()):
+                self.assertEqual(IPv6(frame(packet, len(packet))).payload.getfieldval('data'), (1, data))
+
+
+if __name__ == '__main__':
+    unittest.main()

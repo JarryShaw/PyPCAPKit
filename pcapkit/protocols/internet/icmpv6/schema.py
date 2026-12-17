@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
+from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
 from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH
@@ -29,7 +30,7 @@ __all__ = [
     'ICMPv6Type', 'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
+    'Redirect', 'NodeInformation', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
     'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
@@ -2062,6 +2063,27 @@ class Redirect(ICMPv6Type, code=Enum_Type.Redirect_Message):
         def __init__(self, reserved: 'bytes', target_address: 'IPv6Address | str | bytes | int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      destination_address: 'IPv6Address | str | bytes | int',
                      options: 'list[NDOption | bytes]') -> 'None': ...
+
+
+@schema_final
+class NodeInformation(ICMPv6Type, code=Enum_Type.ICMP_Node_Information_Query):
+    """Header schema for ICMPv6 Node Information Query messages (:rfc:`4620#section-4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Qtype.
+    qtype: 'Enum_Qtype' = EnumField(length=2, namespace=Enum_Qtype)
+    #: Flags, as the Qtype defines them.
+    flags: 'int' = UInt16Field()
+    #: Nonce.
+    nonce: 'bytes' = BytesField(length=8)
+    #: Data.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, qtype: 'Enum_Qtype', flags: 'int', nonce: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final

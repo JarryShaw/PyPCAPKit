@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
+from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
 from pcapkit.const.icmpv6.router_preference import RouterPreference as Enum_RouterPreference
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
@@ -40,7 +41,8 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
-from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_name, text_to_labels
+from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
+                                                text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import hoist_short_read
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
@@ -49,7 +51,7 @@ from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, IND_REQUIRED_OPTIONS,
                                                      MIPV6_FIXED_LENGTH, MLD_FIXED_LENGTH,
                                                      MLDV2_QUERY_SOURCES_OFFSET, MPL_SEED_ID_LENGTH,
-                                                     ND_MESSAGE_TYPES, ND_OPTIONS_OFFSET,
+                                                     ND_MESSAGE_TYPES, ND_OPTIONS_OFFSET, NI_FLAGS,
                                                      PREF64_PREFIX_LENGTH)
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -92,6 +94,8 @@ from pcapkit.protocols.internet.icmpv6.data import NDOption as Data_NDOption
 from pcapkit.protocols.internet.icmpv6.data import \
     NeighborAdvertisement as Data_NeighborAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import NeighborSolicitation as Data_NeighborSolicitation
+from pcapkit.protocols.internet.icmpv6.data import NodeInformationQuery as Data_NodeInformationQuery
+from pcapkit.protocols.internet.icmpv6.data import NodeName as Data_NodeName
 from pcapkit.protocols.internet.icmpv6.data import NonceOption as Data_NonceOption
 from pcapkit.protocols.internet.icmpv6.data import PacketTooBig as Data_PacketTooBig
 from pcapkit.protocols.internet.icmpv6.data import ParameterProblem as Data_ParameterProblem
@@ -158,6 +162,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     NeighborAdvertisement as Schema_NeighborAdvertisement
 from pcapkit.protocols.internet.icmpv6.schema import \
     NeighborSolicitation as Schema_NeighborSolicitation
+from pcapkit.protocols.internet.icmpv6.schema import NodeInformation as Schema_NodeInformation
 from pcapkit.protocols.internet.icmpv6.schema import NonceOption as Schema_NonceOption
 from pcapkit.protocols.internet.icmpv6.schema import PacketTooBig as Schema_PacketTooBig
 from pcapkit.protocols.internet.icmpv6.schema import ParameterProblem as Schema_ParameterProblem
@@ -190,7 +195,7 @@ from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolErro
 from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
-    from ipaddress import IPv6Address
+    from ipaddress import IPv4Address, IPv6Address
     from typing import (Any, Callable, DefaultDict, Dict, Iterable, List, Mapping, NoReturn,
                         Optional, Tuple, Union)
 
@@ -270,6 +275,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Redirect Message
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_redirect`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_redirect`
+       * - ICMP Node Information Query
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_node_information_query`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_node_information_query`
        * - Inverse Neighbor Discovery Solicitation / Inverse Neighbor Discovery Advertisement
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_inverse_neighbor_discovery`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_inverse_neighbor_discovery`
@@ -426,6 +434,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Neighbor_Solicitation:               'neighbor_solicitation',
             Enum_Type.Neighbor_Advertisement:              'neighbor_advertisement',
             Enum_Type.Redirect_Message:                    'redirect',
+            Enum_Type.ICMP_Node_Information_Query:         'node_information_query',
             Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: 'inverse_neighbor_discovery',
             Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 'inverse_neighbor_discovery',
             Enum_Type.Version_2_Multicast_Listener_Report: 'mldv2_report',
@@ -1598,6 +1607,98 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             target_address=schema.target_address,
             destination_address=schema.destination_address,
             options=self._read_nd_options(schema.options),
+        )
+
+    def _read_data_type_node_information_query(self, schema: 'Schema_NodeInformation', *,
+                                               header: 'Schema_ICMPv6',
+                                               length: 'int') -> 'Data_NodeInformationQuery':
+        """Read ICMPv6 Node Information Query message.
+
+        Structure of ICMPv6 Node Information Query message [:rfc:`4620#section-4`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |           Checksum            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |             Qtype             |             Flags             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           +                             Nonce                             +
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           /                             Data                              /
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The Code declares the Data, the Subject. The Data of a NOOP Query,
+        whose Code is ignored (:rfc:`4620#section-6.1`), of another Code, and
+        of a message the capture cut, but under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, is kept as
+        captured, as are the octets past the Subject.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: If the Data ends inside the address the Code
+                declares, or is empty there, but under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``; if
+                :meth:`_read_node_name` refuses the name, but under
+                ``'scapy'``; or, under ``'scapy'``, if the Qtype is not 0, 2, 3
+                or 4.
+
+        Warns:
+            ProtocolWarning: As :meth:`_read_node_name` warns.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: Scapy 2.8.0's ``_niquery_guesser`` reads a Query of another Qtype as ``Raw``.
+        if config.MIMIC == 'scapy' and schema.qtype not in (0, 2, 3, 4):
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] Qtype {schema.qtype} refused, as Scapy reads it',
+                          mimic='refuse')
+        subject, data = None, schema.data  # type: Optional[IPv6Address | IPv4Address | Data_NodeName], bytes
+        # NOTE: Scapy 2.8.0 reads a message the capture cuts from the octets captured, which
+        # ``IPv6.extract_padding`` gives it alone; the short read holds zeros past them.
+        record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+        held = len(data) if record is None else record[1] if record[0] == 'data' else 0
+        decoded = (schema.qtype != Enum_Qtype.NOOP and header.code in (0, 1, 2)
+                   and (config.MIMIC == 'scapy' or not self._cut_short(schema)))
+        if decoded and header.code != 1:
+            size = 4 if header.code == 2 else 16
+            # NOTE: dissect_nodeinfo reads no Subject of a Query with no Data.
+            if held < size and (held or config.MIMIC != 'wireshark'):
+                raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid format: {held} octet(s) '
+                                    f'hold no {size}-octet Subject Address')
+            if held:
+                subject, data = ipaddress.ip_address(data[:size]), data[size:]
+        elif decoded and held:
+            try:
+                subject, end = self._read_node_name(data[:held], 0, message=header.type)
+                data = data[end:]
+            except ProtocolError:
+                # NOTE: Scapy 2.8.0 keeps the name as its octets, which only ``i2repr`` decodes.
+                if config.MIMIC != 'scapy':
+                    raise
+        return Data_NodeInformationQuery(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            qtype=schema.qtype,
+            **self._read_ni_flags(schema.qtype, schema.flags),
+            nonce=schema.nonce,
+            subject=subject,
+            data=data,
         )
 
     def _read_data_type_inverse_neighbor_discovery(self, schema: 'Schema_InverseNeighborDiscovery', *,
@@ -3701,6 +3802,63 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
+    def _make_data_type_node_information_query(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                               message: 'Optional[Data_NodeInformationQuery]' = None, /, *,
+                                               qtype: 'Enum_Qtype | int' = Enum_Qtype.NOOP,
+                                               g_flag: 'Optional[bool]' = None, s_flag: 'Optional[bool]' = None,
+                                               l_flag: 'Optional[bool]' = None, c_flag: 'Optional[bool]' = None,
+                                               a_flag: 'Optional[bool]' = None, unused: 'int' = 0,
+                                               nonce: 'bytes' = bytes(8),
+                                               subject: 'Optional[IPv6Address | IPv4Address | Data_NodeName | Mapping[str, Any] | str]' = None,  # pylint: disable=line-too-long
+                                               data: 'bytes' = b'',
+                                               **kwargs: 'Any') -> 'Schema_NodeInformation':
+        """Make ICMPv6 Node Information Query message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            qtype: Qtype.
+            g_flag: G flag, see :meth:`_make_ni_flags`.
+            s_flag: S flag, as ``g_flag``.
+            l_flag: L flag, as ``g_flag``.
+            c_flag: C flag, as ``g_flag``.
+            a_flag: A flag, as ``g_flag``.
+            unused: flags the Qtype defines none for, in place.
+            nonce: nonce, 8 octets.
+            subject: Subject: an address object, which the Code given to
+                :meth:`make` declares as 0 for IPv6 and 2 for IPv4, or a name,
+                which Code 1 declares, as :meth:`_make_node_name` takes it.
+            data: octets past the Subject.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field, as
+                :meth:`_make_ni_flags` and :meth:`_make_node_name` refuse it.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            qtype, unused, nonce, subject, data = (message.qtype, message.unused, message.nonce, message.subject,
+                                                   message.data)
+            g_flag, s_flag, l_flag, c_flag, a_flag = (message.g_flag, message.s_flag, message.l_flag,
+                                                      message.c_flag, message.a_flag)
+        qtype = self._make_index(qtype, Enum_Qtype, bits=16, name='qtype')
+        if isinstance(subject, (ipaddress.IPv4Address, ipaddress.IPv6Address)):
+            octets = subject.packed
+        else:
+            octets = b'' if subject is None else self._make_node_name(subject)
+        return Schema_NodeInformation(
+            qtype=qtype,
+            flags=self._make_ni_flags(qtype, unused, g_flag=g_flag, s_flag=s_flag, l_flag=l_flag, c_flag=c_flag,
+                                      a_flag=a_flag),
+            nonce=self._make_octets(nonce, size=8, name='nonce'),
+            data=octets + bytes(data),
+        )
+
     def _make_data_type_inverse_neighbor_discovery(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                                    message: 'Optional[Data_InverseNeighborDiscovery]' = None, /, *,
                                                    reserved: 'bytes' = b'\x00\x00\x00\x00',
@@ -5685,6 +5843,156 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             end = len(field) + 1
         name = name_to_text([item.encode('utf-8') for item in labels])
         return Data_RawName(name=name, data=field[pos:end]), end
+
+    def _read_ni_flags(self, qtype: 'Enum_Qtype', flags: 'int') -> 'dict[str, Any]':
+        """Read the Flags field of a Node Information message.
+
+        Only the flags the Qtype defines are decoded, as
+        :data:`~pcapkit.protocols.internet.icmpv6.const.NI_FLAGS` gives them.
+
+        Args:
+            qtype: Qtype of the message.
+            flags: the Flags field.
+
+        Returns:
+            Each flag by its data model's name, :obj:`None` where the Qtype
+            defines none, and ``unused``, the bits of those it defines none
+            for, in place.
+
+        .. versionadded:: 1.13.0
+
+        """
+        defined = NI_FLAGS.get(qtype, {})
+        # NOTE: The others are "ignored on reception" (RFC 4620 section 4), so they are kept as read.
+        result = {name: bool(flags & defined[name]) if name in defined else None
+                  for name in ('g_flag', 's_flag', 'l_flag', 'c_flag', 'a_flag')}  # type: dict[str, Any]
+        result['unused'] = flags & ~sum(defined.values())
+        return result
+
+    def _make_ni_flags(self, qtype: 'Enum_Qtype | int', unused: 'int', **flags: 'Optional[bool]') -> 'int':
+        """Make the Flags field of a Node Information message, as :meth:`_read_ni_flags` reads it.
+
+        Args:
+            qtype: Qtype of the message.
+            unused: the bits of the flags the Qtype defines none for, in place.
+            **flags: each flag by its data model's name; one the Qtype defines
+                is unset where :obj:`None`, and one it defines none for is
+                :obj:`None`.
+
+        Returns:
+            The Flags field.
+
+        Raises:
+            ProtocolError: If a flag the Qtype defines none for is not
+                :obj:`None`, or ``unused`` does not fit in 16 bits or holds a
+                flag the Qtype defines.
+
+        .. versionadded:: 1.13.0
+
+        """
+        defined = NI_FLAGS.get(qtype, {})
+        value = self._make_uint(unused, bits=16, name='unused')
+        if value & sum(defined.values()):
+            raise ProtocolError(f'{self.alias}: invalid unused: {value:#06x} holds a flag Qtype {qtype} defines')
+        for name, flag in flags.items():
+            if flag is not None and name not in defined:
+                raise ProtocolError(f'{self.alias}: invalid {name}: Qtype {qtype} defines no such flag')
+            if flag is not None:
+                value |= defined[name] * self._make_uint(flag, bits=1, name=name)
+        return value
+
+    def _read_node_name(self, data: 'bytes', pos: 'int', *, message: 'int') -> 'tuple[Data_NodeName, int]':
+        """Read a name of a Node Information message (:rfc:`4620#section-4`).
+
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+        ``get_dns_name`` takes the compression pointers as looping at one back
+        to a target it followed, or past the 255th
+        (:file:`epan/dissectors/packet-icmpv6.c`,
+        :file:`epan/dissectors/packet-dns.c`).
+
+        Args:
+            data: the Data field
+            pos: offset of the name in ``data``
+            message: ICMPv6 type of the message
+
+        Returns:
+            The name, and the offset just past it in ``data``.
+
+        Raises:
+            ProtocolError: If the name runs past ``data``, holds a label type
+                other than a plain label or a pointer, or its pointers loop,
+                but under ``'wireshark'``; or, on a construction, if it holds
+                a pointer, or is over 255 octets, unless ``'wireshark'`` or
+                ``'scapy'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the name holds a
+                pointer (:rfc:`4620#section-4`), or is over the 255 octets of
+                :rfc:`1035#section-2.3.4`, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'scapy'``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        wireshark = config.MIMIC == 'wireshark'
+        seen, looped = set(), False  # type: set[int], bool
+
+        def follow(offset: 'int', target: 'int') -> 'bool':  # pylint: disable=unused-argument
+            nonlocal looped
+            looped = target in seen or len(seen) >= _WIRESHARK_MAX_DNAME_LEN
+            seen.add(target)
+            return not looped
+
+        if wireshark:
+            labels, literal, pointer, end = read_name(data, pos, follow=follow, alias=self.alias)
+        else:
+            labels, literal, pointer, end = read_name(data, pos, alias=self.alias)
+        qualified = not (len(labels) == 1 and pointer is None and data[end:end + 1] == b'\x00')
+        if pointer is not None:
+            nonconforming(f'{self.alias}: [TypeNo {message}] invalid Subject Name: compression pointer',
+                          mimic=self._mimic(wireshark='accept', scapy='accept'))
+        if name_length(labels) > NAME_LIMIT:
+            nonconforming(f'{self.alias}: [TypeNo {message}] invalid name: {name_length(labels)} octets, over '
+                          f'{NAME_LIMIT}', mimic=self._mimic(wireshark='accept', scapy='accept'))
+        text = None if wireshark and (looped or name_length(labels) > NAME_LIMIT) else name_to_text(labels)
+        return Data_NodeName(name=text if qualified or text is None else text[:-1], labels=labels, literal=literal,
+                             pointer=pointer, qualified=qualified), end + (not qualified)
+
+    def _make_node_name(self, name: 'Data_NodeName | Mapping[str, Any] | str') -> 'bytes':
+        """Make a name of a Node Information message, as :meth:`_read_node_name` reads it.
+
+        Args:
+            name: the name, as its data model or a mapping of its ``labels``,
+                ``literal``, ``pointer`` and ``qualified``; or in presentation
+                form (:rfc:`1035#section-5.1`), single-component where it is
+                one label and no trailing dot.
+
+        Returns:
+            The name's octets.
+
+        Raises:
+            ProtocolError: If ``name`` is of none of those types, is
+                single-component but not one label and the root label, or
+                :func:`~pcapkit.corekit.schema.domain_name.make_name` refuses
+                it.
+
+        .. versionadded:: 1.13.0
+
+        """
+        literal, pointer = None, None  # type: Optional[int], Optional[int]
+        if isinstance(name, str):
+            labels = text_to_labels(name, alias=self.alias)
+            qualified = name.endswith('.') or len(labels) != 1
+        elif isinstance(name, collections.abc.Mapping):
+            labels, literal, pointer = tuple(name.get('labels', ())), name.get('literal'), name.get('pointer')
+            qualified = name.get('qualified', True)
+        else:
+            raise ProtocolError(f'{self.alias}: invalid name type: {name.__class__}')
+        if not qualified and (len(labels) != 1 or pointer is not None):
+            raise ProtocolError(f'{self.alias}: invalid name: single-component but {len(labels)} label(s) '
+                                f'and pointer {pointer!r}')
+        return make_name(labels, literal=literal, pointer=pointer, alias=self.alias) + b'\x00' * (not qualified)
 
     def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
         """Verify the checksum over the pseudo-header of the enclosing IP layer.

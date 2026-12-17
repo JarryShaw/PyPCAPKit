@@ -7,13 +7,14 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
-    from ipaddress import IPv6Address
+    from ipaddress import IPv4Address, IPv6Address
     from typing import Optional
 
     from typing_extensions import Literal
 
     from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
     from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
+    from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
     from pcapkit.const.icmpv6.router_preference import RouterPreference as Enum_RouterPreference
     from pcapkit.const.icmpv6.type import Type as Enum_Type
     from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
@@ -29,11 +30,11 @@ __all__ = [
     'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDv1', 'MLDv2Query', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
+    'Redirect', 'NodeInformationQuery', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
     'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
-    'MulticastAddressRecord', 'ILNPLocator', 'MPLSeedInfo',
+    'MulticastAddressRecord', 'NodeName', 'ILNPLocator', 'MPLSeedInfo',
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
@@ -518,6 +519,79 @@ class Redirect(ICMPv6):
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      reserved: 'bytes', target_address: 'IPv6Address', destination_address: 'IPv6Address',
                      options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+
+
+@info_final
+class NodeName(Data):
+    """Data model for a name in a Node Information message (:rfc:`4620#section-4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Name in presentation form (:rfc:`1035#section-5.1`), with no trailing
+    #: dot where it is single-component; :obj:`None` under
+    #: :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` where its
+    #: pointers loop or it is too long.
+    name: 'Optional[str]'
+    #: Every label of the name, the root's left out.
+    labels: 'tuple[bytes, ...]'
+    #: How many of :attr:`labels` are written in full.
+    literal: 'int'
+    #: Compression pointer ending the name, an offset from the Data field's
+    #: first octet; :obj:`None` where the root label ends it.
+    pointer: 'Optional[int]'
+    #: Whether the name is fully qualified, not a single label followed by two
+    #: zero-length labels.
+    qualified: 'bool'
+
+    if TYPE_CHECKING:
+        def __init__(self, name: 'Optional[str]', labels: 'tuple[bytes, ...]', literal: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     pointer: 'Optional[int]', qualified: 'bool') -> 'None': ...
+
+
+@info_final
+class NodeInformationQuery(ICMPv6):
+    """Data model for an ICMPv6 Node Information Query (type 139, :rfc:`4620#section-4`).
+
+    ``code`` declares :attr:`subject`: an IPv6 address (0), a name or none
+    (1), or an IPv4 address (2).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Qtype.
+    qtype: 'Enum_Qtype'
+    #: G flag (:rfc:`4620#section-6.3`); :obj:`None` where the Qtype defines
+    #: none.
+    g_flag: 'Optional[bool]'
+    #: S flag (:rfc:`4620#section-6.3`), as :attr:`g_flag`.
+    s_flag: 'Optional[bool]'
+    #: L flag (:rfc:`4620#section-6.3`), as :attr:`g_flag`.
+    l_flag: 'Optional[bool]'
+    #: C flag (:rfc:`4620#section-6.3`), as :attr:`g_flag`.
+    c_flag: 'Optional[bool]'
+    #: A flag (:rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`), as
+    #: :attr:`g_flag`.
+    a_flag: 'Optional[bool]'
+    #: Flags the Qtype defines none for, in place, as captured.
+    unused: 'int'
+    #: Nonce.
+    nonce: 'bytes'
+    #: Subject, as ``code`` declares it; :obj:`None` where there is none or it
+    #: is not decoded.
+    subject: 'Optional[IPv6Address | IPv4Address | NodeName]'
+    #: Octets past :attr:`subject`, or the Data field where it is
+    #: :obj:`None`, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     qtype: 'Enum_Qtype', g_flag: 'Optional[bool]', s_flag: 'Optional[bool]',
+                     l_flag: 'Optional[bool]', c_flag: 'Optional[bool]', a_flag: 'Optional[bool]', unused: 'int',
+                     nonce: 'bytes', subject: 'Optional[IPv6Address | IPv4Address | NodeName]',
+                     data: 'bytes') -> 'None': ...
 
 
 @info_final
