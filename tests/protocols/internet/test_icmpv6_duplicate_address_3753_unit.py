@@ -230,6 +230,27 @@ class MakeTests(unittest.TestCase):
                                  (bytes([type_, code]), DUPLICATE_ADDRESS_OPTIONS_OFFSET.get(code & 0x0F, 4),
                                   octets.hex(), []))
 
+    def test_a_field_leaves_the_rest_to_the_code(self) -> None:
+        """``tid`` alone makes an EDAR of P-Field 0 and ``p_field`` alone the ROVR its Code sizes, read back exactly."""
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+        for suffix, (field, given), value in itertools.product(range(1, 5), (('tid', 1), ('p_field', 0)), VALUES):
+            if field == 'p_field' and value == 'wireshark':
+                continue  # tshark reads no P-Field, so one is refused, see test_refusals
+            # Checksum and Lifetime zero, a first octet of P-Field 0, or of Status 0 under wireshark, a ROVR of
+            # 64 bits per Code Suffix (RFC 8505 section 4.2), then the Registered Address ::.
+            rovr = bytes(8 * suffix)
+            octets = bytes([157, suffix, 0, 0, 0, given if field == 'tid' else 0, 0, 0]) + rovr + bytes(16)
+            first = {'status': 0, 'p_field': None} if value == 'wireshark' else {'status': None, 'p_field': 0}
+            with self.subTest(code=suffix, field=field, mimic=value), mimic(value):
+                with reported() as messages:
+                    made = bytes(ICMPv6.from_fields(type=157, code=suffix, body={field: given}))
+                    info = ICMPv6(io.BytesIO(made), len(made)).info
+                    again = bytes(ICMPv6.from_data(info))
+                self.assertEqual((made.hex(), again.hex(), messages), (octets.hex(), octets.hex(), []))
+                self.assertEqual({key: info[key] for key in (*first, 'tid', 'rovr')},
+                                 {**first, 'tid': octets[5], 'rovr': rovr})
+
     def test_refusals(self) -> None:
         """Fields the Code does not lay out, or out of range, are refused, under ``wireshark`` as it reads them."""
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
