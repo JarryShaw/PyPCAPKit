@@ -32,6 +32,7 @@ from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.router_preference import RouterPreference as Enum_RouterPreference
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
+from pcapkit.const.ipv6.seed_id import SeedID as Enum_SeedID
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.module import ModuleDescriptor
@@ -46,8 +47,8 @@ from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_Mobilit
 from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, IND_REQUIRED_OPTIONS,
                                                      MLD_FIXED_LENGTH, MLDV2_QUERY_SOURCES_OFFSET,
-                                                     ND_MESSAGE_TYPES, ND_OPTIONS_OFFSET,
-                                                     PREF64_PREFIX_LENGTH)
+                                                     MPL_SEED_ID_LENGTH, ND_MESSAGE_TYPES,
+                                                     ND_OPTIONS_OFFSET, PREF64_PREFIX_LENGTH)
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
@@ -72,6 +73,8 @@ from pcapkit.protocols.internet.icmpv6.data import \
 from pcapkit.protocols.internet.icmpv6.data import MLDv1 as Data_MLDv1
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Query as Data_MLDv2Query
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Report as Data_MLDv2Report
+from pcapkit.protocols.internet.icmpv6.data import MPLControlMessage as Data_MPLControlMessage
+from pcapkit.protocols.internet.icmpv6.data import MPLSeedInfo as Data_MPLSeedInfo
 from pcapkit.protocols.internet.icmpv6.data import MTUOption as Data_MTUOption
 from pcapkit.protocols.internet.icmpv6.data import \
     MulticastAddressRecord as Data_MulticastAddressRecord
@@ -132,6 +135,7 @@ from pcapkit.protocols.internet.icmpv6.schema import MLDv1 as Schema_MLDv1
 from pcapkit.protocols.internet.icmpv6.schema import \
     MLDv2QueryExtension as Schema_MLDv2QueryExtension
 from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2Report
+from pcapkit.protocols.internet.icmpv6.schema import MPLControlMessage as Schema_MPLControlMessage
 from pcapkit.protocols.internet.icmpv6.schema import MTUOption as Schema_MTUOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     MulticastAddressRecord as Schema_MulticastAddressRecord
@@ -169,7 +173,7 @@ from pcapkit.protocols.internet.icmpv6.schema import (_mldv2_record_overrun,
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import (constructing, frame_depth, scapy_nd_option_reader,
                                            scapy_reads_captured)
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError
@@ -274,6 +278,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - ILNPv6 Locator Update
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_ilnpv6_locator_update`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_ilnpv6_locator_update`
+       * - MPL Control Message
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mpl_control_message`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mpl_control_message`
        * - Extended Echo Request
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_extended_echo_request`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_extended_echo_request`
@@ -368,8 +375,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Decodes the Experimental Mobility messages (:rfc:`4065`), Extended Echo
        (:rfc:`8335`), and the ICMP Extension Structure of :rfc:`4884` after the
        original datagram of Destination Unreachable and Time Exceeded
-       (:issue:`3750`); Multicast Router Discovery (:rfc:`4286`) and the ILNPv6
-       Locator Update (:rfc:`6743`) (:issue:`3752`).
+       (:issue:`3750`); Multicast Router Discovery (:rfc:`4286`), the ILNPv6
+       Locator Update (:rfc:`6743`) and the MPL Control Message (:rfc:`7731`)
+       (:issue:`3752`).
 
     """
 
@@ -408,6 +416,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Multicast_Router_Solicitation:       'multicast_router_discovery',
             Enum_Type.Multicast_Router_Termination:        'multicast_router_discovery',
             Enum_Type.ILNPv6_Locator_Update_Message:       'ilnpv6_locator_update',
+            Enum_Type.MPL_Control_Message:                 'mpl_control_message',
             Enum_Type.Extended_Echo_Request:               'extended_echo_request',
             Enum_Type.Extended_Echo_Reply:                 'extended_echo_reply',
         },
@@ -2025,6 +2034,87 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             reserved=schema.reserved,
             locators=tuple(locators),
             data=data,
+        )
+
+    def _read_data_type_mpl_control_message(self, schema: 'Schema_MPLControlMessage', *, header: 'Schema_ICMPv6',
+                                            length: 'int') -> 'Data_MPLControlMessage':
+        """Read ICMPv6 MPL Control Message.
+
+        Structure of ICMPv6 MPL Control Message [:rfc:`7731#section-6.2`], and
+        of each MPL Seed Info in it [:rfc:`7731#section-6.3`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           .                      MPL Seed Info[0..n]                      .
+           .                                                               .
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   min-seqno   |  bm-len   | S |   seed-id (0/2/8/16 octets)   |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           .            buffered-mpl-messages (variable length)            .
+           .                                                               .
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Past a cut no entry is decoded, so the octets after the header are all
+        ``data``.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: If an entry runs past the message.
+
+        Warns:
+            ProtocolWarning: If, under :data:`~pcapkit.utilities.config.MIMIC`
+                ``'wireshark'``, the Code is not 0, which Wireshark flags; no
+                entry is then decoded, as Wireshark decodes none.
+
+        .. versionadded:: 1.13.0
+
+        """
+        data, seeds, offset = schema.data, [], 0  # type: bytes, list[Data_MPLSeedInfo], int
+        cut = self._cut_short(schema)
+        if header.code and config.MIMIC == 'wireshark' and not cut:
+            # NOTE: RFC 7731 section 6.2 gives Code 0; dissect_mpl_control flags any other and reads no entry
+            # (epan/dissectors/packet-icmpv6.c), which the mimic owes as a warning (#3359).
+            anomalous(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0, which Wireshark '
+                      'flags')
+            cut = True
+        while not cut and offset < len(data):
+            flags = data[offset + 1] if offset + 1 < len(data) else 0
+            kind = Enum_SeedID.get(flags & 0b11)
+            start = offset + 2 + MPL_SEED_ID_LENGTH[kind]
+            end = start + (flags >> 2)
+            if end > len(data):
+                raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid MPL Seed Info: the one at octet '
+                                    f'{offset} runs past the {len(data)} octet(s) after the header')
+            seeds.append(Data_MPLSeedInfo(
+                min_seqno=data[offset],
+                seed_type=kind,
+                seed_id=int.from_bytes(data[offset + 2:start], 'big') if MPL_SEED_ID_LENGTH[kind] else None,
+                buffered=data[start:end],
+            ))
+            offset = end
+        return Data_MPLControlMessage(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            seeds=tuple(seeds),
+            data=data[offset:],
         )
 
     def _read_data_type_extended_echo_request(self, schema: 'Schema_ExtendedEchoRequest', *,
@@ -3782,6 +3872,49 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=b''.join(octets) + bytes(data),
         )
 
+    def _make_data_type_mpl_control_message(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                            message: 'Optional[Data_MPLControlMessage]' = None, /, *,
+                                            seeds: 'Optional[Iterable[dict[str, Any] | Data_MPLSeedInfo]]' = None,
+                                            data: 'bytes' = b'',
+                                            **kwargs: 'Any') -> 'Schema_MPLControlMessage':
+        """Make ICMPv6 MPL Control Message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            seeds: MPL Seed Info entries, each an
+                :class:`~pcapkit.protocols.internet.icmpv6.data.MPLSeedInfo` or
+                a :obj:`dict` of the keyword arguments :meth:`_make_mpl_seed`
+                takes.
+            data: octets of the entries, in their place.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If both ``seeds`` and ``data`` are given, or an
+                entry is refused, see :meth:`_make_mpl_seed`.
+            UnexpectedKeyword: If an entry given as a :obj:`dict` holds a key
+                that :meth:`_make_mpl_seed` does not take.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            seeds, data = message.seeds, message.data
+        octets = []  # type: list[bytes]
+        for index, entry in enumerate(() if seeds is None else seeds):
+            if isinstance(entry, dict):
+                self._check_builder(self._make_mpl_seed, entry, name=f'[Seed {index}]', positional=0)
+                octets.append(self._make_mpl_seed(**entry))
+            else:
+                octets.append(self._make_mpl_seed(entry))
+        if octets and data:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] both MPL Seed Info entries and the octets in '
+                                'their place given')
+        return Schema_MPLControlMessage(data=b''.join(octets) + bytes(data))
+
     def _make_data_type_extended_echo_request(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                               message: 'Optional[Data_ExtendedEchoRequest]' = None, /, *,
                                               id: 'int' = 0, seq: 'int' = 0, reserved: 'int' = 0,  # pylint: disable=redefined-builtin
@@ -4834,6 +4967,60 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return (self._make_pack(self._make_uint(locator, bits=64, name='locator'), size=8)
                 + self._make_pack(self._make_uint(preference, bits=16, name='preference'), size=2)
                 + self._make_pack(self._make_uint(lifetime, bits=16, name='lifetime'), size=2))
+
+    def _make_mpl_seed(self, seed: 'Optional[Data_MPLSeedInfo]' = None, *,
+                       min_seqno: 'int' = 0, seed_type: 'Optional[Enum_SeedID | int]' = None,
+                       seed_id: 'Optional[int]' = None, buffered: 'bytes' = b'',
+                       **kwargs: 'Any') -> 'bytes':  # pylint: disable=unused-argument
+        """Make an MPL Seed Info (:rfc:`7731#section-6.3`).
+
+        Args:
+            seed: entry data, taking precedence over the keyword arguments
+                below.
+            min_seqno: lower-bound sequence number of the MPL Seed.
+            seed_type: seed-id type (``S`` field); inferred from ``seed_id``
+                if not given, the shortest that holds it.
+            seed_id: MPL Seed ID, ignored when the seed-id type is
+                :attr:`~pcapkit.const.ipv6.seed_id.SeedID.IPV6_SOURCE_ADDRESS`,
+                as the seed is then the IPv6 source address.
+            buffered: the buffered-mpl-messages bit vector.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed entry.
+
+        Raises:
+            ProtocolError: If ``seed_type`` is a name, a :obj:`bool`, or a
+                member or code that does not fit in two bits; if ``seed_id`` is
+                missing or does not fit the seed-id type; if ``buffered`` holds
+                more than 63 octets; or if ``min_seqno`` does not fit its
+                field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if seed is not None:
+            min_seqno, seed_type, seed_id, buffered = seed.min_seqno, seed.seed_type, seed.seed_id, seed.buffered
+        if seed_type is not None:
+            kind = self._make_index(seed_type, Enum_SeedID, bits=2, name='seed-id type')  # type: Enum_SeedID | int
+        elif seed_id is None:
+            kind = Enum_SeedID.IPV6_SOURCE_ADDRESS
+        elif self._make_uint(seed_id, bits=128, name='seed-id') < 1 << 16:
+            kind = Enum_SeedID.SEEDID_16_BIT_UNSIGNED_INTEGER
+        elif seed_id < 1 << 64:
+            kind = Enum_SeedID.SEEDID_64_BIT_UNSIGNED_INTEGER
+        else:
+            kind = Enum_SeedID.SEEDID_128_BIT_UNSIGNED_INTEGER
+        size = MPL_SEED_ID_LENGTH[kind]
+        if size and seed_id is None:
+            raise ProtocolError(f'{self.alias}: missing MPL seed-id for seed-id type {kind}')
+        if len(buffered) > 63:
+            raise ProtocolError(f'{self.alias}: invalid buffered-mpl-messages: {len(buffered)} octets, past the '
+                                '63 bm-len holds')
+        return (self._make_pack(self._make_uint(min_seqno, bits=8, name='min-seqno'))
+                + self._make_pack(len(buffered) << 2 | kind)
+                + (self._make_pack(self._make_uint(seed_id, bits=8 * size, name='seed-id'), size=size) if size else b'')
+                + bytes(buffered))
 
     def _read_nd_options(self, options_schema: 'list[Schema_NDOption]') -> 'NDOptions':
         """Read Neighbor Discovery options.

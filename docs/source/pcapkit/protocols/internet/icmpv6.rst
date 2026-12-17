@@ -28,8 +28,9 @@ Octets      Bits        Name                    Description
    and the ICMP Extension Structure after the original datagram field; the
    Experimental Mobility message of :rfc:`4065` and the Extended Echo Request
    and Reply of :rfc:`8335` are read and made (:issue:`3750`), and so are the
-   Multicast Router Discovery messages of :rfc:`4286` and the ILNPv6 Locator
-   Update of :rfc:`6743` (:issue:`3752`).
+   Multicast Router Discovery messages of :rfc:`4286`, the ILNPv6 Locator
+   Update of :rfc:`6743` and the MPL Control Message of :rfc:`7731`
+   (:issue:`3752`).
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.protocol.ICMPv6
    :no-members:
@@ -84,6 +85,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_multicast_router_advertisement
    .. automethod:: _read_data_type_multicast_router_discovery
    .. automethod:: _read_data_type_ilnpv6_locator_update
+   .. automethod:: _read_data_type_mpl_control_message
    .. automethod:: _read_data_type_extended_echo_request
    .. automethod:: _read_data_type_extended_echo_reply
    .. automethod:: _read_opt_none
@@ -120,6 +122,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data_type_multicast_router_advertisement
    .. automethod:: _make_data_type_multicast_router_discovery
    .. automethod:: _make_data_type_ilnpv6_locator_update
+   .. automethod:: _make_data_type_mpl_control_message
    .. automethod:: _make_data_type_extended_echo_request
    .. automethod:: _make_data_type_extended_echo_reply
    .. automethod:: _make_opt_none
@@ -139,6 +142,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_opt_pref64
    .. automethod:: _make_address_record
    .. automethod:: _make_ilnp_locator
+   .. automethod:: _make_mpl_seed
    .. automethod:: _read_nd_options
    .. automethod:: _make_nd_options
    .. automethod:: _nd_option_maker
@@ -910,6 +914,26 @@ decoding, ruled in review of :pr:`2874` (:issue:`2853`).
      - ``scapy``
      - as unset: Scapy 2.8.0 reads no ILNPv6 Locator Update
        (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an MPL Control Message's Code other than 0,
+       :meth:`ICMPv6._read_data_type_mpl_control_message
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mpl_control_message>`
+     - unset
+     - it is read silently and its MPL Seed Info entries decoded, as
+       :rfc:`7731#section-6.2` gives Code 0 but no rule for a receiver
+   * -
+     - ``wireshark``
+     - it is warned of on a parse, a rebuild and a construction, and built, as
+       for a value its engine flags that the RFC allows (:pr:`3359`), and no
+       entry is decoded, the octets after the header kept as ``data``:
+       ``dissect_mpl_control`` flags "Code must be 0" and reads no entry
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no MPL Control Message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads no MPL Control Message
+       (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -985,6 +1009,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.ILNPv6LocatorUpdate
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MPLControlMessage
    :members:
    :show-inheritance:
 
@@ -1212,6 +1240,14 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.MPLControlMessage
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.MPLSeedInfo
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.ExtendedEchoRequest
    :members:
    :show-inheritance:
@@ -1330,6 +1366,7 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_MESSAGE_TYPES
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.MPL_SEED_ID_LENGTH
 
 .. rubric:: Footnotes
 

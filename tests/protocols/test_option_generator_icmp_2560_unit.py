@@ -176,6 +176,9 @@ ICMPV6 = {
     # Num of Locs 1, a Locator Update Advertisement, Reserved; the locator, Preference
     # 10, Lifetime 3600 (RFC 6743 section 2).
     156: ('ILNPv6LocatorUpdate', bytes.fromhex('01' '01' '0000' '20010db800000001' '000a' '0e10')),
+    # min-seqno 1, bm-len 1 and S 0, a buffered message; min-seqno 2, bm-len 0 and S 1,
+    # a 16-bit seed-id (RFC 7731 section 6.3).
+    159: ('MPLControlMessage', bytes.fromhex('01' '04' '80' '02' '01' '1234')),
     # Identifier, Sequence Number and the L bit; an extension structure holding an
     # Interface Identification Object by name (RFC 8335 sections 2 and 2.1).
     160: ('ExtendedEchoRequest', bytes.fromhex('1234' '01' '01' '2000' '0f52' '0008' '03' '01') + b'eth0'),

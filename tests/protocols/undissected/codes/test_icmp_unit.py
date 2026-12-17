@@ -47,7 +47,6 @@ class ICMPCodesTests(_ledger.CodesLedger):
             'RPL_Control_Message',
             'Duplicate_Address_Request',
             'Duplicate_Address_Confirmation',
-            'MPL_Control_Message',
         ),
         'icmpv6-nd-option': (
             'NBMA_Shortcut_Limit_Option',

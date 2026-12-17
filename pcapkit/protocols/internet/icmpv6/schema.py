@@ -28,7 +28,7 @@ __all__ = [
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
     'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
-    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MLDv2QueryExtension', 'MulticastAddressRecord',
 
@@ -2121,6 +2121,21 @@ class ILNPv6LocatorUpdate(ICMPv6Type, code=Enum_Type.ILNPv6_Locator_Update_Messa
     if TYPE_CHECKING:
         def __init__(self, num_locs: 'int', operation: 'int', reserved: 'bytes',  # pylint: disable=super-init-not-called,unused-argument
                      data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@schema_final
+class MPLControlMessage(ICMPv6Type, code=Enum_Type.MPL_Control_Message):
+    """Header schema for ICMPv6 MPL Control Message (:rfc:`7731#section-6.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: MPL Seed Info entries.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
