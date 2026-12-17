@@ -4,9 +4,9 @@
 A collector that drops what it should keep fails no test that uses it to check
 for silence, so each one's contract is pinned here: what it keeps, what it
 drops, and when its list fills. They are :func:`tests._support.collect_protocol_warnings`,
-:func:`~tests._support.collect_warnings`, :func:`~tests._support.collect_logs_and_warnings`
-and :func:`~tests._support.collect_logged_and_caught`, and the
-:class:`tests.protocols.application._tls.Collect` handler.
+:func:`~tests._support.collect_warnings`, :func:`~tests._support.collect_logs_and_warnings`,
+:func:`~tests._support.collect_logged_and_caught` and :func:`tests.protocols._rebuild.reported`,
+and the :class:`tests.protocols.application._tls.Collect` handler.
 
 The module builds no packet and reads no capture.
 
@@ -19,6 +19,7 @@ import warnings
 
 from tests._support import (collect_logged_and_caught, collect_logs_and_warnings,
                             collect_protocol_warnings, collect_warnings)
+from tests.protocols._rebuild import reported
 from tests.protocols.application._tls import Collect
 
 #: Test tier (#1958): the warning and logging hooks, which can differ between interpreters.
@@ -104,6 +105,24 @@ class CollectLoggedAndCaughtTests(unittest.TestCase):
             warnings.warn('raised', ProtocolWarning)
         self.assertEqual(logged, ['logged: noted'])
         self.assertEqual([(item.category, str(item.message)) for item in caught], [(ProtocolWarning, 'raised')])
+
+
+class ReportedTests(unittest.TestCase):
+    """:func:`~tests.protocols._rebuild.reported` keeps the records as they arrive, then the warnings."""
+
+    def test_records_arrive_as_logged_and_warnings_once_the_block_ends(self) -> None:
+        with reported() as messages:
+            logging.getLogger('pcapkit').warning('noted')
+            warnings.warn('raised', UserWarning)
+            self.assertEqual(messages, ['logged: noted'])
+        self.assertEqual(messages, ['logged: noted', 'warned: raised'])
+
+    def test_a_block_that_raises_keeps_the_records_alone(self) -> None:
+        with self.assertRaises(LookupError), reported() as messages:
+            logging.getLogger('pcapkit').warning('kept')
+            warnings.warn('lost', UserWarning)
+            raise LookupError
+        self.assertEqual(messages, ['logged: kept'])
 
 
 class CollectTests(unittest.TestCase):
