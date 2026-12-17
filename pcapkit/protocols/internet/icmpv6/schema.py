@@ -2187,8 +2187,9 @@ class RouterRenumbering(ICMPv6Type, code=Enum_Type.Router_Renumbering):
 
 
 @schema_final
-class NodeInformation(ICMPv6Type, code=Enum_Type.ICMP_Node_Information_Query):
-    """Header schema for ICMPv6 Node Information Query messages (:rfc:`4620#section-4`).
+class NodeInformation(ICMPv6Type, code=[Enum_Type.ICMP_Node_Information_Query,
+                                        Enum_Type.ICMP_Node_Information_Response]):
+    """Header schema for ICMPv6 Node Information Query and Reply messages (:rfc:`4620#section-4`).
 
     .. versionadded:: 1.13.0
 

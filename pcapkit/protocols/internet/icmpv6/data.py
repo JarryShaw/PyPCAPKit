@@ -36,14 +36,14 @@ __all__ = [
     'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDv1', 'MLDv2Query', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'RouterRenumbering', 'NodeInformationQuery',
+    'Redirect', 'RouterRenumbering', 'NodeInformationQuery', 'NodeInformationResponse',
     'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
     'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'DuplicateAddressRequest', 'DuplicateAddressConfirmation',
     'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'UsePrefixPart', 'PrefixControlOperation', 'MatchReport',
-    'MulticastAddressRecord', 'NodeName', 'ILNPLocator', 'MPLSeedInfo',
+    'MulticastAddressRecord', 'NodeName', 'NodeAddress', 'ILNPLocator', 'MPLSeedInfo',
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
@@ -699,7 +699,8 @@ class NodeName(Data):
     #: How many of :attr:`labels` are written in full.
     literal: 'int'
     #: Compression pointer ending the name, an offset from the Data field's
-    #: first octet; :obj:`None` where the root label ends it.
+    #: first octet (:rfc:`4620#section-6.2`), or under ``'wireshark'`` from
+    #: the name's own; :obj:`None` where the root label ends it.
     pointer: 'Optional[int]'
     #: Whether the name is fully qualified, not a single label followed by two
     #: zero-length labels.
@@ -708,6 +709,23 @@ class NodeName(Data):
     if TYPE_CHECKING:
         def __init__(self, name: 'Optional[str]', labels: 'tuple[bytes, ...]', literal: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
                      pointer: 'Optional[int]', qualified: 'bool') -> 'None': ...
+
+
+@info_final
+class NodeAddress(Data):
+    """Data model for an address of a Node Addresses or IPv4 Addresses Reply (:rfc:`4620#section-6.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: TTL, as captured.
+    ttl: 'int'
+    #: Address.
+    address: 'IPv6Address | IPv4Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, ttl: 'int', address: 'IPv6Address | IPv4Address') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -752,6 +770,55 @@ class NodeInformationQuery(ICMPv6):
                      l_flag: 'Optional[bool]', c_flag: 'Optional[bool]', a_flag: 'Optional[bool]', unused: 'int',
                      nonce: 'bytes', subject: 'Optional[IPv6Address | IPv4Address | NodeName]',
                      data: 'bytes') -> 'None': ...
+
+
+@info_final
+class NodeInformationResponse(ICMPv6):
+    """Data model for an ICMPv6 Node Information Reply (type 140, :rfc:`4620#section-4`).
+
+    The Qtype lays out the Data of a ``code`` 0 Reply, a successful one; that
+    of a refusal (1) or of an unknown Qtype (2) is empty.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Qtype, copied from the Query.
+    qtype: 'Enum_Qtype'
+    #: G flag, see :attr:`NodeInformationQuery.g_flag`.
+    g_flag: 'Optional[bool]'
+    #: S flag, as :attr:`g_flag`.
+    s_flag: 'Optional[bool]'
+    #: L flag, as :attr:`g_flag`.
+    l_flag: 'Optional[bool]'
+    #: C flag, as :attr:`g_flag`.
+    c_flag: 'Optional[bool]'
+    #: A flag, as :attr:`g_flag`.
+    a_flag: 'Optional[bool]'
+    #: T flag (:rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`), as
+    #: :attr:`g_flag`.
+    t_flag: 'Optional[bool]'
+    #: Flags the Qtype defines none for, in place, as captured.
+    unused: 'int'
+    #: Nonce, copied from the Query.
+    nonce: 'bytes'
+    #: TTL of a Node Name Reply (:rfc:`4620#section-6.2`), as captured;
+    #: :obj:`None` where there is none.
+    ttl: 'Optional[int]'
+    #: Names of a Node Name Reply.
+    names: 'tuple[NodeName, ...]'
+    #: Addresses of a Node Addresses or IPv4 Addresses Reply.
+    addresses: 'tuple[NodeAddress, ...]'
+    #: Octets past :attr:`names` or :attr:`addresses`, or the Data field where
+    #: neither is decoded, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     qtype: 'Enum_Qtype', g_flag: 'Optional[bool]', s_flag: 'Optional[bool]',
+                     l_flag: 'Optional[bool]', c_flag: 'Optional[bool]', a_flag: 'Optional[bool]',
+                     t_flag: 'Optional[bool]', unused: 'int', nonce: 'bytes', ttl: 'Optional[int]',
+                     names: 'tuple[NodeName, ...]', addresses: 'tuple[NodeAddress, ...]', data: 'bytes') -> 'None': ...
 
 
 @info_final

@@ -55,7 +55,8 @@ its Code Suffix, see
    The Home Agent Address Discovery messages of :rfc:`6275` and :rfc:`3963`
    are read and made (:issue:`3751`).
 
-   The Node Information Query of :rfc:`4620` is read and made (:issue:`3753`).
+   The Node Information Query and Reply of :rfc:`4620` are read and made
+   (:issue:`3753`).
 
    The Duplicate Address Request and Confirmation of :rfc:`6775`, :rfc:`8505`,
    :rfc:`9685` and :rfc:`9926` are read and made (:issue:`3753`).
@@ -110,6 +111,7 @@ its Code Suffix, see
    .. automethod:: _read_data_type_redirect
    .. automethod:: _read_data_type_router_renumbering
    .. automethod:: _read_data_type_node_information_query
+   .. automethod:: _read_data_type_node_information_response
    .. automethod:: _read_data_type_inverse_neighbor_discovery
    .. automethod:: _read_data_type_mldv2_report
    .. automethod:: _read_data_type_haad_request
@@ -152,6 +154,7 @@ its Code Suffix, see
    .. automethod:: _make_data_type_redirect
    .. automethod:: _make_data_type_router_renumbering
    .. automethod:: _make_data_type_node_information_query
+   .. automethod:: _make_data_type_node_information_response
    .. automethod:: _make_data_type_inverse_neighbor_discovery
    .. automethod:: _make_data_type_mldv2_report
    .. automethod:: _make_data_type_haad_request
@@ -211,11 +214,12 @@ reads the octets after an Extended Echo Reply's second word as an extension
 structure (:file:`dissectors/packet-icmpv6.c`), which :mod:`pcapkit` keeps as
 their octets, as :rfc:`8335#section-3` lays out none there, with no superset
 decoding, ruled in review of :pr:`2874` (:issue:`2853`). So too, Wireshark
-decodes every flag of a Node Information Query whatever its Qtype, and a NOOP
-Query's Data by its Code (:file:`dissectors/packet-icmpv6.c`), and Scapy 2.8.0
-every flag (:file:`scapy/layers/inet6.py`), which :mod:`pcapkit` keeps in
-``unused`` and ``data``, as :rfc:`4620#section-4` and :rfc:`4620#section-6`
-define no flag or Data there.
+decodes every flag of a Node Information message whatever its Qtype, a Reply's
+Data by its Qtype whatever its Code, and a NOOP Query's by its Code
+(:file:`dissectors/packet-icmpv6.c`), and Scapy 2.8.0 every flag
+(:file:`scapy/layers/inet6.py`), which :mod:`pcapkit` keeps in ``unused`` and
+``data``, as :rfc:`4620#section-4` and :rfc:`4620#section-6` define no flag or
+Data there.
 
 .. list-table::
    :header-rows: 1
@@ -1199,25 +1203,29 @@ define no flag or Data there.
      - ``scapy``
      - as unset: Scapy 2.8.0 reads no MPL Control Message
        (:file:`scapy/layers/inet6.py`)
-   * - ICMPv6, a Node Information Query's Subject Name,
+   * - ICMPv6, a Node Information Query's Subject Name, and a Node Name
+       Reply's names,
        :meth:`ICMPv6._read_node_name
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_node_name>`
      - unset
      - a name is read in DNS wire format (:rfc:`4620#section-4`), a
-       single-component one as a label and two zero-length labels. A pointer,
-       where compression "MUST NOT be used" (:rfc:`4620#section-4`), and a
-       name over the 255 octets of :rfc:`1035#section-2.3.4` are warned of on
-       a parse and a rebuild, and refused on a fresh construction. A name
-       whose pointers loop, running past the Data, or holding a label other
-       than a plain label or a pointer (:rfc:`1035#section-3.1`) is refused,
-       the message kept as ``Raw`` behind IPv6
+       single-component one as a label and two zero-length labels, and a
+       Reply's pointers count from the Data field's first octet
+       (:rfc:`4620#section-6.2`). A pointer in a Query, where compression
+       "MUST NOT be used" (:rfc:`4620#section-4`), and a name over the 255
+       octets of :rfc:`1035#section-2.3.4` are warned of on a parse and a
+       rebuild, and refused on a fresh construction. A name whose pointers
+       loop, running past the Data, or holding a label other than a plain
+       label or a pointer (:rfc:`1035#section-3.1`) is refused, the message
+       kept as ``Raw`` behind IPv6
    * -
      - ``wireshark``
-     - a pointer and a name over 255 octets are read and built silently, as
-       ``dissect_nodeinfo`` reads a name with ``get_dns_name``. Pointers back
-       to a target followed, or past the 255th, are read silently too, the
-       name's text :obj:`None` there and where it is over 255 octets, as
-       ``expand_dns_name`` writes
+     - a pointer in a Query and a name over 255 octets are read and built
+       silently, as ``dissect_nodeinfo`` reads a name with ``get_dns_name``,
+       which counts the pointers from the name's own first octet, an offset no
+       RFC defines. Pointers back to a target followed, or past the 255th, are
+       read silently too, the name's text :obj:`None` there and where it is
+       over 255 octets, as ``expand_dns_name`` writes
        ``<Name contains a pointer that loops>`` or ``<Name too long>``. A name
        running past the Data is refused, as tshark 5.0.0 marks the frame
        "Malformed Packet: ICMPv6". A label other than a plain label or a
@@ -1276,6 +1284,42 @@ define no flag or Data there.
        4 is refused, kept as ``Raw`` behind IPv6, and so is a fresh
        construction, a rebuild warning of it, as ``_niquery_guesser`` reads
        such a Query as ``Raw`` (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a successful Node Information Reply's Data,
+       :meth:`ICMPv6._read_data_type_node_information_response
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_node_information_response>`
+     - unset
+     - the Qtype lays it out (:rfc:`4620#section-4`). A Node Name Reply's is a
+       TTL and names to its end (:rfc:`4620#section-6.2`), so Data of 1 to 3
+       octets is refused, the message kept as ``Raw`` behind IPv6; a zero
+       octet where a name would start is the root name, and a TTL other than
+       zero is read and built silently, as one received "MUST be treated as
+       zero". An address Reply's is pairs of a TTL and an address
+       (:rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`), so octets past
+       the whole pairs, and a TTL other than zero, which each "MUST be", are
+       warned of on a parse and a rebuild, kept as read, and refused on a
+       fresh construction. That of a message the capture cuts is kept as
+       captured, as a name or a pair may lie past the cut
+   * -
+     - ``wireshark``
+     - as unset, but a zero octet where a name would start ends the names,
+       kept with the octets after it as the message's ``data``, so that a
+       single-component name is read as fully qualified and its second
+       zero-length label as that zero; octets past the whole pairs are
+       refused, as tshark 5.0.0 marks the frame "Malformed Packet: ICMPv6";
+       and an address's TTL other than zero is read and built silently, as
+       ``dissect_nodeinfo`` does not check it
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Node Information message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - Data of 1 to 3 octets, octets past the whole pairs and an address's TTL
+       other than zero are read and built silently, as Scapy 2.8.0 reads the
+       first two as ``Raw``; a message the capture cuts is read from the octets
+       captured, as for a Query; and a Reply whose Code is not 0, 1 or 2 is
+       refused, as for a Query's Qtype (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -1624,7 +1668,15 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.NodeInformationResponse
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.NodeName
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.NodeAddress
    :members:
    :show-inheritance:
 

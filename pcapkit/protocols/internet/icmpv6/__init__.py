@@ -136,7 +136,10 @@ from pcapkit.protocols.internet.icmpv6.data import NDOption as Data_NDOption
 from pcapkit.protocols.internet.icmpv6.data import \
     NeighborAdvertisement as Data_NeighborAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import NeighborSolicitation as Data_NeighborSolicitation
+from pcapkit.protocols.internet.icmpv6.data import NodeAddress as Data_NodeAddress
 from pcapkit.protocols.internet.icmpv6.data import NodeInformationQuery as Data_NodeInformationQuery
+from pcapkit.protocols.internet.icmpv6.data import \
+    NodeInformationResponse as Data_NodeInformationResponse
 from pcapkit.protocols.internet.icmpv6.data import NodeName as Data_NodeName
 from pcapkit.protocols.internet.icmpv6.data import NonceOption as Data_NonceOption
 from pcapkit.protocols.internet.icmpv6.data import PacketTooBig as Data_PacketTooBig

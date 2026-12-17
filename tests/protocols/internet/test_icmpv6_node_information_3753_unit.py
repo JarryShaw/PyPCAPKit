@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-"""ICMPv6 reads and makes the Node Information Query, type 139. C.f. #3753.
+"""ICMPv6 reads and makes the Node Information Query and Reply, types 139 and 140. C.f. #3753.
 
-RFC 4620 section 4 gives it a Qtype, Flags and a Nonce, then Data that its Code lays out,
-a Subject address or name, so a construction whose Subject the Code does not declare is
-refused. A value rule warns on a parse and a rebuild and is refused on a construction
-(#3234), and a structural one keeps the message as ``Raw`` behind IPv6; under
-``PCAPKIT_MIMIC`` each site follows its engine as the Mimic Mode table of the ICMPv6 page
-has it. Each value reads a Query cut short of its Nonce's end in a fresh interpreter under
-it, as Scapy 2.8.0 does under ``scapy``.
+RFC 4620 section 4 gives both one format, a Qtype, Flags and a Nonce, then Data that a
+Query's Code and a successful Reply's Qtype lay out: a Subject address or name, a TTL and
+names (section 6.2), or addresses each after a TTL (sections 6.3 and 6.4), so a Query
+construction whose Subject the Code does not declare is refused. A value rule warns on a
+parse and a rebuild and is refused on a construction (#3234), and a structural one keeps
+the message as ``Raw`` behind IPv6; under ``PCAPKIT_MIMIC`` each site follows its engine as
+the Mimic Mode table of the ICMPv6 page has it. Each value reads a Query cut short of its
+Nonce's end in a fresh interpreter under it, as Scapy 2.8.0 does under ``scapy``.
 
 """
 from __future__ import annotations
@@ -36,11 +37,11 @@ __tier__ = 'LATEST'
 
 NONCE = bytes(range(1, 9))
 V6, V4 = ipaddress.ip_address('2001:db8::1'), ipaddress.ip_address('192.0.2.1')
-#: A fully-qualified name (RFC 4620 section 4).
-FQDN = b'\x03foo\x07example\x00'
+#: A zero TTL, and a fully-qualified name (RFC 4620 sections 4 and 6.2).
+T0, FQDN = bytes(4), b'\x03foo\x07example\x00'
 #: A name of five 63-octet labels, 321 octets in all (RFC 1035 section 2.3.4).
 LONG = b''.join(b'\x3f' + b'a' * 63 for _ in range(5)) + b'\x00'
-QUERY = 'ICMPv6: [TypeNo 139]'
+QUERY, REPLY = 'ICMPv6: [TypeNo 139]', 'ICMPv6: [TypeNo 140]'
 
 
 def message(kind: int, code: int, qtype: int, data: bytes = b'', flags: int = 0) -> bytes:
@@ -59,6 +60,11 @@ def parse(packet: bytes) -> 'Any':
     from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
     return ICMPv6(io.BytesIO(packet), len(packet))
+
+
+def names(body: 'Any') -> 'tuple[Optional[str], ...]':
+    """The text of each name of a Reply."""
+    return tuple(item.name for item in body.names)
 
 
 #: A Query of each Subject, and a NOOP Query (RFC 4620 sections 4 and 6.1).
@@ -352,15 +358,110 @@ class QueryTests(NodeInformationTestCase):
                 self.assertEqual(self.reads(packet).subject, V6)
 
 
+class ReplyTests(NodeInformationTestCase):
+    """The Reply, its Data as a successful one's Qtype lays it out."""
+
+    def test_a_node_name_reply(self) -> None:
+        # RFC 4620 section 6.2: pointers count from the Data field's first octet, the TTL's.
+        cases = {
+            'pointer to Data octet 8': (T0 + FQDN + b'\x03bar\xc0\x08', ('foo.example.', 'bar.example.'), b'',
+                                        None),
+            'pointer to Data octet 4': (T0 + FQDN + b'\x03bar\xc0\x04', ('foo.example.', 'bar.foo.example.'),
+                                        b'', (('foo.example.', None), b'')),
+            'single-component': (T0 + b'\x03foo\x00\x00\x03bar\x03com\x00', ('foo', 'bar.com.'), b'',
+                                 (('foo.',), b'\x00\x03bar\x03com\x00')),
+            'zeros past a name': (T0 + b'\x03foo\x03com\x00\x00\x00', ('foo.com.', '.', '.'), b'',
+                                  (('foo.com.',), b'\x00\x00')),
+            'a TTL alone': (T0, (), b'', ((), b'')),
+        }
+        for case, (data, read, rest, wireshark) in cases.items():
+            for value in VALUES:
+                with self.subTest(case=case, mimic=value), mimic(value):
+                    packet = message(140, 0, 2, data)
+                    if value == 'wireshark' and wireshark is None:
+                        self.refused(packet)
+                        continue
+                    body = self.reads(packet)
+                    expected = wireshark if value == 'wireshark' else (read, rest)
+                    self.assertEqual((body.ttl, names(body), body.data), (0, *expected))
+
+    def test_a_node_name_reply_ttl(self) -> None:
+        # RFC 4620 section 6.2: a nonzero TTL "MUST be treated as zero"; Scapy reads a short one as ``Raw``.
+        for value in VALUES:
+            with self.subTest(mimic=value), mimic(value):
+                body = self.reads(message(140, 0, 2, b'\x00\x00\x00\x05' + FQDN))
+                self.assertEqual((body.ttl, names(body)), (5, ('foo.example.',)))
+                self.assertIsNone(self.reads(message(140, 0, 2)).ttl)
+                packet = message(140, 0, 2, b'\x00\x00')
+                if value == 'scapy':
+                    body = self.reads(packet)
+                    self.assertEqual((body.ttl, body.data), (None, b'\x00\x00'))
+                else:
+                    self.refused(packet)
+
+    def test_an_address_reply(self) -> None:
+        # RFC 4620 sections 6.3 and 6.4: each TTL "MUST be zero", and the pairs fill the Data.
+        two = T0 + V6.packed + T0 + ipaddress.ip_address('2001:db8::2').packed
+        body = self.reads(message(140, 0, 3, two, 0x3F))
+        self.assertEqual((body.g_flag, body.t_flag, body.unused, [item.address for item in body.addresses]),
+                         (True, True, 0, [V6, ipaddress.ip_address('2001:db8::2')]))
+        for value in VALUES:
+            accepts = value in ('wireshark', 'scapy')
+            with self.subTest(mimic=value), mimic(value):
+                body = self.reads(message(140, 0, 3, b'\x00\x00\x00\x05' + V6.packed),
+                                  *([] if accepts else [f'{REPLY} invalid TTL: 5, not 0']))
+                self.assertEqual([(item.ttl, item.address) for item in body.addresses], [(5, V6)])
+                packet = message(140, 0, 4, T0 + V4.packed + b'\x00\x00\x00')
+                if value == 'wireshark':
+                    self.refused(packet)
+                    continue
+                body = self.reads(packet, *([] if value == 'scapy' else
+                                            [f'{REPLY} invalid format: 3 octet(s) past the whole addresses']))
+                self.assertEqual(([item.address for item in body.addresses], body.data), ([V4], b'\x00\x00\x00'))
+
+    def test_other_codes_and_qtypes_keep_their_data(self) -> None:
+        # RFC 4620 section 4: Qtype-specific Data is present only when the Code is zero.
+        for value in VALUES:
+            for case, packet in (('Code 1', message(140, 1, 3, T0 + V6.packed)), ('Code 2', message(140, 2, 3)),
+                                 ('NOOP', message(140, 0, 0, b'abcd')), ('Qtype 9', message(140, 0, 9, b'abcd')),
+                                 ('Code 3', message(140, 3, 3, T0 + V6.packed))):
+                with self.subTest(case=case, mimic=value), mimic(value):
+                    # Scapy 2.8.0's ``_niquery_guesser`` reads a Reply of another Code as ``Raw``.
+                    if value == 'scapy' and case == 'Code 3':
+                        self.refused(packet)
+                        continue
+                    body = self.reads(packet)
+                    self.assertEqual((body.ttl, body.names, body.addresses, body.data), (None, (), (), packet[16:]))
+
+    def test_a_reply_is_made_from_its_fields(self) -> None:
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for body, data in (({'qtype': 2, 'names': ['foo.example.', 'bar']}, T0 + FQDN + b'\x03bar\x00\x00'),
+                           ({'qtype': 4, 'addresses': [V4, {'ttl': 0, 'address': '192.0.2.1'}]}, (T0 + V4.packed) * 2),
+                           ({'qtype': 2, 'ttl': 0}, T0)):
+            with self.subTest(body=body):
+                made = ICMPv6.from_fields(type=140, code=0, body={**body, 'nonce': NONCE})
+                self.assertEqual(made.data.hex(), message(140, 0, body['qtype'], data).hex())
+        for body, error in (
+                ({'qtype': 3, 'names': ['foo.']}, f'{REPLY} invalid Reply Data: Qtype 3 lays out no names'),
+                ({'qtype': 2, 'addresses': [V4]}, f'{REPLY} invalid Reply Data: Qtype 2 lays out no addresses'),
+        ):
+            with self.subTest(body=body), self.assertRaisesRegex(ProtocolError, f'^{re.escape(error)}$'):
+                ICMPv6.from_fields(type=140, code=1, body=body)
+
+
 class CutTests(NodeInformationTestCase):
     """A message the capture cuts keeps its Data as captured, but under ``scapy``."""
 
     def test_each_cut_behind_ipv6_rebuilds_as_captured(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        for case, packet, cut, scapy in (
-                ('IPv6 Subject', message(139, 0, 3, V6.packed), 26, None),
-                ('name', message(139, 1, 2, FQDN + b'xyzw'), 31, 'foo.example.'),
+        for case, packet, cut, field, scapy in (
+                ('IPv6 Subject', message(139, 0, 3, V6.packed), 26, 'subject', None),
+                ('name', message(139, 1, 2, FQDN + b'xyzw'), 31, 'subject', 'foo.example.'),
+                ('names', message(140, 0, 2, T0 + FQDN + b'\x03bar\x00'), 28, 'ttl', 0),
+                ('addresses', message(140, 0, 3, (T0 + V6.packed) * 2), 42, 'addresses', 1),
         ):
             for value in VALUES:
                 with self.subTest(case=case, mimic=value), mimic(value):
@@ -369,8 +470,9 @@ class CutTests(NodeInformationTestCase):
                         self.assertNotIsInstance(layer, ICMPv6)
                         continue
                     self.assertEqual(ICMPv6.from_data(layer.info).data.hex(), packet[:cut].hex())
-                    subject = layer.info.subject
-                    self.assertEqual(getattr(subject, 'name', subject), scapy if value == 'scapy' else None)
+                    found = layer.info[field]
+                    found = getattr(found, 'name', len(found) if isinstance(found, tuple) else found)
+                    self.assertEqual(found, scapy if value == 'scapy' else (0 if field == 'addresses' else None))
 
 
 class ScapyCutTests(unittest.TestCase):
@@ -445,10 +547,14 @@ class ScapyTests(unittest.TestCase):
         from scapy.layers.inet6 import IPv6
         from scapy.packet import Raw
 
-        for packet, cut in ((message(139, 0, 1, V6.packed), None), (message(139, 0, 3, V6.packed[:8]), None),
-                            (message(139, 0, 3, V6.packed), 26)):
+        for packet, cut in ((message(139, 0, 1, V6.packed), None), (message(140, 3, 3, T0 + V6.packed), None),
+                            (message(139, 0, 3, V6.packed[:8]), None), (message(139, 0, 3, V6.packed), 26)):
             with self.subTest(packet=packet.hex(), cut=cut):
                 self.assertIsInstance(IPv6(frame(packet[:cut], len(packet))).payload, Raw)
+        for packet, load in ((message(140, 0, 2, b'\x00\x00'), b'\x00\x00'),
+                             (message(140, 0, 4, T0 + V4.packed + b'\x00\x00\x00'), b'\x00\x00\x00')):
+            with self.subTest(packet=packet.hex()):
+                self.assertEqual(IPv6(frame(packet, len(packet))).payload[Raw].load, load)
 
     def test_the_installed_scapy_keeps_a_name_as_its_octets(self) -> None:
         from scapy.layers.inet6 import IPv6
