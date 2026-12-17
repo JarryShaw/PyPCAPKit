@@ -52,6 +52,8 @@ SPECIAL = {
     ('ICMPv6', 151): (180, {}),
     # RFC 6743 section 2: a Locator Update of one locator.
     ('ICMPv6', 156): (255, bytes([1, 1, 0, 0]) + bytes(7) + b'\x01' + bytes.fromhex('000a' '0e10')),
+    # RFC 8505 section 4.2 sizes no ROVR for Code Suffix 15, so the body is kept as its octets.
+    **{('ICMPv6', kind): (255, bytes(4)) for kind in (157, 158)},
     ('ICMPv6', 160): (255, PROBE),
 }
 
