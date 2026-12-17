@@ -1838,8 +1838,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         The warnings of the header's parameters are held until it is kept, so
         that a header refused raises its
-        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone, and one kept
-        reports them, or hands them to an enclosing
+        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3828`),
+        and one kept reports them, or hands them to an enclosing
         :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
 
         Args:
@@ -1849,9 +1849,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Returns:
             Parsed packet data.
 
-        .. versionchanged:: 1.12.1
-
-           A header refused warns nothing of its parameters (:issue:`3828`).
+        .. versionadded:: 1.12.1
 
         """
         # NOTE: The parameter list hands on the warnings of each parameter it keeps, which a refusal
@@ -2190,18 +2188,21 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         .. versionchanged:: 1.12.1
 
-           One the data ends inside is not verified (:issue:`3827`).
+           One the data ends inside is not verified, and each is found at the
+           offset the Lengths before it give, a Length longer than its
+           parameter's fields included (:issue:`3827`).
 
         """
         unsupported = None if hip.version == 2 else (
             HIPAuthStatus.UNSUPPORTED, 'only HIP version 2 is verified',
         )  # type: Optional[tuple[HIPAuthStatus, Optional[str]]]
 
-        # NOTE: All a parameter covers precedes it, so is here; one the data ends inside is left unverified (#3827).
+        # NOTE: Each parameter ends where its Length says, as the list steps over them; all one covers precedes
+        # it, so is here, and one the data ends inside is left unverified (#3827).
         offset, puzzle = 40, None  # type: int, Optional[int]
         for schema, (_, param) in zip(self.__header__.param, parameters.items(multi=True)):
-            start, offset = offset, offset + len(schema)
-            if start + parameter_length(schema) > len(self._data):
+            start, offset = offset, offset + parameter_length(schema)
+            if offset > len(self._data):
                 continue
             if isinstance(param, Data_PuzzleParameter):
                 puzzle = start if puzzle is None else puzzle
@@ -2486,6 +2487,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         _opak = schema.opaque
         _rand = schema.random  # Length (schema.len) = 4 + RHASH_len / 8
 
+        # NOTE: A Length the cut left as zero declares no Random #I (#3827).
+        _rlen = (schema.len - 4) * 8
+        if _rlen < 0 and cut_on_its_own(schema, 'len'):
+            _rlen = 0
+
         puzzle = Data_PuzzleParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -2499,7 +2505,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             # ``int.bit_length()`` sees the value, not the octets it was padded
             # into. ``schema.len`` is ``4 + RHASH_len / 8``, so the width in bits
             # is ``(schema.len - 4) * 8``.
-            rhash_len=(schema.len - 4) * 8,
+            rhash_len=_rlen,
         )
         return puzzle
 
@@ -2549,6 +2555,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         # octets. Do not reuse the ``/ 4`` shorthand on a width that is not.
         _solt = schema.solution
 
+        # NOTE: A Length the cut left as zero declares no Random #I or Solution #J (#3827).
+        _rlen = ((schema.len - 4) // 2) * 8
+        if _rlen < 0 and cut_on_its_own(schema, 'len'):
+            _rlen = 0
+
         solution = Data_SolutionParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),
@@ -2563,7 +2574,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             # ``4 + RHASH_len / 4``, so the width in bits is
             # ``((schema.len - 4) // 2) * 8``, the same halving the schema's own
             # field lengths do.
-            rhash_len=((schema.len - 4) // 2) * 8,
+            rhash_len=_rlen,
         )
         return solution
 

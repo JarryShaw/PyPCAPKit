@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """GitHub issue #3827: parsed on its own, a HIP header cut inside its parameters reads short.
 
-On its own the end of the data is a cut (#2880). A header the data ends inside the
-parameters of was refused, at a parameter boundary as inside one, and a Length the cut
-left as zero sent some of the fields it sizes below zero. Now the header reads short,
-records the cut and rebuilds as captured with the Header Length it declared, the zeros a
-cut leaves being the short read's (#2727), a locator's Locator Length among them.
-Parameters declaring more than the Header Length stay refused, as PPPoE's tags past its
-Length are (#3800). Behind IPv6 the frame's lengths decide, so each cut stays ``Raw``.
+On its own the end of the data is a cut (#2880), at a parameter boundary as inside one:
+the header reads short, records the cut and rebuilds as captured with the Header Length
+it declared. The zeros a cut leaves are the short read's (#2727), a locator's Locator
+Length among them, and a Length the cut leaves as zero sizes no field below zero.
+Parameters declaring more than the Header Length are refused, as PPPoE's tags past its
+Length are (#3800). Behind IPv6 the frame's lengths decide, so each cut stays ``Raw``. A
+HIP_MAC is verified only where the data holds all of it, at the offset the Lengths before
+it give.
 
 Every case builds its own octets, so this belongs to the unit tier.
 
@@ -150,6 +151,18 @@ class OnItsOwnTests(unittest.TestCase):
                         self.HIP(raw)
                 self.assertEqual([str(item.message) for item in caught], [])
 
+    def test_a_length_the_cut_leaves_as_zero_gives_no_hash_width(self) -> None:
+        from pcapkit.const.hip.parameter import Parameter
+
+        fixed = bytes([59, 6, 0x01, 0x21, 0, 0, 0, 0]) + bytes(range(32))  # 16 octets of parameters
+        # The readers deriving a width from the Length: a PUZZLE's RHASH_len, and a SOLUTION's.
+        for code in (Parameter.PUZZLE, Parameter.SOLUTION):
+            for keep in (2, 3):  # the Type, then one octet of the Length
+                raw = fixed + struct.pack('!HH', code, 12)[:keep]
+                with self.subTest(code=code.name, keep=keep):
+                    self.assertReadsShort(raw, 56)
+                    self.assertEqual(self.HIP(raw).info.parameters[code].rhash_len, 0)
+
     def test_behind_ipv6_the_frame_decides(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.misc.raw.protocol import Raw
@@ -182,6 +195,27 @@ class VerificationTests(unittest.TestCase):
                     layer = HIP(octets[:keep], context=context)
                 self.assertIs(layer.info.parameters[Parameter.HIP_MAC].get('hmac_status'), status)
                 self.assertEqual([str(item.message) for item in caught], [])
+
+    def test_a_hip_mac_after_a_length_past_its_fields_verifies(self) -> None:
+        from pcapkit.const.hip.parameter import Parameter
+        from pcapkit.protocols.internet.hip.protocol import (HIP, HIPAssociation, HIPAuthStatus,
+                                                             HIPContext)
+
+        # An R1_COUNTER whose Length declares 8 octets past its fields, which the list warns of.
+        r1 = param(129, bytes(4) + bytes(range(1, 9)) + bytes(8), length=20)
+        seq = struct.pack('!HHI', SEQ, 4, 7)
+        octets = hip(UPDATE, r1, seq, param(HIP_MAC, mac(KEY_GL, hip(UPDATE, r1, seq))))
+        context = HIPContext(HIPAssociation(HIT_I, HIT_R, integrity_gl=KEY_GL, integrity_lg=KEY_LG))
+        # Whole, then cut anywhere inside the HIP_MAC past its Type.
+        start = 40 + len(r1) + len(seq)
+        for keep in (len(octets), *range(start + 2, len(octets))):
+            with self.subTest(keep=keep):
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    layer = HIP(octets[:keep], context=context)
+                status = HIPAuthStatus.VALID if keep == len(octets) else None
+                self.assertIs(layer.info.parameters[Parameter.HIP_MAC].get('hmac_status'), status)
+                self.assertEqual([str(item.message) for item in caught if 'HIP_MAC' in str(item.message)], [])
 
 
 if __name__ == '__main__':

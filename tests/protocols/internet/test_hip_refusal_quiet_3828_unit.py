@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 """GitHub issue #3828: a HIP header refused raises its ``ProtocolError`` alone.
 
-A parameter the list keeps with a warning, in a header then refused, warned before the
-refusal, which is its own signal (#2588, #3234). The header now holds the warnings of its
-parameters until it is kept, as an option list holds an option's (#3791): a header refused
-takes them with it, and one kept reports them as before. Behind IPv4 the trial parse
-already dropped them with a header it replaces.
+A refusal is its own signal (#2588, #3234), so the header holds the warnings of the
+parameters its list keeps until it is kept, as an option list holds an option's (#3791):
+a header refused takes them with it, and one kept reports them. Behind IPv4 the trial
+parse that replaces a refused header drops them too.
 
 Every case builds its own octets, so this belongs to the unit tier.
 
