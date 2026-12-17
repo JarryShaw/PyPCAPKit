@@ -215,8 +215,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read with empty data and warned of, rebuilt byte-exactly, and
        refused on a fresh construction, as LCP discards such a packet
        (:rfc:`1661#section-5`) and the other control protocols count the same
-       fields; a BAP Response is warned of and refused, as short of its
-       Response Code
+       fields; a BAP Response is refused below a Length of 5, as short of its
+       Response Code, and warned of only below 4
    * -
      - ``wireshark``
      - read and built silently for LCP, IPCP, IPv6CP, OSINLCP, CCP, MPLSCP,
@@ -232,8 +232,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        PAP's, such as an Authenticate-Ack's Msg-Length. :mod:`pcapkit` does not
        follow, as those octets are padding, ignored on reception
        (:rfc:`1661#section-5`, :rfc:`1334#section-2.2`,
-       :rfc:`2125#section-5.5`), and keeps them as ``Raw``
-       (:file:`dissectors/packet-ppp.c`)
+       :rfc:`2125#section-5.5`), and keeps them as ``Raw``, but refuses a BAP
+       Response short of its Response Code (:file:`dissectors/packet-ppp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
