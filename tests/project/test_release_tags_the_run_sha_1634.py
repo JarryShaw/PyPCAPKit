@@ -69,7 +69,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests import _workflows
-from tests._support import bash_argv, scale_timeout
+from tests._support import bash_argv, disable_git_maintenance, scale_timeout
 from tests.project import test_release_gates as gates
 from tests.project.test_release_gates import (declared_if, evaluate_condition, evaluate_expression, job_blocks,
                                               strip_comments)
@@ -692,27 +692,23 @@ class ScratchRepository(WorkflowMixin, unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix='pcapkit-1634-'))
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        # #1644, #1906: no automatic maintenance in any repository here, before the
-        # first git command. A file, since a push to a local path strips GIT_CONFIG_*
-        # from receive-pack, whose detached repack of origin otherwise deletes the
-        # loose objects checkout()'s local clone is copying.
-        config = self.tmp / 'gitconfig'
-        config.write_text('[maintenance]\n\tauto = false\n\tautoDetach = false\n'
-                          '[gc]\n\tauto = 0\n\tautoDetach = false\n'
-                          '[receive]\n\tautogc = false\n', encoding='utf-8')
         self.env = {
             'PATH': os.environ.get('PATH', ''), 'HOME': str(self.tmp), 'LC_ALL': 'C',
-            'GIT_CONFIG_GLOBAL': str(config), 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_TERMINAL_PROMPT': '0',
+            'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_TERMINAL_PROMPT': '0',
             'GIT_AUTHOR_NAME': 'test', 'GIT_AUTHOR_EMAIL': 'test@example.invalid',
             'GIT_COMMITTER_NAME': 'test', 'GIT_COMMITTER_EMAIL': 'test@example.invalid',
         }
         self.origin = self.tmp / 'origin.git'
         self.seed = self.tmp / 'seed'
         self.work = self.tmp / 'work'
+        # #1644, #1906: no automatic maintenance in any repository here, so no detached
+        # repack of origin deletes the loose objects checkout()'s local clone copies.
         self.git('init', '-q', '--bare', '-b', 'main', str(self.origin))
+        disable_git_maintenance(self.origin)
         self.git('-C', str(self.origin), 'config', 'receive.denyNonFastForwards', 'true')
         self.git('-C', str(self.origin), 'config', 'receive.denyDeletes', 'true')
         self.git('init', '-q', '-b', 'main', str(self.seed))
+        disable_git_maintenance(self.seed)
         self.git('-C', str(self.seed), 'remote', 'add', 'origin', str(self.origin))
 
     def git(self, *args: 'str') -> 'str':
@@ -744,6 +740,7 @@ class ScratchRepository(WorkflowMixin, unittest.TestCase):
     def checkout(self, sha: 'str') -> None:
         """What ``actions/checkout`` leaves: every branch and tag fetched, HEAD detached at ``sha``."""
         self.git('clone', '-q', str(self.origin), str(self.work))
+        disable_git_maintenance(self.work)
         self.git('-C', str(self.work), 'fetch', '-q', 'origin', '+refs/tags/*:refs/tags/*')
         self.git('-C', str(self.work), 'switch', '-q', '--detach', sha)
 

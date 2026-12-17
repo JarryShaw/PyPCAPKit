@@ -14,6 +14,7 @@ import os
 import pathlib
 import re
 import signal
+import subprocess  # nosec: B404
 import sys
 import textwrap
 import threading
@@ -1589,3 +1590,47 @@ def bash_argv(*args: str, executable: str = 'bash') -> 'list[str]':
 
     """
     return [executable, *BASH_STARTUP, *args]
+
+
+#: What :func:`disable_git_maintenance` sets (#3863). A commit, merge, rebase or
+#: fetch reads ``maintenance.auto`` before starting ``git maintenance run --auto``,
+#: detached by default, whose repack can outlive the test and race its cleanup;
+#: that run's ``gc`` task reads ``gc.auto``, and each ``autoDetach`` keeps
+#: whatever still runs in the foreground.
+GIT_MAINTENANCE_OFF = (('maintenance.auto', 'false'), ('maintenance.autoDetach', 'false'),
+                       ('gc.auto', '0'), ('gc.autoDetach', 'false'))
+#: What a bare repository sets on top: receive-pack's own switch, for the pushes it takes.
+GIT_BARE_MAINTENANCE_OFF = (('receive.autogc', 'false'),)
+#: :data:`GIT_MAINTENANCE_OFF` as ``-c`` options, for the commands a test runs in a
+#: repository whose config it must not write: this checkout's.
+GIT_MAINTENANCE_OFF_OPTIONS = tuple(option for key, value in GIT_MAINTENANCE_OFF
+                                    for option in ('-c', f'{key}={value}'))
+
+
+def disable_git_maintenance(repository: 'pathlib.Path | str') -> None:
+    """Turn off git's automatic maintenance in ``repository``, which a test built.
+
+    Writes :data:`GIT_MAINTENANCE_OFF` into the repository's own config file, and
+    :data:`GIT_BARE_MAINTENANCE_OFF` too where it is bare, so every git process
+    there reads them whatever its environment: a script's, and the receive-pack a
+    push to a local path starts, which drops ``GIT_CONFIG_*``.
+
+    Args:
+        repository: A working tree with a :file:`.git` directory, or a bare
+            repository.
+
+    Raises:
+        ValueError: If ``repository`` has no config file of its own, as a linked
+            worktree does not, or is this checkout.
+
+    """
+    git_dir = pathlib.Path(repository) / '.git'
+    bare = not git_dir.exists()
+    if bare:
+        git_dir = git_dir.parent
+    config = git_dir / 'config'
+    if not config.is_file() or git_dir.resolve() == (ROOT / '.git').resolve():
+        raise ValueError(f'{repository} is not a repository a test built')
+    for key, value in GIT_MAINTENANCE_OFF + (GIT_BARE_MAINTENANCE_OFF if bare else ()):
+        subprocess.run(['git', 'config', '--file', str(config), key, value], cwd=git_dir,  # nosec: B603 B607
+                       check=True, capture_output=True, timeout=scale_timeout(30))

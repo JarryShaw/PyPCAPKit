@@ -46,7 +46,7 @@ from unittest import mock
 import requests
 
 from tests import _workflows
-from tests._support import scale_timeout
+from tests._support import disable_git_maintenance, scale_timeout
 from tests.project.test_release_gates import evaluate_condition
 
 try:
@@ -989,6 +989,7 @@ class ScratchOrigin(unittest.TestCase):
         self.tmp = pathlib.Path(tmp.name)
         config = self.tmp / 'gitconfig'
         # #1644: git 2.55's auto-repack races the temporary directory's cleanup.
+        # This global file covers the repositories the code under test builds, as ahead()'s.
         config.write_text('[user]\n\tname = Test\n\temail = test@example.invalid\n[init]\n\tdefaultBranch = main\n'
                           '[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n\tautoDetach = false\n'
                           '[commit]\n\tgpgsign = false\n', encoding='utf-8')
@@ -1007,6 +1008,7 @@ class ScratchOrigin(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.origin = self.tmp / 'origin.git'
         self.git(self.tmp, 'init', '--quiet', '--bare', str(self.origin))
+        disable_git_maintenance(self.origin)
         # GitHub serves a commits-only fetch, as ahead() asks.
         self.git(self.origin, 'config', 'uploadpack.allowFilter', 'true')
         hook = self.origin / 'hooks' / 'post-receive'
@@ -1014,6 +1016,7 @@ class ScratchOrigin(unittest.TestCase):
         hook.chmod(0o755)
         self.seed = self.tmp / 'seed'
         self.git(self.tmp, 'clone', '--quiet', str(self.origin), str(self.seed))
+        disable_git_maintenance(self.seed)
         for path, data in self.seed_files().items():
             (self.seed / path).parent.mkdir(parents=True, exist_ok=True)
             (self.seed / path).write_bytes(data)
@@ -1043,6 +1046,7 @@ class ScratchOrigin(unittest.TestCase):
             self.git(self.tmp, 'clone', '--quiet', '--depth', '1', self.origin.as_uri(), str(work))
         else:
             self.git(self.tmp, 'clone', '--quiet', str(self.origin), str(work))
+        disable_git_maintenance(work)
         return work
 
     def hand_edit(self, path: 'str' = 'README.md') -> 'str':
