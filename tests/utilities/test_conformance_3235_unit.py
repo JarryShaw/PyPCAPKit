@@ -115,8 +115,9 @@ class ConformanceTests(unittest.TestCase):
             with self.subTest(discard=discard):
                 with reported() as messages:
                     with hold_warnings() as held:
-                        nonconforming(MESSAGE)
-                        self.assertEqual(messages, [])
+                        with reported() as at_once:
+                            nonconforming(MESSAGE)
+                        self.assertEqual(at_once, [])
                         held.discard = discard
                 self.assertEqual(messages, expected)
 

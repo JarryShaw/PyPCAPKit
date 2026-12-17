@@ -258,9 +258,11 @@ class SourceRouteOddHdrExtLenTests(unittest.TestCase):
                     with self.assertRaisesRegex(ProtocolError, f'^IPv6-Route: invalid padding: must be empty or 8 '
                                                                f'octets, not {size}$'):
                         make(size)
-            with self.subTest(mimic=value, size=0), mimic(value), collect_warnings() as made:
-                self.assertEqual((make(0).data.hex(), made), ((bytes([59, 2, 0, 1]) + bytes(4)
-                                                               + bytes(15) + b'\x01').hex(), []))
+            with self.subTest(mimic=value, size=0), mimic(value):
+                with collect_warnings() as made:
+                    built = make(0)
+                self.assertEqual((built.data.hex(), made), ((bytes([59, 2, 0, 1]) + bytes(4)
+                                                             + bytes(15) + b'\x01').hex(), []))
             with self.subTest(mimic=value, size=8), mimic(value), collect_warnings():
                 if value in (None, 'wireshark'):
                     with self.assertRaisesRegex(ProtocolError, f'^{re.escape(odd(3))}$'):

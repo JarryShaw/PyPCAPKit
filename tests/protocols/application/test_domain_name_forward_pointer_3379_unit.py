@@ -390,7 +390,8 @@ class TestDNSForwardPointer(_Rebuilds):
         self.assertEqual((looped.name, looped.labels, looped.literal, looped.pointer), (None, (b'b',), 1, 18))
         # Unset, that pointer runs past the message, and the RDATA is kept raw, quietly.
         with mimic(None), reported() as messages:
-            self.assertEqual((self.parse(CNAME_LOOPED).info.answer[0].rdata, messages), (pointer(35), []))
+            rdata = self.parse(CNAME_LOOPED).info.answer[0].rdata
+        self.assertEqual((rdata, messages), (pointer(35), []))
         with mimic('wireshark'), reported() as messages:
             made = DNS.from_fields(id=0x3379, rd=True, question=[{'name': LOOPED_NAME}])
         self.assertEqual((made.data.hex(), made.info.question[0].name.name, messages), (LOOPED.hex(), None, []))
@@ -584,7 +585,8 @@ class TestDomainSearchForwardPointer(_Rebuilds):
                 self.assertRebuilds(outer, expected)
         # Unset, a pointer past the data is malformed, and the option kept raw, quietly.
         with mimic(None), reported() as messages:
-            self.assertEqual((self.search(self.parse(dhcp(SEARCH_LOOPED_PAST))), messages), (SEARCH_LOOPED_PAST, []))
+            data = self.search(self.parse(dhcp(SEARCH_LOOPED_PAST)))
+        self.assertEqual((data, messages), (SEARCH_LOOPED_PAST, []))
 
     def test_a_construction_is_refused(self) -> None:
         from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
