@@ -10,7 +10,7 @@
         <mxCell id="VD" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Verdict" vertex="1">
           <mxGeometry height="67" width="122" x="409" y="160" as="geometry" />
         </mxCell>
-        <mxCell id="NC" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="One-line verdict,&lt;br&gt;review: needs-changes,&lt;br&gt;the pull request&#39;s&lt;br&gt;CI runs cancelled" vertex="1">
+        <mxCell id="NC" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="One-line verdict,&lt;br&gt;review: needs-changes,&lt;br&gt;the verdict sha&#39;s&lt;br&gt;CI runs cancelled" vertex="1">
           <mxGeometry height="100" width="228" x="36" y="277" as="geometry" />
         </mxCell>
         <mxCell id="GG" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="One-line verdict&lt;br&gt;review: good-to-go" vertex="1">

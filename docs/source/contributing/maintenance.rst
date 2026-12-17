@@ -123,6 +123,11 @@ re-creates a missing one from its file.
      - what changed since the last checkpoint
      - nothing new, nothing written
      - one append to a private notes store
+   * - Following DictDumper
+     - 3 h
+     - DictDumper's new commits, from a read-only mirror
+     - the queue thresholds; nothing new, nothing filed
+     - issues batched by lane, and a ``needs: decision`` one per conflict
 
 .. mermaid::
 
@@ -155,6 +160,10 @@ re-creates a missing one from its file.
        and Notes checkpoint, every 17 min
            S->>C: tick
            C->>N: append what changed, or write nothing
+       and Following DictDumper, every 3 h
+           S->>C: tick
+           C->>C: read DictDumper's new commits from a read-only mirror, and classify them
+           C->>G: file issues batched by lane, and a needs: decision one per conflict
        end
 
 **Every tick runs its reads before it reports.** A report of *nothing changed* is
@@ -220,8 +229,10 @@ Board Sweep
 #. **Rebase every conflicting pull request unasked**, and post a rebase note: old and
    new heads, whether the patch id is unchanged, the CI tally on the old head, and the
    verdict -- which stands when the patch is unchanged and is reset to
-   ``review: pending``, with a re-review dispatched, when it is not. A stacked child
-   moves with ``git rebase --onto <new-parent> <old-parent-sha>``, checked with
+   ``review: pending``, with a re-review dispatched, when it is not. A rebase pushed
+   while a review runs returns ``review: running`` to ``review: pending`` whatever the
+   patch, with the next review dispatched on the new head (:ref:`process`). A stacked
+   child moves with ``git rebase --onto <new-parent> <old-parent-sha>``, checked with
    ``git patch-id --stable`` and ``git range-diff``. ``UNKNOWN`` mergeability is not
    an answer; query again until it settles.
 #. **Keep the changelog central**: a pull request whose file list touches the
@@ -248,6 +259,27 @@ local backlog and bumps a failure streak; after ten failures in a row the coordi
 opens a continuation note and repoints the loop at it. A write that errors may still
 have committed, so the note is searched for the heading just written before any
 retry.
+
+Following DictDumper
+~~~~~~~~~~~~~~~~~~~~
+
+The owner asked, in session, that DictDumper's maintenance updates be ported here
+periodically, recorded on :issue:`3860`. DictDumper's contributing pages derive from
+these and refine them under rulings of its own, so porting the refinements back keeps
+the two repositories' rules from drifting apart. Each cycle reads DictDumper's new
+commits from a read-only mirror and classifies each item, by the area it touches here,
+as one of:
+
+*  ``REFINED`` -- a rule both repositories hold, which DictDumper has refined;
+*  ``NEW`` -- a rule only DictDumper holds, which applies here too;
+*  ``CONFLICTS`` -- one that contradicts a ruling these pages record.
+
+A ``REFINED`` or ``NEW`` item is ported through issues batched by lane
+(`The Pull Request Lifecycle`_), and a ``CONFLICTS`` item goes to the owner as an
+issue of its own labelled ``needs: decision`` (`The Decision Loop`_). An item that
+applies only to DictDumper, or ports a change made here, is left alone. DictDumper's
+own issues and pull requests are cited as ``JarryShaw/DictDumper#NNN``, in plain text,
+since a bare ``#NNN`` and the ``:issue:`` and ``:pr:`` roles name this repository's.
 
 Label State Machines
 --------------------
@@ -352,7 +384,7 @@ The steps that the graphs compress:
 *  **The pull request** follows :file:`.github/PULL_REQUEST_TEMPLATE.md`, ticking only
    what holds. The changelog box holds when the pull request describes its
    user-visible change and keeps :file:`docs/source/changelog/` and
-   :file:`CHANGELOG.md` out of its diff, as ``CONTRIBUTING.md``'s *Changelog entries*
+   :file:`CHANGELOG.md` out of its diff, as ``CONTRIBUTING.md``'s *Changelog Entries*
    asks. Where nothing is user-visible, or the pull request carries the entry itself,
    as the central changelog pull request does (:ref:`release-lines`), the box is left
    unticked and marked N/A with the reason. The coordinator gives it its type label
@@ -362,7 +394,7 @@ The steps that the graphs compress:
    ``--force-with-lease=<branch>:<last-pushed-sha>``.
 *  **The verdict** is posted as its own one-line comment -- the verdict, the head sha
    it covers, the one thing most worth knowing -- with the review's detail as an
-   appendix. A verdict superseded by a new head is said to be, so a stale one never
+   appendix. A verdict superseded by a new patch is said to be, so a stale one never
    reads as current. A reviewer's correction of an earlier number is itself a claim,
    re-derived before it is relayed.
 *  **The verdict and its label go up** once the review is in and every Project tests
@@ -465,8 +497,9 @@ After every merge the sweep runs, in order:
    the head makes moot. The head is read afresh from the API inside the cancelling
    script, since a stale local ``origin/main`` or ``origin/develop`` would cancel the
    real head's runs, and when the head is docs-only, the newest code-changing commit
-   keeps its runs. **Never cancelled**: Create Release, Project Status, Milestone, CI
-   Reports, any scheduled run, and the head's own runs.
+   keeps its runs. **This step never cancels**: Create Release, Project Status, Project
+   Status on Release, Milestone, CI Reports, Coverage Comment, Sync Develop, any
+   scheduled run, and the head's own runs.
 #. **The latest-tier sweeps, locally**: the project modules that only CI's
    ``latest`` leg runs (Test Tiers on :doc:`workflows`) are run on a scratch tree of
    the new head of the branch the merge landed on (usually ``develop``), because a
@@ -490,10 +523,12 @@ After every merge the sweep runs, in order:
 
 On a pull request no run is cancelled: a cancelled run leaves a red mark on its
 commit that reads as a failure, which is why the owner ruled out cancelling
-superseded runs on :issue:`2243`. A ``review: needs-changes`` head and a ``duplicate``
-Dependabot pull request are the exceptions -- every run on them is cancelled except the
-board-sync ones, Project Status and Milestone, since the head is going to be replaced
-or the pull request closed. Experimental Tests lets a newer commit supersede its run,
+superseded runs on :issue:`2243`. A ``duplicate`` Dependabot pull request and a
+``review: needs-changes`` verdict are the exceptions -- every run on the one, and every
+run of the sha the other was given on, is cancelled except the board-sync ones, Project
+Status and Milestone, since the pull request is going to be closed or the sha replaced.
+A sha pushed after the verdict keeps its runs, since they test the fix round
+(:issue:`3860`). Experimental Tests lets a newer commit supersede its run,
 which it skips or stops rather than cancels (:doc:`workflows`).
 
 .. mermaid::
@@ -516,18 +551,26 @@ can lose its runner is contained -- capped, bounded, timed out -- rather than ex
 ruled on :issue:`3062`: they catch upstream drift, which both branches share, and
 ``develop``'s own push and pull-request CI covers its changes.
 
+.. _maintenance-direct-changes:
+
 **What may go straight to** ``main`` **or** ``develop`` (:issue:`3776`). A change that
 only touches docs -- pages, docstrings and comments, under :file:`pcapkit/` as anywhere
 else, conventions and process pages included -- or only tests, or only both, needs no
-issue and no pull request, unless it needs the owner's review. It is pushed straight to
+issue and no pull request, unless it needs the owner's review, as a rule the owner has
+not ruled on does. It is pushed straight to
 the branch it targets: ``main`` for the released line, ``develop`` for the next minor.
-A pull request is for a change to code or behaviour. A fix for a red ``main`` goes
+A pull request is for a change to code or behaviour, and for any change to the
+changelog (:ref:`release-lines`). A fix for a red ``main`` goes
 direct, whatever it touches, freeze or not. Every other direct push to ``main`` waits
 out the release freeze below, which does not hold for ``develop``. Every direct push, to
 either branch, first checks that no open pull request edits the same hunk.
 It lands as one commit per logical change, never a stack of worker or fix commits, its
 squashed tree checked against the verified tree. All of ``tests/project/`` runs first,
-not only the docs tests.
+not only the docs tests, with the docs build where Sphinx renders the change, and
+``actionlint``, as Lint runs it, where it touches a workflow: no push runs Lint, so a
+finding there would turn the next pull request's ``Lint`` red. For a direct change that
+adds a test, the fail-without-fix proof, or the named mutation (:ref:`test-coverage`),
+goes in its worker's report, since no pull request carries it.
 
 **The release freeze.** The push that moves ``__version__`` follows the release's docs
 sweep (:ref:`release-lines`). Once it lands, nothing else does until Create Release's

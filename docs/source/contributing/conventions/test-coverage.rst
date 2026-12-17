@@ -124,10 +124,12 @@ Raising Coverage
 **Every change raises coverage, and each new test is shown to fail without its fix, or
 to catch a named mutation where the behaviour already holds.**
 A test of a fix that also passes on the unfixed tree cannot tell the fix from its
-absence, so it pins nothing. Before opening the pull request, take the fix out, run the
-new test, put the fix back, and say in the pull request that you did. Diff the committed
-fix from the merge base, with three dots, against ``origin/<base>``: the branch the pull
-request targets, ``develop`` or, for a released-line fix, ``main``. A two-dot
+absence, so it pins nothing. Before handing the change over, take the fix out, run the
+new test, put the fix back, and say that you did: in the pull request, or, for
+:ref:`a direct change <maintenance-direct-changes>`, in the worker's report to the
+coordinator (:issue:`3860`). Diff the committed fix from the merge base, with three
+dots, against ``origin/<base>``: the branch the change targets, ``develop`` or, for a
+released-line fix, ``main``. A two-dot
 ``git diff origin/<base>`` also carries the commits ``origin/<base>`` has and the branch
 lacks, as reverse deltas, and reverse-applying it undoes that work in the tree. Keep the
 diff in the worktree's own git directory rather than at a fixed path, where another
