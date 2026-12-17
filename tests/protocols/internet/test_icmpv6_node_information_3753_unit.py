@@ -395,11 +395,22 @@ class ReplyTests(NodeInformationTestCase):
                     self.assertEqual((body.ttl, names(body), body.data), (0, *expected))
 
     def test_a_node_name_reply_ttl(self) -> None:
-        # RFC 4620 section 6.2: a nonzero TTL "MUST be treated as zero"; Scapy reads a short one as ``Raw``.
+        # RFC 4620 section 6.2: the TTL "MUST be zero"; Scapy reads a short one as ``Raw``.
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        five = message(140, 0, 2, b'\x00\x00\x00\x05' + FQDN)
         for value in VALUES:
+            accepts = value in ('wireshark', 'scapy')
             with self.subTest(mimic=value), mimic(value):
-                body = self.reads(message(140, 0, 2, b'\x00\x00\x00\x05' + FQDN))
+                body = self.reads(five, *([] if accepts else [f'{REPLY} invalid TTL: 5, not 0']))
                 self.assertEqual((body.ttl, names(body)), (5, ('foo.example.',)))
+                fields = {'qtype': 2, 'ttl': 5, 'names': ['foo.example.'], 'nonce': NONCE}
+                if accepts:
+                    self.assertEqual(ICMPv6.from_fields(type=140, code=0, body=fields).data.hex(), five.hex())
+                else:
+                    with self.assertRaisesRegex(ProtocolError, f'^{re.escape(f"{REPLY} invalid TTL: 5, not 0")}$'):
+                        ICMPv6.from_fields(type=140, code=0, body=fields)
                 self.assertIsNone(self.reads(message(140, 0, 2)).ttl)
                 packet = message(140, 0, 2, b'\x00\x00')
                 if value == 'scapy':

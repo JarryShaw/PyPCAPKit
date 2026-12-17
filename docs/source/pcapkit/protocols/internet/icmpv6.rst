@@ -1293,14 +1293,13 @@ Data there.
      - unset
      - the Qtype lays it out (:rfc:`4620#section-4`). A Node Name Reply's is a
        TTL and names to its end (:rfc:`4620#section-6.2`), so Data of 1 to 3
-       octets is refused, the message kept as ``Raw`` behind IPv6; a zero
-       octet where a name would start is the root name, and a TTL other than
-       zero is read and built silently, as one received "MUST be treated as
-       zero". An address Reply's is pairs of a TTL and an address
-       (:rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`), so octets past
-       the whole pairs, and a TTL other than zero, which each "MUST be", are
-       warned of on a parse and a rebuild, kept as read, and refused on a
-       fresh construction. That of a message the capture cuts is kept as
+       octets is refused, the message kept as ``Raw`` behind IPv6, and a zero
+       octet where a name would start is the root name. An address Reply's is
+       pairs of a TTL and an address (:rfc:`4620#section-6.3`,
+       :rfc:`4620#section-6.4`), so octets past the whole pairs are warned of
+       on a parse and a rebuild, kept as read, and refused on a fresh
+       construction, and so is a TTL other than zero in either Reply, since
+       each "MUST be zero". That of a message the capture cuts is kept as
        captured, as a name or a pair may lie past the cut
    * -
      - ``wireshark``
@@ -1308,25 +1307,26 @@ Data there.
        kept with the octets after it as the message's ``data``, so that a
        single-component name is read as fully qualified and its second
        zero-length label as that zero; octets past the whole pairs are
-       refused, as tshark 5.0.0 marks the frame "Malformed Packet: ICMPv6";
-       and an address's TTL other than zero is read and built silently, as
-       ``dissect_nodeinfo`` does not check it
-       (:file:`dissectors/packet-icmpv6.c`)
+       refused, as tshark 5.0.0 marks the frame "Malformed Packet: ICMPv6",
+       but a Reply of Code 1 or 2 holding them is read silently, its Data kept
+       in ``data`` with no superset decoding, though tshark marks that frame
+       so too; and a TTL other than zero is read and built silently, as
+       ``dissect_nodeinfo`` checks no TTL (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Node Information message
        (:file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
-     - Data of 1 to 3 octets, octets past the whole pairs and an address's TTL
-       other than zero are read and built silently, as Scapy 2.8.0 reads the
-       first two as ``Raw``. A message the capture cuts, or its IPv6 Payload
-       Length declares short of its Nonce's end, is read as for a Query, so
-       one short of its Flags, 8 octets in, is refused silently, kept as
-       ``Raw`` behind IPv6, as ``_niquery_guesser`` reads one of Code 0 and 6
-       octets or fewer so, and the class it guesses for 7, or for Code 1 or 2,
-       fails to dissect it. A Reply whose Code is not 0, 1 or 2 is refused, as
-       for a Query's Qtype (:file:`scapy/layers/inet6.py`)
+     - Data of 1 to 3 octets, octets past the whole pairs and a TTL other than
+       zero are read and built silently, as Scapy 2.8.0 reads the first two as
+       ``Raw`` and checks no TTL. A message the capture cuts, or its IPv6
+       Payload Length declares short of its Nonce's end, is read as for a
+       Query, so one short of its Flags, 8 octets in, is refused silently,
+       kept as ``Raw`` behind IPv6, as ``_niquery_guesser`` reads one of Code 0
+       and 6 octets or fewer so, and the class it guesses for 7, or for Code 1
+       or 2, fails to dissect it. A Reply whose Code is not 0, 1 or 2 is
+       refused, as for a Query's Qtype (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------

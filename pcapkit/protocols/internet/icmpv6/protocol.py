@@ -2029,14 +2029,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``'wireshark'``, if the Data ends inside an address; under
                 ``'scapy'``, if the Code is not 0, 1 or 2; or, on a
                 construction, if the Data ends inside an address, unless
-                ``'scapy'``, or an address's TTL is not zero, unless
-                ``'wireshark'`` or ``'scapy'``.
+                ``'scapy'``, or a TTL is not zero, unless ``'wireshark'`` or
+                ``'scapy'``.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the Data ends inside
                 an address, unless :data:`~pcapkit.utilities.config.MIMIC` is
-                ``'scapy'``, or an address's TTL is not zero
-                (:rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`), unless
+                ``'scapy'``, or a TTL is not zero (:rfc:`4620#section-6.2`,
+                :rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`), unless
                 ``'wireshark'`` or ``'scapy'``; and as :meth:`_read_node_name`
                 warns.
 
@@ -2058,9 +2058,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             if held < 4 and config.MIMIC != 'scapy':
                 raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid format: {held} octet(s) '
                                     'hold no TTL')
-            # NOTE: A nonzero TTL "MUST be treated as zero" (RFC 4620 section 6.2), so it is kept as read.
             pos = 4 if held >= 4 else 0
             ttl = int.from_bytes(data[:4], 'big') if pos else None
+            # NOTE: The TTL "MUST be zero" (RFC 4620 section 6.2); neither dissect_nodeinfo nor Scapy 2.8.0 checks it.
+            if ttl:
+                nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid TTL: {ttl}, not 0',
+                              mimic=self._mimic(wireshark='accept', scapy='accept'))
             while pos and pos < held:
                 # NOTE: dissect_nodeinfo takes a zero octet where a name would start for padding.
                 if config.MIMIC == 'wireshark' and not data[pos]:
