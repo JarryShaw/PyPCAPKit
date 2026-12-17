@@ -31,8 +31,9 @@ the extractor for the Resource ReSerVation Protocol (RSVP) [*]_ message of
    8         64 ``rsvp.body``              Objects
    ====== ===== ========================== ====================================
 
-IP protocol 46 carries it, and a capture cut inside the message is refused, the
-datagram kept as ``Raw``. The body, to the end the RSVP Length gives
+IP protocol 46 carries it. A capture cut inside the header is refused, the
+datagram kept as ``Raw``; past it, the body is read to the cut, which the short
+read records. The body, to the end the RSVP Length gives
 (:rfc:`2205#section-3.1.1`), is read by its Message Type:
 
 .. mermaid::
@@ -168,23 +169,29 @@ finds no module for its ``IP_PROTO_RSVP`` (:file:`dpkt/ip.py`,
        the end of the datagram whatever its ``Length``: the RSVP Length is what
        ends a message (:rfc:`2205#section-3.1.1`), and :mod:`pcapkit` reads
        every message by it (:file:`scapy/contrib/rsvp.py`)
-   * - RSVP, a message shorter on the wire than its RSVP Length, or one a
-       capture cuts, :meth:`RSVP.read
+   * - RSVP, a message shorter on the wire than its RSVP Length,
+       :meth:`RSVP.read
        <pcapkit.protocols.application.rsvp.protocol.RSVP.read>`
      - unset
-     - it is refused, as the objects the RSVP Length gives are not all there
-       to read, and the datagram is kept as ``Raw``
+     - it is refused, as the objects the RSVP Length gives were not all on
+       the wire, and the datagram is kept as ``Raw``; a capture cut inside
+       the body, which leaves the datagram on the wire as long as the RSVP
+       Length, is read as captured, the body ending at the cut, as is a
+       message parsed on its own, whose data ends at a cut
    * -
      - ``wireshark``
-     - as unset, as ``dissect_rsvp_msg_tree`` throws at the end of the octets
-       there are, reporting the packet malformed
-       (:file:`dissectors/packet-rsvp.c`)
+     - as unset, as ``dissect_rsvp_msg_tree`` reads the objects to the RSVP
+       Length and throws past the octets on the wire, reporting the packet
+       malformed, and at a capture cut stops at the cut, verifying no
+       checksum (:file:`dissectors/packet-rsvp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT reads no RSVP
    * -
      - ``scapy``
      - as unset, departing from Scapy 2.8.0's ``RSVP``, which reads the
-       objects there are, for the reason it departs at a Length below 8
+       objects there are, for the reason it departs at a Length below 8; at a
+       capture cut it reads them to the cut, as :mod:`pcapkit` does
+       (:file:`scapy/contrib/rsvp.py`)
 
 .. [*] https://en.wikipedia.org/wiki/Resource_Reservation_Protocol

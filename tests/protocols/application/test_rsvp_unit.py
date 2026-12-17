@@ -5,14 +5,17 @@
 header, and the body by the format registered for its Message Type, if any, keeping it
 as octets otherwise. A message breaking a rule is refused, and each value of
 ``PCAPKIT_MIMIC`` follows its engine as the page's *Mimic Mode* rows say, which
-:class:`TheInstalledScapyTests` checks against Scapy 2.8.0 itself. Every octet string
-here is built by hand, and every message rebuilds byte-exactly.
+:class:`TheInstalledScapyTests` checks against Scapy 2.8.0 itself. A capture cut inside
+the body is the short read's, on its own and in a frame :func:`pcapkit.extract` reads.
+Every octet string here is built by hand, and every message rebuilds byte-exactly.
 
 Each test imports :mod:`pcapkit` itself.
 
 """
 
+import io
 import ipaddress
+import itertools
 import logging
 import struct
 import unittest
@@ -21,6 +24,7 @@ from unittest import mock
 
 from tests._support import (HAS_DPKT, HAS_SCAPY, VALUES, assert_no_logs, collect_protocol_warnings, mimic,
                             skip_unless_pinned)
+from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
@@ -60,6 +64,20 @@ def checksummed(message: bytes) -> bytes:
     return message[:2] + struct.pack('!H', ~total & 0xFFFF) + message[4:]
 
 
+def frames(message: bytes) -> 'dict[str, bytes]':
+    """An Ethernet frame carrying ``message`` over each IP layer, by the layer's name."""
+    return {'IPv4': wire.ethernet(ipv4(message), 0x0800), 'IPv6': wire.ethernet(ipv6(message), 0x86DD)}
+
+
+def extract(frame: bytes, size: int):  # type: ignore[no-untyped-def]
+    """The first frame :func:`pcapkit.extract` reads of ``frame``, the capture cut after ``size`` octets."""
+    import pcapkit
+
+    capture = (struct.pack('<IHHiIII', 0xA1B2C3D4, 2, 4, 0, 0, 0xFFFF, 1)
+               + struct.pack('<IIII', 1, 0, size, len(frame)) + frame[:size])
+    return pcapkit.extract(fin=io.BytesIO(capture)).frame[0]
+
+
 #: An IPv4/UDP SESSION to 198.51.100.1 port 5004, its E_Police flag set (RFC 2205 appendix A.1).
 SESSION = obj(1, 1, bytes((198, 51, 100, 1, 17, 0x01)) + struct.pack('!H', 5004))
 #: An IPv4 RSVP_HOP of 192.0.2.1, LIH 7 (RFC 2205 appendix A.2).
@@ -79,9 +97,9 @@ PATH = rsvp(1, SESSION, HOP, TIME_VALUES, SENDER_TEMPLATE, SENDER_TSPEC, ttl=63)
 RULES = (
     ('Vers 2', rsvp(1, SESSION, version=2), 'unsupported version: 2', 'refuse', 'accept', 'accept'),
     ('RSVP Length 4', rsvp(1, length=4), 'invalid length: 4', 'refuse', 'accept', 'refuse'),
-    ('RSVP Length past the wire', rsvp(1, SESSION, length=28), 'length 28 past the 20 octet(s) on the wire',
-     'refuse', 'refuse', 'refuse'),
 )
+#: A message 8 octets short of its RSVP Length, which a datagram holding it whole overruns.
+OVERRUN = rsvp(1, SESSION, length=28)
 
 
 class TestRSVP(unittest.TestCase):
@@ -134,16 +152,76 @@ class TestRSVP(unittest.TestCase):
         self.assertEqual((type(packet.payload).__name__, packet.payload.data), ('Raw', b'\xde\xad'))
         self._assert_rebuilds(packet)
 
-    def test_a_cut_is_refused(self) -> None:
-        """A cut leaves no RSVP Length's worth of message to read, in the header or past it."""
+    def test_a_cut_inside_the_header_is_refused(self) -> None:
+        """A cut there leaves no RSVP Length to read the message by."""
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for size in range(len(PATH)):
-            message = (f'RSVP: invalid format: {size} octet(s) for the header' if size < 8 else
-                       f'RSVP: length {len(PATH)} past the {size} octet(s) on the wire')
+        for size in range(8):
             with self.subTest(size=size), self.assertRaises(ProtocolError) as context:
                 self._parse(PATH[:size])
-            self.assertEqual(str(context.exception), message)
+            self.assertEqual(str(context.exception), f'RSVP: invalid format: {size} octet(s) for the header')
+
+    def test_a_cut_inside_the_body_reads_the_octets_captured(self) -> None:
+        """On its own the data ends at a cut (#2880), which the short read records and the rebuild is cut back by."""
+        from pcapkit.corekit.checksum.internet import ChecksumStatus
+        from pcapkit.utilities import config
+
+        message = checksummed(PATH)
+        for size, value in itertools.product(range(8, len(message)), VALUES):
+            with self.subTest(size=size, mimic=value), mimic(value), \
+                    mock.patch.object(config, 'CHECKSUM_VERIFY', True), collect_protocol_warnings() as messages:
+                packet = self._parse(message[:size])
+                info = packet.info
+                self.assertEqual((info.length, info.body, info.get('__short_read__'), info.checksum_status),
+                                 (len(message), message[8:size], ('body', size - 8), ChecksumStatus.TRUNCATED))
+                self._assert_rebuilds(packet)
+            self.assertEqual(messages, [])
+
+    def test_a_frame_cut_inside_the_message(self) -> None:
+        """A capture cut inside the header keeps the datagram as Raw, quietly; inside the body, it reads short."""
+        from pcapkit.corekit.checksum.internet import ChecksumStatus
+        from pcapkit.utilities import config
+
+        message = checksummed(PATH)
+        for over, frame in frames(message).items():
+            start = len(frame) - len(message)
+            for size, value in itertools.product(range(1, len(message)), VALUES):
+                with self.subTest(over=over, size=size, mimic=value), mimic(value), \
+                        mock.patch.object(config, 'CHECKSUM_VERIFY', True), collect_protocol_warnings() as messages:
+                    payload = extract(frame, start + size)[over].payload
+                    if size < 8:
+                        error = f'RSVP: invalid format: {size} octet(s) for the header'
+                        self.assertEqual((type(payload).__name__, payload.data, payload.info.error),
+                                         ('Raw', message[:size], error))
+                        continue
+                    info = payload.info
+                    self.assertEqual((type(payload).__name__, info.body, info.get('__short_read__'),
+                                      info.checksum_status),
+                                     ('RSVP', message[8:size], ('body', size - 8), ChecksumStatus.TRUNCATED))
+                    self._assert_rebuilds(payload)
+                self.assertEqual(messages, [])
+
+    def test_a_frame_no_layer_bounds_counts_its_cut(self) -> None:
+        """Behind an IPv4 Total Length of 0 only the frame's lengths tell a cut from an overrun (#2689)."""
+        def frame(message: bytes) -> bytes:
+            datagram = ipv4(message)
+            return wire.ethernet(datagram[:2] + bytes(2) + datagram[4:], 0x0800)
+
+        # NOTE: IPv4 reports the Total Length; the schema's warning of the body past the octets
+        # captured, the length IPv4 hands on, is no ProtocolWarning.
+        tso = "IPv4: Total Length 0 is read as TCP segmentation offload's, so the rest of the data is its payload"
+        whole, overrun = frame(PATH), frame(OVERRUN)
+        for size in range(8, len(PATH)):
+            with self.subTest(size=size):
+                with collect_protocol_warnings() as messages:
+                    payload = extract(whole, len(whole) - len(PATH) + size)['IPv4'].payload
+                self.assertEqual((type(payload).__name__, payload.info.get('__short_read__'), messages),
+                                 ('RSVP', ('body', size - 8), [tso]))
+                self._assert_rebuilds(payload)
+        with collect_protocol_warnings() as messages:
+            payload = extract(overrun, len(overrun))['IPv4'].payload
+        self.assertEqual((type(payload).__name__, payload.info.error, messages),
+                         ('Raw', 'RSVP: length 28 past the 20 octet(s) on the wire', [tso]))
 
     ##########################################################################
     # The checksum.
@@ -271,6 +349,19 @@ class TestRSVP(unittest.TestCase):
         with mimic('wireshark'):
             self.assertEqual(type(IPv4(ipv4(rsvp(1, SESSION, version=2))).payload).__name__, 'RSVP')
 
+    def test_a_message_past_a_whole_datagram_is_refused(self) -> None:
+        """Not cut, the datagram says the octets on the wire end before the RSVP Length, under every value."""
+        from pcapkit.protocols.internet.ipv4.protocol import IPv4
+        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+
+        for (klass, datagram), value in itertools.product(((IPv4, ipv4(OVERRUN)), (IPv6, ipv6(OVERRUN))), VALUES):
+            with self.subTest(over=klass.__name__, mimic=value), mimic(value), \
+                    self.assertNoLogs('pcapkit', level='DEBUG'), collect_protocol_warnings() as messages:
+                payload = klass(datagram, len(datagram)).payload
+                self.assertEqual((type(payload).__name__, payload.data, payload.info.error),
+                                 ('Raw', OVERRUN, 'RSVP: length 28 past the 20 octet(s) on the wire'))
+            self.assertEqual(messages, [])
+
     ##########################################################################
     # Construction.
     ##########################################################################
@@ -357,11 +448,12 @@ class TheInstalledScapyTests(unittest.TestCase):
         skip_unless_pinned(self, 'scapy', VERSION)
 
     @staticmethod
-    def layers(packet: bytes) -> 'list[str]':
-        """The names of the layers Scapy reads ``packet`` over IPv4 as."""
+    def layers(packet: bytes, size: 'int | None' = None) -> 'list[str]':
+        """The names of the layers Scapy reads ``packet`` over IPv4 as, cut after ``size`` octets if given."""
         from scapy.layers.inet import IP
 
-        layer, names = IP(ipv4(packet)).payload, []
+        datagram = ipv4(packet)
+        layer, names = IP(datagram if size is None else datagram[:20 + size]).payload, []
         while type(layer).__name__ != 'NoPayload':
             names.append(type(layer).__name__)
             layer = layer.payload
@@ -371,6 +463,13 @@ class TheInstalledScapyTests(unittest.TestCase):
         for label, packet, *_ in RULES:
             with self.subTest(case=label), assert_no_logs(self, 'scapy', logging.WARNING):
                 self.assertEqual(self.layers(packet)[0], 'RSVP')
+
+    def test_scapy_reads_the_octets_there_are(self) -> None:
+        """A message past its datagram, and one cut inside its body; one cut inside its header is Raw."""
+        for packet, size in ((OVERRUN, None), (PATH, 9), (PATH, 40)):
+            with self.subTest(size=size), assert_no_logs(self, 'scapy', logging.WARNING):
+                self.assertEqual(self.layers(packet, size)[0], 'RSVP')
+        self.assertEqual(self.layers(PATH, 4), ['Raw'])
 
     def test_scapy_reads_objects_past_the_rsvp_length(self) -> None:
         self.assertEqual(self.layers(rsvp(1, TIME_VALUES, length=4)), ['RSVP', 'RSVP_Object', 'RSVP_Time'])

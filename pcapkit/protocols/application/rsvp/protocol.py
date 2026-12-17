@@ -37,6 +37,7 @@ from pcapkit.protocols.application.rsvp.const import RSVP_HEADER_LENGTH, RSVP_VE
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
 from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 from pcapkit.utilities import config
+from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -65,10 +66,11 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     An IP datagram of protocol 46 carries one message (:rfc:`2205#section-3`):
     the common header, then the objects to the end its RSVP Length gives
     (:rfc:`2205#section-3.1.1`). A message of a version other than 1, a capture
-    cut, and a message shorter on the wire than its RSVP Length or one below
-    its header, leave no layout to read the message by, so it is refused. The
-    body is kept as raw octets, unless a format is registered for its Message
-    Type in :attr:`self.__message__
+    cut inside the header, and a message shorter on the wire than its RSVP
+    Length or one below its header, leave no layout to read the message by, so
+    it is refused. A capture cut inside the body is the short read's, and the
+    body ends with it. The body is kept as raw octets, unless a format is
+    registered for its Message Type in :attr:`self.__message__
     <pcapkit.protocols.application.rsvp.protocol.RSVP.__message__>`. The
     checksum covers the message, and all zeros means none was sent
     (:rfc:`2205#section-3.1.1`).
@@ -146,8 +148,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             length = len(self)
         schema = self.__header__
 
-        # NOTE: A cut or a short datagram leaves no layout to read the message by, so it is
-        # refused wherever it falls, the header or the objects past it.
+        # NOTE: A cut inside the header leaves no RSVP Length to read the message by, so it is
+        # refused; one inside the body is the short read's, and the body ends with it.
         cut = schema.__dict__.get('__short_read__')
         if (cut is not None and cut[0] != 'body') or length < RSVP_HEADER_LENGTH:
             raise ProtocolError(f'{self.alias}: invalid format: {min(length, len(self))} octet(s) for the header')
@@ -158,10 +160,15 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: unsupported version: {version}')
         if schema.length < RSVP_HEADER_LENGTH and config.MIMIC != 'wireshark':
             raise ProtocolError(f'{self.alias}: invalid length: {schema.length}')
-        if cut is not None or schema.length > length:
-            raise ProtocolError(f'{self.alias}: length {schema.length} past the {min(length, len(self))} '
-                                'octet(s) on the wire')
+        if frame_depth.get() and not constructing.get():
+            # NOTE: Inside a frame the layers before, or the frame's lengths where none bounds it
+            # (#2689), say how many octets were on the wire, so a Length past them is an overrun.
+            lengths = frame_length.get()
+            wire = length + (0 if lengths is None else max(lengths[1] - lengths[0], 0))
+            if schema.length > wire:
+                raise ProtocolError(f'{self.alias}: length {schema.length} past the {wire} octet(s) on the wire')
 
+        body = schema.body if cut is None else schema.body[:cut[1]]
         rsvp = Data_RSVP(
             version=version,
             flags=schema.vers_flags['flags'],
@@ -170,7 +177,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             ttl=schema.ttl,
             reserved=schema.reserved,
             length=schema.length,
-            body=self._lookup_rsvp(schema.type)[0](schema.type, schema.body),
+            body=self._lookup_rsvp(schema.type)[0](schema.type, body),
         )
         size = max(schema.length, RSVP_HEADER_LENGTH)
         if config.CHECKSUM_VERIFY:
@@ -205,7 +212,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             reserved: Reserved.
             total_length: RSVP Length, the header included; the length of the
                 message when :data:`None`, which it has to be when given, but
-                for one below the header of a message with no body.
+                for one below the header of a message with no body, and one past
+                the body :meth:`~pcapkit.protocols.protocol.Protocol.from_data`
+                rebuilds from a cut.
             body: Raw octets, or the body as the format :attr:`__message__`
                 registers for ``type`` takes it.
             payload: Octets after the message.
@@ -237,9 +246,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         if total_length is None:
             total_length = size
         total_length = self._make_uint(total_length, bits=16, name='length')
-        # NOTE: Another Length would read back with octets moved between the body and the
-        # payload, unless it is below the header of a message with no body.
-        if total_length != size and (octets or total_length >= RSVP_HEADER_LENGTH):
+        # NOTE: Another Length would read back with octets moved between the body and the payload,
+        # unless it is below the header of a message with no body, or past the body a cut ended.
+        if (total_length != size and (octets or total_length >= RSVP_HEADER_LENGTH)
+                and (self.__short_read__ is None or total_length < size)):
             raise ProtocolError(f'{self.alias}: length {total_length} is not the {size} octet(s) of the message')
 
         schema = Schema_RSVP(
