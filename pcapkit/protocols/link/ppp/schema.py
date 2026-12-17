@@ -21,7 +21,7 @@ from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 __all__ = [
     'PPP',
     'ControlPacket', 'ControlHeader', 'LCPFormatPacket', 'BAPPacket', 'LinkQualityReport',
-    'Option',
+    'Option', 'OptionListField',
 ]
 
 if TYPE_CHECKING:
@@ -299,6 +299,30 @@ class Option(Schema):
         def __init__(self, type: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin
 
 
+class OptionListField(ListField[Schema]):
+    """The options of a Configure packet or a BAP datagram, an option running
+    past which :class:`~pcapkit.protocols.link.ppp.protocol.PPP` refuses.
+
+    .. versionadded:: 1.12.1
+
+    """
+
+    def _refuses_overrun(self, cut: 'bool') -> 'bool':  # pylint: disable=unused-argument
+        """Whether :class:`~pcapkit.protocols.link.ppp.protocol.PPP` refuses an
+        option running past the list's octets.
+
+        Args:
+            cut: Whether the data ends inside the list's octets.
+
+        Returns:
+            :data:`True`, whether or not the data ends inside the list, since a
+            cut zero-fills the Lengths it ends in, so such an option runs past
+            by a Length captured (:issue:`3791`).
+
+        """
+        return True
+
+
 @schema_final
 class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.Encryption_Control_Protocol,
                                            Enum_Protocol.Individual_Link_Encryption_Control_Protocol,
@@ -326,7 +350,7 @@ class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.Encryption_Control_Prot
     length: 'int' = UInt16Field()
     #: Configuration Options, of a Configure packet.
     options: 'list[Option]' = ConditionalField(
-        ListField(
+        OptionListField(
             length=lambda pkt: max(pkt['length'] - 4, 0),
             item_type=SchemaField(schema=Option),
         ),
@@ -363,7 +387,7 @@ class BAPPacket(ControlPacket, code=Enum_Protocol.BAP):
         lambda pkt: pkt['type'] in PPP_BAP_RESPONSES,
     )
     #: BAP Datagram Options.
-    options: 'list[Option]' = ListField(
+    options: 'list[Option]' = OptionListField(
         length=lambda pkt: max(pkt['length'] - (5 if pkt['type'] in PPP_BAP_RESPONSES else 4), 0),
         item_type=SchemaField(schema=Option),
     )

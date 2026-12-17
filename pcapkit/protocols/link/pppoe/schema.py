@@ -13,7 +13,7 @@ from pcapkit.corekit.fields.strings import BitField, BytesField
 from pcapkit.protocols.schema import Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
-__all__ = ['PPPoE', 'Tag']
+__all__ = ['PPPoE', 'Tag', 'TagListField']
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -63,6 +63,31 @@ class Tag(Schema):
         def __init__(self, type: 'Enum_Tag | int', length: 'int', value: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin
 
 
+class TagListField(ListField[Schema]):
+    """The tags of a discovery packet, a tag running past which
+    :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` refuses where the data
+    holds them.
+
+    .. versionadded:: 1.12.1
+
+    """
+
+    def _refuses_overrun(self, cut: 'bool') -> 'bool':
+        """Whether :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` refuses a
+        tag running past the list's octets.
+
+        Args:
+            cut: Whether the data ends inside the list's octets.
+
+        Returns:
+            Whether the data holds the list, as PPPoE leaves the tags of a
+            header the data ends inside to its short read, and such a tag still
+            warns (:issue:`3791`).
+
+        """
+        return not cut
+
+
 @schema_final
 class PPPoE(Schema):
     """Header schema for PPPoE packets."""
@@ -80,7 +105,7 @@ class PPPoE(Schema):
     length: 'int' = UInt16Field()
     #: Tags, in the discovery stage.
     tags: 'list[Tag]' = ConditionalField(
-        ListField(
+        TagListField(
             length=lambda pkt: pkt['length'],
             item_type=SchemaField(schema=Tag),
         ),
