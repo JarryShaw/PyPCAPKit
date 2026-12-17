@@ -26,23 +26,35 @@ __all__ = ['MobilitySubtype']
 class MobilitySubtype(EnumRegistry, IntEnum):
     """[MobilitySubtype] Experimental Mobility Protocol Subtypes [:rfc:`4065`]"""
 
-    #: Candidate Access Router Discovery [:rfc:`4066#section-5.1.1`]
+    #: CARD [:rfc:`4066`]
     CARD = 0
 
-    #: Context Transfer Protocol [:rfc:`4067#section-3.2`]
+    #: CXTP [:rfc:`4067`]
     CXTP = 1
 
-    #: Router Solicitation for Proxy Advertisement [:rfc:`4068#section-6.1.1`]
+    #: RtSolPr [:rfc:`4068`]
     RtSolPr = 2
 
-    #: Proxy Router Advertisement [:rfc:`4068#section-6.1.2`]
+    #: PrRtAdv [:rfc:`4068`]
     PrRtAdv = 3
 
-    #: Handover Initiate [:rfc:`4068#section-6.2.1`]
+    #: HI [:rfc:`4068`]
     HI = 4
 
-    #: Handover Acknowledge [:rfc:`4068#section-6.2.2`]
+    #: HAck [:rfc:`4068`]
     HAck = 5
+
+    #: RtSolPr for IPv4 [:rfc:`4988`]
+    RtSolPr_for_IPv4 = 6
+
+    #: PrRtAdv for IPv4 [:rfc:`4988`]
+    PrRtAdv_for_IPv4 = 7
+
+    #: HI for IPv4 [:rfc:`4988`]
+    HI_for_IPv4 = 8
+
+    #: HAck for IPv4 [:rfc:`4988`]
+    HAck_for_IPv4 = 9
 
     @classmethod
     def _validate_value(cls, value: 'Any') -> 'None':
@@ -76,4 +88,5 @@ class MobilitySubtype(EnumRegistry, IntEnum):
         """
         if not (isinstance(value, int) and 0 <= value <= 255):
             raise ValueError('%r is not a valid %s' % (value, cls.__name__))
+        #: Unassigned [:rfc:`4065#section-8`]
         return cls._unregistered_member(value, 'Unassigned')

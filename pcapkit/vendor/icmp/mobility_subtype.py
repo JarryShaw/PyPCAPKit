@@ -7,40 +7,26 @@
 This module contains the vendor crawler for **Experimental Mobility Protocol Subtypes**,
 which is automatically generating :class:`pcapkit.const.icmp.mobility_subtype.MobilitySubtype`.
 
-The crawler reads :data:`DATA` rather than a URL: :rfc:`4065#section-8` asks IANA for
-the registry, but IANA's table for ICMP type 41 lists no code, and ICMPv6 type 150 has
-none. A value is the octet after the checksum of an ICMP Experimental Mobility message.
-
-:rfc:`4068#section-9` takes subtypes 2 to 5 from that registry for its Fast Handovers
-messages. They stay, as superseded registrations do (:issue:`2805`), though
-:rfc:`5268`, which obsoletes :rfc:`4068`, moves the messages to ICMPv6 type 154.
+The registry is IANA's Experimental Mobility Protocol Subtype Registry, which
+:rfc:`4065#section-8` sets up for the one-octet subtype of an ICMP type 41 or ICMPv6
+type 150 message. Its Fast Handovers messages are ICMPv6 ones at 2 to 5
+(:rfc:`4068#section-9`) and ICMP ones at 6 to 9 (:rfc:`4988#section-8`). The registry
+lists no range, so a value it does not list resolves as ``Unassigned``.
 
 .. versionadded:: 1.13.0
 
 """
 
-import collections
+import csv
+import io
 from typing import TYPE_CHECKING
 
 from pcapkit.vendor.default import Vendor
 
 if TYPE_CHECKING:
-    from collections import Counter
+    from typing import Optional
 
 __all__ = ['MobilitySubtype']
-
-#: Initial allocations of :rfc:`4065#section-8`, and those of :rfc:`4068#section-9`.
-#:
-#: Maps a value to the enumeration name it takes and the comment rendered
-#: above it.
-DATA = {
-    0: ('CARD', 'Candidate Access Router Discovery [:rfc:`4066#section-5.1.1`]'),
-    1: ('CXTP', 'Context Transfer Protocol [:rfc:`4067#section-3.2`]'),
-    2: ('RtSolPr', 'Router Solicitation for Proxy Advertisement [:rfc:`4068#section-6.1.1`]'),
-    3: ('PrRtAdv', 'Proxy Router Advertisement [:rfc:`4068#section-6.1.2`]'),
-    4: ('HI', 'Handover Initiate [:rfc:`4068#section-6.2.1`]'),
-    5: ('HAck', 'Handover Acknowledge [:rfc:`4068#section-6.2.2`]'),
-}  # type: dict[int, tuple[str, str]]
 
 
 class MobilitySubtype(Vendor):
@@ -48,47 +34,43 @@ class MobilitySubtype(Vendor):
 
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0 <= value <= 255'
+    #: Link to registry.
+    LINK = 'https://www.iana.org/assignments/ex-mobility-subtypes/ex-mobility-subtypes-1.csv'
 
-    def request(self) -> 'dict[int, tuple[str, str]]':  # type: ignore[override] # pylint: disable=arguments-differ
-        """Fetch registry data.
+    def request(self, text: 'Optional[str]' = None) -> 'list[str]':
+        """Fetch CSV file, its value column first.
 
-        Returns:
-            Registry data
-            (:data:`~pcapkit.vendor.icmp.mobility_subtype.DATA`).
-
-        """
-        return DATA
-
-    def count(self, data: 'dict[int, tuple[str, str]]') -> 'Counter[str]':  # type: ignore[override]
-        """Count field records.
+        IANA's export puts a subtype's protocol or message before its value, the
+        reverse of the ``Value,Description,Reference`` columns
+        :meth:`~pcapkit.vendor.default.Vendor.count` and
+        :meth:`~pcapkit.vendor.default.Vendor.process` read.
 
         Args:
-            data: Registry data.
+            text: Context from :attr:`~MobilitySubtype.LINK`.
 
         Returns:
-            Field recordings.
+            CSV data, the first two cells of each row swapped.
 
         """
-        return collections.Counter(self.safe_name(name) for name, _ in data.values())
+        file = io.StringIO()
+        csv.writer(file, lineterminator='\r\n').writerows(
+            [code, name, *rest] for name, code, *rest in csv.reader(super().request(text)))
+        return super().request(file.getvalue())
 
-    def process(self, data: 'dict[int, tuple[str, str]]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
-        """Process registry data.
+    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+        """Process CSV data.
 
         Args:
-            data: Registry data.
+            data: CSV data.
 
         Returns:
-            Enumeration fields and missing fields, the latter resolving the values
-            no allocation has taken.
+            Enumeration fields and missing fields, the latter resolving a value the
+            registry does not list as ``Unassigned``.
 
         """
-        enum = []  # type: list[str]
-        for code, (name, desc) in data.items():
-            renm = self.rename(name, str(code))
-            enum.append(f'#: {self.wrap_comment(desc)}\n    {renm} = {code}')
-        miss = [
-            "return cls._unregistered_member(value, 'Unassigned')",
-        ]
+        enum, miss = super().process(data)
+        miss.append('#: Unassigned [:rfc:`4065#section-8`]')
+        miss.append("return cls._unregistered_member(value, 'Unassigned')")
         return enum, miss
 
 

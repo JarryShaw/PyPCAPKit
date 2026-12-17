@@ -182,11 +182,8 @@ Generates :class:`pcapkit.const.icmp.mobility_subtype.MobilitySubtype`.
 .. versionadded:: 1.13.0
 
 .. autoclass:: pcapkit.vendor.icmp.mobility_subtype.MobilitySubtype
-   :members: FLAG
+   :members: FLAG, LINK
    :show-inheritance:
-
-.. autodata:: pcapkit.vendor.icmp.mobility_subtype.DATA
-   :no-value:
 
 CARD Option Types
 =================
@@ -232,7 +229,7 @@ Generates :class:`pcapkit.const.icmp.cxtp_message_type.CXTPMessageType`.
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-class-3
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-class-4
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-class-6
-.. [*] https://www.rfc-editor.org/rfc/rfc4065#section-8
+.. [*] https://www.iana.org/assignments/ex-mobility-subtypes/ex-mobility-subtypes.xhtml#ex-mobility-subtypes-1
 .. [*] https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers.xhtml#mobileip-numbers-3
    and https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-5
 .. [*] https://www.rfc-editor.org/rfc/rfc4067#section-2.5

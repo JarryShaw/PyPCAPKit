@@ -2,13 +2,13 @@
 """The ICMP extension object and experimental mobility crawlers render the committed modules (#3745).
 
 The extension object classes (RFC 4884, section 10) and the sub-types of classes 1 to
-4 and 6 are crawled from the CSVs of IANA's ``icmp-parameters`` registries, and the
-CARD option types from the rows of RFC 4065 in two more, the Mobile IP extensions of
-ICMP Router Discovery messages and the IPv6 Neighbor Discovery options. Each fixture
-is its CSV, whole but for the second of those, fed through the crawler's own
-``request``, ``count`` and ``context``. IANA keeps no registry of the type 41
-subtypes or the CXTP message types, so their crawlers read ``DATA`` literals
-transcribed from RFC 4065, section 8, RFC 4068, section 9, and RFC 4067, section
+4 and 6 are crawled from the CSVs of IANA's ``icmp-parameters`` registries, the type 41
+subtypes from its Experimental Mobility Protocol Subtype Registry, and the CARD option
+types from the rows of RFC 4065 in two more, the Mobile IP extensions of ICMP Router
+Discovery messages and the IPv6 Neighbor Discovery options. Each fixture is its CSV,
+whole but for the Neighbor Discovery options, fed through the crawler's own
+``request``, ``count`` and ``context``. IANA keeps no registry of the CXTP message
+types, so their crawler reads a ``DATA`` literal transcribed from RFC 4067, section
 2.5. Nothing is fetched or written.
 
 """
@@ -16,8 +16,12 @@ from __future__ import annotations
 
 import ast
 import inspect
+import pathlib
+import runpy
+import tempfile
 import textwrap
 import unittest
+import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
@@ -106,6 +110,22 @@ REFLECT_ALL_SUBTYPE = _csv(
     '3-255,Unassigned,',
 )
 
+#: ``ex-mobility-subtypes-1.csv``, the Experimental Mobility Protocol Subtype Registry,
+#: which lists a subtype's protocol or message before its value.
+MOBILITY_SUBTYPE = _csv(
+    'Protocol/Message,Subtype,Reference',
+    'CARD,0,[RFC 4066]',
+    'CXTP,1,[RFC 4067]',
+    'RtSolPr,2,[RFC 4068]',
+    'PrRtAdv,3,[RFC 4068]',
+    'HI,4,[RFC 4068]',
+    'HAck,5,[RFC 4068]',
+    'RtSolPr for IPv4,6,[RFC 4988]',
+    'PrRtAdv for IPv4,7,[RFC 4988]',
+    'HI for IPv4,8,[RFC 4988]',
+    'HAck for IPv4,9,[RFC 4988]',
+)
+
 #: ``mobileip-numbers-3.csv``, the Mobile IP extensions of ICMP Router Discovery messages.
 MOBILE_IP_EXTENSION = _csv(
     'Value,Name,Reference',
@@ -158,9 +178,11 @@ LINK_CRAWLERS = (
 
 #: Each crawler of a ``DATA`` literal, as its module and its class.
 DATA_CRAWLERS = (
-    ('mobility_subtype', 'MobilitySubtype'),
     ('cxtp_message_type', 'CXTPMessageType'),
 )
+
+#: The crawler of the type 41 subtypes, as its module and its class.
+MOBILITY_CRAWLER = ('mobility_subtype', 'MobilitySubtype')
 
 #: The crawler of the CARD option types, as its module and its class.
 CARD_CRAWLER = ('card_option_type', 'CARDOptionType')
@@ -201,6 +223,27 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
                 (crawler,) = import_from_checkout(self, f'pcapkit.vendor.icmp.{module}')
                 self.assertEqual(render(getattr(crawler, name)), _committed(module))
 
+    def test_mobility_subtypes_reproduce_their_module(self) -> None:
+        """IANA's rows, each value second, are the members, and a run writes the committed module."""
+        from pcapkit.const.icmp.mobility_subtype import MobilitySubtype
+        from pcapkit.vendor.default import Vendor
+
+        self.assertEqual({int(member): name for name, member in MobilitySubtype.__members__.items()}, {
+            0: 'CARD', 1: 'CXTP', 2: 'RtSolPr', 3: 'PrRtAdv', 4: 'HI', 5: 'HAck', 6: 'RtSolPr_for_IPv4',
+            7: 'PrRtAdv_for_IPv4', 8: 'HI_for_IPv4', 9: 'HAck_for_IPv4',
+        })
+        module = f'pcapkit.vendor.icmp.{MOBILITY_CRAWLER[0]}'
+        import_from_checkout(self, module)
+        with tempfile.TemporaryDirectory(prefix='pcapkit-vendor-3745-') as tmp:
+            dest = pathlib.Path(tmp, 'const.py')
+            with mock.patch.object(Vendor, '_request', lambda vendor: vendor.request(MOBILITY_SUBTYPE)), \
+                    mock.patch.object(Vendor, '_dest_path', return_value=str(dest)), warnings.catch_warnings():
+                # As under ``python -m``, runpy warns that the package imported the module first.
+                warnings.filterwarnings('ignore', r"'[\w.]+' found in sys\.modules after import of package",
+                                        RuntimeWarning)
+                runpy.run_module(module, run_name='__main__', alter_sys=True)
+            self.assertEqual(dest.read_text(encoding='utf-8'), _committed(MOBILITY_CRAWLER[0]))
+
     def test_card_option_types_reproduce_their_module(self) -> None:
         """Both registries' rows of RFC 4065, a value both list once, render the committed module."""
         from pcapkit.vendor.default import Vendor
@@ -211,16 +254,11 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
             self.assertEqual(render(crawler.CARDOptionType), _committed(CARD_CRAWLER[0]))
 
     def test_data_is_the_rfc(self) -> None:
-        """RFC 4065, section 8, RFC 4068, section 9, and RFC 4067, section 2.5."""
+        """RFC 4067, section 2.5."""
         from pcapkit.vendor.icmp.cxtp_message_type import DATA as MESSAGES
-        from pcapkit.vendor.icmp.mobility_subtype import DATA as SUBTYPES
 
-        def names(data: 'dict[int, tuple[str, str]]') -> 'dict[int, str]':
-            return {code: name for code, (name, _) in data.items()}
-
-        self.assertEqual(names(SUBTYPES), {0: 'CARD', 1: 'CXTP', 2: 'RtSolPr', 3: 'PrRtAdv', 4: 'HI', 5: 'HAck'})
-        self.assertEqual(names(MESSAGES), {1: 'CTAR', 2: 'CTAA', 3: 'CTD', 4: 'PCTD', 5: 'CTDR', 6: 'CTC',
-                                           7: 'CTREQ'})
+        self.assertEqual({code: name for code, (name, _) in MESSAGES.items()},
+                         {1: 'CTAR', 2: 'CTAA', 3: 'CTD', 4: 'PCTD', 5: 'CTDR', 6: 'CTC', 7: 'CTREQ'})
 
     def test_interface_information_subtype_masks_the_c_type(self) -> None:
         """RFC 5837, section 4.1, numbers the C-Type from its top bit."""
@@ -251,14 +289,17 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
                          InterfaceRole.Outgoing_IP_Interface)
         with self.assertRaises(ValueError):
             Subtype(0x100)
+        # A reference that is no RFC is kept as text, an underscore read as a space.
+        rows = vendor.request(_csv('C-Type (Value),Description,Reference', '2,Unallocated,[Jon_Postel]'))
+        self.assertEqual(vendor.process(rows), ['#: Unallocated [Jon Postel]\n    Unallocated = 1 << 5'])
 
     def test_ranges_and_bounds(self) -> None:
         """A range resolves unminted, and a value past its field raises.
 
         An unassigned probe is the lowest value ``_missing_`` names so, which a vendor
         refresh moves with the registry. The private-use bands are RFC 4884's, section 10,
-        and RFC 4950's, which no registration takes, and the ``DATA`` registries' rest is
-        their RFCs'.
+        and RFC 4950's, which no registration takes, a type 41 subtype the registry does
+        not list is unassigned, and the CXTP message types' rest is RFC 4067's.
         """
         from pcapkit.const.icmp.card_option_type import CARDOptionType
         from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType
@@ -279,8 +320,9 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
                 self.assertEqual((int(member), member.name), (min(unassigned)[0], 'Unassigned'))
         for enum, value, name in (
                 (ExtensionClass, 0xF7, 'Reserved_for_Private_Use'), (ExtensionClass, 0xFF, 'Reserved_for_Private_Use'),
-                (MPLSLabelStackSubtype, 0xF7, 'Reserved_for_private_use'), (MobilitySubtype, 6, 'Unassigned'),
-                (CXTPMessageType, 0, 'Unassigned'), (CXTPMessageType, 0x1F, 'Unassigned'),
+                (MPLSLabelStackSubtype, 0xF7, 'Reserved_for_private_use'), (MobilitySubtype, 10, 'Unassigned'),
+                (MobilitySubtype, 0xFF, 'Unassigned'), (CXTPMessageType, 0, 'Unassigned'),
+                (CXTPMessageType, 0x1F, 'Unassigned'),
         ):
             with self.subTest(enum=enum.__name__, value=value):
                 member = enum.get(value)
@@ -311,6 +353,9 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
                 (crawler,) = import_from_checkout(self, f'pcapkit.vendor.icmp.{module}')
                 self.assertEqual(getattr(crawler, name).LINK,
                                  f'https://www.iana.org/assignments/icmp-parameters/icmp-parameters-{csv}.csv')
+        (crawler,) = import_from_checkout(self, f'pcapkit.vendor.icmp.{MOBILITY_CRAWLER[0]}')
+        self.assertEqual(crawler.MobilitySubtype.LINK,
+                         'https://www.iana.org/assignments/ex-mobility-subtypes/ex-mobility-subtypes-1.csv')
         (crawler,) = import_from_checkout(self, f'pcapkit.vendor.icmp.{CARD_CRAWLER[0]}')
         self.assertEqual(crawler.CARDOptionType.LINK,
                          'https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers-3.csv')
@@ -321,7 +366,7 @@ class ICMPExtensionCrawlerTests(unittest.TestCase):
         import pcapkit.vendor.icmp as vendor
 
         self.assertEqual(vendor.__all__, const.__all__)
-        for crawler in LINK_CRAWLERS + DATA_CRAWLERS + (CARD_CRAWLER,):
+        for crawler in LINK_CRAWLERS + DATA_CRAWLERS + (MOBILITY_CRAWLER, CARD_CRAWLER):
             with self.subTest(name=crawler[1]):
                 self.assertIn(f'ICMP_{crawler[1]}', const.__all__)
         for name in vendor.__all__:
