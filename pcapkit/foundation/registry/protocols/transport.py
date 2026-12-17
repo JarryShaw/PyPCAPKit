@@ -27,7 +27,8 @@ from pcapkit.const.sctp.payload_protocol_identifier import \
 from pcapkit.const.tcp.mp_tcp_option import MPTCPOption as TCP_MPTCPOption
 from pcapkit.const.tcp.option import Option as TCP_Option
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth, _register_name
+from pcapkit.foundation.registry.protocols.protocol import (_check_code, _check_meth, _held_entries,
+                                                            _register_name, _restoring)
 from pcapkit.protocols.transport.dccp.protocol import DCCP
 from pcapkit.protocols.transport.dccp.schema import Option as Schema_DCCP_Option
 from pcapkit.protocols.transport.sctp.protocol import SCTP
@@ -89,6 +90,10 @@ def register_apptype(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Pro
     :data:`pcapkit.protocols.transport.tcp.protocol.TCP.__proto__` and/or
     :data:`pcapkit.protocols.transport.udp.protocol.UDP.__proto__` registry.
 
+    A call that raises, a :exc:`~pcapkit.utilities.warnings.RegistryWarning`
+    raised as an error included, leaves each, and the by-name registry, as it
+    found them (:issue:`3854`).
+
     Arguments:
         code: port number
         protocol: module descriptor or a
@@ -116,7 +121,8 @@ def register_apptype(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Pro
             :class:`~pcapkit.const.reg.apptype.apptype.TransportProtocol` member's
             ``name``. A composite such as ``tcp | udp``, or its string form
             ``'tcp|udp'``, names two and is refused for the same reason: each
-            item names one transport protocol.
+            item names one transport protocol. Each is checked before any
+            registry is written.
 
     Important:
         :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` is deliberately **not**
@@ -195,15 +201,19 @@ def register_apptype(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Pro
         cls = registries.get(proto)
         if cls is None:
             raise RegistryError(f'unknown transport protocol: {proto.name}')
-
-        cls.register(code, protocol)
         targets.append((cls, code))
-        logger.debug('registered %s port: %s', proto.name, code)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, *targets)
+    with _restoring() as held:
+        for proto in coerced:
+            cls = registries[proto]
+            held.extend(_held_entries(cls, code))
+            cls.register(code, protocol)
+            logger.debug('registered %s port: %s', proto.name, code)
+
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, *targets)
 
 
 # NOTE: pcapkit.protocols.transport.tcp.protocol.TCP.__proto__

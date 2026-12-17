@@ -19,6 +19,7 @@ bookkeeping every registrar shares.
 
 """
 import collections.abc
+import contextlib
 import enum
 import sys
 import threading
@@ -276,6 +277,66 @@ def _release_name(target: 'tuple[type, Any]') -> 'None':
         _NAME_LEASES.pop(lease.name, None)
 
 
+@contextlib.contextmanager
+def _restoring() -> 'Iterator[list[tuple[Any, Any, Any]]]':
+    """Put back what the block writes, should it raise.
+
+    A registrar writing several registries, or one and then a name, records
+    each entry before writing it, from :func:`_held_entries` or
+    :func:`_held_names`. If the block raises, each is put back, newest first,
+    so a key written twice gets back what it held before the block, and the
+    error propagates (:issue:`3826`, :issue:`3854`). An entry is written back
+    directly: registering it would warn, and could not remove a key the block
+    added.
+
+    Yields:
+        The list the block adds ``(table, key, entry)`` records to: ``entry``
+        is :data:`~pcapkit.corekit.sentinels.MISSING` for a key ``table`` did
+        not hold, and a ``table`` that is not a :class:`dict` is a lease,
+        ``key`` naming its attribute.
+
+    """
+    held = []  # type: list[tuple[Any, Any, Any]]
+    try:
+        yield held
+    except BaseException:
+        for table, key, entry in reversed(held):
+            if not isinstance(table, dict):
+                setattr(table, key, entry)
+            elif entry is MISSING:
+                table.pop(key, None)
+            else:
+                table[key] = entry
+        raise
+
+
+def _held_names(name: 'str', targets: 'tuple[tuple[type, Any], ...]') -> 'Iterator[tuple[Any, Any, Any]]':
+    """The records :func:`_restoring` takes of what :func:`_register_name` may write.
+
+    That is the by-name entry and the lease stack of ``name`` and of each
+    name a target's lease is on, those leases' ``displaced`` and ``codes``,
+    and the lease held by each of their codes and each target.
+
+    Args:
+        name: Key the class is named under.
+        targets: The ``(destination, code)`` pairs it is named for.
+
+    """
+    leases = dict.fromkeys(_CODE_LEASES[target] for target in targets if target in _CODE_LEASES)
+    for key in {name, *(lease.name for lease in leases)}:
+        stack = _NAME_LEASES.get(key)
+        yield ProtocolBase.__registry__, key, ProtocolBase.__registry__.get(key, MISSING)
+        yield _NAME_LEASES, key, MISSING if stack is None else list(stack)
+        leases.update(dict.fromkeys(stack or ()))
+    codes = set(targets)
+    for lease in leases:
+        yield lease, 'displaced', lease.displaced
+        yield lease, 'codes', set(lease.codes)
+        codes.update(lease.codes)
+    for code in codes:
+        yield _CODE_LEASES, code, _CODE_LEASES.get(code, MISSING)
+
+
 def _register_name(protocol: 'Type[ProtocolBase]', *targets: 'tuple[type, Any]') -> 'None':
     """Name ``protocol`` in the by-name registry for ``targets``.
 
@@ -286,7 +347,8 @@ def _register_name(protocol: 'Type[ProtocolBase]', *targets: 'tuple[type, Any]')
     when its concrete :class:`~pcapkit.protocols.protocol.Protocol` subclass was
     defined, or registered directly -- is not
     leased, so no restore takes it away; one showing it through a lease
-    extends that lease to ``targets``.
+    extends that lease to ``targets``. A call that raises leaves the by-name
+    registry and the leases as it found them (:issue:`3854`).
 
     Args:
         protocol: Protocol class just registered -- and so validated -- at ``targets``.
@@ -295,7 +357,8 @@ def _register_name(protocol: 'Type[ProtocolBase]', *targets: 'tuple[type, Any]')
     """
     protocol_registry = ProtocolBase.__registry__
     name = protocol.__name__.upper()
-    with _LEASE_LOCK:
+    with _LEASE_LOCK, _restoring() as held:
+        held.extend(_held_names(name, targets))
         stack = _NAME_LEASES.get(name)
         if stack and stack[-1].protocol is protocol and _denotes(protocol_registry.get(name), protocol):
             current = stack[-1]  # type: Optional[_NameLease]
@@ -369,13 +432,11 @@ linktype.LinkType` member yields both :class:`Frame` and :class:`PCAPNG`.
 
 
 def _held_entries(destination: 'Any', key: 'Any') -> 'Iterator[tuple[dict[Any, Any], Any, Any]]':
-    """The entries under ``key`` in each map ``destination``'s ``register`` writes.
+    """The records :func:`_restoring` takes of what ``destination``'s ``register`` writes under ``key``.
 
-    Those are the maps a shipped ``register`` writes: ``__proto__``, and
+    Those are in the maps a shipped ``register`` writes: ``__proto__``, and
     :attr:`LLC.__paired__ <pcapkit.protocols.link.llc.protocol.LLC.__paired__>`
-    beside it. :func:`register_protocol_code` writes them back itself when
-    registering a target raises (:issue:`3826`): registering an entry back
-    warns, and cannot remove a key the call added.
+    beside it.
 
     Args:
         destination: Destination a target names.
@@ -512,22 +573,12 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
                 raise RegistryError(f'{owner.__name__}: code must be an int from 0 to '
                                     f'{(1 << bits) - 1}, not {shown}')
 
-    held = []  # type: list[tuple[dict[Any, Any], Any, Any]]
-    try:
+    with _restoring() as held:
         for destination, key in targets:
             held.extend(_held_entries(destination, key))
             destination.register(key, protocol)
             logger.debug('registered %s into %s.__proto__: %s', protocol.__name__,
                          destination.__name__, key)
-    except BaseException:
-        # NOTE: a failed call registers nothing (#2268, #3826); newest first, so a key written twice
-        # gets back what it held before the call.
-        for table, key, entry in reversed(held):
-            if entry is MISSING:
-                table.pop(key, None)
-            else:
-                table[key] = entry
-        raise
 
 
 def _check_code(code: 'Any', kind: 'Optional[type]', target: 'Type[ProtocolBase]', *,
