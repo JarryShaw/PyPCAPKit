@@ -10,14 +10,12 @@ Codes**, which is automatically generating
 
 """
 
-import csv
-
-from pcapkit.vendor.default import Vendor
+from pcapkit.vendor.icmpv6.type import Type
 
 __all__ = ['TimeExceededCode']
 
 
-class TimeExceededCode(Vendor):
+class TimeExceededCode(Type):
     """ICMPv6 Time Exceeded Codes [:rfc:`4443`]"""
 
     #: Value limit checker.
@@ -28,10 +26,8 @@ class TimeExceededCode(Vendor):
     def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
         """Process CSV data.
 
-        Unlike the other ICMP/ICMPv6 code registries, this one's IANA CSV
-        export carries no ``Reference`` column -- just ``Code,Name`` -- so
-        this override skips the RFC-citation handling the others do instead
-        of indexing a column that is not there.
+        IANA exports this registry as ``Code,Name`` alone, so each row gains the
+        empty ``Reference`` column :class:`~pcapkit.vendor.icmpv6.type.Type` reads.
 
         Args:
             data: CSV data.
@@ -40,32 +36,7 @@ class TimeExceededCode(Vendor):
             Enumeration fields and missing fields.
 
         """
-        reader = csv.reader(data)
-        next(reader)  # header
-
-        enum = []  # type: list[str]
-        miss = [
-            "return cls._unregistered_member(value, 'Unassigned')",
-        ]
-        for item in reader:
-            name = item[1]
-            desc = self.wrap_comment(name)
-
-            try:
-                code, _ = item[0], int(item[0])
-                renm = self.rename(name, code)
-
-                pres = f"{renm} = {code}"
-                sufs = f'#: {desc}'
-
-                enum.append(f'{sufs}\n    {pres}')
-            except ValueError:
-                start, stop = item[0].split('-')
-
-                miss.append(f'if {start} <= value <= {stop}:')
-                miss.append(f'    #: {desc}')
-                miss.append(f"    return cls._unregistered_member(value, '{self.safe_name(name)}')")
-        return enum, miss
+        return super().process([f'{row},' for row in data])
 
 
 if __name__ == '__main__':
