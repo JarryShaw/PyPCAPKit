@@ -97,7 +97,7 @@ __all__ = [
     'BGP', 'BGPv4', 'DHCP', 'BOOTP', 'DHCPv4', 'DHCPv6',    # Application Layer
     'DNS', 'FTP', 'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'MQTT', 'MQTTv311', 'MQTTv5', 'NNTP',
     'NTP', 'NTPMessage', 'NTPControl', 'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3', 'RADIUS',
-    'RARP', 'DRARP', 'RIP', 'RIPv1', 'RIPv2', 'RIPng',
+    'RARP', 'DRARP', 'RIP', 'RIPv1', 'RIPv2', 'RIPng', 'RSVP',
     'SMTP', 'SNMP', 'SNMPv1', 'SNMPv2c', 'SNMPv3', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS',
     'DTLS', 'STP', 'STPv0', 'RSTP', 'MSTP', 'TALI', 'TALIv1', 'TALIv2', 'RSerPool', 'ASAP', 'ENRP', 'SIMCO', 'DDP',
     'ForCES', 'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',

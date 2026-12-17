@@ -1176,6 +1176,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'RNA': ModuleDescriptor('pcapkit.protocols.application.rna.protocol', 'RNA'),
         'RSERPOOL': ModuleDescriptor('pcapkit.protocols.application.rserpool.protocol', 'RSerPool'),
         'RSTP': ModuleDescriptor('pcapkit.protocols.application.rstp.protocol', 'RSTP'),
+        'RSVP': ModuleDescriptor('pcapkit.protocols.application.rsvp.protocol', 'RSVP'),
         'RUA': ModuleDescriptor('pcapkit.protocols.application.rua.protocol', 'RUA'),
         'S1AP': ModuleDescriptor('pcapkit.protocols.application.s1ap.protocol', 'S1AP'),
         'SABP': ModuleDescriptor('pcapkit.protocols.application.sabp.protocol', 'SABP'),
