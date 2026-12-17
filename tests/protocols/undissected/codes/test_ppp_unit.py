@@ -71,15 +71,11 @@ class PPPCodesTests(_ledger.CodesLedger):
             'OpenDOF',
             'Vendor_Specific_Protocol',
             'TRILL_Link_State_Protocol',
-            'PPP_Muxing_Control_Protocol',
-            'Vendor_Specific_Network_Control_Protocol',
-            'TRILL_Network_Control_Protocol',
             'NTCITS_IPI_Control_Protocol',
             'Cisco_Discovery_Protocol_Control',
             'IEEE_p1284_4_standard_Protocol_Control',
             'ETSI_TETRA_TNP1_Control_Protocol',
             'CallBack_Control_Protocol',
-            'Vendor_Specific_Authentication_Protocol',
         ),
     }
     FORMATLESS = {

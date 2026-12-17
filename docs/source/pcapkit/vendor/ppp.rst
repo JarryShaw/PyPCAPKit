@@ -10,6 +10,8 @@
      - PPP DLL Protocol Numbers [*]_
    * - :class:`PPP_Code <pcapkit.vendor.ppp.code.Code>`
      - PPP LCP and IPCP Codes [*]_
+   * - :class:`PPP_TNCPOption <pcapkit.vendor.ppp.tncp_option.TNCPOption>`
+     - PPP TNCP Configuration Option Types [*]_
    * - :class:`PPP_ECPOption <pcapkit.vendor.ppp.ecp_option.ECPOption>`
      - PPP ECP Configuration Option Types [*]_
    * - :class:`PPP_CCPOption <pcapkit.vendor.ppp.ccp_option.CCPOption>`
@@ -36,12 +38,14 @@
      - PPP BAP Response Codes [*]_
    * - :class:`PPP_BAPOption <pcapkit.vendor.ppp.bap_option.BAPOption>`
      - PPP BAP Datagram Option Types [*]_
+   * - :class:`PPP_PPPMuxCPOption <pcapkit.vendor.ppp.pppmuxcp_option.PPPMuxCPOption>`
+     - PPP PPPMuxCP Configuration Option Types [*]_
 
 .. note::
 
-   The BACP and BAP crawlers do not crawl: they read a ``DATA`` literal and define
-   no ``LINK`` (:ref:`const-vendor-pairing`), as IANA keeps no registry of the
-   values :rfc:`2125` defines.
+   The BACP, BAP and PPPMuxCP crawlers do not crawl: they read a ``DATA`` literal
+   and define no ``LINK`` (:ref:`const-vendor-pairing`), as IANA keeps no registry
+   of the values :rfc:`2125` and :rfc:`3153` define.
 
 PPP DLL Protocol Numbers
 ========================
@@ -66,6 +70,19 @@ PPP LCP and IPCP Codes
 Generates :class:`pcapkit.const.ppp.code.Code`.
 
 .. autoclass:: pcapkit.vendor.ppp.code.Code
+   :members: FLAG, LINK
+   :show-inheritance:
+
+PPP TNCP Configuration Option Types
+===================================
+
+.. module:: pcapkit.vendor.ppp.tncp_option
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.ppp.tncp_option.TNCPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.tncp_option.TNCPOption
    :members: FLAG, LINK
    :show-inheritance:
 
@@ -250,10 +267,27 @@ Generates :class:`pcapkit.const.ppp.bap_option.BAPOption`.
 .. autodata:: pcapkit.vendor.ppp.bap_option.DATA
    :no-value:
 
+PPP PPPMuxCP Configuration Option Types
+=======================================
+
+.. module:: pcapkit.vendor.ppp.pppmuxcp_option
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.ppp.pppmuxcp_option.PPPMuxCPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.pppmuxcp_option.PPPMuxCPOption
+   :members: FLAG
+   :show-inheritance:
+
+.. autodata:: pcapkit.vendor.ppp.pppmuxcp_option.DATA
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-2
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-5
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-6
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-7
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-8
@@ -267,3 +301,4 @@ Generates :class:`pcapkit.const.ppp.bap_option.BAPOption`.
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-6
+.. [*] https://www.rfc-editor.org/rfc/rfc3153#section-2

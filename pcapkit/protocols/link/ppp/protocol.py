@@ -45,14 +45,16 @@ from pcapkit.const.ppp.ecp_option import ECPOption as Enum_ECPOption
 from pcapkit.const.ppp.ipxcp_option import IPXCPOption as Enum_IPXCPOption
 from pcapkit.const.ppp.nbfcp_option import NBFCPOption as Enum_NBFCPOption
 from pcapkit.const.ppp.osinlcp_option import OSINLCPOption as Enum_OSINLCPOption
+from pcapkit.const.ppp.pppmuxcp_option import PPPMuxCPOption as Enum_PPPMuxCPOption
 from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 from pcapkit.const.ppp.sdcp_option import SDCPOption as Enum_SDCPOption
+from pcapkit.const.ppp.tncp_option import TNCPOption as Enum_TNCPOption
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.ppp.const import (_SILENT_SHORT_LENGTH, PPP_BAP_RESPONSES,
-                                              PPP_CONFIGURE_CODES)
+                                              PPP_CONFIGURE_CODES, PPP_VSNCP_FIXED_LENGTH)
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
 from pcapkit.protocols.link.ppp.data import BAPPacket as Data_BAPPacket
 from pcapkit.protocols.link.ppp.data import ControlPacket as Data_ControlPacket
@@ -60,12 +62,14 @@ from pcapkit.protocols.link.ppp.data import LCPFormatPacket as Data_LCPFormatPac
 from pcapkit.protocols.link.ppp.data import LinkQualityReport as Data_LinkQualityReport
 from pcapkit.protocols.link.ppp.data import MultilinkHeader as Data_MultilinkHeader
 from pcapkit.protocols.link.ppp.data import Option as Data_Option
+from pcapkit.protocols.link.ppp.data import VSNCPPacket as Data_VSNCPPacket
 from pcapkit.protocols.link.ppp.schema import PPP as Schema_PPP
 from pcapkit.protocols.link.ppp.schema import BAPPacket as Schema_BAPPacket
 from pcapkit.protocols.link.ppp.schema import ControlPacket as Schema_ControlPacket
 from pcapkit.protocols.link.ppp.schema import LCPFormatPacket as Schema_LCPFormatPacket
 from pcapkit.protocols.link.ppp.schema import LinkQualityReport as Schema_LinkQualityReport
 from pcapkit.protocols.link.ppp.schema import Option as Schema_Option
+from pcapkit.protocols.link.ppp.schema import VSNCPPacket as Schema_VSNCPPacket
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
@@ -96,8 +100,9 @@ if TYPE_CHECKING:
     OptionArg = Union[Data_Option, 'Mapping[str, Any]', 'tuple[OptionType, bytes]']
     #: Enumeration of a control protocol's option types.
     OptionNamespace = Type[Union[Enum_OSINLCPOption, Enum_ATCPOption, Enum_IPXCPOption, Enum_BCPOption,
-                                 Enum_BVCPOption, Enum_NBFCPOption, Enum_SDCPOption, Enum_CCPOption,
-                                 Enum_ECPOption, Enum_BACPOption, Enum_BAPOption]]
+                                 Enum_BVCPOption, Enum_NBFCPOption, Enum_SDCPOption, Enum_PPPMuxCPOption,
+                                 Enum_TNCPOption, Enum_CCPOption, Enum_ECPOption, Enum_BACPOption,
+                                 Enum_BAPOption]]
 
 __all__ = ['PPP', 'PPPContext']
 
@@ -179,28 +184,32 @@ class PPP(Link[Data_PPP, Schema_PPP],
     layout for is read as a control packet, and the rest of the frame is the
     next layer as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`:
 
-    * LCP, IPCP, IPv6CP, PAP and CHAP at header level, their Code, Identifier
-      and Length;
+    * LCP, IPCP, IPv6CP, PAP, VSAP (:rfc:`3772#section-4.2`) and CHAP at
+      header level, their Code, Identifier and Length;
     * OSINLCP (:rfc:`1377#section-2`), XNSCP (:rfc:`1764#section-2`), DNCP
       (:rfc:`1762#section-3`), ATCP (:rfc:`1378#section-2`), IPXCP
       (:rfc:`1552#section-2`), BCP (:rfc:`3518#section-4`), BVCP
       (:rfc:`1763#section-2`), NBFCP (:rfc:`2097#section-2`), SDCP
       (:rfc:`1963#section-3`), SNACP over LLC 802.2 and without it
       (:rfc:`2043#section-2`), ECP and its individual-link form
-      (:rfc:`1968#section-2`), CCP and its individual-link form
+      (:rfc:`1968#section-2`), PPPMuxCP (:rfc:`3153#section-2`), TNCP
+      (:rfc:`6361#section-2.1`), CCP and its individual-link form
       (:rfc:`1962#section-2`), MPLSCP (:rfc:`3032#section-4.2`) and BACP
       (:rfc:`2125#section-3`) in LCP's packet format (:rfc:`1661#section-5`), a
       Configure packet's Configuration Options typed by the protocol's own
       option registry, and those of XNSCP, DNCP, SNACP and MPLSCP, which have
       none, kept as numbers;
+    * VSNCP packets in that format after the vendor's OUI
+      (:rfc:`3772#section-2.1`), their options kept as numbers;
     * BAP datagrams, with their Response Code and BAP Datagram Options
       (:rfc:`2125#section-5.5`);
     * Link-Quality-Reports (:rfc:`1989#section-2.6`).
 
     The data of an option is kept as octets. An option Length below the Type
     and Length fields it counts, options overrunning their packet's Length, a
-    BAP datagram Type :rfc:`2125` does not define and a Response datagram short
-    of its Response Code are refused, as nothing more can be read.
+    BAP datagram Type :rfc:`2125` does not define, a Response datagram short of
+    its Response Code and a VSNCP packet short of its OUI are refused, as
+    nothing more can be read.
 
     A Multilink fragment's header is read in the format a :class:`PPPContext`
     names (:rfc:`1990#section-3`). A fragment both beginning and ending a
@@ -244,8 +253,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
 
     .. versionchanged:: 1.13.0
 
-       OSINLCP, XNSCP, DNCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP and SNACP
-       packets are read (:issue:`3546`).
+       OSINLCP, XNSCP, DNCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP, SNACP,
+       PPPMuxCP, VSNCP, TNCP and VSAP packets are read (:issue:`3546`).
 
     """
 
@@ -306,6 +315,9 @@ class PPP(Link[Data_PPP, Schema_PPP],
             Enum_Protocol.Encryption_Control_Protocol: 'ecp',
             Enum_Protocol.Individual_Link_Encryption_Control_Protocol: 'ecp',
             Enum_Protocol.IPv6_Control_Protocol: 'header',
+            Enum_Protocol.PPP_Muxing_Control_Protocol: 'pppmuxcp',
+            Enum_Protocol.Vendor_Specific_Network_Control_Protocol: 'vsncp',
+            Enum_Protocol.TRILL_Network_Control_Protocol: 'tncp',
             Enum_Protocol.single_link_compression_in_multilink_control: 'ccp',
             Enum_Protocol.Compression_Control_Protocol: 'ccp',
             Enum_Protocol.MPLSCP: 'mplscp',
@@ -314,6 +326,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             Enum_Protocol.Link_Quality_Report: 'lqr',
             Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol: 'bacp',
             Enum_Protocol.BAP: 'bap',
+            Enum_Protocol.Vendor_Specific_Authentication_Protocol: 'header',
             Enum_Protocol.Challenge_Handshake_Authentication_Protocol: 'header',
         },
     )  # type: DefaultDict[Enum_Protocol | int, str | tuple[ControlParser, ControlConstructor]]
@@ -382,12 +395,12 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 control packet's Length is below its fixed fields, which it
                 counts: LCP discards such a packet (:rfc:`1661#section-5`), as
                 the protocols sharing its format do (:rfc:`1332#section-2`,
-                :rfc:`5072#section-3`), and PAP, CHAP and BAP count the same
-                fields (:rfc:`1334#section-2.2`, :rfc:`1994#section-4`,
-                :rfc:`2125#section-5.5`); or if a Multilink header's reserved
-                bits are not zero (:rfc:`1990#section-3`). Under
-                :envvar:`PCAPKIT_MIMIC`, either is as :ref:`mimic-mode-ppp` has
-                it.
+                :rfc:`5072#section-3`), and PAP, VSAP, CHAP and BAP count the
+                same fields (:rfc:`1334#section-2.2`, :rfc:`3772#section-4.2`,
+                :rfc:`1994#section-4`, :rfc:`2125#section-5.5`); or if a
+                Multilink header's reserved bits are not zero
+                (:rfc:`1990#section-3`). Under :envvar:`PCAPKIT_MIMIC`, either
+                is as :ref:`mimic-mode-ppp` has it.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a control packet's
@@ -474,7 +487,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 registry holds a layout for, given as a data model or a mapping
                 of its fields, as the method making it takes them: see
                 :meth:`_make_control_header`, :meth:`_make_control_ecp` and its
-                siblings, :meth:`_make_control_lqr` and :meth:`_make_control_bap`.
+                siblings, :meth:`_make_control_vsncp`, :meth:`_make_control_lqr`
+                and :meth:`_make_control_bap`.
             payload: Payload data.
             **kwargs: Arbitrary keyword arguments.
 
@@ -984,6 +998,64 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_ECPOption)
 
+    def _read_control_pppmuxcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                               packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read a PPPMuxCP packet (:rfc:`3153#section-2`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.pppmuxcp_option.PPPMuxCPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_PPPMuxCPOption)
+
+    def _read_control_vsncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                            packet: 'Schema_VSNCPPacket') -> 'Data_VSNCPPacket':
+        """Read a VSNCP packet (:rfc:`3772#section-2.1`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by number, as its vendor defines them.
+
+        Raises:
+            ProtocolError: If its Length leaves out its OUI, but in a capture
+                cut short.
+
+        """
+        if packet.length < PPP_VSNCP_FIXED_LENGTH and getattr(self.__header__, '__short_read__', None) is None:
+            raise ProtocolError(f'{self.alias}: VSNCP packet of {packet.length} octet(s) has no OUI')
+        size = max(packet.length - PPP_VSNCP_FIXED_LENGTH, 0)
+        return Data_VSNCPPacket(
+            code=packet.code,
+            identifier=packet.identifier,
+            length=packet.length,
+            oui=None if packet.oui is None else int.from_bytes(packet.oui, 'big'),
+            options=None if packet.options is None else self._read_options(packet.options, None, size),
+            data=packet.data,
+        )
+
+    def _read_control_tncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read a TNCP packet (:rfc:`6361#section-2.1`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.tncp_option.TNCPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_TNCPOption)
+
     def _read_control_ccp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
         """Read a CCP packet (:rfc:`1962#section-2`).
@@ -1279,6 +1351,63 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_ECPOption)
 
+    def _make_control_pppmuxcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                               packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make a PPPMuxCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.pppmuxcp_option.PPPMuxCPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_PPPMuxCPOption)
+
+    def _make_control_vsncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                            packet: 'Data_VSNCPPacket | Mapping[str, Any]') -> 'Schema_VSNCPPacket':
+        """Make a VSNCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its ``oui``, by default zero, and its other fields, as
+                :meth:`_make_lcp_format` takes them, the option types as
+                numbers and the OUI counted in ``length``; ``oui`` is
+                :data:`None` only in a rebuild of a capture cut short whose
+                Length leaves it out.
+
+        Returns:
+            The packet.
+
+        Raises:
+            ProtocolError: If ``oui`` does not fit its three octets, or a field
+                is refused as :meth:`_make_lcp_format` says.
+
+        """
+        oui = packet.get('oui', 0)
+        if oui is not None or self.__short_read__ is None:
+            oui = self._make_pack(self._make_uint(oui, bits=24, name='OUI'), size=3)
+        made = self._make_lcp_format(packet, None, extra=PPP_VSNCP_FIXED_LENGTH - 4)
+        return Schema_VSNCPPacket(code=made.code, identifier=made.identifier, length=made.length,
+                                  oui=oui, options=made.options, data=made.data)
+
+    def _make_control_tncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make a TNCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.tncp_option.TNCPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_TNCPOption)
+
     def _make_control_ccp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
         """Make a CCP packet.
@@ -1405,7 +1534,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
         )
 
     def _make_lcp_format(self, packet: 'Data_LCPFormatPacket | Mapping[str, Any]',
-                         namespace: 'Optional[OptionNamespace]') -> 'Schema_LCPFormatPacket':
+                         namespace: 'Optional[OptionNamespace]', *, extra: 'int' = 0) -> 'Schema_LCPFormatPacket':
         """Make a packet in LCP's packet format.
 
         Args:
@@ -1414,6 +1543,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 them, or any other's ``data``; and optionally its ``length``, by
                 default that of its fields.
             namespace: enumeration of its option types, :data:`None` for numbers
+            extra: octets of the fields a caller adds after the Length, which
+                ``length`` counts
 
         Returns:
             The packet.
@@ -1442,7 +1573,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 raise ProtocolError(f'{self.alias}: invalid control packet data: {data!r}')
             data = bytes(data)
             size = len(data)
-        length = self._check_control_length(packet.get('length'), size)
+        length = self._check_control_length(packet.get('length'), extra + size)
         return Schema_LCPFormatPacket(code=code, identifier=identifier, length=length, options=made,
                                       data=None if made is not None else data)
 

@@ -24,6 +24,7 @@ from pcapkit.protocols.link.ppp.schema import ControlPacket as Schema_ControlPac
 from pcapkit.protocols.link.ppp.schema import LCPFormatPacket as Schema_LCPFormatPacket
 from pcapkit.protocols.link.ppp.schema import LinkQualityReport as Schema_LinkQualityReport
 from pcapkit.protocols.link.ppp.schema import Option as Schema_Option
+from pcapkit.protocols.link.ppp.schema import VSNCPPacket as Schema_VSNCPPacket
 
 # Data Models
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
@@ -33,5 +34,6 @@ from pcapkit.protocols.link.ppp.data import LCPFormatPacket as Data_LCPFormatPac
 from pcapkit.protocols.link.ppp.data import LinkQualityReport as Data_LinkQualityReport
 from pcapkit.protocols.link.ppp.data import MultilinkHeader as Data_MultilinkHeader
 from pcapkit.protocols.link.ppp.data import Option as Data_Option
+from pcapkit.protocols.link.ppp.data import VSNCPPacket as Data_VSNCPPacket
 
 __all__ = ['PPP']

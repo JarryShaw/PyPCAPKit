@@ -22,18 +22,22 @@ if TYPE_CHECKING:
     from pcapkit.const.ppp.ipxcp_option import IPXCPOption as Enum_IPXCPOption
     from pcapkit.const.ppp.nbfcp_option import NBFCPOption as Enum_NBFCPOption
     from pcapkit.const.ppp.osinlcp_option import OSINLCPOption as Enum_OSINLCPOption
+    from pcapkit.const.ppp.pppmuxcp_option import PPPMuxCPOption as Enum_PPPMuxCPOption
     from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
     from pcapkit.const.ppp.sdcp_option import SDCPOption as Enum_SDCPOption
+    from pcapkit.const.ppp.tncp_option import TNCPOption as Enum_TNCPOption
 
     #: Type of an option, by the enumeration of the protocol carrying it; a plain
-    #: :obj:`int` for those of XNSCP, DNCP, SNACP and MPLSCP, which define none.
+    #: :obj:`int` for those of XNSCP, DNCP, SNACP and MPLSCP, which define none,
+    #: and of VSNCP, whose vendor does.
     OptionType = Union[Enum_OSINLCPOption, Enum_ATCPOption, Enum_IPXCPOption, Enum_BCPOption,
-                       Enum_BVCPOption, Enum_NBFCPOption, Enum_SDCPOption, Enum_CCPOption,
-                       Enum_ECPOption, Enum_BACPOption, Enum_BAPOption, int]
+                       Enum_BVCPOption, Enum_NBFCPOption, Enum_SDCPOption, Enum_PPPMuxCPOption,
+                       Enum_TNCPOption, Enum_CCPOption, Enum_ECPOption, Enum_BACPOption,
+                       Enum_BAPOption, int]
 
 __all__ = [
     'PPP', 'MultilinkHeader',
-    'ControlPacket', 'LCPFormatPacket', 'BAPPacket', 'LinkQualityReport',
+    'ControlPacket', 'LCPFormatPacket', 'VSNCPPacket', 'BAPPacket', 'LinkQualityReport',
     'Option',
 ]
 
@@ -124,6 +128,33 @@ class LCPFormatPacket(Data):
 
 
 @info_final
+class VSNCPPacket(Data):
+    """Data model for a Vendor-Specific Network Control Protocol packet.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Code.
+    code: 'Enum_Code'
+    #: Identifier.
+    identifier: 'int'
+    #: Length, of the fixed fields, the OUI and the options or data.
+    length: 'int'
+    #: OUI, of the vendor defining the options or data; :data:`None` where the
+    #: Length leaves it out, in a capture cut short.
+    oui: 'Optional[int]'
+    #: Configuration Options of a Configure packet; :data:`None` for any other Code.
+    options: 'Optional[tuple[Option, ...]]'
+    #: Data of a packet of any other Code; :data:`None` for a Configure packet.
+    data: 'Optional[bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, code: 'Enum_Code', identifier: 'int', length: 'int', oui: 'Optional[int]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     options: 'Optional[tuple[Option, ...]]', data: 'Optional[bytes]') -> 'None': ...
+
+
+@info_final
 class BAPPacket(Data):
     """Data model for a Bandwidth Allocation Protocol datagram.
 
@@ -204,9 +235,9 @@ class PPP(Protocol):
     multilink: 'Optional[MultilinkHeader]'
     #: Control packet, for a protocol number whose packets are read as one;
     #: :data:`None` otherwise.
-    control_packet: 'Optional[ControlPacket | LCPFormatPacket | BAPPacket | LinkQualityReport]'
+    control_packet: 'Optional[ControlPacket | LCPFormatPacket | VSNCPPacket | BAPPacket | LinkQualityReport]'
 
     if TYPE_CHECKING:
         def __init__(self, address: 'Optional[int]', control: 'Optional[int]', protocol: 'Enum_Protocol',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      pfc: 'bool', multilink: 'Optional[MultilinkHeader]',
-                     control_packet: 'Optional[ControlPacket | LCPFormatPacket | BAPPacket | LinkQualityReport]') -> 'None': ...
+                     control_packet: 'Optional[ControlPacket | LCPFormatPacket | VSNCPPacket | BAPPacket | LinkQualityReport]') -> 'None': ...
