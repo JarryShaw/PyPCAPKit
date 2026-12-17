@@ -483,15 +483,17 @@ UNRELATED = {
                                                  'PyPCAPFile, not a length'),
     'pcapkit/protocols/application/asap/const.py': ((6,), 'the ASAP_HANDLE_RESOLUTION_RESPONSE '
                                                     'message type (RFC 5352 section 2.2.6)'),
+    'pcapkit/protocols/application/bgp/const.py': ((16,), 'the 16-octet Marker (RFC 1163 and RFC '
+                                                   '4271 section 4.1)'),
     'pcapkit/protocols/application/bgp/protocol.py': ((65535,), 'the 16-bit AFI of an ADD-PATH '
                                                       'family (RFC 4760 section 3)'),
     'pcapkit/protocols/application/bgpv4/const.py': ((6, 9, 12, 16, 32), 'the Attribute Type Codes 6, '
                                                      '9, 16 and 32 (RFC 4271 section 5.1.6, RFC 4456 '
                                                      'section 8, RFC 4360 section 2, RFC 8092 section '
                                                      '3), the Partial and Extended Length bits of the '
-                                                     'Attribute Flags (RFC 4271 section 4.3), the '
-                                                     '16-octet Marker, a 6-octet AGGREGATOR, a '
-                                                     '12-octet large community, an IPv6 address of '
+                                                     'Attribute Flags (RFC 4271 section 4.3), a '
+                                                     '6-octet AGGREGATOR, a 12-octet large '
+                                                     'community, an IPv6 address of '
                                                      '16 octets and a next hop of 16 or 32 (RFC 2545 '
                                                      'section 3), and the extended community '
                                                      'subtypes 6 to 9 Scapy reads by a class'),

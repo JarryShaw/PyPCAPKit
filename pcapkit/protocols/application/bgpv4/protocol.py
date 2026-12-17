@@ -89,13 +89,13 @@ from pcapkit.const.bgp.safi import SAFI as Enum_SAFI
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
+from pcapkit.protocols.application.bgp.const import BGP_HEADER_LENGTH, BGP_MARKER, BGP_MAX_LENGTH
 from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
 from pcapkit.protocols.application.bgpv4.const import (BGP_ATTRIBUTE_FIXED, BGP_ATTRIBUTE_ITEM,
                                                        BGP_CAPABILITY_FIXED, BGP_EXTENDED_LENGTH,
                                                        BGP_FLAG_EXTENDED_LENGTH, BGP_FLAG_OPTIONAL,
                                                        BGP_FLAG_PARTIAL, BGP_FLAG_TRANSITIVE,
-                                                       BGP_FLAG_UNUSED, BGP_HEADER_LENGTH,
-                                                       BGP_MARKER, BGP_MAX_LENGTH, BGP_MINIMUM,
+                                                       BGP_FLAG_UNUSED, BGP_MINIMUM,
                                                        BGP_OPTIONAL_NON_TRANSITIVE,
                                                        BGP_OPTIONAL_TRANSITIVE, BGP_PREFIX_FAMILIES,
                                                        BGP_PREFIX_SAFIS, BGP_SCAPY_ATTRIBUTE_FIXED,
