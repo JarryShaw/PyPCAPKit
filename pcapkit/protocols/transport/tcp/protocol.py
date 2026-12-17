@@ -1695,9 +1695,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         3.2.5), each an octet of its binding space identifier, then one of the
         length of its data in 16-bit words, in the high four bits, and the first
         four bits of that data. An identifier of ``255`` is escaped: it is
-        ``256`` plus the first octet of the data, or ``512`` plus the second
-        where that octet is ``255`` too, and the four bits after the length are
-        reserved (section 3.2.5.2.5). One with no data to extend it keeps ``255``.
+        ``256`` plus the octet after the length, or ``512`` plus the next where
+        that octet is ``255`` too, the data follows them, and the four bits
+        after the length are reserved (section 3.2.5.2.5). An escape the option
+        ends inside keeps ``255``, or ``511`` past an octet of ``255``. Under
+        :envvar:`PCAPKIT_MIMIC` ``wireshark``, ``255`` escapes nothing, as
+        ``dissect_tcpopt_scps`` reads it.
 
         Arguments:
             schema: parsed option schema
@@ -1715,13 +1718,16 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 if in a SYN segment the first such option has a Length other than
                 4, or a later one a Length of 4 (section 3.2.5.1); if ``SN2`` is
                 set without ``SN1`` (table 3-1); or if an escaped capability sets
-                its reserved bits or has no data to extend its identifier.
+                its reserved bits, or the option ends inside its identifier at a
+                length of 0.
 
         .. versionadded:: 1.13.0
 
         """
-        # NOTE: ``dissect_tcpopt_scps`` flags none of these, and dpkt and Scapy keep the option as octets.
+        # NOTE: ``dissect_tcpopt_scps`` flags none of these and reads no escape, and dpkt and Scapy keep the
+        # option as octets.
         mimic = None if config.MIMIC is None else 'accept'  # type: Optional[Literal['accept']]
+        escapes = config.MIMIC != 'wireshark'
         where = f'{self.alias}: [OptNo {schema.kind}]'
         contents = schema.contents
         problems = []  # type: list[str]
@@ -1745,20 +1751,24 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         capabilities = []  # type: list[Data_SCPSExtendedCapability]
         index = 0
         while index < len(contents):
-            end = index + 2 + 2 * (contents[index + 1] >> 4) if index + 1 < len(contents) else index + 2
+            at = f'{where} invalid extended capability at octet {index}'
+            if index + 1 == len(contents):
+                raise ProtocolError(f'{at}: running past the option')
+            binding, nibble = contents[index], contents[index + 1] & 0x0F
+            start, end = index + 2, index + 2 + 2 * (contents[index + 1] >> 4)
+            if escapes and binding == 0xFF:
+                if nibble:
+                    problems.append(f'{at}: escaped, with reserved bits {nibble:#03x}')
+                count = 2 if contents[start:start + 1] == b'\xff' else 1
+                if start + count <= len(contents):
+                    binding = 256 * count + contents[start + count - 1]
+                elif start == end:
+                    problems.append(f'{at}: escaped, with the option ending inside its identifier')
+                    binding, count = 255 + 256 * (len(contents) - start), len(contents) - start
+                start, end = start + count, end + count
             if end > len(contents):
-                raise ProtocolError(f'{where} invalid extended capability at octet {index}: running past the option')
-            binding, nibble, data = contents[index], contents[index + 1] & 0x0F, contents[index + 2:end]
-            if binding == 0xFF and nibble:
-                problems.append(f'{where} invalid extended capability at octet {index}: '
-                                f'escaped, with reserved bits {nibble:#03x}')
-            if binding == 0xFF and data:
-                escape = 2 if data[0] == 0xFF else 1
-                binding, data = 256 * escape + data[escape - 1], data[escape:]
-            elif binding == 0xFF:
-                problems.append(f'{where} invalid extended capability at octet {index}: '
-                                'escaped, with no data to extend its identifier')
-            capabilities.append(Data_SCPSExtendedCapability(binding=binding, nibble=nibble, data=data))
+                raise ProtocolError(f'{at}: running past the option')
+            capabilities.append(Data_SCPSExtendedCapability(binding=binding, nibble=nibble, data=contents[start:end]))
             index = end
 
         for problem in problems:
@@ -3207,11 +3217,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If ``capabilities`` is given with a standard field,
                 or one is not a mapping; a bit does not fit 1 bit, ``reserved``
-                3 bits or ``connection_id`` 8 bits; a ``binding`` is ``511`` or
-                above ``767``, which no escape spells, or ``255`` with ``data``,
-                read as its escape; a ``nibble`` does not fit 4 bits; a ``data``
-                is not :class:`bytes`, or with the octets of an escape is odd or
-                over 30 octets, which its length cannot count; or the option
+                3 bits or ``connection_id`` 8 bits; a ``binding`` is above
+                ``767``, which no escape spells, or above ``255`` under
+                :envvar:`PCAPKIT_MIMIC` ``wireshark``, which reads no escape;
+                one of ``255`` or ``511`` has ``data`` or is not the last, where
+                only an escape the option ends inside spells it; a ``nibble``
+                does not fit 4 bits; a ``data`` is not :class:`bytes`, or is odd
+                or over 30 octets, which its length cannot count; or the option
                 would have the standard one's Length of 4.
             UnexpectedKeyword: If a capability holds a key it has not.
 
@@ -3237,32 +3249,36 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         if any((bets, sn1, sn2, com, nlts, reserved, connection_id)):
             raise ProtocolError(f'{self.alias}: invalid {where}: standard fields given with capabilities')
+        escapes = config.MIMIC != 'wireshark'
+        items = tuple(capabilities)
         contents = bytearray()
-        for number, capability in enumerate(capabilities):
+        for number, capability in enumerate(items):
             name = f'{where} capability {number}'
             if not isinstance(capability, collections.abc.Mapping):
                 raise ProtocolError(f'{self.alias}: invalid {name}: {capability!r}, not a mapping')
             self._check_keywords(capability, ('binding', 'nibble', 'data'), name=name)
             binding = self._make_uint(capability.get('binding'), bits=10, name=f'{name} binding')
-            if binding == 511 or binding > 767:
+            if not escapes and binding > 255:
+                raise ProtocolError(f'{self.alias}: invalid {name} binding: {binding}, where Wireshark reads no escape')
+            if binding > 767:
                 raise ProtocolError(f'{self.alias}: invalid {name} binding: {binding}, which no escape spells')
-            if binding < 256:
-                head, escape = binding, b''
-            elif binding < 511:
-                head, escape = 255, bytes((binding - 256,))
-            else:
-                head, escape = 255, bytes((255, binding - 512))
             nibble = self._make_uint(capability.get('nibble', 0), bits=4, name=f'{name} nibble')
             data = capability.get('data', b'')
             if not isinstance(data, (bytes, bytearray)):
                 raise ProtocolError(f'{self.alias}: invalid {name} data: {data!r}, not bytes')
-            if binding == 255 and data:
-                raise ProtocolError(f'{self.alias}: invalid {name} data: {len(data)} octets, read as its escape')
-            body = escape + bytes(data)
-            if len(body) % 2 or len(body) > 30:
-                raise ProtocolError(f'{self.alias}: invalid {name} data: {len(body)} octets with its escape, '
+            if len(data) % 2 or len(data) > 30:
+                raise ProtocolError(f'{self.alias}: invalid {name} data: {len(data)} octets, '
                                     'not an even count of up to 30')
-            contents += bytes((head, len(body) // 2 << 4 | nibble)) + body
+            if escapes and binding in (255, 511) and (data or number + 1 < len(items)):
+                raise ProtocolError(f'{self.alias}: invalid {name} binding: {binding}, an escape the option ends '
+                                    'inside, with data or not the last')
+            if not escapes or binding < 256:
+                head, identifier = binding, b''
+            elif binding < 512:
+                head, identifier = 255, bytes((binding - 256,))
+            else:
+                head, identifier = 255, bytes((255, binding - 512))
+            contents += bytes((head, len(data) // 2 << 4 | nibble)) + identifier + bytes(data)
         if len(contents) == 2:
             raise ProtocolError(f'{self.alias}: invalid {where}: extended, with the standard Length of 4')
         return Schema_SCPSCapabilities(kind=code, length=2 + len(contents), contents=bytes(contents))

@@ -381,11 +381,11 @@ class SCPSExtendedCapability(Data):
 
     """
 
-    #: Binding space identifier, from ``256`` where escaped by ``255``, which an escape with no data keeps.
+    #: Binding space identifier, from ``256`` where escaped by ``255``, or ``255`` or ``511`` for an escape cut short.
     binding: 'int'
     #: The four bits after the length, the first of the data, or reserved where ``binding`` is escaped.
     nibble: 'int'
-    #: Extended capability data, after the octets of an escaped ``binding``.
+    #: Extended capability data, the 16-bit words of its length, after the octets of an escaped ``binding``.
     data: 'bytes'
 
     if TYPE_CHECKING:

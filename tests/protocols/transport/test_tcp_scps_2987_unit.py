@@ -5,7 +5,8 @@ Each was read as octets; CCSDS 714.0-B-2 defines them (sections 3.2.3, 3.2.5, 3.
 3.4.2.6 and 3.5). What it bars warns on a parse and a rebuild and is refused on a
 construction, unless ``PCAPKIT_MIMIC`` names an engine, as each reads these silently;
 under Wireshark, which flags a SNACK Length other than 6, a bit-vector warns and is
-built. Every case builds its own octets, so this belongs to the unit tier.
+built, and an extended capability is walked with no escape, as ``dissect_tcpopt_scps``
+walks it. Every case builds its own octets, so this belongs to the unit tier.
 
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ __tier__ = 'LATEST'
 SYN, ACK = 0x02, 0x10
 #: The engines ``PCAPKIT_MIMIC`` names.
 ENGINES = ('wireshark', 'dpkt', 'scapy')
-#: Header fields of a construction other than its flags and options, as :func:`segment` has them.
+#: Header fields of a construction other than its flags and options, as ``segment`` has them.
 FIELDS = {'srcport': 40000, 'dstport': 9, 'seq_no': 1, 'ack_no': 2, 'window': 0xffff, 'checksum': b'\x00\x00'}
 #: A standard SCPS Capabilities option, ``BETS`` set, to lead an extended one in a SYN segment.
 STANDARD = bytes([20, 4, 0x80, 0x00])
@@ -45,6 +46,12 @@ def made(flags: int, option: bytes) -> bytes:
     """A TCP header carrying ``option``, aligned as a construction aligns it: NOPs, then End of Option List."""
     pad = -len(option) % 4
     return segment(flags, option + b'\x01' * (pad - 1) + b'\x00' if pad else option)
+
+
+def extended(contents: str) -> bytes:
+    """An extended SCPS Capabilities option holding ``contents``, given in hex."""
+    octets = bytes.fromhex(contents)
+    return bytes([20, 2 + len(octets)]) + octets
 
 
 def read(flags: int, option: bytes) -> 'tuple[Any, list[str], bytes, list[str]]':
@@ -69,11 +76,22 @@ def models(info: 'Any') -> 'list[str]':
     return [type(option).__name__ for kind, option in info.options.items(multi=True) if kind == 20]
 
 
+def caps(info: 'Any') -> 'list[tuple[int, int, bytes]]':
+    """The binding, nibble and data of each extended capability of the second option of ``info``."""
+    return [(item.binding, item.nibble, item.data) for item in nth(info, 1).capabilities]
+
+
 def build(flags: int, options: 'Any') -> bytes:
     """Construct a segment of ``flags`` from its fields and ``options``."""
     from pcapkit.protocols.transport.tcp.protocol import TCP
 
     return TCP.from_fields(options=options, syn=bool(flags & SYN), ack=bool(flags & ACK), **FIELDS).data
+
+
+def options_of(capabilities: 'list[tuple[int, int, bytes]]') -> 'list[tuple[int, dict[str, Any]]]':
+    """The fields of a standard SCPS Capabilities option, then of an extended one of ``capabilities``."""
+    return [(20, {'bets': True}), (20, {'capabilities': [{'binding': binding, 'nibble': nibble, 'data': data}
+                                                         for binding, nibble, data in capabilities]})]
 
 
 #: SCPS Capabilities options that break a rule of CCSDS 714.0-B-2, by name: the
@@ -93,15 +111,23 @@ NONCONFORMING = {
         SYN, STANDARD + bytes([20, 4, 0x40, 0x01]),
         'TCP: [OptNo 20] invalid length: 4, for an extended option in a SYN segment',
         [(20, {'bets': True}), (20, {'sn1': True, 'connection_id': 1})]),
-    'an escape setting its reserved bits': (
-        SYN, STANDARD + bytes([20, 6, 0xff, 0x13, 0x05, 0xab]),
-        'TCP: [OptNo 20] invalid extended capability at octet 0: escaped, with reserved bits 0x3',
-        [(20, {'bets': True}), (20, {'capabilities': [{'binding': 261, 'nibble': 3, 'data': b'\xab'}]})]),
-    'an escape with no data to extend it': (
-        SYN, STANDARD + bytes([20, 6, 0xff, 0x00, 0x05, 0x00]),
-        'TCP: [OptNo 20] invalid extended capability at octet 0: escaped, with no data to extend its identifier',
-        [(20, {'bets': True}), (20, {'capabilities': [{'binding': 255}, {'binding': 5}]})]),
 }
+
+#: Escaped capabilities that break a rule of CCSDS 714.0-B-2 section 3.2.5.2.5, by name: the
+#: contents of an extended option after a standard one in a SYN segment, the warning, and what is read.
+ESCAPES = {
+    'an escape setting its reserved bits': ('ff0305', 'at octet 0: escaped, with reserved bits 0x3', [(261, 3, b'')]),
+    'an escape the option ends inside': (
+        '0500ff00', 'at octet 2: escaped, with the option ending inside its identifier', [(5, 0, b''), (255, 0, b'')]),
+    'a second escape the option ends inside': (
+        'ff00ff', 'at octet 0: escaped, with the option ending inside its identifier', [(511, 0, b'')]),
+}
+
+#: Every rule, as NONCONFORMING has it.
+RULES = {**NONCONFORMING, **{
+    name: (SYN, STANDARD + extended(contents), f'TCP: [OptNo 20] invalid extended capability {error}',
+           options_of(read_as))
+    for name, (contents, error, read_as) in ESCAPES.items()}}
 
 #: Extended capabilities that run past their option, by name: the options, and the error.
 STRUCTURAL = {
@@ -111,7 +137,22 @@ STRUCTURAL = {
     'a lone octet after a capability': (
         STANDARD + bytes([20, 5, 0x05, 0x00, 0x07]),
         'TCP: [OptNo 20] invalid extended capability at octet 2: running past the option'),
+    'an escape the option ends inside, at a length past 0': (
+        STANDARD + extended('0500ff10'),
+        'TCP: [OptNo 20] invalid extended capability at octet 2: running past the option'),
 }
+
+#: Extended options Wireshark's walk, with no escape, reads apart from the others, by their contents
+#: after a standard option: what the others and Wireshark read, or the octet a capability runs past at.
+WALKS = {
+    'ff00ff05': ([(517, 0, b'')], [(255, 0, b''), (255, 5, b'')]),
+    'ff102cab': (0, [(255, 0, b'\x2c\xab')]),
+    'ff1005abcd00': (5, [(255, 0, b'\x05\xab'), (205, 0, b'')]),
+    'ff002c': ([(300, 0, b'')], 2),
+    'ff0305': ([(261, 3, b'')], 2),
+    'ff00ff': ([(511, 0, b'')], 2),
+    'ff10ff05aa': (0, 4),
+}  # type: dict[str, tuple[list[tuple[int, int, bytes]] | int, list[tuple[int, int, bytes]] | int]]
 
 
 class SCPSReadTests(unittest.TestCase):
@@ -133,22 +174,27 @@ class SCPSReadTests(unittest.TestCase):
     def test_the_extended_capabilities_are_decoded(self) -> None:
         from pcapkit.protocols.transport.tcp.data import SCPSExtendedCapabilities
 
-        # 5, then 300 escaped once and 600 twice (CCSDS 714.0-B-2 section 3.2.5.2.5), then 6 with no data;
-        # 767 escaped twice; and no capability at all.
+        # 5, then 300 escaped once and 600 twice, the escape's octets before the data its length counts
+        # (CCSDS 714.0-B-2 section 3.2.5.2.5 and figure 3-6), then 6; 767 escaped twice; no capability at
+        # all; and each escape at a length of 0 and of 1, a capability after it.
         cases = {
-            bytes([20, 16, 0x05, 0x1a, 0xab, 0xcd, 0xff, 0x10, 0x2c, 0x01, 0xff, 0x10, 0xff, 0x58, 0x06, 0x00]): [
-                (5, 0xa, b'\xab\xcd'), (300, 0, b'\x01'), (600, 0, b''), (6, 0, b'')],
-            bytes([20, 8, 0xff, 0x20, 0xff, 0xff, 0xaa, 0xbb]): [(767, 0, b'\xaa\xbb')],
-            bytes([20, 2]): [],
+            '051aabcdff102c0102ff00ff580600': [(5, 0xa, b'\xab\xcd'), (300, 0, b'\x01\x02'), (600, 0, b''),
+                                               (6, 0, b'')],
+            'ff10ffffaabb': [(767, 0, b'\xaa\xbb')],
+            '': [],
+            'ff002c0500': [(300, 0, b''), (5, 0, b'')],
+            'ff102cabcd0500': [(300, 0, b'\xab\xcd'), (5, 0, b'')],
+            'ff00ff580500': [(600, 0, b''), (5, 0, b'')],
+            'ff10ff58abcd0500': [(600, 0, b'\xab\xcd'), (5, 0, b'')],
         }
-        for option, capabilities in cases.items():
-            with self.subTest(option=option.hex()):
+        for contents, capabilities in cases.items():
+            option = extended(contents)
+            with self.subTest(contents=contents):
                 info, parsed, octets, rebuilt = read(SYN, STANDARD + option)
-                data = nth(info, 1)
-                self.assertIsInstance(data, SCPSExtendedCapabilities)
-                self.assertEqual([(item.binding, item.nibble, item.data) for item in data.capabilities], capabilities)
-                self.assertEqual((data.length, parsed, rebuilt), (option[1], [], []))
+                self.assertIsInstance(nth(info, 1), SCPSExtendedCapabilities)
+                self.assertEqual((caps(info), nth(info, 1).length, parsed, rebuilt), (capabilities, option[1], [], []))
                 self.assertEqual(octets, segment(SYN, STANDARD + option))
+                self.assertEqual(build(SYN, options_of(capabilities)), made(SYN, STANDARD + option))
 
     def test_another_segment_takes_either_length_silently(self) -> None:
         # CCSDS 714.0-B-2 section 3.2.5.1 orders the options of a SYN segment alone.
@@ -160,18 +206,18 @@ class SCPSReadTests(unittest.TestCase):
                 self.assertEqual(build(ACK, info.options), segment(ACK, option))
 
     def test_a_rule_warns_and_the_option_is_read_on(self) -> None:
-        for name, (flags, option, error, _) in NONCONFORMING.items():
+        for name, (flags, option, error, _) in RULES.items():
             with self.subTest(case=name):
                 info, parsed, octets, rebuilt = read(flags, option)
                 self.assertEqual((parsed, rebuilt, octets), ([error], [error], segment(flags, option)))
-        info, _, _, _ = read(SYN, NONCONFORMING['an escape with no data to extend it'][1])
-        self.assertEqual([(item.binding, item.data) for item in nth(info, 1).capabilities], [(255, b''), (5, b'')])
+                if name in ESCAPES:
+                    self.assertEqual(caps(info), ESCAPES[name][2])
 
     def test_under_ipv4_the_layer_reads_on(self) -> None:
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
         from pcapkit.protocols.transport.tcp.protocol import TCP
 
-        for name, (flags, option, error, _) in NONCONFORMING.items():
+        for name, (flags, option, error, _) in RULES.items():
             with self.subTest(case=name):
                 with collect_protocol_warnings() as caught:
                     ip = IPv4(wire.ipv4(segment(flags, option), proto=6))
@@ -181,24 +227,30 @@ class SCPSReadTests(unittest.TestCase):
     def test_a_construction_is_refused(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for name, (flags, option, error, fields) in NONCONFORMING.items():
-            info, _, _, _ = read(flags, option)
-            for given, options in (('parsed', info.options), ('octets', [option]), ('fields', fields)):
-                with self.subTest(case=name, given=given), self.assertRaisesRegex(ProtocolError, re.escape(error)):
-                    build(flags, options)
+        for name, (flags, option, error, fields) in RULES.items():
+            for given in ('parsed', 'octets', 'fields'):
+                with self.subTest(case=name, given=given):
+                    options = {'parsed': read(flags, option)[0].options, 'octets': [option], 'fields': fields}[given]
+                    with self.assertRaisesRegex(ProtocolError, re.escape(error)):
+                        build(flags, options)
 
     def test_every_engine_reads_and_builds_it_silently(self) -> None:
-        for name, (flags, option, _, fields) in NONCONFORMING.items():
-            unset, _, _, _ = read(flags, option)
-            for value in ENGINES:
-                with self.subTest(mimic=value, case=name), mimic(value):
-                    info, parsed, octets, rebuilt = read(flags, option)
-                    self.assertEqual((parsed, rebuilt, octets), ([], [], segment(flags, option)))
-                    self.assertEqual(build(flags, info.options), segment(flags, option))
-                    self.assertEqual(build(flags, fields), made(flags, option))
+        # Wireshark walks these as identifiers instead, as WALKS has it.
+        walked = {name for name, (contents, _, _) in ESCAPES.items() if contents in WALKS}
+        for name, (flags, option, _, fields) in RULES.items():
+            for value in (('dpkt', 'scapy') if name in walked else ENGINES):
+                with self.subTest(mimic=value, case=name):
+                    unset, _, _, _ = read(flags, option)
+                    with mimic(value):
+                        info, parsed, octets, rebuilt = read(flags, option)
+                        self.assertEqual((parsed, rebuilt, octets), ([], [], segment(flags, option)))
+                        self.assertEqual(build(flags, info.options), segment(flags, option))
+                        self.assertEqual(build(flags, fields), made(flags, option))
                     # Decoded as unset decodes it: only the warning goes.
                     self.assertEqual(models(info), models(unset))
                     self.assertTrue(all(model.startswith('SCPS') for model in models(info)))
+                    if name in ESCAPES:
+                        self.assertEqual(caps(info), caps(unset))
 
     def test_a_capability_running_past_the_option_is_refused(self) -> None:
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
@@ -218,6 +270,33 @@ class SCPSReadTests(unittest.TestCase):
                     self.assertIsInstance(ip.payload, Raw)
                     self.assertEqual(caught, [])
 
+    def test_wireshark_walks_an_escape_as_an_identifier(self) -> None:
+        from pcapkit.protocols.internet.ipv4.protocol import IPv4
+        from pcapkit.protocols.misc.raw.protocol import Raw
+        from pcapkit.protocols.transport.tcp.protocol import TCP
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        # ``dissect_tcpopt_scps`` steps two octets and the 16-bit words of the length, whatever the identifier.
+        for contents, (others, walked) in WALKS.items():
+            option = STANDARD + extended(contents)
+            raw = segment(SYN, option)
+            with self.subTest(contents=contents):
+                for value, expected in ((None, others), ('dpkt', others), ('scapy', others), ('wireshark', walked)):
+                    with mimic(value):
+                        if isinstance(expected, int):
+                            error = f'invalid extended capability at octet {expected}: running past the option'
+                            with self.assertRaisesRegex(ProtocolError, re.escape(error), msg=value):
+                                TCP(raw, len(raw))
+                            with collect_protocol_warnings() as caught:
+                                ip = IPv4(wire.ipv4(raw, proto=6))
+                            self.assertEqual((type(ip.payload), caught), (Raw, []), value)
+                            continue
+                        info, parsed, octets, rebuilt = read(SYN, option)
+                        self.assertEqual((caps(info), octets), (expected, raw), value)
+                        if value is not None:
+                            self.assertEqual((parsed, rebuilt), ([], []), value)
+                            self.assertEqual(build(SYN, options_of(expected)), made(SYN, option), value)
+
 
 class SCPSMakeTests(unittest.TestCase):
     """An SCPS Capabilities option is built from its bits, or from its extended capabilities."""
@@ -230,10 +309,9 @@ class SCPSMakeTests(unittest.TestCase):
         self.assertEqual(build(SYN, info.options), segment(SYN, bytes([20, 4, 0xdb, 0x07])))
 
     def test_the_extended_capabilities_are_encoded(self) -> None:
-        capabilities = [{'binding': 5, 'nibble': 0xa, 'data': b'\xab\xcd'}, {'binding': 300, 'data': b'\x01'},
+        capabilities = [{'binding': 5, 'nibble': 0xa, 'data': b'\xab\xcd'}, {'binding': 300, 'data': b'\x01\x02'},
                         {'binding': 600}, {'binding': 767, 'data': b'\xaa\xbb'}]
-        option = bytes([20, 20, 0x05, 0x1a, 0xab, 0xcd, 0xff, 0x10, 0x2c, 0x01, 0xff, 0x10, 0xff, 0x58,
-                        0xff, 0x20, 0xff, 0xff, 0xaa, 0xbb])
+        option = extended('051aabcdff102c0102ff00ff58ff10ffffaabb')
         self.assertEqual(build(SYN, [(20, {'bets': True}), (20, {'capabilities': capabilities})]),
                          made(SYN, STANDARD + option))
         info, _, _, _ = read(SYN, STANDARD + option)
@@ -258,28 +336,33 @@ class SCPSMakeTests(unittest.TestCase):
             'a connection identifier past 8 bits': ({'connection_id': 256}, ProtocolError,
                                                     'TCP: invalid [OptNo 20] connection_id: 256'),
             'no binding': ({'capabilities': [{'nibble': 1}]}, ProtocolError, f'TCP: invalid {name} binding: None'),
-            'a binding of 511': ({'capabilities': [{'binding': 511, 'data': b'\x01'}]}, ProtocolError,
-                                 f'TCP: invalid {name} binding: 511, which no escape spells'),
             'a binding above 767': ({'capabilities': [{'binding': 768, 'data': b'\x01'}]}, ProtocolError,
                                     f'TCP: invalid {name} binding: 768, which no escape spells'),
             'a binding of 255 with data': ({'capabilities': [{'binding': 255, 'data': b'\x01\x02'}]}, ProtocolError,
-                                           f'TCP: invalid {name} data: 2 octets, read as its escape'),
+                                           f'TCP: invalid {name} binding: 255, an escape the option ends inside'),
+            'a binding of 511 not the last': ({'capabilities': [{'binding': 511}, {'binding': 5}]}, ProtocolError,
+                                              f'TCP: invalid {name} binding: 511, an escape the option ends inside'),
             'a nibble past 4 bits': ({'capabilities': [{'binding': 5, 'nibble': 16}]}, ProtocolError,
                                      f'TCP: invalid {name} nibble: 16'),
             'data not bytes': ({'capabilities': [{'binding': 5, 'data': 'ab'}]}, ProtocolError,
                                f"TCP: invalid {name} data: 'ab', not bytes"),
             'data of an odd count': ({'capabilities': [{'binding': 5, 'data': b'\x01'}]}, ProtocolError,
-                                     f'TCP: invalid {name} data: 1 octets with its escape, not an even count'),
-            'data odd with its escape': ({'capabilities': [{'binding': 300, 'data': b'\x01\x02'}]}, ProtocolError,
-                                         f'TCP: invalid {name} data: 3 octets with its escape'),
+                                     f'TCP: invalid {name} data: 1 octets, not an even count of up to 30'),
+            'data odd after an escape': ({'capabilities': [{'binding': 300, 'data': b'\x01'}]}, ProtocolError,
+                                         f'TCP: invalid {name} data: 1 octets, not an even count'),
             'data past 30 octets': ({'capabilities': [{'binding': 5, 'data': bytes(32)}]}, ProtocolError,
-                                    f'TCP: invalid {name} data: 32 octets with its escape'),
+                                    f'TCP: invalid {name} data: 32 octets, not an even count'),
             'the standard Length': ({'capabilities': [{'binding': 5}]}, ProtocolError,
                                     'TCP: invalid [OptNo 20]: extended, with the standard Length of 4'),
         }
         for case, (kwargs, error, message) in refused.items():
             with self.subTest(case=case), self.assertRaisesRegex(error, re.escape(message)):
                 build(ACK, [(20, kwargs)])
+        # Wireshark's walk spells no identifier past an octet.
+        message = f'TCP: invalid {name} binding: 256, where Wireshark reads no escape'
+        with self.subTest(case='a binding above 255 under Wireshark'), mimic('wireshark'):
+            with self.assertRaisesRegex(ProtocolError, re.escape(message)):
+                build(ACK, [(20, {'capabilities': [{'binding': 256}]})])
 
 
 class SNACKTests(unittest.TestCase):

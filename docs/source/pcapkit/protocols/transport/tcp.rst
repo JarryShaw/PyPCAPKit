@@ -264,13 +264,17 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - in a SYN segment, a first one of a Length other than ``4`` or a later one
        of ``4`` (CCSDS 714.0-B-2 section 3.2.5.1), ``SN2`` set without ``SN1``
        (table 3-1), and an escaped extended capability that sets its reserved
-       bits or has no data to extend its identifier (section 3.2.5.2.5) each
-       warn on a parse and are refused on a construction
+       bits, or of length ``0`` whose identifier the option ends inside
+       (section 3.2.5.2.5), each warn on a parse and are refused on a
+       construction
    * -
      - ``wireshark``
      - it is read and built silently, as ``dissect_tcpopt_scps`` flags none of
        these, an extended option with no standard one before it in the flow
-       marked illegal in its text alone (:file:`dissectors/packet-tcp.c`)
+       marked illegal in its text alone; it reads no escape either, walking each
+       extended capability as two octets and the 16-bit words of its length,
+       so ``255`` is an identifier like any other and one above ``255`` is
+       refused on a construction (:file:`dissectors/packet-tcp.c`)
    * -
      - ``dpkt``
      - it is read and built silently, as ``TCP.unpack`` keeps the options as
