@@ -1239,9 +1239,9 @@ Data there.
        (:file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
-     - each is read and built silently, and one unset refuses is kept with
-       the octets after it as the message's ``data``, as Scapy 2.8.0 keeps a
-       name as its octets, which only ``i2repr`` decodes
+     - each is read and built silently, and one unset refuses is kept, as
+       silently, with the octets after it as the message's ``data``, as Scapy
+       2.8.0 keeps a name as its octets, which only ``i2repr`` decodes
        (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Node Information Query's Data,
        :meth:`ICMPv6._read_data_type_node_information_query
@@ -1286,7 +1286,10 @@ Data there.
        such a Query as ``Raw`` (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a successful Node Information Reply's Data,
        :meth:`ICMPv6._read_data_type_node_information_response
-       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_node_information_response>`
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_node_information_response>`,
+       :meth:`ICMPv6.unpack
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.icmpv6_data_selector`
      - unset
      - the Qtype lays it out (:rfc:`4620#section-4`). A Node Name Reply's is a
        TTL and names to its end (:rfc:`4620#section-6.2`), so Data of 1 to 3
@@ -1317,9 +1320,13 @@ Data there.
      - ``scapy``
      - Data of 1 to 3 octets, octets past the whole pairs and an address's TTL
        other than zero are read and built silently, as Scapy 2.8.0 reads the
-       first two as ``Raw``; a message the capture cuts is read from the octets
-       captured, as for a Query; and a Reply whose Code is not 0, 1 or 2 is
-       refused, as for a Query's Qtype (:file:`scapy/layers/inet6.py`)
+       first two as ``Raw``. A message the capture cuts, or its IPv6 Payload
+       Length declares short of its Nonce's end, is read as for a Query, so
+       one short of its Flags, 8 octets in, is refused silently, kept as
+       ``Raw`` behind IPv6, as ``_niquery_guesser`` reads one of Code 0 and 6
+       octets or fewer so, and the class it guesses for 7, or for Code 1 or 2,
+       fails to dissect it. A Reply whose Code is not 0, 1 or 2 is refused, as
+       for a Query's Qtype (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------

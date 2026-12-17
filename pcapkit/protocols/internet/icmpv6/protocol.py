@@ -609,11 +609,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         ``Raw``, so behind IPv6 it is kept as
         :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3471`,
         :issue:`3488`, :issue:`3523`, :issue:`3751`). So is a Node Information
-        Query whose data ends short of its Flags, 8 octets in, as
-        ``_niquery_guesser`` reads one of 6 octets or fewer as ``Raw`` and one
-        of 7 fails inside its Flags (:issue:`3753`). The header
-        :meth:`from_data` makes from a cut data model reads as its parse read
-        it.
+        Query or Reply whose data ends short of its Flags, 8 octets in, as
+        ``_niquery_guesser`` reads it as ``Raw``, or the class it guesses fails
+        to dissect it (:issue:`3753`). The header :meth:`from_data` makes from
+        a cut data model reads as its parse read it.
 
         A Neighbor Discovery, Inverse Neighbor Discovery or MLD message its
         frame declares short of its fixed part is read as cut at that length,
@@ -636,8 +635,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         this holds of a Duplicate Address Request or Confirmation short of the
         octets :meth:`_fixed_part` gives, which a receiver discards too
         (:rfc:`6775#section-8.2.1`, :issue:`3753`). Under ``'scapy'``, a Node
-        Information Query its frame declares short of its Nonce's end is read
-        as cut at that length too, as Scapy 2.8.0 reads a short Nonce
+        Information Query or Reply its frame declares short of its Nonce's end
+        is read as cut at that length too, as Scapy 2.8.0 reads a short Nonce
         (:issue:`3753`).
 
         Raises:
@@ -646,10 +645,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 Discovery, Inverse Neighbor Discovery, MLD or Home Agent
                 Address Discovery message (:issue:`3471`, :issue:`3488`,
                 :issue:`3523`, :issue:`3751`), or short of a Node Information
-                Query's Flags (:issue:`3753`); if the length a frame declares a
-                message with a fixed part ends inside the ICMPv6 header; or if
-                a construction ends one inside its fixed part (:issue:`3516`,
-                :issue:`3523`, :issue:`3751`, :issue:`3753`).
+                Query's or Reply's Flags (:issue:`3753`); if the length a frame
+                declares a message with a fixed part ends inside the ICMPv6
+                header; or if a construction ends one inside its fixed part
+                (:issue:`3516`, :issue:`3523`, :issue:`3751`, :issue:`3753`).
 
         Warns:
             ProtocolWarning: If, under ``'wireshark'``, the length a frame
@@ -660,9 +659,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         .. versionchanged:: 1.13.0
 
-           Under ``'scapy'``, a Node Information Query short of its Flags is
-           refused, and one its frame declares short of its Nonce's end is read
-           as cut there (:issue:`3753`).
+           Under ``'scapy'``, a Node Information Query or Reply short of its
+           Flags is refused, and one its frame declares short of its Nonce's
+           end is read as cut there (:issue:`3753`).
 
         """
         data = self._data
@@ -674,10 +673,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         if config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < fixed:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} '
                                 f'octet(s) hold no {fixed}-octet fixed part')
-        # NOTE: Scapy 2.8.0's ``_niquery_guesser`` reads a Query of 6 octets or fewer as ``Raw``, and one of 7 fails
-        # inside its Flags (#3753).
-        if (config.MIMIC == 'scapy' and self.__short_read__ is None and kind == Enum_Type.ICMP_Node_Information_Query
-                and len(data) < 8):
+        # NOTE: Scapy 2.8.0 reads a Node Information message short of its Flags as ``Raw``: ``_niquery_guesser``
+        # reads it so, or the class it guesses fails to dissect it (#3753).
+        if (config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < 8
+                and kind in (Enum_Type.ICMP_Node_Information_Query, Enum_Type.ICMP_Node_Information_Response)):
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} octet(s) hold no '
                                 'Qtype and Flags')
         # NOTE: A message its frame declares short of its fixed part is cut there, as a capture cut is (#3516, #3523,
@@ -2066,13 +2065,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 # NOTE: dissect_nodeinfo takes a zero octet where a name would start for padding.
                 if config.MIMIC == 'wireshark' and not data[pos]:
                     break
-                try:
+                if config.MIMIC != 'scapy':
                     name, pos = self._read_node_name(data[:held], pos, message=header.type)
-                except ProtocolError:
-                    # NOTE: Scapy 2.8.0 keeps the names as their octets, which only ``i2repr`` decodes.
-                    if config.MIMIC != 'scapy':
-                        raise
-                    break
+                else:
+                    # NOTE: Scapy 2.8.0 keeps the names as their octets, which only ``i2repr`` decodes, so a refusal
+                    # here is caught, quietly (#2588).
+                    try:
+                        with CaughtByCaller(ProtocolError):
+                            name, pos = self._read_node_name(data[:held], pos, message=header.type)
+                    except ProtocolError:
+                        break
                 names.append(name)
             data = data[pos:]
         elif decoded and schema.qtype in (Enum_Qtype.Node_Addresses, Enum_Qtype.IPv4_Addresses):

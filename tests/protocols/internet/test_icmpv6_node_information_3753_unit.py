@@ -7,8 +7,8 @@ names (section 6.2), or addresses each after a TTL (sections 6.3 and 6.4), so a 
 construction whose Subject the Code does not declare is refused. A value rule warns on a
 parse and a rebuild and is refused on a construction (#3234), and a structural one keeps
 the message as ``Raw`` behind IPv6; under ``PCAPKIT_MIMIC`` each site follows its engine as
-the Mimic Mode table of the ICMPv6 page has it. Each value reads a Query cut short of its
-Nonce's end in a fresh interpreter under it, as Scapy 2.8.0 does under ``scapy``.
+the Mimic Mode table of the ICMPv6 page has it. Each value reads a Query or a Reply cut short
+of its Nonce's end in a fresh interpreter under it, as Scapy 2.8.0 does under ``scapy``.
 
 """
 from __future__ import annotations
@@ -74,10 +74,19 @@ FRAMES = {
     'IPv6': message(139, 0, 3, V6.packed),
     'IPv4': message(139, 2, 4, V4.packed),
 }
+#: A successful Reply of each Qtype, and a Reply of Code 1 and of Code 2 (RFC 4620 sections 4 and 6).
+REPLIES = {
+    'names': message(140, 0, 2, T0 + FQDN),
+    'addresses': message(140, 0, 3, T0 + V6.packed),
+    'IPv4 addresses': message(140, 0, 4, T0 + V4.packed),
+    'NOOP Reply': message(140, 0, 0),
+    'refused': message(140, 1, 2),
+    'unknown': message(140, 2, 3),
+}
 
 
 def readings() -> 'dict[str, Any]':
-    """Each cut of :data:`FRAMES` as the ``PCAPKIT_MIMIC`` in force reads it.
+    """Each cut of :data:`FRAMES` and :data:`REPLIES` as the ``PCAPKIT_MIMIC`` in force reads it.
 
     ``<case>:<cut>:<declared>`` is the cut behind IPv6 declaring ``declared`` octets: its payload's
     class and octets, whether that reads short and what it rebuilds as, what the read and the
@@ -95,7 +104,7 @@ def readings() -> 'dict[str, Any]':
                 for again in (ICMPv6.from_data(layer.info), ICMPv6.from_data(layer.info.to_dict()))]
 
     rows = {}  # type: dict[str, Any]
-    for case, whole in FRAMES.items():
+    for case, whole in {**FRAMES, **REPLIES}.items():
         for cut in range(1, len(whole) + 1):
             part = whole[:cut]
             for declared in sorted({len(whole), cut}):
@@ -399,6 +408,25 @@ class ReplyTests(NodeInformationTestCase):
                 else:
                     self.refused(packet)
 
+    def test_a_name_the_others_refuse(self) -> None:
+        # A pointer loop, a label past the Data, and a bitstring label (RFC 1035 section 3.1).
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+        for case, data in (('loop', b'\x03foo\xc0\x08'), ('past', b'\x03foo\x07exa'),
+                           ('bitstring', b'\x41\x08\xab\x00')):
+            packet = message(140, 0, 2, T0 + data)
+            for value in VALUES:
+                with self.subTest(case=case, mimic=value), mimic(value):
+                    if value != 'scapy':
+                        self.refused(packet)
+                        continue
+                    body = self.reads(packet)
+                    self.assertEqual((body.ttl, names(body), body.data), (0, (), data))
+                    # the refusal it catches is quiet, on a parse and a rebuild (#2588)
+                    with reported() as messages:
+                        ICMPv6.from_data(parse(packet).info)
+                    self.assertEqual(messages, [])
+
     def test_an_address_reply(self) -> None:
         # RFC 4620 sections 6.3 and 6.4: each TTL "MUST be zero", and the pairs fill the Data.
         two = T0 + V6.packed + T0 + ipaddress.ip_address('2001:db8::2').packed
@@ -476,18 +504,13 @@ class CutTests(NodeInformationTestCase):
 
 
 class ScapyCutTests(unittest.TestCase):
-    """A Query cut short of its Nonce's end, each value's reading taken in a fresh interpreter under it."""
+    """A Query or Reply cut short of its Nonce's end, each value's reading taken in a fresh interpreter under it."""
 
-    def test_the_mimic_patch_reads_as_the_variable_does(self) -> None:
-        for value in VALUES:
-            with self.subTest(mimic=value), mimic(value):
-                self.assertEqual(readings(), child(value))
-
-    def test_a_query_short_of_its_flags(self) -> None:
-        # Scapy 2.8.0's ``_niquery_guesser`` reads 6 octets or fewer as ``Raw``, and its class fails inside 7's Flags
+    def short_of_its_flags(self, cases: 'dict[str, bytes]', tag: str) -> None:
+        """Each of ``cases`` cut short of its Flags is ``Raw`` under ``scapy``, and refused there on its own."""
         for value in VALUES:
             rows = child(value)
-            for case, whole in FRAMES.items():
+            for case, whole in cases.items():
                 for cut in range(1, 8):
                     part = whole[:cut]
                     for declared in (len(whole), cut):
@@ -500,38 +523,67 @@ class ScapyCutTests(unittest.TestCase):
                                 'frame': True, 'reported': [],
                             })
                     with self.subTest(mimic=value, case=case, cut=cut):
-                        refused = f'{QUERY} message cut short: {cut} octet(s) hold no Qtype and Flags'
+                        refused = f'{tag} message cut short: {cut} octet(s) hold no Qtype and Flags'
                         self.assertEqual(rows[f'{case}:{cut}'], {'refused': refused} if value == 'scapy' else {
                             'refused': None, 'short': True, 'rebuilt': [[part.hex(), True]] * 2, 'reported': []})
 
-    def test_scapy_reads_a_short_nonce_its_frame_declares(self) -> None:
-        # ``extract_padding`` keeps the octets the IPv6 Payload Length counts, and a short Nonce reads; a Subject
-        # address none of them holds is ``Raw`` still
+    def declared_short_of_its_nonce(self, cases: 'dict[str, bytes]', reads: 'tuple[str, ...]') -> None:
+        """Each of ``cases`` its frame declares short of its Nonce's end: under ``scapy``, cut if in ``reads``."""
         for value in VALUES:
             rows = child(value)
-            for case, whole in FRAMES.items():
+            for case, whole in cases.items():
                 for cut in range(8, 16):
                     part = whole[:cut]
                     with self.subTest(mimic=value, case=case, cut=cut):
-                        read = value == 'scapy' and case in ('name', 'NOOP')
+                        read = value == 'scapy' and case in reads
                         self.assertEqual(rows[f'{case}:{cut}:{cut}'], {
                             'payload': 'ICMPv6' if read else 'Raw', 'octets': part.hex(),
                             'short': True if read else None, 'rebuilt': [[part.hex(), True]] * 2 if read else [],
                             'frame': True, 'reported': [],
                         })
 
-    def test_a_cut_data_model_rebuilds_as_its_parse_read_it(self) -> None:
-        # unset keeps a cut Query's Data as captured, and so does the header ``from_data`` makes of it under
-        # ``scapy``, which the frame reads again as ``scapy`` reads its payload's octets
+    def models_rebuild(self, cases: 'dict[str, bytes]', reads: 'tuple[str, ...]', end: 'Optional[int]') -> None:
+        """Each of ``cases`` cut from 4 octets up to ``end``, or its own end, rebuilds under ``scapy`` as read unset."""
         rows = child('scapy')
-        for case, whole in FRAMES.items():
-            for cut in range(4, len(whole)):
+        for case, whole in cases.items():
+            for cut in range(4, end or len(whole)):
                 with self.subTest(case=case, cut=cut):
-                    reread = 'ICMPv6' if cut >= 8 and case in ('name', 'NOOP') else 'Raw'
+                    reread = 'ICMPv6' if cut >= 8 and case in reads else 'Raw'
                     self.assertEqual(rows[f'model:{case}:{cut}'], {
                         'rebuilt': [[whole[:cut].hex(), True]] * (4 if cut < 16 else 2), 'reread': reread,
                         'frame': True, 'reported': [],
                     })
+
+    def test_the_mimic_patch_reads_as_the_variable_does(self) -> None:
+        for value in VALUES:
+            with self.subTest(mimic=value), mimic(value):
+                self.assertEqual(readings(), child(value))
+
+    def test_a_query_short_of_its_flags(self) -> None:
+        # Scapy 2.8.0's ``_niquery_guesser`` reads 6 octets or fewer as ``Raw``, and its class fails inside 7's Flags
+        self.short_of_its_flags(FRAMES, QUERY)
+
+    def test_a_reply_short_of_its_flags(self) -> None:
+        # so of a Reply of Code 0, and the class it guesses for Code 1 or 2 fails to dissect one at any such cut
+        self.short_of_its_flags(REPLIES, REPLY)
+
+    def test_scapy_reads_a_short_nonce_its_frame_declares(self) -> None:
+        # ``extract_padding`` keeps the octets the IPv6 Payload Length counts, and a short Nonce reads; a Subject
+        # address none of them holds is ``Raw`` still
+        self.declared_short_of_its_nonce(FRAMES, ('name', 'NOOP'))
+
+    def test_scapy_reads_a_reply_its_frame_declares_short_of_its_nonce(self) -> None:
+        # a Reply's Data field takes whatever octets follow, so each of them reads
+        self.declared_short_of_its_nonce(REPLIES, tuple(REPLIES))
+
+    def test_a_cut_data_model_rebuilds_as_its_parse_read_it(self) -> None:
+        # unset keeps a cut Query's Data as captured, and so does the header ``from_data`` makes of it under
+        # ``scapy``, which the frame reads again as ``scapy`` reads its payload's octets
+        self.models_rebuild(FRAMES, ('name', 'NOOP'), None)
+
+    def test_a_cut_reply_data_model_rebuilds_as_its_parse_read_it(self) -> None:
+        # so of a Reply cut short of its Nonce's end, ahead of any Data ``scapy`` decodes where unset keeps it
+        self.models_rebuild(REPLIES, tuple(REPLIES), 16)
 
 
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
@@ -569,7 +621,7 @@ class ScapyTests(unittest.TestCase):
         from scapy.packet import Raw
 
         rows = child('scapy')
-        for case, whole in FRAMES.items():
+        for case, whole in {**FRAMES, **REPLIES}.items():
             for cut in range(1, len(whole) + 1):
                 for declared in sorted({len(whole), cut}):
                     with self.subTest(case=case, cut=cut, declared=declared):
