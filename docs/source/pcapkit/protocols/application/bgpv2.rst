@@ -50,6 +50,11 @@ it.
    .. automethod:: read
    .. automethod:: make
 
+   .. rubric:: Utilities
+
+   .. automethod:: _read_open
+   .. automethod:: _make_open
+
 Header Schemas
 --------------
 
@@ -65,5 +70,9 @@ Data Models
 .. module:: pcapkit.protocols.application.bgpv2.data
 
 .. autoclass:: pcapkit.protocols.application.bgpv2.data.BGPv2
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.bgpv2.data.Open
    :members:
    :show-inheritance:

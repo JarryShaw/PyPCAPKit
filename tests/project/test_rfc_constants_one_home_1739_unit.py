@@ -493,6 +493,8 @@ UNRELATED = {
     'pcapkit/protocols/application/bgp/protocol.py': ((6, 65535), 'the message Type 6, whose Length '
                                                       'Wireshark flags, and the 16-bit AFI of an '
                                                       'ADD-PATH family (RFC 4760 section 3)'),
+    'pcapkit/protocols/application/bgpv2/protocol.py': ((6,), 'the Authentication Data at octet 6 '
+                                                        'of an OPEN (RFC 1163 section 4.2)'),
     'pcapkit/protocols/application/bgpv2/schema.py': ((16,), 'the 16-octet Marker (RFC 1163 section '
                                                       '4.1)'),
     'pcapkit/protocols/application/bgpv4/const.py': ((6, 9, 12, 16, 32), 'the Attribute Type Codes 6, '

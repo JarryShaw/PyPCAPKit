@@ -25,21 +25,22 @@ Appendix 3 of :rfc:`1267` names them:
      - :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`
      - :rfc:`4271`
 
-TCP port 179 binds this base, which picks the member: octets give
-:class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` whatever message they
-open with, unless the ``version`` keyword names another, as a BGP-4 message carries
-a Version in an OPEN alone, which its parser refuses but for 4
-(:rfc:`4271#section-6.2`).
+TCP port 179 binds this base, which picks the member: a message carries its
+Version in an OPEN alone (:rfc:`1163#section-4.2`, :rfc:`4271#section-4.2`), so an
+OPEN gives the member of its Version, and another message the one the
+:class:`~pcapkit.protocols.application.bgp.protocol.BGPContext` names, else
+:class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`.
 
 .. [*] https://en.wikipedia.org/wiki/Border_Gateway_Protocol
 
 .. versionadded:: 1.13.0
 
 """
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.bgpv2.message_type import MessageType as Enum_MessageType
-from pcapkit.corekit.context import ProtocolContext
+from pcapkit.corekit.context import ContextRegistry, ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
@@ -50,12 +51,11 @@ from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, Mapping, Optional, Type
+    from typing import IO, Any, Callable, Iterable, Optional, Type
 
     from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
-    from pcapkit.corekit.context import ContextRegistry
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.application.bgpv2.data import BGPv2 as Data_BGPv2
     from pcapkit.protocols.application.bgpv2.schema import BGPv2 as Schema_BGPv2
@@ -96,17 +96,20 @@ _MODELS: 'tuple[tuple[ModuleDescriptor[Any], ModuleDescriptor[BGP]], ...]' = (
 class BGPContext(ProtocolContext):
     """The session state BGP messages are read under, which their octets do not carry.
 
-    The capabilities both speakers of a session advertise in their OPEN messages
-    settle the octets of an AS number (:rfc:`6793#section-4`), the Length a message
-    other than an OPEN or a KEEPALIVE may take (:rfc:`8654#section-4`), and the
-    address families whose prefixes carry a Path Identifier
-    (:rfc:`7911#section-3`). Nothing is learned from the OPENs: a capture need not
-    hold them, a capability takes both speakers to be in effect, and one context
-    covers every session of a parse or an extraction. So the state is the caller's
-    to give, and :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` reads
-    without it as its module has it.
+    A session's version is in its OPEN messages alone (:class:`BGP`), and the
+    capabilities both speakers of a BGP-4 session advertise in theirs settle the
+    octets of an AS number (:rfc:`6793#section-4`), the Length a message other
+    than an OPEN or a KEEPALIVE may take (:rfc:`8654#section-4`), and the address
+    families whose prefixes carry a Path Identifier (:rfc:`7911#section-3`).
+    Nothing is learned from the OPENs: a capture need not hold them, a capability
+    takes both speakers to be in effect, and one context covers every session of
+    a parse or an extraction. So the state is the caller's to give, and
+    :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` reads without it
+    as its module has it.
 
     Args:
+        version: Version of the messages other than an OPEN, which picks their
+            member; :obj:`None` if not known.
         four_octet_as: Whether AS numbers are of four octets; :obj:`None` if not
             known.
         extended_message: Whether the BGP Extended Message capability is in
@@ -115,9 +118,9 @@ class BGPContext(ProtocolContext):
             Identifier.
 
     Raises:
-        ProtocolError: If ``four_octet_as`` or ``extended_message`` is neither a
-            :obj:`bool` nor :obj:`None`, or an entry of ``add_path`` is no pair of
-            an AFI and a SAFI.
+        ProtocolError: If ``version`` is no member's, or ``four_octet_as`` or
+            ``extended_message`` is neither a :obj:`bool` nor :obj:`None`, or an
+            entry of ``add_path`` is no pair of an AFI and a SAFI.
 
     Note:
         A rebuild reads a value its parse kept as raw octets as the parse did only
@@ -131,6 +134,11 @@ class BGPContext(ProtocolContext):
     ##########################################################################
     # Properties.
     ##########################################################################
+
+    @property
+    def version(self) -> 'Optional[int]':
+        """Version of the messages other than an OPEN; :obj:`None` if not known."""
+        return self.__version__
 
     @property
     def four_octet_as(self) -> 'Optional[bool]':
@@ -160,8 +168,11 @@ class BGPContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, *, four_octet_as: 'Optional[bool]' = None, extended_message: 'Optional[bool]' = None,
-                 add_path: 'Iterable[tuple[int, int]]' = ()) -> 'None':
+    def __init__(self, *, version: 'Optional[int]' = None, four_octet_as: 'Optional[bool]' = None,
+                 extended_message: 'Optional[bool]' = None, add_path: 'Iterable[tuple[int, int]]' = ()) -> 'None':
+        if version is not None and (isinstance(version, bool) or not isinstance(version, int)
+                                    or version not in {number for number, _ in _MEMBERS}):
+            raise ProtocolError(f'BGP: invalid version: {version!r}')
         for name, value in (('four_octet_as', four_octet_as), ('extended_message', extended_message)):
             if value is not None and not isinstance(value, bool):
                 raise ProtocolError(f'BGP: invalid {name}: {value!r}')
@@ -172,13 +183,14 @@ class BGPContext(ProtocolContext):
                     or not 0 <= family[0] <= 0xFFFF or not 0 <= family[1] <= 0xFF):
                 raise ProtocolError(f'BGP: invalid add_path family: {family!r}')
             families.add((int(family[0]), int(family[1])))
+        self.__version__ = None if version is None else int(version)
         self.__four_octet_as__ = four_octet_as
         self.__extended_message__ = extended_message
         self.__add_path__ = frozenset(families)
 
     def __repr__(self) -> 'str':
         """Representation of the context, naming its state."""
-        return (f'{type(self).__name__}(four_octet_as={self.__four_octet_as__!r}, '
+        return (f'{type(self).__name__}(version={self.__version__!r}, four_octet_as={self.__four_octet_as__!r}, '
                 f'extended_message={self.__extended_message__!r}, add_path={sorted(self.__add_path__)!r})')
 
 
@@ -191,12 +203,12 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
       (:class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`) [:rfc:`4271`]
 
     It is abstract, and takes the shape :ref:`protocol-family-dispatch` gives:
-    ``version`` names the member; without it, octets give
-    :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`, and fields are
-    refused (:issue:`2574`). :meth:`from_data` reads the class of its data model.
-    See :meth:`__new__`. It holds what the members share, the refusals of a header
-    and of an OPEN of another version, and the readers and builders of the BGP-2
-    header.
+    ``version`` names the member; without it, octets give the one
+    :meth:`_version_of` finds, and fields are refused (:issue:`2574`).
+    :meth:`from_data` reads the class of its data model. See :meth:`__new__`. It
+    holds what the members share, the refusals of a header and of an OPEN of
+    another version, the readers and builders of the BGP-2 header, and the checks
+    of its OPEN.
 
     Note:
         The subpackage does not track the dispatch tier. BGP is dispatched from
@@ -350,11 +362,10 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'BGP':
         """Create the member a parse or a construction of this class describes.
 
-        The ``version`` keyword names the member. Without it, octets give
-        :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`, whatever
-        message they open with, and fields are refused. That member's ``__init__``
-        then runs with the same arguments. A subclass of this class is created as
-        itself.
+        The ``version`` keyword names the member. Without it, octets give the
+        member :meth:`_version_of` finds, and fields are refused. That member's
+        ``__init__`` then runs with the same arguments. A subclass of this class
+        is created as itself.
 
         Args:
             file: Source packet stream; omitted to construct.
@@ -375,10 +386,20 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)
+        file = cast('Optional[IO[bytes] | bytes]', file)
         if file is None:
             raise _nothing_to_parse(BGP)
         version = kwargs.get('version')
-        member = cls._member_of_version(4 if version is None else version)
+        if version is None:
+            size = BGP_HEADER_LENGTH + 1 if length is None else min(length, BGP_HEADER_LENGTH + 1)
+            if isinstance(file, bytes):
+                head = file[:size]
+            else:
+                offset = file.tell()
+                head = file.read(size)
+                file.seek(offset)
+            version = cls._version_of(head, kwargs.get('context'))
+        member = cls._member_of_version(version)
         return member.__new__(member, file, length, **kwargs)
 
     def __length_hint__(self) -> 'int':
@@ -491,6 +512,40 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if type_ == Enum_MessageType.OPEN and octets and octets[0] != version:
             raise ProtocolError(f'{self.alias}: [Type 1] unsupported version: {octets[0]}')
 
+    def _make_classful_empty(self, data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a BGP-2 message of no fields past the header, as a KEEPALIVE is.
+
+        Args:
+            data: Message fields, of which there are none.
+
+        Returns:
+            No octets.
+
+        """
+        return b''
+
+    @classmethod
+    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':
+        """The version of the message ``head`` opens.
+
+        Args:
+            head: The message up to the octet past its header, an OPEN's Version.
+            context: The ``context`` of the parse, searched for a
+                :class:`BGPContext` where the message carries no version.
+
+        Returns:
+            The Version of an OPEN; else the ``version`` of the
+            :class:`BGPContext`; else ``4``, so that a BGP-4 capture holding no
+            OPEN is read; which :meth:`_member_of_version` then checks.
+
+        """
+        if len(head) > BGP_HEADER_LENGTH and head[BGP_HEADER_LENGTH - 1] == Enum_MessageType.OPEN:
+            return head[BGP_HEADER_LENGTH]
+        found = ContextRegistry.make(context).match(cls.id(), BGPContext)
+        if found is not None and found.version is not None:
+            return found.version
+        return 4
+
     @staticmethod
     def _member_of_version(version: 'Any') -> 'Type[BGP]':
         """The member that reads a ``version`` of BGP.
@@ -549,7 +604,7 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return cast('Type[Self]', klass)
 
     def _check_classful_header(self, schema: 'Schema_BGPv2', length: 'int', minimum: 'dict[int, int]',
-                               version: 'int') -> 'None':
+                               version: 'int') -> 'Optional[int]':
         """Refuse a BGP-2 header that lays out no message, and check its Marker, Type and Length.
 
         Args:
@@ -558,6 +613,12 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             minimum: Octets of the fixed fields past the header of each Type that
                 has them, in the member's version.
             version: The member's own version.
+
+        Returns:
+            As :meth:`_check_bgp_header` returns, so that the octets past the
+            header of a cut message are kept as read, zeros past the cut, as
+            :meth:`BGPv4.read <pcapkit.protocols.application.bgpv4.protocol.BGPv4.read>`
+            keeps them (:issue:`3842`).
 
         Raises:
             ProtocolError: As :meth:`_check_bgp_header` and :meth:`_check_bgp_version`
@@ -591,26 +652,40 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             nonconforming(f'{self.alias}: [Type {int(type_)}] invalid length: {schema.length}',
                           mimic=self._mimic(wireshark=None if flagged else 'accept'))
         self._check_bgp_version(type_, schema.message if cut is None else schema.message[:cut], version)
+        return cut
 
-    def _make_classful_message(self, type_: 'Enum_MessageType', message: 'Any') -> 'bytes':
-        """Make the message past a BGP-2 header.
+    def _make_classful_message(self, type_: 'Enum_MessageType', message: 'Any',
+                               opener: 'Callable[[Any], bytes]') -> 'bytes':
+        """Make the message past a BGP-2 header by its Type.
 
         Args:
             type_: Type.
-            message: Raw octets; :obj:`None` for none.
+            message: Raw octets, or the data model of an OPEN or a mapping of its
+                fields, of which another Type has none; :obj:`None` for its
+                default.
+            opener: The member's builder of an OPEN.
 
         Returns:
             The octets past the header.
 
         Raises:
-            ProtocolError: If ``message`` is neither.
+            ProtocolError: If ``message`` is none of those.
+            UnexpectedKeyword: If ``message`` holds a key its builder never
+                reads (:issue:`3572`).
 
         """
         if message is None:
-            return b''
-        if not isinstance(message, (bytes, bytearray)):
-            raise ProtocolError(f'{self.alias}: [Type {int(type_)}] invalid message: {message!r}')
-        return bytes(message)
+            message = {}
+        if isinstance(message, (bytes, bytearray)):
+            return bytes(message)
+        name = f'[Type {int(type_)}]'
+        if not isinstance(message, Mapping):
+            raise ProtocolError(f'{self.alias}: {name} invalid message: {message!r}')
+        builder = (opener if type_ == Enum_MessageType.OPEN
+                   else self._make_classful_empty)  # type: Callable[[Any], bytes]
+        with self._read_fields(message, builder, name=name) as fields:
+            octets = builder(fields)
+        return octets
 
     def _make_classful_length(self, total_length: 'Optional[int]', body: 'bytes') -> 'int':
         """Make the Length of a BGP-2 message.
@@ -632,3 +707,41 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if length != size:
             raise ProtocolError(f'{self.alias}: length {length} is not the {size} octet(s) of the message')
         return length
+
+    def _check_classful_open(self, code: 'int', data: 'bytes') -> 'None':
+        """Check the authentication of a BGP-2 OPEN.
+
+        Args:
+            code: Authentication Code.
+            data: Authentication Data.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for Authentication Data
+                after an Authentication Code of zero (:rfc:`1163#section-6.2`);
+                and on a construction too, for a non-zero Authentication Code,
+                whose mechanism lies outside the RFC (:rfc:`1163#section-4.2`).
+
+        """
+        if code:
+            anomalous(f'{self.alias}: [Type 1] unsupported Authentication Code: {code}')
+        elif data:
+            nonconforming(f'{self.alias}: [Type 1] {len(data)} octet(s) of Authentication Data, with no '
+                          'Authentication Code')
+
+    def _make_classful_octets(self, value: 'Any', name: 'str') -> 'bytes':
+        """Make a BGP-2 field of undistinguished octets.
+
+        Args:
+            value: The octets.
+            name: The field, as messages name it.
+
+        Returns:
+            ``value``.
+
+        Raises:
+            ProtocolError: If ``value`` is not :class:`bytes`.
+
+        """
+        if not isinstance(value, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: {name} invalid: {value!r}')
+        return bytes(value)
