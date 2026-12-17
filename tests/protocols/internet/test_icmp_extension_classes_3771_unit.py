@@ -2,8 +2,8 @@
 """ICMP extension classes 4 and 6 and the CARD MN-AR signature option, read and made. C.f. #3771.
 
 RFC 8883 section 3.1 lays out the Extended Information Object, appended to an ICMPv6
-Destination Unreachable, and draft-ietf-6man-icmpv6-reflection-19 section 5 the
-Reflect All Object, the only object of an ICMPv6 Extended Echo Request's structure.
+Destination Unreachable of Code 8, and draft-ietf-6man-icmpv6-reflection-19 section 5
+the Reflect All Object, the only object of an ICMPv6 Extended Echo Request's structure.
 RFC 4066 section 6.3 lays out the IPv4 CARD option 137 as SEND's RSA Signature option
 (RFC 3971 section 5.2). A value rule warns on a parse and a rebuild and is refused on a
 construction (#3234); no engine decodes any of them, so each rule holds under every
@@ -48,9 +48,9 @@ def structure(*objects: bytes) -> bytes:
     return bytes([0x20, 0]) + bytes(2) + b''.join(objects)
 
 
-def error(extension: bytes, *, kind: int = 1) -> bytes:
-    """An ICMPv6 error message of ``kind``, code 8 and a zero checksum, its length attribute 16 words."""
-    return bytes([kind, 8, 0, 0, 16, 0, 0, 0]) + FIELD + extension
+def error(extension: bytes, *, kind: int = 1, code: int = 8) -> bytes:
+    """An ICMPv6 error message of ``kind``, ``code`` and a zero checksum, its length attribute 16 words."""
+    return bytes([kind, code, 0, 0, 16, 0, 0, 0]) + FIELD + extension
 
 
 def probe(extension: bytes, *, kind: int = 160, local: bool = True) -> bytes:
@@ -162,6 +162,36 @@ class ExtensionClassTests(unittest.TestCase):
         with self.assertRaisesRegex(ProtocolError, '^ICMPv6: invalid pointer: 4294967296$'):
             make({'class_num': 4, 'pointer': 1 << 32}, **unreachable)
 
+    def test_a_construction_builds_the_c_type_given(self) -> None:
+        from pcapkit.protocols.internet.icmp.data import UnknownObject
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        def make(item: 'dict[str, Any]') -> 'Any':
+            return ICMPv6.from_fields(type=1, code=8, checksum=b'\x00\x00', body={'data': QUOTED, 'extension': {
+                'checksum': b'\x00\x00', 'objects': [{'class_num': 4, **item}]}})
+
+        # Another C-Type lays out no pointer, so its payload is the data given, and it reads back as not decoded.
+        for item in ({'c_type': 2}, {'c_type': 2, 'data': bytes(4)}, {'c_type': 0, 'data': b'abcd'},
+                     {'c_type': 255, 'data': bytes(8)}):
+            c_type, payload = item['c_type'], item.get('data', b'')
+            with self.subTest(item=item):
+                with collect_protocol_warnings() as messages:
+                    made = make(item)
+                self.assertEqual((made.data.hex(), messages), (error(structure(obj(4, c_type, payload))).hex(), []))
+                self.assertEqual(made.info.extension.objects,
+                                 (UnknownObject(length=4 + len(payload), class_num=4, c_type=c_type, data=payload),))
+        invalid = 'ICMPv6: [ClassNum 4] invalid Extended Information Object'
+        for item, message in (
+                ({'c_type': 2, 'pointer': 40}, f'{invalid}: a pointer for C-Type 2, which lays out none'),
+                # The data follows the pointer of C-Type 1, whose length is then not 8.
+                ({'data': bytes(4)}, f'{invalid} length: 12, not 8 for a pointer'),
+                ({'c_type': 256}, 'ICMPv6: invalid c_type: 256'),
+        ):
+            with self.subTest(item=item), collect_protocol_warnings(), self.assertRaisesRegex(
+                    ProtocolError, f'^{re.escape(message)}$'):
+                make(item)
+
     def test_each_rule_under_each_value(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.utilities.exceptions import ProtocolError
@@ -233,12 +263,37 @@ class ExtensionClassTests(unittest.TestCase):
                 with collect_protocol_warnings() as caught:
                     rebuilt = protocol(version).from_data(layer.info)
                 self.assertEqual((rebuilt.data.hex(), caught), (packet.hex(), messages))
-                alias, kind = f'ICMPv{version}', packet[0]
-                message = (f'{alias}: [TypeNo {kind}] [ClassNum {item[2]}] extension object not appended to this '
-                           'message type by its specification')
+                alias, kind, code = f'ICMPv{version}', packet[0], packet[1]
+                # The Extended Information Object is scoped by the code as well.
+                where = f'code {code} of this message type' if item[2] == 4 else 'this message type'
+                message = (f'{alias}: [TypeNo {kind}] [ClassNum {item[2]}] extension object not appended to {where} '
+                           'by its specification')
                 extension = {'objects': [{'class_num': item[2]}]}
                 with self.assertRaisesRegex(ProtocolError, f'^{re.escape(message)}$'):
-                    protocol(version).from_fields(type=kind, code=packet[1], body={**body, 'extension': extension})
+                    protocol(version).from_fields(type=kind, code=code, body={**body, 'extension': extension})
+
+    def test_in_another_code_a_pointer_is_not_decoded_or_made(self) -> None:
+        # RFC 8883 section 3.1 lays it out in a Destination Unreachable of Code 8, Headers too long, alone.
+        from pcapkit.protocols.internet.icmp.data import UnknownObject
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        expected = UnknownObject(length=8, class_num=4, c_type=1, data=POINTER[4:])
+        for code in (*range(8), 9, 255):
+            packet = error(structure(POINTER), code=code)
+            message = (f'ICMPv6: [TypeNo 1] [ClassNum 4] extension object not appended to code {code} of this '
+                       'message type by its specification')
+            for value in VALUES:
+                with self.subTest(code=code, mimic=value), mimic(value):
+                    with collect_protocol_warnings() as messages:
+                        layer = parse(packet)
+                        rebuilt = ICMPv6.from_data(layer.info)
+                        made = construct(layer)
+                    self.assertEqual((layer.info.extension.objects, messages), ((expected,), []))
+                    self.assertEqual((rebuilt.data.hex(), made.data.hex()), (packet.hex(), packet.hex()))
+                    with self.assertRaisesRegex(ProtocolError, f'^{re.escape(message)}$'):
+                        ICMPv6.from_fields(type=1, code=code, body={'data': QUOTED, 'extension': {
+                            'objects': [{'class_num': 4, 'pointer': 40}]}})
 
 
 class CARDSignatureTests(unittest.TestCase):

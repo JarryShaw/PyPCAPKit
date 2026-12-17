@@ -20,7 +20,9 @@ The base also reads and makes, for ICMPv4 and ICMPv6, the ICMP Extension
 Structure of :rfc:`4884` after an original datagram field, and the bodies of
 the Experimental Mobility messages of :rfc:`4065` (:issue:`2983`,
 :issue:`3750`, :issue:`3771`). A message reaches the structure, and each object
-in it the reader its registry names, by its type:
+in it the reader its registry names, by its type, and an Extended Information
+Object by its code as well, Code 8 of an ICMPv6 Destination Unreachable alone
+(:rfc:`8883#section-3.1`):
 
 .. mermaid::
 
@@ -339,8 +341,9 @@ subtypes 0 and 1 (:rfc:`4065#section-8`) that :mod:`pcapkit` does not follow
    * - ICMP, an Extended Information Object, :meth:`ICMP._read_obj_extended_information
        <pcapkit.protocols.internet.icmp.protocol.ICMP._read_obj_extended_information>`
      - unset
-     - one of the Pointer sub-type whose length is not 8 is read as not decoded,
-       warned of on a parse and a rebuild, and refused on construction
+     - in the ICMPv6 Destination Unreachable of Code 8 it is appended to, one of
+       the Pointer sub-type whose length is not 8 is read as not decoded, warned of
+       on a parse and a rebuild, and refused on construction
        (:rfc:`8883#section-3.1`)
    * -
      - ``wireshark``

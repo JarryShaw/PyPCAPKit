@@ -218,6 +218,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         },
     )  # type: DefaultDict[Enum_CXTPMessageType | int, str | tuple[CXTPMessageParser, CXTPMessageConstructor]]
 
+    #: Code of the message a member's ``read`` or ``make`` is at, by which
+    #: :meth:`_object_in_scope` scopes the Extended Information Object
+    #: (:rfc:`8883#section-3.1`).
+    _message_code = None  # type: Optional[int]
+
     ##########################################################################
     # Methods.
     ##########################################################################
@@ -658,8 +663,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                                        message: 'int') -> 'Optional[Data_ExtendedInformationObject]':  # pylint: disable=unused-argument
         """Read the Extended Information Object.
 
-        Structure of the Extended Information Object of the Pointer sub-type
-        [:rfc:`8883#section-3.1`]:
+        It is read in an ICMPv6 Destination Unreachable of Code 8, Headers too
+        long, alone, see :meth:`_object_in_scope`. Structure of the Extended
+        Information Object of the Pointer sub-type [:rfc:`8883#section-3.1`]:
 
         .. code-block:: text
 
@@ -1450,33 +1456,48 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
     def _make_obj_extended_information(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
                                        message: 'Optional[Data_ExtendedInformationObject]' = None, /, *,
-                                       pointer: 'int' = 0, **kwargs: 'Any') -> 'Schema_ExtendedInformationObject':
-        """Make the Extended Information Object, of the Pointer sub-type.
+                                       c_type: 'int' = 1, pointer: 'Optional[int]' = None, data: 'bytes' = b'',
+                                       **kwargs: 'Any') -> 'Schema_ExtendedInformationObject':
+        """Make the Extended Information Object.
+
+        It is made in an ICMPv6 Destination Unreachable of Code 8 alone, see
+        :meth:`_make_object`. C-Type 1, the Pointer sub-type, lays out
+        ``pointer``; any other, which IANA leaves reserved or unassigned, lays
+        out nothing, and ``data`` follows what it lays out.
 
         Args:
             code: Class-Num of the object.
             message: object data.
+            c_type: C-Type, 1 for the Pointer sub-type.
             pointer: octet offset within the invoking packet where a limit was
-                exceeded.
+                exceeded, 0 if not given; of C-Type 1 alone.
+            data: octets after what the C-Type lays out.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
             Constructed object schema.
 
         Raises:
-            ProtocolError: If ``pointer`` does not fit its field.
+            ProtocolError: If a value does not fit its field, or ``pointer`` is
+                given for a C-Type that lays out none.
 
         .. versionadded:: 1.13.0
 
         """
         if message is not None:
-            pointer = message.pointer
+            c_type, pointer, data = message.c_type, message.pointer, b''
+        c_type = self._make_uint(c_type, bits=8, name='c_type')
+        if c_type == 1:
+            pointer = self._make_uint(0 if pointer is None else pointer, bits=32, name='pointer')
+        elif pointer is not None:
+            raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid Extended Information Object: a pointer '
+                                f'for C-Type {c_type}, which lays out none')
         return Schema_ExtendedInformationObject(
-            length=8,
+            length=self._make_uint((8 if c_type == 1 else 4) + len(data), bits=16, name='extension object length'),
             class_num=code,
-            c_type=1,
-            pointer=self._make_uint(pointer, bits=32, name='pointer'),
-            data=b'',
+            c_type=c_type,
+            pointer=pointer,
+            data=data,
         )
 
     def _make_obj_node_identification(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
@@ -2348,8 +2369,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         Returns:
             Whether ``message`` of this member is one the object's specification
-            names; :data:`True` for a class whose specification is not followed
-            here.
+            names, at the code of the message read or made for an Extended
+            Information Object, which it names in Code 8 of an ICMPv6
+            Destination Unreachable alone (:rfc:`8883#section-3.1`);
+            :data:`True` for a class whose specification is not followed here.
 
         .. versionadded:: 1.13.0
 
@@ -2362,7 +2385,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         if code == Enum_ExtensionClass.Interface_Identification_Object:
             return (self.alias, message) in INTERFACE_IDENTIFICATION_MESSAGES
         if code == Enum_ExtensionClass.Extended_Information:
-            return (self.alias, message) in EXTENDED_INFORMATION_MESSAGES
+            return (self.alias, message, self._message_code) in EXTENDED_INFORMATION_MESSAGES
         if code == Enum_ExtensionClass.Reflect_All:
             return (self.alias, message) in REFLECT_ALL_MESSAGES
         return True
@@ -2430,7 +2453,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         Raises:
             ProtocolError: If ``item`` is neither, has no ``class_num``, or is not
                 an :class:`~pcapkit.protocols.internet.icmp.data.UnknownObject` of
-                a class whose specification does not append it to ``message``.
+                a class whose specification does not append it to ``message``,
+                or to its code, see :meth:`_object_in_scope`.
             UnexpectedKeyword: If a mapping holds a key the constructor does not
                 take.
 
@@ -2449,6 +2473,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         else:
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension object: {item!r}')
         if not unknown and not self._object_in_scope(code, message):
+            if code == Enum_ExtensionClass.Extended_Information:
+                raise ProtocolError(f'{self.alias}: [TypeNo {message}] [ClassNum {code}] extension object not '
+                                    f'appended to code {self._message_code} of this message type by its '
+                                    'specification')
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] [ClassNum {code}] extension object not '
                                 'appended to this message type by its specification')
 
