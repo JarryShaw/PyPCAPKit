@@ -183,7 +183,7 @@ if TYPE_CHECKING:
         reserved: int
 
     class DuplicateAddressStatus(TypedDict):
-        """Status octet of a Duplicate Address message (:rfc:`6775#section-4.4`, :rfc:`9010#section-8`).
+        """Status octet of a Duplicate Address message (:rfc:`6775#section-4.4`; :rfc:`9010#section-8` by inference).
 
         .. versionadded:: 1.13.0
 
@@ -860,7 +860,9 @@ def duplicate_address_edar(pkt: 'dict[str, Any]') -> 'Optional[bool]':
     Returns:
         Whether the message is an EDAR, a Duplicate Address Request of a Code
         Suffix other than 0, whose first octet holds the P-Field
-        (:rfc:`9685#section-7.2`); :data:`None` for a Code Suffix
+        (:rfc:`9685#section-7.2`), none being one under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as
+        ``dissect_icmpv6`` reads a Status there; :data:`None` for a Code Suffix
         :data:`~pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_ROVR_LENGTH`
         sizes no ROVR for, whose body is kept as its octets.
 
@@ -870,7 +872,7 @@ def duplicate_address_edar(pkt: 'dict[str, Any]') -> 'Optional[bool]':
     suffix = cast('int', pkt.get('code', 0)) & 0x0F
     if suffix not in DUPLICATE_ADDRESS_ROVR_LENGTH:
         return None
-    return suffix > 0 and pkt.get('type') == Enum_Type.Duplicate_Address_Request
+    return suffix > 0 and pkt.get('type') == Enum_Type.Duplicate_Address_Request and config.MIMIC != 'wireshark'
 
 
 @schema_final
@@ -2396,10 +2398,10 @@ class DuplicateAddress(ICMPv6Type, code=[Enum_Type.Duplicate_Address_Request,
         BitField(length=1, namespace={'r': (0, 1), 'prefix_length': (1, 7)}),
         lambda pkt: duplicate_address_edar(pkt) is True and pkt['flags']['p'] == 3,
     )
-    #: Options.
+    #: Options, none under ``wireshark``, as ``dissect_icmpv6`` reads none.
     options: 'Optional[list[NDOption]]' = ConditionalField(
-        nd_options(), lambda pkt: duplicate_address_edar(pkt) is not None)
-    #: Body of a Code Suffix sizing no ROVR, as captured.
+        nd_options(), lambda pkt: duplicate_address_edar(pkt) is not None and config.MIMIC != 'wireshark')
+    #: Body of a Code Suffix sizing no ROVR, as captured, or the octets past the Registered Address.
     data: 'bytes' = PayloadField()
 
     def pre_pack(self, packet: 'dict[str, Any]') -> 'None':

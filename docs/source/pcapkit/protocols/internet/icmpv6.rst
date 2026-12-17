@@ -1092,16 +1092,15 @@ define no flag or Data there.
        :meth:`ICMPv6._fixed_part
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._fixed_part>`
      - unset
-     - as for a Neighbor Discovery message above, but one its IPv6 Payload
-       Length declares that short is also warned of on a parse and a rebuild,
-       and refused on a fresh construction, as a value rule (:issue:`3234`):
-       a receiver discards one of an ICMP length under 32
-       (:rfc:`6775#section-8.2.1`), the fixed part of Code Suffix 0, which a
-       longer ROVR extends (:rfc:`8505#section-4.2`); a Code Suffix sizing no
-       ROVR has none
+     - as for a Neighbor Discovery message above: a receiver discards one of
+       an ICMP length under 32 (:rfc:`6775#section-8.2.1`), the fixed part of
+       Code Suffix 0, which a longer ROVR extends (:rfc:`8505#section-4.2`),
+       so a fresh construction of one short of it is refused; a Code Suffix
+       sizing no ROVR has none
    * -
      - ``wireshark``
-     - as unset: tshark 5.0.0 marks such a frame "Malformed Packet: ICMPv6"
+     - as for a Neighbor Discovery message above, warned of as tshark 5.0.0
+       marks such a frame "Malformed Packet: ICMPv6"
        (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
@@ -1111,54 +1110,46 @@ define no flag or Data there.
      - ``scapy``
      - as unset: Scapy 2.8.0 reads no Duplicate Address message, keeping it
        as ``Raw`` (:file:`scapy/layers/inet6.py`)
-   * - ICMPv6, the layout of a Duplicate Address Request or Confirmation,
+   * - ICMPv6, the layout and options of a Duplicate Address Request or
+       Confirmation,
        :meth:`ICMPv6._read_data_type_duplicate_address
-       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_duplicate_address>`
-     - unset
-     - as drawn at the top of this page: the Status takes the low six bits of
-       its octet (:rfc:`9010#section-8`), an EDAR's octet holds the P-Field
-       (:rfc:`9685#section-7.2`), and one of P-Field 3 a Prefix
-       (:rfc:`9926#section-7.3`). A message of a Code Suffix that
-       :rfc:`8505#section-4.2` sizes no ROVR for keeps its body as ``data``,
-       with no superset decoding (:issue:`2853`). An EDAC answering a Prefix is
-       not told apart from one answering an address, so reads an address
-   * -
-     - ``wireshark``
-     - as unset, where ``dissect_icmpv6`` reads an 8-bit Status, in an EDAR
-       too, an EUI-64 under Code Suffix 5 to 15 as under 0, and a Registered
-       Address under P-Field 3: :mod:`pcapkit` does not follow, as
-       :rfc:`9010#section-8`, :rfc:`9685#section-7.2` and
-       :rfc:`9926#section-7.3` lay those octets out otherwise, and no
-       specification lays out a Code Suffix past 4
-       (:file:`dissectors/packet-icmpv6.c`)
-   * -
-     - ``dpkt``
-     - as unset: ``ICMP6`` reads no Duplicate Address message
-       (:file:`dpkt/icmp6.py`)
-   * -
-     - ``scapy``
-     - as unset: Scapy 2.8.0 reads no Duplicate Address message, keeping it
-       as ``Raw`` (:file:`scapy/layers/inet6.py`)
-   * - ICMPv6, the options of a Duplicate Address Request or Confirmation,
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_duplicate_address>`,
        :meth:`ICMPv6._read_nd_options
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_nd_options>`
      - unset
-     - they are read as Neighbor Discovery options, each as the rows above
-       have it (:rfc:`6775#section-8.2.1`, :rfc:`8929#section-3.1`)
+     - as drawn at the top of this page: the Status takes the low six bits of
+       its octet, inferred from :rfc:`9010#section-8`, which narrows the ARO
+       and EARO Status so but names no DAR or DAC; an EDAR's octet holds the
+       P-Field (:rfc:`9685#section-7.2`), and one of P-Field 3 a Prefix
+       (:rfc:`9926#section-7.3`). A message of a Code Suffix that
+       :rfc:`8505#section-4.2` sizes no ROVR for keeps its body as ``data``,
+       with no superset decoding (:issue:`2853`). An EDAC answering a Prefix is
+       not told apart from one answering an address, so reads an address. The
+       options are read as Neighbor Discovery options, each as the rows above
+       have it: those :rfc:`8929#section-3.1` adds to an EDAR and EDAC, and
+       those the checks of :rfc:`6775#section-8.2.1` take a DAR and DAC to hold
    * -
      - ``wireshark``
-     - each as the rows above have it, where ``dissect_icmpv6`` reads none
-       past the Registered Address, as each option's reader follows its own
-       rows whatever message holds it (:file:`dissectors/packet-icmpv6.c`)
+     - it is read and built as ``dissect_icmpv6`` reads it, each form
+       rebuilding byte-exactly: the Status is its whole octet, an :class:`int`
+       where that is past the registry, an EDAR's too, so no P-Field or Prefix
+       is read; a Registered Address is read under P-Field 3; and no option is
+       read, the octets past that address being ``data``, so an option given
+       to a construction is refused. A Code Suffix 5 to 15 keeps its body as
+       unset does, as no specification lays out one past 4, where
+       ``dissect_icmpv6`` reads the 32-octet layout of Code Suffix 0, its
+       EUI-64 included, and so flags a message of 4 to 31 octets
+       (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Duplicate Address message
        (:file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
-     - each as the rows above have it, where Scapy 2.8.0 reads no Duplicate
-       Address message, as each option's reader follows its own rows
-       whatever message holds it (:file:`scapy/layers/inet6.py`)
+     - as unset, its options each as the rows above have them, as each
+       option's reader follows its own rows whatever message holds it: Scapy
+       2.8.0 reads no Duplicate Address message, keeping it as ``Raw``
+       (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Duplicate Address Request or Confirmation breaking a rule of
        its fields,
        :meth:`ICMPv6._read_data_type_duplicate_address
@@ -1173,12 +1164,13 @@ define no flag or Data there.
        (:rfc:`9926#section-7.3`). A field the data ends inside is not checked,
        as its zeros are the cut's (:issue:`2880`). The Code Prefix, reserved
        bits and Prefix padding a receiver ignores are kept as read
-       (:rfc:`8505#section-4.2`, :rfc:`9010#section-8`,
+       (:rfc:`8505#section-4.2`, :rfc:`9010#section-8` by inference,
        :rfc:`9685#section-7.2`, :rfc:`9926#section-7.3`)
    * -
      - ``wireshark``
      - it is read and built silently, as ``dissect_icmpv6`` checks none of
-       these fields (:file:`dissectors/packet-icmpv6.c`)
+       these fields, reading no P-Field or Prefix Length
+       (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Duplicate Address message

@@ -4,13 +4,17 @@
 The Code Suffix lays the message out (RFC 6775 section 4.4, RFC 8505 section 4.2): 0 is RFC 6775's,
 1 to 4 an EDAR or EDAC of a longer ROVR, an EDAR's Status octet its P-Field (RFC 9685 section 7.2) and
 one of P-Field 3 a Prefix (RFC 9926 section 7.3), and any other keeps its body (#2853). ND options
-follow (RFC 8929 section 3.1). The checks of RFC 6775 section 8.2.1 and the P-Field and Prefix Length
-rules are value rules (#3234), silent under ``wireshark`` as tshark 5.0.0 makes none; a frame declaring
-the message short of its fixed part is warned of under every value. Every octet string is built here.
+follow (RFC 6775 section 8.2.1, and RFC 8929 section 3.1 for an EDAR and EDAC). ``wireshark`` reads it
+as tshark 5.0.0 does: a Status of its whole octet, an address under P-Field 3, and no options. The
+checks of RFC 6775 section 8.2.1 and the P-Field and Prefix Length rules are value rules (#3234),
+silent under ``wireshark`` as tshark makes none; a frame declaring the message short of its fixed part
+reads as cut, warned of by ``wireshark`` alone, as an ND message is (#3516). Every octet string is
+built here.
 
 """
 import io
 import ipaddress
+import itertools
 import re
 import unittest
 
@@ -60,6 +64,16 @@ FORMS = {
             {'data': message(158, 5, 0, EUI, ADDRESS)[4:]}),
 }
 
+#: Form -> the fields ``wireshark`` reads otherwise, as ``dissect_icmpv6`` reads them.
+WIRESHARK = {
+    'dar': {'status': 0x40, 'reserved': None, 'options': None, 'data': SLLAO},
+    'dac': {'reserved': None},
+    'edar': {'status': 0x95, 'p_field': None, 'reserved': None},
+    'edac': {'status': 0x41, 'reserved': None},
+    'prefix': {'status': 0xC0, 'p_field': None, 'address': ipaddress.IPv6Address(ADDRESS[:15] + bytes([0x80 | 32])),
+               'prefix': None, 'prefix_reserved': None, 'prefix_length': None},
+}
+
 #: Value rule -> (message, what is warned of).
 RULES = {
     'dar-status': (message(157, 0, 5, EUI, ADDRESS, tid=0), 'invalid Status: 5, not 0'),
@@ -100,29 +114,30 @@ class DuplicateAddressTestCase(unittest.TestCase):
 
 
 class ReadTests(DuplicateAddressTestCase):
-    """Each form reads as its RFC lays it out, silently, and rebuilds."""
+    """Each form reads as its RFC lays it out, under ``wireshark`` as tshark 5.0.0 does, silently, and rebuilds."""
 
     def test_each_form(self) -> None:
         for name, (octets, model, fields, _) in FORMS.items():
             for value in VALUES:
+                expected = {**fields, **WIRESHARK.get(name, {})} if value == 'wireshark' else fields
                 with self.subTest(form=name, mimic=value), mimic(value):
                     layer, messages = parse(octets)
                     info = layer.info  # type: ignore[attr-defined]
                     self.assertEqual(type(info).__name__, model)
-                    self.assertEqual({key: info[key] for key in fields}, fields)
+                    self.assertEqual({key: info[key] for key in expected}, expected)
                     self.assertEqual(messages, [])
                     self.rebuilds(layer, octets, [])
         info = parse(FORMS['dar'][0])[0].info  # type: ignore[attr-defined]
         self.assertEqual([int(key) for key in info.options], [1])
 
     def test_every_cut_rebuilds(self) -> None:
-        """A capture cut, behind IPv6 or on its own, checks no field and rebuilds byte-exactly."""
+        """A capture cut, behind IPv6 or on its own, checks no field and rebuilds byte-exactly, under each value."""
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
         for name, (octets, model, _, _) in FORMS.items():
-            for cut in range(4, len(octets)):
+            for cut, value in itertools.product(range(4, len(octets)), VALUES):
                 part = octets[:cut]
-                with self.subTest(form=name, cut=cut):
+                with self.subTest(form=name, cut=cut, mimic=value), mimic(value):
                     frame = ipv6(part, len(octets))
                     with reported() as messages:
                         packet = IPv6(io.BytesIO(frame), len(frame))
@@ -134,23 +149,23 @@ class ReadTests(DuplicateAddressTestCase):
                     self.assertEqual(messages, [])
                     self.rebuilds(layer, part, [])
 
-    def test_declared_short_warns_under_every_value(self) -> None:
-        """A receiver discards one of an ICMP length short of its fixed part (RFC 6775 section 8.2.1)."""
+    def test_declared_short_warns_under_wireshark(self) -> None:
+        """One its frame declares short of its fixed part reads as cut, warned of as tshark flags it (#3316, #3516)."""
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
         for octets, fixed in ((FORMS['dar'][0], 32), (FORMS['edar'][0], 40)):
-            for declared in (4, fixed - 1):
+            for declared, value in itertools.product((4, fixed - 1), VALUES):
                 frame = ipv6(octets, declared)
                 warned = both(f'ICMPv6: [TypeNo {octets[0]}] ICMP length {declared} is short of the '
-                              f'{fixed}-octet fixed part')
-                for value in VALUES:
-                    with self.subTest(type=octets[0], declared=declared, mimic=value), mimic(value):
-                        with reported() as messages:
-                            packet = IPv6(io.BytesIO(frame), len(frame))
-                        self.assertEqual(messages, warned)
-                        with reported() as messages:
-                            self.assertEqual(bytes(IPv6.from_data(packet.info)).hex(), frame.hex())
-                        self.assertEqual(messages, warned)
+                              f'{fixed}-octet fixed part') if value == 'wireshark' else []
+                with self.subTest(type=octets[0], declared=declared, mimic=value), mimic(value):
+                    with reported() as messages:
+                        packet = IPv6(io.BytesIO(frame), len(frame))
+                    self.assertEqual(messages, warned)
+                    self.assertEqual(packet.payload.info, parse(octets[:declared])[0].info)
+                    with reported() as messages:
+                        self.assertEqual(bytes(IPv6.from_data(packet.info)).hex(), frame.hex())
+                    self.assertEqual(messages, warned)
 
 
 class ValueRuleTests(DuplicateAddressTestCase):
@@ -202,29 +217,33 @@ class MakeTests(unittest.TestCase):
                     self.assertEqual(bytes(made).hex(), octets.hex())
 
     def test_refusals(self) -> None:
-        """Fields the Code does not lay out, or out of range, are refused, by ``wireshark`` too."""
+        """Fields the Code does not lay out, or out of range, are refused, under ``wireshark`` as it reads them."""
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for type_, code, body, reason in (
-                (157, 1, {}, 'Code 1 lays out a P-Field and a ROVR of 8 octets'),
-                (157, 0, {'p_field': 0}, 'Code 0 lays out a Status and a ROVR of 8 octets'),
-                (157, 2, {'p_field': 0}, 'Code 2 lays out a P-Field and a ROVR of 16 octets'),
-                (157, 5, {}, 'Code 5 sizes no ROVR, so its body is its octets alone'),
-                (157, 0, {'data': b''}, 'Code 0 lays out a Status'),
-                (157, 5, {'data': b'', 'tid': 1}, 'invalid fields: data is the whole body'),
-                (158, 1, {'p_field': 0}, 'only an EDAR has a P-Field or Prefix'),
-                (157, 1, {'p_field': 0, 'status': 0}, 'and it has no Status'),
-                (157, 1, {'p_field': 1, 'prefix': '2001:db8::'}, 'P-Field 1 lays out a Registered Address'),
-                (157, 1, {'p_field': 3, 'address': '2001:db8::1'}, 'P-Field 3 lays out a Prefix'),
-                (157, 1, {'prefix': '2001:db8::1'}, "invalid prefix: '2001:db8::1' does not fit 15 octets"),
-                (157, 0, {'status': 64}, 'invalid status: 64'),
-                (158, 0, {'status': 'Success'}, "invalid status: 'Success'"),
-                (157, 1, {'p_field': 4}, 'invalid p_field: 4'),
-                (157, 0, {'reserved': 4}, 'invalid reserved: 4'),
-                (157, 0, {'rovr': 8}, 'invalid rovr: must be 8 octets, not 8'),
-                (157, 0, bytes(27), 'ICMP length 31 is short of the 32-octet fixed part'),
+        for value, type_, code, body, reason in (
+                (None, 157, 1, {}, 'Code 1 lays out a P-Field and a ROVR of 8 octets'),
+                (None, 157, 0, {'p_field': 0}, 'Code 0 lays out a Status and a ROVR of 8 octets'),
+                (None, 157, 2, {'p_field': 0}, 'Code 2 lays out a P-Field and a ROVR of 16 octets'),
+                (None, 157, 5, {}, 'Code 5 sizes no ROVR, so its body is its octets alone'),
+                (None, 157, 0, {'data': b''}, 'Code 0 lays out a Status'),
+                (None, 157, 5, {'data': b'', 'tid': 1}, 'invalid fields: data is the whole body'),
+                (None, 158, 1, {'p_field': 0}, 'only an EDAR has a P-Field or Prefix'),
+                (None, 157, 1, {'p_field': 0, 'status': 0}, 'and it has no Status'),
+                (None, 157, 1, {'p_field': 1, 'prefix': '2001:db8::'}, 'P-Field 1 lays out a Registered Address'),
+                (None, 157, 1, {'p_field': 3, 'address': '2001:db8::1'}, 'P-Field 3 lays out a Prefix'),
+                (None, 157, 1, {'prefix': '2001:db8::1'}, "invalid prefix: '2001:db8::1' does not fit 15 octets"),
+                (None, 157, 0, {'status': 64}, 'invalid status: 64'),
+                (None, 158, 0, {'status': 'Success'}, "invalid status: 'Success'"),
+                (None, 157, 1, {'p_field': 4}, 'invalid p_field: 4'),
+                (None, 157, 0, {'reserved': 4}, 'invalid reserved: 4'),
+                (None, 157, 0, {'rovr': 8}, 'invalid rovr: must be 8 octets, not 8'),
+                (None, 157, 0, bytes(27), 'ICMP length 31 is short of the 32-octet fixed part'),
+                ('wireshark', 157, 2, {'p_field': 0}, 'Code 2 lays out a Status and a ROVR of 16 octets'),
+                ('wireshark', 157, 0, {'reserved': 0}, 'under wireshark the Status takes its whole octet'),
+                ('wireshark', 157, 0, {'options': []}, 'no options follow the Registered Address'),
+                ('wireshark', 157, 0, {'status': 256}, 'invalid status: 256'),
         ):
-            with self.subTest(type=type_, code=code, body=body), mimic('wireshark'), reported(), \
+            with self.subTest(type=type_, code=code, body=body, mimic=value), mimic(value), reported(), \
                     self.assertRaisesRegex(ProtocolError, re.escape(reason)):
                 ICMPv6.from_fields(type=type_, code=code, body=body)

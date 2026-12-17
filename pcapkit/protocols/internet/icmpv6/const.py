@@ -107,13 +107,7 @@ MIPV6_FIXED_LENGTH = {
 #: :rfc:`8505#section-4.2` gives; a Code Suffix it leaves out sizes none.
 #:
 #: .. versionadded:: 1.13.0
-DUPLICATE_ADDRESS_ROVR_LENGTH = {
-    0: 8,
-    1: 8,
-    2: 16,
-    3: 24,
-    4: 32,
-}
+DUPLICATE_ADDRESS_ROVR_LENGTH = {0: 8, 1: 8, 2: 16, 3: 24, 4: 32}
 
 #: Octets of a Duplicate Address Request or Confirmation ahead of its options,
 #: the ICMPv6 header's included, by its Code Suffix: its ROVR's, and the 24 of

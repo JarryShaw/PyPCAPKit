@@ -941,7 +941,13 @@ class DuplicateAddressRequest(ICMPv6):
 
     That of a Code Suffix other than 0 is an EDAR (:rfc:`8505#section-4.2`).
     The fields from :attr:`status` to :attr:`options` are :data:`None` for a
-    Code Suffix that sizes no ROVR, and :attr:`data` otherwise.
+    Code Suffix that sizes no ROVR, and :attr:`data` otherwise. Under
+    :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as
+    ``dissect_icmpv6`` reads it, :attr:`status` is its whole octet, an
+    :class:`int` past the registry, an EDAR's too, :attr:`address` is read
+    under any P-Field, :attr:`data` holds the octets past it, and
+    :attr:`p_field`, :attr:`reserved`, the Prefix fields and :attr:`options`
+    are :data:`None`.
 
     .. versionadded:: 1.13.0
 
@@ -950,12 +956,11 @@ class DuplicateAddressRequest(ICMPv6):
     #: Code Suffix, the low-order four bits of ``code``.
     code_suffix: 'Enum_DuplicateAddressRequestCodeSuffix'
     #: Status, :data:`None` for an EDAR.
-    status: 'Optional[Enum_AROStatus]'
+    status: 'Optional[Enum_AROStatus | int]'
     #: P-Field of an EDAR (:rfc:`9685#section-7.2`).
     p_field: 'Optional[Enum_PField]'
-    #: Reserved bits of the first octet, the two ahead of :attr:`status`
-    #: (:rfc:`9010#section-8`), or the six after :attr:`p_field`
-    #: (:rfc:`9685#section-7.2`).
+    #: Reserved bits of the first octet, the two ahead of :attr:`status` (:rfc:`9010#section-8` by inference),
+    #: or the six after :attr:`p_field` (:rfc:`9685#section-7.2`).
     reserved: 'Optional[int]'
     #: TID, the Reserved octet of Code Suffix 0 (:rfc:`8505#section-4.2`).
     tid: 'Optional[int]'
@@ -965,21 +970,20 @@ class DuplicateAddressRequest(ICMPv6):
     rovr: 'Optional[bytes]'
     #: Registered Address, :data:`None` where :attr:`prefix` is read.
     address: 'Optional[IPv6Address]'
-    #: Prefix of an EDAR whose P-Field is 3, its 15 octets then a zero
-    #: (:rfc:`9926#section-7.3`).
+    #: Prefix of an EDAR whose P-Field is 3, its 15 octets then a zero (:rfc:`9926#section-7.3`).
     prefix: 'Optional[IPv6Address]'
     #: Reserved, the r bit ahead of :attr:`prefix_length`.
     prefix_reserved: 'Optional[int]'
     #: Prefix Length of :attr:`prefix`, in bits.
     prefix_length: 'Optional[int]'
-    #: Options (:rfc:`8929#section-3.1`).
+    #: Options (:rfc:`6775#section-8.2.1`, :rfc:`8929#section-3.1`).
     options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
-    #: Body of a Code Suffix that sizes no ROVR, as captured.
+    #: Body of a Code Suffix that sizes no ROVR, as captured, or under ``wireshark`` the octets past :attr:`address`.
     data: 'Optional[bytes]'
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     code_suffix: 'Enum_DuplicateAddressRequestCodeSuffix', status: 'Optional[Enum_AROStatus]',
+                     code_suffix: 'Enum_DuplicateAddressRequestCodeSuffix', status: 'Optional[Enum_AROStatus | int]',
                      p_field: 'Optional[Enum_PField]', reserved: 'Optional[int]', tid: 'Optional[int]',
                      lifetime: 'Optional[int]', rovr: 'Optional[bytes]', address: 'Optional[IPv6Address]',
                      prefix: 'Optional[IPv6Address]', prefix_reserved: 'Optional[int]',
@@ -993,7 +997,12 @@ class DuplicateAddressConfirmation(ICMPv6):
 
     That of a Code Suffix other than 0 is an EDAC (:rfc:`8505#section-4.2`).
     The fields from :attr:`status` to :attr:`options` are :data:`None` for a
-    Code Suffix that sizes no ROVR, and :attr:`data` otherwise.
+    Code Suffix that sizes no ROVR, and :attr:`data` otherwise. Under
+    :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as
+    ``dissect_icmpv6`` reads it, :attr:`status` is its whole octet, an
+    :class:`int` past the registry, :attr:`data` holds the octets past
+    :attr:`address`, and :attr:`reserved` and :attr:`options` are
+    :data:`None`.
 
     .. versionadded:: 1.13.0
 
@@ -1002,8 +1011,8 @@ class DuplicateAddressConfirmation(ICMPv6):
     #: Code Suffix, the low-order four bits of ``code``.
     code_suffix: 'Enum_DuplicateAddressConfirmationCodeSuffix'
     #: Status.
-    status: 'Optional[Enum_AROStatus]'
-    #: Reserved, the two bits ahead of :attr:`status` (:rfc:`9010#section-8`).
+    status: 'Optional[Enum_AROStatus | int]'
+    #: Reserved, the two bits ahead of :attr:`status` (:rfc:`9010#section-8` by inference).
     reserved: 'Optional[int]'
     #: TID, the Reserved octet of Code Suffix 0 (:rfc:`8505#section-4.2`).
     tid: 'Optional[int]'
@@ -1013,15 +1022,15 @@ class DuplicateAddressConfirmation(ICMPv6):
     rovr: 'Optional[bytes]'
     #: Registered Address.
     address: 'Optional[IPv6Address]'
-    #: Options (:rfc:`8929#section-3.1`).
+    #: Options (:rfc:`6775#section-8.2.1`, :rfc:`8929#section-3.1`).
     options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
-    #: Body of a Code Suffix that sizes no ROVR, as captured.
+    #: Body of a Code Suffix that sizes no ROVR, as captured, or under ``wireshark`` the octets past :attr:`address`.
     data: 'Optional[bytes]'
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      code_suffix: 'Enum_DuplicateAddressConfirmationCodeSuffix',
-                     status: 'Optional[Enum_AROStatus]', reserved: 'Optional[int]', tid: 'Optional[int]',
+                     status: 'Optional[Enum_AROStatus | int]', reserved: 'Optional[int]', tid: 'Optional[int]',
                      lifetime: 'Optional[int]', rovr: 'Optional[bytes]', address: 'Optional[IPv6Address]',
                      options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]',
                      data: 'Optional[bytes]') -> 'None': ...

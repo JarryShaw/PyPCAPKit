@@ -623,13 +623,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         it (:issue:`3316`, :issue:`3516`, :issue:`3523`). So it is for a Home
         Agent Address Discovery message short of the octets
         :data:`~pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH`
-        gives, which hold the fields its RFC lays out (:issue:`3751`). For a
-        Duplicate Address Request or Confirmation short of the octets
-        :meth:`_fixed_part` gives, they do under every value, as a receiver
-        discards one (:rfc:`6775#section-8.2.1`, :issue:`3753`). Under
-        ``'scapy'``, a Node Information Query its frame declares short of its
-        Nonce's end is read as cut at that length too, as Scapy 2.8.0 reads a
-        short Nonce (:issue:`3753`).
+        gives, which hold the fields its RFC lays out (:issue:`3751`). All of
+        this holds of a Duplicate Address Request or Confirmation short of the
+        octets :meth:`_fixed_part` gives, which a receiver discards too
+        (:rfc:`6775#section-8.2.1`, :issue:`3753`). Under ``'scapy'``, a Node
+        Information Query its frame declares short of its Nonce's end is read
+        as cut at that length too, as Scapy 2.8.0 reads a short Nonce
+        (:issue:`3753`).
 
         Raises:
             ProtocolError: If, under :data:`~pcapkit.utilities.config.MIMIC`
@@ -640,13 +640,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 Query's Flags (:issue:`3753`); if the length a frame declares a
                 message with a fixed part ends inside the ICMPv6 header; or if
                 a construction ends one inside its fixed part (:issue:`3516`,
-                :issue:`3523`, :issue:`3751`).
+                :issue:`3523`, :issue:`3751`, :issue:`3753`).
 
         Warns:
             ProtocolWarning: If, under ``'wireshark'``, the length a frame
                 declares a message with a fixed part ends inside it
-                (:issue:`3516`, :issue:`3523`, :issue:`3751`), or under any
-                value a Duplicate Address message (:issue:`3753`).
+                (:issue:`3516`, :issue:`3523`, :issue:`3751`, :issue:`3753`).
 
         .. versionadded:: 1.10.0
 
@@ -679,10 +678,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         declared = bool(frame_depth.get()) and length is not None and length < fixed
         if declared and cast('int', length) < 4:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] ICMP length {length} holds no ICMPv6 header')
-        # NOTE: RFC 6775 s8.2.1 discards a Duplicate Address message so short, a value rule (#3234, #3753).
-        flagged = config.MIMIC == 'wireshark' or kind in (Enum_Type.Duplicate_Address_Request,
-                                                          Enum_Type.Duplicate_Address_Confirmation)
-        if len(data) < fixed and (constructing.get() == 'fields' or declared and flagged):
+        if len(data) < fixed and (constructing.get() == 'fields' or declared and config.MIMIC == 'wireshark'):
             nonconforming(f'{self.alias}: [TypeNo {kind}] ICMP length {length if declared else len(data)} '
                           f'is short of the {fixed}-octet fixed part')
         whole = length is None or len(data) >= length
@@ -2610,8 +2606,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         An EDAR's Status octet holds its P-Field (:rfc:`9685#section-7.2`),
         and one of P-Field 3 a 15-octet Prefix, the r bit and the Prefix
         Length in place of the Registered Address (:rfc:`9926#section-7.3`).
-        The options (:rfc:`8929#section-3.1`) are read as
-        :meth:`_read_nd_options` reads them.
+        The options, which :rfc:`8929#section-3.1` adds to an EDAR and EDAC
+        and the checks of :rfc:`6775#section-8.2.1` take a DAR and DAC to
+        hold, are read as :meth:`_read_nd_options` reads them. Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as
+        ``dissect_icmpv6`` reads it, the Status is its whole octet, an EDAR's
+        too, a Registered Address is read under P-Field 3, and the octets past
+        it are ``data``.
 
         Args:
             schema: parsed message body schema
@@ -2641,7 +2642,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         # NOTE: The Code Prefix, the reserved bits, the r bit and the prefix padding are ignored by the receiver
-        # (RFC 8505 s4.2, RFC 9010 s8, RFC 9685 s7.2, RFC 9926 s7.3), so they are kept as read.
+        # (RFC 8505 s4.2, RFC 9010 s8 by inference, RFC 9685 s7.2, RFC 9926 s7.3), so they are kept as read.
         cut = schema.__dict__.get('__short_read__')
         fields = list(schema.__fields__)
         held = fields[:fields.index(cut[0])] if cut else fields
@@ -2665,19 +2666,22 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid Prefix Length: '
                           f'{last["prefix_length"]}, not 16 to 120', mimic=mimic)
         first = flags if status is None else status  # type: Optional[DuplicateAddressStatus | EDARFlags]
+        wireshark = config.MIMIC == 'wireshark'
+        # NOTE: ``wireshark`` reads the Status octet whole, so one with its high bits set is past the registry.
+        value = None if status is None else status['status'] | (status['reserved'] << 6 if wireshark else 0)
         common = {
             'type': header.type,
             'code': header.code,
             'checksum': header.checksum,
             'length': length,
-            'status': None if status is None else Enum_AROStatus.get(status['status']),
-            'reserved': None if first is None else first['reserved'],
+            'status': None if value is None else Enum_AROStatus.get(value) if value < 0x40 else value,
+            'reserved': None if first is None or wireshark else first['reserved'],
             'tid': schema.tid,
             'lifetime': schema.lifetime,
             'rovr': schema.rovr,
             'address': schema.address,
             'options': None if schema.options is None else self._read_nd_options(schema.options),
-            'data': schema.data if schema.tid is None else None,
+            'data': schema.data if schema.tid is None or wireshark else None,
         }  # type: dict[str, Any]
         if header.type == Enum_Type.Duplicate_Address_Confirmation:
             return Data_DuplicateAddressConfirmation(
@@ -4778,12 +4782,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         ``data`` alone is the body of a Code Suffix sizing no ROVR, ``p_field``
         or a prefix field makes an EDAR, of P-Field 3 where ``p_field`` is not
         given, and other fields a message with a Status. A field not given is
-        zero, and the ROVR eight octets.
+        zero, and the ROVR eight octets. Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as
+        ``dissect_icmpv6`` reads them, ``status`` takes its whole octet and
+        ``data`` given with other fields follows the Registered Address.
 
         Args:
             type: ICMPv6 type.
             message: message data.
-            status: Status, of six bits.
+            status: Status, of six bits, or eight under ``wireshark``.
             p_field: P-Field of an EDAR.
             reserved: reserved bits of the first octet, the two ahead of
                 ``status`` or the six after ``p_field``.
@@ -4795,7 +4802,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix_reserved: the r bit ahead of ``prefix_length``.
             prefix_length: Prefix Length.
             options: options, see :meth:`_make_nd_options`.
-            data: body of a Code Suffix sizing no ROVR.
+            data: body of a Code Suffix sizing no ROVR, or under ``wireshark``
+                the octets past the Registered Address.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -4803,8 +4811,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Raises:
             ProtocolError: If the fields given lay out no message of ``type``,
-                or with ``data`` any other is given; if a value does not fit
-                its field; or if an option is refused, see
+                or with ``data`` any other is given but under ``wireshark``,
+                which takes no ``reserved`` or ``options``; if a value does not
+                fit its field; or if an option is refused, see
                 :meth:`_make_nd_options`.
 
         .. versionadded:: 1.13.0
@@ -4817,11 +4826,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix_reserved, prefix_length = message.get('prefix_reserved'), message.get('prefix_length')
         fields = (status, p_field, reserved, tid, lifetime, rovr, address, prefix, prefix_reserved, prefix_length,
                   options)
-        if data is not None:
-            if any(field is not None for field in fields):
+        wireshark, laid = config.MIMIC == 'wireshark', any(field is not None for field in fields)
+        if data is not None and not (wireshark and laid):
+            if laid:
                 raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid fields: data is the whole body')
             return Schema_DuplicateAddress(status=None, flags=None, tid=None, lifetime=None, rovr=None, address=None,
                                            prefix=None, prefix_length=None, options=None, data=bytes(data))
+        if wireshark and (reserved is not None or options is not None):
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid fields: under wireshark the Status takes '
+                                'its whole octet, and no options follow the Registered Address')
         last = prefix is not None or prefix_reserved is not None or prefix_length is not None
         p_val = 3 if p_field is None and last else p_field
         if p_val is not None and (type == Enum_Type.Duplicate_Address_Confirmation or status is not None):
@@ -4832,7 +4845,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                 f'{"a Prefix" if p_val == 3 else "a Registered Address"}')
         first = None  # type: Optional[DuplicateAddressStatus]
         flags = None  # type: Optional[EDARFlags]
-        if p_val is None:
+        if p_val is None and wireshark:
+            whole = int(self._make_index(status or 0, Enum_AROStatus, bits=8, name='status'))
+            first = {'reserved': whole >> 6, 'status': whole & 0x3F}
+        elif p_val is None:
             first = {'reserved': self._make_uint(reserved or 0, bits=2, name='reserved'),
                      'status': self._make_index(status or 0, Enum_AROStatus, bits=6, name='status')}
         else:
@@ -4855,8 +4871,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 'r': self._make_uint(prefix_reserved or 0, bits=1, name='prefix_reserved'),
                 'prefix_length': self._make_uint(prefix_length or 0, bits=7, name='prefix_length'),
             },
-            options=self._make_nd_options(options),
-            data=b'',
+            options=None if wireshark else self._make_nd_options(options),
+            data=bytes(data or b''),
         )
 
     def _make_data_type_mpl_control_message(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
