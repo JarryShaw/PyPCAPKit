@@ -274,7 +274,8 @@ class TestTrialParseWarnings(unittest.TestCase):
         drop its warnings: they are reported as they are raised. Under
         ``beholder`` the same layer is held and dropped with its warnings (#2516).
         Its MSS option's Length of 3 warns as it is read on (#3236, #3258), and
-        the SACK option after it runs past the options, which the list refuses.
+        the SACK option after it runs past the options, which the list refuses
+        quietly (#3791).
         """
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
         from pcapkit.protocols.misc.raw.protocol import Raw
@@ -304,7 +305,6 @@ class TestTrialParseWarnings(unittest.TestCase):
         self.assertEqual(self._reported(caught), [
             'Field options has an option whose Length disagrees with its fields: '
             '<Option.Maximum_Segment_Size: 2> at offset 0 of 4 declares 3 octet(s), fewer than its fields take',
-            'packet length < 0: -1',
         ])
 
         with warnings.catch_warnings(record=True) as caught:

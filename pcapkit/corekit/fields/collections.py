@@ -12,6 +12,7 @@ from pcapkit.utilities import config
 from pcapkit.utilities.compat import List
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
+from pcapkit.utilities.warnings import hold_warnings
 
 __all__ = [
     'ListField', 'OptionField',
@@ -287,6 +288,11 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
         octets a producer leaves off a TLV item (:issue:`2655`), so the list
         reads its items on through them to its length.
 
+        A schema item running past the field's octets warns, as any field
+        running past its length does (:issue:`2749`), unless
+        :meth:`_refuses_overrun` says the list's reader refuses it, the refusal
+        then being the only signal.
+
         .. versionchanged:: 1.6.0
 
            A list the data ends inside ends with the data, the item it ends
@@ -294,6 +300,11 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
            past the data was refused as consuming nothing and a plain value
            past it was read as zeros, and so does a list in an item the data
            ends inside (:issue:`2686`, :issue:`2756`, :issue:`2760`).
+
+        .. versionchanged:: 1.12.1
+
+           A schema item running past the octets of a list whose reader refuses
+           it warns nothing before the refusal (:issue:`3791`).
 
         """
         length = self._length
@@ -353,6 +364,10 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
         # NOTE: A schema item that reads nothing records ``len(data) == 0`` and would spin forever, so
         # progress is measured by stream position (#431); ``start`` turns positions into field offsets.
         start = offset = file.tell()
+        # NOTE: The stream holds the list's octets alone, so an item running past them reads short (#3791).
+        tracker = _ShortReadTracker(file) if is_schema and self._refuses_overrun(present >= 0) else None
+        if tracker is not None:
+            file = tracker  # type: ignore[assignment]
 
         temp = []  # type: list[_TL]
         while length > 0:
@@ -375,7 +390,16 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
                 # are told of, so they end with the data too (#2760).
                 if present >= 0:
                     context = dict(context, __data_present__=present - (offset - start))
-                data = cast('SchemaField', field).unpack(file, context)
+                if tracker is not None:
+                    # NOTE: An item running past the list takes the warnings of its read with it, as its
+                    # reader refuses it; one kept hands them on, for a trial parse to keep or drop (#3791).
+                    tracker.short = False
+                    with hold_warnings(hand_on=True) as held:
+                        held.discard = True
+                        data = cast('SchemaField', field).unpack(file, context)
+                        held.discard = tracker.short
+                else:
+                    data = cast('SchemaField', field).unpack(file, context)
 
                 end = file.tell()
                 if end <= offset:
@@ -430,6 +454,25 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
 
         """
         return True
+
+    def _refuses_overrun(self, cut: 'bool') -> 'bool':  # pylint: disable=unused-argument
+        """Whether the reader of the list refuses a schema item running past its octets.
+
+        Args:
+            cut: Whether the data ends inside the list's octets.
+
+        Returns:
+            :data:`False`, so that such an item warns, as a field running past
+            its length does (:issue:`2749`). A list whose reader refuses the
+            overrun overrides this, as
+            :class:`~pcapkit.protocols.link.ppp.schema.OptionListField` does, and
+            the warnings of the item's read go with it, the refusal being the
+            only signal (:issue:`3791`).
+
+        .. versionadded:: 1.12.1
+
+        """
+        return False
 
 
 class OptionField(ListField, Generic[_TS]):
@@ -659,6 +702,10 @@ class OptionField(ListField, Generic[_TS]):
             ProtocolWarning: Given ``option_length``, if an option's Length
                 disagrees with its fields, as :meth:`_read_by_length` reports.
 
+        An option refused takes the warnings of its read with it, its refusal
+        being the only signal; one kept hands them to an enclosing
+        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
+
         .. versionchanged:: 1.5.0
 
            An option that begins with octets present and reads past the end of
@@ -680,6 +727,10 @@ class OptionField(ListField, Generic[_TS]):
            Given ``option_length``, each option ends where its Length says,
            rather than where its fields end (:issue:`3236`), and is read within
            it, the data ending inside its fields or not (:issue:`3258`).
+
+        .. versionchanged:: 1.12.1
+
+           An option refused warns nothing before its refusal (:issue:`3791`).
 
         """
         length = self._length
@@ -748,16 +799,22 @@ class OptionField(ListField, Generic[_TS]):
             file.seek(-consumed, io.SEEK_CUR)
 
             # unpack option using option schema
-            data = schema.unpack(file, length, packet)  # type: ignore[call-arg,misc,var-annotated]
-            if self._option_length is not None:
-                data = self._read_by_length(tracker, data, schema, packet, offset, length,
-                                            f'{code!r} at offset {offset - start} of {self._length}')
+            # NOTE: A refused option takes the warnings of its read with it, its refusal the only signal;
+            # a kept one hands them on, for a trial parse to keep or drop (#3791).
+            with hold_warnings(hand_on=True) as held:
+                held.discard = True
+                data = schema.unpack(file, length, packet)  # type: ignore[call-arg,misc,var-annotated]
+                if self._option_length is not None:
+                    data = self._read_by_length(tracker, data, schema, packet, offset, length,
+                                                f'{code!r} at offset {offset - start} of {self._length}')
 
-            # NOTE: An option the cut lands inside stands if its fields fit the area (``__length__`` >= 0)
-            # and it read octets there (#2694); one reaching past the area runs past both (#1325).
-            stands = (cut and packet['__length__'] >= 0 and file.tell() > offset
-                      and self._accepts_cut(data))
-            if tracker.short and consumed > 0 and not stands and not self._accepts_short_read(data):
+                # NOTE: An option the cut lands inside stands if its fields fit the area (``__length__`` >= 0)
+                # and it read octets there (#2694); one reaching past the area runs past both (#1325).
+                stands = (cut and packet['__length__'] >= 0 and file.tell() > offset
+                          and self._accepts_cut(data))
+                refused = tracker.short and consumed > 0 and not stands and not self._accepts_short_read(data)
+                held.discard = refused
+            if refused:
                 raise ProtocolError(
                     f'Field {self.name} has an option that runs past the end of '
                     f'the data: {code!r} at offset {offset - start} of '
