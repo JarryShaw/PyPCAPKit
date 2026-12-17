@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
+    from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
     from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
     from pcapkit.const.icmpv6.router_preference import RouterPreference as Enum_RouterPreference
     from pcapkit.const.icmpv6.type import Type as Enum_Type
@@ -548,7 +549,7 @@ class ExperimentalMobility(ICMPv6):
     """
 
     #: Subtype (:rfc:`4065#section-8`).
-    subtype: 'int'
+    subtype: 'Enum_MobilitySubtype'
     #: Reserved, as captured.
     reserved: 'bytes'
     #: Body, as its subtype lays it out; :data:`None` where it is not decoded.
@@ -558,7 +559,8 @@ class ExperimentalMobility(ICMPv6):
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     subtype: 'int', reserved: 'bytes', body: 'Optional[MobilityMessage]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+                     subtype: 'Enum_MobilitySubtype', reserved: 'bytes', body: 'Optional[MobilityMessage]',  # pylint: disable=unused-argument
+                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @info_final

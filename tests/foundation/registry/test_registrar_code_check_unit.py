@@ -14,8 +14,7 @@ name leases -- calls the registrar with an otherwise valid argument list, and
 compares every registry with the snapshot. The registrars that take a plain
 ``int`` (``NUMBER_REGISTRARS``) accept the ``int``, but still reject
 :obj:`None` and a :class:`str`. Those keyed by no enum at all
-(``INT_ONLY_REGISTRARS``, ``INT_METHOD_REGISTRARS``) take nothing but an ``int``
-(#2510, #2511).
+(``INT_ONLY_REGISTRARS``) take nothing but an ``int`` (#2510, #2511).
 
 Every registrar, those included, also rejects a member of an enum other
 than the one it is typed on (#2224). The registry enums compare equal to their
@@ -33,6 +32,10 @@ import importlib
 import importlib.util
 import unittest
 import warnings
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Optional
 
 #: Test tier (#1958): a pure-Python guard sweep over the registrars.
 __tier__ = 'LATEST'
@@ -41,10 +44,18 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None
                   for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
 
 #: Registrars keyed on an enum code and given a parser method, with the protocol
-#: and schema classes holding the tables they write.
+#: and schema classes holding the tables they write, the schema :obj:`None` for a
+#: registrar taking none.
 METHOD_REGISTRARS = (
     ('register_ipv4_option', 'pcapkit.protocols.internet.ipv4.protocol:IPv4',
      'pcapkit.protocols.internet.ipv4.schema:Option'),
+    ('register_icmp_object', 'pcapkit.protocols.internet.icmp.protocol:ICMP',
+     'pcapkit.protocols.internet.icmp.schema:ExtensionObject'),
+    ('register_icmp_mobility', 'pcapkit.protocols.internet.icmp.protocol:ICMP', None),
+    ('register_icmp_card_option', 'pcapkit.protocols.internet.icmp.protocol:ICMP',
+     'pcapkit.protocols.internet.icmp.schema:CARDOption'),
+    ('register_icmp_cxtp_message', 'pcapkit.protocols.internet.icmp.protocol:ICMP',
+     'pcapkit.protocols.internet.icmp.schema:CXTPMessage'),
     ('register_hip_parameter', 'pcapkit.protocols.internet.hip.protocol:HIP',
      'pcapkit.protocols.internet.hip.schema:Parameter'),
     ('register_hopopt_option', 'pcapkit.protocols.internet.hopopt.protocol:HOPOPT',
@@ -107,6 +118,10 @@ BAD_CODES = (250, None, '250')
 #: The enum each registrar above is typed on, for the wrong-enum cases (#2224).
 REGISTRAR_ENUMS = {
     'register_ipv4_option': 'pcapkit.const.ipv4.option_number:OptionNumber',
+    'register_icmp_object': 'pcapkit.const.icmp.extension_class:ExtensionClass',
+    'register_icmp_mobility': 'pcapkit.const.icmp.mobility_subtype:MobilitySubtype',
+    'register_icmp_card_option': 'pcapkit.const.icmp.card_option_type:CARDOptionType',
+    'register_icmp_cxtp_message': 'pcapkit.const.icmp.cxtp_message_type:CXTPMessageType',
     'register_hip_parameter': 'pcapkit.const.hip.parameter:Parameter',
     'register_hopopt_option': 'pcapkit.const.ipv6.option:Option',
     'register_ipv6_opts_option': 'pcapkit.const.ipv6.option:Option',
@@ -158,22 +173,18 @@ NUMBER_REGISTRARS = (
 #: only code they take (#2510, #2511).
 INT_ONLY_REGISTRARS = ('register_loopback', 'register_frad', 'register_netlink')
 
-#: Registrars given a parser method whose registry no enum keys either, with the
-#: protocol and schema classes holding the tables they write (#2983).
-INT_METHOD_REGISTRARS = (
-    ('register_icmp_object', 'pcapkit.protocols.internet.icmp.protocol:ICMP',
-     'pcapkit.protocols.internet.icmp.schema:ExtensionObject'),
-    ('register_icmp_mobility', 'pcapkit.protocols.internet.icmp.protocol:ICMP', None),
-    ('register_icmp_card_option', 'pcapkit.protocols.internet.icmp.protocol:ICMP',
-     'pcapkit.protocols.internet.icmp.schema:CARDOption'),
-    ('register_icmp_cxtp_message', 'pcapkit.protocols.internet.icmp.protocol:ICMP',
-     'pcapkit.protocols.internet.icmp.schema:CXTPMessage'),
-)
 
 
 def resolve(path: 'str') -> 'type':
     module, _, name = path.partition(':')
     return getattr(importlib.import_module(module), name)
+
+
+def method_tables(proto: 'str', schema: 'Optional[str]') -> 'tuple[tuple[type, ...], dict[str, type]]':
+    """The classes a row of ``METHOD_REGISTRARS`` writes, and the ``schema`` keyword it takes."""
+    if schema is None:
+        return (resolve(proto),), {}
+    return (resolve(proto), resolve(schema)), {'schema': resolve(schema)}
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
@@ -237,9 +248,8 @@ class RegistrarCodeCheckTests(unittest.TestCase):
         def parser(*args: 'object', **kwargs: 'object') -> None: ...
 
         for name, proto, schema in METHOD_REGISTRARS:
-            proto_cls, schema_cls = resolve(proto), resolve(schema)
-            self._assert_rejected_unchanged(name, (proto_cls, schema_cls),
-                                            (parser, parser), schema=schema_cls)
+            classes, extra = method_tables(proto, schema)
+            self._assert_rejected_unchanged(name, classes, (parser, parser), **extra)
 
     def test_module_registrars_reject_a_non_enum_code_before_registering(self) -> None:
         from pcapkit.protocols.misc.raw.protocol import Raw
@@ -251,9 +261,9 @@ class RegistrarCodeCheckTests(unittest.TestCase):
         def parser(*args: 'object', **kwargs: 'object') -> None: ...
 
         for name, proto, schema in METHOD_REGISTRARS:
-            proto_cls, schema_cls = resolve(proto), resolve(schema)
-            self._assert_rejected_unchanged(name, (proto_cls, schema_cls), (parser, parser),
-                                            codes=(self._wrong_code(name),), schema=schema_cls)
+            classes, extra = method_tables(proto, schema)
+            self._assert_rejected_unchanged(name, classes, (parser, parser),
+                                            codes=(self._wrong_code(name),), **extra)
 
     def test_module_registrars_reject_a_member_of_another_enum(self) -> None:
         from pcapkit.protocols.misc.raw.protocol import Raw
@@ -327,19 +337,6 @@ class RegistrarCodeCheckTests(unittest.TestCase):
                                     r'^FRAD: code must be an int, not a member of ARPHRD: '):
             reg_protocol._check_code(ARPHRD.FRAD, None, FRAD)
 
-    def test_int_method_registrars_reject_anything_but_an_int(self) -> None:
-        """No enum keys ICMP's extension object, mobility, CARD or CXTP registries (#2983)."""
-        from pcapkit.const.icmp.type import Type
-        from pcapkit.const.reg.transtype import TransType
-
-        def parser(*args: 'object', **kwargs: 'object') -> None: ...
-
-        for name, proto, schema in INT_METHOD_REGISTRARS:
-            classes = (resolve(proto),) if schema is None else (resolve(proto), resolve(schema))
-            extra = {} if schema is None else {'schema': resolve(schema)}
-            self._assert_rejected_unchanged(name, classes, (parser, parser), **extra,
-                                            codes=(None, '1', 1.0, True, False, TransType.IPv4, Type.Echo))
-
     def test_every_rejection_names_the_destination_registry(self) -> None:
         """The message says *whose* registry rejected the key (#2268).
 
@@ -362,16 +359,13 @@ class RegistrarCodeCheckTests(unittest.TestCase):
         cases = []  # type: list[tuple[str, str, object, tuple[object, ...], dict[str, object]]]
         for name, proto, schema in METHOD_REGISTRARS:
             cases.append((name, resolve(proto).__name__, self._wrong_code(name),
-                          ((parser, parser),), {'schema': resolve(schema)}))
+                          ((parser, parser),), method_tables(proto, schema)[1]))
         for name, targets in MODULE_REGISTRARS:
             cases.append((name, resolve(targets[0]).__name__, self._wrong_code(name), (Raw,), {}))
         for name, number, targets, extra in NUMBER_REGISTRARS:
             # these take a plain int, so only a member of another enum is wrong
             cases.append((name, resolve(targets[0]).__name__, LinkType(number),
                           (Raw,), dict(extra)))
-        for name, proto, schema in INT_METHOD_REGISTRARS:
-            cases.append((name, resolve(proto).__name__, LinkType(1), ((parser, parser),),
-                          {} if schema is None else {'schema': resolve(schema)}))
 
         for name, expected, code, args, kwargs in cases:
             with self.subTest(registrar=name):

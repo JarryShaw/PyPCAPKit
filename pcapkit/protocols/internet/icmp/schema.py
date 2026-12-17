@@ -8,9 +8,12 @@
 
 from typing import TYPE_CHECKING
 
+from pcapkit.const.icmp.card_option_type import CARDOptionType as Enum_CARDOptionType
+from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as Enum_CXTPMessageType
+from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
 from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.fields.misc import ConditionalField, SchemaField
-from pcapkit.corekit.fields.numbers import UInt8Field, UInt16Field, UInt32Field
+from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 
@@ -153,7 +156,7 @@ class Extension(Schema):
         def __init__(self, version: 'ExtensionVersion', checksum: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
 
 
-class ExtensionObject(EnumSchema[int]):  # type: ignore[type-var]
+class ExtensionObject(EnumSchema[Enum_ExtensionClass]):
     """Header schema for an ICMP extension object (:rfc:`4884#section-8`), by Class-Num.
 
     .. versionadded:: 1.13.0
@@ -165,7 +168,7 @@ class ExtensionObject(EnumSchema[int]):  # type: ignore[type-var]
     #: Length of the object, in octets, object header included.
     length: 'int' = UInt16Field()
     #: Object class.
-    class_num: 'int' = UInt8Field()
+    class_num: 'Enum_ExtensionClass' = EnumField(length=1, namespace=Enum_ExtensionClass)
     #: Object sub-type.
     c_type: 'int' = UInt8Field()
 
@@ -182,7 +185,7 @@ class UnknownObject(ExtensionObject):
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -206,7 +209,7 @@ class LabelStackEntry(Schema):
 
 
 @schema_final
-class MPLSLabelStackObject(ExtensionObject, code=1):
+class MPLSLabelStackObject(ExtensionObject, code=Enum_ExtensionClass.MPLS_Label_Stack_Class):
     """Header schema for the MPLS Label Stack object (:rfc:`4950#section-5`).
 
     .. versionadded:: 1.13.0
@@ -222,12 +225,13 @@ class MPLSLabelStackObject(ExtensionObject, code=1):
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'int', c_type: 'int',  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int',  # pylint: disable=super-init-not-called,unused-argument
                      entries: 'list[LabelStackEntry]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @schema_final
-class InterfaceInformationObject(ExtensionObject, code=[2, 7]):
+class InterfaceInformationObject(ExtensionObject, code=[Enum_ExtensionClass.Interface_Information_Object,
+                                                       Enum_ExtensionClass.Extended_Interface_Information_Object]):
     """Header schema for the Interface Information Object (:rfc:`5837#section-4`) and the
     Extended Interface Information Object (draft-mitchell-intarea-rfc5837bis-02 section 5).
 
@@ -257,14 +261,14 @@ class InterfaceInformationObject(ExtensionObject, code=[2, 7]):
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', if_index: 'Optional[int]',  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', if_index: 'Optional[int]',  # pylint: disable=super-init-not-called,unused-argument
                      afi: 'Optional[int]', afi_reserved: 'Optional[bytes]', address: 'Optional[bytes]',  # pylint: disable=unused-argument
                      name_length: 'Optional[int]', name: 'Optional[bytes]', mtu: 'Optional[int]',  # pylint: disable=unused-argument
                      data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @schema_final
-class NodeIdentificationObject(ExtensionObject, code=5):
+class NodeIdentificationObject(ExtensionObject, code=Enum_ExtensionClass.Node_Identification_Object):
     """Header schema for the Node Identification Object (draft-fenner-intarea-extended-icmp-hostid-01 section 3).
 
     Bits 5 and 6 of the C-Type say which pieces follow, in this order.
@@ -289,13 +293,13 @@ class NodeIdentificationObject(ExtensionObject, code=5):
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', afi: 'Optional[int]',  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', afi: 'Optional[int]',  # pylint: disable=super-init-not-called,unused-argument
                      afi_reserved: 'Optional[bytes]', address: 'Optional[bytes]', name_length: 'Optional[int]',  # pylint: disable=unused-argument
                      name: 'Optional[bytes]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @schema_final
-class InterfaceIdentificationObject(ExtensionObject, code=3):
+class InterfaceIdentificationObject(ExtensionObject, code=Enum_ExtensionClass.Interface_Identification_Object):
     """Header schema for the Interface Identification Object (:rfc:`8335#section-2.1`).
 
     Its C-Type says how it identifies the interface: by name (1), by index (2)
@@ -323,12 +327,12 @@ class InterfaceIdentificationObject(ExtensionObject, code=3):
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'int', c_type: 'int', name: 'Optional[bytes]',  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', name: 'Optional[bytes]',  # pylint: disable=super-init-not-called,unused-argument
                      if_index: 'Optional[int]', afi: 'Optional[int]', address_length: 'Optional[int]',  # pylint: disable=unused-argument
                      reserved: 'Optional[int]', address: 'Optional[bytes]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
-class CARDOption(EnumSchema[int]):  # type: ignore[type-var]
+class CARDOption(EnumSchema[Enum_CARDOptionType]):
     """Header schema for a CARD option (:rfc:`4066#section-5.1.2`), by type.
 
     .. versionadded:: 1.13.0
@@ -338,7 +342,7 @@ class CARDOption(EnumSchema[int]):  # type: ignore[type-var]
     __default__ = lambda: UnknownCARDOption
 
     #: Option type.
-    type: 'int' = UInt8Field()
+    type: 'Enum_CARDOptionType' = EnumField(length=1, namespace=Enum_CARDOptionType)
     #: Length of the option, in units of 8 octets, type and length included.
     length: 'int' = UInt8Field()
 
@@ -355,11 +359,11 @@ class UnknownCARDOption(CARDOption):
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 @schema_final
-class CARDRequestOption(CARDOption, code=138):
+class CARDRequestOption(CARDOption, code=Enum_CARDOptionType.CARD_Request_option):
     """Header schema for the CARD Request option (:rfc:`4066#section-5.1.2.1`).
 
     .. versionadded:: 1.13.0
@@ -381,12 +385,12 @@ class CARDRequestOption(CARDOption, code=138):
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', flags: 'CARDRequestFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', flags: 'CARDRequestFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
                      sequence: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @schema_final
-class CARDReplyOption(CARDOption, code=139):
+class CARDReplyOption(CARDOption, code=Enum_CARDOptionType.CARD_Reply_option):
     """Header schema for the CARD Reply option (:rfc:`4066#section-5.1.2.2`).
 
     .. versionadded:: 1.13.0
@@ -407,7 +411,7 @@ class CARDReplyOption(CARDOption, code=139):
     data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', flags: 'CARDReplyFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', flags: 'CARDReplyFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
                      sequence: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
@@ -430,7 +434,7 @@ class CARDSubOption(Schema):
         def __init__(self, type: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
-class CXTPMessage(EnumSchema[int]):  # type: ignore[type-var]
+class CXTPMessage(EnumSchema[Enum_CXTPMessageType]):
     """Header schema for a CXTP message (:rfc:`4067#section-2.5`), by message type.
 
     .. versionadded:: 1.13.0
@@ -466,7 +470,7 @@ class UnknownCXTPMessage(CXTPMessage):
 
 
 @schema_final
-class CTARMessage(CXTPMessage, code=1):
+class CTARMessage(CXTPMessage, code=Enum_CXTPMessageType.CTAR):
     """Header schema for the Context Transfer Activate Request message (:rfc:`4067#section-2.5.1`).
 
     .. versionadded:: 1.13.0
@@ -490,7 +494,7 @@ class CTARMessage(CXTPMessage, code=1):
 
 
 @schema_final
-class CTAAMessage(CXTPMessage, code=2):
+class CTAAMessage(CXTPMessage, code=Enum_CXTPMessageType.CTAA):
     """Header schema for the Context Transfer Activate Acknowledge message (:rfc:`4067#section-2.5.2`).
 
     .. versionadded:: 1.13.0
