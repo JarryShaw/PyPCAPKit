@@ -106,6 +106,8 @@ else:
     # per protocol
     from pcapkit.vendor.arp import *
     from pcapkit.vendor.bgp import *
+    from pcapkit.vendor.bgpv2 import *
+    from pcapkit.vendor.bgpv3 import *
     from pcapkit.vendor.dccp import *
     from pcapkit.vendor.dhcp import *
     from pcapkit.vendor.dhcpv6 import *
@@ -184,6 +186,11 @@ __all__ = [
     'BGP_OpenMessageError', 'BGP_UpdateMessageError', 'BGP_FSMError', 'BGP_Cease',
     'BGP_RouteRefreshError', 'BGP_OptionalParameter', 'BGP_Capability', 'BGP_RouteRefreshSubtype',
     'BGP_AFI', 'BGP_SAFI', 'BGP_Origin', 'BGP_ASPathSegment',
+    # BGPv2
+    'BGPv2_MessageType', 'BGPv2_PathAttribute', 'BGPv2_ErrorCode', 'BGPv2_OpenMessageError',
+    'BGPv2_UpdateMessageError',
+    # BGPv3
+    'BGPv3_OpenMessageError',
     # DCCP
     'DCCP_PacketType', 'DCCP_ResetCode', 'DCCP_Option', 'DCCP_Feature',
     'DCCP_AckVectorState', 'DCCP_DropCode',

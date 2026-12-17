@@ -1129,6 +1129,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'AP': ModuleDescriptor('pcapkit.protocols.application.ap.protocol', 'AP'),
         'ASAP': ModuleDescriptor('pcapkit.protocols.application.asap.protocol', 'ASAP'),
         'BGP': ModuleDescriptor('pcapkit.protocols.application.bgp.protocol', 'BGP'),
+        'BGPV2': ModuleDescriptor('pcapkit.protocols.application.bgpv2.protocol', 'BGPv2'),
+        'BGPV3': ModuleDescriptor('pcapkit.protocols.application.bgpv3.protocol', 'BGPv3'),
         'BGPV4': ModuleDescriptor('pcapkit.protocols.application.bgpv4.protocol', 'BGPv4'),
         'BOOTP': ModuleDescriptor('pcapkit.protocols.application.bootp.protocol', 'BOOTP'),
         'DDP': ModuleDescriptor('pcapkit.protocols.application.ddp.protocol', 'DDP'),

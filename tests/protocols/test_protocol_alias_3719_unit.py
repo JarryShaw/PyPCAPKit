@@ -41,6 +41,8 @@ EXPECTED = {
     'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': 'DHCPv4',           # RFC 8415 sec. 4.2
     'pcapkit.protocols.application.snmpv1.protocol.SNMPv1': 'SNMPv1',           # RFC 3411 sec. 2.14
     'pcapkit.protocols.application.sslv3.protocol.SSLv3': 'SSLv3',              # RFC 7568
+    'pcapkit.protocols.application.bgpv2.protocol.BGPv2': 'BGP-2',              # RFC 1267 app. 3
+    'pcapkit.protocols.application.bgpv3.protocol.BGPv3': 'BGP-3',              # RFC 1267 app. 3
     # renamed
     'pcapkit.protocols.application.mqttv311.protocol.MQTTv311': 'MQTT v3.1.1',  # MQTT 5.0 sec. 1.8.1
     'pcapkit.protocols.application.mqttv5.protocol.MQTTv5': 'MQTT v5.0',        # MQTT 5.0 sec. 1.8.2
@@ -78,7 +80,7 @@ EXPECTED = {
 
 #: Classes sharing an alias. Each base always builds a member in ``__new__``, so no
 #: layer reads the base's.
-SHARED = (frozenset({'STP', 'STPv0'}), frozenset({'NTP', 'NTPMessage'}), frozenset({'BGP', 'BGPv4'}))
+SHARED = (frozenset({'STP', 'STPv0'}), frozenset({'NTP', 'NTPMessage'}))
 
 #: An InARP-Request (operation 8) over Ethernet and IPv4, RFC 2390.
 INARP_REQUEST = bytes.fromhex('000108000604' '0008' '001122334455' '0a000001'

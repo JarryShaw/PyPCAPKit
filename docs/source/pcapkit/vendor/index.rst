@@ -86,6 +86,8 @@ Application Layer
    :maxdepth: 2
 
    bgp
+   bgpv2
+   bgpv3
    dhcp
    dhcpv6
    dns

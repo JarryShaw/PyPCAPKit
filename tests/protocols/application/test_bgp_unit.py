@@ -1120,13 +1120,14 @@ class BGPContextTests(BGPTestCase):
     def test_its_state(self) -> None:
         from pcapkit.protocols.application.bgp.protocol import BGPContext
 
-        context = BGPContext(four_octet_as=True, extended_message=False, add_path=[(1, 1), (2, 1), (1, 1)])
-        self.assertEqual((context.four_octet_as, context.extended_message, context.add_path),
-                         (True, False, frozenset({(1, 1), (2, 1)})))
-        self.assertEqual(repr(context),
-                         'BGPContext(four_octet_as=True, extended_message=False, add_path=[(1, 1), (2, 1)])')
-        self.assertEqual(repr(BGPContext()), 'BGPContext(four_octet_as=None, extended_message=None, add_path=[])')
-        self.assertEqual(BGPContext.protocol(), ('BGP-4',))
+        context = BGPContext(version=4, four_octet_as=True, extended_message=False, add_path=[(1, 1), (2, 1), (1, 1)])
+        self.assertEqual((context.version, context.four_octet_as, context.extended_message, context.add_path),
+                         (4, True, False, frozenset({(1, 1), (2, 1)})))
+        self.assertEqual(repr(context), 'BGPContext(version=4, four_octet_as=True, extended_message=False, '
+                                        'add_path=[(1, 1), (2, 1)])')
+        self.assertEqual(repr(BGPContext()),
+                         'BGPContext(version=None, four_octet_as=None, extended_message=None, add_path=[])')
+        self.assertEqual(BGPContext.protocol(), ('BGP', 'BGP-3', 'BGP-4'))
 
     def test_a_state_of_no_meaning_is_refused(self) -> None:
         from pcapkit.protocols.application.bgp.protocol import BGPContext
