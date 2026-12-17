@@ -687,6 +687,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         },
     )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 
+    #: Width in bits of the Payload Protocol Identifier a bare :class:`int` key of
+    #: :attr:`__proto__` is read from (:rfc:`9260#section-3.3.1`), against which a
+    #: registrar checks one (:issue:`3777`).
+    __proto_bits__: 'ClassVar[int]' = 32
+
     #: What :attr:`__proto__` is keyed by -- the enum a key must be a member of,
     #: and whether a bare :class:`int` is valid too. Read by
     #: :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code`

@@ -794,7 +794,10 @@ established ones carry. A map's registration comes in two parts:
    the map, tagged ``# NOTE: <map path>`` on the line above its ``def``. It calls the
    classmethod and logs, and a bad argument writes nothing: ``_check_code`` checks
    the code against the map's enum, or, with ``kind=None``, as a bare :class:`int`
-   where no enum keys the map; a parser named by string has to exist as a
+   where no enum keys the map, and a bare :class:`int` against the width of the
+   field it is read from, which the class owning a ``__proto__`` map declares as
+   ``__proto_bits__``, as the field's specification gives it and never wider
+   (:issue:`3777`); a parser named by string has to exist as a
    ``_read_*`` method, and ``_check_meth`` refuses any other parser but a pair of
    two callables; and a ``__proto__`` entry has to be a
    :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass or a descriptor naming

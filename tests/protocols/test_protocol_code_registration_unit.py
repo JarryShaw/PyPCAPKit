@@ -535,7 +535,7 @@ class RegisterProtocolCodeKeyCheckTests(unittest.TestCase):
                 self._assert_rejected_unchanged(lambda: register_protocol_code(Raw, code))
 
     def test_number_and_own_registry_destinations_still_accept_an_int(self) -> None:
-        """A port is a valid ``TCP`` key; ``Loopback`` keeps an unchecked registry of its own."""
+        """A port is a valid ``TCP`` key, and an address family a ``Loopback`` one."""
         from pcapkit.foundation.registry.protocols import register_protocol_code
         from pcapkit.protocols.link.loopback.protocol import Loopback
         from pcapkit.protocols.transport.tcp.protocol import TCP

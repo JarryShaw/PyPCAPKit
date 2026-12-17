@@ -39,6 +39,8 @@ header 12 octets long. The fields of the packet type, then the options, follow.
    .. autoattribute:: __proto__
       :no-value:
 
+   .. autoattribute:: __proto_bits__
+
    .. autoattribute:: __proto_key__
       :no-value:
 

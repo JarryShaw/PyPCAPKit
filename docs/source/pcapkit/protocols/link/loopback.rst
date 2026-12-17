@@ -43,6 +43,8 @@ is kept as ``loopback.byteorder``.
    .. autoattribute:: __proto__
       :no-value:
 
+   .. autoattribute:: __proto_bits__
+
    .. rubric:: Properties
 
    .. autoproperty:: name

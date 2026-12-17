@@ -236,6 +236,10 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         },
     )
 
+    #: Width in bits of the ports a bare :class:`int` key of :attr:`__proto__` is
+    #: read from (:rfc:`768`), against which a registrar checks one (:issue:`3777`).
+    __proto_bits__: 'ClassVar[int]' = 16
+
     #: What :attr:`__proto__` is keyed by -- the enum a key must be a member of,
     #: and whether a bare :class:`int` is valid too. Read by
     #: :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code`

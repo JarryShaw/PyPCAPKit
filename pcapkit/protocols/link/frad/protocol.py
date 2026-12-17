@@ -40,7 +40,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, DefaultDict, Optional, Type
+    from typing import Any, ClassVar, DefaultDict, Optional, Type
 
     from typing_extensions import Literal
 
@@ -94,6 +94,12 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
             0xCC: ModuleDescriptor('pcapkit.protocols.internet.ipv4.protocol', 'IPv4'),
         },
     )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
+
+    #: Width in bits of the one-octet NLPID a key of :attr:`__proto__` is read
+    #: from (:rfc:`2427#section-3`), against which a registrar checks one
+    #: (:issue:`3777`). No enum names the NLPIDs, so a key is a bare :class:`int`
+    #: alone (:issue:`2511`).
+    __proto_bits__: 'ClassVar[int]' = 8
 
     ##########################################################################
     # Properties.

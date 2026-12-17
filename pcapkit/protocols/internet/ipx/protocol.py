@@ -109,6 +109,11 @@ class IPX(Internet[Data_IPX, Schema_IPX],
         lambda: ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw'),
     )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 
+    #: Width in bits of the one-octet Packet Type a bare :class:`int` key of
+    #: :attr:`__proto__` is read from, against which a registrar checks one
+    #: (:issue:`3777`).
+    __proto_bits__: 'ClassVar[int]' = 8
+
     #: What :attr:`__proto__` is keyed by, declared as
     #: :attr:`Internet.__proto_key__ <pcapkit.protocols.internet.internet.Internet.__proto_key__>`
     #: is, so a ``code=`` key is checked as

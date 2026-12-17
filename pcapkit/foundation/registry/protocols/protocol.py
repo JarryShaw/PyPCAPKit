@@ -439,10 +439,14 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
             keyed by is read from the
             :attr:`__proto_key__ <pcapkit.protocols.link.link.Link.__proto_key__>`
             declared by the class owning it, so a destination sharing another's
-            registry is checked as its owner is, and one whose owner declares no
-            pairing is not checked. Every target is checked before any is
-            registered, so a rejected ``code`` leaves every registry as it was
-            (:issue:`2268`).
+            registry is checked as its owner is. An owner declaring no pairing
+            but a ``__proto_bits__``, as
+            :class:`~pcapkit.protocols.link.loopback.protocol.Loopback` does, takes
+            a bare :class:`int` alone, and one declaring neither is not checked.
+            A bare :class:`int` is refused outside its owner's
+            ``__proto_bits__`` too (:issue:`3777`). Every target is checked
+            before any is registered, so a rejected ``code`` leaves every
+            registry as it was (:issue:`2268`).
 
     """
     targets = list(_iter_code_targets(code))
@@ -458,6 +462,10 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
         if pairing is not None:
             kind, number = pairing
             _check_code(key, kind, owner, number=number)
+        elif '__proto_bits__' in vars(owner):
+            # NOTE: a width with no pairing is a registry no enum names, which its registrar
+            # checks as a bare ``int`` (#2511), so its ``code=`` keys are checked that way (#3777).
+            _check_code(key, None, owner)
 
     for destination, key in targets:
         destination.register(key, protocol)
@@ -468,7 +476,8 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
 def _check_code(code: 'Any', kind: 'Optional[type]', target: 'Type[ProtocolBase]', *,
                 number: 'bool' = False) -> 'None':
     """Reject a registration key that is not a member of the enum its
-    destination registry is keyed by.
+    destination registry is keyed by, or a bare :class:`int` its field cannot
+    hold.
 
     Each registrar typed on one enum calls this before touching any registry,
     as does :func:`register_protocol_code` for an inferred or explicitly
@@ -478,7 +487,11 @@ def _check_code(code: 'Any', kind: 'Optional[type]', target: 'Type[ProtocolBase]
     key the entry of the member it equals, e.g.
     :attr:`TransType.ICMP <pcapkit.const.reg.transtype.TransType.ICMP>` would
     replace :attr:`LinkType.ETHERNET <pcapkit.const.reg.linktype.LinkType.ETHERNET>`
-    (:issue:`2224`).
+    (:issue:`2224`). Only a bare :class:`int` is checked by value, against the
+    width of the field it is read from, which ``target`` declares as
+    ``__proto_bits__``, e.g.
+    :attr:`UDP.__proto_bits__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto_bits__>`:
+    no frame carries a key outside it (:issue:`3777`).
 
     Args:
         code: Registration key handed to the registrar.
@@ -495,22 +508,26 @@ def _check_code(code: 'Any', kind: 'Optional[type]', target: 'Type[ProtocolBase]
 
     Raises:
         RegistryError: If ``code`` is not a member of ``kind`` and, with
-            ``number``, not an :class:`int` either. A member of another enum is
-            rejected even where an :class:`int` is accepted, and so is a
-            :class:`bool`, which would otherwise key ``0`` or ``1``
-            (:issue:`2269`).
+            ``number``, not an :class:`int` either, or is an :class:`int` too
+            wide or negative for ``target``'s ``__proto_bits__``, whose range
+            the message gives. A member of another enum is rejected even where
+            an :class:`int` is accepted, and so is a :class:`bool`, which would
+            otherwise key ``0`` or ``1`` (:issue:`2269`).
 
     """
     if kind is not None and isinstance(code, kind):
         return
     number = number or kind is None
     member = isinstance(code, (enum.Enum, aenum.Enum))
-    if number and isinstance(code, int) and not isinstance(code, bool) and not member:
+    integer = number and isinstance(code, int) and not isinstance(code, bool) and not member
+    bits = vars(target).get('__proto_bits__') if integer else None
+    if integer and (bits is None or 0 <= code < (1 << bits)):
         return
+    span = '' if bits is None else f' from 0 to {(1 << bits) - 1}'
     if kind is None:
-        expected = 'an int'
+        expected = f'an int{span}'
     elif number:
-        expected = f'an int or a member of {kind.__name__}'
+        expected = f'an int{span} or a member of {kind.__name__}'
     else:
         expected = f'a member of {kind.__name__}'
     if member:
