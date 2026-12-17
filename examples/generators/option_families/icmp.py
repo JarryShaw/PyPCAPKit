@@ -163,6 +163,8 @@ def _icmpv6_registry() -> 'Any':
 
 
 def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
+    import ipaddress
+
     from pcapkit.const.icmpv6.type import Type as Enum_Type
     return {
         Enum_Type.Destination_Unreachable: {'data': ICMPV6_QUOTED},
@@ -198,6 +200,10 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
                                            'options': [(2, ND_SLLA[1])]},
         Enum_Type.Redirect_Message: {'target_address': ND_TARGET, 'destination_address': ND_DESTINATION,
                                      'options': [(4, {'data': ICMPV6_QUOTED})]},
+        # A Node Addresses Query of an IPv6 Subject, for global unicast addresses
+        # [RFC 4620 sections 4 and 6.3].
+        Enum_Type.ICMP_Node_Information_Query: {'qtype': 3, 'g_flag': True, 'a_flag': True, 'nonce': bytes(range(1, 9)),
+                                                'subject': ipaddress.ip_address(ND_DESTINATION)},
         # Inverse Neighbor Discovery, with the options it requires [RFC 3122 section 4.3].
         Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: {'options': [ND_SLLA, (2, ND_SLLA[1])]},
         Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: {

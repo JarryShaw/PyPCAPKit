@@ -158,6 +158,8 @@ ICMPV6 = {
     136: ('NeighborAdvertisement', bytes.fromhex('c0000000') + ND_TARGET + b'\x02' + ND_LLA[1:]),
     # Reserved, target, destination; a Redirected Header option of 6 reserved octets.
     137: ('Redirect', bytes(4) + ND_TARGET + ND_DESTINATION + bytes.fromhex('0407') + bytes(6) + QUOTED6),
+    # Qtype 3, the G and A flags, the Nonce, then the Subject (RFC 4620 sections 4 and 6.3).
+    139: ('NodeInformationQuery', bytes.fromhex('0003' '0022') + bytes(range(1, 9)) + ND_DESTINATION),
     # Reserved; Source and Target Link-layer Address options, and the Advertisement's
     # Target Address List of one address.
     141: ('InverseNeighborDiscovery', bytes(4) + ND_LLA + b'\x02' + ND_LLA[1:]),

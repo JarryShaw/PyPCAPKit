@@ -65,6 +65,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     NeighborAdvertisement as Schema_NeighborAdvertisement
 from pcapkit.protocols.internet.icmpv6.schema import \
     NeighborSolicitation as Schema_NeighborSolicitation
+from pcapkit.protocols.internet.icmpv6.schema import NodeInformation as Schema_NodeInformation
 from pcapkit.protocols.internet.icmpv6.schema import NonceOption as Schema_NonceOption
 from pcapkit.protocols.internet.icmpv6.schema import PacketTooBig as Schema_PacketTooBig
 from pcapkit.protocols.internet.icmpv6.schema import ParameterProblem as Schema_ParameterProblem
@@ -128,6 +129,8 @@ from pcapkit.protocols.internet.icmpv6.data import NDOption as Data_NDOption
 from pcapkit.protocols.internet.icmpv6.data import \
     NeighborAdvertisement as Data_NeighborAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import NeighborSolicitation as Data_NeighborSolicitation
+from pcapkit.protocols.internet.icmpv6.data import NodeInformationQuery as Data_NodeInformationQuery
+from pcapkit.protocols.internet.icmpv6.data import NodeName as Data_NodeName
 from pcapkit.protocols.internet.icmpv6.data import NonceOption as Data_NonceOption
 from pcapkit.protocols.internet.icmpv6.data import PacketTooBig as Data_PacketTooBig
 from pcapkit.protocols.internet.icmpv6.data import ParameterProblem as Data_ParameterProblem

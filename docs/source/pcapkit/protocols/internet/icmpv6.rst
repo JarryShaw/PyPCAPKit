@@ -35,6 +35,8 @@ Octets      Bits        Name                    Description
    The Home Agent Address Discovery messages of :rfc:`6275` and :rfc:`3963`
    are read and made (:issue:`3751`).
 
+   The Node Information Query of :rfc:`4620` is read and made (:issue:`3753`).
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.protocol.ICMPv6
    :no-members:
    :show-inheritance:
@@ -82,6 +84,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_neighbor_solicitation
    .. automethod:: _read_data_type_neighbor_advertisement
    .. automethod:: _read_data_type_redirect
+   .. automethod:: _read_data_type_node_information_query
    .. automethod:: _read_data_type_inverse_neighbor_discovery
    .. automethod:: _read_data_type_mldv2_report
    .. automethod:: _read_data_type_haad_request
@@ -121,6 +124,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data_type_neighbor_solicitation
    .. automethod:: _make_data_type_neighbor_advertisement
    .. automethod:: _make_data_type_redirect
+   .. automethod:: _make_data_type_node_information_query
    .. automethod:: _make_data_type_inverse_neighbor_discovery
    .. automethod:: _make_data_type_mldv2_report
    .. automethod:: _make_data_type_haad_request
@@ -158,6 +162,10 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_dnssl_name
    .. automethod:: _read_dnssl_labels
    .. automethod:: _read_dnssl_m2i
+   .. automethod:: _read_ni_flags
+   .. automethod:: _make_ni_flags
+   .. automethod:: _read_node_name
+   .. automethod:: _make_node_name
    .. automethod:: _verify_pseudo_checksum
 
 .. _mimic-mode-icmpv6:
@@ -171,7 +179,12 @@ Extension Structure are on :ref:`the ICMP page <mimic-mode-icmp>`. Wireshark
 reads the octets after an Extended Echo Reply's second word as an extension
 structure (:file:`dissectors/packet-icmpv6.c`), which :mod:`pcapkit` keeps as
 their octets, as :rfc:`8335#section-3` lays out none there, with no superset
-decoding, ruled in review of :pr:`2874` (:issue:`2853`).
+decoding, ruled in review of :pr:`2874` (:issue:`2853`). So too, Wireshark
+decodes every flag of a Node Information Query whatever its Qtype, and a NOOP
+Query's Data by its Code (:file:`dissectors/packet-icmpv6.c`), and Scapy 2.8.0
+every flag (:file:`scapy/layers/inet6.py`), which :mod:`pcapkit` keeps in
+``unused`` and ``data``, as :rfc:`4620#section-4` and :rfc:`4620#section-6`
+define no flag or Data there.
 
 .. list-table::
    :header-rows: 1
@@ -1005,6 +1018,83 @@ decoding, ruled in review of :pr:`2874` (:issue:`2853`).
      - ``scapy``
      - as unset: Scapy 2.8.0 reads no MPL Control Message
        (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Node Information Query's Subject Name,
+       :meth:`ICMPv6._read_node_name
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_node_name>`
+     - unset
+     - a name is read in DNS wire format (:rfc:`4620#section-4`), a
+       single-component one as a label and two zero-length labels. A pointer,
+       where compression "MUST NOT be used" (:rfc:`4620#section-4`), and a
+       name over the 255 octets of :rfc:`1035#section-2.3.4` are warned of on
+       a parse and a rebuild, and refused on a fresh construction. A name
+       whose pointers loop, running past the Data, or holding a label other
+       than a plain label or a pointer (:rfc:`1035#section-3.1`) is refused,
+       the message kept as ``Raw`` behind IPv6
+   * -
+     - ``wireshark``
+     - a pointer and a name over 255 octets are read and built silently, as
+       ``dissect_nodeinfo`` reads a name with ``get_dns_name``. Pointers back
+       to a target followed, or past the 255th, are read silently too, the
+       name's text :obj:`None` there and where it is over 255 octets, as
+       ``expand_dns_name`` writes
+       ``<Name contains a pointer that loops>`` or ``<Name too long>``. A name
+       running past the Data is refused, as tshark 5.0.0 marks the frame
+       "Malformed Packet: ICMPv6". A label other than a plain label or a
+       pointer is refused, where ``expand_dns_name`` reads it, as the labels
+       :rfc:`6891#section-5` deprecates have no place in an
+       :rfc:`4620#section-4` name, whose model holds plain labels alone
+       (:file:`dissectors/packet-icmpv6.c`, :file:`dissectors/packet-dns.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Node Information message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - each is read and built silently, and one unset refuses is kept with
+       the octets after it as the message's ``data``, as Scapy 2.8.0 keeps a
+       name as its octets, which only ``i2repr`` decodes
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Node Information Query's Data,
+       :meth:`ICMPv6._read_data_type_node_information_query
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_node_information_query>`,
+       :meth:`ICMPv6.unpack
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.icmpv6_data_selector`
+     - unset
+     - the Code declares it: an IPv6 address for 0, a name or nothing for 1,
+       and an IPv4 address for 2 (:rfc:`4620#section-4`), so Data short of
+       the address, none included, is refused, the message kept as ``Raw``
+       behind IPv6; the octets past the Subject are kept as the message's
+       ``data``. A NOOP Query's Data, whose Code is ignored
+       (:rfc:`4620#section-6.1`), another Code's, and that of a message the
+       capture cuts, as the Subject may lie past the cut, are kept as captured
+   * -
+     - ``wireshark``
+     - a Query of Code 0 or 2 whose Data is empty is read and built silently,
+       with no Subject, as ``dissect_nodeinfo`` reads none there; Data ending
+       inside the address is refused, as tshark 5.0.0 marks the frame
+       "Malformed Packet: ICMPv6" (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Node Information message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset, but a message the capture cuts is read from the octets
+       captured, as ``IPv6.extract_padding`` gives Scapy 2.8.0 those alone as
+       the message, and one its IPv6 Payload Length declares short of its
+       Nonce's end is read as cut there, as ``extract_padding`` keeps the
+       octets that length counts and ``NonceField`` reads a short Nonce. One
+       that so ends short of its Flags, 8 octets in, is refused silently,
+       kept as ``Raw`` behind IPv6, where its frame rebuilds byte-exactly, as
+       ``_niquery_guesser`` reads 6 octets or fewer as ``Raw`` and the class
+       it guesses for 7 raises inside its Flags, the octets kept as ``Raw``.
+       The header :meth:`~pcapkit.protocols.protocol.Protocol.from_data`
+       makes from a data model another value read cut short of its Subject's
+       end reads as that parse read it. A Query whose Qtype is not 0, 2, 3 or
+       4 is refused, kept as ``Raw`` behind IPv6, and so is a fresh
+       construction, a rebuild warning of it, as ``_niquery_guesser`` reads
+       such a Query as ``Raw`` (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -1064,6 +1154,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.NodeInformation
    :members:
    :show-inheritance:
 
@@ -1304,6 +1398,14 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.NodeInformationQuery
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.NodeName
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.HomeAgentAddressDiscoveryRequest
    :members:
    :show-inheritance:
@@ -1458,6 +1560,7 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_MESSAGE_TYPES
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.NI_FLAGS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MPL_SEED_ID_LENGTH
 

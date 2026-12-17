@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
+from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
 from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH
@@ -29,7 +30,7 @@ __all__ = [
     'ICMPv6Type', 'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
+    'Redirect', 'NodeInformation', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
     'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
@@ -210,6 +211,9 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     # NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848), and
     # a message they declare short of its fixed part ends there, its fields past it read as cut (#3516, #3751).
     cut = not frame_depth.get() or fixed is not None and length < fixed - 4
+    # NOTE: So does, under scapy, a Node Information Query they declare short of its Nonce's end, as Scapy 2.8.0
+    # reads a short Nonce (#3753).
+    cut = cut or config.MIMIC == 'scapy' and type == Enum_Type.ICMP_Node_Information_Query and length < 12
     packet = {'__data_end__': True} if cut else {}
     return SchemaField(length=length, schema=schema, packet=packet)
 
@@ -2062,6 +2066,27 @@ class Redirect(ICMPv6Type, code=Enum_Type.Redirect_Message):
         def __init__(self, reserved: 'bytes', target_address: 'IPv6Address | str | bytes | int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      destination_address: 'IPv6Address | str | bytes | int',
                      options: 'list[NDOption | bytes]') -> 'None': ...
+
+
+@schema_final
+class NodeInformation(ICMPv6Type, code=Enum_Type.ICMP_Node_Information_Query):
+    """Header schema for ICMPv6 Node Information Query messages (:rfc:`4620#section-4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Qtype.
+    qtype: 'Enum_Qtype' = EnumField(length=2, namespace=Enum_Qtype)
+    #: Flags, as the Qtype defines them.
+    flags: 'int' = UInt16Field()
+    #: Nonce.
+    nonce: 'bytes' = BytesField(length=8)
+    #: Data.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, qtype: 'Enum_Qtype', flags: 'int', nonce: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
