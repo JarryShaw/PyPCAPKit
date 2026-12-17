@@ -19,7 +19,7 @@ from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.protocols.internet.icmpv6.const import (DUPLICATE_ADDRESS_OPTIONS_OFFSET,
                                                      DUPLICATE_ADDRESS_ROVR_LENGTH,
                                                      MIPV6_FIXED_LENGTH, MLD_FIXED_LENGTH,
-                                                     ND_OPTIONS_OFFSET)
+                                                     ND_OPTIONS_OFFSET, SEND_OPTIONS_OFFSET)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import frame_depth, scapy_nd_option_reader, scapy_reads_captured
@@ -33,7 +33,9 @@ __all__ = [
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
     'Redirect', 'RouterRenumbering', 'NodeInformation', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
-    'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
+    'HomeAgentAddressDiscoveryReply', 'MobilePrefixSolicitation', 'MobilePrefixAdvertisement',
+    'CertificationPathSolicitation', 'CertificationPathAdvertisement', 'ExperimentalMobility',
+    'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'DuplicateAddress', 'MPLControlMessage',
     'ExtendedEchoRequest', 'ExtendedEchoReply',
 
@@ -182,6 +184,20 @@ if TYPE_CHECKING:
         #: Reserved.
         reserved: int
 
+    class MPAFlags(TypedDict):
+        """Mobile Prefix Advertisement flags and Reserved (:rfc:`6275#section-6.8`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Managed Address Configuration flag.
+        m_flag: int
+        #: Other Stateful Configuration flag.
+        o_flag: int
+        #: Reserved.
+        reserved: int
+
     class DuplicateAddressStatus(TypedDict):
         """Status octet of a Duplicate Address message (:rfc:`6775#section-4.4`; :rfc:`9010#section-8` by inference).
 
@@ -266,7 +282,8 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     # NOTE: ``type``, ``code`` and ``checksum`` have already been deducted
     # from ``__length__``, so it is exactly the message body length.
     length = cast('int', pkt['__length__'])
-    fixed = ND_OPTIONS_OFFSET.get(type, MLD_FIXED_LENGTH.get(type, MIPV6_FIXED_LENGTH.get(type)))
+    fixed = ND_OPTIONS_OFFSET.get(
+        type, MLD_FIXED_LENGTH.get(type, MIPV6_FIXED_LENGTH.get(type, SEND_OPTIONS_OFFSET.get(type))))
     if schema is DuplicateAddress:
         fixed = DUPLICATE_ADDRESS_OPTIONS_OFFSET.get(cast('int', pkt['code']) & 0x0F)
     # NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848), and
@@ -2276,6 +2293,91 @@ class HomeAgentAddressDiscoveryReply(ICMPv6Type, code=Enum_Type.Home_Agent_Addre
     if TYPE_CHECKING:
         def __init__(self, id: 'int', flags: 'HAADFlags',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
                      addresses: 'list[IPv6Address | str | bytes | int]', data: 'bytes') -> 'None': ...
+
+
+@schema_final
+class MobilePrefixSolicitation(ICMPv6Type, code=Enum_Type.Mobile_Prefix_Solicitation):
+    """Header schema for Mobile Prefix Solicitation messages (:rfc:`6275#section-6.7`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=2)
+    #: Options.
+    options: 'list[NDOption]' = nd_options()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@schema_final
+class MobilePrefixAdvertisement(ICMPv6Type, code=Enum_Type.Mobile_Prefix_Advertisement):
+    """Header schema for Mobile Prefix Advertisement messages (:rfc:`6275#section-6.8`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Managed and Other flags, and Reserved.
+    flags: 'MPAFlags' = BitField(length=2, namespace={
+        'm_flag': (0, 1),
+        'o_flag': (1, 1),
+        'reserved': (2, 14),
+    })
+    #: Options.
+    options: 'list[NDOption]' = nd_options()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', flags: 'MPAFlags', options: 'list[NDOption | bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@schema_final
+class CertificationPathSolicitation(ICMPv6Type, code=Enum_Type.Certification_Path_Solicitation_Message):
+    """Header schema for Certification Path Solicitation messages (:rfc:`3971#section-6.4.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Component.
+    component: 'int' = UInt16Field()
+    #: Options.
+    options: 'list[NDOption]' = nd_options()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', component: 'int', options: 'list[NDOption | bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@schema_final
+class CertificationPathAdvertisement(ICMPv6Type, code=Enum_Type.Certification_Path_Advertisement_Message):
+    """Header schema for Certification Path Advertisement messages (:rfc:`3971#section-6.4.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: All Components.
+    all_components: 'int' = UInt16Field()
+    #: Component.
+    component: 'int' = UInt16Field()
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=2)
+    #: Options.
+    options: 'list[NDOption]' = nd_options()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', all_components: 'int', component: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...
 
 
 @schema_final

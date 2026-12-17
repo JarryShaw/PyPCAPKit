@@ -326,6 +326,9 @@ NOT_A_COPY = {
     ('pcapkit/protocols/internet/icmpv6/const.py', 'MLDV2_QUERY_SOURCES_OFFSET = 28'):
         "the octets ahead of an MLDv2 Query's Source Addresses (:rfc:`9777#section-5.1`), not a "
         'PCAP-NG block length',
+    ('pcapkit/protocols/internet/icmpv6/const.py', '{Enum_Type.Certification_Path_Advertisement_Message: 12}'):
+        "the octets ahead of a Certification Path Advertisement's options (:rfc:`3971#section-6.4.2`), "
+        'not an AH header length',
     ('pcapkit/protocols/internet/igmpv3/protocol.py', 'len(record_list) <= num_group_records <= 65535'):
         "the 16-bit Number of Group Records field's maximum (:rfc:`3376#section-4.2.1`), not an "
         'IP total length',

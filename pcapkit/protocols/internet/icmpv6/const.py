@@ -10,8 +10,8 @@ from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 
 __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENGTH', 'IND_REQUIRED_OPTIONS',
-           'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'NI_FLAGS', 'MIPV6_FIXED_LENGTH', 'DUPLICATE_ADDRESS_ROVR_LENGTH',
-           'DUPLICATE_ADDRESS_OPTIONS_OFFSET', 'MPL_SEED_ID_LENGTH']
+           'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'NI_FLAGS', 'MIPV6_FIXED_LENGTH', 'SEND_OPTIONS_OFFSET',
+           'DUPLICATE_ADDRESS_ROVR_LENGTH', 'DUPLICATE_ADDRESS_OPTIONS_OFFSET', 'MPL_SEED_ID_LENGTH']
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).
@@ -94,14 +94,26 @@ NI_FLAGS = {
     Enum_Qtype.IPv4_Addresses: {'a_flag': 0x02, 't_flag': 0x01},
 }
 
-#: Octets of each Home Agent Address Discovery message ahead of what its length
-#: decides, the ICMPv6 header's included, by its type (:rfc:`6275#section-6.5`,
-#: :rfc:`6275#section-6.6`).
+#: Octets of each Mobile IPv6 message ahead of what its length decides, the
+#: ICMPv6 header's included, by its type (:rfc:`6275#section-6.5`,
+#: :rfc:`6275#section-6.6`, :rfc:`6275#section-6.7`, :rfc:`6275#section-6.8`).
 #:
 #: .. versionadded:: 1.13.0
 MIPV6_FIXED_LENGTH = {
     Enum_Type.Home_Agent_Address_Discovery_Request_Message: 8,
     Enum_Type.Home_Agent_Address_Discovery_Reply_Message: 8,
+    Enum_Type.Mobile_Prefix_Solicitation: 8,
+    Enum_Type.Mobile_Prefix_Advertisement: 8,
+}
+
+#: Octets of each SEND Certification Path message ahead of its options, the
+#: ICMPv6 header's included, by its type (:rfc:`3971#section-6.4.1`,
+#: :rfc:`3971#section-6.4.2`).
+#:
+#: .. versionadded:: 1.13.0
+SEND_OPTIONS_OFFSET = {
+    Enum_Type.Certification_Path_Solicitation_Message: 8,
+    Enum_Type.Certification_Path_Advertisement_Message: 12,
 }
 
 #: Octets of a Duplicate Address Request or Confirmation's ROVR, by its Code

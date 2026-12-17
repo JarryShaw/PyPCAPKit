@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""The ICMPv6 Home Agent Address Discovery messages, types 144 and 145, read and made. C.f. #3751.
+"""The ICMPv6 Mobile IPv6 messages, types 144 to 147, read and made. C.f. #3751.
 
-They are RFC 6275 sections 6.5 and 6.6's, their R flag RFC 3963 section 7's. #2560's generator
-pins one message of each; this module checks each against its layout, the rules of the ICMPv6
-page's Mimic Mode rows under each ``PCAPKIT_MIMIC`` value, and a message its frame declares, or a
-construction makes, short of its fixed part, read as #3516 reads a Neighbor Discovery one. Where
-Scapy is installed, it reads them as ``scapy`` does, on the release CI pins alone (#3404). Every
-octet string is built here.
+They are RFC 6275 sections 6.5 to 6.8's, the R flag of a Home Agent Address Discovery message
+RFC 3963 section 7's. #2560's generator pins one message of each; this module checks each against
+its layout, the rules of the ICMPv6 page's Mimic Mode rows under each ``PCAPKIT_MIMIC`` value, and
+a message its frame declares, or a construction makes, short of its fixed part, read as #3516 reads
+a Neighbor Discovery one. Where Scapy is installed, it reads them as ``scapy`` does, on the release
+CI pins alone (#3404). Every octet string is built here.
 
 """
 from __future__ import annotations
@@ -30,8 +30,10 @@ if TYPE_CHECKING:
 #: sweep of every declared length, interpreter-independent pure Python.
 __tier__ = 'LATEST'
 
-#: A Home Agent Address, 2001:db8::1.
+#: 2001:db8::1, and a Prefix Information option, /64 with the L and A flags (RFC 4861 section
+#: 4.6.2).
 ADDRESS = ipaddress.IPv6Address('2001:db8::1')
+PIO = bytes.fromhex('0304' '40' 'c0' '00000e10' '00000708' '00000000') + ADDRESS.packed
 
 #: Type -> the message, its checksum ``abcd``; the data model it reads into, and its fields.
 MESSAGES = {
@@ -39,16 +41,26 @@ MESSAGES = {
           {'id': 0x1234, 'r_flag': True, 'reserved': 0, 'data': b''}),
     145: (bytes.fromhex('9100abcd' '12348000') + ADDRESS.packed, 'HomeAgentAddressDiscoveryReply',
           {'id': 0x1234, 'r_flag': True, 'reserved': 0, 'addresses': (ADDRESS,), 'data': b''}),
+    146: (bytes.fromhex('9200abcd' '12340000'), 'MobilePrefixSolicitation', {'id': 0x1234, 'reserved': bytes(2)}),
+    147: (bytes.fromhex('9300abcd' '1234c000') + PIO, 'MobilePrefixAdvertisement',
+          {'id': 0x1234, 'm_flag': True, 'o_flag': True, 'reserved': 0}),
 }
 
 #: Type -> the keywords its maker builds the message of from.
 FIELDS = {
     144: {'id': 0x1234, 'r_flag': True},
     145: {'id': 0x1234, 'r_flag': True, 'addresses': ['2001:db8::1']},
+    146: {'id': 0x1234},
+    147: {'id': 0x1234, 'm_flag': True, 'o_flag': True, 'options': [
+        (3, {'prefix_length': 64, 'l_flag': True, 'a_flag': True, 'valid_lifetime': 3600,
+             'preferred_lifetime': 1800, 'prefix': '2001:db8::1'})]},
 }
 
+#: Type -> the Types of the options it reads.
+OPTIONS = {146: [], 147: [3]}
+
 #: The octets of each message's fixed part, its ICMPv6 header's included (RFC 6275 sections 6.5
-#: and 6.6), and those Scapy 2.8.0's ``icmp6typesminhdrlen`` gives each.
+#: to 6.8), and those Scapy 2.8.0's ``icmp6typesminhdrlen`` gives each.
 FIXED = 8
 
 
@@ -77,8 +89,15 @@ class LayoutTests(DeclaredShortTestCase):
                 info = layer.info
                 self.assertEqual((type(info).__name__, info.type, info.code), (name, kind, 0))
                 self.assertEqual({key: info[key] for key in fields}, fields)
+                if kind in OPTIONS:
+                    self.assertEqual([int(code) for code in info.options], OPTIONS[kind])
                 self.rebuilds(layer, whole)
             self.assertEqual(messages, [])
+
+    def test_the_prefix_information_option_is_decoded(self) -> None:
+        option = parse(MESSAGES[147][0]).info.options[3]
+        self.assertEqual((option.prefix_length, option.l_flag, option.a_flag, option.valid_lifetime,
+                          option.preferred_lifetime, option.prefix), (64, True, True, 3600, 1800, ADDRESS))
 
     def test_each_maker_builds_its_message(self) -> None:
         from pcapkit.const.icmpv6.type import Type
@@ -291,6 +310,7 @@ class TheInstalledScapyTests(DeclaredShortTestCase):
         self.assertEqual([kind for kind in MESSAGES if kind in icmp6typescls], list(MESSAGES))
 
     def test_each_frame(self) -> None:
+        from scapy.layers.inet6 import ICMPv6NDOptPrefixInfo
         from scapy.layers.inet6 import IPv6 as Scapy_IPv6
         from scapy.layers.inet6 import icmp6typescls
         from scapy.packet import Raw
@@ -305,6 +325,8 @@ class TheInstalledScapyTests(DeclaredShortTestCase):
                             icmp6typescls[kind](whole[:declared])
                         continue
                     self.assertIs(type(theirs), icmp6typescls[kind])
+        self.assertIsInstance(Scapy_IPv6(mld_ipv6(MESSAGES[147][0], len(MESSAGES[147][0]))).payload.payload,
+                              ICMPv6NDOptPrefixInfo)
 
     def test_a_reply_with_octets_past_its_addresses(self) -> None:
         from scapy.layers.inet6 import IPv6 as Scapy_IPv6
@@ -317,6 +339,17 @@ class TheInstalledScapyTests(DeclaredShortTestCase):
         self.assertEqual(theirs.addresses, [str(address) for address in ours.addresses])
         self.assertIsInstance(theirs.payload, Raw)
         self.assertEqual(theirs.payload.load, ours.data)
+
+    def test_a_solicitations_options_are_raw(self) -> None:
+        from scapy.layers.inet6 import ICMPv6MPSol
+        from scapy.layers.inet6 import IPv6 as Scapy_IPv6
+        from scapy.packet import Raw
+
+        packet = MESSAGES[146][0] + PIO
+        theirs = Scapy_IPv6(mld_ipv6(packet, len(packet))).payload
+        self.assertIsInstance(theirs, ICMPv6MPSol)
+        self.assertIsInstance(theirs.payload, Raw)
+        self.assertEqual(theirs.payload.load, PIO)
 
 
 if __name__ == '__main__':
