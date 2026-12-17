@@ -78,6 +78,7 @@ from pcapkit.protocols.internet.icmpv6.data import \
     InverseNeighborDiscovery as Data_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.data import \
     LinkLayerAddressOption as Data_LinkLayerAddressOption
+from pcapkit.protocols.internet.icmpv6.data import MatchReport as Data_MatchReport
 from pcapkit.protocols.internet.icmpv6.data import MLDv1 as Data_MLDv1
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Query as Data_MLDv2Query
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Report as Data_MLDv2Report
@@ -101,6 +102,8 @@ from pcapkit.protocols.internet.icmpv6.data import PacketTooBig as Data_PacketTo
 from pcapkit.protocols.internet.icmpv6.data import ParameterProblem as Data_ParameterProblem
 from pcapkit.protocols.internet.icmpv6.data import PREF64Option as Data_PREF64Option
 from pcapkit.protocols.internet.icmpv6.data import \
+    PrefixControlOperation as Data_PrefixControlOperation
+from pcapkit.protocols.internet.icmpv6.data import \
     PrefixInformationOption as Data_PrefixInformationOption
 from pcapkit.protocols.internet.icmpv6.data import \
     RAFlagsExtensionOption as Data_RAFlagsExtensionOption
@@ -112,10 +115,12 @@ from pcapkit.protocols.internet.icmpv6.data import \
 from pcapkit.protocols.internet.icmpv6.data import \
     RouteInformationOption as Data_RouteInformationOption
 from pcapkit.protocols.internet.icmpv6.data import RouterAdvertisement as Data_RouterAdvertisement
+from pcapkit.protocols.internet.icmpv6.data import RouterRenumbering as Data_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.data import RouterSolicitation as Data_RouterSolicitation
 from pcapkit.protocols.internet.icmpv6.data import TimeExceeded as Data_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.data import Unknown as Data_Unknown
 from pcapkit.protocols.internet.icmpv6.data import UnknownOption as Data_UnknownOption
+from pcapkit.protocols.internet.icmpv6.data import UsePrefixPart as Data_UsePrefixPart
 from pcapkit.protocols.internet.icmpv6.schema import AddressListOption as Schema_AddressListOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     AdvertisementIntervalOption as Schema_AdvertisementIntervalOption
@@ -179,6 +184,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     RouteInformationOption as Schema_RouteInformationOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     RouterAdvertisement as Schema_RouterAdvertisement
+from pcapkit.protocols.internet.icmpv6.schema import RouterRenumbering as Schema_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schema_RouterSolicitation
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
@@ -275,6 +281,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Redirect Message
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_redirect`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_redirect`
+       * - Router Renumbering
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_router_renumbering`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_router_renumbering`
        * - ICMP Node Information Query
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_node_information_query`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_node_information_query`
@@ -399,9 +408,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Decodes the Experimental Mobility messages (:rfc:`4065`), Extended Echo
        (:rfc:`8335`), and the ICMP Extension Structure of :rfc:`4884` after the
        original datagram of Destination Unreachable and Time Exceeded
-       (:issue:`3750`); Multicast Router Discovery (:rfc:`4286`), the ILNPv6
-       Locator Update (:rfc:`6743`) and the MPL Control Message (:rfc:`7731`)
-       (:issue:`3752`).
+       (:issue:`3750`); Router Renumbering (:rfc:`2894`), Multicast Router
+       Discovery (:rfc:`4286`), the ILNPv6 Locator Update (:rfc:`6743`) and the
+       MPL Control Message (:rfc:`7731`) (:issue:`3752`).
 
        Decodes the Home Agent Address Discovery messages of :rfc:`6275` and
        :rfc:`3963` (:issue:`3751`).
@@ -434,6 +443,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Neighbor_Solicitation:               'neighbor_solicitation',
             Enum_Type.Neighbor_Advertisement:              'neighbor_advertisement',
             Enum_Type.Redirect_Message:                    'redirect',
+            Enum_Type.Router_Renumbering:                  'router_renumbering',
             Enum_Type.ICMP_Node_Information_Query:         'node_information_query',
             Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: 'inverse_neighbor_discovery',
             Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 'inverse_neighbor_discovery',
@@ -767,7 +777,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``type``, or is of none of the accepted types; if ``checksum``
                 is not two octets; if ``body`` gives a Multicast Router
                 Advertisement an Advertisement Interval other than ``code``
-                (:rfc:`4286#section-3.2`); or if it gives a Node Information
+                (:rfc:`4286#section-3.2`); if it gives a Router Renumbering
+                message entries its ``code`` lays out none of
+                (:rfc:`2894#section-3`); or if it gives a Node Information
                 Query a Subject other than ``code`` declares, an IPv6 address
                 for 0, a name for 1 and an IPv4 address for 2
                 (:rfc:`4620#section-4`), or a NOOP Query any
@@ -790,9 +802,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            is refused (:issue:`3751`).
 
            A Multicast Router Advertisement whose Advertisement Interval is not
-           ``code`` is refused (:issue:`3752`), and so is a ``code`` that does
-           not fit in one octet (:issue:`3770`). So is a Node Information Query
-           whose Subject ``code`` does not declare (:issue:`3753`).
+           ``code`` is refused, and so are a Router Renumbering message given
+           entries its ``code`` lays out none of (:issue:`3752`) and a
+           ``code`` that does not fit in one octet (:issue:`3770`). So is a
+           Node Information Query whose Subject ``code`` does not declare
+           (:issue:`3753`).
 
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
@@ -829,6 +843,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             if type_val == Enum_Type.Multicast_Router_Advertisement and interval is not None and interval != code:
                 raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] invalid code: {code!r}, not the '
                                     f'advertisement interval {interval!r}')
+            # NOTE: Type 138 lays out its body by its Code (RFC 2894 sections 3.2, 3.3 and 5).
+            if type_val == Enum_Type.Router_Renumbering:
+                for key, entries, codes in (('operations', 'Prefix Control Operations', (0, 255)),
+                                            ('reports', 'Match Reports', (1,))):
+                    if (body.get(key) if isinstance(body, dict) else getattr(body, key, None)) and code not in codes:
+                        raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] invalid code: {code!r} for {entries}')
             # NOTE: A Query's Code declares its Subject, and a NOOP Query holds none (RFC 4620 sections 4 and 6.1).
             subject = body.get('subject') if isinstance(body, dict) else getattr(body, 'subject', None)
             if type_val == Enum_Type.ICMP_Node_Information_Query and subject is not None:
@@ -1641,6 +1661,173 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             target_address=schema.target_address,
             destination_address=schema.destination_address,
             options=self._read_nd_options(schema.options),
+        )
+
+    def _read_data_type_router_renumbering(self, schema: 'Schema_RouterRenumbering', *, header: 'Schema_ICMPv6',
+                                           length: 'int') -> 'Data_RouterRenumbering':
+        """Read ICMPv6 Router Renumbering message.
+
+        Structure of ICMPv6 Router Renumbering message [:rfc:`2894#section-3.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |            Checksum           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                        SequenceNumber                         |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           | SegmentNumber |T|R|A|S|P| res |            MaxDelay           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                           reserved                            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           /                       RR Message Body                         /
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The body of a Command (Code 0) is a sequence of Prefix Control
+        Operations, each a 24-octet Match-Prefix Part then the 32-octet
+        Use-Prefix Parts its OpLength counts (:rfc:`2894#section-3.2`), as is
+        that of a Sequence Number Reset (Code 255), which should hold none
+        (:rfc:`2894#section-5`); that of a Result (Code 1) is a sequence of
+        24-octet Match Reports (:rfc:`2894#section-3.3`). Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a Command's
+        body is one Match-Prefix Part then Use-Prefix Parts to its end,
+        whatever its OpLength, and a Sequence Number Reset's is not decoded.
+        Past a cut, or under another Code, no entry is decoded, so the octets
+        after the header are all ``data``.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: If an entry runs past the message, or an OpLength
+                is short of its Match-Prefix Part; on a construction, if a
+                value is out of its bounds, as warned of below.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a value is out of its
+                bounds (:rfc:`2894#section-4.2`): an OpCode other than 1 to 3,
+                an OpLength not of the form 4N+3, a MatchLen past 128, a UseLen
+                and KeepLen past 128 together, a UsePrefix of multicast or
+                link-local form, an Ordinal repeated in a Command, or a
+                MatchedLen past 128, a prefix's length
+                (:rfc:`2894#section-2.1`). Under ``'wireshark'`` only the
+                MatchLen and the MatchedLen are, which it flags.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: Fields marked reserved or res are "ignored on receipt" (RFC 2894 section 3), as is a Command's P
+        # flag (section 3.1), so they are kept as read.
+        data, offset, ordinals = schema.data, 0, set()  # type: bytes, int, set[int]
+        operations, reports = [], []  # type: list[Data_PrefixControlOperation], list[Data_MatchReport]
+        # NOTE: Bounds are warned of once the entries are all read, so a refused message stays quiet (#2588).
+        rules = []  # type: list[tuple[str, Optional[Literal["accept", "refuse"]]]]
+        alias, wireshark = f'{self.alias}: [TypeNo {header.type}]', config.MIMIC == 'wireshark'
+        cut = self._cut_short(schema)
+        while not cut and header.code == 1 and offset < len(data):
+            if offset + 24 > len(data):
+                raise ProtocolError(f'{alias} invalid Match Report: the one at octet {offset} runs past the '
+                                    f'{len(data)} octet(s) after the header')
+            flags, matched_len = int.from_bytes(data[offset:offset + 2], 'big'), data[offset + 3]
+            if matched_len > 128:
+                rules.append((f'{alias} invalid MatchedLen: {matched_len}, past 128', None))
+            reports.append(Data_MatchReport(
+                reserved=flags >> 2,
+                b_flag=bool(flags & 0b10),
+                f_flag=bool(flags & 0b01),
+                ordinal=data[offset + 2],
+                matched_len=matched_len,
+                interface_index=int.from_bytes(data[offset + 4:offset + 8], 'big'),
+                matched_prefix=ipaddress.IPv6Address(data[offset + 8:offset + 24]),
+            ))
+            offset += 24
+        # NOTE: dissect_rrenum reads a Command as one Match-Prefix Part then Use-Prefix Parts to its end, and no
+        # Sequence Number Reset past the header (dissectors/packet-icmpv6.c).
+        while not cut and header.code in ((0,) if wireshark else (0, 255)) and offset < len(data):
+            end = len(data) if wireshark or offset + 24 > len(data) else offset + 8 * data[offset + 1]
+            if offset + 24 > len(data) or end > len(data):
+                raise ProtocolError(f'{alias} invalid Prefix Control Operation: the one at octet {offset} runs '
+                                    f'past the {len(data)} octet(s) after the header')
+            if end < offset + 24:
+                raise ProtocolError(f'{alias} invalid OpLength: {data[offset + 1]}, short of the Match-Prefix Part')
+            opcode, oplength, ordinal, match_len = data[offset:offset + 4]
+            if not 1 <= opcode <= 3:
+                rules.append((f'{alias} invalid OpCode: {opcode}, not 1 to 3', self._mimic(wireshark='accept')))
+            if (oplength - 3) % 4:
+                rules.append((f'{alias} invalid OpLength: {oplength}, not of the form 4N+3',
+                              self._mimic(wireshark='accept')))
+            if not header.code and ordinal in ordinals:
+                rules.append((f'{alias} invalid Ordinal: {ordinal}, repeated', self._mimic(wireshark='accept')))
+            if match_len > 128:
+                rules.append((f'{alias} invalid MatchLen: {match_len}, past 128', None))
+            ordinals.add(ordinal)
+            parts, start = [], offset + 24  # type: list[Data_UsePrefixPart], int
+            while start + 32 <= end:
+                use_len, keep_len, flag_mask, ra_flags = data[start:start + 4]
+                flags = int.from_bytes(data[start + 12:start + 16], 'big')
+                use_prefix = ipaddress.IPv6Address(data[start + 16:start + 32])
+                if use_len + keep_len > 128:
+                    rules.append((f'{alias} invalid UseLen and KeepLen: {use_len} and {keep_len}, past 128 '
+                                  'together', self._mimic(wireshark='accept')))
+                if use_prefix.is_multicast or use_prefix.is_link_local:
+                    rules.append((f'{alias} invalid UsePrefix: {use_prefix}, of multicast or link-local form',
+                                  self._mimic(wireshark='accept')))
+                parts.append(Data_UsePrefixPart(
+                    use_len=use_len,
+                    keep_len=keep_len,
+                    flag_mask=flag_mask,
+                    ra_flags=ra_flags,
+                    valid_lifetime=int.from_bytes(data[start + 4:start + 8], 'big'),
+                    preferred_lifetime=int.from_bytes(data[start + 8:start + 12], 'big'),
+                    v_flag=bool(flags >> 31),
+                    p_flag=bool(flags >> 30 & 1),
+                    reserved=flags & 0x3FFFFFFF,
+                    use_prefix=use_prefix,
+                ))
+                start += 32
+            if wireshark and start < end:
+                raise ProtocolError(f'{alias} invalid Use-Prefix Part: the one at octet {start} runs past the '
+                                    f'{len(data)} octet(s) after the header')
+            operations.append(Data_PrefixControlOperation(
+                opcode=opcode,
+                oplength=oplength,
+                ordinal=ordinal,
+                match_len=match_len,
+                min_len=data[offset + 4],
+                max_len=data[offset + 5],
+                reserved=data[offset + 6:offset + 8],
+                match_prefix=ipaddress.IPv6Address(data[offset + 8:offset + 24]),
+                use_prefixes=tuple(parts),
+                data=data[start:end],
+            ))
+            offset = end
+        for message, mimic in rules:
+            nonconforming(message, mimic=mimic)
+        return Data_RouterRenumbering(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            seq=schema.seq,
+            segment=schema.segment,
+            t_flag=bool(schema.flags['t_flag']),
+            r_flag=bool(schema.flags['r_flag']),
+            a_flag=bool(schema.flags['a_flag']),
+            s_flag=bool(schema.flags['s_flag']),
+            p_flag=bool(schema.flags['p_flag']),
+            res=schema.flags['res'],
+            max_delay=schema.max_delay,
+            reserved=schema.reserved,
+            operations=tuple(operations),
+            reports=tuple(reports),
+            data=data[offset:],
         )
 
     def _read_data_type_node_information_query(self, schema: 'Schema_NodeInformation', *,
@@ -3846,6 +4033,96 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
+    def _make_data_type_router_renumbering(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                           message: 'Optional[Data_RouterRenumbering]' = None, /, *,
+                                           seq: 'int' = 0, segment: 'int' = 0, t_flag: 'bool' = False,
+                                           r_flag: 'bool' = False, a_flag: 'bool' = False, s_flag: 'bool' = False,
+                                           p_flag: 'bool' = False, res: 'int' = 0, max_delay: 'int' = 0,
+                                           reserved: 'bytes' = b'\x00\x00\x00\x00',
+                                           operations: 'Optional[Iterable[dict[str, Any] | Data_PrefixControlOperation]]' = None,  # pylint: disable=line-too-long
+                                           reports: 'Optional[Iterable[dict[str, Any] | Data_MatchReport]]' = None,
+                                           data: 'bytes' = b'',
+                                           **kwargs: 'Any') -> 'Schema_RouterRenumbering':
+        """Make ICMPv6 Router Renumbering message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            seq: SequenceNumber.
+            segment: SegmentNumber.
+            t_flag: T flag, a Test command.
+            r_flag: R flag, a Result requested.
+            a_flag: A flag, for all interfaces.
+            s_flag: S flag, site-specific.
+            p_flag: P flag, processed previously.
+            res: the three reserved bits after the flags.
+            max_delay: MaxDelay, in milliseconds.
+            reserved: the four reserved octets.
+            operations: Prefix Control Operations of a Command or a Sequence
+                Number Reset, each a
+                :class:`~pcapkit.protocols.internet.icmpv6.data.PrefixControlOperation`
+                or a :obj:`dict` of the keyword arguments
+                :meth:`_make_prefix_control_operation` takes.
+            reports: Match Reports of a Result, each a
+                :class:`~pcapkit.protocols.internet.icmpv6.data.MatchReport` or
+                a :obj:`dict` of the keyword arguments :meth:`_make_match_report`
+                takes.
+            data: octets of the entries, in their place.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If more than one of ``operations``, ``reports`` and
+                ``data`` is given, a value does not fit its field, or an entry
+                is refused, see :meth:`_make_prefix_control_operation` and
+                :meth:`_make_match_report`.
+            UnexpectedKeyword: If an entry given as a :obj:`dict` holds a key
+                that its maker does not take.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            seq, segment, max_delay, operations = message.seq, message.segment, message.max_delay, message.operations
+            t_flag, r_flag, a_flag, s_flag = message.t_flag, message.r_flag, message.a_flag, message.s_flag
+            p_flag, res, reports, data = message.p_flag, message.res, message.reports, message.data
+            reserved = self._fill_short_read(message.reserved, size=4, model=message, field='data', offset=8)
+        given = [name for name, value in (('Prefix Control Operations', operations), ('Match Reports', reports),
+                                          ('the octets in their place', data)) if value]
+        if len(given) > 1:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] both {given[0]} and {given[1]} given')
+        octets = []  # type: list[bytes]
+        for index, operation in enumerate(() if operations is None else operations):
+            if isinstance(operation, dict):
+                self._check_builder(self._make_prefix_control_operation, operation, name=f'[PCO {index}]',
+                                    positional=0)
+                octets.append(self._make_prefix_control_operation(**operation))
+            else:
+                octets.append(self._make_prefix_control_operation(operation))
+        for index, report in enumerate(() if reports is None else reports):
+            if isinstance(report, dict):
+                self._check_builder(self._make_match_report, report, name=f'[Report {index}]', positional=0)
+                octets.append(self._make_match_report(**report))
+            else:
+                octets.append(self._make_match_report(report))
+        return Schema_RouterRenumbering(
+            seq=self._make_uint(seq, bits=32, name='sequence number'),
+            segment=self._make_uint(segment, bits=8, name='segment number'),
+            flags={
+                't_flag': self._make_uint(t_flag, bits=1, name='T flag'),
+                'r_flag': self._make_uint(r_flag, bits=1, name='R flag'),
+                'a_flag': self._make_uint(a_flag, bits=1, name='A flag'),
+                's_flag': self._make_uint(s_flag, bits=1, name='S flag'),
+                'p_flag': self._make_uint(p_flag, bits=1, name='P flag'),
+                'res': self._make_uint(res, bits=3, name='res bits'),
+            },
+            max_delay=self._make_uint(max_delay, bits=16, name='MaxDelay'),
+            reserved=self._make_octets(reserved, size=4, name='reserved octets'),
+            data=b''.join(octets) + bytes(data),
+        )
+
     def _make_data_type_node_information_query(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                                message: 'Optional[Data_NodeInformationQuery]' = None, /, *,
                                                qtype: 'Enum_Qtype | int' = Enum_Qtype.NOOP,
@@ -5447,6 +5724,169 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 + self._make_pack(len(buffered) << 2 | kind)
                 + (self._make_pack(self._make_uint(seed_id, bits=8 * size, name='seed-id'), size=size) if size else b'')
                 + bytes(buffered))
+
+    def _make_prefix_control_operation(self, operation: 'Optional[Data_PrefixControlOperation]' = None, *,
+                                       opcode: 'int' = 1, oplength: 'Optional[int]' = None, ordinal: 'int' = 0,
+                                       match_len: 'int' = 0, min_len: 'int' = 0, max_len: 'int' = 0,
+                                       reserved: 'bytes' = b'\x00\x00',
+                                       match_prefix: 'IPv6Address | str | bytes | int' = '::',
+                                       use_prefixes: 'Optional[Iterable[dict[str, Any] | Data_UsePrefixPart]]' = None,
+                                       data: 'bytes' = b'',
+                                       **kwargs: 'Any') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a Prefix Control Operation of a Router Renumbering message (:rfc:`2894#section-3.2.1`).
+
+        Args:
+            operation: operation data, taking precedence over the keyword
+                arguments below.
+            opcode: OpCode, 1 for ADD, 2 for CHANGE and 3 for SET-GLOBAL.
+            oplength: OpLength, in units of 8 octets; counted from
+                ``use_prefixes`` and ``data`` when not given.
+            ordinal: Ordinal.
+            match_len: MatchLen.
+            min_len: MinLen.
+            max_len: MaxLen.
+            reserved: the two reserved octets.
+            match_prefix: MatchPrefix.
+            use_prefixes: Use-Prefix Parts, each a
+                :class:`~pcapkit.protocols.internet.icmpv6.data.UsePrefixPart`
+                or a :obj:`dict` of the keyword arguments
+                :meth:`_make_use_prefix_part` takes.
+            data: octets OpLength counts past the Use-Prefix Parts.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed operation.
+
+        Raises:
+            ProtocolError: If ``oplength`` does not count the operation's
+                octets, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'``, which does not delimit by it; if ``reserved``
+                is not two octets or a value does not fit its field; or if a
+                Use-Prefix Part is refused, see :meth:`_make_use_prefix_part`.
+            FieldValueError: If ``match_prefix`` is not an IPv6 address.
+            UnexpectedKeyword: If a Use-Prefix Part given as a :obj:`dict`
+                holds a key that :meth:`_make_use_prefix_part` does not take.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if operation is not None:
+            opcode, oplength, ordinal = operation.opcode, operation.oplength, operation.ordinal
+            match_len, min_len, max_len = operation.match_len, operation.min_len, operation.max_len
+            reserved, match_prefix = operation.reserved, operation.match_prefix
+            use_prefixes, data = operation.use_prefixes, operation.data
+        octets = []  # type: list[bytes]
+        for index, part in enumerate(() if use_prefixes is None else use_prefixes):
+            if isinstance(part, dict):
+                self._check_builder(self._make_use_prefix_part, part, name=f'[Use-Prefix {index}]', positional=0)
+                octets.append(self._make_use_prefix_part(**part))
+            else:
+                octets.append(self._make_use_prefix_part(part))
+        size = 24 + 32 * len(octets) + len(data)
+        oplength = self._make_uint(size // 8 if oplength is None else oplength, bits=8, name='OpLength')
+        # NOTE: OpLength delimits the operation (RFC 2894 section 3.2.1.1), but dissect_rrenum reads Use-Prefix Parts
+        # to the message's end whatever it is (dissectors/packet-icmpv6.c).
+        if oplength * 8 != size and config.MIMIC != 'wireshark':
+            raise ProtocolError(f'{self.alias}: invalid OpLength: {oplength!r} for {size} octet(s)')
+        return (bytes([self._make_uint(opcode, bits=8, name='OpCode'), oplength,
+                       self._make_uint(ordinal, bits=8, name='Ordinal'),
+                       self._make_uint(match_len, bits=8, name='MatchLen'),
+                       self._make_uint(min_len, bits=8, name='MinLen'),
+                       self._make_uint(max_len, bits=8, name='MaxLen')])
+                + self._make_octets(reserved, size=2, name='reserved octets')
+                + parse_ip_address(match_prefix, f'{self.alias}: MatchPrefix', 6).packed
+                + b''.join(octets) + bytes(data))
+
+    def _make_use_prefix_part(self, part: 'Optional[Data_UsePrefixPart]' = None, *,
+                              use_len: 'int' = 0, keep_len: 'int' = 0, flag_mask: 'int' = 0, ra_flags: 'int' = 0,
+                              valid_lifetime: 'int' = 0, preferred_lifetime: 'int' = 0, v_flag: 'bool' = False,
+                              p_flag: 'bool' = False, reserved: 'int' = 0,
+                              use_prefix: 'IPv6Address | str | bytes | int' = '::',
+                              **kwargs: 'Any') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a Use-Prefix Part of a Prefix Control Operation (:rfc:`2894#section-3.2.1.2`).
+
+        Args:
+            part: part data, taking precedence over the keyword arguments
+                below.
+            use_len: UseLen.
+            keep_len: KeepLen.
+            flag_mask: FlagMask.
+            ra_flags: RAFlags.
+            valid_lifetime: Valid Lifetime, in seconds.
+            preferred_lifetime: Preferred Lifetime, in seconds.
+            v_flag: V flag, the valid lifetime decremented in real time.
+            p_flag: P flag, the preferred lifetime decremented in real time.
+            reserved: the 30 reserved bits after the flags.
+            use_prefix: UsePrefix.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed part.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+            FieldValueError: If ``use_prefix`` is not an IPv6 address.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if part is not None:
+            use_len, keep_len, flag_mask, ra_flags = part.use_len, part.keep_len, part.flag_mask, part.ra_flags
+            valid_lifetime, preferred_lifetime = part.valid_lifetime, part.preferred_lifetime
+            v_flag, p_flag, reserved, use_prefix = part.v_flag, part.p_flag, part.reserved, part.use_prefix
+        flags = (self._make_uint(v_flag, bits=1, name='V flag') << 31
+                 | self._make_uint(p_flag, bits=1, name='P flag') << 30
+                 | self._make_uint(reserved, bits=30, name='reserved bits'))
+        return (bytes([self._make_uint(use_len, bits=8, name='UseLen'),
+                       self._make_uint(keep_len, bits=8, name='KeepLen'),
+                       self._make_uint(flag_mask, bits=8, name='FlagMask'),
+                       self._make_uint(ra_flags, bits=8, name='RAFlags')])
+                + self._make_pack(self._make_uint(valid_lifetime, bits=32, name='Valid Lifetime'), size=4)
+                + self._make_pack(self._make_uint(preferred_lifetime, bits=32, name='Preferred Lifetime'), size=4)
+                + self._make_pack(flags, size=4)
+                + parse_ip_address(use_prefix, f'{self.alias}: UsePrefix', 6).packed)
+
+    def _make_match_report(self, report: 'Optional[Data_MatchReport]' = None, *,
+                           reserved: 'int' = 0, b_flag: 'bool' = False, f_flag: 'bool' = False, ordinal: 'int' = 0,
+                           matched_len: 'int' = 0, interface_index: 'int' = 0,
+                           matched_prefix: 'IPv6Address | str | bytes | int' = '::',
+                           **kwargs: 'Any') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a Match Report of a Router Renumbering Result message (:rfc:`2894#section-3.3`).
+
+        Args:
+            report: report data, taking precedence over the keyword arguments
+                below.
+            reserved: the 14 reserved bits ahead of the flags.
+            b_flag: B flag, a field of the operation out of bounds.
+            f_flag: F flag, a Use-Prefix Part of the operation not honored.
+            ordinal: Ordinal, copied from the operation.
+            matched_len: MatchedLen.
+            interface_index: InterfaceIndex.
+            matched_prefix: MatchedPrefix.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed report.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+            FieldValueError: If ``matched_prefix`` is not an IPv6 address.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if report is not None:
+            reserved, b_flag, f_flag, ordinal = report.reserved, report.b_flag, report.f_flag, report.ordinal
+            matched_len, interface_index, matched_prefix = (report.matched_len, report.interface_index,
+                                                            report.matched_prefix)
+        flags = (self._make_uint(reserved, bits=14, name='reserved bits') << 2
+                 | self._make_uint(b_flag, bits=1, name='B flag') << 1
+                 | self._make_uint(f_flag, bits=1, name='F flag'))
+        return (self._make_pack(flags, size=2)
+                + bytes([self._make_uint(ordinal, bits=8, name='Ordinal'),
+                         self._make_uint(matched_len, bits=8, name='MatchedLen')])
+                + self._make_pack(self._make_uint(interface_index, bits=32, name='InterfaceIndex'), size=4)
+                + parse_ip_address(matched_prefix, f'{self.alias}: MatchedPrefix', 6).packed)
 
     def _read_nd_options(self, options_schema: 'list[Schema_NDOption]') -> 'NDOptions':
         """Read Neighbor Discovery options.

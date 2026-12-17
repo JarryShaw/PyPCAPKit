@@ -200,6 +200,13 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
                                            'options': [(2, ND_SLLA[1])]},
         Enum_Type.Redirect_Message: {'target_address': ND_TARGET, 'destination_address': ND_DESTINATION,
                                      'options': [(4, {'data': ICMPV6_QUOTED})]},
+        # A Command changing the prefixes 2001:db8::/32 matches to 2001:db8:1::/48,
+        # each keeping its next 16 bits, a Result requested [RFC 2894 section 3.2].
+        Enum_Type.Router_Renumbering: {'r_flag': True, 'operations': [{
+            'opcode': 2, 'ordinal': 1, 'match_len': 32, 'min_len': 32, 'max_len': 64, 'match_prefix': '2001:db8::',
+            'use_prefixes': [{'use_len': 48, 'keep_len': 16, 'valid_lifetime': 86400,
+                              'preferred_lifetime': 14400, 'use_prefix': '2001:db8:1::'}],
+        }]},
         # A Node Addresses Query of an IPv6 Subject, for global unicast addresses
         # [RFC 4620 sections 4 and 6.3].
         Enum_Type.ICMP_Node_Information_Query: {'qtype': 3, 'g_flag': True, 'a_flag': True, 'nonce': bytes(range(1, 9)),

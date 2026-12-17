@@ -32,7 +32,6 @@ class ICMPCodesTests(_ledger.CodesLedger):
     UNDISSECTED = {
         'icmpv4-type': (),
         'icmpv6-type': (
-            'Router_Renumbering',
             'ICMP_Node_Information_Response',
             'Mobile_Prefix_Solicitation',
             'Mobile_Prefix_Advertisement',
