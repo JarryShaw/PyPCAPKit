@@ -8,10 +8,10 @@ from pcapkit.corekit.fields.field import FieldBase
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities.compat import Mapping
 from pcapkit.utilities.exceptions import FieldError, NoDefaultValue
-from pcapkit.utilities.warnings import RegistryWarning, warn
+from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 
 __all__ = [
-    'ConditionalField', 'PayloadField', 'SchemaField',
+    'ConditionalField', 'PayloadField', 'SchemaField', 'RefusableSchemaField',
     'SwitchField', 'ForwardMatchField',
     'NoValueField',
     'nested_packet_context',
@@ -740,6 +740,60 @@ class SchemaField(FieldBase[_TS]):
         packet.update(self._packet)
         return cast('_TS', self._schema.unpack(file, length,  # type: ignore[call-arg,misc]
                                                 nested_packet_context(packet)))
+
+
+class RefusableSchemaField(SchemaField[_TS]):
+    """Schema field for a body its layer may refuse once read.
+
+    Args:
+        length: Field size (in bytes); if a callable is given, it should return
+            an integer value and accept the current packet as its only argument.
+        schema: Field schema.
+        default: Default value for field.
+        packet: Optional packet data for unpacking and/or packing purposes.
+        callback: Callback function to process field value, which should accept
+            the current field and the current packet as its arguments.
+        refused: Whether the layer refuses the field value read, which should
+            accept that value and the current packet as its arguments.
+
+    :meth:`unpack` holds the warnings of the read: a value ``refused`` is true
+    of, or a read that raises, takes them with it, the refusal being the only
+    signal (:issue:`3798`); a value kept reports them, or hands them on to an
+    enclosing :class:`~pcapkit.utilities.warnings.hold_warnings` block that
+    holds, as an option does (:issue:`3791`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Whether a read that raises takes its warnings with it.
+    _discard_raised = True
+
+    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
+                 schema: 'Optional[Type[_TS]]' = None,
+                 default: '_TS | NoValueType | bytes' = NO_VALUE,
+                 packet: 'Optional[dict[str, Any]]' = None,
+                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None, *,
+                 refused: 'Callable[[_TS, dict[str, Any]], bool]') -> 'None':
+        super().__init__(length, schema, default, packet, callback)
+        self._refused = refused
+
+    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> '_TS':
+        """Unpack field value from :obj:`bytes`, holding the warnings of the read.
+
+        Args:
+            buffer: Field buffer.
+            packet: Packet data.
+
+        Returns:
+            Unpacked field value.
+
+        """
+        with hold_warnings(hand_on=True) as held:
+            held.discard = self._discard_raised
+            value = super().unpack(buffer, packet)
+            held.discard = self._refused(value, packet)
+        return value
 
 
 class ForwardMatchField(FieldBase[_TC]):

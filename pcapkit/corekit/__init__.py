@@ -50,8 +50,8 @@ __all__ = [
     'BitField',
     'PaddingField',
 
-    'ConditionalField', 'PayloadField', 'SchemaField', 'SwitchField',
-    'ForwardMatchField', 'NoValueField',
+    'ConditionalField', 'PayloadField', 'SchemaField', 'RefusableSchemaField',
+    'SwitchField', 'ForwardMatchField', 'NoValueField',
 
     'ListField', 'OptionField',
 

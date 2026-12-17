@@ -27,6 +27,10 @@ Generic Data Fields
 
 .. autofunction:: pcapkit.corekit.fields.misc.nested_packet_context
 
+.. autoclass:: pcapkit.corekit.fields.misc.RefusableSchemaField
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.corekit.fields.misc.PayloadField
    :members:
    :show-inheritance:

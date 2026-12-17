@@ -74,6 +74,7 @@ __all__ = [
     'BytesField', 'StringField', 'BitField',                # text protocol fields
     'PaddingField',
     'ConditionalField', 'PayloadField', 'SchemaField',      # misc protocol fields
+    'RefusableSchemaField',
     'SwitchField', 'ForwardMatchField', 'NoValueField',
     'IPv4AddressField', 'IPv6AddressField',                 # IP address protocol fields
     'IPv4InterfaceField', 'IPv6InterfaceField',

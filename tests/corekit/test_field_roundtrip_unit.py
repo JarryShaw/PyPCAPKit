@@ -342,6 +342,13 @@ def field_cases() -> 'tuple[FieldCase, ...]':  # pylint: disable=too-many-locals
     cases.append(FieldCase(
         'SchemaField/variable', lambda: fmisc.SchemaField(schema=Inner),
         (Inner(x=0, y=0),), _wires(3)))
+    # Whether the layer refuses the value decides only where its warnings go (#3834).
+    for refused in (False, True):
+        cases.append(FieldCase(
+            f'RefusableSchemaField/refused={refused}',
+            lambda refused=refused: fmisc.RefusableSchemaField(
+                length=3, schema=Inner, refused=lambda *_: refused),
+            (Inner(x=1, y=2), Inner(x=0xFF, y=0xFFFF)), _wires(3)))
 
     cases.append(FieldCase(
         'ListField/bytes', lambda: named(fcoll.ListField(length=lambda pkt: pkt['n'])),
