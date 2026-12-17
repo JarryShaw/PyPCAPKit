@@ -192,11 +192,11 @@ class DCCPPacketTypeTests(DCCPTestCase):
         with self.assertRaisesRegex(self.ProtocolError, 'shorter than the 28 octets of a DCCP_Response'):
             self.DCCP(bytes(octets))
 
-    def test_a_data_offset_past_the_data_is_refused(self) -> None:
+    def test_a_data_offset_past_the_data_reads_short_on_its_own(self) -> None:
+        # #3799: on its own the data ending where the options would begin is the short read's (#2880)
         octets = bytearray(packet(2, x=False))
         octets[4] = 4
-        with self.assertRaisesRegex(self.ProtocolError, 'runs past the end of the data'):
-            self.DCCP(bytes(octets))
+        self.assertEqual(self.assertRoundTrip(bytes(octets)).info.__short_read__, ('options', 0))
 
     def test_a_refused_header_leaves_the_ip_payload_raw(self) -> None:
         octets = bytearray(packet(2, x=False))
@@ -205,6 +205,7 @@ class DCCPPacketTypeTests(DCCPTestCase):
             warnings.simplefilter('ignore')
             ip = self.IPv4(wire.ipv4(bytes(octets), proto=33))
         self.assertEqual(type(ip.payload).__name__, 'Raw')
+        self.assertEqual(ip.payload.info.error, 'DCCP: header length 16 runs past the end of the data (12 octets)')
 
     def test_the_ip_layer_dispatches_protocol_33(self) -> None:
         ip = self.IPv4(wire.ipv4(packet(2, data=b'hi', x=False), proto=33))

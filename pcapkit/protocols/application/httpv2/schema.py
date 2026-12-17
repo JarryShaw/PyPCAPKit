@@ -25,18 +25,19 @@ from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.protocols.application.http.const import _HTTP2_FRAME_SIZE
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
+from pcapkit.utilities.warnings import hold_warnings
 
 __all__ = [
     'HTTPv2',
 
-    'FrameType',
+    'FrameType', 'FrameField',
     'UnassignedFrame', 'DataFrame', 'HeadersFrame', 'PriorityFrame',
     'RSTStreamFrame', 'SettingsFrame', 'PushPromiseFrame', 'PingFrame',
     'GoawayFrame', 'WindowUpdateFrame', 'ContinuationFrame',
 ]
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
+    from typing import IO, Any, Optional
 
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
@@ -88,14 +89,21 @@ def http_frame_selector(pkt: 'dict[str, Any]') -> 'Field':
         pkt: Packet data.
 
     Returns:
-        Returns a :class:`~pcapkit.corekit.fields.misc.SchemaField` wrapped
-        :class:`~pcapkit.protocols.application.httpv2.schema.FrameType`
+        Returns a :class:`~pcapkit.protocols.application.httpv2.schema.FrameField`
+        wrapped :class:`~pcapkit.protocols.application.httpv2.schema.FrameType`
         instance.
 
     .. versionchanged:: 1.10.0
 
        A frame of fixed size whose Length ends inside its fields is read as a
        cut there, which the frame's short read records (:issue:`3273`).
+
+    .. versionchanged:: 1.12.1
+
+       The field is a
+       :class:`~pcapkit.protocols.application.httpv2.schema.FrameField`, so a
+       frame :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2`
+       refuses warns nothing first (:issue:`3798`).
 
     """
     type = cast('Enum_Frame', pkt['type'])
@@ -104,8 +112,8 @@ def http_frame_selector(pkt: 'dict[str, Any]') -> 'Field':
     # and by the buffer, so ``HTTPv2.read`` rejects a Length nothing backs.
     length = min(pkt['length'], pkt['__length__'])
     if pkt['length'] < _HTTP2_FRAME_SIZE.get(type, 0):
-        return SchemaField(length=length, schema=schema, packet={'__data_end__': True})
-    return SchemaField(length=length, schema=schema)
+        return FrameField(length=length, schema=schema, packet={'__data_end__': True})
+    return FrameField(length=length, schema=schema)
 
 
 def _padding_length(pkt: 'dict[str, Any]') -> 'int':
@@ -224,6 +232,39 @@ class FrameType(EnumSchema[Enum_Frame]):
         raw = sum(packet['flags'][f'bit_{bit}'] << bit for bit in range(8))
         self.__flags__ = flags | (raw & ~int(flags))
         return self
+
+
+class FrameField(SchemaField[FrameType]):
+    """The payload of an HTTP/2 frame, in the octets its Length declares.
+
+    .. versionadded:: 1.12.1
+
+    """
+
+    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'FrameType':
+        """Unpack the frame payload.
+
+        Args:
+            buffer: Field buffer.
+            packet: Packet data.
+
+        Returns:
+            Unpacked frame payload.
+
+        A payload :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2`
+        refuses takes the warnings of its read with it, the refusal being the
+        only signal (:issue:`3798`): one whose fields run past its Length, which
+        a field refuses, and one whose Length runs past the buffer. A payload
+        kept hands them on, as an option does.
+
+        """
+        with hold_warnings(hand_on=True) as held:
+            # NOTE: A field refusing the payload, or ``HTTPv2.read`` a Length past the buffer,
+            # takes the warnings of its read with it; a kept one hands them on (#3798).
+            held.discard = True
+            frame = super().unpack(buffer, packet)
+            held.discard = packet['length'] > self.length
+        return frame
 
 
 @schema_final

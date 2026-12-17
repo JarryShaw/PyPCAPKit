@@ -334,10 +334,10 @@ class DCCP(Schema):
         BytesField(length=3),
         lambda pkt: pkt['type']['type'] == RESET_TYPE,
     )
-    #: Options, cut short where the data is;
-    #: :meth:`DCCP.read <pcapkit.protocols.transport.dccp.protocol.DCCP.read>` refuses such a header.
+    #: Options, to the end of the header the Data Offset declares; a cut inside
+    #: them is the short read's (:issue:`3799`).
     options: 'list[Option]' = OptionField(
-        length=lambda pkt: max(min(pkt['offset'] * 4 - header_length(pkt['type']), pkt['__length__']), 0),
+        length=lambda pkt: max(pkt['offset'] * 4 - header_length(pkt['type']), 0),
         base_schema=Option,
         type_name='type',
         registry=Option.registry,
