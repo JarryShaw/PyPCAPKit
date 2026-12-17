@@ -8,13 +8,17 @@ than from the newest release tag. :file:`.github/workflows/stable-branch.yml` ru
 ``main``'s head through the REST API, as Sync Develop moves ``sync/main``.
 
 * :class:`TestTheWorkflow` pins the triggers, the concurrency, the permissions, the
-  ref the job runs on, the token the write spends and the script it runs, through
-  :func:`problems`; its mutation rows show each check failing.
+  ref and the release App's client id each job runs with, the token the write spends
+  and the script it runs, through :func:`problems`; its mutation rows show each check
+  failing.
+* :class:`TestTheGuard` runs a push to ``main`` without the App's client id or its key
+  (#3804), through :func:`guard_problems`: either way the run says which is missing and
+  mints no token. Its fault rows break each half.
 * :class:`TestTheScript` runs the script against a stand-in for :program:`gh`:
   ``stable`` created, moved or left alone, ``main`` read afresh rather than from the
   run, no other ref written, and a failed read or write.
 
-:mod:`tests.project.test_release_app_environment_2648` pins the job's environment,
+:mod:`tests.project.test_release_app_environment_2648` pins ``mirror``'s environment,
 key check and mint step, and :mod:`tests.project.test_sync_develop_2942` the helpers
 it shares.
 The ruleset on ``stable`` is a repository setting, which no test here can read.
@@ -29,12 +33,14 @@ import pathlib
 import re
 import subprocess  # nosec B404
 import sys
+import tempfile
 import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
 from tests import _workflows
-from tests._support import scale_timeout
+from tests._support import bash_argv, scale_timeout
+from tests.project.test_release_app_environment_2648 import BASH, CHECK_ENV, CHECK_STEP, MINT_STEP
 from tests.project.test_release_gates import evaluate_condition
 from util import stable_branch
 
@@ -50,6 +56,17 @@ STEP = 'Mirror main to stable'
 STABLE_REF = 'refs/heads/stable'
 CREATE = f'repos/{REPO}/git/refs'
 UPDATE = f'repos/{REPO}/git/refs/heads/stable'
+#: The name of ``explain`` and of its one step, which say why ``mirror`` skips.
+EXPLAIN = 'Say why stable is not mirrored'
+#: A client id and a key of the release App.
+CLIENT, KEY = 'Iv23example', 'a private key'
+#: Each warning of the guard: its title, and the name its message says is missing.
+NO_APP = ('No stable mirror without the release App', 'vars.RELEASE_APP_CLIENT_ID')
+NO_KEY = ("No stable mirror without the release App's key", 'RELEASE_APP_PRIVATE_KEY')
+#: A warning a step prints, by its title and its message.
+WARNING = re.compile(r'^::warning title=(?P<title>[^:\n]*)::(?P<message>.*)$', re.M)
+#: An ``if:`` reading the ref alone, and no client id.
+ON_MAIN = "${{ github.ref == 'refs/heads/main' }}"
 
 
 def step(job: 'dict[str, Any]', name: 'str') -> 'Optional[dict[str, Any]]':
@@ -66,19 +83,26 @@ def problems(spec: 'dict[str, Any]') -> 'list[str]':
     if spec.get('permissions') != {}:
         found.append(f"GITHUB_TOKEN holds {spec.get('permissions')!r} by default, not nothing")
     jobs = spec.get('jobs') or {}
-    if sorted(jobs) != ['mirror']:
-        return found + [f'its jobs are {sorted(jobs)}, not mirror alone']
-    job = jobs['mirror']
+    if sorted(jobs) != ['explain', 'mirror']:
+        return found + [f'its jobs are {sorted(jobs)}, not mirror and explain']
+    job, explain = jobs['mirror'], jobs['explain']
     if job.get('permissions') != {'contents': 'read'}:
         found.append(f"mirror's GITHUB_TOKEN holds {job.get('permissions')!r}, not contents read")
     if job.get('environment') != 'release-app':
         found.append(f"mirror names {job.get('environment')!r}, not release-app")
     if not 0 < job.get('timeout-minutes', 0) <= 5:
         found.append(f"mirror's cap is {job.get('timeout-minutes')!r} minutes, not at most 5")
-    for ref, runs in (('refs/heads/main', True), ('refs/heads/develop', False), ('refs/heads/feat/x', False),
-                      (STABLE_REF, False), ('refs/tags/v1.8.0', False)):
-        if evaluate_condition(job.get('if', 'true'), {'github': {'ref': ref}}) is not runs:
-            found.append(f"mirror {'skips' if runs else 'runs'} on {ref}")
+    # #3804: mirror runs on main with the release App's client id, explain there without it.
+    for ref, on_main in (('refs/heads/main', True), ('refs/heads/develop', False), ('refs/heads/feat/x', False),
+                         (STABLE_REF, False), ('refs/tags/v1.8.0', False)):
+        for client in (CLIENT, ''):
+            context = {'github': {'ref': ref}, 'vars': {'RELEASE_APP_CLIENT_ID': client}}
+            for job_id, runs in (('mirror', on_main and bool(client)), ('explain', on_main and not client)):
+                if evaluate_condition(jobs[job_id].get('if', 'true'), context) is not runs:
+                    found.append(f"{job_id} {'skips' if runs else 'runs'} on {ref} "
+                                 f"{'with' if client else 'without'} vars.RELEASE_APP_CLIENT_ID")
+    if explain.get('permissions', {}) != {} or 'environment' in explain:
+        found.append(f"explain holds {explain.get('permissions')!r} in {explain.get('environment')!r}, not nothing")
     move = step(job, STEP) or {}
     if move.get('env') != {'GH_TOKEN': '${{ steps.app.outputs.token }}'}:
         found.append(f"the mirror step spends {move.get('env')!r}, not the App's token alone")
@@ -92,6 +116,78 @@ def problems(spec: 'dict[str, Any]') -> 'list[str]':
     for word in ('github.token', 'secrets.GITHUB_TOKEN', 'git push', 'write-all'):
         if word in text:
             found.append(f'it names {word}')
+    return found
+
+
+def step_name(entry: 'dict[str, Any]') -> 'str':
+    """A step's name, or the action it uses where it has none."""
+    return entry.get('name') or str(entry.get('uses')).partition('@')[0]
+
+
+def shell(run: 'str', env: 'dict[str, str]') -> 'tuple[int, str, dict[str, str]]':
+    """``run`` as a step's :program:`bash` runs it, with ``env``: its exit status, what it prints and its outputs."""
+    with tempfile.TemporaryDirectory(prefix='pcapkit-3804-') as tmp:
+        output = pathlib.Path(tmp, 'output')
+        output.write_text('', encoding='utf-8')
+        result = subprocess.run(bash_argv('-eo', 'pipefail', '-c', run, executable=str(BASH)),  # nosec B603
+                                cwd=tmp, env={'PATH': os.environ.get('PATH', ''), **env, 'GITHUB_OUTPUT': str(output)},
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(30))
+        written = output.read_text(encoding='utf-8')
+    return result.returncode, result.stdout, dict(line.split('=', 1) for line in written.splitlines() if '=' in line)
+
+
+def push_to_main(spec: 'dict[str, Any]', client: 'str', key: 'str') -> 'tuple[list[str], str]':
+    """The steps a push to ``main`` runs, and what the guard's steps print, given the App's ``client`` id and ``key``.
+
+    Either is unset where empty. The guard's steps, the key check and ``explain``'s, run under
+    :program:`bash`; any other step is only listed.
+    """
+    ran, printed = [], ''  # type: list[str], str
+    for job in (spec.get('jobs') or {}).values():
+        context = {'github': {'ref': 'refs/heads/main'}, 'vars': {'RELEASE_APP_CLIENT_ID': client},
+                   'secrets': {'RELEASE_APP_PRIVATE_KEY': key}, 'steps': {}}  # type: dict[str, Any]
+        if not evaluate_condition(job.get('if', 'true'), context):
+            continue
+        for entry in job.get('steps') or []:
+            if not evaluate_condition(entry.get('if', 'true'), context):
+                continue
+            ran.append(step_name(entry))
+            if entry.get('name') not in (CHECK_STEP, EXPLAIN):
+                continue
+            env = {name: str(evaluate_condition(value, context)).lower()
+                   for name, value in (entry.get('env') or {}).items()}
+            code, stdout, outputs = shell(entry.get('run', ''), env)
+            printed += stdout
+            context['steps'][entry.get('id', '')] = {'outputs': outputs}
+            if code:
+                ran[-1] += ' (failed)'
+                break
+    return ran, printed
+
+
+def guard_problems(spec: 'dict[str, Any]') -> 'list[str]':
+    """Every way a push to ``main`` without the release App's client id or its key breaks the rule (#3804).
+
+    Without the client id, ``explain`` warns and ``mirror`` skips; with it but no key, the key check warns
+    and every step after it skips. Either way no step mints the token, so the run neither fails nor moves
+    ``stable``. With both, ``mirror`` runs every step and nothing warns. The key reaches its check as
+    whether it is set, never itself.
+    """
+    mirror = (spec.get('jobs') or {}).get('mirror') or {}
+    env = (step(mirror, CHECK_STEP) or {}).get('env')
+    found = [] if env == CHECK_ENV else [f"the key check's env is {env!r}, not whether the key is set"]
+    every = [step_name(entry) for entry in mirror.get('steps') or []]
+    for client, key, steps, warnings in ((CLIENT, KEY, every, []), ('', KEY, [EXPLAIN], [NO_APP]),
+                                         (CLIENT, '', [CHECK_STEP], [NO_KEY]), ('', '', [EXPLAIN], [NO_APP])):
+        missing = ' or '.join(name for (_, name), value in ((NO_APP, client), (NO_KEY, key)) if not value)
+        given = f'without {missing}' if missing else 'with both'
+        ran, printed = push_to_main(spec, client, key)
+        if ran != steps:
+            found.append(f'{given}, a push to main runs {ran}, not {steps}')
+        said = [(match['title'], match['message']) for match in WARNING.finditer(printed)]
+        if [title for title, _ in said] != [title for title, _ in warnings] or \
+                any(name not in message for (_, message), (_, name) in zip(said, warnings)):
+            found.append(f'{given}, a push to main warns {said}, not {warnings}')
     return found
 
 
@@ -139,6 +235,13 @@ class TestTheWorkflow(unittest.TestCase):
             'no cap on mirror': setting('jobs', 'mirror', 'timeout-minutes', value=None),
             'mirror on every ref': setting('jobs', 'mirror', 'if', value=None),
             'mirror on develop': setting('jobs', 'mirror', 'if', value="${{ github.ref == 'refs/heads/develop' }}"),
+            'mirror without the client id': setting('jobs', 'mirror', 'if', value=ON_MAIN),
+            'no explain': setting('jobs', 'explain', value=None),
+            'explain with the client id': setting('jobs', 'explain', 'if', value=ON_MAIN),
+            'explain on every ref': setting('jobs', 'explain', 'if', value=None),
+            'explain in release-app': setting('jobs', 'explain', 'environment', value='release-app'),
+            "explain's token given contents read": setting('jobs', 'explain', 'permissions',
+                                                           value={'contents': 'read'}),
             'a second job': setting('jobs', 'probe', value={'runs-on': 'ubuntu-latest', 'steps': [{'run': 'true'}]}),
             'the write on GITHUB_TOKEN': in_step(STEP, 'env', 'GH_TOKEN', value='${{ github.token }}'),
             'the write on secrets.GITHUB_TOKEN': in_step(STEP, 'env', 'GH_TOKEN',
@@ -152,6 +255,50 @@ class TestTheWorkflow(unittest.TestCase):
                 spec = _workflows.load(WORKFLOW)
                 mutate(spec)
                 self.assertTrue(problems(spec), label)
+
+
+@unittest.skipIf(not BASH, 'needs bash on PATH')
+class TestTheGuard(unittest.TestCase):
+    """#3804: without the release App's client id or its key, a push to ``main`` warns and mints no token."""
+
+    def test_the_guard_holds(self) -> None:
+        self.assertEqual(guard_problems(_workflows.load(WORKFLOW)), [])
+
+    def test_each_fault_is_caught(self) -> None:
+        def edit(job_id: 'str', name: 'str', changes: 'dict[str, Any]') -> 'Callable[[dict[str, Any]], None]':
+            """Set ``changes`` on step ``name`` of ``job_id``, or on the job if ``name`` is empty; ``None`` drops."""
+            def mutate(spec: 'dict[str, Any]') -> None:
+                node = step(spec['jobs'][job_id], name) if name else spec['jobs'][job_id]
+                assert node is not None, name
+                for key, value in changes.items():
+                    if value is None:
+                        node.pop(key, None)
+                    else:
+                        node[key] = value
+            return mutate
+
+        written = 'echo "set=$KEY_SET" >> "$GITHUB_OUTPUT"'
+        faults = {
+            # The client id's half.
+            'mirror without the client id': edit('mirror', '', {'if': ON_MAIN}),
+            'explain saying nothing': edit('explain', EXPLAIN, {'run': 'true'}),
+            'explain naming no variable': edit('explain', EXPLAIN, {
+                'run': 'echo "::warning title=No stable mirror without the release App::Set up the App."'}),
+            # The key's half.
+            "the key itself in the check's env": edit('mirror', CHECK_STEP, {
+                'env': {'KEY_SET': '${{ secrets.RELEASE_APP_PRIVATE_KEY }}'}}),
+            'the check saying nothing': edit('mirror', CHECK_STEP, {'run': written}),
+            'the check passing without the key': edit('mirror', CHECK_STEP,
+                                                      {'run': 'echo set=true >> "$GITHUB_OUTPUT"'}),
+            'the check failing without the key': edit('mirror', CHECK_STEP,
+                                                      {'run': f'{written}\n[ "$KEY_SET" = true ]'}),
+            'the mint without the key': edit('mirror', MINT_STEP, {'if': None}),
+        }
+        for fault, mutate in sorted(faults.items()):
+            with self.subTest(fault=fault):
+                spec = _workflows.load(WORKFLOW)
+                mutate(spec)
+                self.assertTrue(guard_problems(spec), fault)
 
 
 def done(returncode: 'int' = 0, stdout: 'str' = '', stderr: 'str' = '') -> 'subprocess.CompletedProcess[str]':
