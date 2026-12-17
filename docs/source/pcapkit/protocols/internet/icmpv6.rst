@@ -32,6 +32,9 @@ Octets      Bits        Name                    Description
    Update of :rfc:`6743` and the MPL Control Message of :rfc:`7731`
    (:issue:`3752`).
 
+   The Home Agent Address Discovery messages of :rfc:`6275` and :rfc:`3963`
+   are read and made (:issue:`3751`).
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.protocol.ICMPv6
    :no-members:
    :show-inheritance:
@@ -81,6 +84,8 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_redirect
    .. automethod:: _read_data_type_inverse_neighbor_discovery
    .. automethod:: _read_data_type_mldv2_report
+   .. automethod:: _read_data_type_haad_request
+   .. automethod:: _read_data_type_haad_reply
    .. automethod:: _read_data_type_experimental_mobility
    .. automethod:: _read_data_type_multicast_router_advertisement
    .. automethod:: _read_data_type_multicast_router_discovery
@@ -118,6 +123,8 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data_type_redirect
    .. automethod:: _make_data_type_inverse_neighbor_discovery
    .. automethod:: _make_data_type_mldv2_report
+   .. automethod:: _make_data_type_haad_request
+   .. automethod:: _make_data_type_haad_reply
    .. automethod:: _make_data_type_experimental_mobility
    .. automethod:: _make_data_type_multicast_router_advertisement
    .. automethod:: _make_data_type_multicast_router_discovery
@@ -879,6 +886,70 @@ decoding, ruled in review of :pr:`2874` (:issue:`2853`).
        ``Raw`` where they are fewer than ``icmp6typesminhdrlen`` gives for the
        type, 24 for an MLDv1 message and 8 for an MLDv2 Report (:issue:`3471`,
        :issue:`3523`) (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Home Agent Address Discovery message the capture cuts, or its
+       IPv6 Payload Length declares, short of its fixed part,
+       :meth:`ICMPv6.unpack
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`,
+       :data:`~pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH`
+     - unset
+     - as for a Neighbor Discovery message above: the built-in short read
+       (:issue:`2880`), fewer octets than the 4 of the ICMPv6 header kept as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` behind IPv6
+       (:issue:`1170`), and one its IPv6 Payload Length declares that short
+       read as cut at that length, the octets captured past it the IPv6
+       trailer, so that its frame rebuilds byte-exactly. The fixed part is the
+       8 octets of a Request or a Reply (:rfc:`6275#section-6.5`,
+       :rfc:`6275#section-6.6`). A fresh construction short of it is refused,
+       as it lacks fields those lay out (:issue:`3751`)
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_icmpv6`` throws at the first field the data does
+       not hold, ending the frame "Packet size limited during capture". For a
+       message its IPv6 Payload Length declares that short, tshark 5.0.0
+       reads each field that length holds, then throws at the next, marking
+       the frame "Malformed Packet: ICMPv6", so it is warned of on a parse and
+       a rebuild, as for a Neighbor Discovery message above (:issue:`3316`).
+       One that length leaves short of the ICMPv6 header is kept as ``Raw``
+       silently, as unset keeps it (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no such message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is refused silently, so kept as ``Raw`` behind IPv6, where its
+       frame rebuilds byte-exactly, as Scapy 2.8.0's
+       ``_IPv6GuessPayload`` reads it as ``Raw`` where the octets captured,
+       or those its IPv6 Payload Length counts, are fewer than the 8
+       ``icmp6typesminhdrlen`` gives for types 144 and 145; given such a
+       message on its own, ``ICMPv6HAADRequest`` and ``ICMPv6HAADReply``
+       raise at the first field it does not hold (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Home Agent Address Discovery Reply's octets past its whole
+       addresses,
+       :meth:`ICMPv6._read_data_type_haad_reply
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_haad_reply>`,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.haad_address_length`
+     - unset
+     - the remaining length gives the number of addresses
+       (:rfc:`6275#section-6.6`), so fewer than 16 octets past the whole ones
+       are warned of on a parse and a rebuild, kept as the message's
+       ``data``, and refused on a fresh construction. A message the capture
+       cuts is not checked, as an address may lie past the cut
+   * -
+     - ``wireshark``
+     - it is refused, and so is a fresh construction: ``dissect_icmpv6`` reads
+       16-octet addresses while octets of the message are left, and throws at
+       the one the message ends inside, marking the frame "Malformed Packet"
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Mobile IPv6 message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``ICMPv6HAADReply``
+       reads ``addresses`` as the whole addresses the message holds and the
+       octets past them as ``Raw``; a Reply the capture cuts is read so from
+       the octets captured, as ``IPv6.extract_padding`` gives Scapy those
+       alone as the message (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Multicast Router Advertisement's Advertisement Interval,
        :meth:`ICMPv6._read_data_type_multicast_router_advertisement
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_multicast_router_advertisement>`
@@ -993,6 +1064,14 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MLDv2RecordField
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.HomeAgentAddressDiscoveryRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.HomeAgentAddressDiscoveryReply
    :members:
    :show-inheritance:
 
@@ -1134,6 +1213,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.address_list_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.rdnss_address_length
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.haad_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_options
 
 Type Stubs
@@ -1160,6 +1240,10 @@ Type Stubs
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.PREF64Lifetime
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.HAADFlags
    :members:
    :show-inheritance:
 
@@ -1217,6 +1301,14 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.MulticastAddressRecord
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.HomeAgentAddressDiscoveryRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.HomeAgentAddressDiscoveryReply
    :members:
    :show-inheritance:
 
@@ -1366,6 +1458,7 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.IND_REQUIRED_OPTIONS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_MESSAGE_TYPES
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MPL_SEED_ID_LENGTH
 
 .. rubric:: Footnotes

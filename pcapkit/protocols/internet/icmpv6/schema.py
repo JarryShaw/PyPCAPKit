@@ -15,7 +15,8 @@ from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
-from pcapkit.protocols.internet.icmpv6.const import MLD_FIXED_LENGTH, ND_OPTIONS_OFFSET
+from pcapkit.protocols.internet.icmpv6.const import (MIPV6_FIXED_LENGTH, MLD_FIXED_LENGTH,
+                                                     ND_OPTIONS_OFFSET)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import frame_depth, scapy_nd_option_reader, scapy_reads_captured
@@ -28,7 +29,8 @@ __all__ = [
     'ICMPv6Type', 'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
+    'Redirect', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
+    'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MLDv2QueryExtension', 'MulticastAddressRecord',
@@ -144,6 +146,18 @@ if TYPE_CHECKING:
         #: Prefix Length Code.
         plc: int
 
+    class HAADFlags(TypedDict):
+        """Home Agent Address Discovery flags and Reserved (:rfc:`3963#section-7.1`, :rfc:`3963#section-7.2`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Mobile Router Support flag.
+        r_flag: int
+        #: Reserved.
+        reserved: int
+
     class ExtendedEchoRequestFlags(TypedDict):
         """Reserved bits and L bit of an Extended Echo Request message (:rfc:`8335#section-2`).
 
@@ -192,9 +206,9 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     # NOTE: ``type``, ``code`` and ``checksum`` have already been deducted
     # from ``__length__``, so it is exactly the message body length.
     length = cast('int', pkt['__length__'])
-    fixed = ND_OPTIONS_OFFSET.get(type, MLD_FIXED_LENGTH.get(type))
+    fixed = ND_OPTIONS_OFFSET.get(type, MLD_FIXED_LENGTH.get(type, MIPV6_FIXED_LENGTH.get(type)))
     # NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848), and
-    # an ND or MLD message they declare short of its fixed part ends there, its fields past it read as cut (#3516).
+    # a message they declare short of its fixed part ends there, its fields past it read as cut (#3516, #3751).
     cut = not frame_depth.get() or fixed is not None and length < fixed - 4
     packet = {'__data_end__': True} if cut else {}
     return SchemaField(length=length, schema=schema, packet=packet)
@@ -747,6 +761,29 @@ def _scapy_address_length(pkt: 'dict[str, Any]', length: 'int') -> 'int':
     if _scapy_to_length.get() or _capture_cut(pkt) and not scapy_reads_captured.get():
         return length
     return min(length, _scapy_octets_left(pkt, 'data') // 16 * 16)
+
+
+def haad_address_length(pkt: 'dict[str, Any]') -> 'int':
+    """Length of :attr:`HomeAgentAddressDiscoveryReply.addresses`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        16 octets for each whole address the message has left, as its
+        remaining length gives their number (:rfc:`6275#section-6.6`), the
+        rest left to :attr:`HomeAgentAddressDiscoveryReply.data`. Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, of a message the
+        capture cuts, those of the whole addresses captured, as Scapy 2.8.0's
+        ``IP6ListField`` reads ``ICMPv6HAADReply``'s ``addresses`` from the
+        octets captured as the whole message.
+
+    .. versionadded:: 1.13.0
+
+    """
+    if config.MIMIC == 'scapy':
+        return _scapy_octets_left(pkt, 'data') // 16 * 16
+    return max(cast('int', pkt['__length__']), 0) // 16 * 16
 
 
 @schema_final
@@ -2043,6 +2080,57 @@ class InverseNeighborDiscovery(ICMPv6Type, code=[Enum_Type.Inverse_Neighbor_Disc
 
     if TYPE_CHECKING:
         def __init__(self, reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...
+
+
+@schema_final
+class HomeAgentAddressDiscoveryRequest(ICMPv6Type, code=Enum_Type.Home_Agent_Address_Discovery_Request_Message):
+    """Header schema for Home Agent Address Discovery Request messages (:rfc:`6275#section-6.5`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Mobile Router Support flag (:rfc:`3963#section-7.1`) and Reserved.
+    flags: 'HAADFlags' = BitField(length=2, namespace={
+        'r_flag': (0, 1),
+        'reserved': (1, 15),
+    })
+    #: Octets past the eight :rfc:`6275#section-6.5` defines, what the message
+    #: leaves.
+    data: 'bytes' = PayloadField()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', flags: 'HAADFlags', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@schema_final
+class HomeAgentAddressDiscoveryReply(ICMPv6Type, code=Enum_Type.Home_Agent_Address_Discovery_Reply_Message):
+    """Header schema for Home Agent Address Discovery Reply messages (:rfc:`6275#section-6.6`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Mobile Router Support flag (:rfc:`3963#section-7.2`) and Reserved.
+    flags: 'HAADFlags' = BitField(length=2, namespace={
+        'r_flag': (0, 1),
+        'reserved': (1, 15),
+    })
+    #: Home Agent Addresses, see :func:`haad_address_length`.
+    addresses: 'list[IPv6Address]' = ListField(
+        length=haad_address_length,
+        item_type=IPv6AddressField(),
+    )
+    #: Octets past the whole addresses, what the message leaves.
+    data: 'bytes' = PayloadField()
+
+    if TYPE_CHECKING:
+        def __init__(self, id: 'int', flags: 'HAADFlags',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     addresses: 'list[IPv6Address | str | bytes | int]', data: 'bytes') -> 'None': ...
 
 
 @schema_final

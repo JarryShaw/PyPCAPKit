@@ -9,7 +9,7 @@ from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 
 __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENGTH', 'IND_REQUIRED_OPTIONS',
-           'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'MPL_SEED_ID_LENGTH']
+           'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'MIPV6_FIXED_LENGTH', 'MPL_SEED_ID_LENGTH']
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).
@@ -79,6 +79,16 @@ ND_OPTIONS_OFFSET = {
     Enum_Type.Redirect_Message: 40,
     Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: 8,
     Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 8,
+}
+
+#: Octets of each Home Agent Address Discovery message ahead of what its length
+#: decides, the ICMPv6 header's included, by its type (:rfc:`6275#section-6.5`,
+#: :rfc:`6275#section-6.6`).
+#:
+#: .. versionadded:: 1.13.0
+MIPV6_FIXED_LENGTH = {
+    Enum_Type.Home_Agent_Address_Discovery_Request_Message: 8,
+    Enum_Type.Home_Agent_Address_Discovery_Reply_Message: 8,
 }
 
 #: Octets of an MPL Seed Info's seed-id, by its S field (:rfc:`7731#section-6.3`).

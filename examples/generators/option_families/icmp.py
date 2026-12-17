@@ -203,6 +203,11 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: {
             'options': [ND_SLLA, (2, ND_SLLA[1]), (10, {'addresses': [ND_DESTINATION]})],
         },
+        # Home Agent Address Discovery [RFC 6275 sections 6.5 and 6.6], the R flag a mobile
+        # router sets [RFC 3963 section 7.1].
+        Enum_Type.Home_Agent_Address_Discovery_Request_Message: {'id': 0x1234, 'r_flag': True},
+        Enum_Type.Home_Agent_Address_Discovery_Reply_Message: {'id': 0x1234, 'r_flag': True,
+                                                               'addresses': [ND_DESTINATION]},
         Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby: {
             'subtype': 0, 'body': {'options': [dict(ICMPV4_CARD)]},
         },

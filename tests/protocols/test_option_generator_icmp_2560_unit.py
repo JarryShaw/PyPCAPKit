@@ -131,7 +131,8 @@ ND_DESTINATION = bytes.fromhex('20010db8' + '0' * 22 + '01')
 
 #: ICMPv6 type -> the data model it parses into, and its body after the 4-octet
 #: header (:rfc:`4443#section-3`, :rfc:`4443#section-4`, :rfc:`2710#section-3`,
-#: :rfc:`9777#section-5`, :rfc:`4861#section-4`, :rfc:`3122#section-2`).
+#: :rfc:`9777#section-5`, :rfc:`4861#section-4`, :rfc:`3122#section-2`,
+#: :rfc:`6275#section-6.5`, :rfc:`6275#section-6.6`).
 ICMPV6 = {
     # A zero Length, unused (RFC 4884 section 4.4)
     1: ('DestinationUnreachable', bytes(4) + QUOTED6),
@@ -165,6 +166,9 @@ ICMPV6 = {
     # Flags, one record: type 4, one word of aux data, one source.
     143: ('MLDv2Report', bytes.fromhex('8000' '0001' '04' '01' '0001') + MLD_GROUP + MLD_SOURCE
           + b'AUX!'),
+    # Identifier, then the R flag and 15 reserved bits; a Reply's one home agent.
+    144: ('HomeAgentAddressDiscoveryRequest', bytes.fromhex('1234' '8000')),
+    145: ('HomeAgentAddressDiscoveryReply', bytes.fromhex('1234' '8000') + ND_DESTINATION),
     # Subtype 0, CARD, and Reserved; a CARD Request option: Type 138, Length 1, Version 1
     # and the C flag, Sequence Number 1 (RFC 4065 section 8, RFC 4066 section 5.1.2.1).
     150: ('ExperimentalMobility', bytes.fromhex('00' '000000' '8a' '01' '2800' '00000001')),

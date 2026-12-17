@@ -29,7 +29,8 @@ __all__ = [
     'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDv1', 'MLDv2Query', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
+    'Redirect', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
+    'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MulticastAddressRecord', 'ILNPLocator', 'MPLSeedInfo',
@@ -538,6 +539,53 @@ class InverseNeighborDiscovery(ICMPv6):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      reserved: 'bytes', options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+
+
+@info_final
+class HomeAgentAddressDiscoveryRequest(ICMPv6):
+    """Data model for a Home Agent Address Discovery Request (type 144, :rfc:`6275#section-6.5`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: Mobile Router Support flag (:rfc:`3963#section-7.1`).
+    r_flag: 'bool'
+    #: Reserved, the 15 bits after the flag, as captured.
+    reserved: 'int'
+    #: Octets past the eight :rfc:`6275#section-6.5` defines, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', r_flag: 'bool', reserved: 'int', data: 'bytes') -> 'None': ...
+
+
+@info_final
+class HomeAgentAddressDiscoveryReply(ICMPv6):
+    """Data model for a Home Agent Address Discovery Reply (type 145, :rfc:`6275#section-6.6`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: Mobile Router Support flag (:rfc:`3963#section-7.2`).
+    r_flag: 'bool'
+    #: Reserved, the 15 bits after the flag, as captured.
+    reserved: 'int'
+    #: Home Agent Addresses.
+    addresses: 'tuple[IPv6Address, ...]'
+    #: Octets past the whole addresses, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', r_flag: 'bool', reserved: 'int', addresses: 'tuple[IPv6Address, ...]',
+                     data: 'bytes') -> 'None': ...
 
 
 @info_final

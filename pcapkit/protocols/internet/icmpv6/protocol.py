@@ -47,9 +47,10 @@ from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, IND_REQUIRED_OPTIONS,
-                                                     MLD_FIXED_LENGTH, MLDV2_QUERY_SOURCES_OFFSET,
-                                                     MPL_SEED_ID_LENGTH, ND_MESSAGE_TYPES,
-                                                     ND_OPTIONS_OFFSET, PREF64_PREFIX_LENGTH)
+                                                     MIPV6_FIXED_LENGTH, MLD_FIXED_LENGTH,
+                                                     MLDV2_QUERY_SOURCES_OFFSET, MPL_SEED_ID_LENGTH,
+                                                     ND_MESSAGE_TYPES, ND_OPTIONS_OFFSET,
+                                                     PREF64_PREFIX_LENGTH)
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
@@ -62,6 +63,10 @@ from pcapkit.protocols.internet.icmpv6.data import Echo as Data_Echo
 from pcapkit.protocols.internet.icmpv6.data import ExperimentalMobility as Data_ExperimentalMobility
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoReply as Data_ExtendedEchoReply
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoRequest as Data_ExtendedEchoRequest
+from pcapkit.protocols.internet.icmpv6.data import \
+    HomeAgentAddressDiscoveryReply as Data_HomeAgentAddressDiscoveryReply
+from pcapkit.protocols.internet.icmpv6.data import \
+    HomeAgentAddressDiscoveryRequest as Data_HomeAgentAddressDiscoveryRequest
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentInformationOption as Data_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
@@ -121,6 +126,10 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import ExtendedEchoReply as Schema_ExtendedEchoReply
 from pcapkit.protocols.internet.icmpv6.schema import \
     ExtendedEchoRequest as Schema_ExtendedEchoRequest
+from pcapkit.protocols.internet.icmpv6.schema import \
+    HomeAgentAddressDiscoveryReply as Schema_HomeAgentAddressDiscoveryReply
+from pcapkit.protocols.internet.icmpv6.schema import \
+    HomeAgentAddressDiscoveryRequest as Schema_HomeAgentAddressDiscoveryRequest
 from pcapkit.protocols.internet.icmpv6.schema import \
     HomeAgentInformationOption as Schema_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6 as Schema_ICMPv6
@@ -267,6 +276,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Version 2 Multicast Listener Report
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mldv2_report`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mldv2_report`
+       * - Home Agent Address Discovery Request
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_haad_request`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_haad_request`
+       * - Home Agent Address Discovery Reply
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_haad_reply`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_haad_reply`
        * - Experimental Mobility
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_experimental_mobility`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_experimental_mobility`
@@ -380,6 +395,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Locator Update (:rfc:`6743`) and the MPL Control Message (:rfc:`7731`)
        (:issue:`3752`).
 
+       Decodes the Home Agent Address Discovery messages of :rfc:`6275` and
+       :rfc:`3963` (:issue:`3751`).
+
     """
 
     ##########################################################################
@@ -411,6 +429,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: 'inverse_neighbor_discovery',
             Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 'inverse_neighbor_discovery',
             Enum_Type.Version_2_Multicast_Listener_Report: 'mldv2_report',
+            Enum_Type.Home_Agent_Address_Discovery_Request_Message: 'haad_request',
+            Enum_Type.Home_Agent_Address_Discovery_Reply_Message: 'haad_reply',
             Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby:
                                                            'experimental_mobility',
             Enum_Type.Multicast_Router_Advertisement:      'multicast_router_advertisement',
@@ -528,16 +548,19 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         message reads as where the capture cuts the message at its end, so
         refused where that reading is (:issue:`3517`).
 
-        Under ``'scapy'``, a Neighbor Discovery, Inverse Neighbor Discovery or
-        MLD message whose data ends inside its fixed part, short of the options
+        Under ``'scapy'``, a Neighbor Discovery, Inverse Neighbor Discovery,
+        MLD or Home Agent Address Discovery message whose data ends inside its
+        fixed part, short of the options
         :data:`~pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET`
         places or of the octets
-        :data:`~pcapkit.protocols.internet.icmpv6.const.MLD_FIXED_LENGTH`
+        :data:`~pcapkit.protocols.internet.icmpv6.const.MLD_FIXED_LENGTH` or
+        :data:`~pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH`
         gives, is refused, as Scapy 2.8.0's ``_IPv6GuessPayload`` reads it as
         ``Raw``, so behind IPv6 it is kept as
         :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3471`,
-        :issue:`3488`, :issue:`3523`). The header :meth:`from_data` makes from
-        a cut data model reads as its parse read it.
+        :issue:`3488`, :issue:`3523`, :issue:`3751`). The header
+        :meth:`from_data` makes from a cut data model reads as its parse read
+        it.
 
         A Neighbor Discovery, Inverse Neighbor Discovery or MLD message its
         frame declares short of its fixed part is read as cut at that length,
@@ -553,36 +576,40 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         as is an MLDv2 Report short of its Number of Records
         (:rfc:`9777#section-5.2`). Under ``'wireshark'``, as tshark 5.0.0 marks
         such a frame "Malformed Packet: ICMPv6", a parse and a rebuild warn of
-        it (:issue:`3316`, :issue:`3516`, :issue:`3523`).
+        it (:issue:`3316`, :issue:`3516`, :issue:`3523`). So it is for a Home
+        Agent Address Discovery message short of the octets
+        :data:`~pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH`
+        gives, which hold the fields its RFC lays out (:issue:`3751`).
 
         Raises:
             ProtocolError: If, under :data:`~pcapkit.utilities.config.MIMIC`
                 ``'scapy'``, the data ends inside the fixed part of a Neighbor
-                Discovery, Inverse Neighbor Discovery or MLD message
-                (:issue:`3471`, :issue:`3488`, :issue:`3523`); if the length a
-                frame declares such a message ends inside the ICMPv6 header; or
-                if a construction ends one inside its fixed part
-                (:issue:`3516`, :issue:`3523`).
+                Discovery, Inverse Neighbor Discovery, MLD or Home Agent
+                Address Discovery message (:issue:`3471`, :issue:`3488`,
+                :issue:`3523`, :issue:`3751`); if the length a frame declares a
+                message with a fixed part ends inside the ICMPv6 header; or if
+                a construction ends one inside its fixed part (:issue:`3516`,
+                :issue:`3523`, :issue:`3751`).
 
         Warns:
             ProtocolWarning: If, under ``'wireshark'``, the length a frame
-                declares a Neighbor Discovery, Inverse Neighbor Discovery or
-                MLD message ends inside its fixed part (:issue:`3516`,
-                :issue:`3523`).
+                declares a message with a fixed part ends inside it
+                (:issue:`3516`, :issue:`3523`, :issue:`3751`).
 
         .. versionadded:: 1.10.0
 
         """
         data = self._data
         kind = data[0] if data else None
-        fixed = 0 if kind is None else ND_OPTIONS_OFFSET.get(kind, MLD_FIXED_LENGTH.get(kind, 0))
-        # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads an ND or MLD message cut inside its fixed part as ``Raw``
-        # (#3471, #3488, #3523).
+        fixed = 0 if kind is None else ND_OPTIONS_OFFSET.get(
+            kind, MLD_FIXED_LENGTH.get(kind, MIPV6_FIXED_LENGTH.get(kind, 0)))
+        # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads an ND, MLD or Home Agent Address Discovery message cut
+        # inside its fixed part as ``Raw`` (#3471, #3488, #3523, #3751).
         if config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < fixed:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} '
                                 f'octet(s) hold no {fixed}-octet fixed part')
-        # NOTE: An ND or MLD message its frame declares short of its fixed part is cut there, as a capture cut
-        # there is (#3516, #3523): short of the ICMPv6 header it is kept as ``Raw`` behind the frame (#1170).
+        # NOTE: An ND, MLD or Home Agent Address Discovery message its frame declares short of its fixed part is cut
+        # there, as a capture cut is (#3516, #3523, #3751): short of the ICMPv6 header, ``Raw`` (#1170).
         declared = bool(frame_depth.get()) and length is not None and length < fixed
         if declared and cast('int', length) < 4:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] ICMP length {length} holds no ICMPv6 header')
@@ -711,8 +738,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 is not two octets; or if ``body`` gives a Multicast Router
                 Advertisement an Advertisement Interval other than ``code``
                 (:rfc:`4286#section-3.2`). A Neighbor Discovery, Inverse
-                Neighbor Discovery or MLD message it makes short of its fixed
-                part is refused as it is read, see :meth:`unpack`.
+                Neighbor Discovery, MLD or Home Agent Address Discovery message
+                it makes short of its fixed part is refused as it is read, see
+                :meth:`unpack`.
             UnexpectedKeyword: If ``body`` is a :obj:`dict` holding a key that
                 the type's builder does not take (:issue:`3600`).
 
@@ -724,6 +752,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         .. versionchanged:: 1.13.0
 
+           A Home Agent Address Discovery message made short of its fixed part
+           is refused (:issue:`3751`).
+
            A Multicast Router Advertisement whose Advertisement Interval is not
            ``code`` is refused (:issue:`3752`).
 
@@ -731,9 +762,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
 
         if isinstance(body, bytes):
-            # NOTE: An ND or MLD body ends with its octets, so one short of its fixed part reads as cut there,
-            # for ``unpack`` to refuse (#3516, #3523).
-            packet = {'__data_end__': True} if type_val in ND_OPTIONS_OFFSET or type_val in MLD_FIXED_LENGTH else {}
+            # NOTE: An ND, MLD or Home Agent Address Discovery body ends with its octets, so one short of its fixed
+            # part reads as cut there, for ``unpack`` to refuse (#3516, #3523, #3751).
+            ended = type_val in ND_OPTIONS_OFFSET or type_val in MLD_FIXED_LENGTH or type_val in MIPV6_FIXED_LENGTH
+            packet = {'__data_end__': True} if ended else {}
             try:
                 data_val = Schema_ICMPv6Type.registry[type_val].unpack(  # pylint: disable=unsubscriptable-object
                     body, len(body), packet)  # type: Schema_ICMPv6Type
@@ -1822,6 +1854,110 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             flags=schema.flags,
             num_records=schema.num_records,
             records=records,
+            data=schema.data,
+        )
+
+    def _read_data_type_haad_request(self, schema: 'Schema_HomeAgentAddressDiscoveryRequest', *,
+                                     header: 'Schema_ICMPv6',
+                                     length: 'int') -> 'Data_HomeAgentAddressDiscoveryRequest':
+        """Read Mobile IPv6 Home Agent Address Discovery Request message.
+
+        Structure of Home Agent Address Discovery Request message
+        [:rfc:`6275#section-6.5`, :rfc:`3963#section-7.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |          Identifier           |R|          Reserved           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_HomeAgentAddressDiscoveryRequest(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            id=schema.id,
+            r_flag=bool(schema.flags['r_flag']),
+            reserved=schema.flags['reserved'],
+            data=schema.data,
+        )
+
+    def _read_data_type_haad_reply(self, schema: 'Schema_HomeAgentAddressDiscoveryReply', *,
+                                   header: 'Schema_ICMPv6',
+                                   length: 'int') -> 'Data_HomeAgentAddressDiscoveryReply':
+        """Read Mobile IPv6 Home Agent Address Discovery Reply message.
+
+        Structure of Home Agent Address Discovery Reply message
+        [:rfc:`6275#section-6.6`, :rfc:`3963#section-7.2`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |          Identifier           |R|          Reserved           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           .                      Home Agent Addresses                     .
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The remaining length gives the number of addresses, so octets past
+        the whole ones break the format; a message the capture cut is not
+        checked for them.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: On a construction, if octets follow the whole
+                addresses, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'scapy'``; on a parse too under ``'wireshark'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, octets follow the
+                whole addresses, unless :data:`~pcapkit.utilities.config.MIMIC`
+                is ``'scapy'``, which reads them silently.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: Wireshark reads addresses to the message's end, throwing at one the message ends inside; Scapy 2.8.0
+        # reads the octets past the whole ones as ``Raw``.
+        if schema.data and not self._cut_short(schema):
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: {len(schema.data)} octet(s) past '
+                          'the whole Home Agent Addresses', mimic=self._mimic(wireshark='refuse', scapy='accept'))
+        return Data_HomeAgentAddressDiscoveryReply(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            id=schema.id,
+            r_flag=bool(schema.flags['r_flag']),
+            reserved=schema.flags['reserved'],
+            addresses=tuple(schema.addresses),
             data=schema.data,
         )
 
@@ -3715,6 +3851,83 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             num_records=num_records,
             records=record_list,
             data=data,
+        )
+
+    def _make_data_type_haad_request(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                     message: 'Optional[Data_HomeAgentAddressDiscoveryRequest]' = None, /, *,
+                                     id: 'int' = 0, r_flag: 'bool' = False, reserved: 'int' = 0,  # pylint: disable=redefined-builtin
+                                     data: 'bytes' = b'',
+                                     **kwargs: 'Any') -> 'Schema_HomeAgentAddressDiscoveryRequest':
+        """Make Mobile IPv6 Home Agent Address Discovery Request message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            id: identifier.
+            r_flag: Mobile Router Support flag.
+            reserved: the 15 bits after the flag.
+            data: octets past the eight :rfc:`6275#section-6.5` defines.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            id, r_flag, reserved, data = message.id, message.r_flag, message.reserved, message.data
+        return Schema_HomeAgentAddressDiscoveryRequest(
+            id=self._make_uint(id, bits=16, name='identifier'),
+            flags={
+                'r_flag': self._make_uint(r_flag, bits=1, name='r_flag'),
+                'reserved': self._make_uint(reserved, bits=15, name='reserved'),
+            },
+            data=bytes(data),
+        )
+
+    def _make_data_type_haad_reply(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                   message: 'Optional[Data_HomeAgentAddressDiscoveryReply]' = None, /, *,
+                                   id: 'int' = 0, r_flag: 'bool' = False, reserved: 'int' = 0,  # pylint: disable=redefined-builtin
+                                   addresses: 'Iterable[IPv6Address | str | bytes | int]' = (),
+                                   data: 'bytes' = b'',
+                                   **kwargs: 'Any') -> 'Schema_HomeAgentAddressDiscoveryReply':
+        """Make Mobile IPv6 Home Agent Address Discovery Reply message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            id: identifier.
+            r_flag: Mobile Router Support flag.
+            reserved: the 15 bits after the flag.
+            addresses: Home Agent Addresses.
+            data: octets past the addresses, which
+                :meth:`_read_data_type_haad_reply` refuses.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            id, r_flag, reserved = message.id, message.r_flag, message.reserved
+            addresses, data = message.addresses, message.data
+        return Schema_HomeAgentAddressDiscoveryReply(
+            id=self._make_uint(id, bits=16, name='identifier'),
+            flags={
+                'r_flag': self._make_uint(r_flag, bits=1, name='r_flag'),
+                'reserved': self._make_uint(reserved, bits=15, name='reserved'),
+            },
+            addresses=list(addresses),
+            data=bytes(data),
         )
 
     def _make_data_type_experimental_mobility(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument

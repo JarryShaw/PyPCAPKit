@@ -32,6 +32,10 @@ from pcapkit.protocols.internet.icmpv6.schema import ExtendedEchoReply as Schema
 from pcapkit.protocols.internet.icmpv6.schema import \
     ExtendedEchoRequest as Schema_ExtendedEchoRequest
 from pcapkit.protocols.internet.icmpv6.schema import \
+    HomeAgentAddressDiscoveryReply as Schema_HomeAgentAddressDiscoveryReply
+from pcapkit.protocols.internet.icmpv6.schema import \
+    HomeAgentAddressDiscoveryRequest as Schema_HomeAgentAddressDiscoveryRequest
+from pcapkit.protocols.internet.icmpv6.schema import \
     HomeAgentInformationOption as Schema_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6 as Schema_ICMPv6
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6Type as Schema_ICMPv6Type
@@ -95,6 +99,10 @@ from pcapkit.protocols.internet.icmpv6.data import Echo as Data_Echo
 from pcapkit.protocols.internet.icmpv6.data import ExperimentalMobility as Data_ExperimentalMobility
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoReply as Data_ExtendedEchoReply
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoRequest as Data_ExtendedEchoRequest
+from pcapkit.protocols.internet.icmpv6.data import \
+    HomeAgentAddressDiscoveryReply as Data_HomeAgentAddressDiscoveryReply
+from pcapkit.protocols.internet.icmpv6.data import \
+    HomeAgentAddressDiscoveryRequest as Data_HomeAgentAddressDiscoveryRequest
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentInformationOption as Data_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
