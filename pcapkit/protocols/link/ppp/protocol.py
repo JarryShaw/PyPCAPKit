@@ -1064,7 +1064,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
         if getattr(self.__header__, '__short_read__', None) is None:
             if packet.type not in list(Enum_BAPType):
                 raise ProtocolError(f'{self.alias}: unknown BAP datagram type: {packet.type!r}')
-            if packet.response_code is not None and packet.length < 5:
+            if packet.type in PPP_BAP_RESPONSES and packet.length < 5:
                 raise ProtocolError(f'{self.alias}: BAP {packet.type.name} of {packet.length} octet(s) '
                                     'has no Response Code')
         return Data_BAPPacket(

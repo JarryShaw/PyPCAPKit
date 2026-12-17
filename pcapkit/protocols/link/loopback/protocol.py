@@ -42,7 +42,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import IO, Any, DefaultDict, Iterable, Mapping, Optional, Type
+    from typing import IO, Any, ClassVar, DefaultDict, Iterable, Mapping, Optional, Type
 
     from typing_extensions import Literal
 
@@ -114,6 +114,12 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
             30: ModuleDescriptor('pcapkit.protocols.internet.ipv6.protocol', 'IPv6'),
         },
     )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
+
+    #: Width in bits of the 4-octet address family a key of :attr:`__proto__` is
+    #: read from, against which a registrar checks one (:issue:`3777`). No enum
+    #: names the families, so its registrar takes a bare :class:`int` alone
+    #: (:issue:`2511`).
+    __proto_bits__: 'ClassVar[int]' = 32
 
     ##########################################################################
     # Properties.

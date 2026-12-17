@@ -141,7 +141,8 @@ def register_loopback(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | T
 
     Raises:
         RegistryError: If ``code`` is not an :class:`int` (a :class:`bool` is
-            not accepted, even though it is one), or is a member of an enum, or
+            not accepted, even though it is one), is a member of an enum or is
+            outside the 32-bit address family's ``0`` to ``4294967295``, or
             ``protocol`` is not a :class:`~pcapkit.protocols.protocol.ProtocolBase`
             subclass.
 
@@ -269,7 +270,8 @@ def register_frad(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[
 
     Raises:
         RegistryError: If ``code`` is not an :class:`int` (a :class:`bool` is
-            not accepted, even though it is one), or is a member of an enum.
+            not accepted, even though it is one), is a member of an enum, or is
+            outside the 8-bit NLPID's ``0`` to ``255``.
 
     """
     _check_code(code, None, FRAD)
@@ -488,7 +490,8 @@ def register_netlink(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Ty
 
     Raises:
         RegistryError: If ``code`` is not an :class:`int` (a :class:`bool` is
-            not accepted, even though it is one), or is a member of an enum.
+            not accepted, even though it is one), is a member of an enum, or is
+            outside the 16-bit ``nlmsg_type``'s ``0`` to ``65535``.
 
     """
     _check_code(code, None, Netlink)

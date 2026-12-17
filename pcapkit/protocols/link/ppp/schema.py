@@ -365,6 +365,11 @@ class BAPPacket(ControlPacket, code=Enum_Protocol.BAP):
 
     .. versionadded:: 1.12.0
 
+    .. versionchanged:: 1.12.1
+
+       A Response datagram's Response Code is read only where its Length holds
+       it (:issue:`3783`).
+
     """
 
     #: Type.
@@ -373,10 +378,11 @@ class BAPPacket(ControlPacket, code=Enum_Protocol.BAP):
     identifier: 'int' = UInt8Field()
     #: Length, of the fixed fields, the Response Code and the options.
     length: 'int' = UInt16Field()
-    #: Response Code, of a Response datagram.
+    #: Response Code, of a Response datagram whose Length holds it.
     response_code: 'Enum_BAPResponseCode' = ConditionalField(
         EnumField(length=1, namespace=Enum_BAPResponseCode),
-        lambda pkt: pkt['type'] in PPP_BAP_RESPONSES,
+        # NOTE: The octets past the Length are padding (RFC 2125 Section 5.5), not a Response Code (#3783).
+        lambda pkt: pkt['type'] in PPP_BAP_RESPONSES and pkt['length'] >= 5,
     )
     #: BAP Datagram Options.
     options: 'list[Option]' = ListField(

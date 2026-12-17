@@ -19,8 +19,9 @@ These checks pin that:
   reads it, and :mod:`pcapkit.toolkit.pypcapfile`, a reader of several, binds
   none of those names at all;
 * :class:`TestNotReinlined` -- no module in :data:`SWEPT`, the homes included,
-  spells a homed value anywhere but in the home's own definition, or as the
-  field width a value helper takes (see :func:`_field_widths`): not as an
+  spells a homed value anywhere but in the home's own definition, or as a
+  field width, which a value helper takes or ``__proto_bits__`` declares (see
+  :func:`_field_widths`): not as an
   operand, a call argument, a subscript, a default, a returned value, a tuple
   or table element, a branch of a conditional, nor an assignment at any level.
   Each match that means something else is listed in :data:`NOT_A_COPY` or
@@ -999,7 +1000,9 @@ _WIDTHS = {'_make_uint': 'bits', '_make_sint': 'bits', '_make_index': 'bits', '_
 
 
 def _field_widths(tree: 'ast.Module') -> 'set[int]':
-    """``id`` of every constant given as a width to a :data:`_WIDTHS` helper.
+    """``id`` of every constant given as a width to a :data:`_WIDTHS` helper, or
+    declared as ``__proto_bits__``, the width of the field a registry's keys are
+    read from (#3777).
 
     A field's own width, not a copy of a homed constant that shares its value.
 
@@ -1011,6 +1014,10 @@ def _field_widths(tree: 'ast.Module') -> 'set[int]':
             exempt.update(id(keyword.value) for keyword in node.keywords
                           if keyword.arg == _WIDTHS[callee]
                           and isinstance(keyword.value, ast.Constant))
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)) and isinstance(node.value, ast.Constant):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(getattr(target, 'id', None) == '__proto_bits__' for target in targets):
+                exempt.add(id(node.value))
     return exempt
 
 

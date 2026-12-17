@@ -47,6 +47,8 @@ has it.
    .. autoattribute:: __proto__
       :no-value:
 
+   .. autoattribute:: __proto_bits__
+
    .. autoattribute:: __proto_key__
       :no-value:
 
