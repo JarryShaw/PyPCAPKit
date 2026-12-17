@@ -475,8 +475,11 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
                 raise RegistryError(f'{owner.__name__}: code must be an int from 0 to '
                                     f'{(1 << bits) - 1}, not {shown}')
 
-    for destination, key in targets:
-        destination.register(key, protocol)
+    # NOTE: look every ``register`` up before calling any, so a destination without one raises
+    # before anything is written (#3816).
+    writes = [(destination.register, destination, key) for destination, key in targets]
+    for register, destination, key in writes:
+        register(key, protocol)
         logger.debug('registered %s into %s.__proto__: %s', protocol.__name__,
                      destination.__name__, key)
 
