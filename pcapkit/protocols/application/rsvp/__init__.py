@@ -23,5 +23,7 @@ from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 
 # Data Models
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
+from pcapkit.protocols.application.rsvp.data import Object as Data_Object
+from pcapkit.protocols.application.rsvp.data import ObjectContents as Data_ObjectContents
 
 __all__ = ['RSVP']

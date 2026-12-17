@@ -251,6 +251,8 @@ Application Layer Registries
 
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_rsvp_message
 
+.. autofunction:: pcapkit.foundation.registry.protocols.application.register_rsvp_object
+
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_tls_extension
 
 .. autofunction:: pcapkit.foundation.registry.protocols.application.register_tls_handshake

@@ -26,6 +26,7 @@ from pcapkit.const.dns.rr_type import RRType as DNS_RRType
 from pcapkit.const.http.frame import Frame as HTTP_Frame
 from pcapkit.const.radius.attribute import Attribute as RADIUS_Attribute
 from pcapkit.const.radius.extended_attribute import ExtendedAttribute as RADIUS_ExtendedAttribute
+from pcapkit.const.rsvp.class_num import ClassNum as RSVP_ClassNum
 from pcapkit.const.rsvp.message_type import MessageType as RSVP_MessageType
 from pcapkit.const.tls.extension_type import ExtensionType as TLS_ExtensionType
 from pcapkit.const.tls.handshake_type import HandshakeType as TLS_HandshakeType
@@ -77,6 +78,9 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.rsvp.protocol import \
         MessageConstructor as RSVP_MessageConstructor
     from pcapkit.protocols.application.rsvp.protocol import MessageParser as RSVP_MessageParser
+    from pcapkit.protocols.application.rsvp.protocol import \
+        ObjectConstructor as RSVP_ObjectConstructor
+    from pcapkit.protocols.application.rsvp.protocol import ObjectParser as RSVP_ObjectParser
     from pcapkit.protocols.application.ssl.protocol import \
         ExtensionConstructor as TLS_ExtensionConstructor
     from pcapkit.protocols.application.ssl.protocol import ExtensionParser as TLS_ExtensionParser
@@ -91,7 +95,7 @@ __all__ = [
     'register_dns_rdata', 'register_dns_option',
     'register_http_frame',
     'register_radius_attribute',
-    'register_rsvp_message',
+    'register_rsvp_message', 'register_rsvp_object',
     'register_tls_extension', 'register_tls_handshake',
 ]
 
@@ -454,6 +458,40 @@ def register_rsvp_message(code: 'RSVP_MessageType',
 
     RSVP.register_message(code, meth)
     logger.debug('registered RSVP message parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.application.rsvp.protocol.RSVP.__object__
+def register_rsvp_object(code: 'RSVP_ClassNum',
+                         meth: 'str | tuple[RSVP_ObjectParser, RSVP_ObjectConstructor]') -> 'None':
+    """Register an object contents parser.
+
+    The function will register the given object contents parser to the
+    :data:`pcapkit.protocols.application.rsvp.protocol.RSVP.__object__` registry.
+
+    Args:
+        code: Class-Num as in :class:`~pcapkit.const.rsvp.class_num.ClassNum`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the object's contents. A name names the
+            ``_read_obj_*`` and ``_make_obj_*`` methods, and has to name an
+            existing ``_read_obj_*`` one.
+
+    Raises:
+        RegistryError: If ``code`` is not a
+            :class:`~pcapkit.const.rsvp.class_num.ClassNum` member, e.g. a member
+            of another enum, or ``meth`` is a name with no matching
+            ``_read_obj_*`` method, or neither a name nor a pair of two
+            callables.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, RSVP_ClassNum, RSVP)
+    _check_meth(meth, RSVP)
+    if isinstance(meth, str) and not hasattr(RSVP, f'_read_obj_{meth}'):
+        raise RegistryError('method must be a valid RSVP object parser function')
+
+    RSVP.register_object(code, meth)
+    logger.debug('registered RSVP object parser: %s', code.name)
 
 
 # NOTE: pcapkit.protocols.application.ssl.protocol.SSL.__extension__
