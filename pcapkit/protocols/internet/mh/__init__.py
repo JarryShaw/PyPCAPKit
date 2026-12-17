@@ -162,6 +162,7 @@ from pcapkit.protocols.internet.mh.schema import MAGIPv6AddressOption as Schema_
 from pcapkit.protocols.internet.mh.schema import \
     MAGMultipathBindingOption as Schema_MAGMultipathBindingOption
 from pcapkit.protocols.internet.mh.schema import MesgIDOption as Schema_MesgIDOption
+from pcapkit.protocols.internet.mh.schema import MessageField as Schema_MessageField
 from pcapkit.protocols.internet.mh.schema import \
     MNGroupIdentifierOption as Schema_MNGroupIdentifierOption
 from pcapkit.protocols.internet.mh.schema import MNIDOption as Schema_MNIDOption

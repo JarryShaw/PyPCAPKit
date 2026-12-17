@@ -65,14 +65,13 @@ class Tag(Schema):
 
 class TagListField(ListField[Schema]):
     """The tags of a discovery packet, a tag running past which
-    :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` refuses where the data
-    holds them.
+    :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` refuses.
 
     .. versionadded:: 1.12.1
 
     """
 
-    def _refuses_overrun(self, cut: 'bool') -> 'bool':
+    def _refuses_overrun(self, cut: 'bool') -> 'bool':  # pylint: disable=unused-argument
         """Whether :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` refuses a
         tag running past the list's octets.
 
@@ -80,12 +79,12 @@ class TagListField(ListField[Schema]):
             cut: Whether the data ends inside the list's octets.
 
         Returns:
-            Whether the data holds the list, as PPPoE leaves the tags of a
-            header the data ends inside to its short read, and such a tag still
-            warns (:issue:`3791`).
+            :data:`True`, whether or not the data ends inside the list, since a
+            cut zero-fills the Lengths it ends in, so such a tag runs past by a
+            Length captured (:issue:`3800`).
 
         """
-        return not cut
+        return True
 
 
 @schema_final

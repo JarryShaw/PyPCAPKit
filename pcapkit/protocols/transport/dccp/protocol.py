@@ -318,6 +318,12 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                 Type the cut left as zero and the end of the data inside the
                 header are the short read's (:issue:`2880`).
 
+        .. versionchanged:: 1.12.1
+
+           Parsed on its own, a header the data ends inside the options of reads
+           short and rebuilds as captured, rather than being refused, unless the
+           data ends between an option's type and length octets (:issue:`3799`).
+
         """
         if length is None:
             length = len(self)

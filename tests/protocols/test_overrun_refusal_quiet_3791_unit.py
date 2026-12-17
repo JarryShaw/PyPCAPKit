@@ -113,10 +113,13 @@ REFUSED = {
                                        offset=0, area=8, left=8)),
     'DCCP option': ('transport.dccp', 'DCCP', '0001' '0002' '05' '00' '0000' '00' '000001' '00000000' '200a' '0000',
                     RUNS_PAST.format(field='options', code='<Option.Change_L: 32>', offset=0, area=4, left=4)),
-    # The options are clamped to the octets present, so an option the data ends inside overruns them.
+    # The data ends inside the option, but its captured Length runs past the area (#3799).
     'DCCP option the data ends inside': (
         'transport.dccp', 'DCCP', '0001' '0002' '06' '00' '0000' '00' '000001' '00000000' '200a',
-        RUNS_PAST.format(field='options', code='<Option.Change_L: 32>', offset=0, area=2, left=2)),
+        RUNS_PAST.format(field='options', code='<Option.Change_L: 32>', offset=0, area=8, left=2)),
+    # The data ends inside the tag, but its captured Length runs past the packet's (#3800).
+    'PPPoE tag the data ends inside, by a Length captured': (
+        'link.pppoe', 'PPPoE', '1109' '0000' '000b' '01010014' '61', 'PPPoE: length 11 ends inside a tag'),
 }
 
 #: Each layer parsed on its own that refused an overrun quietly already.
@@ -136,9 +139,6 @@ QUIET = {
 #: Each layer parsed on its own that keeps an item running past its length: its module,
 #: its class, its octets, the refusal if any, and the ``SchemaWarning`` messages.
 KEPT = {
-    # The data ends inside the tags, which PPPoE leaves to the short read.
-    'PPPoE tag the data ends inside, by a Length captured': (
-        'link.pppoe', 'PPPoE', '1109' '0000' '000b' '01010014' '61', None, [f'{NEGATIVE}: -13']),
     'TCP MP_FAIL short of its fields': (
         'transport.tcp', 'TCP', tcp(MP_FAIL + bytes(3), 0x10).hex(), None, [f'{NEGATIVE}: -3'] * 2),
     # Only the option refused goes quiet.
@@ -306,7 +306,7 @@ class ListOverrunHookTests(unittest.TestCase):
 
         self.assertEqual([(field._refuses_overrun(False), field._refuses_overrun(True))  # pylint: disable=protected-access
                           for field in (ListField(), OptionListField(), TagListField())],
-                         [(False, False), (True, True), (True, False)])
+                         [(False, False), (True, True), (True, True)])
 
         @schema_final
         class Item(Schema):

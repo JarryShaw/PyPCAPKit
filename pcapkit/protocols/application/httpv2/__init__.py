@@ -20,6 +20,7 @@ from pcapkit.protocols.application.httpv2.protocol import HTTPv2
 from pcapkit.protocols.application.httpv2.schema import \
     ContinuationFrame as Schema_ContinuationFrame
 from pcapkit.protocols.application.httpv2.schema import DataFrame as Schema_DataFrame
+from pcapkit.protocols.application.httpv2.schema import FrameField as Schema_FrameField
 from pcapkit.protocols.application.httpv2.schema import FrameType as Schema_FrameType
 from pcapkit.protocols.application.httpv2.schema import GoawayFrame as Schema_GoawayFrame
 from pcapkit.protocols.application.httpv2.schema import HeadersFrame as Schema_HeadersFrame

@@ -129,9 +129,16 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
 
         Raises:
             ProtocolError: If the version or the type is not ``1``, or the
-                Length of a discovery packet ends inside a tag. Parsed on its
-                own, a version and type the cut left as zero are the short
-                read's (:issue:`2880`).
+                Length of a discovery packet ends inside a tag, the capture cut
+                or not. Parsed on its own, a version and type the cut left as
+                zero are the short read's (:issue:`2880`), as are tags falling
+                short of the Length where the capture cuts them.
+
+        .. versionchanged:: 1.12.1
+
+           A discovery packet the capture cuts is refused where a tag runs past
+           its Length, as when nothing is cut, rather than read with a warning
+           (:issue:`3800`).
 
         """
         schema = self.__header__
@@ -143,11 +150,12 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
                                 f'{schema.info["ver"]}, {schema.info["type"]}')
 
         session = schema.code == Enum_Code.PPP_Session_Stage
-        # NOTE: A Length ending inside a tag leaves a tag the list read past its octets,
-        # which would rebuild longer; a capture cut is the short read's to keep instead.
-        if (not session and getattr(schema, '__short_read__', None) is None
-                and sum(4 + tag.length for tag in schema.tags) != schema.length):
-            raise ProtocolError(f'{self.alias}: length {schema.length} ends inside a tag')
+        if not session:
+            # NOTE: A Length ending inside a tag leaves a tag the list read past its octets, which would
+            # rebuild longer; tags short of it only as the capture cut them are the short read's (#3800).
+            size = sum(4 + tag.length for tag in schema.tags)
+            if size > schema.length or (size < schema.length and getattr(schema, '__short_read__', None) is None):
+                raise ProtocolError(f'{self.alias}: length {schema.length} ends inside a tag')
         pppoe = Data_PPPoE(
             version=schema.info['ver'],
             type=schema.info['type'],
