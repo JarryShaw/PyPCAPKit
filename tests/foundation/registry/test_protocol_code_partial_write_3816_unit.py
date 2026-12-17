@@ -3,8 +3,8 @@
 
 A destination with no ``register`` to write it with, such as ``object`` or another
 class that is not a protocol, raises the :exc:`AttributeError` that looking
-``register`` up raises, before any target is registered, so every registry is left
-as it was (#2268). The key checks run first, so a key they refuse still raises
+``register`` up raises, and every registry is left as it was (#2268, #3826). The key
+checks run first, so a key they refuse still raises
 :exc:`~pcapkit.utilities.exceptions.RegistryError` ahead of such a destination.
 
 * :class:`UnwritableDestinationTests` -- a mapping, a list of mappings and a list
