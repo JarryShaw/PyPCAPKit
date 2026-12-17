@@ -19,12 +19,20 @@ enumerations include:
      - PPP ECP Configuration Option Types [*]_
    * - :class:`PPP_CCPOption <pcapkit.const.ppp.ccp_option.CCPOption>`
      - PPP CCP Configuration Option Types [*]_
+   * - :class:`PPP_SDCPOption <pcapkit.const.ppp.sdcp_option.SDCPOption>`
+     - PPP SDCP Configuration Options [*]_
    * - :class:`PPP_ATCPOption <pcapkit.const.ppp.atcp_option.ATCPOption>`
      - PPP ATCP Configuration Option Types [*]_
    * - :class:`PPP_OSINLCPOption <pcapkit.const.ppp.osinlcp_option.OSINLCPOption>`
      - PPP OSINLCP Configuration Option Types [*]_
+   * - :class:`PPP_BVCPOption <pcapkit.const.ppp.bvcp_option.BVCPOption>`
+     - PPP Banyan Vines Configuration Option Types [*]_
+   * - :class:`PPP_BCPOption <pcapkit.const.ppp.bcp_option.BCPOption>`
+     - PPP Bridging Configuration Option Types [*]_
    * - :class:`PPP_IPXCPOption <pcapkit.const.ppp.ipxcp_option.IPXCPOption>`
      - PPP (IPXCP) Configuration Options [*]_
+   * - :class:`PPP_NBFCPOption <pcapkit.const.ppp.nbfcp_option.NBFCPOption>`
+     - NetBIOS Frames Control Protocol (NBFCP) Configuration Options [*]_
    * - :class:`PPP_BACPOption <pcapkit.const.ppp.bacp_option.BACPOption>`
      - PPP BACP Configuration Option Types [*]_
    * - :class:`PPP_BAPType <pcapkit.const.ppp.bap_type.BAPType>`
@@ -38,9 +46,13 @@ enumerations include:
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-6
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-7
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-8
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-13
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-14
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-15
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-16
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-19
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-22
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-4
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
@@ -58,15 +70,20 @@ if TYPE_CHECKING:
     from pcapkit.const.ppp.bap_option import BAPOption as PPP_BAPOption
     from pcapkit.const.ppp.bap_response_code import BAPResponseCode as PPP_BAPResponseCode
     from pcapkit.const.ppp.bap_type import BAPType as PPP_BAPType
+    from pcapkit.const.ppp.bcp_option import BCPOption as PPP_BCPOption
+    from pcapkit.const.ppp.bvcp_option import BVCPOption as PPP_BVCPOption
     from pcapkit.const.ppp.ccp_option import CCPOption as PPP_CCPOption
     from pcapkit.const.ppp.code import Code as PPP_Code
     from pcapkit.const.ppp.ecp_option import ECPOption as PPP_ECPOption
     from pcapkit.const.ppp.ipxcp_option import IPXCPOption as PPP_IPXCPOption
+    from pcapkit.const.ppp.nbfcp_option import NBFCPOption as PPP_NBFCPOption
     from pcapkit.const.ppp.osinlcp_option import OSINLCPOption as PPP_OSINLCPOption
     from pcapkit.const.ppp.protocol import Protocol as PPP_Protocol
+    from pcapkit.const.ppp.sdcp_option import SDCPOption as PPP_SDCPOption
 
-__all__ = ['PPP_Protocol', 'PPP_Code', 'PPP_ECPOption', 'PPP_CCPOption', 'PPP_ATCPOption',
-           'PPP_OSINLCPOption', 'PPP_IPXCPOption', 'PPP_BACPOption', 'PPP_BAPType',
+__all__ = ['PPP_Protocol', 'PPP_Code', 'PPP_ECPOption', 'PPP_CCPOption', 'PPP_SDCPOption',
+           'PPP_ATCPOption', 'PPP_OSINLCPOption', 'PPP_BVCPOption', 'PPP_BCPOption',
+           'PPP_IPXCPOption', 'PPP_NBFCPOption', 'PPP_BACPOption', 'PPP_BAPType',
            'PPP_BAPResponseCode', 'PPP_BAPOption']
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
@@ -74,9 +91,13 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'PPP_Code': ('code', 'Code'),
     'PPP_ECPOption': ('ecp_option', 'ECPOption'),
     'PPP_CCPOption': ('ccp_option', 'CCPOption'),
+    'PPP_SDCPOption': ('sdcp_option', 'SDCPOption'),
     'PPP_ATCPOption': ('atcp_option', 'ATCPOption'),
     'PPP_OSINLCPOption': ('osinlcp_option', 'OSINLCPOption'),
+    'PPP_BVCPOption': ('bvcp_option', 'BVCPOption'),
+    'PPP_BCPOption': ('bcp_option', 'BCPOption'),
     'PPP_IPXCPOption': ('ipxcp_option', 'IPXCPOption'),
+    'PPP_NBFCPOption': ('nbfcp_option', 'NBFCPOption'),
     'PPP_BACPOption': ('bacp_option', 'BACPOption'),
     'PPP_BAPType': ('bap_type', 'BAPType'),
     'PPP_BAPResponseCode': ('bap_response_code', 'BAPResponseCode'),

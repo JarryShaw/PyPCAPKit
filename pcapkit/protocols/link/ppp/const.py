@@ -37,6 +37,7 @@ _SILENT_SHORT_LENGTH = {
     'wireshark': frozenset({
         Enum_Protocol.Internet_Protocol_Control_Protocol,
         Enum_Protocol.OSI_Network_Layer_Control_Protocol,
+        Enum_Protocol.Bridging_NCP,
         Enum_Protocol.IPv6_Control_Protocol,
         Enum_Protocol.Compression_Control_Protocol,
         Enum_Protocol.MPLSCP,

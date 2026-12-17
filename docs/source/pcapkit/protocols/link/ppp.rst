@@ -46,13 +46,15 @@ The control packets are read as ``ppp.control_packet``:
   Length;
 * OSINLCP (:rfc:`1377#section-2`), XNSCP (:rfc:`1764#section-2`), DNCP
   (:rfc:`1762#section-3`), ATCP (:rfc:`1378#section-2`), IPXCP
-  (:rfc:`1552#section-2`), ECP and its individual-link form (:rfc:`1968#section-2`),
-  CCP and its individual-link form (:rfc:`1962#section-2`), MPLSCP
-  (:rfc:`3032#section-4.2`) and BACP (:rfc:`2125#section-3`) in LCP's packet format
-  (:rfc:`1661#section-5`): a Configure packet's Configuration Options are typed by
-  the protocol's own registry, or by number for XNSCP, DNCP and MPLSCP
-  (:rfc:`3032#section-4.4`), which define none, and any other Code's data kept as
-  octets;
+  (:rfc:`1552#section-2`), BCP (:rfc:`3518#section-4`), BVCP (:rfc:`1763#section-2`),
+  NBFCP (:rfc:`2097#section-2`), SDCP (:rfc:`1963#section-3`), SNACP over LLC 802.2
+  and without it (:rfc:`2043#section-2`), ECP and its individual-link form
+  (:rfc:`1968#section-2`), CCP and its individual-link form (:rfc:`1962#section-2`),
+  MPLSCP (:rfc:`3032#section-4.2`) and BACP (:rfc:`2125#section-3`) in LCP's packet
+  format (:rfc:`1661#section-5`): a Configure packet's Configuration Options are
+  typed by the protocol's own registry, or by number for XNSCP, DNCP, SNACP and
+  MPLSCP (:rfc:`3032#section-4.4`), which define none, and any other Code's data
+  kept as octets;
 * BAP datagrams, with their Response Code and BAP Datagram Options
   (:rfc:`2125#section-5.5`);
 * Link-Quality-Reports, whose fields fill 48 octets and have no Length
@@ -93,7 +95,8 @@ other fragment is kept raw, as no fragment is reassembled.
 
 .. versionchanged:: 1.13.0
 
-   OSINLCP, XNSCP, DNCP, ATCP and IPXCP packets are read (:issue:`3546`).
+   OSINLCP, XNSCP, DNCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP and SNACP packets
+   are read (:issue:`3546`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -138,6 +141,11 @@ other fragment is kept raw, as no fragment is reassembled.
    .. automethod:: _read_control_dncp
    .. automethod:: _read_control_atcp
    .. automethod:: _read_control_ipxcp
+   .. automethod:: _read_control_bcp
+   .. automethod:: _read_control_bvcp
+   .. automethod:: _read_control_nbfcp
+   .. automethod:: _read_control_sdcp
+   .. automethod:: _read_control_snacp
    .. automethod:: _read_control_ecp
    .. automethod:: _read_control_ccp
    .. automethod:: _read_control_mplscp
@@ -150,6 +158,11 @@ other fragment is kept raw, as no fragment is reassembled.
    .. automethod:: _make_control_dncp
    .. automethod:: _make_control_atcp
    .. automethod:: _make_control_ipxcp
+   .. automethod:: _make_control_bcp
+   .. automethod:: _make_control_bvcp
+   .. automethod:: _make_control_nbfcp
+   .. automethod:: _make_control_sdcp
+   .. automethod:: _make_control_snacp
    .. automethod:: _make_control_ecp
    .. automethod:: _make_control_ccp
    .. automethod:: _make_control_mplscp
@@ -219,19 +232,19 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        Response Code, and warned of only below 4
    * -
      - ``wireshark``
-     - read and built silently for LCP, IPCP, IPv6CP, OSINLCP, CCP, MPLSCP,
-       BACP, BAP and PAP, as ``dissect_cp``, ``dissect_bap`` and
+     - read and built silently for LCP, IPCP, IPv6CP, OSINLCP, BCP, CCP,
+       MPLSCP, BACP, BAP and PAP, as ``dissect_cp``, ``dissect_bap`` and
        ``dissect_pap`` read the Length unflagged, but a BAP Response is
        refused, as under every value; as unset for CHAP, whose Length
        ``dissect_chap`` labels ``invalid, must be >= 4``, and for XNSCP, DNCP,
-       ATCP, IPXCP, ECP and the individual-link forms of ECP and CCP, which
-       Wireshark does not dissect. Where the Length leaves out a field,
-       Wireshark reads it from the octets past the Length: ``dissect_cp`` those
-       of Codes 0 and 8 to 13, such as an Echo-Request's Magic-Number,
-       ``dissect_bap`` a Response's Response Code, and ``dissect_pap`` any of
-       PAP's, such as an Authenticate-Ack's Msg-Length. :mod:`pcapkit` does not
-       follow, as those octets are padding, ignored on reception
-       (:rfc:`1661#section-5`, :rfc:`1334#section-2.2`,
+       ATCP, IPXCP, BVCP, NBFCP, SDCP, SNACP, ECP and the individual-link forms
+       of ECP and CCP, which Wireshark does not dissect. Where the Length
+       leaves out a field, Wireshark reads it from the octets past the Length:
+       ``dissect_cp`` those of Codes 0 and 8 to 13, such as an Echo-Request's
+       Magic-Number, ``dissect_bap`` a Response's Response Code, and
+       ``dissect_pap`` any of PAP's, such as an Authenticate-Ack's Msg-Length.
+       :mod:`pcapkit` does not follow, as those octets are padding, ignored on
+       reception (:rfc:`1661#section-5`, :rfc:`1334#section-2.2`,
        :rfc:`2125#section-5.5`), and keeps them as ``Raw``, but refuses a BAP
        Response short of its Response Code (:file:`dissectors/packet-ppp.c`)
    * -

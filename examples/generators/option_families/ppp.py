@@ -37,13 +37,16 @@ def _ppp_control_overrides() -> 'dict[Any, dict[str, Any]]':
     # (RFC 5072 Section 4.1), an Authenticate-Request (RFC 1334 Section 2.2.1)
     # and a Challenge (RFC 1994 Section 4.1). OSINLCP's offer Align-NPDU
     # (RFC 1377 Section 3.1), ATCP's an AppleTalk-Address (RFC 1378 Section
-    # 3.1), IPXCP's an IPX-Network-Number (RFC 1552 Section 3.1), ECP's
+    # 3.1), IPXCP's an IPX-Network-Number (RFC 1552 Section 3.1), BCP's a
+    # MAC-Support (RFC 3518 Section 5.3), BVCP's a BV-NS-RTP-Link-Type (RFC
+    # 1763 Section 3.1), NBFCP's an IEEE-MAC-Address-Required (RFC 2097
+    # Section 3.4), SDCP's a Packet-Format (RFC 1963 Section 4.1), ECP's
     # DESE-bis (RFC 2419), CCP's Deflate (RFC 1979) and BACP's a Favored-Peer
-    # (RFC 2125 Section 4.1), and those of XNSCP, DNCP and MPLSCP no option,
-    # as they define none (RFC 1764 Section 2, RFC 1762 Section 3, RFC 3032
-    # Section 4.4); BAP's is a Call-Request with a Link-Type (RFC 2125 Section
-    # 6.1), and the Link-Quality-Report (RFC 1989 Section 2.6) has no Length to
-    # fill in.
+    # (RFC 2125 Section 4.1), and those of XNSCP, DNCP, SNACP and MPLSCP no
+    # option, as they define none (RFC 1764 Section 2, RFC 1762 Section 3, RFC
+    # 2043 Section 2, RFC 3032 Section 4.4); BAP's is a Call-Request with a
+    # Link-Type (RFC 2125 Section 6.1), and the Link-Quality-Report (RFC 1989
+    # Section 2.6) has no Length to fill in.
     dese = [{'type': 3, 'data': bytes.fromhex('0102030405060708')}]
     deflate = [{'type': 26, 'data': bytes.fromhex('7800')}]
     return {
@@ -64,6 +67,15 @@ def _ppp_control_overrides() -> 'dict[Any, dict[str, Any]]':
             'code': 1, 'identifier': 16, 'options': [{'type': 1, 'data': bytes.fromhex('00000102')}]},
         Enum_Protocol.Novell_IPX_Control_Protocol: {
             'code': 1, 'identifier': 17, 'options': [{'type': 1, 'data': bytes.fromhex('00000001')}]},
+        Enum_Protocol.Bridging_NCP: {'code': 1, 'identifier': 18, 'options': [{'type': 3, 'data': b'\x01'}]},
+        Enum_Protocol.Banyan_Vines_Control_Protocol: {'code': 1, 'identifier': 19,
+                                                      'options': [{'type': 1, 'data': b''}]},
+        Enum_Protocol.NETBIOS_Framing_Control_Protocol: {'code': 1, 'identifier': 20,
+                                                         'options': [{'type': 4, 'data': b''}]},
+        Enum_Protocol.Serial_Data_Control_Protocol: {'code': 1, 'identifier': 21,
+                                                     'options': [{'type': 1, 'data': b'\x01'}]},
+        Enum_Protocol.SNA_over_802_2_Control_Protocol: {'code': 1, 'identifier': 22, 'options': []},
+        Enum_Protocol.SNA_Control_Protocol: {'code': 1, 'identifier': 23, 'options': []},
         Enum_Protocol.Encryption_Control_Protocol: {'code': 1, 'identifier': 6, 'options': dese},
         Enum_Protocol.Individual_Link_Encryption_Control_Protocol: {'code': 1, 'identifier': 7,
                                                                     'options': dese},

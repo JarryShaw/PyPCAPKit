@@ -14,12 +14,20 @@
      - PPP ECP Configuration Option Types [*]_
    * - :class:`PPP_CCPOption <pcapkit.vendor.ppp.ccp_option.CCPOption>`
      - PPP CCP Configuration Option Types [*]_
+   * - :class:`PPP_SDCPOption <pcapkit.vendor.ppp.sdcp_option.SDCPOption>`
+     - PPP SDCP Configuration Options [*]_
    * - :class:`PPP_ATCPOption <pcapkit.vendor.ppp.atcp_option.ATCPOption>`
      - PPP ATCP Configuration Option Types [*]_
    * - :class:`PPP_OSINLCPOption <pcapkit.vendor.ppp.osinlcp_option.OSINLCPOption>`
      - PPP OSINLCP Configuration Option Types [*]_
+   * - :class:`PPP_BVCPOption <pcapkit.vendor.ppp.bvcp_option.BVCPOption>`
+     - PPP Banyan Vines Configuration Option Types [*]_
+   * - :class:`PPP_BCPOption <pcapkit.vendor.ppp.bcp_option.BCPOption>`
+     - PPP Bridging Configuration Option Types [*]_
    * - :class:`PPP_IPXCPOption <pcapkit.vendor.ppp.ipxcp_option.IPXCPOption>`
      - PPP (IPXCP) Configuration Options [*]_
+   * - :class:`PPP_NBFCPOption <pcapkit.vendor.ppp.nbfcp_option.NBFCPOption>`
+     - NetBIOS Frames Control Protocol (NBFCP) Configuration Options [*]_
    * - :class:`PPP_BACPOption <pcapkit.vendor.ppp.bacp_option.BACPOption>`
      - PPP BACP Configuration Option Types [*]_
    * - :class:`PPP_BAPType <pcapkit.vendor.ppp.bap_type.BAPType>`
@@ -87,6 +95,19 @@ Generates :class:`pcapkit.const.ppp.ccp_option.CCPOption`.
    :members: FLAG, LINK
    :show-inheritance:
 
+PPP SDCP Configuration Options
+==============================
+
+.. module:: pcapkit.vendor.ppp.sdcp_option
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.ppp.sdcp_option.SDCPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.sdcp_option.SDCPOption
+   :members: FLAG, LINK
+   :show-inheritance:
+
 PPP ATCP Configuration Option Types
 ===================================
 
@@ -113,6 +134,32 @@ Generates :class:`pcapkit.const.ppp.osinlcp_option.OSINLCPOption`.
    :members: FLAG, LINK
    :show-inheritance:
 
+PPP Banyan Vines Configuration Option Types
+===========================================
+
+.. module:: pcapkit.vendor.ppp.bvcp_option
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.ppp.bvcp_option.BVCPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.bvcp_option.BVCPOption
+   :members: FLAG, LINK
+   :show-inheritance:
+
+PPP Bridging Configuration Option Types
+=======================================
+
+.. module:: pcapkit.vendor.ppp.bcp_option
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.ppp.bcp_option.BCPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.bcp_option.BCPOption
+   :members: FLAG, LINK
+   :show-inheritance:
+
 PPP (IPXCP) Configuration Options
 =================================
 
@@ -123,6 +170,19 @@ PPP (IPXCP) Configuration Options
 Generates :class:`pcapkit.const.ppp.ipxcp_option.IPXCPOption`.
 
 .. autoclass:: pcapkit.vendor.ppp.ipxcp_option.IPXCPOption
+   :members: FLAG, LINK
+   :show-inheritance:
+
+NetBIOS Frames Control Protocol (NBFCP) Configuration Options
+=============================================================
+
+.. module:: pcapkit.vendor.ppp.nbfcp_option
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.ppp.nbfcp_option.NBFCPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.nbfcp_option.NBFCPOption
    :members: FLAG, LINK
    :show-inheritance:
 
@@ -196,9 +256,13 @@ Generates :class:`pcapkit.const.ppp.bap_option.BAPOption`.
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-6
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-7
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-8
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-13
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-14
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-15
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-16
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-19
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-22
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-4
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5

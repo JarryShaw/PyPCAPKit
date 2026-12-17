@@ -8,11 +8,11 @@ This module contains the vendor crawler for **PPP OSINLCP Configuration Option T
 which is automatically generating :class:`pcapkit.const.ppp.osinlcp_option.OSINLCPOption`.
 
 A value is the Type of a Configuration Option of the OSI Network Layer Control
-Protocol (:rfc:`1377#section-3`). The registry lists no unassigned range, and
-neither do those of the other network control protocols, whose crawlers inherit
-:meth:`OSINLCPOption.process`. Nor do they list type 0, the Vendor-Specific option
-:rfc:`2153#section-2.1` gives every control protocol, which
-:meth:`OSINLCPOption.request` adds for all of them.
+Protocol (:rfc:`1377#section-3`). The crawlers of the other network control
+protocols inherit this one: where a registry lists no unassigned range,
+:meth:`OSINLCPOption.process` resolves every value it does not list as
+Unassigned, and where it lists no type 0, :meth:`OSINLCPOption.request` adds
+the Vendor-Specific option :rfc:`2153#section-2.1` gives every control protocol.
 
 """
 

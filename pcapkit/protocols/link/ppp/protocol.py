@@ -37,12 +37,16 @@ from pcapkit.const.ppp.bacp_option import BACPOption as Enum_BACPOption
 from pcapkit.const.ppp.bap_option import BAPOption as Enum_BAPOption
 from pcapkit.const.ppp.bap_response_code import BAPResponseCode as Enum_BAPResponseCode
 from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
+from pcapkit.const.ppp.bcp_option import BCPOption as Enum_BCPOption
+from pcapkit.const.ppp.bvcp_option import BVCPOption as Enum_BVCPOption
 from pcapkit.const.ppp.ccp_option import CCPOption as Enum_CCPOption
 from pcapkit.const.ppp.code import Code as Enum_Code
 from pcapkit.const.ppp.ecp_option import ECPOption as Enum_ECPOption
 from pcapkit.const.ppp.ipxcp_option import IPXCPOption as Enum_IPXCPOption
+from pcapkit.const.ppp.nbfcp_option import NBFCPOption as Enum_NBFCPOption
 from pcapkit.const.ppp.osinlcp_option import OSINLCPOption as Enum_OSINLCPOption
 from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
+from pcapkit.const.ppp.sdcp_option import SDCPOption as Enum_SDCPOption
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
@@ -91,7 +95,8 @@ if TYPE_CHECKING:
     #: model or mapping of its ``type``, ``data`` and optionally ``length``.
     OptionArg = Union[Data_Option, 'Mapping[str, Any]', 'tuple[OptionType, bytes]']
     #: Enumeration of a control protocol's option types.
-    OptionNamespace = Type[Union[Enum_OSINLCPOption, Enum_ATCPOption, Enum_IPXCPOption, Enum_CCPOption,
+    OptionNamespace = Type[Union[Enum_OSINLCPOption, Enum_ATCPOption, Enum_IPXCPOption, Enum_BCPOption,
+                                 Enum_BVCPOption, Enum_NBFCPOption, Enum_SDCPOption, Enum_CCPOption,
                                  Enum_ECPOption, Enum_BACPOption, Enum_BAPOption]]
 
 __all__ = ['PPP', 'PPPContext']
@@ -178,13 +183,16 @@ class PPP(Link[Data_PPP, Schema_PPP],
       and Length;
     * OSINLCP (:rfc:`1377#section-2`), XNSCP (:rfc:`1764#section-2`), DNCP
       (:rfc:`1762#section-3`), ATCP (:rfc:`1378#section-2`), IPXCP
-      (:rfc:`1552#section-2`), ECP and its individual-link form
+      (:rfc:`1552#section-2`), BCP (:rfc:`3518#section-4`), BVCP
+      (:rfc:`1763#section-2`), NBFCP (:rfc:`2097#section-2`), SDCP
+      (:rfc:`1963#section-3`), SNACP over LLC 802.2 and without it
+      (:rfc:`2043#section-2`), ECP and its individual-link form
       (:rfc:`1968#section-2`), CCP and its individual-link form
       (:rfc:`1962#section-2`), MPLSCP (:rfc:`3032#section-4.2`) and BACP
       (:rfc:`2125#section-3`) in LCP's packet format (:rfc:`1661#section-5`), a
       Configure packet's Configuration Options typed by the protocol's own
-      option registry, and those of XNSCP, DNCP and MPLSCP, which have none,
-      kept as numbers;
+      option registry, and those of XNSCP, DNCP, SNACP and MPLSCP, which have
+      none, kept as numbers;
     * BAP datagrams, with their Response Code and BAP Datagram Options
       (:rfc:`2125#section-5.5`);
     * Link-Quality-Reports (:rfc:`1989#section-2.6`).
@@ -236,7 +244,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
 
     .. versionchanged:: 1.13.0
 
-       OSINLCP, XNSCP, DNCP, ATCP and IPXCP packets are read (:issue:`3546`).
+       OSINLCP, XNSCP, DNCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP and SNACP
+       packets are read (:issue:`3546`).
 
     """
 
@@ -288,6 +297,12 @@ class PPP(Link[Data_PPP, Schema_PPP],
             Enum_Protocol.DECnet_Phase_IV_Control_Protocol: 'dncp',
             Enum_Protocol.Appletalk_Control_Protocol: 'atcp',
             Enum_Protocol.Novell_IPX_Control_Protocol: 'ipxcp',
+            Enum_Protocol.Bridging_NCP: 'bcp',
+            Enum_Protocol.Banyan_Vines_Control_Protocol: 'bvcp',
+            Enum_Protocol.NETBIOS_Framing_Control_Protocol: 'nbfcp',
+            Enum_Protocol.Serial_Data_Control_Protocol: 'sdcp',
+            Enum_Protocol.SNA_over_802_2_Control_Protocol: 'snacp',
+            Enum_Protocol.SNA_Control_Protocol: 'snacp',
             Enum_Protocol.Encryption_Control_Protocol: 'ecp',
             Enum_Protocol.Individual_Link_Encryption_Control_Protocol: 'ecp',
             Enum_Protocol.IPv6_Control_Protocol: 'header',
@@ -880,6 +895,80 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_IPXCPOption)
 
+    def _read_control_bcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                          packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read a BCP packet (:rfc:`3518#section-4`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.bcp_option.BCPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_BCPOption)
+
+    def _read_control_bvcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read a BVCP packet (:rfc:`1763#section-2`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.bvcp_option.BVCPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_BVCPOption)
+
+    def _read_control_nbfcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                            packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read an NBFCP packet (:rfc:`2097#section-2`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.nbfcp_option.NBFCPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_NBFCPOption)
+
+    def _read_control_sdcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read an SDCP packet (:rfc:`1963#section-3`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by
+            :class:`~pcapkit.const.ppp.sdcp_option.SDCPOption`.
+
+        """
+        return self._read_lcp_format(packet, Enum_SDCPOption)
+
+    def _read_control_snacp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                            packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+        """Read an SNACP packet, over LLC 802.2 or not (:rfc:`2043#section-2`).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, its options typed by number, as SNACP defines none.
+
+        """
+        return self._read_lcp_format(packet, None)
+
     def _read_control_ecp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
         """Read an ECP packet (:rfc:`1968#section-2`).
@@ -1099,6 +1188,81 @@ class PPP(Link[Data_PPP, Schema_PPP],
 
         """
         return self._make_lcp_format(packet, Enum_IPXCPOption)
+
+    def _make_control_bcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                          packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make a BCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.bcp_option.BCPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_BCPOption)
+
+    def _make_control_bvcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make a BVCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.bvcp_option.BVCPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_BVCPOption)
+
+    def _make_control_nbfcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                            packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make an NBFCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.nbfcp_option.NBFCPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_NBFCPOption)
+
+    def _make_control_sdcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make an SDCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types of :class:`~pcapkit.const.ppp.sdcp_option.SDCPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, Enum_SDCPOption)
+
+    def _make_control_snacp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                            packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+        """Make an SNACP packet, over LLC 802.2 or not.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                option types as numbers.
+
+        Returns:
+            The packet.
+
+        """
+        return self._make_lcp_format(packet, None)
 
     def _make_control_ecp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
