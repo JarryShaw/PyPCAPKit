@@ -27,7 +27,9 @@ Octets      Bits        Name                    Description
    :rfc:`4884` from their second word, so ``unused`` keeps what is left of it,
    and the ICMP Extension Structure after the original datagram field; the
    Experimental Mobility message of :rfc:`4065` and the Extended Echo Request
-   and Reply of :rfc:`8335` are read and made (:issue:`3750`).
+   and Reply of :rfc:`8335` are read and made (:issue:`3750`), and so are the
+   Multicast Router Discovery messages of :rfc:`4286` and the ILNPv6 Locator
+   Update of :rfc:`6743` (:issue:`3752`).
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.protocol.ICMPv6
    :no-members:
@@ -79,6 +81,9 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_inverse_neighbor_discovery
    .. automethod:: _read_data_type_mldv2_report
    .. automethod:: _read_data_type_experimental_mobility
+   .. automethod:: _read_data_type_multicast_router_advertisement
+   .. automethod:: _read_data_type_multicast_router_discovery
+   .. automethod:: _read_data_type_ilnpv6_locator_update
    .. automethod:: _read_data_type_extended_echo_request
    .. automethod:: _read_data_type_extended_echo_reply
    .. automethod:: _read_opt_none
@@ -112,6 +117,9 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data_type_inverse_neighbor_discovery
    .. automethod:: _make_data_type_mldv2_report
    .. automethod:: _make_data_type_experimental_mobility
+   .. automethod:: _make_data_type_multicast_router_advertisement
+   .. automethod:: _make_data_type_multicast_router_discovery
+   .. automethod:: _make_data_type_ilnpv6_locator_update
    .. automethod:: _make_data_type_extended_echo_request
    .. automethod:: _make_data_type_extended_echo_reply
    .. automethod:: _make_opt_none
@@ -130,6 +138,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_opt_captive_portal
    .. automethod:: _make_opt_pref64
    .. automethod:: _make_address_record
+   .. automethod:: _make_ilnp_locator
    .. automethod:: _read_nd_options
    .. automethod:: _make_nd_options
    .. automethod:: _nd_option_maker
@@ -866,6 +875,41 @@ decoding, ruled in review of :pr:`2874` (:issue:`2853`).
        ``Raw`` where they are fewer than ``icmp6typesminhdrlen`` gives for the
        type, 24 for an MLDv1 message and 8 for an MLDv2 Report (:issue:`3471`,
        :issue:`3523`) (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Multicast Router Advertisement's Advertisement Interval,
+       :meth:`ICMPv6._read_data_type_multicast_router_advertisement
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_multicast_router_advertisement>`
+     - unset
+     - one outside 4 to 180 seconds is warned of on a parse and a rebuild and
+       refused on construction (:rfc:`4286#section-3.1.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_icmpv6`` checks no range
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Multicast Router Discovery message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``ICMPv6MRD_Advertisement`` takes
+       ``advinter`` as any octet (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an ILNPv6 Locator Update's Num of Locs of zero,
+       :meth:`ICMPv6._read_data_type_ilnpv6_locator_update
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_ilnpv6_locator_update>`
+     - unset
+     - it is warned of on a parse and a rebuild and refused on construction
+       (:rfc:`6743#section-2`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_icmpv6`` reads the locators
+       it counts, none, with no expert info (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no ILNPv6 Locator Update (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads no ILNPv6 Locator Update
+       (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -929,6 +973,18 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.ExperimentalMobility
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MulticastRouterAdvertisement
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MulticastRouterDiscovery
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.ILNPv6LocatorUpdate
    :members:
    :show-inheritance:
 
@@ -1137,6 +1193,22 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.ExperimentalMobility
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.MulticastRouterAdvertisement
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.MulticastRouterDiscovery
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.ILNPv6LocatorUpdate
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.ILNPLocator
    :members:
    :show-inheritance:
 

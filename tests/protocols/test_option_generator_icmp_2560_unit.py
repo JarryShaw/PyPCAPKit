@@ -168,12 +168,24 @@ ICMPV6 = {
     # Subtype 0, CARD, and Reserved; a CARD Request option: Type 138, Length 1, Version 1
     # and the C flag, Sequence Number 1 (RFC 4065 section 8, RFC 4066 section 5.1.2.1).
     150: ('ExperimentalMobility', bytes.fromhex('00' '000000' '8a' '01' '2800' '00000001')),
+    # Query Interval 125 and Robustness Variable 2, after an Advertisement Interval of
+    # 20 in the Code (RFC 4286 section 3.2).
+    151: ('MulticastRouterAdvertisement', bytes.fromhex('007d' '0002')),
+    152: ('MulticastRouterDiscovery', b''),                   # Multicast Router Solicitation
+    153: ('MulticastRouterDiscovery', b''),                   # Multicast Router Termination
+    # Num of Locs 1, a Locator Update Advertisement, Reserved; the locator, Preference
+    # 10, Lifetime 3600 (RFC 6743 section 2).
+    156: ('ILNPv6LocatorUpdate', bytes.fromhex('01' '01' '0000' '20010db800000001' '000a' '0e10')),
     # Identifier, Sequence Number and the L bit; an extension structure holding an
     # Interface Identification Object by name (RFC 8335 sections 2 and 2.1).
     160: ('ExtendedEchoRequest', bytes.fromhex('1234' '01' '01' '2000' '0f52' '0008' '03' '01') + b'eth0'),
     # Identifier, Sequence Number, State 0 and the A and 6 bits (RFC 8335 section 3).
     161: ('ExtendedEchoReply', bytes.fromhex('1234' '01' '05')),
 }
+
+#: (family label, type) -> its Code where not zero: a Multicast Router Advertisement's
+#: is its Advertisement Interval (:rfc:`4286#section-3.2`).
+CODES = {('icmpv6-type', 151): 20}
 
 #: Family label -> (protocol module and class, data module, expected table).
 FAMILIES = {
@@ -224,12 +236,12 @@ class ICMPGeneratedMessageTests(unittest.TestCase):
                         self.assertEqual(outcome.status, 'OK', outcome.detail)
 
     def test_each_message_is_laid_out_as_its_rfc_says(self) -> None:
-        """Type, a zero code, the checksum, then the type's own body."""
+        """Type, its code, the checksum, then the type's own body."""
         for label, (_, _, expected) in FAMILIES.items():
             for code, outcome in self.messages[label].items():
                 with self.subTest(family=label, type=code):
                     octets = outcome.octets
-                    self.assertEqual(octets[:2], bytes([code, 0]))
+                    self.assertEqual(octets[:2], bytes([code, CODES.get((label, code), 0)]))
                     self.assertEqual(octets[4:].hex(), expected[code][1].hex())
 
     def test_each_icmpv4_checksum_is_the_rfc_1071_sum(self) -> None:

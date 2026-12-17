@@ -36,6 +36,8 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6 as Schema_ICMPv6
 from pcapkit.protocols.internet.icmpv6.schema import ICMPv6Type as Schema_ICMPv6Type
 from pcapkit.protocols.internet.icmpv6.schema import \
+    ILNPv6LocatorUpdate as Schema_ILNPv6LocatorUpdate
+from pcapkit.protocols.internet.icmpv6.schema import \
     InverseNeighborDiscovery as Schema_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.schema import \
     LinkLayerAddressOption as Schema_LinkLayerAddressOption
@@ -48,6 +50,10 @@ from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2
 from pcapkit.protocols.internet.icmpv6.schema import MTUOption as Schema_MTUOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     MulticastAddressRecord as Schema_MulticastAddressRecord
+from pcapkit.protocols.internet.icmpv6.schema import \
+    MulticastRouterAdvertisement as Schema_MulticastRouterAdvertisement
+from pcapkit.protocols.internet.icmpv6.schema import \
+    MulticastRouterDiscovery as Schema_MulticastRouterDiscovery
 from pcapkit.protocols.internet.icmpv6.schema import NDOption as Schema_NDOption
 from pcapkit.protocols.internet.icmpv6.schema import NDOptionField as Schema_NDOptionField
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -91,6 +97,8 @@ from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoRequest as Data_E
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentInformationOption as Data_HomeAgentInformationOption
 from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
+from pcapkit.protocols.internet.icmpv6.data import ILNPLocator as Data_ILNPLocator
+from pcapkit.protocols.internet.icmpv6.data import ILNPv6LocatorUpdate as Data_ILNPv6LocatorUpdate
 from pcapkit.protocols.internet.icmpv6.data import \
     InverseNeighborDiscovery as Data_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -101,6 +109,10 @@ from pcapkit.protocols.internet.icmpv6.data import MLDv2Report as Data_MLDv2Repo
 from pcapkit.protocols.internet.icmpv6.data import MTUOption as Data_MTUOption
 from pcapkit.protocols.internet.icmpv6.data import \
     MulticastAddressRecord as Data_MulticastAddressRecord
+from pcapkit.protocols.internet.icmpv6.data import \
+    MulticastRouterAdvertisement as Data_MulticastRouterAdvertisement
+from pcapkit.protocols.internet.icmpv6.data import \
+    MulticastRouterDiscovery as Data_MulticastRouterDiscovery
 from pcapkit.protocols.internet.icmpv6.data import NDOption as Data_NDOption
 from pcapkit.protocols.internet.icmpv6.data import \
     NeighborAdvertisement as Data_NeighborAdvertisement

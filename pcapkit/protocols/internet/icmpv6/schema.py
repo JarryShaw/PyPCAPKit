@@ -27,7 +27,8 @@ __all__ = [
     'ICMPv6Type', 'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+    'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
+    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MLDv2QueryExtension', 'MulticastAddressRecord',
 
@@ -2061,6 +2062,65 @@ class ExperimentalMobility(ICMPv6Type,
 
     if TYPE_CHECKING:
         def __init__(self, subtype: 'int', reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+
+
+@schema_final
+class MulticastRouterAdvertisement(ICMPv6Type, code=Enum_Type.Multicast_Router_Advertisement):
+    """Header schema for ICMPv6 Multicast Router Advertisement message (:rfc:`4286#section-3.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Query Interval.
+    query_interval: 'int' = UInt16Field()
+    #: Robustness Variable.
+    robustness: 'int' = UInt16Field()
+    #: Octets past the fixed format.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, query_interval: 'int', robustness: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+
+
+@schema_final
+class MulticastRouterDiscovery(ICMPv6Type, code=[Enum_Type.Multicast_Router_Solicitation,
+                                                 Enum_Type.Multicast_Router_Termination]):
+    """Header schema for ICMPv6 Multicast Router Solicitation and Termination messages.
+
+    Laid out in :rfc:`4286#section-4.1` and :rfc:`4286#section-5.1`.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Octets past the fixed format.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+
+
+@schema_final
+class ILNPv6LocatorUpdate(ICMPv6Type, code=Enum_Type.ILNPv6_Locator_Update_Message):
+    """Header schema for ICMPv6 ILNPv6 Locator Update message (:rfc:`6743#section-2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Num of Locs.
+    num_locs: 'int' = UInt8Field()
+    #: Operation.
+    operation: 'int' = UInt8Field()
+    #: Reserved.
+    reserved: 'bytes' = PaddingField(length=2)
+    #: Locators, each with its Preference and Lifetime.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, num_locs: 'int', operation: 'int', reserved: 'bytes',  # pylint: disable=super-init-not-called,unused-argument
+                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @schema_final
