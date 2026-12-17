@@ -28,6 +28,8 @@ HIT_I = ipaddress.IPv6Address('2001:21::1')
 HIT_R = ipaddress.IPv6Address('2001:21::2')
 #: HIP-gl and HIP-lg integrity keys, of SHA-256's length; HIT_R is HOST_g.
 KEY_GL, KEY_LG = bytes(range(32)), bytes(range(32, 64))
+#: ECDSA private scalars whose public y is even, then odd, on P-256 and P-384.
+EVEN_Y, ODD_Y = 5, 1
 
 #: Packet types (RFC 7401 section 5.3).
 R1, I2, R2, UPDATE = 2, 3, 4, 16
@@ -360,8 +362,10 @@ class SignatureTests(AuthTestCase):
             cls.keys = types.SimpleNamespace(
                 rsa=rsa.generate_private_key(public_exponent=65537, key_size=1024),
                 dsa=dsa.generate_private_key(key_size=1024),
-                p256=ec.generate_private_key(ec.SECP256R1()),
-                p384=ec.generate_private_key(ec.SECP384R1()),
+                p256=ec.derive_private_key(EVEN_Y, ec.SECP256R1()),
+                p256_odd=ec.derive_private_key(ODD_Y, ec.SECP256R1()),
+                p384=ec.derive_private_key(EVEN_Y, ec.SECP384R1()),
+                p384_odd=ec.derive_private_key(ODD_Y, ec.SECP384R1()),
                 ed25519=ed25519.Ed25519PrivateKey.generate(),
                 ed448=ed448.Ed448PrivateKey.generate(),
             )
@@ -397,8 +401,8 @@ class SignatureTests(AuthTestCase):
         if name == 'dsa':
             r, s = self.decode(key.sign(data, self.hashes.SHA256()))
             return b'\x08' + r.to_bytes(20, 'big') + s.to_bytes(20, 'big')
-        if name in ('p256', 'p384'):
-            size = 32 if name == 'p256' else 48
+        if isinstance(key, self.ec.EllipticCurvePrivateKey):
+            size = key.curve.key_size // 8
             r, s = self.decode(key.sign(data, self.ec.ECDSA(self.hashes.SHA384())))
             return r.to_bytes(size, 'big') + s.to_bytes(size, 'big')
         return key.sign(data)
@@ -415,15 +419,21 @@ class SignatureTests(AuthTestCase):
         return octets
 
     def test_each_algorithm(self) -> None:
+        # x alone gives two candidate points, even y first; the _odd keys verify under the second.
+        self.assertEqual([self.ec_point(getattr(self.keys, name), 'compressed')[0]
+                          for name in ('p256', 'p256_odd', 'p384', 'p384_odd')], [2, 3, 2, 3])
         cases = [
             ('rsa', RSA, self.rsa_hi()),
             ('dsa', DSA, self.dsa_hi()),
             ('p256', ECDSA, b'\x00\x01' + self.ec_point(self.keys.p256, 'uncompressed')[1:]),
             ('p256', ECDSA, b'\x00\x01' + self.ec_point(self.keys.p256, 'uncompressed')),
             ('p256', ECDSA, b'\x00\x01' + self.ec_point(self.keys.p256, 'compressed')),
+            ('p256_odd', ECDSA, b'\x00\x01' + self.ec_point(self.keys.p256_odd, 'compressed')),
             ('p256', ECDSA, b'\x00\x01' + self.ec_point(self.keys.p256, 'compressed')[1:]),
+            ('p256_odd', ECDSA, b'\x00\x01' + self.ec_point(self.keys.p256_odd, 'compressed')[1:]),
             ('p384', ECDSA, b'\x00\x02' + self.ec_point(self.keys.p384, 'uncompressed')[1:]),
             ('p384', ECDSA, b'\x00\x02' + self.ec_point(self.keys.p384, 'compressed')[1:]),
+            ('p384_odd', ECDSA, b'\x00\x02' + self.ec_point(self.keys.p384_odd, 'compressed')[1:]),
             ('ed25519', EDDSA, b'\x00\x01' + self.raw('ed25519')),
             ('ed25519', EDDSA, b'\x00\x01\x00\x00' + self.raw('ed25519')),
             ('ed448', EDDSA, b'\x00\x03' + self.raw('ed448')),

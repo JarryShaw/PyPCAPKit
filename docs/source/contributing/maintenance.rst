@@ -380,10 +380,12 @@ The steps that the graphs compress:
 *  **Two or three queued issues of one lane may be paired in one pull request** --
    issues editing the same files, which would otherwise be serialised -- in one
    squashed commit whose subject ends ``(#A, #B)``. A pull request is capped at three
-   issues and about 1,000 changed lines, so its cross-review fits the review budget. A
-   pair of different types takes the larger change's type, and the central changelog
-   files each issue under its own section. A whole lane is not one pull request, since
-   a fix round on any item would re-run CI for all of them (:issue:`3491`).
+   issues and about 1,500 hand-written changed lines, so its cross-review fits the
+   review budget; a crawled :mod:`pcapkit.const` module does not count, since it is
+   reviewed by regenerating it (:issue:`3780`). A pair of different types takes the
+   larger change's type, and the central changelog files each issue under its own
+   section. A whole lane is not one pull request, since a fix round on any item would
+   re-run CI for all of them (:issue:`3491`).
 *  **A bot-opened pull request is checked against its source.** For an Issue and PR
    Kinds refresh, every number it adds has its kind confirmed on GitHub. A Python
    Versions proposal's new line enters ``supported``, so its legs block and are read
@@ -564,7 +566,7 @@ Throttles and Guards
      - OK, TIGHT or CRITICAL, from load against cores, free memory and disk
      - TIGHT staggers or shrinks a dispatch wave; CRITICAL holds it
    * - Review budget
-     - about 25 min
+     - about 35 min (:issue:`3780`)
      - a reviewer: at the budget it is asked for its verdict at once, and an unfinished
        check comes back ``UNVERIFIED``
    * - File size
