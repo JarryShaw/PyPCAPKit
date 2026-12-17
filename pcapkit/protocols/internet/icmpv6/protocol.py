@@ -5057,14 +5057,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix=octets[:12],
         )
 
-    def _make_address_record(self, record: 'Optional[Data_MulticastAddressRecord]' = None, *,
+    def _make_address_record(self, record: 'Optional[Data_MulticastAddressRecord]' = None, *,  # pylint: disable=unused-argument
                              record_type: 'Enum_RecordType | int' = Enum_RecordType.MODE_IS_INCLUDE,
                              aux_data_len: 'Optional[int]' = None,
                              num_sources: 'Optional[int]' = None,
                              multicast_address: 'IPv6Address | str | bytes | int' = '::',
                              sources: 'Optional[Iterable[IPv6Address | str | bytes | int]]' = None,
                              aux_data: 'Optional[bytes]' = None,
-                             **kwargs: 'Any') -> 'Schema_MulticastAddressRecord':  # pylint: disable=unused-argument
+                             **kwargs: 'Any') -> 'Schema_MulticastAddressRecord':
         """Make an MLDv2 multicast address record (:rfc:`9777#section-5.2`).
 
         Args:
@@ -5159,9 +5159,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             aux_data=aux_data,
         )
 
-    def _make_ilnp_locator(self, entry: 'Optional[Data_ILNPLocator]' = None, *,
+    def _make_ilnp_locator(self, entry: 'Optional[Data_ILNPLocator]' = None, *,  # pylint: disable=unused-argument
                            locator: 'int' = 0, preference: 'int' = 0, lifetime: 'int' = 0,
-                           **kwargs: 'Any') -> 'bytes':  # pylint: disable=unused-argument
+                           **kwargs: 'Any') -> 'bytes':
         """Make a locator of an ILNPv6 Locator Update (:rfc:`6743#section-2`).
 
         Args:
@@ -5188,10 +5188,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 + self._make_pack(self._make_uint(preference, bits=16, name='preference'), size=2)
                 + self._make_pack(self._make_uint(lifetime, bits=16, name='lifetime'), size=2))
 
-    def _make_mpl_seed(self, seed: 'Optional[Data_MPLSeedInfo]' = None, *,
+    def _make_mpl_seed(self, seed: 'Optional[Data_MPLSeedInfo]' = None, *,  # pylint: disable=unused-argument
                        min_seqno: 'int' = 0, seed_type: 'Optional[Enum_SeedID | int]' = None,
                        seed_id: 'Optional[int]' = None, buffered: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'bytes':  # pylint: disable=unused-argument
+                       **kwargs: 'Any') -> 'bytes':
         """Make an MPL Seed Info (:rfc:`7731#section-6.3`).
 
         Args:
