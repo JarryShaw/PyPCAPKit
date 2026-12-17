@@ -143,14 +143,28 @@ def locator_value_selector(pkt: 'dict[str, Any]') -> 'Field':
           returns a :class:`~pcapkit.corekit.fields.misc.SchemaField` wrapped
           :class:`~pcapkit.protocols.internet.hip.schema.LocatorData` instance.
 
+        A ``len`` the data ends before, as :meth:`Locator.pre_unpack` and
+        :meth:`Locator.pre_pack` tell, is the zero the cut leaves, so the one
+        ``type`` gives is taken, a ``type`` the data ends before being ``0``
+        too (:issue:`3827`).
+
     Raises:
         ProtocolError: For any other locator type and length, which
             :rfc:`8046#section-4` gives no layout.
 
+    .. versionchanged:: 1.12.1
+
+       A ``len`` the data ends before is the one ``type`` gives (:issue:`3827`).
+
     """
-    if pkt['type'] == 0 and pkt['len'] == 4:
+    size = pkt['len']
+    # NOTE: Short of the locator's third octet, the data leaves its Locator Length, and maybe its
+    # Locator Type, as the cut's zeros, which a callback leaves to the short read (#2727, #3827).
+    if 0 <= pkt.get('__locator_present__', -1) < 3:
+        size = {0: 4, 1: 5}.get(pkt['type'], size)
+    if pkt['type'] == 0 and size == 4:
         return IPv6AddressField()
-    if pkt['type'] == 1 and pkt['len'] == 5:
+    if pkt['type'] == 1 and size == 5:
         return SchemaField(
             length=20,
             schema=LocatorData,
@@ -187,6 +201,43 @@ def host_id_hi_selector(pkt: 'dict[str, Any]') -> 'Field':
     return SchemaField(length=pkt['hi_len'], schema=schema)
 
 
+def _param_len_cut(pkt: 'dict[str, Any]') -> 'bool':
+    """Whether the data ends before a parameter's ``Length`` is read whole.
+
+    Args:
+        pkt: Parameter unpacked schema.
+
+    Returns:
+        Whether the field :meth:`Schema.unpack
+        <pcapkit.protocols.schema.Schema.unpack>` gives as the one the data
+        ends inside is ``type`` or ``len``, so that the ``Length`` holds the
+        zeros a capture cut leaves rather than a length read (:issue:`3827`).
+
+    """
+    record = pkt.get('__short_read__')
+    return record is not None and record[0] in ('type', 'len')
+
+
+def _param_contents_len(less: 'int', parts: 'int' = 1) -> 'Callable[[dict[str, Any]], int]':
+    """Size the fields of a parameter's contents past those of a fixed width.
+
+    Args:
+        less: Octets of the contents the fixed-width fields take.
+        parts: Fields sharing the rest of the contents equally.
+
+    Returns:
+        A callback giving ``(Length - less) // parts`` octets, which the field
+        refuses where negative, or none where :func:`_param_len_cut` tells the
+        data ends before the ``Length``, leaving the parameter to the short read
+        (:issue:`3827`).
+
+    """
+    def length(pkt: 'dict[str, Any]') -> 'int':
+        size = (cast('int', pkt['len']) - less) // parts
+        return 0 if size < 0 and _param_len_cut(pkt) else size
+    return length
+
+
 def registration_type_list_len(pkt: 'dict[str, Any]') -> 'int':
     """Return registration type list length.
 
@@ -201,16 +252,23 @@ def registration_type_list_len(pkt: 'dict[str, Any]') -> 'int':
         pkt: Parameter unpacked schema.
 
     Returns:
-        Registration type list length.
+        Registration type list length, or zero where the data ends before
+        the ``Length``, which leaves the parameter to the short read.
 
     Raises:
         ProtocolError: If the parameter's ``Length`` on the wire is too
             short to hold the prefix octet already read, which would
             otherwise underflow the list length below zero.
 
+    .. versionchanged:: 1.12.1
+
+       A ``Length`` the data ends before gives zero (:issue:`3827`).
+
     """
     length = pkt['len'] - 1
     if length < 0:
+        if _param_len_cut(pkt):
+            return 0
         raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
@@ -226,7 +284,8 @@ def reg_info_list_len(pkt: 'dict[str, Any]') -> 'int':
         pkt: Parameter unpacked schema.
 
     Returns:
-        Registration type list length.
+        Registration type list length, or zero where the data ends before
+        the ``Length``, which leaves the parameter to the short read.
 
     Raises:
         ProtocolError: If the parameter's ``Length`` on the wire is too
@@ -234,9 +293,15 @@ def reg_info_list_len(pkt: 'dict[str, Any]') -> 'int':
             already read, which would otherwise underflow the list length
             below zero.
 
+    .. versionchanged:: 1.12.1
+
+       A ``Length`` the data ends before gives zero (:issue:`3827`).
+
     """
     length = pkt['len'] - 2
     if length < 0:
+        if _param_len_cut(pkt):
+            return 0
         raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
@@ -258,16 +323,23 @@ def two_octet_prefix_list_len(pkt: 'dict[str, Any]') -> 'int':
         pkt: Parameter unpacked schema.
 
     Returns:
-        List length.
+        List length, or zero where the data ends before the ``Length``, which
+        leaves the parameter to the short read.
 
     Raises:
         ProtocolError: If the parameter's ``Length`` on the wire is too
             short to hold the two octets already read, which would otherwise
             underflow the list length below zero.
 
+    .. versionchanged:: 1.12.1
+
+       A ``Length`` the data ends before gives zero (:issue:`3827`).
+
     """
     length = pkt['len'] - 2
     if length < 0:
+        if _param_len_cut(pkt):
+            return 0
         raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
@@ -352,7 +424,8 @@ def encrypted_data_len(pkt: 'dict[str, Any]') -> 'int':
         pkt: Parameter unpacked schema.
 
     Returns:
-        Encrypted data length.
+        Encrypted data length, or zero where the data ends before the
+        ``Length``, which leaves the parameter to the short read.
 
     Raises:
         ProtocolError: If the parameter's ``Length`` on the wire is too short
@@ -360,9 +433,15 @@ def encrypted_data_len(pkt: 'dict[str, Any]') -> 'int':
             cipher that carries one was resolved -- which would otherwise
             underflow the data length below zero.
 
+    .. versionchanged:: 1.12.1
+
+       A ``Length`` the data ends before gives zero (:issue:`3827`).
+
     """
     length = pkt['len'] - 4 - (16 if pkt.get('iv') else 0)
     if length < 0:
+        if _param_len_cut(pkt):
+            return 0
         raise ProtocolError(f'HIP: invalid parameter length: {pkt["len"]}')
     return length
 
@@ -461,13 +540,21 @@ def parameter_padding_len(pkt: 'dict[str, Any]') -> 'int':
         pkt: Parameter unpacked schema.
 
     Returns:
-        Padding length in octets, between 0 and 7 inclusive.
+        Padding length in octets, between 0 and 7 inclusive, or zero where
+        the data ends before the ``Length``, as the padding its zeros give
+        lies past the cut and may not fit the parameter list.
 
     Raises:
         ProtocolError: If the parameter's ``Length`` on the wire is
             negative; see :func:`parameter_total_len`.
 
+    .. versionchanged:: 1.12.1
+
+       A ``Length`` the data ends before gives zero (:issue:`3827`).
+
     """
+    if _param_len_cut(pkt):
+        return 0
     length = pkt['len']
     return parameter_total_len(length) - 4 - length
 
@@ -546,14 +633,19 @@ def locator_set_padding_len(pkt: 'dict[str, Any]') -> 'int':
         pkt: Parameter unpacked schema.
 
     Returns:
-        Padding length in octets, between 0 and 7 inclusive.
+        Padding length in octets, between 0 and 7 inclusive, or zero where
+        the data ends before the ``Length``, as for :func:`parameter_padding_len`.
 
     Raises:
         ProtocolError: If the parameter's ``Length`` on the wire is
             negative; see :func:`parameter_total_len`.
 
+    .. versionchanged:: 1.12.1
+
+       A ``Length`` the data ends before gives zero (:issue:`3827`).
+
     """
-    return parameter_padding_len({'len': pkt[LOCATOR_SET_LEN]})
+    return parameter_padding_len({'len': pkt[LOCATOR_SET_LEN], '__short_read__': pkt.get('__short_read__')})
 
 
 def locator_set_extent(pkt: 'dict[str, Any]') -> 'int':
@@ -716,6 +808,61 @@ class Locator(Schema):
         selector=locator_value_selector,
     )
 
+    @classmethod
+    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for unpacking process.
+
+        Args:
+            packet: packet data
+
+        The octets of the locator the data holds, the ``__data_present__``
+        :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>` clears,
+        are kept as ``__locator_present__`` for :func:`locator_value_selector`
+        and :meth:`post_process` (:issue:`3827`).
+
+        .. versionadded:: 1.12.1
+
+        """
+        packet['__locator_present__'] = packet.get('__data_present__', -1)
+
+    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for packing process.
+
+        Args:
+            packet: packet data
+
+        The cut :meth:`post_process` records before the ``len`` is given back as
+        ``__locator_present__``, so that :func:`locator_value_selector` takes
+        the layout the ``type`` gives again (:issue:`3827`).
+
+        .. versionadded:: 1.12.1
+
+        """
+        record = self.__dict__.get('__short_read__')
+        packet['__locator_present__'] = {'traffic': 0, 'type': 1, 'len': 2}.get(record[0], -1) if record else -1
+
+    def post_process(self, packet: 'dict[str, Any]') -> 'Locator':
+        """Revise ``schema`` data after packing and/or unpacking process.
+
+        Args:
+            packet: Unpacked data.
+
+        Returns:
+            Revised schema.
+
+        A locator read from the zeros a list fills out past the data, which
+        :meth:`pre_unpack` tells ends before its ``len``, records that cut as
+        its short read, so that it packs again in the layout its ``type``
+        gives, to the octets the data held (:issue:`3827`).
+
+        .. versionadded:: 1.12.1
+
+        """
+        present = packet.get('__locator_present__', -1)
+        if 0 <= present < 3:
+            self.__dict__.setdefault('__short_read__', (('traffic', 'type', 'len')[present], 0))
+        return self
+
     if TYPE_CHECKING:
         def __init__(self, traffic: 'int', type: 'int', len: 'int', flags: 'LocatorFlags',
                      lifetime: 'int', value: 'bytes | LocatorData') -> 'None': ...
@@ -794,7 +941,7 @@ class PuzzleParameter(Parameter, code=Enum_Parameter.PUZZLE):
     #: Opaque data.
     opaque: 'bytes' = BytesField(length=2)
     #: Random data.
-    random: 'int' = NumberField(length=lambda pkt: pkt['len'] - 4, signed=False)
+    random: 'int' = NumberField(length=_param_contents_len(4), signed=False)
     #: Padding.
     padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
@@ -826,9 +973,9 @@ class SolutionParameter(Parameter, code=Enum_Parameter.SOLUTION):
     #: Opaque data.
     opaque: 'bytes' = BytesField(length=2)
     #: Random data.
-    random: 'int' = NumberField(length=lambda pkt: (pkt['len'] - 4) // 2, signed=False)
+    random: 'int' = NumberField(length=_param_contents_len(4, 2), signed=False)
     #: Solution.
-    solution: 'int' = NumberField(length=lambda pkt: (pkt['len'] - 4) // 2, signed=False)
+    solution: 'int' = NumberField(length=_param_contents_len(4, 2), signed=False)
     #: Padding.
     padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
@@ -1185,7 +1332,7 @@ class CertParameter(Parameter, code=Enum_Parameter.CERT):
     #: Certificate type.
     cert_type: 'Enum_Certificate' = EnumField(length=1, namespace=Enum_Certificate)
     #: Certificate data.
-    cert: 'bytes' = BytesField(length=lambda pkt: pkt['len'] - 4)
+    cert: 'bytes' = BytesField(length=_param_contents_len(4))
     #: Padding.
     padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
@@ -1203,7 +1350,7 @@ class NotificationParameter(Parameter, code=Enum_Parameter.NOTIFICATION):
     #: Notify message type.
     msg_type: 'Enum_NotifyMessage' = EnumField(length=2, namespace=Enum_NotifyMessage)
     #: Notification data.
-    msg: 'bytes' = BytesField(length=lambda pkt: pkt['len'] - 4)
+    msg: 'bytes' = BytesField(length=_param_contents_len(4))
     #: Padding.
     padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
@@ -1405,7 +1552,7 @@ class PayloadMICParameter(Parameter, code=Enum_Parameter.PAYLOAD_MIC):
     #: Payload data.
     payload: 'bytes' = BytesField(length=4)
     #: MIC value.
-    mic: 'bytes' = BytesField(length=lambda pkt: pkt['len'] - 8)
+    mic: 'bytes' = BytesField(length=_param_contents_len(8))
     #: Padding.
     padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
@@ -1453,7 +1600,7 @@ class RouteDstParameter(Parameter, code=Enum_Parameter.ROUTE_DST):
     reserved: 'bytes' = PaddingField(length=2)
     #: HIT addresses.
     hit: 'list[IPv6Address]' = ListField(
-        length=entries_len(lambda pkt: pkt['len'] - 4, 16),
+        length=entries_len(_param_contents_len(4), 16),
         item_type=IPv6AddressField(),
     )
     #: Padding.
@@ -1514,7 +1661,7 @@ class HIPSignature2Parameter(Parameter, code=Enum_Parameter.HIP_SIGNATURE_2):
     #: Signature algorithm.
     algorithm: 'Enum_HIAlgorithm' = EnumField(length=2, namespace=Enum_HIAlgorithm)
     #: Signature value.
-    signature: 'bytes' = BytesField(length=lambda pkt: pkt['len'] - 2)
+    signature: 'bytes' = BytesField(length=_param_contents_len(2))
     #: Padding.
     padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
@@ -1529,7 +1676,7 @@ class HIPSignatureParameter(Parameter, code=Enum_Parameter.HIP_SIGNATURE):
     #: Signature algorithm.
     algorithm: 'Enum_HIAlgorithm' = EnumField(length=2, namespace=Enum_HIAlgorithm)
     #: Signature value.
-    signature: 'bytes' = BytesField(length=lambda pkt: pkt['len'] - 2)
+    signature: 'bytes' = BytesField(length=_param_contents_len(2))
     #: Padding.
     padding: 'bytes' = PaddingField(length=parameter_padding_len)
 
@@ -1630,7 +1777,7 @@ class RouteViaParameter(Parameter, code=Enum_Parameter.ROUTE_VIA):
     reserved: 'bytes' = PaddingField(length=2)
     #: HIT addresses.
     hit: 'list[IPv6Address]' = ListField(
-        length=entries_len(lambda pkt: pkt['len'] - 4, 16),
+        length=entries_len(_param_contents_len(4), 16),
         item_type=IPv6AddressField(),
     )
     #: Padding.

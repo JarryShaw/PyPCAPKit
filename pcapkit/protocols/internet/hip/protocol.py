@@ -88,7 +88,8 @@ from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
-from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
+from pcapkit.corekit.schema.declared_length import (check_declared, declared_octets, keep_declared,
+                                                    replay_declared)
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
@@ -251,7 +252,8 @@ from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
-from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn, warn_missing_extra
+from pcapkit.utilities.warnings import (ProtocolWarning, RegistryWarning, hold_warnings, warn,
+                                        warn_missing_extra)
 
 if TYPE_CHECKING:
     from datetime import timedelta
@@ -1653,7 +1655,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Raises:
             ProtocolError: If the packet is malformed. Parsed on its own, a
                 Header Length the cut left as zero is the short read's
-                (:issue:`2880`).
+                (:issue:`2880`), and so are parameters the data ends inside, see
+                :meth:`_read_hip_param` (:issue:`3827`).
 
         """
         if length is None:
@@ -1830,6 +1833,35 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                                                    prefix=_PSEUDO_HEADER.klass(pseudo, size))
         return schema
 
+    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_HIP':
+        """Unpack (parse) packet data.
+
+        The warnings of the header's parameters are held until it is kept, so
+        that a header refused raises its
+        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone, and one kept
+        reports them, or hands them to an enclosing
+        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
+
+        Args:
+            length: Length of packet data.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Parsed packet data.
+
+        .. versionchanged:: 1.12.1
+
+           A header refused warns nothing of its parameters (:issue:`3828`).
+
+        """
+        # NOTE: The parameter list hands on the warnings of each parameter it keeps, which a refusal
+        # after it drops, as a trial parse drops those of a layer it replaces (#3791, #3828).
+        with hold_warnings(hand_on=True) as held:
+            held.discard = True
+            info = super().unpack(length, **kwargs)
+            held.discard = False
+        return info
+
     @classmethod
     def register_parameter(cls, code: 'Enum_Parameter', meth: 'str | tuple[ParameterParser, ParameterConstructor]') -> 'None':
         """Register a parameter parser.
@@ -1938,9 +1970,28 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction. Where ``data`` records a
+            short read, its parameters are filled out to its Header Length with
+            zeros past the cut, which the rebuild's cut back drops, as
+            :meth:`make` writes the length of the parameters it is given.
+
+        .. versionchanged:: 1.12.1
+
+           Fills out the parameters of a short read (:issue:`3827`).
 
         """
+        # ``read`` sets ``parameters`` only when the packet carries some.
+        parameters = getattr(data, 'parameters', None)
+        if parameters is not None and data.get('__short_read__') is not None:
+            # NOTE: Each parameter rebuilds at its Length, or as the octets it keeps, those captured for the one
+            # the data ends inside (#3827); the filler lies past the cut, as ``fill_short_options`` fills (#2880).
+            items = list(parameters.items(multi=True))
+            fill = data.length - 40
+            for _, param in items:
+                declared = replay_declared(param)
+                fill -= param.length if declared is None else len(declared)
+            filler = Data_UnassignedParameter(type=Enum_Parameter(0), critical=False, length=fill, contents=b'')
+            parameters = OrderedMultiDict([*items, (filler.type, keep_declared(filler, bytes(fill)))])
         return {
             'next': data.next,
             'packet': data.type,
@@ -1953,8 +2004,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             'controls_reserved': data.control.reserved,
             'shit': data.shit,
             'rhit': data.rhit,
-            # ``read`` sets ``parameters`` only when the packet carries some.
-            'parameters': getattr(data, 'parameters', None),
+            'parameters': parameters,
             'payload': cls._make_payload(data),
         }
 
@@ -1969,7 +2019,9 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             Extracted HIP parameters.
 
         Raises:
-            ProtocolError: if packet length threshold check failed
+            ProtocolError: If the parameters declare more octets than
+                ``length``, or, outside a header parsed on its own, fewer, or
+                the data ends inside them (:issue:`3827`).
 
         .. versionchanged:: 1.10.0
 
@@ -1980,8 +2032,14 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
            :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
            (:issue:`3259`).
 
+        .. versionchanged:: 1.12.1
+
+           Parsed on its own, parameters the data ends inside read short, and
+           the data of the one it ends inside keeps the octets captured for the
+           rebuild to write (:issue:`3827`).
+
         """
-        counter = 0                   # length of read parameters
+        size = 0                      # octets the parameters declare
         options = OrderedMultiDict()  # type: Parameter
 
         for schema in self.__header__.param:
@@ -2002,13 +2060,18 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             if isinstance(padding, bytes) and any(padding):
                 data.__update__([('padding', padding)])
 
-            # record parameter data
+            # NOTE: The parameter the data ends inside rebuilds as the octets captured, not as its maker
+            # would write the zeros its read left past the cut (#3827).
             declared = declared_octets(schema, parameter_length)
+            if declared is None and '__short_read__' in schema.__dict__:
+                declared = bytes(schema)
             options.add(dscp, keep_declared(data, declared))
-            counter += len(schema) if declared is None else len(declared)
+            size += parameter_length(schema)
 
-        # check threshold
-        if counter != length:
+        # NOTE: The parameters declare the Header Length, never more, as PPPoE's tags (#3800); the data
+        # may end inside them, and they declare fewer, only in a header parsed on its own (#3827).
+        cut = '__short_read__' in self.__header__.__dict__
+        if size > length or ((size < length or cut) and not cut_on_its_own(self.__header__, 'param')):
             raise ProtocolError(f'HIPv{version}: invalid format')
         return options
 
@@ -2116,7 +2179,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         :class:`HIPAuthStatus` as ``hmac_status``, and each ``HIP_SIGNATURE`` and
         ``HIP_SIGNATURE_2`` as ``signature_status``. An outcome other than
         :attr:`~HIPAuthStatus.VALID` and :attr:`~HIPAuthStatus.NO_KEY` warns with a
-        :exc:`~pcapkit.utilities.warnings.ProtocolWarning`.
+        :exc:`~pcapkit.utilities.warnings.ProtocolWarning`. One the data ends
+        inside records none, as its octets are not all there.
 
         Args:
             hip: Parsed header.
@@ -2124,15 +2188,21 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 read them.
             context: The keys to verify with.
 
+        .. versionchanged:: 1.12.1
+
+           One the data ends inside is not verified (:issue:`3827`).
+
         """
         unsupported = None if hip.version == 2 else (
             HIPAuthStatus.UNSUPPORTED, 'only HIP version 2 is verified',
         )  # type: Optional[tuple[HIPAuthStatus, Optional[str]]]
 
-        # NOTE: A header cut short of its parameters does not parse, so all they cover is here.
+        # NOTE: All a parameter covers precedes it, so is here; one the data ends inside is left unverified (#3827).
         offset, puzzle = 40, None  # type: int, Optional[int]
         for schema, (_, param) in zip(self.__header__.param, parameters.items(multi=True)):
             start, offset = offset, offset + len(schema)
+            if start + parameter_length(schema) > len(self._data):
+                continue
             if isinstance(param, Data_PuzzleParameter):
                 puzzle = start if puzzle is None else puzzle
                 continue
@@ -2315,6 +2385,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Raises:
             ProtocolError: If locator data is malformed.
 
+        .. versionchanged:: 1.12.1
+
+           A locator the data ends inside the Locator Type or Locator Length of
+           is read as its type lays it out (:issue:`3827`).
+
         """
         def _read_locator(locator: 'Schema_Locator') -> 'Data_LocatorData | IPv6Address':
             """Parse locator data.
@@ -2335,9 +2410,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             kind = locator.type
             size = 8 + locator.len * 4
 
-            if kind == 0 and locator.len == 4:
+            # NOTE: ``locator_value_selector`` reads a Locator Length the data ends before as the one
+            # the type gives, so the value it read tells the layout (#3827).
+            if kind == 0 and (locator.len == 4 or isinstance(locator.value, ipaddress.IPv6Address)):
                 return cast('IPv6Address', locator.value)
-            if kind == 1 and locator.len == 5:
+            if kind == 1 and (locator.len == 5 or isinstance(locator.value, Schema_LocatorData)):
                 loc_val = cast('Schema_LocatorData', locator.value)
                 return Data_LocatorData(
                     spi=loc_val.spi,
