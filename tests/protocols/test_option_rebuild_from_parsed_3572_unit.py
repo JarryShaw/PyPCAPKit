@@ -74,6 +74,11 @@ def _from_bgp_message(options: 'Any', family: 'Any', parsed: 'Any') -> 'Any':
     return family.rebuild((type_, message if isinstance(message, bytes) else message.to_dict()))
 
 
+def _from_rsvp_message(options: 'Any', family: 'Any', parsed: 'Any') -> 'Any':
+    type_, body = parsed
+    return family.rebuild((type_, tuple(item.to_dict() for item in body)))
+
+
 def _from_eap(options: 'Any', family: 'Any', info: 'Any') -> 'Any':
     return family.rebuild(types.SimpleNamespace(code=info.code, identifier=info.identifier,
                                                 type=info.type, data=info.data.to_dict()))
@@ -170,6 +175,7 @@ TO_DICT_FORMS = {
     'ppp-control': _from_ppp,
     'radiotap-field': _from_radiotap,
     'radius-attribute': _from_records,
+    'rsvp-message': _from_rsvp_message,
     'sctp-cause': _from_pairs,
     'sctp-chunk': _from_pairs,
     'sctp-parameter': _from_pairs,

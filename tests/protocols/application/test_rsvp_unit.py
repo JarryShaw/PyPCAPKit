@@ -1,30 +1,39 @@
 # -*- coding: utf-8 -*-
-"""GitHub issue #2985: RSVP messages at IP protocol 46.
+"""GitHub issue #2985: RSVP messages at IP protocol 46, and the objects they carry.
 
 :class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` reads the :rfc:`2205` common
-header, and the body by the format registered for its Message Type, if any, keeping it
-as octets otherwise. A message breaking a rule is refused, and each value of
-``PCAPKIT_MIMIC`` follows its engine as the page's *Mimic Mode* rows say, which
-:class:`TheInstalledScapyTests` checks against Scapy 2.8.0 itself. A capture cut inside
-the body is the short read's, on its own and in a frame :func:`pcapkit.extract` reads.
-Every octet string here is built by hand, and every message rebuilds byte-exactly.
+header and the objects of each Message Type the RFC gives a body of objects, each C-Type
+as the member of its class's IANA registry, and the contents by the format registered
+for their class, if any. A rule broken warns on a parse and a rebuild and is refused on
+a fresh construction, and each value of ``PCAPKIT_MIMIC`` follows its engine as the
+page's *Mimic Mode* rows say, which :class:`TheInstalledScapyTests` checks against
+Scapy 2.8.0 itself. A capture cut inside the body is the short read's, on its own and in
+a frame :func:`pcapkit.extract` reads, and so is one inside an object. Every octet
+string here is built by hand, and every message rebuilds byte-exactly.
 
 Each test imports :mod:`pcapkit` itself.
 
 """
 
+import importlib
 import io
 import ipaddress
 import itertools
 import logging
+import re
 import struct
 import unittest
 import warnings
+from typing import TYPE_CHECKING
 from unittest import mock
 
 from tests._support import (HAS_DPKT, HAS_SCAPY, VALUES, assert_no_logs, collect_protocol_warnings, mimic,
                             skip_unless_pinned)
+from tests._tiers import ROOT
 from tests.foundation import _roundtrip as wire
+
+if TYPE_CHECKING:
+    from typing import Any
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
@@ -90,13 +99,22 @@ SENDER_TEMPLATE = obj(11, 1, bytes((192, 0, 2, 1)) + bytes(2) + struct.pack('!H'
 SENDER_TSPEC = obj(12, 2, bytes(8))
 #: A Path message (RFC 2205 section 3.1.3).
 PATH = rsvp(1, SESSION, HOP, TIME_VALUES, SENDER_TEMPLATE, SENDER_TSPEC, ttl=63)
+#: A STYLE of the FF style (RFC 2205 appendix A.7), for the format :meth:`TestRSVP._style_format` registers.
+STYLE = obj(8, 1, bytes((0, 0, 0, 0b01010)))
 
-#: A message breaking each rule, what its parse refuses, and what the unset mimic,
-#: Wireshark and Scapy do with it: ``refuse`` refused, and ``accept`` read and built
+#: A message breaking each rule, what its parse refuses or warns, and what the unset
+#: mimic, Wireshark and Scapy do with it: ``refuse`` refused, ``warn`` warned of on a
+#: parse and a rebuild and refused on a construction, and ``accept`` read and built
 #: silently. DPKT, which reads no RSVP, is as unset everywhere.
 RULES = (
     ('Vers 2', rsvp(1, SESSION, version=2), 'unsupported version: 2', 'refuse', 'accept', 'accept'),
     ('RSVP Length 4', rsvp(1, length=4), 'invalid length: 4', 'refuse', 'accept', 'refuse'),
+    ('object Length 2', rsvp(1, obj(3, 1, length=2), TIME_VALUES), 'invalid object length at octet 8',
+     'refuse', 'refuse', 'refuse'),
+    ('object past the RSVP Length', rsvp(1, obj(5, 1, bytes(4), length=12)), 'invalid object length at octet 8',
+     'refuse', 'refuse', 'refuse'),
+    ('object Length 10', rsvp(1, obj(12, 2, bytes(6))), '[Class-Num 12] invalid length: 10, not a multiple of 4',
+     'warn', 'accept', 'accept'),
 )
 #: A message 8 octets short of its RSVP Length, which a datagram holding it whole overruns.
 OVERRUN = rsvp(1, SESSION, length=28)
@@ -117,12 +135,42 @@ class TestRSVP(unittest.TestCase):
                 self.assertEqual(rebuilt.data.hex(), layer.data.hex())
                 self.assertEqual(rebuilt.info, layer.info)
 
+    @staticmethod
+    def _style_format():  # type: ignore[no-untyped-def]
+        """A STYLE format (RFC 2205 appendix A.7) to register: its data model, parser and constructor."""
+        from pcapkit.corekit.infoclass import info_final
+        from pcapkit.protocols.application.rsvp.data import ObjectContents
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        @info_final
+        class Style(ObjectContents):
+            """STYLE contents: the Flags and the Option Vector."""
+
+            flags: int
+            option_vector: int
+
+        def parser(class_num, c_type, data):  # type: ignore[no-untyped-def]
+            if len(data) != 4:
+                raise ProtocolError(f'RSVP: [Class-Num {int(class_num)}] invalid length: {4 + len(data)}')
+            return Style(flags=data[0], option_vector=int.from_bytes(data[1:], 'big'))
+
+        def constructor(class_num, c_type, data):  # type: ignore[no-untyped-def]
+            return bytes((data['flags'],)) + data['option_vector'].to_bytes(3, 'big')
+
+        return Style, parser, constructor
+
     ##########################################################################
     # The message.
     ##########################################################################
 
-    def test_a_path_message_reads_its_header_and_body(self) -> None:
+    def test_a_path_message_reads_each_object(self) -> None:
+        from pcapkit.const.rsvp.class_num import ClassNum
         from pcapkit.const.rsvp.message_type import MessageType
+        from pcapkit.const.rsvp.rsvp_hop_c_type import RSVPHopCType
+        from pcapkit.const.rsvp.sender_template_c_type import SenderTemplateCType
+        from pcapkit.const.rsvp.sender_tspec_c_type import SenderTspecCType
+        from pcapkit.const.rsvp.session_c_type import SessionCType
+        from pcapkit.const.rsvp.time_values_c_type import TimeValuesCType
 
         with collect_protocol_warnings() as messages:
             packet = self._parse(PATH)
@@ -132,19 +180,55 @@ class TestRSVP(unittest.TestCase):
                          (1, 0, MessageType.Path, bytes(2), 63, 0, len(PATH)))
         self.assertEqual((packet.name, packet.alias, packet.length),
                          ('Resource ReSerVation Protocol', 'RSVP', len(PATH)))
-        # NOTE: No format is registered for a Path, so its objects are kept as octets.
-        self.assertEqual(info.body, PATH[8:])
+        self.assertEqual([(item.length, item.class_num, item.c_type) for item in info.body], [
+            (12, ClassNum.SESSION, SessionCType.IPv4), (12, ClassNum.RSVP_HOP, RSVPHopCType.IPv4),
+            (8, ClassNum.TIME_VALUES, TimeValuesCType.Type_1_Time_Value),
+            (12, ClassNum.SENDER_TEMPLATE, SenderTemplateCType.IPv4),
+            (12, ClassNum.SENDER_TSPEC, SenderTspecCType.Int_serv),
+        ])
+        self.assertEqual([item.contents for item in info.body], [
+            SESSION[4:], HOP[4:], TIME_VALUES[4:], SENDER_TEMPLATE[4:], bytes(8),
+        ])
         self.assertEqual(type(packet.payload).__name__, 'NoPayload')
         self._assert_rebuilds(packet)
 
-    def test_every_message_type_keeps_its_body_as_octets(self) -> None:
-        """No format is registered for a Message Type, so each body is its octets."""
+    def test_each_message_type_of_rfc_2205_reads_its_objects(self) -> None:
+        """RFC 2205 section 3.1: types 1 to 7 are of objects; any other body is kept as its octets."""
+        from pcapkit.const.rsvp.class_num import ClassNum
+
         for type_ in range(256):
             with self.subTest(type=type_), collect_protocol_warnings() as messages:
-                packet = self._parse(rsvp(type_, TIME_VALUES))
-                self.assertEqual(packet.info.body, TIME_VALUES)
+                body = self._parse(rsvp(type_, TIME_VALUES)).info.body
+                if 1 <= type_ <= 7:
+                    self.assertEqual([item.class_num for item in body], [ClassNum.TIME_VALUES])
+                else:
+                    self.assertEqual(body, TIME_VALUES)
+                self._assert_rebuilds(self._parse(rsvp(type_, TIME_VALUES)))
+            self.assertEqual(messages, [])
+
+    def test_a_class_or_c_type_of_no_format_keeps_its_contents_as_octets(self) -> None:
+        from pcapkit.const.rsvp.class_num import ClassNum
+        from pcapkit.const.rsvp.rsvp_hop_c_type import RSVPHopCType
+        from pcapkit.const.rsvp.session_c_type import SessionCType
+
+        cases = (
+            (obj(1, 7, bytes(12)), ClassNum.SESSION, SessionCType.LSP_Tunnel_IPv4),  # RFC 3209 section 4.6.1.1
+            (obj(1, 99, bytes(4)), ClassNum.SESSION, SessionCType.get(99)),
+            (obj(3, 3, bytes(12)), ClassNum.RSVP_HOP, RSVPHopCType.IPv4_IF_ID_RSVP_HOP),  # RFC 3473 section 8.1.1
+            (obj(5, 2, bytes(4)), ClassNum.TIME_VALUES, 2),
+            (obj(0, 0, bytes(8)), ClassNum.NULL, 0),
+            (obj(200, 3, b'\x01\x02\x03\x04'), ClassNum.get(200), 3),
+        )
+        for raw, class_num, c_type in cases:
+            with self.subTest(object=raw.hex()), collect_protocol_warnings() as messages:
+                packet = self._parse(rsvp(1, raw))
+                item = packet.info.body[0]
+                self.assertEqual((item.class_num, item.c_type, int(item.c_type), item.contents),
+                                 (class_num, c_type, raw[3], raw[4:]))
                 self._assert_rebuilds(packet)
             self.assertEqual(messages, [])
+        # NOTE: A class IANA keeps no C-Type registry for reads its C-Type as an int.
+        self.assertIs(type(self._parse(rsvp(1, obj(0, 1))).info.body[0].c_type), int)
 
     def test_octets_past_the_rsvp_length_are_the_next_layer(self) -> None:
         packet = self._parse(PATH + b'\xde\xad')
@@ -161,8 +245,24 @@ class TestRSVP(unittest.TestCase):
                 self._parse(PATH[:size])
             self.assertEqual(str(context.exception), f'RSVP: invalid format: {size} octet(s) for the header')
 
+    def _cut_body(self, message: bytes, size: int) -> 'tuple[Any, ...]':
+        """The body of ``message`` cut after ``size`` octets: each object before the cut, then the one it ends in."""
+        from pcapkit.protocols.application.rsvp.data import Object
+
+        body, offset = [], 8  # type: list[Any], int
+        for item in self._parse(message).info.body:
+            if offset + item.length <= size:
+                body.append(item)
+            elif offset + 4 <= size:
+                body.append(Object(length=item.length, class_num=item.class_num, c_type=item.c_type,
+                                   contents=message[offset + 4:size]))
+            elif offset < size:
+                body.append(message[offset:size])
+            offset += item.length
+        return tuple(body)
+
     def test_a_cut_inside_the_body_reads_the_octets_captured(self) -> None:
-        """On its own the data ends at a cut (#2880), which the short read records and the rebuild is cut back by."""
+        """On its own the data ends at a cut (#2880): the objects before it, and the one it ends inside, read short."""
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.utilities import config
 
@@ -173,7 +273,8 @@ class TestRSVP(unittest.TestCase):
                 packet = self._parse(message[:size])
                 info = packet.info
                 self.assertEqual((info.length, info.body, info.get('__short_read__'), info.checksum_status),
-                                 (len(message), message[8:size], ('body', size - 8), ChecksumStatus.TRUNCATED))
+                                 (len(message), self._cut_body(message, size), ('body', size - 8),
+                                  ChecksumStatus.TRUNCATED))
                 self._assert_rebuilds(packet)
             self.assertEqual(messages, [])
 
@@ -197,7 +298,8 @@ class TestRSVP(unittest.TestCase):
                     info = payload.info
                     self.assertEqual((type(payload).__name__, info.body, info.get('__short_read__'),
                                       info.checksum_status),
-                                     ('RSVP', message[8:size], ('body', size - 8), ChecksumStatus.TRUNCATED))
+                                     ('RSVP', self._cut_body(message, size), ('body', size - 8),
+                                      ChecksumStatus.TRUNCATED))
                     self._assert_rebuilds(payload)
                 self.assertEqual(messages, [])
 
@@ -249,18 +351,22 @@ class TestRSVP(unittest.TestCase):
         from pcapkit.protocols.application.rsvp.protocol import RSVP
         from pcapkit.utilities import config
 
-        body = obj(12, 2, b'\xe3\xe4\x00\x00')
-        self.assertEqual(checksummed(rsvp(1, body))[2:4], bytes(2))
+        objects = [{'class_num': 12, 'c_type': 2, 'contents': b'\xe3\xe4\x00\x00'}]
+        self.assertEqual(checksummed(rsvp(1, obj(12, 2, b'\xe3\xe4\x00\x00')))[2:4], bytes(2))
         with mock.patch.object(config, 'CHECKSUM_COMPUTE', True):
-            self.assertEqual(RSVP.from_fields(ttl=63, body=PATH[8:]).data, checksummed(PATH))
+            self.assertEqual(RSVP.from_fields(ttl=63, body=self._fields(PATH)).data, checksummed(PATH))
             # NOTE: A sum of zeros goes as ones, as zeros would say no checksum was sent.
-            self.assertEqual(RSVP.from_fields(body=body).data[2:4], b'\xff\xff')
+            self.assertEqual(RSVP.from_fields(body=objects).data[2:4], b'\xff\xff')
             self.assertEqual(RSVP.from_fields(checksum=b'\x12\x34').data[2:4], b'\x12\x34')
         with mock.patch.object(config, 'CHECKSUM_COMPUTE', False):
-            self.assertEqual(RSVP.from_fields(body=body).data[2:4], bytes(2))
+            self.assertEqual(RSVP.from_fields(body=objects).data[2:4], bytes(2))
+
+    def _fields(self, message: bytes) -> 'list[dict]':
+        """The objects of ``message``, each as the fields :meth:`RSVP.make` takes."""
+        return [dict(item) for item in self._parse(message).info.body]
 
     ##########################################################################
-    # The registry.
+    # The registries.
     ##########################################################################
 
     def test_a_registered_message_reads_and_builds(self) -> None:
@@ -307,37 +413,182 @@ class TestRSVP(unittest.TestCase):
         finally:
             RSVP.__message__.pop(hello, None)
 
+    def test_a_message_override_restores_the_shipped_entry(self) -> None:
+        """A Path read by a pair of callables reads its objects again once the shipped entry is handed back."""
+        from pcapkit.const.rsvp.message_type import MessageType
+        from pcapkit.foundation.registry.protocols.application import register_rsvp_message
+        from pcapkit.protocols.application.rsvp.protocol import RSVP
+        from pcapkit.utilities.warnings import RegistryWarning
+
+        def parser(type_, data):  # type: ignore[no-untyped-def]  # pylint: disable=unused-argument
+            return tuple(data)
+
+        def constructor(type_, data):  # type: ignore[no-untyped-def]  # pylint: disable=unused-argument
+            return bytes(data)
+
+        path, shipped, objects = MessageType.Path, dict(RSVP.__message__), self._parse(PATH).info.body
+        try:
+            with self.assertWarnsRegex(RegistryWarning, r'^RSVP message .+ already registered, overwriting$'):
+                register_rsvp_message(path, (parser, constructor))
+            packet = self._parse(PATH)
+            self.assertEqual(packet.info.body, tuple(PATH[8:]))
+            self._assert_rebuilds(packet)
+            with self.assertWarnsRegex(RegistryWarning, r'^RSVP message .+ already registered, overwriting$'):
+                register_rsvp_message(path, shipped[path])
+            self.assertIs(RSVP.__message__[path], shipped[path])
+            self.assertEqual(dict(RSVP.__message__), shipped)
+            self.assertEqual(self._parse(PATH).info.body, objects)
+        finally:
+            RSVP.__message__.clear()
+            RSVP.__message__.update(shipped)
+
+    def test_a_registered_object_reads_and_builds(self) -> None:
+        from pcapkit.const.rsvp.class_num import ClassNum
+        from pcapkit.const.rsvp.message_type import MessageType
+        from pcapkit.foundation.registry.protocols.application import register_rsvp_object
+        from pcapkit.protocols.application.rsvp.protocol import RSVP
+        from pcapkit.utilities.exceptions import RegistryError
+        from pcapkit.utilities.warnings import RegistryWarning
+
+        # A Hello (RFC 3209 section 5.1) read as objects, once registered.
+        hello = MessageType.Hello
+        try:
+            RSVP.register_message(hello, 'objects')
+            packet = self._parse(rsvp(20, STYLE))
+            self.assertEqual([(item.class_num, item.contents) for item in packet.info.body],
+                             [(ClassNum.STYLE, STYLE[4:])])
+            self._assert_rebuilds(packet)
+        finally:
+            RSVP.__message__.pop(hello, None)
+
+        # STYLE read by a pair of callables, once registered.
+        style, parser, constructor = self._style_format()
+        code = ClassNum.STYLE
+        self.assertNotIn(code, RSVP.__object__)
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter('error', RegistryWarning)
+                register_rsvp_object(code, (parser, constructor))
+                RSVP.register_object(code, (parser, constructor))
+            packet = self._parse(rsvp(1, STYLE))
+            self.assertEqual(packet.info.body[0].contents, style(flags=0, option_vector=0b01010))
+            self.assertEqual(RSVP.from_fields(checksum=bytes(2), body=[
+                {'class_num': 8, 'contents': {'flags': 0, 'option_vector': 0b01010}}]).data, rsvp(1, STYLE))
+            self._assert_rebuilds(packet)
+            # NOTE: Contents a cut ends inside are short of the format, which reads none of them.
+            with collect_protocol_warnings() as messages:
+                packet = self._parse(rsvp(1, STYLE)[:14])
+            self.assertEqual((packet.info.body[0].contents, messages), (STYLE[4:6], []))
+            self._assert_rebuilds(packet)
+            with self.assertWarnsRegex(RegistryWarning, r'^RSVP object .+ already registered, overwriting$'):
+                RSVP.register_object(code, 'unknown')
+        finally:
+            RSVP.__object__.pop(code, None)
+        self.assertEqual(self._parse(rsvp(1, STYLE)).info.body[0].contents, STYLE[4:])
+
+        with self.assertRaises(RegistryError):
+            register_rsvp_object(8, 'unknown')  # type: ignore[arg-type]
+        with self.assertRaisesRegex(RegistryError, r'^method must be a valid RSVP object parser function$'):
+            register_rsvp_object(code, 'bogus')
+
+    def test_each_class_reads_the_registry_titled_with_it(self) -> None:
+        """Each class's C-Types resolve by the registry IANA titles with that class."""
+        from pcapkit.const.rsvp.class_num import ClassNum
+        from pcapkit.protocols.application.rsvp.protocol import _C_TYPES
+
+        # The class a C-Type registry's title names, as its generated class docstring repeats it.
+        title = re.compile(r'^    """\[(?P<name>\w+)\] RSVP Class Types or C-Types - (?P<code>\d+) \w+"""$',
+                           re.MULTILINE)
+        titled = {}  # type: dict[Any, Any]
+        for path in sorted((ROOT / 'pcapkit' / 'const' / 'rsvp').glob('*.py')):
+            match = title.search(path.read_text(encoding='utf-8'))
+            if match is not None:
+                module = importlib.import_module(f'pcapkit.const.rsvp.{path.stem}')
+                titled[ClassNum(int(match['code']))] = getattr(module, match['name'])
+        self.assertGreater(len(titled), 0)
+        self.assertEqual({code: registry.klass for code, registry in _C_TYPES.items()}, titled)
+
     ##########################################################################
     # The rules.
     ##########################################################################
 
     def test_each_rule_under_each_mimic(self) -> None:
+        for rule in RULES:
+            self._assert_rule(*rule)
+
+    def _assert_rule(self, label: str, packet: bytes, message: str, unset: str, wireshark: str,
+                     scapy: str) -> None:
+        """``packet`` is refused, warned of or accepted under each mimic, as its row of :data:`RULES` says."""
         from pcapkit.protocols.application.rsvp.protocol import RSVP
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for label, packet, message, unset, wireshark, scapy in RULES:
-            for value in VALUES:
-                outcome = {'wireshark': wireshark, 'scapy': scapy}.get(value, unset)  # type: ignore[arg-type]
-                with self.subTest(case=label, mimic=value), mimic(value):
-                    if outcome == 'refuse':
-                        with self.assertRaises(ProtocolError) as context:
-                            self._parse(packet)
-                        self.assertEqual(str(context.exception), f'RSVP: {message}')
-                        continue
-                    with collect_protocol_warnings() as parsed:
-                        layer = self._parse(packet)
-                    with collect_protocol_warnings() as rebuilt:
-                        again = RSVP.from_data(layer.info)
+        for value in VALUES:
+            outcome = {'wireshark': wireshark, 'scapy': scapy}.get(value, unset)  # type: ignore[arg-type]
+            expected = [] if outcome == 'accept' else [f'RSVP: {message}']
+            with self.subTest(case=label, mimic=value), mimic(value):
+                if outcome == 'refuse':
+                    with self.assertRaises(ProtocolError) as context:
+                        self._parse(packet)
+                    self.assertEqual(str(context.exception), f'RSVP: {message}')
+                    continue
+                with collect_protocol_warnings() as parsed:
+                    layer = self._parse(packet)
+                self.assertEqual(parsed, expected)
+                with collect_protocol_warnings() as rebuilt:
+                    again = RSVP.from_data(layer.info)
+                self.assertEqual((again.data, rebuilt), (packet, expected))
+                fields = RSVP._make_data(layer.info)  # pylint: disable=protected-access
+                if outcome == 'accept':
                     with collect_protocol_warnings() as made:
-                        fields = RSVP._make_data(layer.info)  # pylint: disable=protected-access
                         self.assertEqual(RSVP.from_fields(**fields).data, packet)
-                    self.assertEqual((again.data, parsed, rebuilt, made), (packet, [], [], []))
+                    self.assertEqual(made, [])
+                else:
+                    with self.assertRaises(ProtocolError) as context:
+                        RSVP.from_fields(**fields)
+                    self.assertEqual(str(context.exception), f'RSVP: {message}')
+
+    def test_contents_a_registered_format_refuses_are_kept_as_octets(self) -> None:
+        from pcapkit.const.rsvp.class_num import ClassNum
+        from pcapkit.protocols.application.rsvp.protocol import RSVP
+
+        style, parser, constructor = self._style_format()
+        RSVP.register_object(ClassNum.STYLE, (parser, constructor))
+        try:
+            self._assert_rule('STYLE of 8 octets', rsvp(1, obj(8, 1, bytes(8))), '[Class-Num 8] invalid length: 12',
+                              'warn', 'accept', 'accept')
+            # NOTE: The objects after it are read on.
+            with collect_protocol_warnings():
+                packet = self._parse(rsvp(1, obj(8, 1, bytes(8)), STYLE))
+            self.assertEqual([item.contents for item in packet.info.body],
+                             [bytes(8), style(flags=0, option_vector=0b01010)])
+        finally:
+            RSVP.__object__.pop(ClassNum.STYLE, None)
+
+    def test_a_cut_keeps_the_object_rules(self) -> None:
+        """An object Length a cut leaves is checked as a whole object's is, and one it ends inside is not."""
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for message in (rsvp(1, obj(3, 1, length=2), TIME_VALUES), rsvp(1, obj(5, 1, bytes(4), length=12))):
+            with self.subTest(message=message.hex()):
+                with self.assertRaises(ProtocolError) as context:
+                    self._parse(message[:10])
+                self.assertEqual(str(context.exception), 'RSVP: invalid object length at octet 8')
+                packet = self._parse(message[:9])
+                self.assertEqual(packet.info.body, (message[8:9],))
+                self._assert_rebuilds(packet)
+        warning = 'RSVP: [Class-Num 12] invalid length: 10, not a multiple of 4'
+        with collect_protocol_warnings() as parsed:
+            packet = self._parse(rsvp(1, obj(12, 2, bytes(6)))[:14])
+        with collect_protocol_warnings() as rebuilt:
+            self._assert_rebuilds(packet)
+        self.assertEqual((parsed, rebuilt), ([warning], [warning, warning]))
 
     def test_a_refused_message_is_quiet_under_ip(self) -> None:
         """Unset refuses each, and IP keeps it as Raw, quietly (#2588); ``wireshark`` reads a Vers 2."""
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
 
         for packet, error in ((rsvp(1, SESSION, version=2), 'unsupported version: 2'),
+                              (rsvp(1, obj(3, 1, length=2)), 'invalid object length at octet 8'),
                               (PATH[:20], f'length {len(PATH)} past the 20 octet(s) on the wire')):
             datagram = ipv4(packet)
             with self.subTest(packet=packet.hex()), self.assertNoLogs('pcapkit', level='DEBUG'), \
@@ -367,13 +618,22 @@ class TestRSVP(unittest.TestCase):
     ##########################################################################
 
     def test_make_round_trips(self) -> None:
+        from pcapkit.const.rsvp.class_num import ClassNum
         from pcapkit.const.rsvp.message_type import MessageType
+        from pcapkit.const.rsvp.rsvp_hop_c_type import RSVPHopCType
         from pcapkit.protocols.application.rsvp.protocol import RSVP
 
         cases = (
-            ({'type': MessageType.Path, 'ttl': 63, 'body': PATH[8:]}, PATH),
+            ({'type': MessageType.Path, 'ttl': 63, 'body': [
+                {'class_num': ClassNum.SESSION, 'contents': SESSION[4:]},
+                {'class_num': 3, 'c_type': RSVPHopCType.IPv4, 'contents': HOP[4:]},
+                {'class_num': 5, 'contents': TIME_VALUES[4:]},
+                {'class_num': 11, 'contents': SENDER_TEMPLATE[4:]},
+                {'class_num': 12, 'c_type': 2, 'contents': bytes(8), 'length': 12},
+            ]}, PATH),
             ({'type': 20, 'flags': 1, 'reserved': 255, 'body': TIME_VALUES}, rsvp(20, TIME_VALUES, flags=1,
                                                                                  reserved=255)),
+            ({'type': 5}, rsvp(5)),
             ({'type': 20}, rsvp(20)),
         )
         for kwargs, octets in cases:
@@ -385,7 +645,7 @@ class TestRSVP(unittest.TestCase):
 
     def test_make_refuses_what_would_not_read_back(self) -> None:
         from pcapkit.protocols.application.rsvp.protocol import RSVP
-        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.exceptions import ProtocolError, UnexpectedKeyword
 
         cases = (
             ({'type': 'Path'}, r"^RSVP: invalid type: 'Path'$"),
@@ -398,10 +658,24 @@ class TestRSVP(unittest.TestCase):
             ({'total_length': 12}, r'^RSVP: length 12 is not the 8 octet\(s\) of the message$'),
             ({'total_length': 4, 'body': TIME_VALUES}, r'^RSVP: length 4 is not the 16 octet\(s\) of the message$'),
             ({'type': 20, 'body': [{'class_num': 1}]}, r"^RSVP: \[Type 20\] invalid body: \[\{'class_num': 1\}\]$"),
+            ({'body': ['x']}, r"^RSVP: invalid object: 'x'$"),
+            ({'body': [b'\x00']}, r"^RSVP: invalid object: b'\\x00'$"),
+            ({'body': [{'contents': b''}]}, r"^RSVP: invalid object: \{'contents': b''\}$"),
+            ({'body': [{'class_num': 'SESSION'}]}, r"^RSVP: invalid class_num: 'SESSION'$"),
+            ({'body': [{'class_num': 256}]}, r'^RSVP: invalid class_num: 256$'),
+            ({'body': [{'class_num': 1, 'c_type': 'IPv4'}]}, r"^RSVP: invalid \[Class-Num 1\] c_type: 'IPv4'$"),
+            ({'body': [{'class_num': 200, 'c_type': 256}]}, r'^RSVP: invalid \[Class-Num 200\] c_type: 256$'),
+            ({'body': [{'class_num': 1, 'contents': 'x'}]}, r"^RSVP: \[Class-Num 1\] invalid contents: 'x'$"),
+            ({'body': [{'class_num': 1, 'contents': b'', 'length': 8}]},
+             r'^RSVP: \[Class-Num 1\] invalid length: 8, where the object is 4 octets$'),
+            ({'body': [{'class_num': 12, 'c_type': 2, 'contents': {'x': 1}}]},
+             r"^RSVP: \[Class-Num 12\] has no format for contents \{'x': 1\}$"),
         )
         for kwargs, message in cases:
             with self.subTest(kwargs=kwargs), self.assertRaisesRegex(ProtocolError, message):
                 RSVP.from_fields(**kwargs)
+        with self.assertRaisesRegex(UnexpectedKeyword, r"^RSVP: \[Class-Num 1\] unexpected keyword\(s\): 'x'$"):
+            RSVP.from_fields(body=[{'class_num': 1, 'contents': b'', 'x': 1}])
 
     ##########################################################################
     # Bindings.
@@ -470,6 +744,23 @@ class TheInstalledScapyTests(unittest.TestCase):
             with self.subTest(size=size), assert_no_logs(self, 'scapy', logging.WARNING):
                 self.assertEqual(self.layers(packet, size)[0], 'RSVP')
         self.assertEqual(self.layers(PATH, 4), ['Raw'])
+
+    def test_scapy_reads_the_objects_to_a_cut(self) -> None:
+        """Each object before the cut, then the header of the one it ends inside, if captured, and the rest as Raw."""
+        objects = (HOP, TIME_VALUES, HOP)
+        message = rsvp(1, *objects)
+        for size in range(8, len(message)):
+            expected, offset = ['RSVP'], 8
+            for item in objects:
+                if offset + len(item) <= size:
+                    expected += ['RSVP_Object', {3: 'RSVP_HOP', 5: 'RSVP_Time'}[item[2]]]
+                elif offset + 4 <= size:
+                    expected += ['RSVP_Object'] + ['Raw'] * (offset + 4 < size)
+                elif offset < size:
+                    expected.append('Raw')
+                offset += len(item)
+            with self.subTest(size=size), assert_no_logs(self, 'scapy', logging.WARNING):
+                self.assertEqual(self.layers(message, size), expected)
 
     def test_scapy_reads_objects_past_the_rsvp_length(self) -> None:
         self.assertEqual(self.layers(rsvp(1, TIME_VALUES, length=4)), ['RSVP', 'RSVP_Object', 'RSVP_Time'])
