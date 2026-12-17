@@ -352,6 +352,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         if length is None:
             length = len(self)
         schema = self.__header__
+        self._message_code = schema.code
 
         name = self._lookup_registry(self.__type__, schema.type)
         if isinstance(name, str):
@@ -439,6 +440,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                 raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] message body '
                                     f'{body.hex()} does not parse as this type') from exc
         elif isinstance(body, (dict, Data_ICMPv4)):
+            self._message_code = code
             name = self._lookup_registry(self.__type__, type_val)
             if isinstance(name, str):
                 name = f'_make_data_type_{name}'

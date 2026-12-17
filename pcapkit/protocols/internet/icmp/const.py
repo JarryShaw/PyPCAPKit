@@ -6,9 +6,12 @@
 """
 
 from pcapkit.const.icmp.type import Type as Enum_ICMPv4Type
+from pcapkit.const.icmpv6.destination_unreachable_code import \
+    DestinationUnreachableCode as Enum_DestinationUnreachableCode
 from pcapkit.const.icmpv6.type import Type as Enum_ICMPv6Type
 
-__all__ = ['MPLS_LABEL_STACK_MESSAGES', 'INTERFACE_INFORMATION_MESSAGES', 'INTERFACE_IDENTIFICATION_MESSAGES']
+__all__ = ['MPLS_LABEL_STACK_MESSAGES', 'INTERFACE_INFORMATION_MESSAGES', 'INTERFACE_IDENTIFICATION_MESSAGES',
+           'EXTENDED_INFORMATION_MESSAGES', 'REFLECT_ALL_MESSAGES']
 
 #: Messages, as ``(alias, type)``, that the MPLS Label Stack Object is appended to
 #: (:rfc:`4950#section-5`).
@@ -29,6 +32,19 @@ INTERFACE_INFORMATION_MESSAGES = frozenset({
 #: appended to (:rfc:`8335#section-2`).
 INTERFACE_IDENTIFICATION_MESSAGES = frozenset({
     ('ICMPv4', Enum_ICMPv4Type.Extended_Echo_Request), ('ICMPv6', Enum_ICMPv6Type.Extended_Echo_Request),
+})
+
+#: Messages, as ``(alias, type, code)``, that the Extended Information Object is
+#: appended to: the ICMPv6 Destination Unreachable error of Code 8, Headers too long,
+#: the one message format :rfc:`8883#section-3.1` lays it out in.
+EXTENDED_INFORMATION_MESSAGES = frozenset({
+    ('ICMPv6', Enum_ICMPv6Type.Destination_Unreachable, Enum_DestinationUnreachableCode.Headers_too_long),
+})
+
+#: Messages, as ``(alias, type)``, that the Reflect All Object is appended to
+#: (draft-ietf-6man-icmpv6-reflection-19 section 4).
+REFLECT_ALL_MESSAGES = frozenset({
+    ('ICMPv6', Enum_ICMPv6Type.Extended_Echo_Request), ('ICMPv6', Enum_ICMPv6Type.Extended_Echo_Reply),
 })
 
 #: Messages, as ``(alias, type)``, whose extension structure Scapy 2.8.0 reads

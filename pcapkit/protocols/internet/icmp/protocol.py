@@ -31,21 +31,24 @@ from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionC
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.sentinels import NO_VALUE
-from pcapkit.protocols.internet.icmp.const import (_SCAPY_EXTENSIONS,
+from pcapkit.protocols.internet.icmp.const import (_SCAPY_EXTENSIONS, EXTENDED_INFORMATION_MESSAGES,
                                                    INTERFACE_IDENTIFICATION_MESSAGES,
                                                    INTERFACE_INFORMATION_MESSAGES,
-                                                   MPLS_LABEL_STACK_MESSAGES)
+                                                   MPLS_LABEL_STACK_MESSAGES, REFLECT_ALL_MESSAGES)
 from pcapkit.protocols.internet.icmp.data import AddressSubObject as Data_AddressSubObject
 from pcapkit.protocols.internet.icmp.data import CARDMessage as Data_CARDMessage
 from pcapkit.protocols.internet.icmp.data import CARDOption as Data_CARDOption
 from pcapkit.protocols.internet.icmp.data import CARDReplyOption as Data_CARDReplyOption
 from pcapkit.protocols.internet.icmp.data import CARDRequestOption as Data_CARDRequestOption
+from pcapkit.protocols.internet.icmp.data import CARDSignatureOption as Data_CARDSignatureOption
 from pcapkit.protocols.internet.icmp.data import CARDSubOption as Data_CARDSubOption
 from pcapkit.protocols.internet.icmp.data import ContextDataBlock as Data_ContextDataBlock
 from pcapkit.protocols.internet.icmp.data import ContextStatus as Data_ContextStatus
 from pcapkit.protocols.internet.icmp.data import CTAAMessage as Data_CTAAMessage
 from pcapkit.protocols.internet.icmp.data import CTARMessage as Data_CTARMessage
 from pcapkit.protocols.internet.icmp.data import CXTPMessage as Data_CXTPMessage
+from pcapkit.protocols.internet.icmp.data import \
+    ExtendedInformationObject as Data_ExtendedInformationObject
 from pcapkit.protocols.internet.icmp.data import \
     ExtendedInterfaceInformationObject as Data_ExtendedInterfaceInformationObject
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
@@ -64,18 +67,22 @@ from pcapkit.protocols.internet.icmp.data import MPLSLabelStackObject as Data_MP
 from pcapkit.protocols.internet.icmp.data import NameSubObject as Data_NameSubObject
 from pcapkit.protocols.internet.icmp.data import \
     NodeIdentificationObject as Data_NodeIdentificationObject
+from pcapkit.protocols.internet.icmp.data import ReflectAllObject as Data_ReflectAllObject
 from pcapkit.protocols.internet.icmp.data import UnknownCARDOption as Data_UnknownCARDOption
 from pcapkit.protocols.internet.icmp.data import UnknownCXTPMessage as Data_UnknownCXTPMessage
 from pcapkit.protocols.internet.icmp.data import UnknownObject as Data_UnknownObject
 from pcapkit.protocols.internet.icmp.schema import CARDOption as Schema_CARDOption
 from pcapkit.protocols.internet.icmp.schema import CARDReplyOption as Schema_CARDReplyOption
 from pcapkit.protocols.internet.icmp.schema import CARDRequestOption as Schema_CARDRequestOption
+from pcapkit.protocols.internet.icmp.schema import CARDSignatureOption as Schema_CARDSignatureOption
 from pcapkit.protocols.internet.icmp.schema import CARDSubOption as Schema_CARDSubOption
 from pcapkit.protocols.internet.icmp.schema import ContextDataBlock as Schema_ContextDataBlock
 from pcapkit.protocols.internet.icmp.schema import ContextStatus as Schema_ContextStatus
 from pcapkit.protocols.internet.icmp.schema import CTAAMessage as Schema_CTAAMessage
 from pcapkit.protocols.internet.icmp.schema import CTARMessage as Schema_CTARMessage
 from pcapkit.protocols.internet.icmp.schema import CXTPMessage as Schema_CXTPMessage
+from pcapkit.protocols.internet.icmp.schema import \
+    ExtendedInformationObject as Schema_ExtendedInformationObject
 from pcapkit.protocols.internet.icmp.schema import Extension as Schema_Extension
 from pcapkit.protocols.internet.icmp.schema import ExtensionObject as Schema_ExtensionObject
 from pcapkit.protocols.internet.icmp.schema import \
@@ -87,6 +94,7 @@ from pcapkit.protocols.internet.icmp.schema import \
     MPLSLabelStackObject as Schema_MPLSLabelStackObject
 from pcapkit.protocols.internet.icmp.schema import \
     NodeIdentificationObject as Schema_NodeIdentificationObject
+from pcapkit.protocols.internet.icmp.schema import ReflectAllObject as Schema_ReflectAllObject
 from pcapkit.protocols.internet.icmp.schema import UnknownCARDOption as Schema_UnknownCARDOption
 from pcapkit.protocols.internet.icmp.schema import UnknownCXTPMessage as Schema_UnknownCXTPMessage
 from pcapkit.protocols.internet.icmp.schema import UnknownObject as Schema_UnknownObject
@@ -162,7 +170,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             Enum_ExtensionClass.MPLS_Label_Stack_Class: 'mpls_label_stack',
             Enum_ExtensionClass.Interface_Information_Object: 'interface_information',
             Enum_ExtensionClass.Interface_Identification_Object: 'interface_identification',
+            Enum_ExtensionClass.Extended_Information: 'extended_information',
             Enum_ExtensionClass.Node_Identification_Object: 'node_identification',
+            Enum_ExtensionClass.Reflect_All: 'reflect_all',
             Enum_ExtensionClass.Extended_Interface_Information_Object: 'extended_interface_information',
         },
     )  # type: DefaultDict[Enum_ExtensionClass | int, str | tuple[ObjectParser, ObjectConstructor]]
@@ -184,10 +194,12 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     #: ICMPv4 and ICMPv6 read. A :obj:`str` value names the methods ``_read_card_${name}``
     #: and ``_make_card_${name}``, falling back to ``_read_card_none`` /
     #: ``_make_card_none``; any other value is a ``(parser, constructor)`` pair
-    #: of callables.
+    #: of callables. An option is decoded only on a member :rfc:`4065` allocates
+    #: its type for.
     __card_option__ = collections.defaultdict(
         lambda: 'none',
         {
+            Enum_CARDOptionType.CARD_MN_AR_signature_option: 'signature',
             Enum_CARDOptionType.CARD_Request_option: 'request',
             Enum_CARDOptionType.CARD_Reply_option: 'reply',
         },
@@ -205,6 +217,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             Enum_CXTPMessageType.CTAA: 'ctaa',
         },
     )  # type: DefaultDict[Enum_CXTPMessageType | int, str | tuple[CXTPMessageParser, CXTPMessageConstructor]]
+
+    #: Code of the message a member's ``read`` or ``make`` is at, by which
+    #: :meth:`_object_in_scope` scopes the Extended Information Object
+    #: (:rfc:`8883#section-3.1`).
+    _message_code = None  # type: Optional[int]
 
     ##########################################################################
     # Methods.
@@ -642,6 +659,54 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             )
         return None
 
+    def _read_obj_extended_information(self, schema: 'Schema_ExtendedInformationObject', *,
+                                       message: 'int') -> 'Optional[Data_ExtendedInformationObject]':  # pylint: disable=unused-argument
+        """Read the Extended Information Object.
+
+        It is read in an ICMPv6 Destination Unreachable of Code 8, Headers too
+        long, alone, see :meth:`_object_in_scope`. Structure of the Extended
+        Information Object of the Pointer sub-type [:rfc:`8883#section-3.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |             Length            |   Class-Num   |   C-Type      |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                            Pointer                            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed object schema
+            message: type of the message the object is appended to
+
+        Returns:
+            Parsed object data; :data:`None`, to read the object as not decoded,
+            for a C-Type other than 1, which IANA leaves reserved or unassigned,
+            or for a length other than 8.
+
+        Warns:
+            ProtocolWarning: If the length is not 8, on a parse or a rebuild;
+                refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        if schema.c_type != 1:
+            return None
+        if schema.length != 8:
+            nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid Extended Information Object '
+                          f'length: {schema.length}, not 8 for a pointer')
+            return None
+        return Data_ExtendedInformationObject(
+            length=schema.length,
+            class_num=schema.class_num,
+            c_type=schema.c_type,
+            pointer=cast('int', schema.pointer),
+        )
+
     def _read_obj_node_identification(self, schema: 'Schema_NodeIdentificationObject', *,
                                       message: 'int') -> 'Optional[Data_NodeIdentificationObject]':  # pylint: disable=unused-argument
         """Read the Node Identification Object.
@@ -681,6 +746,35 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             reserved_2=schema.c_type & 1,
             address=pieces[0],
             name=pieces[1],
+            data=schema.data,
+        )
+
+    def _read_obj_reflect_all(self, schema: 'Schema_ReflectAllObject', *,
+                              message: 'int') -> 'Optional[Data_ReflectAllObject]':  # pylint: disable=unused-argument
+        """Read the Reflect All Object.
+
+        Its payload, after the object header of :rfc:`4884#section-8`, is a
+        request's placeholder, or the request a reply reflects from its IPv6
+        header on, as its C-Type says (draft-ietf-6man-icmpv6-reflection-19
+        section 5). :meth:`_read_probe` checks the rules on a request's.
+
+        Args:
+            schema: parsed object schema
+            message: type of the message the object is appended to
+
+        Returns:
+            Parsed object data; :data:`None`, to read the object as not decoded,
+            for a C-Type other than 0 to 2, which IANA leaves unassigned.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if schema.c_type > 2:
+            return None
+        return Data_ReflectAllObject(
+            length=schema.length,
+            class_num=schema.class_num,
+            c_type=schema.c_type,
             data=schema.data,
         )
 
@@ -855,6 +949,54 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             type=schema.type,
             length=schema.length,
             data=schema.data,
+        )
+
+    def _read_card_signature(self, schema: 'Schema_CARDSignatureOption', *,
+                             message: 'int') -> 'Data_CARDSignatureOption':  # pylint: disable=unused-argument
+        """Read the CARD MN-AR signature option.
+
+        Structure of the option, SEND's RSA Signature option
+        [:rfc:`3971#section-5.2`], which an IPv4 CARD Reply carries
+        [:rfc:`4066#section-6.3`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |           Reserved            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           |                          Key Hash                             |
+           |                                                               |
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           .                       Digital Signature                       .
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           .                           Padding                             .
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed option schema
+            message: type of the message
+
+        Returns:
+            Parsed option data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: The Reserved field "MUST be ignored by the receiver" (RFC 3971 section 5.2), so it is kept as read.
+        return Data_CARDSignatureOption(
+            type=schema.type,
+            length=schema.length,
+            reserved=schema.reserved,
+            key_hash=schema.key_hash,
+            signature=schema.signature,
         )
 
     def _read_card_request(self, schema: 'Schema_CARDRequestOption', *,
@@ -1312,6 +1454,52 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             **fields,
         )
 
+    def _make_obj_extended_information(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
+                                       message: 'Optional[Data_ExtendedInformationObject]' = None, /, *,
+                                       c_type: 'int' = 1, pointer: 'Optional[int]' = None, data: 'bytes' = b'',
+                                       **kwargs: 'Any') -> 'Schema_ExtendedInformationObject':
+        """Make the Extended Information Object.
+
+        It is made in an ICMPv6 Destination Unreachable of Code 8 alone, see
+        :meth:`_make_object`. C-Type 1, the Pointer sub-type, lays out
+        ``pointer``; any other, which IANA leaves reserved or unassigned, lays
+        out nothing, and ``data`` follows what it lays out.
+
+        Args:
+            code: Class-Num of the object.
+            message: object data.
+            c_type: C-Type, 1 for the Pointer sub-type.
+            pointer: octet offset within the invoking packet where a limit was
+                exceeded, 0 if not given; of C-Type 1 alone.
+            data: octets after what the C-Type lays out.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed object schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field, or ``pointer`` is
+                given for a C-Type that lays out none.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            c_type, pointer, data = message.c_type, message.pointer, b''
+        c_type = self._make_uint(c_type, bits=8, name='c_type')
+        if c_type == 1:
+            pointer = self._make_uint(0 if pointer is None else pointer, bits=32, name='pointer')
+        elif pointer is not None:
+            raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid Extended Information Object: a pointer '
+                                f'for C-Type {c_type}, which lays out none')
+        return Schema_ExtendedInformationObject(
+            length=self._make_uint((8 if c_type == 1 else 4) + len(data), bits=16, name='extension object length'),
+            class_num=code,
+            c_type=c_type,
+            pointer=pointer,
+            data=data,
+        )
+
     def _make_obj_node_identification(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
                                       message: 'Optional[Data_NodeIdentificationObject]' = None,
                                       /, *, reserved: 'int' = 0, reserved_2: 'int' = 0,
@@ -1349,6 +1537,36 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         return cast('Schema_NodeIdentificationObject', self._make_sub_objects(
             Schema_NodeIdentificationObject, code, flags, address=address, name=name, data=data,
         ))
+
+    def _make_obj_reflect_all(self, code: 'Enum_ExtensionClass', message: 'Optional[Data_ReflectAllObject]' = None,  # pylint: disable=unused-argument
+                              /, *, c_type: 'int' = 0, data: 'bytes' = b'',
+                              **kwargs: 'Any') -> 'Schema_ReflectAllObject':
+        """Make the Reflect All Object.
+
+        Args:
+            code: Class-Num of the object.
+            message: object data.
+            c_type: C-Type, 0 for a request.
+            data: object payload.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed object schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            c_type, data = message.c_type, message.data
+        return Schema_ReflectAllObject(
+            length=self._make_uint(4 + len(data), bits=16, name='extension object length'),
+            class_num=code,
+            c_type=self._make_uint(c_type, bits=8, name='c_type'),
+            data=data,
+        )
 
     def _make_obj_extended_interface_information(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
                                                  message: 'Optional[Data_ExtendedInterfaceInformationObject]' = None,
@@ -1501,6 +1719,40 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             type=code,
             length=self._make_uint((2 + len(data)) // 8, bits=8, name='CARD option length'),
             data=data,
+        )
+
+    def _make_card_signature(self, code: 'Enum_CARDOptionType', message: 'Optional[Data_CARDSignatureOption]' = None,  # pylint: disable=unused-argument
+                             /, *, reserved: 'int' = 0, key_hash: 'bytes' = bytes(16), signature: 'bytes' = b'',
+                             **kwargs: 'Any') -> 'Schema_CARDSignatureOption':
+        """Make the CARD MN-AR signature option.
+
+        Args:
+            code: option type
+            message: option data
+            reserved: reserved bits
+            key_hash: key hash
+            signature: digital signature, padded with zeros to a whole number of
+                8-octet units
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            reserved, key_hash, signature = message.reserved, message.key_hash, message.signature
+        signature = bytes(signature) + bytes(-(20 + len(signature)) % 8)
+        return Schema_CARDSignatureOption(
+            type=code,
+            length=self._make_uint((20 + len(signature)) // 8, bits=8, name='CARD option length'),
+            reserved=self._make_uint(reserved, bits=16, name='CARD reserved bits'),
+            key_hash=self._make_octets(key_hash, size=16, name='key hash'),
+            signature=signature,
         )
 
     def _make_card_request(self, code: 'Enum_CARDOptionType', message: 'Optional[Data_CARDRequestOption]' = None, /, *,  # pylint: disable=unused-argument
@@ -2137,8 +2389,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         Returns:
             Whether ``message`` of this member is one the object's specification
-            names; :data:`True` for a class whose specification is not followed
-            here.
+            names, at the code of the message read or made for an Extended
+            Information Object, which it names in Code 8 of an ICMPv6
+            Destination Unreachable alone (:rfc:`8883#section-3.1`);
+            :data:`True` for a class whose specification is not followed here.
 
         .. versionadded:: 1.13.0
 
@@ -2150,6 +2404,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             return (self.alias, message) in INTERFACE_INFORMATION_MESSAGES
         if code == Enum_ExtensionClass.Interface_Identification_Object:
             return (self.alias, message) in INTERFACE_IDENTIFICATION_MESSAGES
+        if code == Enum_ExtensionClass.Extended_Information:
+            return (self.alias, message, self._message_code) in EXTENDED_INFORMATION_MESSAGES
+        if code == Enum_ExtensionClass.Reflect_All:
+            return (self.alias, message) in REFLECT_ALL_MESSAGES
         return True
 
     def _read_object(self, octets: 'bytes', *, message: 'int') -> 'Data_ExtensionObject':
@@ -2215,7 +2473,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         Raises:
             ProtocolError: If ``item`` is neither, has no ``class_num``, or is not
                 an :class:`~pcapkit.protocols.internet.icmp.data.UnknownObject` of
-                a class whose specification does not append it to ``message``.
+                a class whose specification does not append it to ``message``,
+                or to its code, see :meth:`_object_in_scope`.
             UnexpectedKeyword: If a mapping holds a key the constructor does not
                 take.
 
@@ -2234,6 +2493,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         else:
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension object: {item!r}')
         if not unknown and not self._object_in_scope(code, message):
+            if code == Enum_ExtensionClass.Extended_Information:
+                raise ProtocolError(f'{self.alias}: [TypeNo {message}] [ClassNum {code}] extension object not '
+                                    f'appended to code {self._message_code} of this message type by its '
+                                    'specification')
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] [ClassNum {code}] extension object not '
                                 'appended to this message type by its specification')
 
@@ -2405,7 +2668,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                     cut: 'bool') -> 'tuple[Optional[Data_Extension], bytes]':
         """Read the ICMP Extension Structure of an Extended Echo Request (:rfc:`8335#section-2`).
 
-        Past a cut nothing is decoded, so all of ``data`` is kept as its octets.
+        A Reflect All Object, in a message its specification appends one to,
+        stands in for the Interface Identification Object
+        (draft-ietf-6man-icmpv6-reflection-19 section 5). Past a cut nothing is
+        decoded, so all of ``data`` is kept as its octets.
 
         Args:
             data: octets after the second word of the message
@@ -2422,8 +2688,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         Warns:
             ProtocolWarning: If there is no extension structure, it holds not
                 exactly one Interface Identification Object, or with the L bit
-                clear the object identifies no interface by address, on a parse
-                or a rebuild; refused on a construction (see
+                clear the object identifies no interface by address; or if it
+                holds a Reflect All Object among others, or of a C-Type other
+                than 0; on a parse or a rebuild; refused on a construction (see
                 :func:`~pcapkit.utilities.conformance.nonconforming`).
 
         .. versionadded:: 1.13.0
@@ -2439,6 +2706,17 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                           'the probed interface', mimic=mimic)
             return None, b''
         extension = self._read_extension(data, message=message)
+        reflect = cast('Enum_ExtensionClass', Enum_ExtensionClass.Reflect_All)
+        if self._object_in_scope(reflect, message) and any(item.class_num == reflect for item in extension.objects):
+            # NOTE: A Reflect All Object stands in for the Interface Identification Object
+            # (draft-ietf-6man-icmpv6-reflection-19 section 5); no engine decodes it, so its rules are as unset.
+            if len(extension.objects) != 1:
+                nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension structure: '
+                              f'{len(extension.objects)} objects, not a Reflect All Object alone')
+            elif extension.objects[0].c_type:
+                nonconforming(f'{self.alias}: [TypeNo {message}] invalid Reflect All Object: C-Type '
+                              f'{extension.objects[0].c_type}, not 0 for a request')
+            return extension, b''
         objects = [item for item in extension.objects
                    if item.class_num == Enum_ExtensionClass.Interface_Identification_Object]
         if len(objects) != 1:
@@ -2512,13 +2790,30 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             return meth(code, **fields)
         raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid Experimental Mobility body: {body!r}')
 
+    def _card_option_in_scope(self, code: 'Enum_CARDOptionType') -> 'bool':
+        """Tell whether :rfc:`4065` allocates a CARD option type for this member.
+
+        Args:
+            code: type of the option
+
+        Returns:
+            :data:`False` for type 137, the MN-AR signature option, on any member
+            but ICMPv4, as it is allocated for IPv4 alone (:rfc:`4065#section-3`);
+            :data:`True` for any other type.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return code != Enum_CARDOptionType.CARD_MN_AR_signature_option or self.alias == 'ICMPv4'
+
     def _read_card_options(self, data: 'bytes', *, message: 'int') -> 'tuple[Data_CARDOption, ...]':
         """Read the options of a CARD message, each by the method :attr:`__card_option__` registers for its type.
 
         An option whose length ends inside the fields of its type is read as not
         decoded, as is one of a type without a row of :rfc:`4065`, which
         :class:`~pcapkit.const.icmp.card_option_type.CARDOptionType` has no
-        member for.
+        member for, or one it does not allocate for this member, see
+        :meth:`_card_option_in_scope`.
 
         Args:
             data: octets of the options
@@ -2548,7 +2843,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             # NOTE: get() refuses a type without a row of RFC 4065, as the RSA Signature option an IPv6 CARD
             # Reply carries (RFC 4066 section 6.3), which is read as not decoded; an int keys a member's entry.
             octets, code = data[offset:offset + size], cast('Enum_CARDOptionType', data[offset])
-            name = self._lookup_registry(self.__card_option__, code)
+            name = self._lookup_registry(self.__card_option__, code) if self._card_option_in_scope(code) else 'none'
             if isinstance(name, str):
                 meth = cast('CARDOptionParser', getattr(self, f'_read_card_{name}', self._read_card_none))
             else:
@@ -2585,7 +2880,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             Octets of the options.
 
         Raises:
-            ProtocolError: If an item is neither, or has no ``type``.
+            ProtocolError: If an item is neither, has no ``type``, or is not an
+                :class:`~pcapkit.protocols.internet.icmp.data.UnknownCARDOption`
+                of a type :meth:`_card_option_in_scope` refuses.
             UnexpectedKeyword: If a mapping holds a key the constructor does not take.
 
         .. versionadded:: 1.13.0
@@ -2604,6 +2901,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                 unknown = False
             else:
                 raise ProtocolError(f'{self.alias}: invalid CARD option: {item!r}')
+            if not unknown and not self._card_option_in_scope(code):
+                raise ProtocolError(f'{self.alias}: [CARD {code}] CARD option type not allocated for this member '
+                                    'by its specification')
             name = 'none' if unknown else self._lookup_registry(self.__card_option__, code)
             if isinstance(name, str):
                 meth = cast('CARDOptionConstructor', getattr(self, f'_make_card_{name}', self._make_card_none))

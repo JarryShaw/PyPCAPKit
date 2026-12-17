@@ -74,14 +74,12 @@ class ICMPCodesTests(_ledger.CodesLedger):
             'CARD_Reply_option',
             'Encrypted_DNS_Option',
         ),
-        # Objects of ICMPv6 messages (RFC 8883 section 3.1, draft-ietf-6man-icmpv6-reflection-19
-        # section 5).
-        'icmp-extension-object': ('Extended_Information', 'Reflect_All'),
+        'icmp-extension-object': (),
         # The Fast Handovers messages of RFC 4068 section 9 (#3768), and their IPv4 forms of
         # RFC 4988 section 8 (#3787).
         'icmp-mobility-subtype': ('RtSolPr', 'PrRtAdv', 'HI', 'HAck', 'RtSolPr_for_IPv4', 'PrRtAdv_for_IPv4',
                                   'HI_for_IPv4', 'HAck_for_IPv4'),
-        'icmp-card-option': ('CARD_MN_AR_signature_option',),
+        'icmp-card-option': (),
         'icmp-cxtp-message': (),
     }
     FORMATLESS = {

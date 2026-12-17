@@ -21,12 +21,15 @@ from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmp.schema import CARDOption as Schema_CARDOption
 from pcapkit.protocols.internet.icmp.schema import CARDReplyOption as Schema_CARDReplyOption
 from pcapkit.protocols.internet.icmp.schema import CARDRequestOption as Schema_CARDRequestOption
+from pcapkit.protocols.internet.icmp.schema import CARDSignatureOption as Schema_CARDSignatureOption
 from pcapkit.protocols.internet.icmp.schema import CARDSubOption as Schema_CARDSubOption
 from pcapkit.protocols.internet.icmp.schema import ContextDataBlock as Schema_ContextDataBlock
 from pcapkit.protocols.internet.icmp.schema import ContextStatus as Schema_ContextStatus
 from pcapkit.protocols.internet.icmp.schema import CTAAMessage as Schema_CTAAMessage
 from pcapkit.protocols.internet.icmp.schema import CTARMessage as Schema_CTARMessage
 from pcapkit.protocols.internet.icmp.schema import CXTPMessage as Schema_CXTPMessage
+from pcapkit.protocols.internet.icmp.schema import \
+    ExtendedInformationObject as Schema_ExtendedInformationObject
 from pcapkit.protocols.internet.icmp.schema import Extension as Schema_Extension
 from pcapkit.protocols.internet.icmp.schema import ExtensionObject as Schema_ExtensionObject
 from pcapkit.protocols.internet.icmp.schema import \
@@ -38,6 +41,7 @@ from pcapkit.protocols.internet.icmp.schema import \
     MPLSLabelStackObject as Schema_MPLSLabelStackObject
 from pcapkit.protocols.internet.icmp.schema import \
     NodeIdentificationObject as Schema_NodeIdentificationObject
+from pcapkit.protocols.internet.icmp.schema import ReflectAllObject as Schema_ReflectAllObject
 from pcapkit.protocols.internet.icmp.schema import UnknownCARDOption as Schema_UnknownCARDOption
 from pcapkit.protocols.internet.icmp.schema import UnknownCXTPMessage as Schema_UnknownCXTPMessage
 from pcapkit.protocols.internet.icmp.schema import UnknownObject as Schema_UnknownObject
@@ -48,12 +52,15 @@ from pcapkit.protocols.internet.icmp.data import CARDMessage as Data_CARDMessage
 from pcapkit.protocols.internet.icmp.data import CARDOption as Data_CARDOption
 from pcapkit.protocols.internet.icmp.data import CARDReplyOption as Data_CARDReplyOption
 from pcapkit.protocols.internet.icmp.data import CARDRequestOption as Data_CARDRequestOption
+from pcapkit.protocols.internet.icmp.data import CARDSignatureOption as Data_CARDSignatureOption
 from pcapkit.protocols.internet.icmp.data import CARDSubOption as Data_CARDSubOption
 from pcapkit.protocols.internet.icmp.data import ContextDataBlock as Data_ContextDataBlock
 from pcapkit.protocols.internet.icmp.data import ContextStatus as Data_ContextStatus
 from pcapkit.protocols.internet.icmp.data import CTAAMessage as Data_CTAAMessage
 from pcapkit.protocols.internet.icmp.data import CTARMessage as Data_CTARMessage
 from pcapkit.protocols.internet.icmp.data import CXTPMessage as Data_CXTPMessage
+from pcapkit.protocols.internet.icmp.data import \
+    ExtendedInformationObject as Data_ExtendedInformationObject
 from pcapkit.protocols.internet.icmp.data import \
     ExtendedInterfaceInformationObject as Data_ExtendedInterfaceInformationObject
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
@@ -72,6 +79,7 @@ from pcapkit.protocols.internet.icmp.data import MPLSLabelStackObject as Data_MP
 from pcapkit.protocols.internet.icmp.data import NameSubObject as Data_NameSubObject
 from pcapkit.protocols.internet.icmp.data import \
     NodeIdentificationObject as Data_NodeIdentificationObject
+from pcapkit.protocols.internet.icmp.data import ReflectAllObject as Data_ReflectAllObject
 from pcapkit.protocols.internet.icmp.data import UnknownCARDOption as Data_UnknownCARDOption
 from pcapkit.protocols.internet.icmp.data import UnknownCXTPMessage as Data_UnknownCXTPMessage
 from pcapkit.protocols.internet.icmp.data import UnknownObject as Data_UnknownObject

@@ -19,8 +19,10 @@ model it is handed (:issue:`2574`).
 The base also reads and makes, for ICMPv4 and ICMPv6, the ICMP Extension
 Structure of :rfc:`4884` after an original datagram field, and the bodies of
 the Experimental Mobility messages of :rfc:`4065` (:issue:`2983`,
-:issue:`3750`). A message reaches the structure, and each object in it the
-reader its registry names, by its type:
+:issue:`3750`, :issue:`3771`). A message reaches the structure, and each object
+in it the reader its registry names, by its type, and an Extended Information
+Object by its code as well, Code 8 of an ICMPv6 Destination Unreachable alone
+(:rfc:`8883#section-3.1`):
 
 .. mermaid::
 
@@ -39,6 +41,7 @@ reader its registry names, by its type:
        OBJ -->|"1"| MPLS["MPLSLabelStackObject"]
        OBJ -->|"2, 5, 7"| INFO["InterfaceInformationObject<br/>NodeIdentificationObject<br/>ExtendedInterfaceInformationObject"]
        OBJ -->|"3"| IDENT["InterfaceIdentificationByName<br/>ByIndex, ByAddress"]
+       OBJ -->|"4, 6"| EXTINFO["ExtendedInformationObject<br/>ReflectAllObject"]
        OBJ -->|"any other, or out<br/>of the message's scope"| UNKNOWN["UnknownObject"]
 
        click ORIG "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_original_datagram"
@@ -61,6 +64,7 @@ by its subtype:
        SUB -->|"0, CARD"| CARD{"_read_card_options<br/>__card_option__,<br/>by type"}
        SUB -->|"1, CXTP"| CXTP{"_read_mobility_cxtp<br/>__cxtp_message__,<br/>by type, at version 1"}
        SUB -->|"any other"| NONE["_read_mobility_none<br/>kept as its octets"]
+       CARD -->|"137, of ICMPv4"| SIGNATURE["CARDSignatureOption"]
        CARD -->|"138, 139"| OPTION["CARDRequestOption<br/>CARDReplyOption"]
        CARD -->|"any other"| UOPTION["UnknownCARDOption"]
        CXTP -->|"1, 2"| MESSAGE["CTARMessage<br/>CTAAMessage"]
@@ -108,12 +112,15 @@ by its subtype:
    .. automethod:: _read_obj_mpls_label_stack
    .. automethod:: _read_obj_interface_information
    .. automethod:: _read_obj_interface_identification
+   .. automethod:: _read_obj_extended_information
    .. automethod:: _read_obj_node_identification
+   .. automethod:: _read_obj_reflect_all
    .. automethod:: _read_obj_extended_interface_information
    .. automethod:: _read_mobility_none
    .. automethod:: _read_mobility_card
    .. automethod:: _read_mobility_cxtp
    .. automethod:: _read_card_none
+   .. automethod:: _read_card_signature
    .. automethod:: _read_card_request
    .. automethod:: _read_card_reply
    .. automethod:: _read_cxtp_none
@@ -123,12 +130,15 @@ by its subtype:
    .. automethod:: _make_obj_mpls_label_stack
    .. automethod:: _make_obj_interface_information
    .. automethod:: _make_obj_interface_identification
+   .. automethod:: _make_obj_extended_information
    .. automethod:: _make_obj_node_identification
+   .. automethod:: _make_obj_reflect_all
    .. automethod:: _make_obj_extended_interface_information
    .. automethod:: _make_mobility_none
    .. automethod:: _make_mobility_card
    .. automethod:: _make_mobility_cxtp
    .. automethod:: _make_card_none
+   .. automethod:: _make_card_signature
    .. automethod:: _make_card_request
    .. automethod:: _make_card_reply
    .. automethod:: _make_cxtp_none
@@ -149,6 +159,7 @@ by its subtype:
    .. automethod:: _read_probe
    .. automethod:: _read_mobility
    .. automethod:: _make_mobility
+   .. automethod:: _card_option_in_scope
    .. automethod:: _read_card_options
    .. automethod:: _make_card_options
    .. automethod:: _read_card_sub_options
@@ -346,6 +357,24 @@ subtypes 0 and 1 (:rfc:`4065#section-8`) that :mod:`pcapkit` does not follow
      - ``scapy``
      - as unset: Scapy reads no structure after a probe
        (:file:`scapy/layers/inet.py`, :file:`scapy/layers/inet6.py`)
+   * - ICMP, an Extended Information Object, :meth:`ICMP._read_obj_extended_information
+       <pcapkit.protocols.internet.icmp.protocol.ICMP._read_obj_extended_information>`
+     - unset
+     - in the ICMPv6 Destination Unreachable of Code 8 it is appended to, one of
+       the Pointer sub-type whose length is not 8 is read as not decoded, warned of
+       on a parse and a rebuild, and refused on construction
+       (:rfc:`8883#section-3.1`)
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_icmp_extension`` does not decode the class
+       (:file:`dissectors/packet-icmp.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no extension structure (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: no variant of ``ICMPExtension_Object`` decodes the class
+       (:file:`scapy/layers/inet.py`)
    * - ICMP, an IP Address Sub-Object AFI, :meth:`ICMP._read_sub_objects
        <pcapkit.protocols.internet.icmp.protocol.ICMP._read_sub_objects>`
      - unset
@@ -397,12 +426,16 @@ subtypes 0 and 1 (:rfc:`4065#section-8`) that :mod:`pcapkit` does not follow
      - unset
      - no structure, other than exactly one Interface Identification Object, or the
        L bit clear with no object by address is warned of on a parse and a rebuild,
-       and refused on construction (:rfc:`8335#section-2`)
+       and refused on construction (:rfc:`8335#section-2`); so is, in an ICMPv6
+       request, a Reflect All Object among other objects or of a C-Type other than
+       0, where it stands in for the Interface Identification Object
+       (draft-ietf-6man-icmpv6-reflection-19 section 5)
    * -
      - ``wireshark``
      - they are read silently and built, as neither ``dissect_icmp`` nor
-       ``dissect_icmpv6`` checks any of them (:file:`dissectors/packet-icmp.c`,
-       :file:`dissectors/packet-icmpv6.c`)
+       ``dissect_icmpv6`` checks any of them, but the rules on a Reflect All
+       Object, which ``dissect_icmp_extension`` does not decode, are as unset
+       (:file:`dissectors/packet-icmp.c`, :file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
@@ -445,6 +478,14 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.ExtendedInformationObject
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.ReflectAllObject
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmp.schema.LabelStackEntry
    :members:
    :show-inheritance:
@@ -454,6 +495,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmp.schema.UnknownCARDOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.CARDSignatureOption
    :members:
    :show-inheritance:
 
@@ -538,6 +583,14 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmp.data.ExtendedInformationObject
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.data.ReflectAllObject
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmp.data.LabelStackEntry
    :members:
    :show-inheritance:
@@ -567,6 +620,10 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmp.data.UnknownCARDOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.data.CARDSignatureOption
    :members:
    :show-inheritance:
 
@@ -612,6 +669,8 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmp.const.MPLS_LABEL_STACK_MESSAGES
 .. autodata:: pcapkit.protocols.internet.icmp.const.INTERFACE_INFORMATION_MESSAGES
 .. autodata:: pcapkit.protocols.internet.icmp.const.INTERFACE_IDENTIFICATION_MESSAGES
+.. autodata:: pcapkit.protocols.internet.icmp.const.EXTENDED_INFORMATION_MESSAGES
+.. autodata:: pcapkit.protocols.internet.icmp.const.REFLECT_ALL_MESSAGES
 
 .. rubric:: Footnotes
 

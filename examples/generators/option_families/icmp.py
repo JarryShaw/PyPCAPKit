@@ -315,8 +315,13 @@ def _object_overrides() -> 'dict[Any, dict[str, Any]]':
             'mtu': 1500,
         },
         Enum_ExtensionClass.Interface_Identification_Object: {'name': 'eth0'},
+        # A limit exceeded at the quoted UDP header [RFC 8883 section 3.1].
+        Enum_ExtensionClass.Extended_Information: {'pointer': 40},
         # draft-fenner-intarea-extended-icmp-hostid-01 section 3.1.
         Enum_ExtensionClass.Node_Identification_Object: {'address': ICMPV4_ROUTER, 'name': 'node'},
+        # A request's placeholder for the IPv6 and ICMPv6 headers it reflects
+        # [draft-ietf-6man-icmpv6-reflection-19 section 4].
+        Enum_ExtensionClass.Reflect_All: {'data': bytes(48)},
         # A 4-bit role, the outgoing interface [draft-mitchell-intarea-rfc5837bis-02 section 5.1].
         Enum_ExtensionClass.Extended_Interface_Information_Object: {'role': 2, 'if_index': 7},
     }
@@ -330,12 +335,16 @@ def _object_message(objects: 'Any') -> 'Any':
     """``objects`` in an extension structure, after a message their specifications append them to.
 
     An Interface Identification Object goes in an Extended Echo Request
-    [:rfc:`8335#section-2`], and every other object after the datagram of a
-    Time Exceeded message [:rfc:`4884#section-4.1`].
+    [:rfc:`8335#section-2`], an Extended Information Object after the datagram
+    of an ICMPv6 Destination Unreachable message of code 8 [:rfc:`8883#section-3.1`],
+    a Reflect All Object in an ICMPv6 Extended Echo Request
+    [draft-ietf-6man-icmpv6-reflection-19 section 4], and every other object
+    after the datagram of a Time Exceeded message [:rfc:`4884#section-4.1`].
 
     """
     from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
     from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+    from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
     first = objects[0]
     extension = {'objects': list(objects)}
@@ -343,7 +352,17 @@ def _object_message(objects: 'Any') -> 'Any':
     if code == Enum_ExtensionClass.Interface_Identification_Object:
         return ICMPv4.from_fields(type=42, code=0, body={'id': 0x1234, 'seq': 1, 'local': True,
                                                          'extension': extension})
+    if code == Enum_ExtensionClass.Extended_Information:
+        return ICMPv6.from_fields(type=1, code=8, body={'data': ICMPV6_QUOTED, 'extension': extension})
+    if code == Enum_ExtensionClass.Reflect_All:
+        return ICMPv6.from_fields(type=160, code=0, body={'id': 0x1234, 'seq': 1, 'local': True,
+                                                          'extension': extension})
     return ICMPv4.from_fields(type=11, code=0, body={'data': ICMPV4_QUOTED, 'extension': extension})
+
+
+def _object_parse(octets: 'bytes') -> 'Any':
+    """``octets`` as the message :func:`_object_message` made: ICMPv6 for its types 1 and 160."""
+    return _icmpv6_parse(octets) if octets[0] in (1, 160) else _icmpv4_parse(octets)
 
 
 def _object_extract(parsed: 'Any') -> 'Any':
@@ -392,6 +411,9 @@ def _card_option_registry() -> 'Any':
 def _card_option_overrides() -> 'dict[Any, dict[str, Any]]':
     from pcapkit.const.icmp.card_option_type import CARDOptionType as Enum_CARDOptionType
     return {
+        # A key hash and four octets of signature, filling three 8-octet units
+        # [RFC 3971 section 5.2].
+        Enum_CARDOptionType.CARD_MN_AR_signature_option: {'key_hash': bytes(range(16)), 'signature': b'sig!'},
         # A sub-option of type 1 and three octets of data, padded to the 8-octet unit
         # [RFC 4066 section 5.1.3].
         Enum_CARDOptionType.CARD_Request_option: {'c': True, 'sequence': 1,
@@ -458,9 +480,9 @@ FAMILIES = (
                      _nd_option_build, _icmpv6_parse, _nd_option_extract, _nd_option_message,
                      capture=None, envelope=None),
     # The maps on the ICMP base, which ICMPv4 and ICMPv6 read, each case built
-    # through ICMPv4.
+    # through ICMPv4 but an object of ICMPv6 alone.
     generator.Family('icmp-extension-object', _object_registry, _object_overrides,
-                     _object_build, _icmpv4_parse, _object_extract, _object_message,
+                     _object_build, _object_parse, _object_extract, _object_message,
                      capture=None, envelope=None),
     generator.Family('icmp-mobility-subtype', _mobility_registry, _mobility_overrides,
                      _mobility_build, _icmpv4_parse, _mobility_extract, _mobility_message,

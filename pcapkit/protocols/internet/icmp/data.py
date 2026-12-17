@@ -25,11 +25,13 @@ __all__ = [
     'ExtensionObject', 'UnknownObject', 'MPLSLabelStackObject', 'InterfaceInformationObject',
     'NodeIdentificationObject', 'ExtendedInterfaceInformationObject',
     'InterfaceIdentificationByName', 'InterfaceIdentificationByIndex', 'InterfaceIdentificationByAddress',
+    'ExtendedInformationObject', 'ReflectAllObject',
 
     'LabelStackEntry', 'AddressSubObject', 'NameSubObject',
 
     'MobilityMessage', 'CARDMessage', 'CXTPMessage',
-    'CARDOption', 'UnknownCARDOption', 'CARDRequestOption', 'CARDReplyOption', 'CARDSubOption',
+    'CARDOption', 'UnknownCARDOption', 'CARDSignatureOption', 'CARDRequestOption', 'CARDReplyOption',
+    'CARDSubOption',
     'UnknownCXTPMessage', 'CTARMessage', 'CTAAMessage', 'ContextDataBlock', 'ContextStatus',
 ]
 
@@ -308,6 +310,41 @@ class InterfaceIdentificationByAddress(ExtensionObject):
                      address_length: 'int', reserved: 'int', address: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
+@info_final
+class ExtendedInformationObject(ExtensionObject):
+    """Data model for the Extended Information Object of the Pointer sub-type (:rfc:`8883#section-3.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Octet offset within the invoking packet where a limit was exceeded,
+    #: which may point past the octets quoted.
+    pointer: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', pointer: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
+@info_final
+class ReflectAllObject(ExtensionObject):
+    """Data model for the Reflect All Object (draft-ietf-6man-icmpv6-reflection-19 section 5).
+
+    Its C-Type says whether it is a request's (0), or a reply's with no error
+    (1) or of an unsupported object (2).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Object payload, as captured. A request's placeholder, or the request a
+    #: reply reflects, from its IPv6 header on.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+
+
 class MobilityMessage(Data):
     """Data model for the body of an Experimental Mobility message (:rfc:`4065#section-8`), by subtype.
 
@@ -357,6 +394,27 @@ class UnknownCARDOption(CARDOption):
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_CARDOptionType', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+
+
+@info_final
+class CARDSignatureOption(CARDOption):
+    """Data model for the CARD MN-AR signature option (:rfc:`4066#section-6.3`), laid out
+    as SEND's RSA Signature option (:rfc:`3971#section-5.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved, which a receiver ignores.
+    reserved: 'int'
+    #: Key Hash, the leftmost 128 bits of the SHA-1 hash of the signing key.
+    key_hash: 'bytes'
+    #: Digital Signature, with its padding, as captured.
+    signature: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', reserved: 'int', key_hash: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     signature: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @info_final
