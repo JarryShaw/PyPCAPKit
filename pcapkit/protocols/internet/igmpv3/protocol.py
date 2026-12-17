@@ -588,14 +588,14 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         elif not cut:
             nonconforming(message, mimic='accept' if config.MIMIC == 'scapy' else None)
 
-    def _make_group_record(self, record: 'Optional[Data_GroupRecord]' = None, *,
+    def _make_group_record(self, record: 'Optional[Data_GroupRecord]' = None, *,  # pylint: disable=unused-argument
                            record_type: 'Enum_RecordType | int' = Enum_RecordType.MODE_IS_INCLUDE,
                            aux_data_len: 'Optional[int]' = None,
                            num_sources: 'Optional[int]' = None,
                            multicast_address: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
                            sources: 'Optional[Iterable[IPv4Address | str | bytes | int]]' = None,
                            aux_data: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'Schema_GroupRecord':  # pylint: disable=unused-argument
+                           **kwargs: 'Any') -> 'Schema_GroupRecord':
         """Make an IGMPv3 group record (:rfc:`3376#section-4.2.4`).
 
         Args:
