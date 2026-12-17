@@ -121,7 +121,8 @@ it reads the ranges ``ExtensionType._missing_`` names *Unassigned*, and
 Raising Coverage
 ~~~~~~~~~~~~~~~~
 
-**Every change raises coverage, and each new test is shown to fail without its fix.**
+**Every change raises coverage, and each new test is shown to fail without its fix, or
+to catch a named mutation where the behaviour already holds.**
 A test that also passes on the unfixed tree cannot tell the fix from its absence, so it
 pins nothing. Before opening the pull request, take the fix out, run the new test, put
 the fix back, and say in the pull request that you did. Diff the committed fix from the
