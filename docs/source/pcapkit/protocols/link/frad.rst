@@ -37,6 +37,8 @@ An NLPID of ``0x80``, with or without the pad, is followed by a SNAP header, a
    .. autoattribute:: __proto__
       :no-value:
 
+   .. autoattribute:: __proto_bits__
+
    .. rubric:: Properties
 
    .. autoproperty:: name

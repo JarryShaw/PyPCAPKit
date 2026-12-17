@@ -87,7 +87,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import IO, Any, DefaultDict, Iterable, Mapping, Optional, Type
+    from typing import IO, Any, ClassVar, DefaultDict, Iterable, Mapping, Optional, Type
 
     from typing_extensions import Literal
 
@@ -154,6 +154,12 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
     __proto__ = collections.defaultdict(
         lambda: ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw'),
     )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
+
+    #: Width in bits of the ``nlmsg_type`` a key of :attr:`__proto__` is read
+    #: from (:rfc:`3549#section-2.3.2`), against which a registrar checks one
+    #: (:issue:`3777`). No enum names the types, so its registrar takes a bare
+    #: :class:`int` alone (:issue:`2511`).
+    __proto_bits__: 'ClassVar[int]' = 16
 
     ##########################################################################
     # Properties.

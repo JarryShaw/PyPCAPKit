@@ -210,6 +210,11 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         lambda: ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw'),
     )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 
+    #: Width in bits of the ports a bare :class:`int` key of :attr:`__proto__` is
+    #: read from (:rfc:`4340#section-5.1`), against which a registrar checks one
+    #: (:issue:`3777`).
+    __proto_bits__: 'ClassVar[int]' = 16
+
     #: What :attr:`__proto__` is keyed by -- the enum a key must be a member of,
     #: and whether a bare :class:`int` is valid too, as for
     #: :attr:`TCP.__proto_key__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto_key__>`.

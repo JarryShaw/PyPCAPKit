@@ -340,6 +340,13 @@ an HTTP/2 ``frame`` holding both ``sid_dep`` and ``stream_dependency`` (:issue:`
 Raising on valid input, or retyping a raise, is breaking (:issue:`759`, :issue:`805`).
 Ruled in review of :pr:`3645` (:issue:`3644`).
 
+**Refusing a registration key no frame can carry is not breaking either**: one outside
+the field it is read from, or one equal to no :class:`int` in it, such as ``'2'`` or
+``2.5``. Refusing one a frame does carry is breaking, even where another path refuses
+it already: bound for a registry no enum names, ``code=`` registers a :class:`bool`,
+an :class:`int` enum member, or a number equal to an :class:`int` in the field, such
+as ``2.0`` (:issue:`3789`). Ruled in review of :pr:`3785` (:issue:`3777`).
+
 .. warning::
 
    **A pull request's prose and its label can disagree, and the label is not

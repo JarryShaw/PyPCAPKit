@@ -794,13 +794,24 @@ established ones carry. A map's registration comes in two parts:
    the map, tagged ``# NOTE: <map path>`` on the line above its ``def``. It calls the
    classmethod and logs, and a bad argument writes nothing: ``_check_code`` checks
    the code against the map's enum, or, with ``kind=None``, as a bare :class:`int`
-   where no enum keys the map; a parser named by string has to exist as a
+   where no enum keys the map, and a bare :class:`int` against the width of the
+   field it is read from, which the class owning a ``__proto__`` map declares as
+   ``__proto_bits__``, as the field's specification gives it and never wider
+   (:issue:`3777`); a parser named by string has to exist as a
    ``_read_*`` method, and ``_check_meth`` refuses any other parser but a pair of
    two callables; and a ``__proto__`` entry has to be a
    :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass or a descriptor naming
    one. A wrapper writing a ``__proto__`` map also records the class's name with
    ``_register_name``, and one whose entries have a schema registry takes a
    keyword-only ``schema``.
+
+``code=`` **refuses only a key no frame can carry.** Bound for a registry no enum
+names, :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code`
+refuses a key outside its owner's ``__proto_bits__``, or equal to no :class:`int`
+within it, such as ``'2'`` or ``2.5``, and registers any other as given, though the
+map's wrapper refuses a :class:`bool`, an enum member and a number such as ``2.0``.
+Ruled in review of :pr:`3785` (:issue:`3777`); :issue:`3789` tracks giving ``code=``
+the wrapper's rule.
 
 **A wrapper takes the one entry its classmethod takes, under the classmethod's
 parameter name** -- ``protocol`` for a ``__proto__`` map, ``meth`` for a parser map,

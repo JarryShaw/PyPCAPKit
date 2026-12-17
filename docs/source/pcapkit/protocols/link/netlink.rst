@@ -42,6 +42,8 @@ so :func:`nlmsg_byteorder` guesses it; either way it is kept as
    .. autoattribute:: __proto__
       :no-value:
 
+   .. autoattribute:: __proto_bits__
+
    .. rubric:: Properties
 
    .. autoproperty:: name

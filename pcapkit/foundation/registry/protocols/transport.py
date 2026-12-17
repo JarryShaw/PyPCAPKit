@@ -109,7 +109,8 @@ def register_apptype(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Pro
         pcapkit.utilities.exceptions.RegistryError: If ``code`` is neither an
             :class:`int` (a :class:`bool` is not accepted, even though it is one)
             nor an :class:`~pcapkit.const.reg.apptype.apptype.AppType`
-            member, e.g. a member of another enum; if no transport protocol is
+            member, e.g. a member of another enum; if it is an :class:`int`
+            outside the port's ``0`` to ``65535``; if no transport protocol is
             given for a bare :class:`int`; if one of those given (member or name)
             names no port-keyed registry; or if a ``str`` matches no
             :class:`~pcapkit.const.reg.apptype.apptype.TransportProtocol` member's
@@ -221,7 +222,8 @@ def register_tcp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Protoco
         RegistryError: If ``code`` is neither an :class:`int` (a :class:`bool`
             is not accepted, even though it is one) nor an
             :class:`~pcapkit.const.reg.apptype.apptype.AppType` member, e.g. a
-            member of another enum.
+            member of another enum, or is an :class:`int` outside the port's
+            ``0`` to ``65535``.
 
     """
     _check_code(code, Enum_AppType, TCP, number=True)
@@ -325,7 +327,8 @@ def register_udp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Protoco
         RegistryError: If ``code`` is neither an :class:`int` (a :class:`bool`
             is not accepted, even though it is one) nor an
             :class:`~pcapkit.const.reg.apptype.apptype.AppType` member, e.g. a
-            member of another enum.
+            member of another enum, or is an :class:`int` outside the port's
+            ``0`` to ``65535``.
 
     """
     _check_code(code, Enum_AppType, UDP, number=True)
@@ -366,7 +369,8 @@ def register_sctp(code: 'int | SCTP_PayloadProtocolIdentifier',
             is not accepted, even though it is one) nor a
             :class:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier`
             member, e.g. a member of the
-            :class:`~pcapkit.const.reg.apptype.sctp.SCTP` port enum.
+            :class:`~pcapkit.const.reg.apptype.sctp.SCTP` port enum, or is an
+            :class:`int` outside the 32-bit PPID's ``0`` to ``4294967295``.
 
     """
     _check_code(code, Enum_PayloadProtocolIdentifier, SCTP, number=True)
@@ -512,7 +516,8 @@ def register_dccp(code: 'int | Enum_AppType',
         RegistryError: If ``code`` is neither an :class:`int` (a :class:`bool`
             is not accepted, even though it is one) nor an
             :class:`~pcapkit.const.reg.apptype.apptype.AppType` member, e.g. a
-            member of another enum.
+            member of another enum, or is an :class:`int` outside the port's
+            ``0`` to ``65535``.
 
     .. versionadded:: 1.6.0
 

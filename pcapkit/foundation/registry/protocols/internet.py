@@ -155,8 +155,10 @@ def register_ipx(code: 'int | IPX_Packet', protocol: 'ModuleDescriptor[ProtocolB
         RegistryError: If ``code`` is neither an :class:`int` (a :class:`bool`
             is not accepted, even though it is one) nor a
             :class:`~pcapkit.const.ipx.packet.Packet` member, e.g. a
-            :class:`~pcapkit.const.reg.transtype.TransType` member, or ``protocol``
-            is not a :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass.
+            :class:`~pcapkit.const.reg.transtype.TransType` member, or is an
+            :class:`int` outside the 8-bit Packet Type's ``0`` to ``255``, or
+            ``protocol`` is not a :class:`~pcapkit.protocols.protocol.ProtocolBase`
+            subclass.
 
     .. versionadded:: 1.6.0
 
