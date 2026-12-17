@@ -90,7 +90,7 @@ class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
             'BGP-3 defaults': ({}, 3, KEEPALIVE),
             'OPEN': ({'type': 1, 'message': OPEN}, 4, open_()),
             'BGP-2 OPEN': ({'type': 1, 'message': {'my_as': 65001, 'hold_time': 180}}, 2, OPEN_2),
-            'BGP-3 OPEN': ({'type': 1, 'message': open_(3)[19:]}, 3, open_(3)),
+            'BGP-3 OPEN': ({'type': 1, 'message': OPEN}, 3, open_(3)),
             'UPDATE': ({'type': 2, 'message': {
                 'path_attributes': [{'type': 1, 'value': {'origin': 0}},
                                     {'type': 2, 'value': {'segments': [{'asns': [65001]}]}},
@@ -146,7 +146,7 @@ class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
             for other in self.others(version):
                 with self.subTest(open_version=version, version=other):
                     refusal = rf'^BGP-{other}: \[Type 1\] ' + (
-                        'invalid length: 25' if other == 4 and version == 2 else f'unsupported version: {version}')
+                        'invalid length: 25' if version == 2 else f'unsupported version: {version}')
                     with self.assertRaisesRegex(ProtocolError, refusal + '$'):
                         base(octets, version=other)
 

@@ -5,12 +5,12 @@ A ``BGPv2`` layer reads as one message, its header and an OPEN and a NOTIFICATIO
 their fields, the octets past the header of another Type kept raw, each further
 message in its TCP segment as a further layer, and rebuilds byte for byte, from its
 data model and from the fields it is made of. A ``BGPv3`` layer reads alike, but for
-its OPEN, which it keeps raw once its Version is read (RFC 1267, Appendix 2), so the
-cases but an OPEN's run on both. Under ``PCAPKIT_MIMIC`` their header follows the
-engines, which read it as BGP-4's. Their base gives an OPEN the member of its
-Version, and another message the member a ``BGPContext`` names; through TCP, port
-179 is bound to a member here where a message is cut before an OPEN's Version. Every
-octet string is built here.
+its OPEN, which adds a BGP Identifier (RFC 1267, Appendix 2), so the cases but an
+OPEN's run on both. Under ``PCAPKIT_MIMIC`` their header follows the engines, which
+read it as BGP-4's. Their base gives an OPEN the member of its Version, and another
+message the member a ``BGPContext`` names; through TCP, port 179 is bound to a member
+here where a message is cut before an OPEN's Version. Every octet string is built
+here.
 
 """
 from __future__ import annotations
@@ -49,9 +49,10 @@ def open2(*, version: int = 2, code: int = 0, auth: bytes = b'', marker: bytes =
     return msg(1, struct.pack('!BHHB', version, 65001, 180, code) + auth, marker=marker)
 
 
-def open3(*, version: int = 3, marker: bytes = MARKER) -> bytes:
-    """A BGP-3 OPEN as :func:`open2` builds one, of BGP Identifier 10.0.0.1 (RFC 1267 section 4.2)."""
-    return msg(1, struct.pack('!BHHIB', version, 65001, 180, 0x0A000001, 0), marker=marker)
+def open3(*, version: int = 3, ident: int = 0x0A000001, code: int = 0, auth: bytes = b'',
+          marker: bytes = MARKER) -> bytes:
+    """A BGP-3 OPEN as :func:`open2` builds one, of BGP Identifier ``ident`` (RFC 1267 section 4.2)."""
+    return msg(1, struct.pack('!BHHIB', version, 65001, 180, ident, code) + auth, marker=marker)
 
 
 def short(whole: bytes, fixed: int) -> 'list[bytes]':
@@ -173,23 +174,45 @@ OWN = {
         ('open of a marker not all ones', open3(marker=ZEROS),
          outcomes((f'[Type 1] {ZERO_MARKER}',), wireshark=Refused(f'[Type 1] {ZERO_MARKER}'),
                   scapy=Refused(f'[Type 1] {ZERO_MARKER}'))),
-        ('open of 4099', msg(1, open3()[19:] + bytes(4070)), outcomes(('[Type 1] invalid length: 4099',), scapy=())),
-        ('open', open3(), outcomes(())),
+        ('open of 4099', open3(code=1, auth=bytes(4070)),
+         outcomes(('[Type 1] invalid length: 4099', '[Type 1] unsupported Authentication Code: 1'),
+                  scapy=('[Type 1] unsupported Authentication Code: 1',))),
+        ('open short of its fixed fields', short(open3(), 10)[-1], outcomes(Refused('[Type 1] invalid length: 28'))),
         ('open of version 2', open3(version=2), outcomes(Refused('[Type 1] unsupported version: 2'))),
         ('open of version 4', OPEN4, outcomes(Refused('[Type 1] unsupported version: 4'))),
+        # An OPEN by its fields, whose checks no engine makes either.
+        ('open', open3(), outcomes(())),
+        ('open of an authentication code', open3(code=1, auth=b'ab'),
+         outcomes(('[Type 1] unsupported Authentication Code: 1',))),
+        ('open of authentication data', open3(auth=b'ab'),
+         outcomes(('[Type 1] 2 octet(s) of Authentication Data, with no Authentication Code',))),
+        ('identifier of class B', open3(ident=0xAC100001), outcomes(())),
+        ('identifier of class C', open3(ident=0xC0000201), outcomes(())),
+        ('identifier of host 0', open3(ident=0x0A000000),
+         outcomes(('[Type 1] BGP Identifier is no host address: 10.0.0.0',))),
+        ('identifier of a class C broadcast', open3(ident=0xC00002FF),
+         outcomes(('[Type 1] BGP Identifier is no host address: 192.0.2.255',))),
+        ('identifier of network 0', open3(ident=0x00000001),
+         outcomes(('[Type 1] BGP Identifier is no host address: 0.0.0.1',))),
+        ('identifier of network 127', open3(ident=0x7F000001),
+         outcomes(('[Type 1] BGP Identifier is no host address: 127.0.0.1',))),
+        ('identifier of class E', open3(ident=0xF0000001),
+         outcomes(('[Type 1] BGP Identifier is no host address: 240.0.0.1',))),
         ('bad bgp identifier', notification(2, 3), outcomes(())),
         ('authentication failure', notification(2, 5), outcomes(())),
     ),
 }
 #: Each member's OPEN builder, and the octets of its OPEN's fixed fields as it reads them.
-OPENERS = {2: (open2, 6), 3: (open3, 1)}
+OPENERS = {2: (open2, 6), 3: (open3, 10)}
 
 #: The warning a construction makes rather than refuses (#3359): an Authentication
-#: Code, whose mechanism lies outside the RFC (RFC 1163 section 4.2).
+#: Code, whose mechanism lies outside the RFCs (RFC 1163 and RFC 1267, section 4.2).
 ANOMALOUS = re.compile(r'unsupported Authentication Code: \d+$')
 
 #: The fields of the OPEN :func:`open2` builds.
 OPEN = {'my_as': 65001, 'hold_time': 180}
+#: The fields of the OPEN :func:`open3` builds.
+OPEN3 = {**OPEN, 'bgp_identifier': 0x0A000001}
 
 
 def segment(payload: bytes, srcport: int = 40000, dstport: int = 179) -> bytes:
@@ -552,7 +575,7 @@ class ClassfulDispatchTests(ClassfulTestCase):
         self.assertIs(type(BGP(UPDATE, version=2, context=BGPContext(version=4))), BGPv2)
         with self.assertRaisesRegex(ProtocolError, r'^BGP-2: \[Type 1\] unsupported version: 4$'):
             BGP(OPEN4, version=2)
-        with self.assertRaisesRegex(ProtocolError, r'^BGP-3: \[Type 1\] unsupported version: 2$'):
+        with self.assertRaisesRegex(ProtocolError, r'^BGP-3: \[Type 1\] invalid length: 25$'):
             BGP(open2(), version=3)
 
     def test_a_version_of_no_member_is_refused(self) -> None:
@@ -712,27 +735,30 @@ class ClassfulProtocolTests(ClassfulTestCase):
 
 
 class BGPv3Tests(ClassfulTestCase):
-    """BGP-3's own: its OPEN, kept raw, the OPEN Message Errors of a NOTIFICATION, and its names."""
+    """BGP-3's own: its OPEN, the OPEN Message Errors of a NOTIFICATION, and its names."""
 
     version = 3
 
     def test_an_open_and_a_notification(self) -> None:
-        """An OPEN as raw octets, and a NOTIFICATION's subcodes by BGP-3's tables (RFC 1267 section 4.5)."""
+        """An OPEN by its fields, and a NOTIFICATION's subcodes by BGP-3's tables (RFC 1267 section 4.5)."""
         from pcapkit.const.bgpv2.error_code import ErrorCode
         from pcapkit.const.bgpv2.message_type import MessageType
         from pcapkit.const.bgpv3.open_message_error import OpenMessageError
         from pcapkit.protocols.application.bgpv3.protocol import BGPv3
 
         info = BGPv3(open3()).info
-        self.assertEqual((info.marker, info.length, info.type, info.message),
-                         (MARKER, 29, MessageType.OPEN, open3()[19:]))
+        self.assertEqual((info.marker, info.length, info.type), (MARKER, 29, MessageType.OPEN))
+        message = info.message
+        self.assertEqual((message.version, message.my_as, message.hold_time, message.bgp_identifier,
+                          message.authentication_code, message.authentication_data),
+                         (3, 65001, 180, 0x0A000001, 0, b''))
         message = BGPv3(notification(2, 3, b'x')).info.message
         self.assertEqual((message.code, message.subcode, message.data),
                          (ErrorCode.OPEN_Message_Error, OpenMessageError.Bad_BGP_Identifier, b'x'))
 
     def test_fields_make_each_message(self) -> None:
-        """But an OPEN, which BGP-3 builds from its octets alone, so its default of none is refused,
-        as an UPDATE of none is, short of its fixed fields."""
+        """Its OPEN's default BGP Identifier of 0 is refused, as no host address (RFC 1267 section 6.2),
+        and an UPDATE of none, short of its fixed fields."""
         from pcapkit.protocols.application.bgpv3.protocol import BGPv3
         from pcapkit.utilities.exceptions import UnexpectedKeyword
 
@@ -740,17 +766,33 @@ class BGPv3Tests(ClassfulTestCase):
         self.assertMakes(notification(6), type=3)
         self.assertMakes(notification(2, 5, b'x'), type=3, message={'code': 2, 'subcode': 5, 'data': b'x'})
         self.assertMakes(UPDATE, type=2, message=UPDATE[19:])
+        self.assertMakes(open3(), type=1, message=OPEN3)
+        self.assertMakes(open3(code=1, auth=b'ab'), ('[Type 1] unsupported Authentication Code: 1',),
+                         type=1, message={**OPEN3, 'authentication_code': 1, 'authentication_data': b'ab'})
         self.assertMakes(open3(), type=1, message=open3()[19:])
         self.assertMakes(KEEPALIVE + KEEPALIVE, total_length=19, payload=KEEPALIVE)
         for raw in (open3(), notification(2, 3)):
             info = BGPv3(raw).info
             self.assertMakes(raw, type=info.type, message=info.message)
-        self.assertRefuses('[Type 1] invalid length: 19', type=1)
+        self.assertRefuses('[Type 1] BGP Identifier is no host address: 0.0.0.0', type=1)
+        self.assertRefuses('[Type 1] invalid length: 20', type=1, message=b'\x03')
         self.assertRefuses('[Type 2] invalid length: 19', type=2)
         self.assertRefuses('[Type 1] unsupported version: 2', type=1, message=open3(version=2)[19:])
+        for message, fields in (
+            ('invalid [Type 1] version: 256', {'version': 256}),
+            ('invalid [Type 1] My Autonomous System: 65536', {'my_as': 65536}),
+            ('invalid [Type 1] Hold Time: -1', {'hold_time': -1}),
+            ("invalid [Type 1] BGP Identifier: '10.0.0.1'", {'bgp_identifier': '10.0.0.1'}),
+            ('invalid [Type 1] BGP Identifier: 4294967296', {'bgp_identifier': 2 ** 32}),
+            ('invalid [Type 1] Authentication Code: 256', {'authentication_code': 256}),
+            ("[Type 1] Authentication Data invalid: 'x'", {'authentication_data': 'x'}),
+            ('[Type 1] unsupported version: 2', {**OPEN3, 'version': 2}),
+        ):
+            self.assertRefuses(message, type=1, message=fields)
         with self.assertRaises(UnexpectedKeyword) as caught:
-            BGPv3.from_fields(type=1, message={'version': 3})
-        self.assertEqual(str(caught.exception), "BGP-3: [Type 1] unexpected keyword(s): 'version'")
+            BGPv3.from_fields(type=1, message={'identifier': 1})
+        self.assertEqual(str(caught.exception),
+                         "BGP-3: [Type 1] unexpected keyword(s): 'identifier' (did you mean 'bgp_identifier'?)")
 
     def test_in_a_segment(self) -> None:
         """At TCP port 179 (RFC 1267 section 2), each message after the first a further layer."""
@@ -766,7 +808,7 @@ class BGPv3Tests(ClassfulTestCase):
                          [False, True, False, False, True, False])
         layer = BGPv3(KEEPALIVE + open2())
         self.assertEqual((str(layer.protochain), layer.payload.info.error),
-                         ('BGP-3:Raw', 'BGP-3: [Type 1] unsupported version: 2'))
+                         ('BGP-3:Raw', 'BGP-3: [Type 1] invalid length: 25'))
 
     def test_its_names(self) -> None:
         """As Appendix 3 of RFC 1267 names it, ``id()`` too; the base's ``id()`` names each member."""

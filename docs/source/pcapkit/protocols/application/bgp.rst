@@ -34,8 +34,8 @@ own, each named as Appendix 3 of :rfc:`1267` names it:
 The base holds what the members share, the refusals of a header and of an OPEN of
 another version, and, as BGP-2 and BGP-3 lay their messages out alike but for the
 OPEN, the readers and builders of their header and NOTIFICATION and the checks of
-the BGP-2 OPEN; :mod:`~pcapkit.protocols.application.bgp.data` holds the data model
-of the NOTIFICATION.
+their OPEN; :mod:`~pcapkit.protocols.application.bgp.data` holds the data model of
+the NOTIFICATION.
 
 .. versionadded:: 1.13.0
 
@@ -79,6 +79,7 @@ of the NOTIFICATION.
    .. automethod:: _check_classful_open
    .. automethod:: _read_classful_notification
    .. automethod:: _make_classful_notification
+   .. automethod:: _check_classful_address
    .. automethod:: _make_classful_octets
 
 Version Dispatch
@@ -406,9 +407,9 @@ its ``TCP`` keeps its payload as octets, dispatching no port to its ``BGP``
    * - BGP-3, the octets past the header, :meth:`BGPv3.read
        <pcapkit.protocols.application.bgpv3.protocol.BGPv3.read>`
      - unset
-     - a NOTIFICATION's are read by its fields (:rfc:`1267#section-4.5`), and an
-       OPEN's past its Version and another Type's kept as raw octets
-       (:rfc:`1267#section-4`)
+     - an OPEN's and a NOTIFICATION's are read by their fields
+       (:rfc:`1267#section-4.2`, :rfc:`1267#section-4.5`), and another Type's
+       kept as raw octets (:rfc:`1267#section-4`)
    * -
      - ``wireshark``
      - as unset, departing from ``dissect_bgp_pdu``, which reads them by the
@@ -474,6 +475,10 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.bgp.const.BGPV3_MINIMUM
    :no-value:
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGP_CLASSES
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGP_CLASSFUL_RESERVED
 
 Auxiliary Data
 --------------

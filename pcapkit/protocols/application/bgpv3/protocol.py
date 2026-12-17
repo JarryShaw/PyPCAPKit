@@ -29,6 +29,7 @@ port 179 (:rfc:`1267#section-2`). The message header is:
 .. versionadded:: 1.13.0
 
 """
+import ipaddress
 from typing import TYPE_CHECKING
 
 from pcapkit.const.bgpv2.message_type import MessageType as Enum_MessageType
@@ -36,6 +37,7 @@ from pcapkit.const.bgpv3.open_message_error import OpenMessageError as Enum_Open
 from pcapkit.protocols.application.bgp.const import BGP_MARKER, BGPV3_MINIMUM
 from pcapkit.protocols.application.bgp.protocol import BGP
 from pcapkit.protocols.application.bgpv3.data import BGPv3 as Data_BGPv3
+from pcapkit.protocols.application.bgpv3.data import Open as Data_Open
 from pcapkit.protocols.application.bgpv3.schema import BGPv3 as Schema_BGPv3
 
 if TYPE_CHECKING:
@@ -57,10 +59,11 @@ class BGPv3(BGP[Data_BGPv3, Schema_BGPv3],
     A message is read as
     :class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2` reads one, and
     refused and warned of by the same rules (:rfc:`1267#section-4`,
-    :rfc:`1267#section-6`), but for its OPEN, which is kept as raw octets once
-    its Version is read: one of a Version other than 3 is refused
-    (:rfc:`1267#section-6.2`). A message the capture cut inside a frame, an
-    OPEN too, is read as BGPv2 reads one (:issue:`3842`). Under
+    :rfc:`1267#section-6`), but for its OPEN: one of a Version other than 3 is
+    refused, and one carrying a BGP Identifier (:rfc:`1267#section-4.2`) that is
+    no host address warns on a parse and is refused on a construction
+    (:rfc:`1267#section-6.2`). A message the capture cut inside a frame, an OPEN
+    too, is read as BGPv2 reads one (:issue:`3842`). Under
     :envvar:`PCAPKIT_MIMIC`, its header follows the engine it names, as
     :ref:`mimic-mode-bgp` tabulates.
 
@@ -176,9 +179,9 @@ class BGPv3(BGP[Data_BGPv3, Schema_BGPv3],
                 message when :data:`None`, which it has to be when given.
             type: Type.
             message: The message past the header: raw octets, or the data model
-                of a NOTIFICATION or a mapping of its fields, of which another
-                Type has none; omitted (:data:`None`), the Type's own default is
-                built, as for ``{}``.
+                of an OPEN or a NOTIFICATION or a mapping of its fields, of which
+                another Type has none; omitted (:data:`None`), the Type's own
+                default is built, as for ``{}``.
             payload: Octets after the message, e.g. the next one in the segment.
             **kwargs: Arbitrary keyword arguments.
 
@@ -201,7 +204,7 @@ class BGPv3(BGP[Data_BGPv3, Schema_BGPv3],
         """
         marker = self._make_octets(marker, size=16, name='marker')
         type_ = self._make_index(type, Enum_MessageType, bits=8, name='type')
-        body = self._make_classful_message(type_, message, self._make_classful_empty)
+        body = self._make_classful_message(type_, message, self._make_open)
         return Schema_BGPv3(
             marker=marker,
             length=self._make_classful_length(total_length, body),
@@ -214,15 +217,85 @@ class BGPv3(BGP[Data_BGPv3, Schema_BGPv3],
     # Utilities.
     ##########################################################################
 
-    def _read_open(self, data: 'bytes') -> 'bytes':
-        """Read an OPEN message (:rfc:`1267#section-4.2`), kept raw past its Version.
+    def _read_open(self, data: 'bytes') -> 'Data_Open':
+        """Read an OPEN message (:rfc:`1267#section-4.2`).
+
+        Structure of BGP-3 OPEN message:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+
+           |    Version    |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     My Autonomous System      |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |           Hold Time           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                         BGP Identifier                        |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |  Auth. Code   |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           |                       Authentication Data                     |
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
         Args:
             data: The octets past the header.
 
         Returns:
-            The octets past the header, kept raw.
+            Parsed message.
+
+        Raises:
+            ProtocolError: If the message ends inside the fields before the
+                Authentication Data.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a BGP Identifier that
+                is no host address, as
+                :meth:`~pcapkit.protocols.application.bgp.protocol.BGP._check_classful_address`
+                has it, and as
+                :meth:`~pcapkit.protocols.application.bgp.protocol.BGP._check_classful_open`
+                warns.
 
         """
         # NOTE: BGP._check_classful_header has refused an OPEN of another Version.
-        return data
+        version = self._read_uint(data, size=1, what='[Type 1] Version')
+        code = self._read_uint(data, 9, size=1, what='[Type 1] Authentication Code')
+        identifier = int.from_bytes(data[5:9], 'big')
+        self._check_classful_address(ipaddress.IPv4Address(identifier), '[Type 1] BGP Identifier')
+        self._check_classful_open(code, data[10:])
+        return Data_Open(
+            version=version,
+            my_as=int.from_bytes(data[1:3], 'big'),
+            hold_time=int.from_bytes(data[3:5], 'big'),
+            bgp_identifier=identifier,
+            authentication_code=code,
+            authentication_data=data[10:],
+        )
+
+    def _make_open(self, data: 'Data_Open | Mapping[str, Any]') -> 'bytes':
+        """Make an OPEN message.
+
+        Args:
+            data: Message fields, i.e. ``version``, 3 by default, ``my_as``,
+                ``hold_time``, ``bgp_identifier``, ``authentication_code`` and
+                ``authentication_data``.
+
+        Returns:
+            The octets past the header.
+
+        Raises:
+            ProtocolError: If a field does not fit.
+
+        """
+        version = self._make_uint(data.get('version', 3), bits=8, name='[Type 1] version')
+        my_as = self._make_uint(data.get('my_as', 0), bits=16, name='[Type 1] My Autonomous System')
+        hold_time = self._make_uint(data.get('hold_time', 0), bits=16, name='[Type 1] Hold Time')
+        identifier = self._make_uint(data.get('bgp_identifier', 0), bits=32, name='[Type 1] BGP Identifier')
+        code = self._make_uint(data.get('authentication_code', 0), bits=8, name='[Type 1] Authentication Code')
+        auth = self._make_classful_octets(data.get('authentication_data', b''), '[Type 1] Authentication Data')
+        return (bytes((version,)) + my_as.to_bytes(2, 'big') + hold_time.to_bytes(2, 'big')
+                + identifier.to_bytes(4, 'big') + bytes((code,)) + auth)

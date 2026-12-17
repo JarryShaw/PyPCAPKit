@@ -23,5 +23,6 @@ from pcapkit.protocols.application.bgpv3.schema import BGPv3 as Schema_BGPv3
 
 # Data Models
 from pcapkit.protocols.application.bgpv3.data import BGPv3 as Data_BGPv3
+from pcapkit.protocols.application.bgpv3.data import Open as Data_Open
 
 __all__ = ['BGPv3']

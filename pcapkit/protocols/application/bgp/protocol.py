@@ -52,7 +52,8 @@ from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.bgp.const import BGP_HEADER_LENGTH, BGP_MARKER, BGP_MAX_LENGTH
+from pcapkit.protocols.application.bgp.const import (BGP_CLASSES, BGP_CLASSFUL_RESERVED,
+                                                     BGP_HEADER_LENGTH, BGP_MARKER, BGP_MAX_LENGTH)
 from pcapkit.protocols.application.bgp.data import Notification as Data_Notification
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
 from pcapkit.utilities import config
@@ -60,6 +61,7 @@ from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
+    import ipaddress
     from typing import IO, Any, Callable, Iterable, Optional, Type
 
     from aenum import IntEnum
@@ -225,7 +227,7 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     :meth:`from_data` reads the class of its data model. See :meth:`__new__`. It
     holds what the members share, the refusals of a header and of an OPEN of
     another version, the readers and builders BGP-2 and BGP-3 share, whose
-    messages differ in the OPEN alone, and the checks of a BGP-2 OPEN.
+    messages differ in the OPEN alone, and the checks of their OPEN.
 
     Note:
         The subpackage does not track the dispatch tier. BGP is dispatched from
@@ -805,7 +807,7 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return length
 
     def _check_classful_open(self, code: 'int', data: 'bytes') -> 'None':
-        """Check the authentication of a BGP-2 OPEN.
+        """Check the authentication of a BGP-2 or BGP-3 OPEN.
 
         Args:
             code: Authentication Code.
@@ -877,6 +879,30 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 name='[Type 3] error code')
         subcode = self._make_uint(data.get('subcode', 0), bits=8, name='[Type 3] error subcode')
         return bytes((int(code), subcode)) + self._make_classful_octets(data.get('data', b''), '[Type 3] data')
+
+    def _check_classful_address(self, address: 'ipaddress.IPv4Address', name: 'str') -> 'None':
+        """Check a host address by the class of the address.
+
+        It is of class A, B or C (:rfc:`791#section-3.2`), of a network number
+        neither 0 nor 127 (:rfc:`1122#section-3.2.1.3`), and of a host number
+        neither zero nor all ones, as no mask is given.
+
+        Args:
+            address: The address.
+            name: The field, as messages name it.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for one that is not.
+
+        """
+        first = address.packed[0]
+        for mask, value, bits in BGP_CLASSES:
+            if first & mask == value:
+                host, ones = int(address) & 0xFFFFFFFF >> bits, 0xFFFFFFFF >> bits
+                if first not in BGP_CLASSFUL_RESERVED and 0 < host < ones:
+                    return
+                break
+        nonconforming(f'{self.alias}: {name} is no host address: {address}')
 
     def _make_classful_octets(self, value: 'Any', name: 'str') -> 'bytes':
         """Make a BGP-2 or BGP-3 field of undistinguished octets.
