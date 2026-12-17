@@ -39,8 +39,6 @@ class ICMPCodesTests(_ledger.CodesLedger):
             'Certification_Path_Advertisement_Message',
             'FMIPv6_Messages',
             'RPL_Control_Message',
-            'Duplicate_Address_Request',
-            'Duplicate_Address_Confirmation',
         ),
         'icmpv6-nd-option': (
             'NBMA_Shortcut_Limit_Option',

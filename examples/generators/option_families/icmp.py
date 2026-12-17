@@ -231,6 +231,12 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Type.ILNPv6_Locator_Update_Message: {'locators': [
             {'locator': 0x20010DB800000001, 'preference': 10, 'lifetime': 3600},
         ]},
+        # A registration by EUI-64, with a Source Link-layer Address option [RFC 6775
+        # section 4.4, RFC 8929 section 3.1], and its confirmation as a duplicate.
+        Enum_Type.Duplicate_Address_Request: {'lifetime': 10, 'rovr': bytes.fromhex('001122fffe334455'),
+                                              'address': ND_DESTINATION, 'options': [ND_SLLA]},
+        Enum_Type.Duplicate_Address_Confirmation: {'status': 1, 'lifetime': 10, 'address': ND_DESTINATION,
+                                                   'rovr': bytes.fromhex('001122fffe334455')},
         # A seed of the IPv6 Source Address buffering one message, and a 16-bit
         # seed buffering none [RFC 7731 section 6.3].
         Enum_Type.MPL_Control_Message: {'seeds': [
