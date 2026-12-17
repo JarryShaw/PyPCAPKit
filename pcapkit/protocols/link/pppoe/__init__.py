@@ -19,6 +19,7 @@ from pcapkit.protocols.link.pppoe.protocol import PPPoE
 # Header Schemas
 from pcapkit.protocols.link.pppoe.schema import PPPoE as Schema_PPPoE
 from pcapkit.protocols.link.pppoe.schema import Tag as Schema_Tag
+from pcapkit.protocols.link.pppoe.schema import TagListField as Schema_TagListField
 
 # Data Models
 from pcapkit.protocols.link.pppoe.data import PPPoE as Data_PPPoE

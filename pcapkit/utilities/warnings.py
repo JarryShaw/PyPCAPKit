@@ -234,6 +234,9 @@ class hold_warnings:  # pylint: disable=invalid-name
     Args:
         hold: Hold the warnings reported inside the block. When false, they are
             reported at once instead, even inside an enclosing block that holds.
+        hand_on: Hand the warnings the block keeps to the enclosing block that
+            holds, to be reported or dropped with its own, rather than report
+            them when it is left.
 
     Every :func:`warn` call inside the block is held, with the frame it is
     attributed to. On leaving the block they are reported in order, with the
@@ -249,9 +252,10 @@ class hold_warnings:  # pylint: disable=invalid-name
     :mod:`pcapkit`, still inside that call -- it is the line named when held.
 
     Blocks nest, and each reports what it keeps when it is left, never handing
-    it to an enclosing block. Under a filter turning warnings into errors, the
-    error is then raised where the block that kept them is left -- the end of
-    the trial parse, inside the guard it was raised in when nothing was held.
+    it to an enclosing block unless ``hand_on`` is set. Under a filter turning
+    warnings into errors, the error is then raised where the block that kept
+    them is left -- the end of the trial parse, inside the guard it was raised
+    in when nothing was held.
 
     :meth:`Protocol._parse_next_layer
     <pcapkit.protocols.protocol.Protocol._parse_next_layer>` uses this for the
@@ -272,15 +276,24 @@ class hold_warnings:  # pylint: disable=invalid-name
         generator's block holds its caller's warnings too: a context variable
         follows the thread, not the frame.
 
+    .. versionchanged:: 1.12.1
+
+       A block hands what it keeps on with ``hand_on``, as
+       :class:`~pcapkit.corekit.fields.collections.OptionField` does for an option
+       it keeps, whose warnings an enclosing trial parse keeps or drops with its
+       layer (:issue:`3791`).
+
     """
 
-    __slots__ = ('discard', 'holding', '_held', '_outer', '_token', '_open')
+    __slots__ = ('discard', 'holding', 'hand_on', '_held', '_outer', '_token', '_open')
 
-    def __init__(self, hold: 'bool' = True) -> 'None':
+    def __init__(self, hold: 'bool' = True, *, hand_on: 'bool' = False) -> 'None':
         #: Drop the held warnings on leaving the block, rather than report them.
         self.discard = False
         #: Whether warnings reported inside the block are held.
         self.holding = hold
+        #: Whether the warnings kept go to the enclosing block that holds.
+        self.hand_on = hand_on
 
         self._held = []  # type: List[HeldWarning]
         self._outer = None  # type: Optional[hold_warnings]
@@ -313,6 +326,10 @@ class hold_warnings:  # pylint: disable=invalid-name
 
         held, self._held = self._held, []
         if self.discard or (exc_type is not None and not issubclass(exc_type, Exception)):
+            return
+        outer = _open_block(self._outer)
+        if self.hand_on and outer is not None and outer.holding:
+            outer._held.extend(held)  # pylint: disable=protected-access
             return
         for message, category, target in held:
             _replay(message, category, target)

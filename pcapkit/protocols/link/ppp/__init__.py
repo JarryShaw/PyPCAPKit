@@ -24,6 +24,7 @@ from pcapkit.protocols.link.ppp.schema import ControlPacket as Schema_ControlPac
 from pcapkit.protocols.link.ppp.schema import LCPFormatPacket as Schema_LCPFormatPacket
 from pcapkit.protocols.link.ppp.schema import LinkQualityReport as Schema_LinkQualityReport
 from pcapkit.protocols.link.ppp.schema import Option as Schema_Option
+from pcapkit.protocols.link.ppp.schema import OptionListField as Schema_OptionListField
 
 # Data Models
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
