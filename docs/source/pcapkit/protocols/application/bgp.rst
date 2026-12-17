@@ -9,7 +9,7 @@ BGP - Border Gateway Protocol
 the Border Gateway Protocol family [*]_, and
 :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext`, the session state
 its members read messages under. The concrete versions live in modules of their
-own:
+own, each named as Appendix 3 of :rfc:`1267` names it:
 
 .. list-table::
    :header-rows: 1
@@ -18,10 +18,16 @@ own:
      - Class
      - Specification
      - TCP port
+   * - 2
+     - :class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2`
+     - :rfc:`1163`
+     - 179
    * - 4
      - :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`
      - :rfc:`4271`
      - 179
+
+The base holds the readers and builders of the BGP-2 header.
 
 .. versionadded:: 1.13.0
 
@@ -49,22 +55,26 @@ own:
 
    .. automethod:: _member_of_version
    .. automethod:: _construction_member
+   .. automethod:: _check_classful_header
+   .. automethod:: _make_classful_message
+   .. automethod:: _make_classful_length
 
 Version Dispatch
 ----------------
 
 Parsing octets through the base, or building it from fields, gives the member its
 ``version`` keyword names; without it, octets give
-:class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`, the one member, and
-fields are refused, since no field picks a member (:issue:`2574`). Parsing a member,
-``version`` must be its own (:issue:`2840`). A BGP-4 message carries a Version in
-an OPEN alone, which BGPv4 refuses but for 4 (:rfc:`4271#section-6.2`).
+:class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`, whatever message they
+open with, and fields are refused, since no field picks a member (:issue:`2574`).
+Parsing a member, ``version`` must be its own (:issue:`2840`). A BGP-4 message
+carries a Version in an OPEN alone, which BGPv4 refuses but for 4
+(:rfc:`4271#section-6.2`), so a BGP-2 message is read where ``version`` names it.
 :meth:`~pcapkit.protocols.application.bgp.protocol.BGP._member_of_version` maps
-``4`` to BGPv4 and refuses any other version.
+``2`` and ``4`` to BGPv2 and BGPv4, and refuses any other version.
 :meth:`~pcapkit.protocols.application.bgp.protocol.BGP.from_data` picks the member
 by the class of the data model it is handed, and refuses a :obj:`dict`, as no key of
-one names a version. TCP port 179 (:rfc:`4271#section-8.2.1`) binds the base, which
-makes the switch.
+one names a version. TCP port 179 (:rfc:`1163#section-2`, :rfc:`4271#section-8.2.1`)
+binds the base, which makes the switch.
 
 Session State
 -------------
@@ -108,6 +118,42 @@ taken, and no prefix carries a Path Identifier.
    .. rubric:: Data Models
 
    .. automethod:: __repr__
+
+.. _mimic-mode-bgp:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, BGP-2 reads as unset, by the rules on
+:ref:`Engine Support <mimic-mode>`, as no engine reads it by its own layout:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - BGP-2, each rule a message is refused or warned of by,
+       :meth:`BGPv2.read <pcapkit.protocols.application.bgpv2.protocol.BGPv2.read>`
+     - unset
+     - as the class docstring lists: refused where no layout is known past it,
+       and read on and warned of, and refused on construction, where it breaks
+       a format rule (:rfc:`1163#section-6`)
+   * -
+     - ``wireshark``
+     - as unset, as what ``dissect_bgp_pdu`` flags or throws on is its reading
+       of the message by the layout of BGP-4, which judges none of these rules
+       (:file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` keeps its payload as octets, dispatching
+       no port to its ``BGP`` (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - as unset, as Scapy 2.8.0 reads the message by the layout of BGP-4, which
+       judges none of these rules (:file:`scapy/contrib/bgp.py`)
 
 .. _bgp-constants:
 

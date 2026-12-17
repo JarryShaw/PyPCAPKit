@@ -487,6 +487,8 @@ UNRELATED = {
                                                    '4271 section 4.1)'),
     'pcapkit/protocols/application/bgp/protocol.py': ((65535,), 'the 16-bit AFI of an ADD-PATH '
                                                       'family (RFC 4760 section 3)'),
+    'pcapkit/protocols/application/bgpv2/schema.py': ((16,), 'the 16-octet Marker (RFC 1163 section '
+                                                      '4.1)'),
     'pcapkit/protocols/application/bgpv4/const.py': ((6, 9, 12, 16, 32), 'the Attribute Type Codes 6, '
                                                      '9, 16 and 32 (RFC 4271 section 5.1.6, RFC 4456 '
                                                      'section 8, RFC 4360 section 2, RFC 8092 section '

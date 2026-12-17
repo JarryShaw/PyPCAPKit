@@ -790,7 +790,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["BGP-4"]]':
+    def id(cls) -> 'tuple[Literal["BGP-4"]]':  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
