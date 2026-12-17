@@ -128,14 +128,33 @@ the fix back, and say in the pull request that you did. Diff the committed fix f
 merge base, with three dots, against ``origin/<base>``: the branch the pull request
 targets, ``develop`` or, for a released-line fix, ``main``. A two-dot
 ``git diff origin/<base>`` also carries the commits ``origin/<base>`` has and the branch
-lacks, as reverse deltas, and reverse-applying it undoes that work in the tree.
+lacks, as reverse deltas, and reverse-applying it undoes that work in the tree. Keep the
+diff in the worktree's own git directory rather than at a fixed path, where another
+worktree's diff can replace it before the re-apply, which then fails and leaves the tree
+without its fix (:issue:`3843`).
 
 .. code-block:: shell
 
-   git diff origin/<base>...HEAD -- pcapkit/ > /tmp/fix.diff
-   git apply -R /tmp/fix.diff
+   fix="$(git rev-parse --git-dir)/fix.diff"
+   git diff origin/<base>...HEAD -- pcapkit/ > "$fix"
+   git apply -R "$fix"
    python -m pytest tests/<path>/test_<name>_unit.py -q    # must fail
-   git apply /tmp/fix.diff
+   git apply "$fix"
+   python -m pytest tests/<path>/test_<name>_unit.py -q    # must pass
+
+**A test of behaviour that already holds has no fix to take out, so it is shown to
+catch a named mutation instead** (:issue:`3805`): a deliberate break in what the test
+pins, as in :ref:`the release's test-suite audit <release-lines>`. The test fails on
+the mutated tree and passes on the unmutated one. Report both runs where the
+fail-without-fix proof goes, naming the mutation. With the change committed, make
+the break in a tracked file, since ``git diff`` leaves out a new one, then:
+
+.. code-block:: shell
+
+   mutation="$(git rev-parse --git-dir)/mutation.diff"
+   git diff > "$mutation"
+   python -m pytest tests/<path>/test_<name>_unit.py -q    # must fail
+   git apply -R "$mutation"
    python -m pytest tests/<path>/test_<name>_unit.py -q    # must pass
 
 CI measures the ``test`` job's Python 3.15 cell in
