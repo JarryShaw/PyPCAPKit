@@ -181,11 +181,7 @@ class OptionLengthCutTests(unittest.TestCase):
                         raw = whole[:cut]
                         with self.subTest(header=cls.__name__, option=whole.hex(), cut=cut):
                             header, messages = self.parse(lambda: cls(raw))  # pylint: disable=cell-var-from-loop
-                            # NOTE: An SMF_DPD option cut before ``Opt Data Len``
-                            # sizes its identifier at two octets, which its fields overrun.
-                            if code != Option.SMF_DPD or cut > start + 1:
-                                self.assertEqual(messages, [])
-                            self.assertEqual((header.data, refusals(messages)), (raw, []))
+                            self.assertEqual((header.data, messages), (raw, []))
                             self.assertEqual(header.info.get('__short_read__'), ('options', cut - 2))
                             self.assertEqual(list(header.info.options)[-1], code)
                             self.assertRebuildsQuietly(cls, header, raw)
