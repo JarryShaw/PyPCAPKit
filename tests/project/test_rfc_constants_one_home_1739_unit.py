@@ -660,9 +660,6 @@ UNRELATED = {
                                                            'signed Registration Life (RFC 5354 '
                                                            'section 3), and the most a 16-bit '
                                                            'length field holds'),
-    'pcapkit/protocols/application/rsvp/protocol.py': ((6, 16), 'the IP version of the IPv6 address '
-                                                       'a C-Type 2 object holds, and its 16 '
-                                                       'octets (RFC 2205 appendix A)'),
     'pcapkit/protocols/application/simco/const.py': ((6, 9, 12, 16, 20, 24, 32),
                                                      'the attribute types 0x0006 and 0x0009 and '
                                                      'the bound past the last (RFC 4540 section '

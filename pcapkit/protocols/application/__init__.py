@@ -59,7 +59,6 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.ripv1 import RIPv1
     from pcapkit.protocols.application.ripv2 import RIPv2
     from pcapkit.protocols.application.ripng import RIPng
-    from pcapkit.protocols.application.rsvp import RSVP
     from pcapkit.protocols.application.smtp import SMTP
     from pcapkit.protocols.application.snmpv1 import SNMPv1
     from pcapkit.protocols.application.snmpv2c import SNMPv2c
@@ -132,7 +131,6 @@ __all__ = [
     'RARP', 'DRARP',
     'RIP', 'RIPv1', 'RIPv2', 'RIPng',
     'RSerPool', 'ASAP', 'ENRP',
-    'RSVP',
     'SIMCO',
     'SMTP',
     'SNMP', 'SNMPv1', 'SNMPv2c', 'SNMPv3',
@@ -197,7 +195,6 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'RSerPool': ('rserpool', 'RSerPool'),
     'ASAP': ('asap', 'ASAP'),
     'ENRP': ('enrp', 'ENRP'),
-    'RSVP': ('rsvp', 'RSVP'),
     'SIMCO': ('simco', 'SIMCO'),
     'SMTP': ('smtp', 'SMTP'),
     'SNMP': ('snmp', 'SNMP'),

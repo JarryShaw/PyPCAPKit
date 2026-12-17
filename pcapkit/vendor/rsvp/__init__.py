@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 # pylint: disable=unused-import
-""":class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` Vendor Crawlers
-================================================================================
+"""RSVP Vendor Crawlers
+==========================
 
 .. module:: pcapkit.vendor.rsvp
 
-This module contains all vendor crawlers of
-:class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` implementations.
-Available enumerations include:
+This module contains all vendor crawlers of the Resource ReSerVation Protocol
+(RSVP) of :rfc:`2205`. Available enumerations include:
 
 .. list-table::
 

@@ -1,6 +1,6 @@
-================================================================================
-:class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` Constant Enumerations
-================================================================================
+==========================
+RSVP Constant Enumerations
+==========================
 
 .. module:: pcapkit.const.rsvp
 

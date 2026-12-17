@@ -1,6 +1,6 @@
-==========================================================================
-:class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` Vendor Crawlers
-==========================================================================
+====================
+RSVP Vendor Crawlers
+====================
 
 .. module:: pcapkit.vendor.rsvp
 

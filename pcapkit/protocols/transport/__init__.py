@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# pylint: disable=unused-import
+# pylint: disable=unused-import,fixme
 """Transport Layer Protocols
 ===============================
 
@@ -15,6 +15,8 @@
    package (:issue:`2730`).
 
 """
+# TODO: Implement RSVP.
+
 from typing import TYPE_CHECKING
 
 # Transport Layer Protocol Numbers

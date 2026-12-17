@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
-"""GitHub issue #2985: the RSVP crawlers, and the C-Type registries the dissector reads by.
+"""GitHub issue #2985: the RSVP crawlers, and the C-Type registries they render.
 
 The crawlers read IANA's ``rsvp-parameters`` registry. Each fixture is an excerpt of
 its CSV, fed through the crawler's own ``request``, ``count`` and ``process`` with no
 network call. IANA keeps the C-Types of each class as a registry of its own, whose
 crawlers resolve a value it does not list as ``Unassigned``.
-:class:`CTypeRegistryTests` holds the registry
-:class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` reads each class's C-Type
-by to the one IANA titles with that class.
+:class:`CTypeRegistryTests` holds each C-Type module to the class IANA titles its
+registry with.
 
 The suite is unit-tier (see :mod:`tests._tiers`): it reads no capture and makes
 no network call.
@@ -20,12 +19,8 @@ import importlib.util
 import pathlib
 import re
 import unittest
-from typing import TYPE_CHECKING
 
 from tests.vendor._crawler import make_crawler
-
-if TYPE_CHECKING:
-    from typing import Any
 
 #: Test tier (#1958): renders constant modules from recorded data, which the vendor
 #: scripts regenerate on one interpreter.
@@ -120,25 +115,26 @@ class RSVPCrawlerTests(unittest.TestCase):
 
 
 class CTypeRegistryTests(unittest.TestCase):
-    """``RSVP`` reads each class's C-Types by the registry IANA titles with that class."""
+    """Each C-Type module holds the registry IANA titles with the class it is named after."""
 
     #: The class a C-Type registry's title names, as its generated class docstring repeats it.
     TITLE = re.compile(r'^    """\[(?P<name>\w+)\] RSVP Class Types or C-Types - (?P<code>\d+) (?P<klass>\w+)"""$',
                        re.MULTILINE)
 
-    def test_each_class_reads_the_registry_titled_with_it(self) -> None:
+    def test_each_c_type_module_is_titled_with_its_class(self) -> None:
         from pcapkit.const.rsvp.class_num import ClassNum
-        from pcapkit.protocols.application.rsvp.protocol import _C_TYPES
 
-        titled = {}  # type: dict[Any, Any]
-        for path in sorted((ROOT / 'pcapkit' / 'const' / 'rsvp').glob('*.py')):
-            match = self.TITLE.search(path.read_text(encoding='utf-8'))
-            if match is not None:
-                module = importlib.import_module(f'pcapkit.const.rsvp.{path.stem}')
+        paths = sorted((ROOT / 'pcapkit' / 'const' / 'rsvp').glob('*_c_type.py'))
+        self.assertGreater(len(paths), 0)
+        for path in paths:
+            with self.subTest(module=path.stem):
+                match = self.TITLE.search(path.read_text(encoding='utf-8'))
+                if match is None:
+                    self.fail(f'{path.name} carries no C-Type registry title')
                 self.assertEqual(ClassNum(int(match['code'])).name, match['klass'])
-                titled[ClassNum(int(match['code']))] = getattr(module, match['name'])
-        self.assertGreater(len(titled), 0)
-        self.assertEqual({code: registry.klass for code, registry in _C_TYPES.items()}, titled)
+                self.assertEqual(path.stem, f"{match['klass'].lower()}_c_type")
+                module = importlib.import_module(f'pcapkit.const.rsvp.{path.stem}')
+                self.assertEqual(module.__all__, [match['name']])
 
     def test_every_value_resolves(self) -> None:
         from pcapkit.const.rsvp.class_num import ClassNum

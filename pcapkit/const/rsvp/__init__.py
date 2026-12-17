@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 # pylint: disable=unused-import
-""":class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` Constant Enumerations
-======================================================================================
+"""RSVP Constant Enumerations
+================================
 
 .. module:: pcapkit.const.rsvp
 
-This module contains all constant enumerations of
-:class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` implementations.
-Available enumerations include:
+This module contains all constant enumerations of the Resource ReSerVation
+Protocol (RSVP) of :rfc:`2205`. Available enumerations include:
 
 .. list-table::
 

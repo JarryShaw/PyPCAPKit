@@ -64,7 +64,6 @@ protocol's layer is decided by function rather than encapsulation; see
    rserpool
    asap
    enrp
-   rsvp
    simco
    smtp
    snmp
@@ -88,7 +87,7 @@ protocol's layer is decided by function rather than encapsulation; see
 .. todo::
 
    Implement BFD, IKE, Kerberos, LACP, LDAP, LLDP,
-   mDNS and LLMNR, NetBIOS, ONC/RPC, RTP, SIP,
+   mDNS and LLMNR, NetBIOS, ONC/RPC, RSVP, RTP, SIP,
    SMB, SSDP, syslog, Telnet, VRRP and XMPP, and
    decode OSPF's packet bodies; :doc:`/contributing/pep` gives each its issue.
 
