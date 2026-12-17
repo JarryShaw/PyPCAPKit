@@ -140,7 +140,9 @@ read's, as such a zero is for a field callback (:issue:`2727`).
 :func:`~pcapkit.corekit.schema.short_read.fill_short_options` rebuilds that header
 length, which :issue:`1404` refused because the rebuild filled the zeros in. A check
 the cut leaves nothing to decide by still refuses: the PCAP magic number, IGMP's
-classification by length, the AP family's PER decoding, and the TLS, DTLS and HTTP/2 framing.
+classification by length, the AP family's PER decoding, the TLS, DTLS and HTTP/2
+framing, and BGP-4's, which delimits each message in its TCP stream by its Length
+[:rfc:`4271#section-4.1`] (:issue:`3835`).
 
 **A helper in one protocol's own schema module moves there too once code outside that
 protocol or its family uses it**, so other implementors can find it; a helper only its
