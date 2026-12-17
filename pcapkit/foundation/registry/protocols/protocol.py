@@ -368,6 +368,36 @@ linktype.LinkType` member yields both :class:`Frame` and :class:`PCAPNG`.
                         f'explicit destination, e.g. code={{TCP: {code!r}}}')
 
 
+def _held_entries(destination: 'Any', key: 'Any') -> 'Iterator[tuple[dict[Any, Any], Any, Any]]':
+    """The entries under ``key`` in each map ``destination``'s ``register`` writes.
+
+    Those are the maps a shipped ``register`` writes: ``__proto__``, and
+    :attr:`LLC.__paired__ <pcapkit.protocols.link.llc.protocol.LLC.__paired__>`
+    beside it. :func:`register_protocol_code` writes them back itself when
+    registering a target raises (:issue:`3826`): registering an entry back
+    warns, and cannot remove a key the call added.
+
+    Args:
+        destination: Destination a target names.
+        key: Registration key bound for it.
+
+    Yields:
+        ``(map, key, entry)`` per map, ``entry`` being
+        :data:`~pcapkit.corekit.sentinels.MISSING` where the map holds no
+        ``key``; none for an unhashable ``key``, which no map holds.
+
+    """
+    for name in ('__proto__', '__paired__'):
+        table = getattr(destination, name, None)
+        if not isinstance(table, dict):
+            continue
+        try:
+            entry = table.get(key, MISSING)
+        except TypeError:
+            return
+        yield table, key, entry
+
+
 def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None':
     r"""Register ``protocol`` into the next-layer dispatch registry (or
     registries) named by ``code``.
@@ -424,6 +454,13 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
         :rfc:`2661` parser at a v3-over-IP header -- see GitHub issue :issue:`548`
         for what that produced when measured.
 
+    A call that raises registers nothing (:issue:`2268`). Where registering a
+    target raises, a destination with no ``register`` and a
+    :exc:`~pcapkit.utilities.warnings.RegistryWarning` raised as an error
+    included, each entry the call wrote is put back as it was, and the error
+    propagates (:issue:`3816`, :issue:`3826`). Anything else a custom
+    ``register`` writes is its own to undo.
+
     Args:
         protocol: Protocol class to register.
         code: Registration key(s); see above.
@@ -475,13 +512,22 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
                 raise RegistryError(f'{owner.__name__}: code must be an int from 0 to '
                                     f'{(1 << bits) - 1}, not {shown}')
 
-    # NOTE: look every ``register`` up before calling any, so a destination without one raises
-    # before anything is written (#3816).
-    writes = [(destination.register, destination, key) for destination, key in targets]
-    for register, destination, key in writes:
-        register(key, protocol)
-        logger.debug('registered %s into %s.__proto__: %s', protocol.__name__,
-                     destination.__name__, key)
+    held = []  # type: list[tuple[dict[Any, Any], Any, Any]]
+    try:
+        for destination, key in targets:
+            held.extend(_held_entries(destination, key))
+            destination.register(key, protocol)
+            logger.debug('registered %s into %s.__proto__: %s', protocol.__name__,
+                         destination.__name__, key)
+    except BaseException:
+        # NOTE: a failed call registers nothing (#2268, #3826); newest first, so a key written twice
+        # gets back what it held before the call.
+        for table, key, entry in reversed(held):
+            if entry is MISSING:
+                table.pop(key, None)
+            else:
+                table[key] = entry
+        raise
 
 
 def _check_code(code: 'Any', kind: 'Optional[type]', target: 'Type[ProtocolBase]', *,
