@@ -1439,9 +1439,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        one "Invalid uncompressed length" once it has read the message,
        whatever its algorithm, and reads on, decompressing none. It also
        flags a certificate that decompresses to fewer octets than a nonzero
-       ``uncompressed_length``, which :mod:`pcapkit` does not follow, as it
-       keeps the certificate compressed. A DTLS record's stays its octets, as
-       ``dissect_dtls_handshake`` reads none
+       ``uncompressed_length``, which :mod:`pcapkit` does not follow: it keeps
+       every certificate compressed rather than decompressing only some, as
+       Python's standard library has no brotli codec. A DTLS record's stays
+       its octets, as ``dissect_dtls_handshake`` reads none
        (:file:`dissectors/packet-tls-utils.c`, :file:`dissectors/packet-dtls.c`)
    * -
      - ``dpkt``

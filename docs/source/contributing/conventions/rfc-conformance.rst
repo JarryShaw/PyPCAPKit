@@ -87,6 +87,10 @@ not (:issue:`3214`).
    :issue:`3820`: they move with Wireshark's releases, as the ``scapy`` rows move
    with Scapy's. A move re-checks every row against what the release changes in
    the files the rows cite, and a row naming a release names the one followed.
+   The exception is the HOPOPT and IPv6-Opts ``Opt Data Len`` row in
+   :ref:`the IPv6 options' Mimic Mode table <mimic-mode-ipv6-option>`: it follows
+   Wireshark commit ``db604f140fd1``, which 5.0.1 lacks, and :issue:`3850` tracks
+   moving it to 5.0.1's framing.
    :file:`tests/project/test_wireshark_release_3820_unit.py` fails where this page
    and :ref:`mimic-mode` name different releases.
 *  **A new site gets its rows in the Mimic Mode table of the page that owns it**,
