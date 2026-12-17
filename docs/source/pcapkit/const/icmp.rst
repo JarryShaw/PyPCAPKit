@@ -14,6 +14,26 @@
      - ICMP Time Exceeded Codes [*]_
    * - :class:`ICMP_ParameterProblemCode <pcapkit.const.icmp.parameter_problem_code.ParameterProblemCode>`
      - ICMP Parameter Problem Codes [*]_
+   * - :class:`ICMP_ExtensionClass <pcapkit.const.icmp.extension_class.ExtensionClass>`
+     - ICMP Extension Object Classes [*]_
+   * - :class:`ICMP_MPLSLabelStackSubtype <pcapkit.const.icmp.mpls_label_stack_subtype.MPLSLabelStackSubtype>`
+     - MPLS Label Stack Class Sub-types [*]_
+   * - :class:`ICMP_InterfaceInformationSubtype <pcapkit.const.icmp.interface_information_subtype.InterfaceInformationSubtype>`
+     - Interface Information Object Sub-types [*]_
+   * - :class:`ICMP_InterfaceRole <pcapkit.const.icmp.interface_role.InterfaceRole>`
+     - Interface Information Object Interface Roles [*]_
+   * - :class:`ICMP_InterfaceIdentificationSubtype <pcapkit.const.icmp.interface_identification_subtype.InterfaceIdentificationSubtype>`
+     - Interface Identification Object Sub-types [*]_
+   * - :class:`ICMP_ExtendedInformationSubtype <pcapkit.const.icmp.extended_information_subtype.ExtendedInformationSubtype>`
+     - Extended Information Sub-types [*]_
+   * - :class:`ICMP_ReflectAllSubtype <pcapkit.const.icmp.reflect_all_subtype.ReflectAllSubtype>`
+     - Reflect All Sub-types [*]_
+   * - :class:`ICMP_MobilitySubtype <pcapkit.const.icmp.mobility_subtype.MobilitySubtype>`
+     - Experimental Mobility Protocol Subtypes [*]_
+   * - :class:`ICMP_CARDOptionType <pcapkit.const.icmp.card_option_type.CARDOptionType>`
+     - CARD Option Types [*]_
+   * - :class:`ICMP_CXTPMessageType <pcapkit.const.icmp.cxtp_message_type.CXTPMessageType>`
+     - CXTP Message Types [*]_
 
 .. versionadded:: 1.6.0
 
@@ -65,9 +85,160 @@ Generated from :class:`pcapkit.vendor.icmp.parameter_problem_code.ParameterProbl
    :undoc-members:
    :show-inheritance:
 
+ICMP Extension Object Classes
+=============================
+
+.. module:: pcapkit.const.icmp.extension_class
+
+Generated from :class:`pcapkit.vendor.icmp.extension_class.ExtensionClass`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.extension_class.ExtensionClass
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+MPLS Label Stack Class Sub-types
+================================
+
+.. module:: pcapkit.const.icmp.mpls_label_stack_subtype
+
+Generated from :class:`pcapkit.vendor.icmp.mpls_label_stack_subtype.MPLSLabelStackSubtype`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.mpls_label_stack_subtype.MPLSLabelStackSubtype
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Interface Information Object Sub-types
+======================================
+
+.. module:: pcapkit.const.icmp.interface_information_subtype
+
+Generated from :class:`pcapkit.vendor.icmp.interface_information_subtype.InterfaceInformationSubtype`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.interface_information_subtype.InterfaceInformationSubtype
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Interface Information Object Interface Roles
+============================================
+
+.. module:: pcapkit.const.icmp.interface_role
+
+Generated from :class:`pcapkit.vendor.icmp.interface_role.InterfaceRole`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.interface_role.InterfaceRole
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Interface Identification Object Sub-types
+=========================================
+
+.. module:: pcapkit.const.icmp.interface_identification_subtype
+
+Generated from :class:`pcapkit.vendor.icmp.interface_identification_subtype.InterfaceIdentificationSubtype`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.interface_identification_subtype.InterfaceIdentificationSubtype
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Extended Information Sub-types
+==============================
+
+.. module:: pcapkit.const.icmp.extended_information_subtype
+
+Generated from :class:`pcapkit.vendor.icmp.extended_information_subtype.ExtendedInformationSubtype`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.extended_information_subtype.ExtendedInformationSubtype
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Reflect All Sub-types
+=====================
+
+.. module:: pcapkit.const.icmp.reflect_all_subtype
+
+Generated from :class:`pcapkit.vendor.icmp.reflect_all_subtype.ReflectAllSubtype`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.reflect_all_subtype.ReflectAllSubtype
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Experimental Mobility Protocol Subtypes
+=======================================
+
+.. module:: pcapkit.const.icmp.mobility_subtype
+
+Generated from :class:`pcapkit.vendor.icmp.mobility_subtype.MobilitySubtype`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.mobility_subtype.MobilitySubtype
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+CARD Option Types
+=================
+
+.. module:: pcapkit.const.icmp.card_option_type
+
+Generated from :class:`pcapkit.vendor.icmp.card_option_type.CARDOptionType`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.card_option_type.CARDOptionType
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+CXTP Message Types
+==================
+
+.. module:: pcapkit.const.icmp.cxtp_message_type
+
+Generated from :class:`pcapkit.vendor.icmp.cxtp_message_type.CXTPMessageType`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.cxtp_message_type.CXTPMessageType
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-types
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-classes
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-class-1
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-class-2
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-class-2-if-roles
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-class-3
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-class-4
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-ext-class-6
+.. [*] https://www.iana.org/assignments/ex-mobility-subtypes/ex-mobility-subtypes.xhtml#ex-mobility-subtypes-1
+.. [*] https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers.xhtml#mobileip-numbers-3
+   and https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-5
+.. [*] https://www.rfc-editor.org/rfc/rfc4067#section-2.5

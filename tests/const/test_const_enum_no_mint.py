@@ -193,6 +193,12 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.hip.suite', 'Suite'),
     # NOTE: hip.transport.Transport is absent: each value its _missing_ admits, 0 to 3, is a
     # member, so no gap is left to sweep. ALL_REGISTRIES below covers its get()/register().
+    # NOTE: icmp.card_option_type, icmp.extended_information_subtype and icmp.interface_role
+    # are absent: no row their crawlers keep is a range.
+    ('pcapkit.const.icmp.extension_class', 'ExtensionClass'),
+    ('pcapkit.const.icmp.interface_identification_subtype', 'InterfaceIdentificationSubtype'),
+    ('pcapkit.const.icmp.mpls_label_stack_subtype', 'MPLSLabelStackSubtype'),
+    ('pcapkit.const.icmp.reflect_all_subtype', 'ReflectAllSubtype'),
     ('pcapkit.const.ipv6.srh_tlv', 'SRHTLV'),
     ('pcapkit.const.mpls.extended_label', 'ExtendedLabel'),
     ('pcapkit.const.mpls.label', 'Label'),
@@ -216,6 +222,9 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
 ALL_REGISTRIES = REGISTRIES_WITH_UNASSIGNED_RANGES + (
     ('pcapkit.const.dccp.ack_vector_state', 'AckVectorState'),
     ('pcapkit.const.hip.transport', 'Transport'),
+    ('pcapkit.const.icmp.card_option_type', 'CARDOptionType'),
+    ('pcapkit.const.icmp.extended_information_subtype', 'ExtendedInformationSubtype'),
+    ('pcapkit.const.icmp.interface_role', 'InterfaceRole'),
 )
 
 def _tier_1_registries() -> 'list[tuple[str, str]]':

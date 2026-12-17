@@ -84,6 +84,7 @@ CRAWLERS_WITH_CONSTANT_MISS_LINES = (
     'pcapkit/vendor/dhcpv6/binding_status.py',
     'pcapkit/vendor/dhcpv6/server_state.py',
     'pcapkit/vendor/eapol/packet_type.py',
+    'pcapkit/vendor/icmp/cxtp_message_type.py',
     'pcapkit/vendor/icmp/destination_unreachable_code.py',
     'pcapkit/vendor/icmp/parameter_problem_code.py',
     'pcapkit/vendor/icmp/time_exceeded_code.py',
