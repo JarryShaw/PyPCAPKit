@@ -192,7 +192,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``wireshark``
      - it is refused, and so is a fresh construction whose records run past
-       the octets it builds. As measured on tshark 5.0.0,
+       the octets it builds. As measured on tshark 5.0.1,
        ``dissect_igmp_v3_report`` ends the frame "Malformed Packet" where the
        first of a counted record's Record Type, Number of Sources, Multicast
        Address, sources and Auxiliary Data that the data does not hold whole

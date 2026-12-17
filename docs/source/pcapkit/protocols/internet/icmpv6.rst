@@ -184,7 +184,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        name from the octet after that label's first, an offset no list of
        names rebuilds. A message its frame declares ending inside the
        padding, which unset refuses as the option runs past it, is read as cut
-       there, a short read, silently: tshark 5.0.0 reads it with no expert
+       there, a short read, silently: tshark 5.0.1 reads it with no expert
        info, as ``dissect_icmpv6_nd_opt`` adds the padding from its first
        octet, zero, as an ``FT_NONE`` item, which ``proto_tree_add_item`` cuts
        at the end of the data. One ending ahead of the padding, inside a name
@@ -251,7 +251,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        eight octets past the whole ones on into the octets after: that one is
        read and built silently by its Length, and refused where fewer than
        eight octets of the message follow it, that address then running past
-       the message, which tshark 5.0.0 ends "Malformed Packet". A short one
+       the message, which tshark 5.0.1 ends "Malformed Packet". A short one
        is read and built silently, its fields read past it, and refused where
        they run past the data (:file:`dissectors/packet-icmpv6.c`)
    * -
@@ -548,10 +548,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``wireshark``
      - as unset: ``dissect_icmpv6`` throws at the first field the data does
        not hold, ending the frame "Packet size limited during capture", as
-       tshark 5.0.0 does at every such cut. It reads the Type and Code of a
+       tshark 5.0.1 does at every such cut. It reads the Type and Code of a
        cut inside the ICMPv6 header too, which is kept as ``Raw`` as unset
        keeps it. For a message its IPv6 Payload Length declares that short,
-       tshark 5.0.0 reads each field that length holds, then throws at the
+       tshark 5.0.1 reads each field that length holds, then throws at the
        next, marking the frame "Malformed Packet: ICMPv6": it is read as
        unset reads it, warned of on a parse and a rebuild, and refused on a
        fresh construction, as for a value its engine flags (:issue:`3316`).
@@ -747,7 +747,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``wireshark``
      - it is refused, and so is a fresh construction whose records run past
        the octets it builds, but a count of records from the message's end on
-       is read and built silently. As measured on tshark 5.0.0,
+       is read and built silently. As measured on tshark 5.0.1,
        ``dissect_mldrv2`` reads records while octets of the message are left,
        whatever Number of Records counts, and ends the frame "Malformed
        Packet" where the first of a record's Record Type, Aux Data Len, Number
@@ -831,7 +831,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - as unset, warned of on a parse and a rebuild and refused on a fresh
        construction, as for a value its engine flags (:issue:`3316`):
        ``dissect_icmpv6`` reads each field that length holds, then throws at
-       the next, and tshark 5.0.0 marks the frame "Malformed Packet: ICMPv6"
+       the next, and tshark 5.0.1 marks the frame "Malformed Packet: ICMPv6"
        at every such length. One that length leaves short of the ICMPv6
        header is kept as ``Raw`` silently, as unset keeps it
        (:file:`dissectors/packet-icmpv6.c`)
