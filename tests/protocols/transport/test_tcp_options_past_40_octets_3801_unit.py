@@ -4,9 +4,10 @@
 The Data Offset counts the header in 32-bit words in four bits, and the options take
 ``(DOffset - 5) * 32`` bits of it, their trailing padding included (RFC 9293 section 3.1),
 so at most 40 octets. ``TCP.make`` refuses options that pad past 40 with a
-``ProtocolError`` naming TCP and both sizes, before the field packs, under every
-``PCAPKIT_MIMIC`` value: no engine builds a Data Offset past 15. Up to 40 octets build at
-the Data Offset the RFC gives and rebuild byte-exactly. Every octet string is built here.
+``ProtocolError`` naming TCP and the padded size, as ``DCCP.make``'s does, before the
+field packs, under every ``PCAPKIT_MIMIC`` value: no engine builds a Data Offset past 15.
+Up to 40 octets build at the Data Offset the RFC gives and rebuild byte-exactly. Every
+octet string is built here.
 
 """
 # Deferring these is the design: each test builds on the pcapkit import live when it runs.
@@ -74,7 +75,7 @@ class TestUpTo40Octets(unittest.TestCase):
 
 
 class TestPast40Octets(unittest.TestCase):
-    """Options that pad past 40 octets are refused with a ``ProtocolError`` naming the sizes."""
+    """Options that pad past 40 octets are refused with a ``ProtocolError`` naming the padded size."""
 
     def assertRefused(self, size: int, **fields: 'Any') -> None:
         """Check that ``fields`` are refused for ``size`` octets of options, padded."""
