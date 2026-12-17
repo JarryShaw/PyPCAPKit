@@ -103,6 +103,11 @@ CASES = (
     ('udp', 'transport.udp.protocol:UDP', {}, bytes.fromhex('9c409c41000c000061626364')),
     ('dccp', 'transport.dccp.protocol:DCCP', {}, bytes.fromhex(
         '9c40138906008f3a0100000000000001123456782004010268656c6c6f')),
+    # #3799: a DCCP-Ack carrying every option but Padding, so a cut lands inside each
+    ('dccp-options', 'transport.dccp.protocol:DCCP', {}, bytes.fromhex(
+        'c350138918000000070000000000000100000000000000010102200501020321060102020322040601'
+        '2304060124050102032504010226050340ff27050340ff280405b22906112233442a08112233441234'
+        '2b06001234562c060102030400007a7a')),
     ('sctp', 'transport.sctp.protocol:SCTP', {}, bytes.fromhex(
         '13881389deadbeef000000000003001400000001000100020000000061626364')),
     # #2673: a COOKIE ACK, then an INIT with an IPv4 Address parameter, in an IPv4

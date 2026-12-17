@@ -3,6 +3,7 @@
 """header schema for mobility header"""
 
 import datetime
+import io
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.mh.access_type import AccessType as Enum_AccessType
@@ -64,11 +65,12 @@ from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.datetime import fromtimestamp
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
+from pcapkit.utilities.warnings import hold_warnings
 
 __all__ = [
     'MH',
 
-    'Packet',
+    'Packet', 'MessageField',
     'UnknownMessage', 'BindingRefreshRequestMessage', 'HomeTestInitMessage', 'CareofTestInitMessage',
     'HomeTestMessage', 'CareofTestMessage', 'BindingUpdateMessage', 'BindingAcknowledgementMessage',
     'BindingErrorMessage', 'FastBindingUpdateMessage', 'FastBindingAcknowledgmentMessage',
@@ -132,7 +134,7 @@ __all__ = [
 if TYPE_CHECKING:
     from datetime import datetime as dt_type
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any, Callable, Optional
+    from typing import IO, Any, Callable, Optional
 
     from typing_extensions import Literal
 
@@ -381,15 +383,22 @@ def mh_data_selector(pkt: 'dict[str, Any]') -> 'Field':
         pkt: Packet data.
 
     Returns:
-        Returns a :class:`~pcapkit.corekit.fields.misc.SchemaField`
+        Returns a :class:`~pcapkit.protocols.internet.mh.schema.MessageField`
         wrapped :class:`~pcapkit.protocols.internet.mh.schema.Packet`
         subclass instance.
+
+    .. versionchanged:: 1.12.1
+
+       The field is a
+       :class:`~pcapkit.protocols.internet.mh.schema.MessageField`, so a
+       message :class:`~pcapkit.protocols.internet.mh.protocol.MH` refuses
+       warns nothing first (:issue:`3798`).
 
     """
     type = pkt['type']  # type: Enum_Packet
     length = pkt['length'] * 8 + 2
     schema = Packet.registry[type]
-    return SchemaField(length=length, schema=schema)
+    return MessageField(length=length, schema=schema)
 
 
 def mn_id_selector(pkt: 'dict[str, Any]') -> 'Field':
@@ -2829,6 +2838,46 @@ class Packet(EnumSchema[Enum_Packet]):
     """Header schema for MH packet data."""
 
     __default__ = lambda: UnknownMessage
+
+
+class MessageField(SchemaField[Packet]):
+    """The message of a Mobility Header, in the octets its Header Len declares.
+
+    .. versionadded:: 1.12.1
+
+    """
+
+    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'Packet':
+        """Unpack the message.
+
+        Args:
+            buffer: Field buffer.
+            packet: Packet data.
+
+        Returns:
+            Unpacked message.
+
+        A message :class:`~pcapkit.protocols.internet.mh.protocol.MH` refuses
+        takes the warnings of its read with it, the refusal being the only
+        signal (:issue:`3798`): one the data holds whose fields run past its
+        Header Len (:issue:`2669`), and a Home Agent Switch message holding
+        fewer addresses than it counts. A message kept hands them on, as an
+        option does.
+
+        """
+        file = io.BytesIO(buffer) if isinstance(buffer, bytes) else buffer
+        start = file.tell()
+        whole = file.seek(0, io.SEEK_END) - start >= self.length
+        file.seek(start)
+
+        with hold_warnings(hand_on=True) as held:
+            message = super().unpack(file, packet)
+            # NOTE: As ``MH.read`` and ``MH._read_msg_has`` refuse the message, the warnings
+            # of its read go with it; a kept one hands them on, for a trial parse (#3798).
+            held.discard = ((whole and '__short_read__' in message.__dict__)
+                            or (isinstance(message, HomeAgentSwitchMessage)
+                                and message.count != len(message.addresses)))
+        return message
 
 
 @schema_final

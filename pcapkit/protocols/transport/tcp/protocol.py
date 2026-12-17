@@ -828,8 +828,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         Raises:
             ProtocolError: If ``srcport`` or ``dstport`` is a :obj:`bool`
-                (:issue:`2287`), a numeric field does not fit its width, or
-                ``checksum`` is not two octets.
+                (:issue:`2287`), a numeric field does not fit its width,
+                ``checksum`` is not two octets, or the options with their
+                padding run past the 40 octets a Data Offset leaves them.
 
         .. versionchanged:: 1.5.0
 
@@ -862,6 +863,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             options_value, total_length = self._make_tcp_options(options, padding)
         else:
             options_value, total_length = [], 0
+
+        # NOTE: The 4-bit Data Offset leaves options 40 octets; refused here, as its own
+        # error names neither TCP nor its options (#3801).
+        if total_length > 40:
+            raise ProtocolError(f'{self.alias}: options length {total_length} exceeds 40 octets')
 
         offset = math.ceil((TCP_MIN_HEADER_LEN + total_length) / 4)
 

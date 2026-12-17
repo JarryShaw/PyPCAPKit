@@ -198,7 +198,8 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
 
         Where the data ends before ``Opt Data Len``, the forward match reads
         it as zero, and the option is the short read of the schema chosen by
-        the mode bit, likewise zero.
+        the mode bit, likewise zero, read as ending with the data: its fields
+        past the cut are the short read, not an overrun of that zero.
 
     .. versionchanged:: 1.6.0
 
@@ -206,6 +207,12 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
        on the wire raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`
        rather than :exc:`~pcapkit.utilities.exceptions.FieldValueError`
        (:issue:`2727`).
+
+    .. versionchanged:: 1.12.1
+
+       A schema chosen by a length the data ends before is read as ending with
+       the data, where its fields past the cut warned ``packet length < 0``
+       (:issue:`3829`).
 
     """
     # NOTE: With ``Opt Data Len`` 0 the forward-matched mode bit belongs to what follows the
@@ -219,7 +226,10 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
     schema: 'Optional[Type[Schema]]' = base.registry[mode]
     if schema is None:
         raise FieldValueError(f'{prefix}: invalid SMF DPD mode: {mode}')
-    return SchemaField(length=pkt['test']['len'] + 2, schema=schema)
+    # NOTE: A length the cut left as zero bounds nothing: the option ends with the data, and its
+    # fields past the cut are the short read rather than an overrun (#3829).
+    return SchemaField(length=pkt['test']['len'] + 2, schema=schema,
+                       packet={'__data_end__': True} if cut else {})
 
 
 def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'Field':  # pylint: disable=unused-argument

@@ -172,6 +172,7 @@ from pcapkit.protocols.application.ssl.const import (_DTLS_VERSION_MAJOR, _DTLSV
                                                      DTLS13_VERSION)
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId
 from pcapkit.protocols.application.ssl.protocol import SSL
+from pcapkit.utilities.contextvars import frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 
 if TYPE_CHECKING:
@@ -701,7 +702,10 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         :class:`~pcapkit.protocols.application.dtls.schema.DTLSCIDCiphertext`,
         rather than the legacy header; every other record uses the inherited
         behaviour. Either schema reads a connection ID with the length
-        :class:`DTLSContext` finds.
+        :class:`DTLSContext` finds. Parsed on its own, the record is read as
+        ending with the data, as :meth:`Protocol.unpack
+        <pcapkit.protocols.protocol.Protocol.unpack>` reads a header
+        (:issue:`2880`).
 
         Args:
             length: Length of packet data.
@@ -712,6 +716,12 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
 
         Raises:
             ProtocolError: If a record's connection ID length is not known.
+
+        .. versionchanged:: 1.12.1
+
+           Parsed on its own, a unified-header or ``tls12_cid`` record the data
+           ends inside warns nothing before :meth:`read` refuses it
+           (:issue:`3798`).
 
         """
         octets = self._data[:1]
@@ -728,6 +738,10 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         if unified:
             self._alias = 'DTLS 1.3'
         packet = kwargs.get('__packet__', {})  # packet data
+        # NOTE: On its own a record ends with the data, so the record a cut ends inside warns
+        # nothing before ``read`` refuses it (#2880, #3798).
+        if not frame_depth.get():
+            packet = {**packet, '__data_end__': True}
         if not unified or _unified_flags(octets[0])['connection_id']:
             data = self._data if length is None else self._data[:length]
             cid_length = _record_cid_length(data, self._get_context(DTLSContext))
