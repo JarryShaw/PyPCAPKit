@@ -39,14 +39,13 @@ layer and alphabetically, each with its issue:
   :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext` frames without
   decoding its message bodies
 * Transport Layer: QUIC (:issue:`3001`)
-* Application Layer: BFD (:issue:`3118`), BGP (:issue:`2981`), IKE
+* Application Layer: BFD (:issue:`3118`), BGP-1 to BGP-3 (:issue:`3749`), IKE
   (:issue:`3125`), Kerberos (:issue:`3122`), LACP (:issue:`3116`), LDAP
   (:issue:`2988`), LLDP (:issue:`3114`), mDNS and LLMNR (:issue:`3128`), NetBIOS
   (:issue:`3120`), ONC/RPC (:issue:`2992`), OSPF's packet bodies and LSAs
-  (:issue:`3119`), RIP (:issue:`2982`), RSVP (:issue:`2985`), RTP (:issue:`2995`),
-  SIP (:issue:`2998`), SMB (:issue:`3121`), SSDP (:issue:`3129`), syslog
-  (:issue:`3127`), Telnet (:issue:`3004`), VRRP (:issue:`3117`), XMPP
-  (:issue:`3020`)
+  (:issue:`3119`), RSVP (:issue:`2985`), RTP (:issue:`2995`), SIP (:issue:`2998`),
+  SMB (:issue:`3121`), SSDP (:issue:`3129`), syslog (:issue:`3127`), Telnet
+  (:issue:`3004`), VRRP (:issue:`3117`), XMPP (:issue:`3020`)
 
 QUIC and RSVP sit where :issue:`2805` placed them: QUIC in transport, and RSVP in
 application beside OSPF.
@@ -427,7 +426,7 @@ complaint and yields nothing useful.
 * :class:`~pcapkit.const.reg.linktype.LinkType` --
   ``NULL``, ``ETHERNET``, ``PPP``, ``PPP_HDLC``, ``PPP_ETHER``, ``ATM_RFC1483``,
   ``IEEE802_11``, ``FRELAY``, ``LOOP``, ``LINUX_SLL``, ``IEEE802_11_RADIOTAP``,
-  ``IPV4``, ``IPV6`` and ``LINUX_SLL2``, declared identically
+  ``MPLS``, ``IPV4``, ``IPV6`` and ``LINUX_SLL2``, declared identically
   in :class:`~pcapkit.protocols.misc.pcap.frame.protocol.Frame` and
   :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG`, which also read ``RAW`` as
   ``IPV4`` or ``IPV6`` by its version nibble.
@@ -436,28 +435,33 @@ complaint and yields nothing useful.
   <pcapkit.protocols.internet.internet.Internet.__proto__>`.
 * :class:`~pcapkit.const.reg.ethertype.EtherType` -- the values in
   :attr:`Link.__proto__ <pcapkit.protocols.link.link.Link.__proto__>`: ARP,
-  RARP, IPv4, IPv6, IPX, PPP, both PPPoE stages, both VLAN tags and EAPOL. Handing
-  Transparent Ethernet Bridging, ``0x6558``, and IP protocol 143 on to Ethernet is
-  :issue:`3111`.
+  RARP, IPv4, IPv6, IPX, PPP, MPLS, both PPPoE stages, both VLAN tags and EAPOL.
+  Handing Transparent Ethernet Bridging, ``0x6558``, and IP protocol 143 on to
+  Ethernet is :issue:`3111`.
 * :class:`~pcapkit.const.llc.lsap.LSAP` -- the values in :attr:`LLC.__proto__
   <pcapkit.protocols.link.llc.protocol.LLC.__proto__>`: ``0x42`` to STP and ``0xAA``
   to SNAP, each as DSAP and SSAP both. Behind SNAP, the OUI ``00-00-00`` hands its
   protocol identifier on as an EtherType, and any other OUI is
   :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 * :class:`~pcapkit.const.ppp.protocol.Protocol` -- the values in :attr:`PPP.__proto__
-  <pcapkit.protocols.link.ppp.protocol.PPP.__proto__>`: IPv4, IPv6, IPX and EAP, and
-  Multi-Link (``0x003D``), whose fragment holding a whole packet reads as PPP
-  (:issue:`2978`). Its control protocols are read as PPP's own control packets.
-  The remaining specified numbers are :issue:`3546`, and the MPLS label stack
-  :issue:`3013`.
+  <pcapkit.protocols.link.ppp.protocol.PPP.__proto__>`: IPv4, IPv6, IPX, MPLS and
+  EAP, and Multi-Link (``0x003D``), whose fragment holding a whole packet reads as
+  PPP (:issue:`2978`). Its control protocols are read as PPP's own control
+  packets. The remaining specified numbers are :issue:`3546`.
 * :class:`~pcapkit.const.reg.apptype.apptype.AppType` -- the ports bound in
   :attr:`TCP.__proto__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto__>` and
   :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`, out of
   a registry carrying every IANA service name: TCP 20 to FTP-DATA, 21 to FTP, 22
-  to SSH, 25 and 587 to SMTP, 110 to POP3, 119 to NNTP, 143 to IMAP, 443 to TLS
-  and 1883 to MQTT, ports 53 to DNS and 80 and 8080 to HTTP on both TCP and UDP,
-  and UDP 67 and 68 to DHCP, 123 to NTP, 161 and 162 to SNMP, 546 and 547 to
-  DHCPv6, 1701 to L2TP, 1812, 1813 and 3799 to RADIUS, and 5684 to DTLS.
+  to SSH, 25 and 587 to SMTP, 110 to POP3, 119 to NNTP, 143 to IMAP, 179 to BGP,
+  443 to TLS and 1883 to MQTT, ports 53 to DNS and 80 and 8080 to HTTP on both TCP
+  and UDP, and UDP 67 and 68 to DHCP, 123 to NTP, 161 and 162 to SNMP, 520 to RIP,
+  521 to RIPng, 546 and 547 to DHCPv6, 1701 to L2TP, 1812, 1813 and 3799 to
+  RADIUS, and 5684 to DTLS. :attr:`UDP.__dstport__
+  <pcapkit.protocols.transport.udp.protocol.UDP.__dstport__>`, looked up first,
+  binds destination port 6635 to MPLS whatever the source port, which
+  :rfc:`7510#section-3` gives to entropy; under :envvar:`PCAPKIT_MIMIC`
+  ``wireshark``, both UDP registries are looked up as one, by the lower port
+  unless only the higher is bound.
   Demultiplexing UDP 4500 into ESP, IKE and NAT-keepalive is :issue:`3124`.
   :attr:`DCCP.__proto__
   <pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__>`, keyed by the same
@@ -596,7 +600,7 @@ ruled on :issue:`3106`, which is :issue:`3132`.
   * IEEE 802.11 protected-frame headers -- the frame control's Protected bit
   * MAC Control PAUSE and PFC -- EtherType 0x8808
   * MACsec's SecTAG -- EtherType 0x88E5
-  * MPLS in IP and in UDP -- IP protocol 137, and UDP ports 6635 and 6636
+  * MPLS in UDP with DTLS -- UDP port 6636
   * Netlink, SCTP and PPP-with-direction captures -- LinkTypes 253, 248 and 204
   * NFLOG -- LinkType 239
   * pflog -- LinkType 117
@@ -1830,13 +1834,11 @@ read/make pair behind it. The goal is to close that gap for every code whose
 format is specified, and `Not Planned`_ lists the codes without one. The planned
 ones:
 
-* PPP's remaining specified protocol numbers (:issue:`3546`), and the MPLS label
-  stack behind PPP and Ethernet (:issue:`3013`);
-* ICMPv4 message types (:issue:`2983`), ICMPv6's beyond Neighbor Discovery
-  (:issue:`2986`) with RPL (:issue:`2991`), and the remaining Neighbor Discovery
-  options (:issue:`3545`);
-* IPv4 options (:issue:`2997`), IPv6 options (:issue:`2996`) and routing types
-  (:issue:`2984`), and HIP's parameters (:issue:`3006`);
+* PPP's remaining specified protocol numbers (:issue:`3546`);
+* ICMPv6 message types beyond Neighbor Discovery (:issue:`2986`) with RPL
+  (:issue:`2991`), and the remaining Neighbor Discovery options (:issue:`3545`);
+* IPv4 options (:issue:`2997`), IPv6 options (:issue:`2996`) and HIP's
+  parameters (:issue:`3006`);
 * TCP options (:issue:`2987`), DCCP options (:issue:`2999`) and SCTP's chunk
   codes (:issue:`2989`);
 * DNS RR types and EDNS options (:issue:`3002`), DHCP options (:issue:`3544`), and
