@@ -782,7 +782,8 @@ UNRELATED = {
     'pcapkit/protocols/transport/sctp/protocol.py': ((12, 16, 20), 'SCTP chunk and parameter sizes'),
     'pcapkit/protocols/transport/sctp/schema.py': ((6, 16, 20), 'SCTP chunk and parameter sizes, '
                                                   'and a flag bit'),
-    'pcapkit/protocols/transport/tcp/protocol.py': ((6, 16, 24, 32, 65535), 'TCP and MPTCP option sizes, '
+    'pcapkit/protocols/transport/tcp/protocol.py': ((6, 16, 24, 32, 40, 65535), 'TCP and MPTCP option sizes, '
+                                           'the 40 octets of options a Data Offset leaves (#3801), '
                                            'and the 16-bit window and MSS defaults'),
     'pcapkit/protocols/transport/tcp/schema.py': ((6, 16, 28), 'TCP and MPTCP option sizes, and '
                                                  'the MP_ADD_ADDR lengths'),
