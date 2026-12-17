@@ -340,6 +340,12 @@ an HTTP/2 ``frame`` holding both ``sid_dep`` and ``stream_dependency`` (:issue:`
 Raising on valid input, or retyping a raise, is breaking (:issue:`759`, :issue:`805`).
 Ruled in review of :pr:`3645` (:issue:`3644`).
 
+**Changing which of two refusals a call meets first is not breaking**, though a caller
+sees another raise, since the call fails before the change and after it: a
+:func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code` call
+passing a protocol one destination refuses and another destination with no registry.
+Ruled in review of :pr:`3823` (:issue:`3816`).
+
 **Refusing a registration key no frame can carry is not breaking either**: one outside
 the field it is read from, or one equal to no :class:`int` in it, such as ``'2'`` or
 ``2.5``. Refusing one a frame does carry is breaking, even where another path refuses
