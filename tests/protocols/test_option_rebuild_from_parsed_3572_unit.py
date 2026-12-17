@@ -176,6 +176,7 @@ TO_DICT_FORMS = {
     'radiotap-field': _from_radiotap,
     'radius-attribute': _from_records,
     'rsvp-message': _from_rsvp_message,
+    'rsvp-object': _from_records,
     'sctp-cause': _from_pairs,
     'sctp-chunk': _from_pairs,
     'sctp-parameter': _from_pairs,
