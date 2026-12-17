@@ -1067,6 +1067,38 @@ value.</p>
 
 </dd></dl>
 
+<dl class="py class">
+<dt class="sig sig-object py" id="pcapkit.protocols.link.pppoe.schema.TagListField">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.pppoe.schema.</span></span><span class="sig-name descname"><span class="pre">TagListField</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">item_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">*_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/pppoe/schema.html#TagListField"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.pppoe.schema.TagListField" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.ListField" title="pcapkit.corekit.fields.collections.ListField"><code class="xref py py-class docutils literal notranslate"><span class="pre">ListField</span></code></a>[<a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a>]</p>
+<p>The tags of a discovery packet, a tag running past which
+<a class="reference internal" href="#pcapkit.protocols.link.pppoe.protocol.PPPoE" title="pcapkit.protocols.link.pppoe.protocol.PPPoE"><code class="xref py py-class docutils literal notranslate"><span class="pre">PPPoE</span></code></a> refuses where the data
+holds them.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.link.pppoe.schema.TagListField._refuses_overrun">
+<span class="sig-name descname"><span class="pre">_refuses_overrun</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cut</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/pppoe/schema.html#TagListField._refuses_overrun"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.pppoe.schema.TagListField._refuses_overrun" title="Link to this definition">¶</a></dt>
+<dd><p>Whether <a class="reference internal" href="#pcapkit.protocols.link.pppoe.protocol.PPPoE" title="pcapkit.protocols.link.pppoe.protocol.PPPoE"><code class="xref py py-class docutils literal notranslate"><span class="pre">PPPoE</span></code></a> refuses a
+tag running past the list’s octets.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>cut</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether the data ends inside the list’s octets.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Whether the data holds the list, as PPPoE leaves the tags of a
+header the data ends inside to its short read, and such a tag still
+warns (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3791">#3791</a>).</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
 <section id="type-stubs">
 <h3>Type Stubs<a class="headerlink" href="#type-stubs" title="Link to this heading">¶</a></h3>
 <dl class="py class">

@@ -841,13 +841,18 @@ the application’s filters alone (<a class="extlink-issue reference external" h
 
 <dl class="py class">
 <dt class="sig sig-object py" id="pcapkit.utilities.warnings.hold_warnings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.utilities.warnings.</span></span><span class="sig-name descname"><span class="pre">hold_warnings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/utilities/warnings.html#hold_warnings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.utilities.warnings.hold_warnings" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.utilities.warnings.</span></span><span class="sig-name descname"><span class="pre">hold_warnings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">hand_on</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/utilities/warnings.html#hold_warnings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.utilities.warnings.hold_warnings" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Hold back the warnings a parse reports until it is known to be kept.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>hold</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Hold the warnings reported inside the block. When false, they are
-reported at once instead, even inside an enclosing block that holds.</p>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>hold</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Hold the warnings reported inside the block. When false, they are
+reported at once instead, even inside an enclosing block that holds.</p></li>
+<li><p><strong>hand_on</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Hand the warnings the block keeps to the enclosing block that
+holds, to be reported or dropped with its own, rather than report
+them when it is left.</p></li>
+</ul>
 </dd>
 </dl>
 <p>Every <a class="reference internal" href="#pcapkit.utilities.warnings.warn" title="pcapkit.utilities.warnings.warn"><code class="xref py py-func docutils literal notranslate"><span class="pre">warn()</span></code></a> call inside the block is held, with the frame it is
@@ -862,9 +867,10 @@ filter turning them into errors cannot replace it.</p>
 <a class="reference internal" href="exceptions.html#pcapkit.utilities.exceptions.stacklevel" title="pcapkit.utilities.exceptions.stacklevel"><code class="xref py py-func docutils literal notranslate"><span class="pre">stacklevel()</span></code></a> names – the caller of
 <a class="reference internal" href="../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>, still inside that call – it is the line named when held.</p>
 <p>Blocks nest, and each reports what it keeps when it is left, never handing
-it to an enclosing block. Under a filter turning warnings into errors, the
-error is then raised where the block that kept them is left – the end of
-the trial parse, inside the guard it was raised in when nothing was held.</p>
+it to an enclosing block unless <code class="docutils literal notranslate"><span class="pre">hand_on</span></code> is set. Under a filter turning
+warnings into errors, the error is then raised where the block that kept
+them is left – the end of the trial parse, inside the guard it was raised
+in when nothing was held.</p>
 <p><a class="reference internal" href="../protocols/protocol.html#pcapkit.protocols.protocol.Protocol._parse_next_layer" title="pcapkit.protocols.protocol.Protocol._parse_next_layer"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Protocol._parse_next_layer</span></code></a> uses this for the
 trial parse it replaces with <a class="reference internal" href="../protocols/misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a> when the
 header was not captured, or that <a class="reference internal" href="../corekit/decorators.html#pcapkit.corekit.decorators.beholder" title="pcapkit.corekit.decorators.beholder"><code class="xref py py-func docutils literal notranslate"><span class="pre">beholder()</span></code></a>
@@ -882,6 +888,12 @@ steps over it when it is left. While it is suspended, though, the
 generator’s block holds its caller’s warnings too: a context variable
 follows the thread, not the frame.</p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A block hands what it keeps on with <code class="docutils literal notranslate"><span class="pre">hand_on</span></code>, as
+<a class="reference internal" href="../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a> does for an option
+it keeps, whose warnings an enclosing trial parse keeps or drops with its
+layer (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3791">#3791</a>).</p>
+</div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.utilities.warnings.hold_warnings.discard">
 <span class="sig-name descname"><span class="pre">discard</span></span><a class="headerlink" href="#pcapkit.utilities.warnings.hold_warnings.discard" title="Link to this definition">¶</a></dt>
@@ -892,6 +904,12 @@ follows the thread, not the frame.</p>
 <dt class="sig sig-object py" id="pcapkit.utilities.warnings.hold_warnings.holding">
 <span class="sig-name descname"><span class="pre">holding</span></span><a class="headerlink" href="#pcapkit.utilities.warnings.hold_warnings.holding" title="Link to this definition">¶</a></dt>
 <dd><p>Whether warnings reported inside the block are held.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.utilities.warnings.hold_warnings.hand_on">
+<span class="sig-name descname"><span class="pre">hand_on</span></span><a class="headerlink" href="#pcapkit.utilities.warnings.hold_warnings.hand_on" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the warnings kept go to the enclosing block that holds.</p>
 </dd></dl>
 
 </dd></dl>

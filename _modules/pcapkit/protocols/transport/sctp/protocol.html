@@ -1436,6 +1436,11 @@
         <span class="p">},</span>
     <span class="p">)</span>  <span class="c1"># type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]</span>
 
+    <span class="c1">#: Width in bits of the Payload Protocol Identifier a bare :class:`int` key of</span>
+    <span class="c1">#: :attr:`__proto__` is read from (:rfc:`9260#section-3.3.1`), against which a</span>
+    <span class="c1">#: registrar checks one (:issue:`3777`).</span>
+    <span class="n">__proto_bits__</span><span class="p">:</span> <span class="s1">'ClassVar[int]'</span> <span class="o">=</span> <span class="mi">32</span>
+
     <span class="c1">#: What :attr:`__proto__` is keyed by -- the enum a key must be a member of,</span>
     <span class="c1">#: and whether a bare :class:`int` is valid too. Read by</span>
     <span class="c1">#: :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code`</span>

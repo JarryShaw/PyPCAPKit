@@ -858,7 +858,8 @@
 <span class="sd">        pcapkit.utilities.exceptions.RegistryError: If ``code`` is neither an</span>
 <span class="sd">            :class:`int` (a :class:`bool` is not accepted, even though it is one)</span>
 <span class="sd">            nor an :class:`~pcapkit.const.reg.apptype.apptype.AppType`</span>
-<span class="sd">            member, e.g. a member of another enum; if no transport protocol is</span>
+<span class="sd">            member, e.g. a member of another enum; if it is an :class:`int`</span>
+<span class="sd">            outside the port's ``0`` to ``65535``; if no transport protocol is</span>
 <span class="sd">            given for a bare :class:`int`; if one of those given (member or name)</span>
 <span class="sd">            names no port-keyed registry; or if a ``str`` matches no</span>
 <span class="sd">            :class:`~pcapkit.const.reg.apptype.apptype.TransportProtocol` member's</span>
@@ -973,7 +974,8 @@
 <span class="sd">        RegistryError: If ``code`` is neither an :class:`int` (a :class:`bool`</span>
 <span class="sd">            is not accepted, even though it is one) nor an</span>
 <span class="sd">            :class:`~pcapkit.const.reg.apptype.apptype.AppType` member, e.g. a</span>
-<span class="sd">            member of another enum.</span>
+<span class="sd">            member of another enum, or is an :class:`int` outside the port's</span>
+<span class="sd">            ``0`` to ``65535``.</span>
 
 <span class="sd">    """</span>
     <span class="n">_check_code</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">Enum_AppType</span><span class="p">,</span> <span class="n">TCP</span><span class="p">,</span> <span class="n">number</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -1086,7 +1088,8 @@
 <span class="sd">        RegistryError: If ``code`` is neither an :class:`int` (a :class:`bool`</span>
 <span class="sd">            is not accepted, even though it is one) nor an</span>
 <span class="sd">            :class:`~pcapkit.const.reg.apptype.apptype.AppType` member, e.g. a</span>
-<span class="sd">            member of another enum.</span>
+<span class="sd">            member of another enum, or is an :class:`int` outside the port's</span>
+<span class="sd">            ``0`` to ``65535``.</span>
 
 <span class="sd">    """</span>
     <span class="n">_check_code</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">Enum_AppType</span><span class="p">,</span> <span class="n">UDP</span><span class="p">,</span> <span class="n">number</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -1130,7 +1133,8 @@
 <span class="sd">            is not accepted, even though it is one) nor a</span>
 <span class="sd">            :class:`~pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier`</span>
 <span class="sd">            member, e.g. a member of the</span>
-<span class="sd">            :class:`~pcapkit.const.reg.apptype.sctp.SCTP` port enum.</span>
+<span class="sd">            :class:`~pcapkit.const.reg.apptype.sctp.SCTP` port enum, or is an</span>
+<span class="sd">            :class:`int` outside the 32-bit PPID's ``0`` to ``4294967295``.</span>
 
 <span class="sd">    """</span>
     <span class="n">_check_code</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">Enum_PayloadProtocolIdentifier</span><span class="p">,</span> <span class="n">SCTP</span><span class="p">,</span> <span class="n">number</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -1288,7 +1292,8 @@
 <span class="sd">        RegistryError: If ``code`` is neither an :class:`int` (a :class:`bool`</span>
 <span class="sd">            is not accepted, even though it is one) nor an</span>
 <span class="sd">            :class:`~pcapkit.const.reg.apptype.apptype.AppType` member, e.g. a</span>
-<span class="sd">            member of another enum.</span>
+<span class="sd">            member of another enum, or is an :class:`int` outside the port's</span>
+<span class="sd">            ``0`` to ``65535``.</span>
 
 <span class="sd">    .. versionadded:: 1.6.0</span>
 

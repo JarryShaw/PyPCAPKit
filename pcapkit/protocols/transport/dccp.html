@@ -942,6 +942,14 @@ port number, and empty until a protocol is registered.</p>
 </dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP.__proto_bits__">
+<span class="sig-name descname"><span class="pre">__proto_bits__</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.ClassVar" title="(in Python v3.15)"><span class="pre">ClassVar</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">16</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP.__proto_bits__" title="Link to this definition">¶</a></dt>
+<dd><p>Width in bits of the ports a bare <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> key of <a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__" title="pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__proto__</span></code></a> is
+read from (<span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.1"><strong>RFC 4340 Section 5.1</strong></a>), against which a registrar checks one
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>).</p>
+</dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP.__proto_key__">
 <span class="sig-name descname"><span class="pre">__proto_key__</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.ClassVar" title="(in Python v3.15)"><span class="pre">ClassVar</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Type" title="(in Python v3.15)"><span class="pre">Type</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../corekit/enum.html#pcapkit.corekit.enum.EnumRegistry" title="pcapkit.corekit.enum.EnumRegistry"><span class="pre">EnumRegistry</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP.__proto_key__" title="Link to this definition">¶</a></dt>
 <dd><p>What <a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__" title="pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__proto__</span></code></a> is keyed by – the enum a key must be a member of,
@@ -990,7 +998,7 @@ pair of callables.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP.read">
 <span class="sig-name descname"><span class="pre">read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP.read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP.read" title="Link to this definition">¶</a></dt>
 <dd><p>Read Datagram Congestion Control Protocol (DCCP).</p>
-<p>Structure of DCCP generic header with <code class="docutils literal notranslate"><span class="pre">X</span></code> set [<span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html"><strong>RFC 4340</strong></a>]:</p>
+<p>Structure of DCCP generic header with <code class="docutils literal notranslate"><span class="pre">X</span></code> set [<span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html"><strong>RFC 4340</strong></a>]:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span> <span class="mi">0</span>                   <span class="mi">1</span>                   <span class="mi">2</span>                   <span class="mi">3</span>
  <span class="mi">0</span> <span class="mi">1</span> <span class="mi">2</span> <span class="mi">3</span> <span class="mi">4</span> <span class="mi">5</span> <span class="mi">6</span> <span class="mi">7</span> <span class="mi">8</span> <span class="mi">9</span> <span class="mi">0</span> <span class="mi">1</span> <span class="mi">2</span> <span class="mi">3</span> <span class="mi">4</span> <span class="mi">5</span> <span class="mi">6</span> <span class="mi">7</span> <span class="mi">8</span> <span class="mi">9</span> <span class="mi">0</span> <span class="mi">1</span> <span class="mi">2</span> <span class="mi">3</span> <span class="mi">4</span> <span class="mi">5</span> <span class="mi">6</span> <span class="mi">7</span> <span class="mi">8</span> <span class="mi">9</span> <span class="mi">0</span> <span class="mi">1</span>
 <span class="o">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</span>
@@ -1008,7 +1016,7 @@ pair of callables.</p>
 </div>
 <p>The Acknowledgement Number Subheader of every packet type but
 DCCP-Request, DCCP-Data and DCCP-Listen follows, then the Service Code
-of a DCCP-Request, DCCP-Response or DCCP-Listen (<span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5596.html"><strong>RFC 5596</strong></a>), or the
+of a DCCP-Request, DCCP-Response or DCCP-Listen (<span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5596.html"><strong>RFC 5596</strong></a>), or the
 Reset Code and Data octets of a DCCP-Reset, then the options.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1026,7 +1034,7 @@ Reset Code and Data octets of a DCCP-Reset, then the options.</p>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the Data Offset is smaller than the header the
     packet type has, or declares more header than the data holds
-    (<span class="target" id="index-3"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.1"><strong>RFC 4340 Section 5.1</strong></a>). Parsed on its own, a Data Offset or
+    (<span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.1"><strong>RFC 4340 Section 5.1</strong></a>). Parsed on its own, a Data Offset or
     Type the cut left as zero and the end of the data inside the
     header are the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>).</p>
 </dd>
@@ -1043,7 +1051,7 @@ Reset Code and Data octets of a DCCP-Reset, then the options.</p>
 <li><p><strong>srcport</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/reg.html#pcapkit.const.reg.apptype.apptype.AppType" title="pcapkit.const.reg.apptype.apptype.AppType"><code class="xref py py-class docutils literal notranslate"><span class="pre">AppType</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Source port.</p></li>
 <li><p><strong>dstport</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/reg.html#pcapkit.const.reg.apptype.apptype.AppType" title="pcapkit.const.reg.apptype.apptype.AppType"><code class="xref py py-class docutils literal notranslate"><span class="pre">AppType</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Destination port.</p></li>
 <li><p><strong>ccval</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Value used by the HC-Sender CCID.</p></li>
-<li><p><strong>cscov</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Checksum coverage, see <span class="target" id="index-4"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.2"><strong>RFC 4340 Section 9.2</strong></a>; written as
+<li><p><strong>cscov</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Checksum coverage, see <span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.2"><strong>RFC 4340 Section 9.2</strong></a>; written as
 zero where it reaches the end of the packet and the checksum is
 computed, as Linux did.</p></li>
 <li><p><strong>checksum</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Checksum; if <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> and
@@ -1163,7 +1171,7 @@ stored, or one equal to it, is a silent no-op.</p>
 </dd>
 </dl>
 <div class="versionchanged">
-<p><span class="versionmodified changed">Changed in version 1.10.0: </span>An option whose Length its RFC, <span class="target" id="index-5"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html"><strong>RFC 4340</strong></a> or <span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html"><strong>RFC 4342</strong></a>, does not
+<p><span class="versionmodified changed">Changed in version 1.10.0: </span>An option whose Length its RFC, <span class="target" id="index-6"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html"><strong>RFC 4340</strong></a> or <span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html"><strong>RFC 4342</strong></a>, does not
 allow its type is warned of, and refused on a construction, whichever
 parser <a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP.__option__" title="pcapkit.protocols.transport.dccp.protocol.DCCP.__option__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__option__</span></code></a> names for it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3318">#3318</a>,
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3335">#3335</a>).</p>
@@ -1200,7 +1208,7 @@ parser <a class="reference internal" href="#pcapkit.protocols.transport.dccp.pro
 <p>The options are emitted in the given order, Padding included, so
 that a parsed option list re-emits the same octets. Padding
 options are added after them only when the list does not end on a
-32-bit boundary (<span class="target" id="index-7"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8"><strong>RFC 4340 Section 5.8</strong></a>).</p>
+32-bit boundary (<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8"><strong>RFC 4340 Section 5.8</strong></a>).</p>
 </div>
 </dd></dl>
 
@@ -1228,7 +1236,7 @@ options are added after them only when the list does not end on a
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_padding">
 <span class="sig-name descname"><span class="pre">_read_opt_padding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_padding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_padding" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP padding option.</p>
-<p>Structure of DCCP padding option [<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8.1"><strong>RFC 4340 Section 5.8.1</strong></a>]:</p>
+<p>Structure of DCCP padding option [<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8.1"><strong>RFC 4340 Section 5.8.1</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+
 |00000000|
 +--------+
@@ -1255,7 +1263,7 @@ options are added after them only when the list does not end on a
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_mandatory">
 <span class="sig-name descname"><span class="pre">_read_opt_mandatory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_mandatory"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_mandatory" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP mandatory option.</p>
-<p>Structure of DCCP mandatory option [<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8.2"><strong>RFC 4340 Section 5.8.2</strong></a>]:</p>
+<p>Structure of DCCP mandatory option [<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8.2"><strong>RFC 4340 Section 5.8.2</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+
 |00000001|
 +--------+
@@ -1282,7 +1290,7 @@ options are added after them only when the list does not end on a
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_slow_receiver">
 <span class="sig-name descname"><span class="pre">_read_opt_slow_receiver</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_slow_receiver"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_slow_receiver" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP slow receiver option.</p>
-<p>Structure of DCCP slow receiver option [<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-11.6"><strong>RFC 4340 Section 11.6</strong></a>]:</p>
+<p>Structure of DCCP slow receiver option [<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-11.6"><strong>RFC 4340 Section 11.6</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+
 |00000010|
 +--------+
@@ -1309,7 +1317,7 @@ options are added after them only when the list does not end on a
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_change">
 <span class="sig-name descname"><span class="pre">_read_opt_change</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_change"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_change" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP Change L or Change R option.</p>
-<p>Structure of DCCP Change options [<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-6.1"><strong>RFC 4340 Section 6.1</strong></a>]:</p>
+<p>Structure of DCCP Change options [<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-6.1"><strong>RFC 4340 Section 6.1</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+--------+--------+--------+--------
 |  Type  | Length |Feature#| Value(s) ...
 +--------+--------+--------+--------+--------
@@ -1336,7 +1344,7 @@ Type=32 or 34
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_confirm">
 <span class="sig-name descname"><span class="pre">_read_opt_confirm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_confirm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_confirm" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP Confirm L or Confirm R option.</p>
-<p>Structure of DCCP Confirm options [<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-6.2"><strong>RFC 4340 Section 6.2</strong></a>]:</p>
+<p>Structure of DCCP Confirm options [<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-6.2"><strong>RFC 4340 Section 6.2</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+--------+--------+--------+--------
 |  Type  | Length |Feature#| Value(s) ...
 +--------+--------+--------+--------+--------
@@ -1363,7 +1371,7 @@ Type=33 or 35
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_init_cookie">
 <span class="sig-name descname"><span class="pre">_read_opt_init_cookie</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_init_cookie"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_init_cookie" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP init cookie option.</p>
-<p>Structure of DCCP init cookie option [<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-8.1.4"><strong>RFC 4340 Section 8.1.4</strong></a>]:</p>
+<p>Structure of DCCP init cookie option [<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-8.1.4"><strong>RFC 4340 Section 8.1.4</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+--------+--------+--------+--------+--------
 |00100100| Length |         Init Cookie Value   ...
 +--------+--------+--------+--------+--------+--------
@@ -1390,7 +1398,7 @@ Type=33 or 35
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_ndp_count">
 <span class="sig-name descname"><span class="pre">_read_opt_ndp_count</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_ndp_count"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_ndp_count" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP NDP count option.</p>
-<p>Structure of DCCP NDP count option [<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-7.7"><strong>RFC 4340 Section 7.7</strong></a>]:</p>
+<p>Structure of DCCP NDP count option [<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-7.7"><strong>RFC 4340 Section 7.7</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+--------+-------- ... --------+
 |00100101| Length |      NDP Count      |
 +--------+--------+-------- ... --------+
@@ -1417,7 +1425,7 @@ Type=33 or 35
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_ack_vector">
 <span class="sig-name descname"><span class="pre">_read_opt_ack_vector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_ack_vector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_ack_vector" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP Ack Vector option.</p>
-<p>Structure of DCCP Ack Vector options [<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-11.4"><strong>RFC 4340 Section 11.4</strong></a>]:</p>
+<p>Structure of DCCP Ack Vector options [<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-11.4"><strong>RFC 4340 Section 11.4</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+--------+--------+--------+--------+--------
 |0010011?| Length |SSLLLLLL|SSLLLLLL|SSLLLLLL|  ...
 +--------+--------+--------+--------+--------+--------
@@ -1444,7 +1452,7 @@ Type=38/39         \___________ Vector ___________...
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_data_dropped">
 <span class="sig-name descname"><span class="pre">_read_opt_data_dropped</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_data_dropped"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_data_dropped" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP data dropped option.</p>
-<p>Structure of DCCP data dropped option [<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-11.7"><strong>RFC 4340 Section 11.7</strong></a>]:</p>
+<p>Structure of DCCP data dropped option [<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-11.7"><strong>RFC 4340 Section 11.7</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+--------+--------+--------+--------+--------
 |00101000| Length | Block  | Block  | Block  |  ...
 +--------+--------+--------+--------+--------+--------
@@ -1473,7 +1481,7 @@ block, <code class="docutils literal notranslate"><span class="pre">1</span></co
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_timestamp">
 <span class="sig-name descname"><span class="pre">_read_opt_timestamp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_timestamp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_timestamp" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP timestamp option.</p>
-<p>Structure of DCCP timestamp option [<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.1"><strong>RFC 4340 Section 13.1</strong></a>]:</p>
+<p>Structure of DCCP timestamp option [<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.1"><strong>RFC 4340 Section 13.1</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+--------+--------+--------+--------+--------+
 |00101001|00000110|          Timestamp Value          |
 +--------+--------+--------+--------+--------+--------+
@@ -1500,7 +1508,7 @@ block, <code class="docutils literal notranslate"><span class="pre">1</span></co
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_timestamp_echo">
 <span class="sig-name descname"><span class="pre">_read_opt_timestamp_echo</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_timestamp_echo"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_timestamp_echo" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP timestamp echo option.</p>
-<p>Structure of DCCP timestamp echo option [<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.3"><strong>RFC 4340 Section 13.3</strong></a>]:</p>
+<p>Structure of DCCP timestamp echo option [<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.3"><strong>RFC 4340 Section 13.3</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+--------+--------+--------+--------+--------+
 |00101010| Length |           Timestamp Echo          |
 +--------+--------+--------+--------+--------+--------+
@@ -1530,7 +1538,7 @@ block, <code class="docutils literal notranslate"><span class="pre">1</span></co
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_elapsed_time">
 <span class="sig-name descname"><span class="pre">_read_opt_elapsed_time</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_elapsed_time"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_elapsed_time" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP elapsed time option.</p>
-<p>Structure of DCCP elapsed time option [<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.2"><strong>RFC 4340 Section 13.2</strong></a>]:</p>
+<p>Structure of DCCP elapsed time option [<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.2"><strong>RFC 4340 Section 13.2</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+--------+--------+--------+
 |00101011|00000100|  Elapsed Time   |
 +--------+--------+--------+--------+
@@ -1561,7 +1569,7 @@ block, <code class="docutils literal notranslate"><span class="pre">1</span></co
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_data_checksum">
 <span class="sig-name descname"><span class="pre">_read_opt_data_checksum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP._read_opt_data_checksum"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._read_opt_data_checksum" title="Link to this definition">¶</a></dt>
 <dd><p>Read DCCP data checksum option.</p>
-<p>Structure of DCCP data checksum option [<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.3"><strong>RFC 4340 Section 9.3</strong></a>]:</p>
+<p>Structure of DCCP data checksum option [<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.3"><strong>RFC 4340 Section 9.3</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+--------+--------+--------+--------+--------+--------+
 |00101100|00000110|         CRC-32c                   |
 +--------+--------+--------+--------+--------+--------+
@@ -1610,7 +1618,7 @@ block, <code class="docutils literal notranslate"><span class="pre">1</span></co
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>A Loss Event Rate or Receive Rate of a Length other than <code class="docutils literal notranslate"><span class="pre">6</span></code>
-(<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html#section-8"><strong>RFC 4342 Section 8</strong></a>) is not refused here but by
+(<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html#section-8"><strong>RFC 4342 Section 8</strong></a>) is not refused here but by
 <a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length" title="pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_option_length()</span></code></a>, so
 <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.from_fields" title="pcapkit.protocols.protocol.Protocol.from_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_fields()</span></code></a> refuses it
 and a rebuild of a parse that read one round-trips.</p>
@@ -1786,7 +1794,7 @@ octets as hold it</p></li>
 </dl>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>A Length <span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-7.7"><strong>RFC 4340 Section 7.7</strong></a> does not allow is not refused here
+<p>A Length <span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-7.7"><strong>RFC 4340 Section 7.7</strong></a> does not allow is not refused here
 but by <a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length" title="pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_option_length()</span></code></a>, so
 <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.from_fields" title="pcapkit.protocols.protocol.Protocol.from_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_fields()</span></code></a> refuses it
 and a rebuild of a parse that read one round-trips.</p>
@@ -1877,7 +1885,7 @@ for a normal block</p></li>
 </dl>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>A Length other than <code class="docutils literal notranslate"><span class="pre">6</span></code> (<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.1"><strong>RFC 4340 Section 13.1</strong></a>) is not refused
+<p>A Length other than <code class="docutils literal notranslate"><span class="pre">6</span></code> (<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.1"><strong>RFC 4340 Section 13.1</strong></a>) is not refused
 here but by <a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length" title="pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_option_length()</span></code></a>, so
 <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.from_fields" title="pcapkit.protocols.protocol.Protocol.from_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_fields()</span></code></a> refuses it
 and a rebuild of a parse that read one round-trips.</p>
@@ -1913,7 +1921,7 @@ octets if it fits and four otherwise; none if <a class="reference external" href
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>A Length other than <code class="docutils literal notranslate"><span class="pre">6</span></code>, <code class="docutils literal notranslate"><span class="pre">8</span></code> or <code class="docutils literal notranslate"><span class="pre">10</span></code>
-(<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.3"><strong>RFC 4340 Section 13.3</strong></a>) is not refused here but by
+(<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.3"><strong>RFC 4340 Section 13.3</strong></a>) is not refused here but by
 <a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length" title="pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_option_length()</span></code></a>, so
 <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.from_fields" title="pcapkit.protocols.protocol.Protocol.from_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_fields()</span></code></a> refuses it
 and a rebuild of a parse that read one round-trips.</p>
@@ -1946,7 +1954,7 @@ octets if it fits and four otherwise</p></li>
 </dl>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>A Length other than <code class="docutils literal notranslate"><span class="pre">4</span></code> or <code class="docutils literal notranslate"><span class="pre">6</span></code> (<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.2"><strong>RFC 4340 Section 13.2</strong></a>) is not
+<p>A Length other than <code class="docutils literal notranslate"><span class="pre">4</span></code> or <code class="docutils literal notranslate"><span class="pre">6</span></code> (<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.2"><strong>RFC 4340 Section 13.2</strong></a>) is not
 refused here but by <a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length" title="pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_option_length()</span></code></a>, so
 <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.from_fields" title="pcapkit.protocols.protocol.Protocol.from_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_fields()</span></code></a> refuses it
 and a rebuild of a parse that read one round-trips.</p>
@@ -1976,7 +1984,7 @@ and a rebuild of a parse that read one round-trips.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>A <code class="docutils literal notranslate"><span class="pre">checksum</span></code> other than four octets, a Length other than <code class="docutils literal notranslate"><span class="pre">6</span></code>
-(<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.3"><strong>RFC 4340 Section 9.3</strong></a>), is not refused here but by
+(<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.3"><strong>RFC 4340 Section 9.3</strong></a>), is not refused here but by
 <a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length" title="pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_option_length()</span></code></a>, so
 <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.from_fields" title="pcapkit.protocols.protocol.Protocol.from_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_fields()</span></code></a> refuses it
 and a rebuild of a parse that read one round-trips.</p>
@@ -1990,7 +1998,7 @@ and a rebuild of a parse that read one round-trips.</p>
 <p>That layer calls this once parsed, see
 <a class="reference internal" href="../misc/checksum.html#pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper" title="pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper"><code class="xref py py-func docutils literal notranslate"><span class="pre">verify_upper()</span></code></a>. The
 checksum covers what the Checksum Coverage gives; one covering past the
-end of the packet is invalid (<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.2"><strong>RFC 4340 Section 9.2</strong></a>).</p>
+end of the packet is invalid (<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.2"><strong>RFC 4340 Section 9.2</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>pseudo</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../misc/checksum.html#pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo" title="pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo"><code class="xref py py-class docutils literal notranslate"><span class="pre">IP_Pseudo</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Pseudo-header, or <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> if the IP layer gives none.</p>
@@ -2035,7 +2043,7 @@ gives the type.</p>
 
 <section id="mimic-mode">
 <span id="mimic-mode-dccp"></span><h2>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h2>
-<p>Under <span class="target" id="index-28"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+<p>Under <span class="target" id="index-29"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
 by the rules on <a class="reference internal" href="../../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
@@ -2053,20 +2061,20 @@ by the rules on <a class="reference internal" href="../../foundation/engines/ind
 <tbody>
 <tr class="row-even"><td rowspan="4"><p>DCCP, an option’s Length, <a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length" title="pcapkit.protocols.transport.dccp.protocol.DCCP._check_option_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DCCP._check_option_length</span></code></a></p></td>
 <td><p>unset</p></td>
-<td><p>an NDP Count Length outside <code class="docutils literal notranslate"><span class="pre">3</span></code> to <code class="docutils literal notranslate"><span class="pre">8</span></code> (<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-7.7"><strong>RFC 4340 Section 7.7</strong></a>), a
+<td><p>an NDP Count Length outside <code class="docutils literal notranslate"><span class="pre">3</span></code> to <code class="docutils literal notranslate"><span class="pre">8</span></code> (<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-7.7"><strong>RFC 4340 Section 7.7</strong></a>), a
 Timestamp or Data Checksum Length other than <code class="docutils literal notranslate"><span class="pre">6</span></code>
-(<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.1"><strong>RFC 4340 Section 13.1</strong></a>, <span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.3"><strong>RFC 4340 Section 9.3</strong></a>), a Timestamp Echo
-Length other than <code class="docutils literal notranslate"><span class="pre">6</span></code>, <code class="docutils literal notranslate"><span class="pre">8</span></code> or <code class="docutils literal notranslate"><span class="pre">10</span></code> (<span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.3"><strong>RFC 4340 Section 13.3</strong></a>), an
-Elapsed Time Length other than <code class="docutils literal notranslate"><span class="pre">4</span></code> or <code class="docutils literal notranslate"><span class="pre">6</span></code> (<span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.2"><strong>RFC 4340 Section 13.2</strong></a>)
+(<span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.1"><strong>RFC 4340 Section 13.1</strong></a>, <span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-9.3"><strong>RFC 4340 Section 9.3</strong></a>), a Timestamp Echo
+Length other than <code class="docutils literal notranslate"><span class="pre">6</span></code>, <code class="docutils literal notranslate"><span class="pre">8</span></code> or <code class="docutils literal notranslate"><span class="pre">10</span></code> (<span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.3"><strong>RFC 4340 Section 13.3</strong></a>), an
+Elapsed Time Length other than <code class="docutils literal notranslate"><span class="pre">4</span></code> or <code class="docutils literal notranslate"><span class="pre">6</span></code> (<span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-13.2"><strong>RFC 4340 Section 13.2</strong></a>)
 and a CCID 3 Loss Event Rate or Receive Rate Length other than <code class="docutils literal notranslate"><span class="pre">6</span></code>
-(<span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html#section-8.5"><strong>RFC 4342 Section 8.5</strong></a>, <span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html#section-8.3"><strong>RFC 4342 Section 8.3</strong></a>) warn on a parse and
+(<span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html#section-8.5"><strong>RFC 4342 Section 8.5</strong></a>, <span class="target" id="index-36"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html#section-8.3"><strong>RFC 4342 Section 8.3</strong></a>) warn on a parse and
 are refused on a construction, and the option is read by its Length.
 Those two are checked whatever CCID was negotiated, which a packet
 cannot tell, as Wireshark’s <code class="docutils literal notranslate"><span class="pre">dissect_options</span></code> does: though
-<span class="target" id="index-36"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-10.3"><strong>RFC 4340 Section 10.3</strong></a> lets another CCID give them another meaning, a
+<span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-10.3"><strong>RFC 4340 Section 10.3</strong></a> lets another CCID give them another meaning, a
 construction of either at a Length other than <code class="docutils literal notranslate"><span class="pre">6</span></code> is refused under any
 CCID. A Loss Intervals Length is not checked, as
-<span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html#section-8.6"><strong>RFC 4342 Section 8.6</strong></a> leaves it variable</p></td>
+<span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html#section-8.6"><strong>RFC 4342 Section 8.6</strong></a> leaves it variable</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
 <td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">dissect_options</span></code> flags each with
@@ -2106,7 +2114,7 @@ payload of protocol 33 as <code class="docutils literal notranslate"><span class
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>The octets ahead of the options, <span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5"><strong>RFC 4340 Section 5</strong></a>.</p>
+<dd class="field-odd"><p>The octets ahead of the options, <span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5"><strong>RFC 4340 Section 5</strong></a>.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -2338,7 +2346,7 @@ payload of protocol 33 as <code class="docutils literal notranslate"><span class
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.schema.Change.value">
 <span class="sig-name descname"><span class="pre">value</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;BytesField</span> <span class="pre">value&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.schema.Change.value" title="Link to this definition">¶</a></dt>
 <dd><p>Preference list or value; a length under 2 is refused, as in every
-option that has a length (<span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8"><strong>RFC 4340 Section 5.8</strong></a>).</p>
+option that has a length (<span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8"><strong>RFC 4340 Section 5.8</strong></a>).</p>
 </dd></dl>
 
 </dd></dl>
@@ -2359,7 +2367,7 @@ option that has a length (<span class="target" id="index-39"></span><a class="rf
 <span class="sig-name descname"><span class="pre">value</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;BytesField</span> <span class="pre">value&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.schema.Confirm.value" title="Link to this definition">¶</a></dt>
 <dd><p>Value, then the preference list for a server-priority feature; a length
 under 2 is refused, as in every option that has a length
-(<span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8"><strong>RFC 4340 Section 5.8</strong></a>).</p>
+(<span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8"><strong>RFC 4340 Section 5.8</strong></a>).</p>
 </dd></dl>
 
 </dd></dl>
@@ -2386,7 +2394,7 @@ under 2 is refused, as in every option that has a length
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.schema.NDPCount.count">
 <span class="sig-name descname"><span class="pre">count</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;NumberField</span> <span class="pre">count&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.schema.NDPCount.count" title="Link to this definition">¶</a></dt>
 <dd><p>NDP count, <code class="docutils literal notranslate"><span class="pre">length</span> <span class="pre">-</span> <span class="pre">2</span></code> octets, read and rebuilt at that width;
-<span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-7.7"><strong>RFC 4340 Section 7.7</strong></a> allows one to six.</p>
+<span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-7.7"><strong>RFC 4340 Section 7.7</strong></a> allows one to six.</p>
 </dd></dl>
 
 </dd></dl>
@@ -2861,31 +2869,31 @@ the wire.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.const.DCCP_MIN_HEADER_LEN">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.transport.dccp.const.</span></span><span class="sig-name descname"><span class="pre">DCCP_MIN_HEADER_LEN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">12</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.const.DCCP_MIN_HEADER_LEN" title="Link to this definition">¶</a></dt>
 <dd><p>Length of the generic header with 24-bit sequence numbers (<code class="docutils literal notranslate"><span class="pre">X</span></code> clear), the
-shortest a DCCP header can be, <span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.1"><strong>RFC 4340 Section 5.1</strong></a>. The one home of this
+shortest a DCCP header can be, <span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.1"><strong>RFC 4340 Section 5.1</strong></a>. The one home of this
 value (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1739">#1739</a>); it is fixed by the RFC, so it is never configurable.</p>
 </dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.const.DCCP_MAX_HEADER_LEN">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.transport.dccp.const.</span></span><span class="sig-name descname"><span class="pre">DCCP_MAX_HEADER_LEN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1020</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.const.DCCP_MAX_HEADER_LEN" title="Link to this definition">¶</a></dt>
-<dd><p>Longest a DCCP header can be – a Data Offset of 255 words, <span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5"><strong>RFC 4340 Section 5</strong></a>.</p>
+<dd><p>Longest a DCCP header can be – a Data Offset of 255 words, <span class="target" id="index-44"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5"><strong>RFC 4340 Section 5</strong></a>.</p>
 </dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.const.DCCP_SINGLE_OCTET_OPTION_MAX">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.transport.dccp.const.</span></span><span class="sig-name descname"><span class="pre">DCCP_SINGLE_OCTET_OPTION_MAX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">31</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.const.DCCP_SINGLE_OCTET_OPTION_MAX" title="Link to this definition">¶</a></dt>
 <dd><p>Option types up to this one are single octets, without a length,
-<span class="target" id="index-44"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8"><strong>RFC 4340 Section 5.8</strong></a>.</p>
+<span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8"><strong>RFC 4340 Section 5.8</strong></a>.</p>
 </dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.transport.dccp.const.</span></span><span class="sig-name descname"><span class="pre">OPTION_LENGTHS</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS" title="Link to this definition">¶</a></dt>
-<dd><p>The Lengths an RFC fixes, by option type. <span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8"><strong>RFC 4340 Section 5.8</strong></a> fixes NDP Count, Timestamp,
-Timestamp Echo, Elapsed Time and Data Checksum, and <span class="target" id="index-46"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html#section-8"><strong>RFC 4342 Section 8</strong></a> CCID 3’s Loss Event
+<dd><p>The Lengths an RFC fixes, by option type. <span class="target" id="index-46"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8"><strong>RFC 4340 Section 5.8</strong></a> fixes NDP Count, Timestamp,
+Timestamp Echo, Elapsed Time and Data Checksum, and <span class="target" id="index-47"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4342.html#section-8"><strong>RFC 4342 Section 8</strong></a> CCID 3’s Loss Event
 Rate and Receive Rate, keyed by value as <a class="reference internal" href="../../const/dccp.html#pcapkit.const.dccp.option.Option" title="pcapkit.const.dccp.option.Option"><code class="xref py py-class docutils literal notranslate"><span class="pre">Option</span></code></a> names
 neither. Those two are checked whatever CCID was negotiated, which a packet cannot tell, as
-Wireshark’s <code class="docutils literal notranslate"><span class="pre">dissect_options</span></code> does; <span class="target" id="index-47"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-10.3"><strong>RFC 4340 Section 10.3</strong></a> lets another CCID give them
+Wireshark’s <code class="docutils literal notranslate"><span class="pre">dissect_options</span></code> does; <span class="target" id="index-48"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-10.3"><strong>RFC 4340 Section 10.3</strong></a> lets another CCID give them
 another meaning, yet a construction of either at a Length other than 6 is refused under any CCID.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.10.0.</span></p>
@@ -2896,22 +2904,22 @@ another meaning, yet a construction of either at a Length other than 6 is refuse
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.const.ACK_TYPES">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.transport.dccp.const.</span></span><span class="sig-name descname"><span class="pre">ACK_TYPES</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.const.ACK_TYPES" title="Link to this definition">¶</a></dt>
 <dd><p>Packet types carrying an Acknowledgement Number Subheader – every one
-<span class="target" id="index-48"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5"><strong>RFC 4340 Section 5</strong></a> defines but DCCP-Request and DCCP-Data. DCCP-Listen
-(<span class="target" id="index-49"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5596.html#section-2.2.1"><strong>RFC 5596 Section 2.2.1</strong></a>) carries none either.</p>
+<span class="target" id="index-49"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5"><strong>RFC 4340 Section 5</strong></a> defines but DCCP-Request and DCCP-Data. DCCP-Listen
+(<span class="target" id="index-50"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5596.html#section-2.2.1"><strong>RFC 5596 Section 2.2.1</strong></a>) carries none either.</p>
 </dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.const.SERVICE_TYPES">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.transport.dccp.const.</span></span><span class="sig-name descname"><span class="pre">SERVICE_TYPES</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.const.SERVICE_TYPES" title="Link to this definition">¶</a></dt>
 <dd><p>Packet types carrying a Service Code – DCCP-Request, DCCP-Response and
-DCCP-Listen (<span class="target" id="index-50"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.2"><strong>RFC 4340 Section 5.2</strong></a>, <span class="target" id="index-51"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5596.html#section-2.2.1"><strong>RFC 5596 Section 2.2.1</strong></a>).</p>
+DCCP-Listen (<span class="target" id="index-51"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.2"><strong>RFC 4340 Section 5.2</strong></a>, <span class="target" id="index-52"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5596.html#section-2.2.1"><strong>RFC 5596 Section 2.2.1</strong></a>).</p>
 </dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.const.RESET_TYPE">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.transport.dccp.const.</span></span><span class="sig-name descname"><span class="pre">RESET_TYPE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;PacketType.DCCP_Reset:</span> <span class="pre">7&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.const.RESET_TYPE" title="Link to this definition">¶</a></dt>
 <dd><p>Packet type of DCCP-Reset, which carries a Reset Code and three Data octets,
-<span class="target" id="index-52"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.6"><strong>RFC 4340 Section 5.6</strong></a>.</p>
+<span class="target" id="index-53"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.6"><strong>RFC 4340 Section 5.6</strong></a>.</p>
 </dd></dl>
 
 <p class="rubric">Footnotes</p>

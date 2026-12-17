@@ -66,6 +66,10 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.link.pppoe.schema.TagListField
+   :members:
+   :show-inheritance:
+
 Type Stubs
 ~~~~~~~~~~
 

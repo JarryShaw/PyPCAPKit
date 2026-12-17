@@ -846,6 +846,15 @@ key resolves through the <a class="reference external" href="https://docs.python
 <a class="reference internal" href="../misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a>.</p>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.link.netlink.protocol.Netlink.__proto_bits__">
+<span class="sig-name descname"><span class="pre">__proto_bits__</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.ClassVar" title="(in Python v3.15)"><span class="pre">ClassVar</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">16</span></span><a class="headerlink" href="#pcapkit.protocols.link.netlink.protocol.Netlink.__proto_bits__" title="Link to this definition">¶</a></dt>
+<dd><p>Width in bits of the <code class="docutils literal notranslate"><span class="pre">nlmsg_type</span></code> a key of <a class="reference internal" href="#pcapkit.protocols.link.netlink.protocol.Netlink.__proto__" title="pcapkit.protocols.link.netlink.protocol.Netlink.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__proto__</span></code></a> is read
+from (<span class="target" id="index-0"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3549.html#section-2.3.2"><strong>RFC 3549 Section 2.3.2</strong></a>), against which a registrar checks one
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>). No enum names the types, so its registrar takes a bare
+<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> alone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2511">#2511</a>).</p>
+</dd></dl>
+
 <p class="rubric">Properties</p>
 <dl class="py property">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.netlink.protocol.Netlink.name">
@@ -1091,7 +1100,7 @@ and the context (<a class="extlink-issue reference external" href="https://githu
 <li><p><strong>nlmsg_len</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – The 4 raw octets of <code class="docutils literal notranslate"><span class="pre">nlmsg_len</span></code>.</p></li>
 <li><p><strong>length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Octets available from the start of this header to the end of
 the frame – <code class="docutils literal notranslate"><span class="pre">nlmsg_len</span></code> counts the header itself
-(<span class="target" id="index-0"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3549.html#section-2.3.2"><strong>RFC 3549 Section 2.3.2</strong></a>: <em>“the length of the message in
+(<span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3549.html#section-2.3.2"><strong>RFC 3549 Section 2.3.2</strong></a>: <em>“the length of the message in
 bytes, including the header”</em>), so this is the quantity to
 compare against, not the payload alone.</p></li>
 </ul>
@@ -1215,7 +1224,7 @@ whether the message is a request, so they are not decoded further.</p>
 <aside class="footnote-list brackets">
 <aside class="footnote brackets" id="id2" role="doc-footnote">
 <span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">*</a><span class="fn-bracket">]</span></span>
-<p><em class="manpage"><a class="manpage reference external" href="https://linux.die.net/man/7/netlink">netlink(7)</a></em>; <span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3549.html#section-2.3.2"><strong>RFC 3549 Section 2.3.2</strong></a></p>
+<p><em class="manpage"><a class="manpage reference external" href="https://linux.die.net/man/7/netlink">netlink(7)</a></em>; <span class="target" id="index-2"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3549.html#section-2.3.2"><strong>RFC 3549 Section 2.3.2</strong></a></p>
 </aside>
 </aside>
 </section>

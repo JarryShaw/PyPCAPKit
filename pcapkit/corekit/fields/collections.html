@@ -901,12 +901,20 @@ the data ends inside; the list then ends with the data there.</p>
 octets past <code class="docutils literal notranslate"><span class="pre">buffer</span></code> are zeros of the data, as radiotap.org reads the
 octets a producer leaves off a TLV item (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2655">#2655</a>), so the list
 reads its items on through them to its length.</p>
+<p>A schema item running past the field’s octets warns, as any field
+running past its length does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2749">#2749</a>), unless
+<a class="reference internal" href="#pcapkit.corekit.fields.collections.ListField._refuses_overrun" title="pcapkit.corekit.fields.collections.ListField._refuses_overrun"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_refuses_overrun()</span></code></a> says the list’s reader refuses it, the refusal
+then being the only signal.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.6.0: </span>A list the data ends inside ends with the data, the item it ends
 inside read with its missing octets as zeros, where a schema item
 past the data was refused as consuming nothing and a plain value
 past it was read as zeros, and so does a list in an item the data
 ends inside (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2686">#2686</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2756">#2756</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2760">#2760</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A schema item running past the octets of a list whose reader refuses
+it warns nothing before the refusal (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3791">#3791</a>).</p>
 </div>
 </dd></dl>
 
@@ -964,6 +972,31 @@ buffer, for the schema to reclaim.</p>
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.corekit.fields.collections.ListField._refuses_overrun">
+<span class="sig-name descname"><span class="pre">_refuses_overrun</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cut</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/corekit/fields/collections.html#ListField._refuses_overrun"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.corekit.fields.collections.ListField._refuses_overrun" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the reader of the list refuses a schema item running past its octets.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>cut</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether the data ends inside the list’s octets.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#False" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">False</span></code></a>, so that such an item warns, as a field running past
+its length does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2749">#2749</a>). A list whose reader refuses the
+overrun overrides this, as
+<a class="reference internal" href="../../protocols/link/ppp.html#pcapkit.protocols.link.ppp.schema.OptionListField" title="pcapkit.protocols.link.ppp.schema.OptionListField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionListField</span></code></a> does, and
+the warnings of the item’s read go with it, the refusal being the
+only signal (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3791">#3791</a>).</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
 </div>
 </dd></dl>
 
@@ -1170,6 +1203,9 @@ headers it walks (<a class="extlink-issue reference external" href="https://gith
 disagrees with its fields, as <a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._read_by_length" title="pcapkit.corekit.fields.collections.OptionField._read_by_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_by_length()</span></code></a> reports.</p>
 </dd>
 </dl>
+<p>An option refused takes the warnings of its read with it, its refusal
+being the only signal; one kept hands them to an enclosing
+<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.hold_warnings" title="pcapkit.utilities.warnings.hold_warnings"><code class="xref py py-class docutils literal notranslate"><span class="pre">hold_warnings</span></code></a> block that holds.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.5.0: </span>An option that begins with octets present and reads past the end of
 the data raises <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a>,
@@ -1187,6 +1223,9 @@ above.</p>
 <p><span class="versionmodified changed">Changed in version 1.10.0: </span>Given <code class="docutils literal notranslate"><span class="pre">option_length</span></code>, each option ends where its Length says,
 rather than where its fields end (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3236">#3236</a>), and is read within
 it, the data ending inside its fields or not (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>An option refused warns nothing before its refusal (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3791">#3791</a>).</p>
 </div>
 </dd></dl>
 

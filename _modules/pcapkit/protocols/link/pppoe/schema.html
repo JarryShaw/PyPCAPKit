@@ -760,7 +760,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span><span class="p">,</span> <span class="n">schema_final</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPHINX_TYPE_CHECKING</span>
 
-<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'PPPoE'</span><span class="p">,</span> <span class="s1">'Tag'</span><span class="p">]</span>
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'PPPoE'</span><span class="p">,</span> <span class="s1">'Tag'</span><span class="p">,</span> <span class="s1">'TagListField'</span><span class="p">]</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span>
@@ -819,6 +819,37 @@
 
 
 
+<div class="viewcode-block" id="TagListField">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/pppoe.html#pcapkit.protocols.link.pppoe.schema.TagListField">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">TagListField</span><span class="p">(</span><span class="n">ListField</span><span class="p">[</span><span class="n">Schema</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">"""The tags of a discovery packet, a tag running past which</span>
+<span class="sd">    :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` refuses where the data</span>
+<span class="sd">    holds them.</span>
+
+<span class="sd">    .. versionadded:: 1.12.1</span>
+
+<span class="sd">    """</span>
+
+<div class="viewcode-block" id="TagListField._refuses_overrun">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/link/pppoe.html#pcapkit.protocols.link.pppoe.schema.TagListField._refuses_overrun">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_refuses_overrun</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cut</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` refuses a</span>
+<span class="sd">        tag running past the list's octets.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            cut: Whether the data ends inside the list's octets.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Whether the data holds the list, as PPPoE leaves the tags of a</span>
+<span class="sd">            header the data ends inside to its short read, and such a tag still</span>
+<span class="sd">            warns (:issue:`3791`).</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="ow">not</span> <span class="n">cut</span></div>
+</div>
+
+
+
 <div class="viewcode-block" id="PPPoE">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/link/pppoe.html#pcapkit.protocols.link.pppoe.schema.PPPoE">[docs]</a>
 <span class="nd">@schema_final</span>
@@ -838,7 +869,7 @@
     <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="n">UInt16Field</span><span class="p">()</span>
     <span class="c1">#: Tags, in the discovery stage.</span>
     <span class="n">tags</span><span class="p">:</span> <span class="s1">'list[Tag]'</span> <span class="o">=</span> <span class="n">ConditionalField</span><span class="p">(</span>
-        <span class="n">ListField</span><span class="p">(</span>
+        <span class="n">TagListField</span><span class="p">(</span>
             <span class="n">length</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pkt</span><span class="p">:</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">],</span>
             <span class="n">item_type</span><span class="o">=</span><span class="n">SchemaField</span><span class="p">(</span><span class="n">schema</span><span class="o">=</span><span class="n">Tag</span><span class="p">),</span>
         <span class="p">),</span>

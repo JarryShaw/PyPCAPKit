@@ -862,6 +862,15 @@ of its own instead of sharing <a class="reference internal" href="link.html#pcap
 <a class="reference internal" href="../../foundation/registry.html#pcapkit.foundation.registry.protocols.link.register_loopback" title="pcapkit.foundation.registry.protocols.link.register_loopback"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_loopback()</span></code></a>.</p>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.link.loopback.protocol.Loopback.__proto_bits__">
+<span class="sig-name descname"><span class="pre">__proto_bits__</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.ClassVar" title="(in Python v3.15)"><span class="pre">ClassVar</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">32</span></span><a class="headerlink" href="#pcapkit.protocols.link.loopback.protocol.Loopback.__proto_bits__" title="Link to this definition">¶</a></dt>
+<dd><p>Width in bits of the 4-octet address family a key of <a class="reference internal" href="#pcapkit.protocols.link.loopback.protocol.Loopback.__proto__" title="pcapkit.protocols.link.loopback.protocol.Loopback.__proto__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__proto__</span></code></a> is
+read from, against which a registrar checks one (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>). No enum
+names the families, so its registrar takes a bare <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> alone
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2511">#2511</a>).</p>
+</dd></dl>
+
 <p class="rubric">Properties</p>
 <dl class="py property">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.loopback.protocol.Loopback.name">

@@ -2019,6 +2019,10 @@ packets carry Configuration Options, and any other Code data.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.12.0.</span></p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A Response datagram’s Response Code is read only where its Length holds
+it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3783">#3783</a>).</p>
+</div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.BAPPacket.type">
 <span class="sig-name descname"><span class="pre">type</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../../const/ppp.html#pcapkit.const.ppp.bap_type.BAPType" title="pcapkit.const.ppp.bap_type.BAPType"><span class="pre">BAPType</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;EnumField</span> <span class="pre">type&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.BAPPacket.type" title="Link to this definition">¶</a></dt>
@@ -2040,12 +2044,12 @@ packets carry Configuration Options, and any other Code data.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.BAPPacket.response_code">
 <span class="sig-name descname"><span class="pre">response_code</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../../const/ppp.html#pcapkit.const.ppp.bap_response_code.BAPResponseCode" title="pcapkit.const.ppp.bap_response_code.BAPResponseCode"><span class="pre">BAPResponseCode</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;ConditionalField</span> <span class="pre">response_code&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.BAPPacket.response_code" title="Link to this definition">¶</a></dt>
-<dd><p>Response Code, of a Response datagram.</p>
+<dd><p>Response Code, of a Response datagram whose Length holds it.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.BAPPacket.options">
-<span class="sig-name descname"><span class="pre">options</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.Option" title="pcapkit.protocols.link.ppp.schema.Option"><span class="pre">Option</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;ListField</span> <span class="pre">options&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.BAPPacket.options" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">options</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.Option" title="pcapkit.protocols.link.ppp.schema.Option"><span class="pre">Option</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;OptionListField</span> <span class="pre">options&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.BAPPacket.options" title="Link to this definition">¶</a></dt>
 <dd><p>BAP Datagram Options.</p>
 </dd></dl>
 
@@ -2161,6 +2165,37 @@ as <span class="target" id="index-64"></span><a class="rfc reference external" h
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.Option.data">
 <span class="sig-name descname"><span class="pre">data</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;BytesField</span> <span class="pre">data&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.Option.data" title="Link to this definition">¶</a></dt>
 <dd><p>Data.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.OptionListField">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.ppp.schema.</span></span><span class="sig-name descname"><span class="pre">OptionListField</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">item_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">*_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/schema.html#OptionListField"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.OptionListField" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.ListField" title="pcapkit.corekit.fields.collections.ListField"><code class="xref py py-class docutils literal notranslate"><span class="pre">ListField</span></code></a>[<a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a>]</p>
+<p>The options of a Configure packet or a BAP datagram, an option running
+past which <a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPP" title="pcapkit.protocols.link.ppp.protocol.PPP"><code class="xref py py-class docutils literal notranslate"><span class="pre">PPP</span></code></a> refuses.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.OptionListField._refuses_overrun">
+<span class="sig-name descname"><span class="pre">_refuses_overrun</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cut</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/schema.html#OptionListField._refuses_overrun"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.OptionListField._refuses_overrun" title="Link to this definition">¶</a></dt>
+<dd><p>Whether <a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPP" title="pcapkit.protocols.link.ppp.protocol.PPP"><code class="xref py py-class docutils literal notranslate"><span class="pre">PPP</span></code></a> refuses an
+option running past the list’s octets.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>cut</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether the data ends inside the list’s octets.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#True" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">True</span></code></a>, whether or not the data ends inside the list, since a
+cut zero-fills the Lengths it ends in, so such an option runs past
+by a Length captured (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3791">#3791</a>).</p>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>

@@ -1191,10 +1191,17 @@
 <span class="sd">            keyed by is read from the</span>
 <span class="sd">            :attr:`__proto_key__ &lt;pcapkit.protocols.link.link.Link.__proto_key__&gt;`</span>
 <span class="sd">            declared by the class owning it, so a destination sharing another's</span>
-<span class="sd">            registry is checked as its owner is, and one whose owner declares no</span>
-<span class="sd">            pairing is not checked. Every target is checked before any is</span>
-<span class="sd">            registered, so a rejected ``code`` leaves every registry as it was</span>
-<span class="sd">            (:issue:`2268`).</span>
+<span class="sd">            registry is checked as its owner is, and a bare :class:`int` outside</span>
+<span class="sd">            its owner's ``__proto_bits__`` is refused too (:issue:`3777`). An</span>
+<span class="sd">            owner declaring a ``__proto_bits__`` but no pairing, as</span>
+<span class="sd">            :class:`~pcapkit.protocols.link.loopback.protocol.Loopback` does,</span>
+<span class="sd">            refuses only a key no frame can carry, one outside the field or</span>
+<span class="sd">            equal to no :class:`int` in it, such as ``'2'`` or ``2.5``, as ruled</span>
+<span class="sd">            in review of :pr:`3785` (:issue:`3777`). Any other is registered as</span>
+<span class="sd">            given, a :class:`bool`, an :class:`int` enum member or ``2.0``</span>
+<span class="sd">            included, though its registrar refuses them. One declaring neither</span>
+<span class="sd">            is not checked. Every target is checked before any is registered, so</span>
+<span class="sd">            a rejected ``code`` leaves every registry as it was (:issue:`2268`).</span>
 
 <span class="sd">    """</span>
     <span class="n">targets</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_iter_code_targets</span><span class="p">(</span><span class="n">code</span><span class="p">))</span>
@@ -1210,6 +1217,15 @@
         <span class="k">if</span> <span class="n">pairing</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">kind</span><span class="p">,</span> <span class="n">number</span> <span class="o">=</span> <span class="n">pairing</span>
             <span class="n">_check_code</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">owner</span><span class="p">,</span> <span class="n">number</span><span class="o">=</span><span class="n">number</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="s1">'__proto_bits__'</span> <span class="ow">in</span> <span class="nb">vars</span><span class="p">(</span><span class="n">owner</span><span class="p">):</span>
+            <span class="c1"># NOTE: refuse a key only if no int in the field equals it, as ruled in review of #3785</span>
+            <span class="c1"># (#3777); #3789 tracks giving ``code=`` the registrar's rule.</span>
+            <span class="n">bits</span> <span class="o">=</span> <span class="nb">vars</span><span class="p">(</span><span class="n">owner</span><span class="p">)[</span><span class="s1">'__proto_bits__'</span><span class="p">]</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">_frame_can_carry</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">bits</span><span class="p">):</span>
+                <span class="n">shown</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s1">'a member of </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s1">'</span>
+                         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">(</span><span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">,</span> <span class="n">aenum</span><span class="o">.</span><span class="n">Enum</span><span class="p">))</span> <span class="k">else</span> <span class="nb">repr</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
+                <span class="k">raise</span> <span class="n">RegistryError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">owner</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">: code must be an int from 0 to '</span>
+                                    <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">bits</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s1">, not </span><span class="si">{</span><span class="n">shown</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
     <span class="k">for</span> <span class="n">destination</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">:</span>
         <span class="n">destination</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">protocol</span><span class="p">)</span>
@@ -1221,7 +1237,8 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_code</span><span class="p">(</span><span class="n">code</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="s1">'Optional[type]'</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="s1">'Type[ProtocolBase]'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
                 <span class="n">number</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reject a registration key that is not a member of the enum its</span>
-<span class="sd">    destination registry is keyed by.</span>
+<span class="sd">    destination registry is keyed by, or a bare :class:`int` its field cannot</span>
+<span class="sd">    hold.</span>
 
 <span class="sd">    Each registrar typed on one enum calls this before touching any registry,</span>
 <span class="sd">    as does :func:`register_protocol_code` for an inferred or explicitly</span>
@@ -1231,7 +1248,11 @@
 <span class="sd">    key the entry of the member it equals, e.g.</span>
 <span class="sd">    :attr:`TransType.ICMP &lt;pcapkit.const.reg.transtype.TransType.ICMP&gt;` would</span>
 <span class="sd">    replace :attr:`LinkType.ETHERNET &lt;pcapkit.const.reg.linktype.LinkType.ETHERNET&gt;`</span>
-<span class="sd">    (:issue:`2224`).</span>
+<span class="sd">    (:issue:`2224`). Only a bare :class:`int` is checked by value, against the</span>
+<span class="sd">    width of the field it is read from, which ``target`` declares as</span>
+<span class="sd">    ``__proto_bits__``, e.g.</span>
+<span class="sd">    :attr:`UDP.__proto_bits__ &lt;pcapkit.protocols.transport.udp.protocol.UDP.__proto_bits__&gt;`:</span>
+<span class="sd">    no frame carries a key outside it (:issue:`3777`).</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        code: Registration key handed to the registrar.</span>
@@ -1248,28 +1269,61 @@
 
 <span class="sd">    Raises:</span>
 <span class="sd">        RegistryError: If ``code`` is not a member of ``kind`` and, with</span>
-<span class="sd">            ``number``, not an :class:`int` either. A member of another enum is</span>
-<span class="sd">            rejected even where an :class:`int` is accepted, and so is a</span>
-<span class="sd">            :class:`bool`, which would otherwise key ``0`` or ``1``</span>
-<span class="sd">            (:issue:`2269`).</span>
+<span class="sd">            ``number``, not an :class:`int` either, or is an :class:`int` too</span>
+<span class="sd">            wide or negative for ``target``'s ``__proto_bits__``, whose range</span>
+<span class="sd">            the message gives. A member of another enum is rejected even where</span>
+<span class="sd">            an :class:`int` is accepted, and so is a :class:`bool`, which would</span>
+<span class="sd">            otherwise key ``0`` or ``1`` (:issue:`2269`).</span>
 
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">kind</span><span class="p">):</span>
         <span class="k">return</span>
     <span class="n">number</span> <span class="o">=</span> <span class="n">number</span> <span class="ow">or</span> <span class="n">kind</span> <span class="ow">is</span> <span class="kc">None</span>
     <span class="n">member</span> <span class="o">=</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="p">(</span><span class="n">enum</span><span class="o">.</span><span class="n">Enum</span><span class="p">,</span> <span class="n">aenum</span><span class="o">.</span><span class="n">Enum</span><span class="p">))</span>
-    <span class="k">if</span> <span class="n">number</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">member</span><span class="p">:</span>
+    <span class="n">integer</span> <span class="o">=</span> <span class="n">number</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">member</span>
+    <span class="n">bits</span> <span class="o">=</span> <span class="nb">vars</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__proto_bits__'</span><span class="p">)</span> <span class="k">if</span> <span class="n">integer</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">integer</span> <span class="ow">and</span> <span class="p">(</span><span class="n">bits</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">code</span> <span class="o">&lt;</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">bits</span><span class="p">)):</span>
         <span class="k">return</span>
+    <span class="n">span</span> <span class="o">=</span> <span class="s1">''</span> <span class="k">if</span> <span class="n">bits</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s1">' from 0 to </span><span class="si">{</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">bits</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s1">'</span>
     <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">expected</span> <span class="o">=</span> <span class="s1">'an int'</span>
+        <span class="n">expected</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'an int</span><span class="si">{</span><span class="n">span</span><span class="si">}</span><span class="s1">'</span>
     <span class="k">elif</span> <span class="n">number</span><span class="p">:</span>
-        <span class="n">expected</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'an int or a member of </span><span class="si">{</span><span class="n">kind</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">'</span>
+        <span class="n">expected</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'an int</span><span class="si">{</span><span class="n">span</span><span class="si">}</span><span class="s1"> or a member of </span><span class="si">{</span><span class="n">kind</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">'</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">expected</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'a member of </span><span class="si">{</span><span class="n">kind</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">'</span>
     <span class="k">if</span> <span class="n">member</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">RegistryError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">target</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">: code must be </span><span class="si">{</span><span class="n">expected</span><span class="si">}</span><span class="s1">, not a member of '</span>
                             <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">code</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
     <span class="k">raise</span> <span class="n">RegistryError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">target</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">: code must be </span><span class="si">{</span><span class="n">expected</span><span class="si">}</span><span class="s1">, not </span><span class="si">{</span><span class="n">code</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_frame_can_carry</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">bits</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether a frame can carry ``key``, which :func:`register_protocol_code`</span>
+<span class="sd">    asks of a key bound for a registry no enum names (:issue:`3777`).</span>
+
+<span class="sd">    A frame carries an :class:`int` from ``0`` below ``1 &lt;&lt; bits``, and finds an</span>
+<span class="sd">    entry stored under ``key`` if that :class:`int` equals ``key`` as a</span>
+<span class="sd">    :class:`dict` key does, equal and hashing alike: ``2.0`` and ``Decimal(2)``</span>
+<span class="sd">    are found as ``2`` is, and ``True`` as ``1``, but ``'2'`` and ``2.5`` never.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        key: Registration key bound for the registry.</span>
+<span class="sd">        bits: Width of the field the key is read from, as the class owning the</span>
+<span class="sd">            registry declares it in ``__proto_bits__``.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Whether an :class:`int` in the field equals ``key``; an unhashable</span>
+<span class="sd">        ``key`` equals none.</span>
+
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">digest</span> <span class="o">=</span> <span class="nb">hash</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="c1"># NOTE: an int from 0 hashes as itself modulo ``sys.hash_info.modulus``, so only ``digest`` and</span>
+    <span class="c1"># the ints a multiple of the modulus above it can hash as ``key`` does.</span>
+    <span class="k">return</span> <span class="n">digest</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="nb">hash</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">==</span> <span class="n">digest</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">==</span> <span class="n">key</span>
+                               <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">digest</span><span class="p">,</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">bits</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">hash_info</span><span class="o">.</span><span class="n">modulus</span><span class="p">))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_meth</span><span class="p">(</span><span class="n">meth</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="s1">'Type[ProtocolBase]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>

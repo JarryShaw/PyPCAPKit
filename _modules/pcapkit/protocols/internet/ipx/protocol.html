@@ -858,6 +858,11 @@
         <span class="k">lambda</span><span class="p">:</span> <span class="n">ModuleDescriptor</span><span class="p">(</span><span class="s1">'pcapkit.protocols.misc.raw.protocol'</span><span class="p">,</span> <span class="s1">'Raw'</span><span class="p">),</span>
     <span class="p">)</span>  <span class="c1"># type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]</span>
 
+    <span class="c1">#: Width in bits of the one-octet Packet Type a bare :class:`int` key of</span>
+    <span class="c1">#: :attr:`__proto__` is read from, against which a registrar checks one</span>
+    <span class="c1">#: (:issue:`3777`).</span>
+    <span class="n">__proto_bits__</span><span class="p">:</span> <span class="s1">'ClassVar[int]'</span> <span class="o">=</span> <span class="mi">8</span>
+
     <span class="c1">#: What :attr:`__proto__` is keyed by, declared as</span>
     <span class="c1">#: :attr:`Internet.__proto_key__ &lt;pcapkit.protocols.internet.internet.Internet.__proto_key__&gt;`</span>
     <span class="c1">#: is, so a ``code=`` key is checked as</span>

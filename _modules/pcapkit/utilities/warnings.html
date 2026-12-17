@@ -986,6 +986,9 @@
 <span class="sd">    Args:</span>
 <span class="sd">        hold: Hold the warnings reported inside the block. When false, they are</span>
 <span class="sd">            reported at once instead, even inside an enclosing block that holds.</span>
+<span class="sd">        hand_on: Hand the warnings the block keeps to the enclosing block that</span>
+<span class="sd">            holds, to be reported or dropped with its own, rather than report</span>
+<span class="sd">            them when it is left.</span>
 
 <span class="sd">    Every :func:`warn` call inside the block is held, with the frame it is</span>
 <span class="sd">    attributed to. On leaving the block they are reported in order, with the</span>
@@ -1001,9 +1004,10 @@
 <span class="sd">    :mod:`pcapkit`, still inside that call -- it is the line named when held.</span>
 
 <span class="sd">    Blocks nest, and each reports what it keeps when it is left, never handing</span>
-<span class="sd">    it to an enclosing block. Under a filter turning warnings into errors, the</span>
-<span class="sd">    error is then raised where the block that kept them is left -- the end of</span>
-<span class="sd">    the trial parse, inside the guard it was raised in when nothing was held.</span>
+<span class="sd">    it to an enclosing block unless ``hand_on`` is set. Under a filter turning</span>
+<span class="sd">    warnings into errors, the error is then raised where the block that kept</span>
+<span class="sd">    them is left -- the end of the trial parse, inside the guard it was raised</span>
+<span class="sd">    in when nothing was held.</span>
 
 <span class="sd">    :meth:`Protocol._parse_next_layer</span>
 <span class="sd">    &lt;pcapkit.protocols.protocol.Protocol._parse_next_layer&gt;` uses this for the</span>
@@ -1024,15 +1028,24 @@
 <span class="sd">        generator's block holds its caller's warnings too: a context variable</span>
 <span class="sd">        follows the thread, not the frame.</span>
 
+<span class="sd">    .. versionchanged:: 1.12.1</span>
+
+<span class="sd">       A block hands what it keeps on with ``hand_on``, as</span>
+<span class="sd">       :class:`~pcapkit.corekit.fields.collections.OptionField` does for an option</span>
+<span class="sd">       it keeps, whose warnings an enclosing trial parse keeps or drops with its</span>
+<span class="sd">       layer (:issue:`3791`).</span>
+
 <span class="sd">    """</span>
 
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'discard'</span><span class="p">,</span> <span class="s1">'holding'</span><span class="p">,</span> <span class="s1">'_held'</span><span class="p">,</span> <span class="s1">'_outer'</span><span class="p">,</span> <span class="s1">'_token'</span><span class="p">,</span> <span class="s1">'_open'</span><span class="p">)</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'discard'</span><span class="p">,</span> <span class="s1">'holding'</span><span class="p">,</span> <span class="s1">'hand_on'</span><span class="p">,</span> <span class="s1">'_held'</span><span class="p">,</span> <span class="s1">'_outer'</span><span class="p">,</span> <span class="s1">'_token'</span><span class="p">,</span> <span class="s1">'_open'</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hold</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hold</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">hand_on</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
         <span class="c1">#: Drop the held warnings on leaving the block, rather than report them.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="c1">#: Whether warnings reported inside the block are held.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">holding</span> <span class="o">=</span> <span class="n">hold</span>
+        <span class="c1">#: Whether the warnings kept go to the enclosing block that holds.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hand_on</span> <span class="o">=</span> <span class="n">hand_on</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_held</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: List[HeldWarning]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_outer</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[hold_warnings]</span>
@@ -1065,6 +1078,10 @@
 
         <span class="n">held</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">,</span> <span class="p">[]</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">discard</span> <span class="ow">or</span> <span class="p">(</span><span class="n">exc_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">exc_type</span><span class="p">,</span> <span class="ne">Exception</span><span class="p">)):</span>
+            <span class="k">return</span>
+        <span class="n">outer</span> <span class="o">=</span> <span class="n">_open_block</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_outer</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">hand_on</span> <span class="ow">and</span> <span class="n">outer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">outer</span><span class="o">.</span><span class="n">holding</span><span class="p">:</span>
+            <span class="n">outer</span><span class="o">.</span><span class="n">_held</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">held</span><span class="p">)</span>  <span class="c1"># pylint: disable=protected-access</span>
             <span class="k">return</span>
         <span class="k">for</span> <span class="n">message</span><span class="p">,</span> <span class="n">category</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">held</span><span class="p">:</span>
             <span class="n">_replay</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">category</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span></div>

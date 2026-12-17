@@ -891,7 +891,8 @@
 
 <span class="sd">    Raises:</span>
 <span class="sd">        RegistryError: If ``code`` is not an :class:`int` (a :class:`bool` is</span>
-<span class="sd">            not accepted, even though it is one), or is a member of an enum, or</span>
+<span class="sd">            not accepted, even though it is one), is a member of an enum or is</span>
+<span class="sd">            outside the 32-bit address family's ``0`` to ``4294967295``, or</span>
 <span class="sd">            ``protocol`` is not a :class:`~pcapkit.protocols.protocol.ProtocolBase`</span>
 <span class="sd">            subclass.</span>
 
@@ -1031,7 +1032,8 @@
 
 <span class="sd">    Raises:</span>
 <span class="sd">        RegistryError: If ``code`` is not an :class:`int` (a :class:`bool` is</span>
-<span class="sd">            not accepted, even though it is one), or is a member of an enum.</span>
+<span class="sd">            not accepted, even though it is one), is a member of an enum, or is</span>
+<span class="sd">            outside the 8-bit NLPID's ``0`` to ``255``.</span>
 
 <span class="sd">    """</span>
     <span class="n">_check_code</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">FRAD</span><span class="p">)</span>
@@ -1231,7 +1233,8 @@
 
 <span class="sd">    Raises:</span>
 <span class="sd">        RegistryError: If ``code`` is not an :class:`int` (a :class:`bool` is</span>
-<span class="sd">            not accepted, even though it is one), or is a member of an enum.</span>
+<span class="sd">            not accepted, even though it is one), is a member of an enum, or is</span>
+<span class="sd">            outside the 16-bit ``nlmsg_type``'s ``0`` to ``65535``.</span>
 
 <span class="sd">    """</span>
     <span class="n">_check_code</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">Netlink</span><span class="p">)</span>
