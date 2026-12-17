@@ -97,8 +97,8 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
 
     #: Width in bits of the one-octet NLPID a key of :attr:`__proto__` is read
     #: from (:rfc:`2427#section-3`), against which a registrar checks one
-    #: (:issue:`3777`). No enum names the NLPIDs, so a key is a bare :class:`int`
-    #: alone (:issue:`2511`).
+    #: (:issue:`3777`). No enum names the NLPIDs, so its registrar takes a bare
+    #: :class:`int` alone (:issue:`2511`).
     __proto_bits__: 'ClassVar[int]' = 8
 
     ##########################################################################

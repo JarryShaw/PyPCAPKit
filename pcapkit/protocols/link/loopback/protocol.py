@@ -117,7 +117,8 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
 
     #: Width in bits of the 4-octet address family a key of :attr:`__proto__` is
     #: read from, against which a registrar checks one (:issue:`3777`). No enum
-    #: names the families, so a key is a bare :class:`int` alone (:issue:`2511`).
+    #: names the families, so its registrar takes a bare :class:`int` alone
+    #: (:issue:`2511`).
     __proto_bits__: 'ClassVar[int]' = 32
 
     ##########################################################################

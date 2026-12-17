@@ -157,8 +157,8 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
 
     #: Width in bits of the ``nlmsg_type`` a key of :attr:`__proto__` is read
     #: from (:rfc:`3549#section-2.3.2`), against which a registrar checks one
-    #: (:issue:`3777`). No enum names the types, so a key is a bare :class:`int`
-    #: alone (:issue:`2511`).
+    #: (:issue:`3777`). No enum names the types, so its registrar takes a bare
+    #: :class:`int` alone (:issue:`2511`).
     __proto_bits__: 'ClassVar[int]' = 16
 
     ##########################################################################

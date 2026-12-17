@@ -341,10 +341,11 @@ Raising on valid input, or retyping a raise, is breaking (:issue:`759`, :issue:`
 Ruled in review of :pr:`3645` (:issue:`3644`).
 
 **Refusing a registration key no frame can carry is not breaking either**: one outside
-the field it is read from, or one that is not an :class:`int`. Refusing one a frame
-does carry is breaking, even where another path refuses it already: a :class:`bool` or
-an :class:`int` enum member that ``code=`` keys by its value (:issue:`3789`). Ruled in
-review of :pr:`3785` (:issue:`3777`).
+the field it is read from, or one equal to no :class:`int` in it, such as ``'2'`` or
+``2.5``. Refusing one a frame does carry is breaking, even where another path refuses
+it already: a :class:`bool`, an :class:`int` enum member, or a number equal to an
+:class:`int` in the field, such as ``2.0``, all of which ``code=`` registers
+(:issue:`3789`). Ruled in review of :pr:`3785` (:issue:`3777`).
 
 .. warning::
 
