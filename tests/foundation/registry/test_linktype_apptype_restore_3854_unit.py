@@ -8,11 +8,11 @@ and register the class it displaced back. When a later step raises, a
 leaves both maps, the by-name registry, the name and code leases and each lease's
 ``displaced`` and ``codes`` as they were, and the error propagates.
 
-* :class:`SecondMapTests` -- the second map displacing an entry, and a transport naming
-  no registry after one that does.
+* :class:`SecondMapTests` -- the second map displacing an entry or raising an interrupt,
+  and a transport naming no registry after one that does.
 * :class:`NamingTests` -- the class's name displacing a built-in once both maps are
-  written, alone or after a lease is released, and a released lease registering the
-  class it displaced back.
+  written, alone or after a lease, or the older of two on one name, is released, and a
+  released lease registering the class it displaced back.
 
 """
 from __future__ import annotations
@@ -126,7 +126,7 @@ class RestoreTestCase(unittest.TestCase):
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter('error')
-                with self.assertRaises(Exception) as raised:
+                with self.assertRaises((Exception, error)) as raised:
                     call(*args, **kwargs)
             self.assertIsInstance(raised.exception, error)
             self.assertEqual(changes(before, snapshot()), {})
@@ -157,6 +157,21 @@ class SecondMapTests(RestoreTestCase):
         raised = self.assert_restored(RegistryWarning, register_apptype, udp, custom('Taken'),
                                       transport=['tcp', 'udp'])
         self.assertIn(f'port {udp} already registered', str(raised))
+
+    def test_an_interrupt_from_the_second_map(self) -> 'None':
+        """PCAP-NG's ``register`` raising a ``BaseException`` that is no ``Exception``."""
+        from unittest import mock
+
+        from pcapkit.foundation.registry import register_linktype
+        from pcapkit.protocols.misc.pcapng.protocol import PCAPNG
+
+        class Interrupt(KeyboardInterrupt):
+            pass
+
+        interrupt = Interrupt()
+        with mock.patch.object(PCAPNG, 'register', side_effect=interrupt):
+            raised = self.assert_restored(Interrupt, register_linktype, free_linktype(), custom('Taken'))
+        self.assertIs(raised, interrupt)
 
     def test_a_transport_naming_no_registry(self) -> 'None':
         """Every transport is checked before TCP's map is written, even at a port it holds."""
@@ -207,6 +222,20 @@ class NamingTests(RestoreTestCase):
         quietly(Frame.register, code, protocol)
         quietly(PCAPNG.register, code, protocol)
         raised = self.assert_restored(RegistryWarning, register_linktype, code, protocol)
+        self.assertTrue(str(raised).startswith('protocol UDP already registered'), raised)
+
+    def test_a_buried_lease_released_before_the_name_raises(self) -> 'None':
+        """Releasing the older of two leases on one name hands its ``displaced`` to the newer."""
+        from pcapkit.foundation.registry import register_apptype
+        from pcapkit.protocols.transport.tcp.protocol import TCP
+        from pcapkit.utilities.warnings import RegistryWarning
+
+        one, two = [port for port in range(1 << 16) if port not in TCP.__proto__][-2:]
+        quietly(register_apptype, one, custom('Twin'), transport='tcp')
+        quietly(register_apptype, two, custom('Twin'), transport='tcp')
+        protocol = custom('UDP')
+        quietly(TCP.register, one, protocol)
+        raised = self.assert_restored(RegistryWarning, register_apptype, one, protocol, transport='tcp')
         self.assertTrue(str(raised).startswith('protocol UDP already registered'), raised)
 
     def test_a_released_lease_registering_its_class_back(self) -> 'None':
