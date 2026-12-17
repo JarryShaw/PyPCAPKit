@@ -121,7 +121,11 @@ Mimic Mode
 
 Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
 by the rules on :ref:`Engine Support <mimic-mode>`. The sites of the ICMP
-Extension Structure are on :ref:`the ICMP page <mimic-mode-icmp>`.
+Extension Structure are on :ref:`the ICMP page <mimic-mode-icmp>`. Wireshark
+reads the octets after an Extended Echo Reply's second word as an extension
+structure (:file:`dissectors/packet-icmp.c`), which :mod:`pcapkit` keeps as
+their octets, as :rfc:`8335#section-3` lays out none there, with no superset
+decoding, ruled in review of :pr:`2874` (:issue:`2853`).
 
 .. list-table::
    :header-rows: 1

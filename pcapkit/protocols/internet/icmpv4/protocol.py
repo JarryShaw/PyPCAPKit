@@ -415,15 +415,21 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
         Raises:
             ProtocolError: If ``type`` is a name, a :obj:`bool`, or a member
-                or code that does not fit in one octet; if ``body`` is
+                or code that does not fit in one octet, or ``code`` is a
+                :obj:`bool` or not an :class:`int` of one octet; if ``body`` is
                 :obj:`bytes` that do not parse as the message body of
                 ``type``, or is of none of the accepted types; or if
                 ``checksum`` is not two octets.
             UnexpectedKeyword: If ``body`` is a :obj:`dict` holding a key that
                 the type's builder does not take (:issue:`3600`).
 
+        .. versionchanged:: 1.13.0
+
+           A ``code`` that does not fit in one octet is refused (:issue:`3770`).
+
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
+        code_val = self._make_uint(code, bits=8, name='code')
 
         if isinstance(body, bytes):
             try:
@@ -453,7 +459,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
         schema = Schema_ICMPv4(
             type=type_val,
-            code=code,
+            code=code_val,
             checksum=b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2, name='checksum'),
             data=data_val,
         )

@@ -52,6 +52,10 @@ class Extension(Data):
     objects: 'tuple[ExtensionObject, ...]'
 
     if TYPE_CHECKING:
+        #: One to three octets after :attr:`objects`, too few for an object
+        #: header, present only where a :data:`~pcapkit.utilities.config.MIMIC`
+        #: of ``wireshark`` reads them.
+        excess: 'bytes'
         #: Outcome of verifying :attr:`checksum`, present only when
         #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
         checksum_status: 'ChecksumStatus'
