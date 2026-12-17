@@ -1070,11 +1070,8 @@ Constants
 
 .. module:: pcapkit.protocols.application.bgpv4.const
 
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_HEADER_LENGTH
-
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_MARKER
-
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_MAX_LENGTH
+The header constants every member shares are the family's, on
+:ref:`its page <bgp-constants>`.
 
 .. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_VERSION
 

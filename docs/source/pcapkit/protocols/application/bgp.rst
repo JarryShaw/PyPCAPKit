@@ -109,6 +109,19 @@ taken, and no prefix carries a Path Identifier.
 
    .. automethod:: __repr__
 
+.. _bgp-constants:
+
+Constants
+---------
+
+.. module:: pcapkit.protocols.application.bgp.const
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGP_HEADER_LENGTH
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGP_MARKER
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGP_MAX_LENGTH
+
 Auxiliary Data
 --------------
 
