@@ -729,11 +729,14 @@ UNRELATED = {
     'pcapkit/protocols/internet/hopopt/protocol.py': ((6, 16, 32), 'HOPOPT option fields, widths and sizes'),
     'pcapkit/protocols/internet/hopopt/schema.py': ((6, 16), 'HOPOPT option field sizes '
                                                    'and bit-fields'),
-    'pcapkit/protocols/internet/icmp/protocol.py': ((6, 12), "shifts to the Interface Role of an Interface "
-                                                  "Information Object's C-Type (RFC 5837 section 4.1) "
-                                                  "and to a CXTP header's A flag (RFC 4067 section "
-                                                  "2.5.1), and the 12 octets a CTAR holds besides its "
-                                                  'addresses and blocks'),
+    'pcapkit/protocols/internet/icmp/protocol.py': ((6, 12, 16, 20), "shifts to the Interface Role of an "
+                                                  "Interface Information Object's C-Type (RFC 5837 "
+                                                  "section 4.1) and to a CXTP header's A flag (RFC 4067 "
+                                                  "section 2.5.1), the 12 octets a CTAR holds besides "
+                                                  'its addresses and blocks, and the 16-octet Key Hash '
+                                                  'and the 20 octets ahead of the Digital Signature of '
+                                                  'a CARD MN-AR signature option (RFC 3971 section '
+                                                  '5.2)'),
     'pcapkit/protocols/internet/icmp/schema.py': ((6, 9, 12, 16, 20, 24), 'bit-field offsets and widths of '
                                                  'the extension header (RFC 4884 section 7), an MPLS '
                                                  'label stack entry (RFC 4950 section 5), the CARD '

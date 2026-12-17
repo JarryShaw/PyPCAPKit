@@ -237,8 +237,8 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
                  {'data': quoted, 'extension': {'checksum': b'\x00\x00', 'objects': [
                      {'class_num': 200, 'octets': b'body'}]}},
                  lambda info: info.extension.objects[0]),
-                # A CARD message of one option of type 137 (RFC 4066 section 5.1.2), a member not decoded: the
-                # registrar takes a member alone, and CARDOptionType raises for a type without a row of RFC 4065.
+                # A CARD message of one option of type 137 (RFC 4066 section 5.1.2): the registrar takes a member
+                # alone, each decoded (#3771), so its shipped entries make way for the pair.
                 ('register_icmp_card_option', '__card_option__', CARDOptionType.CARD_MN_AR_signature_option,
                  (read_option, make_option),
                  bytes.fromhex('2900' '0000' '0000' '0000' '8901') + b'option', b'option',
@@ -252,8 +252,10 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
                  lambda info: info.body),
         ):
             table = getattr(ICMP, attr)
-            before = dict(table)
+            before, schemas = dict(table), dict(schema.CARDOption.registry)
             try:
+                if attr == '__card_option__':
+                    del table[code], schema.CARDOption.registry[code]
                 getattr(registry, name)(code, pair)
                 with self.subTest(registrar=name), warnings.catch_warnings():
                     warnings.simplefilter('ignore')
@@ -265,6 +267,8 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
             finally:
                 table.clear()
                 table.update(before)
+                schema.CARDOption.registry.clear()
+                schema.CARDOption.registry.update(schemas)
 
     def test_an_option_short_of_its_registered_schema_reads_undecoded(self) -> None:
         """A CARD option ending inside the schema registered for its type is kept as its octets, and warned of."""
@@ -289,8 +293,10 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
         message = 'ICMPv4: [TypeNo 41] [CARD 137] invalid option length: 8 octet(s), short of the fields of its type'
         before, schemas = dict(ICMP.__card_option__), dict(schema.CARDOption.registry)
         try:
-            # A member not decoded, as the registrar takes a member alone (#3745).
-            register_icmp_card_option(CARDOptionType.CARD_MN_AR_signature_option, (reader, maker), schema=Wide)
+            # The registrar takes a member alone (#3745), each decoded (#3771), so its shipped entries make way.
+            code = CARDOptionType.CARD_MN_AR_signature_option
+            del ICMP.__card_option__[code], schema.CARDOption.registry[code]
+            register_icmp_card_option(code, (reader, maker), schema=Wide)
             # A CARD message of one option of 8 octets (RFC 4066 section 5.1.2), the schema reading 10.
             packet = bytes.fromhex('2900' '0000' '0000' '0000' '8901') + b'option'
             with collect_protocol_warnings() as messages:

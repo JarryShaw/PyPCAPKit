@@ -21,11 +21,12 @@ __all__ = [
     'Extension',
 
     'ExtensionObject', 'UnknownObject', 'MPLSLabelStackObject', 'InterfaceInformationObject',
-    'NodeIdentificationObject', 'InterfaceIdentificationObject',
+    'NodeIdentificationObject', 'InterfaceIdentificationObject', 'ExtendedInformationObject', 'ReflectAllObject',
 
     'LabelStackEntry',
 
-    'CARDOption', 'UnknownCARDOption', 'CARDRequestOption', 'CARDReplyOption', 'CARDSubOption',
+    'CARDOption', 'UnknownCARDOption', 'CARDSignatureOption', 'CARDRequestOption', 'CARDReplyOption',
+    'CARDSubOption',
     'CXTPMessage', 'UnknownCXTPMessage', 'CTARMessage', 'CTAAMessage', 'ContextDataBlock', 'ContextStatus',
 ]
 
@@ -332,6 +333,39 @@ class InterfaceIdentificationObject(ExtensionObject, code=Enum_ExtensionClass.In
                      reserved: 'Optional[int]', address: 'Optional[bytes]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
+@schema_final
+class ExtendedInformationObject(ExtensionObject, code=Enum_ExtensionClass.Extended_Information):
+    """Header schema for the Extended Information Object (:rfc:`8883#section-3.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Pointer, of the Pointer sub-type (C-Type 1).
+    pointer: 'Optional[int]' = ConditionalField(UInt32Field(), lambda pkt: pkt['c_type'] == 1)
+    #: Octets past what the C-Type lays out.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int',  # pylint: disable=super-init-not-called,unused-argument
+                     pointer: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@schema_final
+class ReflectAllObject(ExtensionObject, code=Enum_ExtensionClass.Reflect_All):
+    """Header schema for the Reflect All Object (draft-ietf-6man-icmpv6-reflection-19 section 5).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Object payload.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+
+
 class CARDOption(EnumSchema[Enum_CARDOptionType]):
     """Header schema for a CARD option (:rfc:`4066#section-5.1.2`), by type.
 
@@ -360,6 +394,27 @@ class UnknownCARDOption(CARDOption):
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_CARDOptionType', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+
+
+@schema_final
+class CARDSignatureOption(CARDOption, code=Enum_CARDOptionType.CARD_MN_AR_signature_option):
+    """Header schema for the CARD MN-AR signature option (:rfc:`4066#section-6.3`), laid
+    out as SEND's RSA Signature option (:rfc:`3971#section-5.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved.
+    reserved: 'int' = UInt16Field()
+    #: Key Hash.
+    key_hash: 'bytes' = BytesField(length=16)
+    #: Digital Signature, with its padding.
+    signature: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', reserved: 'int',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     key_hash: 'bytes', signature: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @schema_final
