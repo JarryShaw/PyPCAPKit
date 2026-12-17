@@ -18,6 +18,7 @@ from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
 from pcapkit.const.tcp.checksum import Checksum as Enum_Checksum
 from pcapkit.const.tcp.mp_tcp_option import MPTCPOption as Enum_MPTCPOption
+from pcapkit.const.tcp.mp_tcprst_reason import MPTCPRSTReason as Enum_MPTCPRSTReason
 from pcapkit.const.tcp.option import Option as Enum_Option
 from pcapkit.corekit.const.tcp_header import TCP_MIN_HEADER_LEN
 from pcapkit.corekit.fields.collections import ListField, OptionField
@@ -39,11 +40,11 @@ __all__ = [
     'SACKPermitted', 'SACK', 'Echo', 'EchoReply', 'Timestamps', 'PartialOrderConnectionPermitted',
     'PartialOrderServiceProfile', 'CC', 'CCNew', 'CCEcho', 'AlternateChecksumRequest',
     'AlternateChecksumData', 'MD5Signature', 'QuickStartResponse', 'UserTimeout',
-    'Authentication', 'FastOpenCookie',
+    'Authentication', 'FastOpenCookie', 'EncryptionNegotiation', 'AccurateECN',
 
     'MPTCP',
     'MPTCPUnknown', 'MPTCPCapable', 'MPTCPDSS', 'MPTCPAddAddress', 'MPTCPRemoveAddress',
-    'MPTCPPriority', 'MPTCPFallback', 'MPTCPFastclose',
+    'MPTCPPriority', 'MPTCPFallback', 'MPTCPFastclose', 'MPTCPSubflowReset',
 
     'MPTCPJoin',
     'MPTCPJoinSYN', 'MPTCPJoinSYNACK', 'MPTCPJoinACK',
@@ -219,6 +220,20 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         #: Backup flag.
         backup: int
 
+    class MPTCPSubtypeReset(TypedDict):
+        """MPTCP Subflow Reset subtype field.
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Subtype.
+        subtype: int
+        #: Flags ``U``, ``V`` and ``W``.
+        reserved: int
+        #: Transient flag (``T``).
+        transient: int
+
 
 def option_length(option: 'Schema') -> 'int':
     """Return the octets a TCP option takes, as its Length declares them.
@@ -257,6 +272,11 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
 
     .. versionadded:: 1.10.0
 
+    .. versionchanged:: 1.13.0
+
+       Refuses a short MP_TCPRST option under ``wireshark``, which reads its
+       reason past the Length (:issue:`2987`).
+
     """
     if engine != 'wireshark':
         return 'accept'
@@ -269,7 +289,8 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
     # NOTE: The list reports no subtype's surplus, which the reader refuses; ``dissect_tcpopt_mptcp``
     # reads a short one's fields within the Length, all of these, the others' up to their variable ones.
     subtype = option['test']['subtype']
-    if subtype in (Enum_MPTCPOption.DSS, Enum_MPTCPOption.MP_FAIL, Enum_MPTCPOption.MP_FASTCLOSE):
+    if subtype in (Enum_MPTCPOption.DSS, Enum_MPTCPOption.MP_FAIL, Enum_MPTCPOption.MP_FASTCLOSE,
+                   Enum_MPTCPOption.MP_TCPRST):
         return 'refuse'
     return 'refuse' if mismatch.declared < (4 if subtype == Enum_MPTCPOption.MP_CAPABLE else 3) else 'accept'
 
@@ -1115,6 +1136,28 @@ class MPTCPFastclose(MPTCP, code=Enum_MPTCPOption.MP_FASTCLOSE):
 
 
 @schema_final
+class MPTCPSubflowReset(MPTCP, code=Enum_MPTCPOption.MP_TCPRST):
+    """Header schema for Multipath TCP subflow reset option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Subtype and flags.
+    test: 'MPTCPSubtypeReset' = BitField(length=1, namespace={
+        'subtype': (0, 4),
+        'reserved': (4, 3),
+        'transient': (7, 1),
+    })
+    #: Reason code.
+    reason: 'Enum_MPTCPRSTReason' = EnumField(length=1, namespace=Enum_MPTCPRSTReason)
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', test: 'MPTCPSubtypeReset',
+                     reason: 'Enum_MPTCPRSTReason | int') -> 'None': ...
+
+
+@schema_final
 class FastOpenCookie(Option, code=Enum_Option.TCP_Fast_Open_Cookie):
     """Header schema for TCP Fast Open option."""
 
@@ -1126,6 +1169,40 @@ class FastOpenCookie(Option, code=Enum_Option.TCP_Fast_Open_Cookie):
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'Enum_Option', length: 'int', cookie: 'Optional[bytes]') -> 'None': ...
+
+
+@schema_final
+class EncryptionNegotiation(Option, code=Enum_Option.Encryption_Negotiation):
+    """Header schema for TCP encryption negotiation option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Contents, ``Length - 2`` octets (:rfc:`8547#section-4.1`).
+    contents: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', contents: 'bytes') -> 'None': ...
+
+
+@schema_final
+class AccurateECN(Option, code=Enum_Option.Accurate_ECN_Order_0):
+    """Header schema for TCP accurate ECN option, of either order.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Counter fields and padding, ``Length - 2`` octets (:rfc:`9768#section-3.2.3`).
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', data: 'bytes') -> 'None': ...
+
+
+# register ``AccurateECN`` as ``Accurate_ECN_Order_1`` option, which orders the same fields the other way
+Option.register(Enum_Option.Accurate_ECN_Order_1, AccurateECN)
 
 
 @schema_final

@@ -46,8 +46,10 @@ from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
 from pcapkit.const.reg.transtype import TransType
 from pcapkit.const.tcp.checksum import Checksum as Enum_Checksum
+from pcapkit.const.tcp.encryption_protocol import EncryptionProtocol as Enum_EncryptionProtocol
 from pcapkit.const.tcp.flags import Flags as Enum_Flags
 from pcapkit.const.tcp.mp_tcp_option import MPTCPOption as Enum_MPTCPOption
+from pcapkit.const.tcp.mp_tcprst_reason import MPTCPRSTReason as Enum_MPTCPRSTReason
 from pcapkit.const.tcp.option import Option as Enum_Option
 from pcapkit.corekit.const.tcp_header import TCP_MIN_HEADER_LEN
 from pcapkit.corekit.module import ModuleDescriptor
@@ -63,6 +65,7 @@ from pcapkit.protocols.transport.tcp.data import MPTCP as Data_MPTCP
 from pcapkit.protocols.transport.tcp.data import MPTCPDSS as Data_MPTCPDSS
 from pcapkit.protocols.transport.tcp.data import SACK as Data_SACK
 from pcapkit.protocols.transport.tcp.data import TCP as Data_TCP
+from pcapkit.protocols.transport.tcp.data import AccurateECN as Data_AccurateECN
 from pcapkit.protocols.transport.tcp.data import AlternateChecksumData as Data_AlternateChecksumData
 from pcapkit.protocols.transport.tcp.data import \
     AlternateChecksumRequest as Data_AlternateChecksumRequest
@@ -71,7 +74,10 @@ from pcapkit.protocols.transport.tcp.data import CCEcho as Data_CCEcho
 from pcapkit.protocols.transport.tcp.data import CCNew as Data_CCNew
 from pcapkit.protocols.transport.tcp.data import Echo as Data_Echo
 from pcapkit.protocols.transport.tcp.data import EchoReply as Data_EchoReply
+from pcapkit.protocols.transport.tcp.data import EncryptionNegotiation as Data_EncryptionNegotiation
 from pcapkit.protocols.transport.tcp.data import EndOfOptionList as Data_EndOfOptionList
+from pcapkit.protocols.transport.tcp.data import ENOGlobalSuboption as Data_ENOGlobalSuboption
+from pcapkit.protocols.transport.tcp.data import ENOTEPSuboption as Data_ENOTEPSuboption
 from pcapkit.protocols.transport.tcp.data import FastOpenCookie as Data_FastOpenCookie
 from pcapkit.protocols.transport.tcp.data import Flags as Data_Flags
 from pcapkit.protocols.transport.tcp.data import MaximumSegmentSize as Data_MaximumSegmentSize
@@ -87,6 +93,7 @@ from pcapkit.protocols.transport.tcp.data import MPTCPJoinSYN as Data_MPTCPJoinS
 from pcapkit.protocols.transport.tcp.data import MPTCPJoinSYNACK as Data_MPTCPJoinSYNACK
 from pcapkit.protocols.transport.tcp.data import MPTCPPriority as Data_MPTCPPriority
 from pcapkit.protocols.transport.tcp.data import MPTCPRemoveAddress as Data_MPTCPRemoveAddress
+from pcapkit.protocols.transport.tcp.data import MPTCPSubflowReset as Data_MPTCPSubflowReset
 from pcapkit.protocols.transport.tcp.data import MPTCPUnknown as Data_MPTCPUnknown
 from pcapkit.protocols.transport.tcp.data import NoOperation as Data_NoOperation
 from pcapkit.protocols.transport.tcp.data import \
@@ -104,6 +111,7 @@ from pcapkit.protocols.transport.tcp.schema import CC as Schema_CC
 from pcapkit.protocols.transport.tcp.schema import MPTCPDSS as Schema_MPTCPDSS
 from pcapkit.protocols.transport.tcp.schema import SACK as Schema_SACK
 from pcapkit.protocols.transport.tcp.schema import TCP as Schema_TCP
+from pcapkit.protocols.transport.tcp.schema import AccurateECN as Schema_AccurateECN
 from pcapkit.protocols.transport.tcp.schema import \
     AlternateChecksumData as Schema_AlternateChecksumData
 from pcapkit.protocols.transport.tcp.schema import \
@@ -113,6 +121,8 @@ from pcapkit.protocols.transport.tcp.schema import CCEcho as Schema_CCEcho
 from pcapkit.protocols.transport.tcp.schema import CCNew as Schema_CCNew
 from pcapkit.protocols.transport.tcp.schema import Echo as Schema_Echo
 from pcapkit.protocols.transport.tcp.schema import EchoReply as Schema_EchoReply
+from pcapkit.protocols.transport.tcp.schema import \
+    EncryptionNegotiation as Schema_EncryptionNegotiation
 from pcapkit.protocols.transport.tcp.schema import EndOfOptionList as Schema_EndOfOptionList
 from pcapkit.protocols.transport.tcp.schema import FastOpenCookie as Schema_FastOpenCookie
 from pcapkit.protocols.transport.tcp.schema import MaximumSegmentSize as Schema_MaximumSegmentSize
@@ -126,6 +136,7 @@ from pcapkit.protocols.transport.tcp.schema import MPTCPJoinSYN as Schema_MPTCPJ
 from pcapkit.protocols.transport.tcp.schema import MPTCPJoinSYNACK as Schema_MPTCPJoinSYNACK
 from pcapkit.protocols.transport.tcp.schema import MPTCPPriority as Schema_MPTCPPriority
 from pcapkit.protocols.transport.tcp.schema import MPTCPRemoveAddress as Schema_MPTCPRemoveAddress
+from pcapkit.protocols.transport.tcp.schema import MPTCPSubflowReset as Schema_MPTCPSubflowReset
 from pcapkit.protocols.transport.tcp.schema import MPTCPUnknown as Schema_MPTCPUnknown
 from pcapkit.protocols.transport.tcp.schema import NoOperation as Schema_NoOperation
 from pcapkit.protocols.transport.tcp.schema import \
@@ -142,6 +153,7 @@ from pcapkit.protocols.transport.tcp.schema import WindowScale as Schema_WindowS
 from pcapkit.protocols.transport.tcp.schema import option_length
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -149,7 +161,7 @@ from pcapkit.utilities.warnings import RegistryWarning, warn
 if TYPE_CHECKING:
     from datetime import timedelta
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any, Callable, ClassVar, DefaultDict, Optional, Type
+    from typing import Any, Callable, ClassVar, DefaultDict, Iterable, Mapping, Optional, Type
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal
@@ -157,6 +169,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
     from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.protocols.transport.tcp.data import ENOSuboption as Data_ENOSuboption
     from pcapkit.protocols.transport.tcp.data import Option as Data_Option
     from pcapkit.protocols.transport.tcp.schema import MPTCP as Schema_MPTCP
     from pcapkit.protocols.transport.tcp.schema import Flags as Schema_Flags
@@ -296,6 +309,15 @@ class TCP(Transport[Data_TCP, Schema_TCP],
        * - :attr:`~pcapkit.const.tcp.option.Option.TCP_Fast_Open_Cookie`
          - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_fastopen`
          - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_fastopen`
+       * - :attr:`~pcapkit.const.tcp.option.Option.Encryption_Negotiation`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_eno`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_eno`
+       * - :attr:`~pcapkit.const.tcp.option.Option.Accurate_ECN_Order_0`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_accecn`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_accecn`
+       * - :attr:`~pcapkit.const.tcp.option.Option.Accurate_ECN_Order_1`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_accecn`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_accecn`
 
     The Multipath TCP options it parses, by
     :class:`pcapkit.const.tcp.mp_tcp_option.MPTCPOption` subtype:
@@ -330,6 +352,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
        * - :attr:`~pcapkit.const.tcp.mp_tcp_option.MPTCPOption.MP_FASTCLOSE`
          - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mptcp_fastclose`
          - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mptcp_fastclose`
+       * - :attr:`~pcapkit.const.tcp.mp_tcp_option.MPTCPOption.MP_TCPRST`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mptcp_tcprst`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mptcp_tcprst`
 
     .. versionchanged:: 1.5.0
 
@@ -449,9 +474,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
     .. versionchanged:: 1.13.0
 
-       Port 179 binds
-       :class:`~pcapkit.protocols.application.bgp.protocol.BGP`
-       (:issue:`2981`).
+       * Port 179 binds
+         :class:`~pcapkit.protocols.application.bgp.protocol.BGP`
+         (:issue:`2981`).
+       * The TCP-ENO (:rfc:`8547`) and AccECN (:rfc:`9768`) options and the
+         MP_TCPRST Multipath TCP option (:rfc:`8684#section-3.6`) are decoded,
+         where each was read as octets (:issue:`2987`).
 
     """
 
@@ -550,6 +578,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Enum_Option.TCP_Authentication_Option: 'ao',            # [RFC 5925] TCP Authentication Option
             Enum_Option.Multipath_TCP: 'mp',                        # [RFC 8684] Multipath TCP
             Enum_Option.TCP_Fast_Open_Cookie: 'fastopen',           # [RFC 7413] Fast Open
+            Enum_Option.Encryption_Negotiation: 'eno',              # [RFC 8547] TCP-ENO
+            Enum_Option.Accurate_ECN_Order_0: 'accecn',             # [RFC 9768] AccECN0
+            Enum_Option.Accurate_ECN_Order_1: 'accecn',             # [RFC 9768] AccECN1
         },
     )  # type: DefaultDict[int, str | tuple[OptionParser, OptionConstructor]]
 
@@ -570,6 +601,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Enum_MPTCPOption.MP_PRIO: 'prio',
             Enum_MPTCPOption.MP_FAIL: 'fail',
             Enum_MPTCPOption.MP_FASTCLOSE: 'fastclose',
+            Enum_MPTCPOption.MP_TCPRST: 'tcprst',
         },
     )  # type: DefaultDict[int, str | tuple[MPOptionParser, MPOptionConstructor]]
 
@@ -2191,6 +2223,57 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
+    def _read_mptcp_tcprst(self, schema: 'Schema_MPTCPSubflowReset', *, options: 'Option') -> 'Data_MPTCPSubflowReset':  # pylint: disable=unused-argument
+        """Read Subflow Reset option.
+
+        Structure of ``MP_TCPRST`` [:rfc:`8684`, section 3.6, figure 15]:
+
+        .. code-block:: text
+
+                                1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +---------------+---------------+-------+-----------------------+
+           |     Kind      |    Length     |Subtype|U|V|W|T|    Reason     |
+           +---------------+---------------+-------+-----------------------+
+
+        Arguments:
+            schema: parsed option schema
+            options: extracted TCP options
+
+        Returns:
+            Parsed option data.
+
+        Raises:
+            ProtocolError: If the length is above 4;
+                one below it is the option list's to report (:issue:`3258`).
+
+        Warns:
+            ProtocolWarning: If the ``U``, ``V`` or ``W`` flag, which a sender
+                must clear, is set, on a parse or a rebuild; refused on a
+                construction (see :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        if schema.length > 4:
+            raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
+
+        reserved = schema.test['reserved']
+        if reserved:
+            # NOTE: ``dissect_tcpopt_mptcp`` reads the flags unflagged, and dpkt and Scapy keep the option as octets.
+            nonconforming(f'{self.alias}: [OptNo {schema.kind}] {schema.subtype}: invalid flags: U, V or W set '
+                          f'({reserved:#05b})', mimic=None if config.MIMIC is None else 'accept')
+
+        data = Data_MPTCPSubflowReset(
+            kind=Enum_Option.Multipath_TCP,  # type: ignore[arg-type]
+            length=schema.length,
+            subtype=schema.subtype,
+            reserved=reserved,
+            transient=bool(schema.test['transient']),
+            reason=schema.reason,
+        )
+        return data
+
     def _read_mode_fastopen(self, schema: 'Schema_FastOpenCookie', *, options: 'Option') -> 'Data_FastOpenCookie':  # pylint: disable=unused-argument
         """Read Fast Open option.
 
@@ -2233,6 +2316,158 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             kind=schema.kind,
             length=schema.length,
             cookie=schema.cookie if schema.cookie is not None else b'',
+        )
+        return data
+
+    def _read_mode_eno(self, schema: 'Schema_EncryptionNegotiation', *,
+                       options: 'Option') -> 'Data_EncryptionNegotiation':
+        """Read TCP-ENO option.
+
+        Structure of TCP ``ENO`` in a SYN segment [:rfc:`8547#section-4.1`]:
+
+        .. code-block:: text
+
+           byte    0     1     2     3                     ... N+1
+                +-----+-----+-----+-----+--...--+-----+----...----+
+                |Kind=|Len= |Opt_0|Opt_1|       |Opt_i|   Opt_i   |
+                |  69 | N+2 |     |     |       |     |   data    |
+                +-----+-----+-----+-----+--...--+-----+----...----+
+
+        A suboption is led by an octet of the ``v`` bit and a 7-bit ``glt``,
+        a global suboption below ``0x20`` and a TEP identifier from it, whose
+        data runs to the end of the option where ``v`` is set; with ``v`` set,
+        one below ``0x20`` is a length byte, sizing the data of the TEP
+        identifier after it (:rfc:`8547#section-4.4`). The contents of any other
+        segment's option are left to the TEP, and kept as octets.
+
+        Arguments:
+            schema: parsed option schema
+            options: extracted TCP options
+
+        Returns:
+            Parsed option data.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, and refused on a
+                construction (see :func:`~pcapkit.utilities.conformance.nonconforming`),
+                if a SYN segment holds a second TCP-ENO option, a second global
+                suboption, or a global suboption with a zero bit set; or if a
+                length byte runs past the option, or is followed by no TEP
+                identifier with data, which makes the option one to ignore,
+                its contents kept as octets.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if Enum_Flags.SYN not in self._flags:
+            return Data_EncryptionNegotiation(kind=schema.kind, length=schema.length, suboptions=(),
+                                              data=schema.contents)
+
+        # NOTE: ``tcp.option`` registers no dissector for the option, and dpkt and Scapy keep it as octets.
+        mimic = None if config.MIMIC is None else 'accept'  # type: Optional[Literal['accept']]
+        where = f'{self.alias}: [OptNo {schema.kind}]'
+        if Enum_Option.Encryption_Negotiation in options:
+            nonconforming(f'{where} invalid option: a second TCP-ENO option in a SYN segment', mimic=mimic)
+
+        contents = schema.contents
+        suboptions = []  # type: list[Data_ENOSuboption]
+        problems = []  # type: list[str]
+        index = 0
+        while index < len(contents):
+            octet = contents[index]
+            if octet >= 0xa0:
+                suboptions.append(Data_ENOTEPSuboption(tep=Enum_EncryptionProtocol.get(octet & 0x7f),
+                                                       data=contents[index + 1:], explicit=False))
+                break
+
+            if octet >= 0x80:
+                end = index + 3 + (octet & 0x1f)
+                if end > len(contents) or contents[index + 1] < 0xa0:
+                    reason = ('running past the option' if end > len(contents)
+                              else f'followed by {contents[index + 1]:#04x}, no TEP identifier with data')
+                    nonconforming(f'{where} invalid length byte: {octet:#04x} at octet {index}, {reason}',
+                                  mimic=mimic)
+                    return Data_EncryptionNegotiation(kind=schema.kind, length=schema.length, suboptions=(),
+                                                      data=contents)
+                suboptions.append(Data_ENOTEPSuboption(tep=Enum_EncryptionProtocol.get(contents[index + 1] & 0x7f),
+                                                       data=contents[index + 2:end], explicit=True))
+                index = end
+                continue
+
+            if octet >= 0x20:
+                suboptions.append(Data_ENOTEPSuboption(tep=Enum_EncryptionProtocol.get(octet), data=None,
+                                                       explicit=False))
+            else:
+                if any(isinstance(suboption, Data_ENOGlobalSuboption) for suboption in suboptions):
+                    problems.append(f'{where} invalid global suboption: {octet:#04x} at octet {index}, '
+                                    'after the first')
+                if octet >> 2:
+                    problems.append(f'{where} invalid global suboption: {octet:#04x} at octet {index}, '
+                                    'a zero bit set')
+                suboptions.append(Data_ENOGlobalSuboption(passive=bool(octet & 0x01), aware=bool(octet & 0x02),
+                                                          reserved=octet >> 2))
+            index += 1
+
+        for problem in problems:
+            nonconforming(problem, mimic=mimic)
+        return Data_EncryptionNegotiation(kind=schema.kind, length=schema.length, suboptions=tuple(suboptions),
+                                          data=b'')
+
+    def _read_mode_accecn(self, schema: 'Schema_AccurateECN', *,
+                          options: 'Option') -> 'Data_AccurateECN':  # pylint: disable=unused-argument
+        """Read Accurate ECN option.
+
+        Structure of TCP ``AccECN0`` [:rfc:`9768#section-3.2.3`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |  Kind = 172   |  Length = 11  |          EE0B field           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           | EE0B (cont'd) |           ECEB field                          |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                  EE1B field                   |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        ``AccECN1``, kind 174, holds ``EE1B``, ``ECEB`` and ``EE0B``, in that
+        order. A Length of 8, 5 or 2 leaves out the last one, two or three
+        fields; of any other, the octets past the whole fields that fit are
+        padding.
+
+        Arguments:
+            schema: parsed option schema
+            options: extracted TCP options
+
+        Returns:
+            Parsed option data.
+
+        Warns:
+            ProtocolWarning: If the Length is not 2, 5, 8 or 11, on a parse or a
+                rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        if schema.length not in (2, 5, 8, 11):
+            # NOTE: ``dissect_tcpopt_acc_ecn`` flags the length, and dpkt and Scapy keep the option as octets.
+            nonconforming(f'{self.alias}: [OptNo {schema.kind}] invalid length: {schema.length}, not 2, 5, 8 or 11',
+                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+
+        count = min((schema.length - 2) // 3, 3)
+        fields = self._read_uints(schema.data[:3 * count], size=3, what='counter fields') + (None,) * (3 - count)
+        first, eceb, last = fields
+        ee0b, ee1b = (first, last) if schema.kind == Enum_Option.Accurate_ECN_Order_0 else (last, first)
+
+        data = Data_AccurateECN(
+            kind=schema.kind,
+            length=schema.length,
+            ee0b=ee0b,
+            eceb=eceb,
+            ee1b=ee1b,
+            padding=schema.data[3 * count:],
         )
         return data
 
@@ -3441,6 +3676,48 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             key=self._make_uint(key, bits=64, name=f'{where} key'),
         )
 
+    def _make_mptcp_tcprst(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPSubflowReset]' = None, *,
+                           reserved: 'int' = 0,
+                           transient: 'bool' = False,
+                           reason: 'Enum_MPTCPRSTReason | int' = Enum_MPTCPRSTReason.Unspecified_error,
+                           **kwargs: 'Any') -> 'Schema_MPTCPSubflowReset':
+        """Make multipath TCP subflow reset option.
+
+        Args:
+            subtype: MPTCP subtype
+            opt: option data
+            reserved: flags ``U``, ``V`` and ``W``
+            transient: transient flag (``T``)
+            reason: reason code
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``reserved`` does not fit 3 bits, ``transient`` 1
+                bit, or ``reason`` 8 bits.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if opt is not None:
+            reserved = opt.reserved
+            transient = opt.transient
+            reason = opt.reason
+
+        where = f'[OptNo {Enum_Option.Multipath_TCP}] {subtype.name}'
+        return Schema_MPTCPSubflowReset(
+            kind=cast('Enum_Option', Enum_Option.Multipath_TCP),
+            length=4,
+            test={
+                'subtype': subtype.value,
+                'reserved': self._make_uint(reserved, bits=3, name=f'{where} reserved'),
+                'transient': self._make_uint(transient, bits=1, name=f'{where} transient'),
+            },
+            reason=self._make_index(reason, Enum_MPTCPRSTReason, bits=8, name=f'{where} reason'),
+        )
+
     def _make_mode_fastopen(self, code: 'Enum_Option', opt: 'Optional[Data_FastOpenCookie]' = None, *,
                             cookie: 'Optional[bytes]' = None,
                             **kwargs: 'Any') -> 'Schema_FastOpenCookie':
@@ -3463,6 +3740,157 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             kind=code,
             length=2 + (len(cookie) if cookie is not None else 0),
             cookie=cookie,
+        )
+
+    def _make_mode_eno(self, code: 'Enum_Option', opt: 'Optional[Data_EncryptionNegotiation]' = None, *,
+                       suboptions: 'Optional[Iterable[Mapping[str, Any]]]' = None,
+                       data: 'bytes' = b'',
+                       **kwargs: 'Any') -> 'Schema_EncryptionNegotiation':
+        """Make TCP-ENO option.
+
+        A suboption is a mapping of the fields of
+        :class:`~pcapkit.protocols.transport.tcp.data.ENOTEPSuboption`, one
+        holding ``tep``, or else of
+        :class:`~pcapkit.protocols.transport.tcp.data.ENOGlobalSuboption`, a
+        field left out being zero, :obj:`None` or :obj:`False`.
+
+        Args:
+            code: option code
+            opt: option data
+            suboptions: suboptions of a SYN segment's option, in order
+            data: octets after them, as the contents of another segment's option
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``suboptions`` are given in a segment without
+                ``SYN``, or one is not a mapping; a global suboption's
+                ``reserved`` does not fit 3 bits, or ``aware`` or ``passive`` 1
+                bit; a TEP identifier is not from ``0x20`` to ``0x7f``, or its
+                ``data`` is not :class:`bytes`; ``explicit`` is set without 1 to
+                32 octets of ``data``; or ``data`` that no length byte sizes is
+                followed by a suboption or by ``data``, which it would take in.
+            UnexpectedKeyword: If a suboption holds a key its kind has not.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if opt is not None:
+            suboptions = opt.suboptions
+            data = opt.data
+
+        where = f'[OptNo {code}]'
+        items = list(suboptions or ())
+        if items and Enum_Flags.SYN not in self._flags:
+            raise ProtocolError(f'{self.alias}: invalid {where} suboptions: only a SYN segment holds them')
+
+        contents = bytearray()
+        for number, suboption in enumerate(items):
+            name = f'{where} suboption {number}'
+            if not isinstance(suboption, collections.abc.Mapping):
+                raise ProtocolError(f'{self.alias}: invalid {name}: {suboption!r}, not a mapping')
+            if 'tep' not in suboption:
+                self._check_keywords(suboption, ('passive', 'aware', 'reserved'), name=name)
+                contents.append(self._make_uint(suboption.get('reserved', 0), bits=3, name=f'{name} reserved') << 2
+                                | self._make_uint(suboption.get('aware', False), bits=1, name=f'{name} aware') << 1
+                                | self._make_uint(suboption.get('passive', False), bits=1, name=f'{name} passive'))
+                continue
+
+            self._check_keywords(suboption, ('tep', 'data', 'explicit'), name=name)
+            tep = int(self._make_index(suboption['tep'], Enum_EncryptionProtocol, bits=7, name=f'{name} tep'))
+            if tep < 0x20:
+                raise ProtocolError(f'{self.alias}: invalid {name} tep: {tep:#04x}, below 0x20')
+            value = suboption.get('data')
+            explicit = self._make_uint(suboption.get('explicit', False), bits=1, name=f'{name} explicit')
+            if value is None:
+                if explicit:
+                    raise ProtocolError(f'{self.alias}: invalid {name}: explicit, with no data')
+                contents.append(tep)
+                continue
+
+            if not isinstance(value, (bytes, bytearray)):
+                raise ProtocolError(f'{self.alias}: invalid {name} data: {value!r}, not bytes')
+            if explicit:
+                if not 1 <= len(value) <= 32:
+                    raise ProtocolError(f'{self.alias}: invalid {name} data: {len(value)} octets, '
+                                        'not 1 to 32 for a length byte')
+                contents.append(0x80 | (len(value) - 1))
+            elif number != len(items) - 1 or data:
+                raise ProtocolError(f'{self.alias}: invalid {name}: data no length byte sizes, '
+                                    'followed by more octets it would take in')
+            contents.append(0x80 | tep)
+            contents.extend(value)
+        contents.extend(data)
+
+        return Schema_EncryptionNegotiation(
+            kind=code,
+            length=2 + len(contents),
+            contents=bytes(contents),
+        )
+
+    def _make_mode_accecn(self, code: 'Enum_Option', opt: 'Optional[Data_AccurateECN]' = None, *,
+                          ee0b: 'Optional[int]' = None,
+                          eceb: 'Optional[int]' = None,
+                          ee1b: 'Optional[int]' = None,
+                          padding: 'bytes' = b'',
+                          **kwargs: 'Any') -> 'Schema_AccurateECN':
+        """Make Accurate ECN option.
+
+        The fields are written in the order ``code`` gives, ``EE0B``, ``ECEB``
+        and ``EE1B`` for ``AccECN0`` and the reverse for ``AccECN1``, up to the
+        last one given (:rfc:`9768#section-3.2.3`).
+
+        Args:
+            code: option code
+            opt: option data
+            ee0b: ECT(0) byte counter field, :obj:`None` to leave it out
+            eceb: CE byte counter field, :obj:`None` to leave it out
+            ee1b: ECT(1) byte counter field, :obj:`None` to leave it out
+            padding: octets after the fields
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If a field does not fit 24 bits, or is given after
+                one left out, which no Length can carry; or ``padding`` is not
+                :class:`bytes`, or is 3 octets or more after fewer than three
+                fields, which would be read as a field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if opt is not None:
+            ee0b, eceb, ee1b, padding = opt.ee0b, opt.eceb, opt.ee1b, opt.padding
+
+        where = f'[OptNo {code}]'
+        order = (('ee0b', ee0b), ('eceb', eceb), ('ee1b', ee1b))
+        if code != Enum_Option.Accurate_ECN_Order_0:
+            order = order[::-1]
+
+        fields = []  # type: list[int]
+        omitted = None  # type: Optional[str]
+        for name, value in order:
+            if value is None:
+                omitted = omitted or name
+            elif omitted is not None:
+                raise ProtocolError(f'{self.alias}: invalid {where} {name}: given without {omitted}, which precedes it')
+            else:
+                fields.append(self._make_uint(value, bits=24, name=f'{where} {name}'))
+        if not isinstance(padding, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: invalid {where} padding: {padding!r}, not bytes')
+        if len(fields) < 3 <= len(padding):
+            raise ProtocolError(f'{self.alias}: invalid {where} padding: {len(padding)} octets after '
+                                f'{len(fields)} field(s), read as a field')
+
+        data = self._make_uints(fields, size=3) + bytes(padding)
+        return Schema_AccurateECN(
+            kind=code,
+            length=2 + len(data),
+            data=data,
         )
 
     def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':

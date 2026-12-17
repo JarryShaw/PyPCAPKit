@@ -22,6 +22,7 @@ from pcapkit.protocols.transport.tcp.schema import MPTCP as Schema_MPTCP
 from pcapkit.protocols.transport.tcp.schema import MPTCPDSS as Schema_MPTCPDSS
 from pcapkit.protocols.transport.tcp.schema import SACK as Schema_SACK
 from pcapkit.protocols.transport.tcp.schema import TCP as Schema_TCP
+from pcapkit.protocols.transport.tcp.schema import AccurateECN as Schema_AccurateECN
 from pcapkit.protocols.transport.tcp.schema import \
     AlternateChecksumData as Schema_AlternateChecksumData
 from pcapkit.protocols.transport.tcp.schema import \
@@ -31,6 +32,8 @@ from pcapkit.protocols.transport.tcp.schema import CCEcho as Schema_CCEcho
 from pcapkit.protocols.transport.tcp.schema import CCNew as Schema_CCNew
 from pcapkit.protocols.transport.tcp.schema import Echo as Schema_Echo
 from pcapkit.protocols.transport.tcp.schema import EchoReply as Schema_EchoReply
+from pcapkit.protocols.transport.tcp.schema import \
+    EncryptionNegotiation as Schema_EncryptionNegotiation
 from pcapkit.protocols.transport.tcp.schema import EndOfOptionList as Schema_EndOfOptionList
 from pcapkit.protocols.transport.tcp.schema import FastOpenCookie as Schema_FastOpenCookie
 from pcapkit.protocols.transport.tcp.schema import MaximumSegmentSize as Schema_MaximumSegmentSize
@@ -45,6 +48,7 @@ from pcapkit.protocols.transport.tcp.schema import MPTCPJoinSYN as Schema_MPTCPJ
 from pcapkit.protocols.transport.tcp.schema import MPTCPJoinSYNACK as Schema_MPTCPJoinSYNACK
 from pcapkit.protocols.transport.tcp.schema import MPTCPPriority as Schema_MPTCPPriority
 from pcapkit.protocols.transport.tcp.schema import MPTCPRemoveAddress as Schema_MPTCPRemoveAddress
+from pcapkit.protocols.transport.tcp.schema import MPTCPSubflowReset as Schema_MPTCPSubflowReset
 from pcapkit.protocols.transport.tcp.schema import MPTCPUnknown as Schema_MPTCPUnknown
 from pcapkit.protocols.transport.tcp.schema import NoOperation as Schema_NoOperation
 from pcapkit.protocols.transport.tcp.schema import Option as Schema_Option
@@ -66,6 +70,7 @@ from pcapkit.protocols.transport.tcp.data import MPTCP as Data_MPTCP
 from pcapkit.protocols.transport.tcp.data import MPTCPDSS as Data_MPTCPDSS
 from pcapkit.protocols.transport.tcp.data import SACK as Data_SACK
 from pcapkit.protocols.transport.tcp.data import TCP as Data_TCP
+from pcapkit.protocols.transport.tcp.data import AccurateECN as Data_AccurateECN
 from pcapkit.protocols.transport.tcp.data import AlternateChecksumData as Data_AlternateChecksumData
 from pcapkit.protocols.transport.tcp.data import \
     AlternateChecksumRequest as Data_AlternateChecksumRequest
@@ -74,7 +79,11 @@ from pcapkit.protocols.transport.tcp.data import CCEcho as Data_CCEcho
 from pcapkit.protocols.transport.tcp.data import CCNew as Data_CCNew
 from pcapkit.protocols.transport.tcp.data import Echo as Data_Echo
 from pcapkit.protocols.transport.tcp.data import EchoReply as Data_EchoReply
+from pcapkit.protocols.transport.tcp.data import EncryptionNegotiation as Data_EncryptionNegotiation
 from pcapkit.protocols.transport.tcp.data import EndOfOptionList as Data_EndOfOptionList
+from pcapkit.protocols.transport.tcp.data import ENOGlobalSuboption as Data_ENOGlobalSuboption
+from pcapkit.protocols.transport.tcp.data import ENOSuboption as Data_ENOSuboption
+from pcapkit.protocols.transport.tcp.data import ENOTEPSuboption as Data_ENOTEPSuboption
 from pcapkit.protocols.transport.tcp.data import FastOpenCookie as Data_FastOpenCookie
 from pcapkit.protocols.transport.tcp.data import Flags as Data_Flags
 from pcapkit.protocols.transport.tcp.data import MaximumSegmentSize as Data_MaximumSegmentSize
@@ -90,6 +99,7 @@ from pcapkit.protocols.transport.tcp.data import MPTCPJoinSYN as Data_MPTCPJoinS
 from pcapkit.protocols.transport.tcp.data import MPTCPJoinSYNACK as Data_MPTCPJoinSYNACK
 from pcapkit.protocols.transport.tcp.data import MPTCPPriority as Data_MPTCPPriority
 from pcapkit.protocols.transport.tcp.data import MPTCPRemoveAddress as Data_MPTCPRemoveAddress
+from pcapkit.protocols.transport.tcp.data import MPTCPSubflowReset as Data_MPTCPSubflowReset
 from pcapkit.protocols.transport.tcp.data import MPTCPUnknown as Data_MPTCPUnknown
 from pcapkit.protocols.transport.tcp.data import NoOperation as Data_NoOperation
 from pcapkit.protocols.transport.tcp.data import Option as Data_Option

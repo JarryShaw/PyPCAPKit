@@ -52,7 +52,7 @@ OPTIONS = {
     'mp-fail': (ACK, '1e0c6000 0000000000000007'),
     'mp-fail-reserved': (ACK, '1e0c6abc 0000000000000007'),
     # 1214
-    'unknown-subtype': (ACK, '1e048001'),
+    'unknown-subtype': (ACK, '1e049001'),
     'unknown-subtype-longer': (ACK, '1e06f1020304 0101'),
     # 1215
     'dss-wide-small-ack': (ACK, '1e0c2003 0000000000000005'),

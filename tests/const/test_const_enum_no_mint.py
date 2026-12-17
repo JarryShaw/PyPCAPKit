@@ -397,7 +397,9 @@ RULING_CONVERTED_REGISTRIES = (
     ('pcapkit.const.reg.linktype', 'LinkType'),
     ('pcapkit.const.reg.transtype', 'TransType'),
     ('pcapkit.const.tcp.checksum', 'Checksum'),
+    ('pcapkit.const.tcp.encryption_protocol', 'EncryptionProtocol'),
     ('pcapkit.const.tcp.mp_tcp_option', 'MPTCPOption'),
+    ('pcapkit.const.tcp.mp_tcprst_reason', 'MPTCPRSTReason'),
     ('pcapkit.const.tcp.option', 'Option'),
     ('pcapkit.const.vlan.priority_level', 'PriorityLevel'),
 )
@@ -497,7 +499,9 @@ RULING_CONVERTED_WITH_REACHABLE_GAP = (
     ('pcapkit.const.reg.linktype', 'LinkType'),
     ('pcapkit.const.reg.transtype', 'TransType'),
     ('pcapkit.const.tcp.checksum', 'Checksum'),
+    ('pcapkit.const.tcp.encryption_protocol', 'EncryptionProtocol'),
     ('pcapkit.const.tcp.mp_tcp_option', 'MPTCPOption'),
+    ('pcapkit.const.tcp.mp_tcprst_reason', 'MPTCPRSTReason'),
     ('pcapkit.const.tcp.option', 'Option'),
 )
 

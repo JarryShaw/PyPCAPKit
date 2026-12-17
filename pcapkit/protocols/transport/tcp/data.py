@@ -13,8 +13,10 @@ if TYPE_CHECKING:
 
     from pcapkit.const.reg.apptype import AppType
     from pcapkit.const.tcp.checksum import Checksum
+    from pcapkit.const.tcp.encryption_protocol import EncryptionProtocol
     from pcapkit.const.tcp.flags import Flags as TCP_Flags
     from pcapkit.const.tcp.mp_tcp_option import MPTCPOption
+    from pcapkit.const.tcp.mp_tcprst_reason import MPTCPRSTReason
     from pcapkit.const.tcp.option import Option as OptionNumber
     from pcapkit.corekit.checksum.internet import ChecksumStatus
     from pcapkit.corekit.infoclass import OrderedMultiInfo
@@ -24,20 +26,20 @@ if TYPE_CHECKING:
 __all__ = [
     'TCP',
 
-    'Flags', 'SACKBlock',
+    'Flags', 'SACKBlock', 'ENOSuboption', 'ENOGlobalSuboption', 'ENOTEPSuboption',
 
     'Option',
     'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'MaximumSegmentSize', 'WindowScale',
     'SACKPermitted', 'SACK', 'Echo', 'EchoReply', 'Timestamps', 'PartialOrderConnectionPermitted',
     'PartialOrderServiceProfile', 'CC', 'CCNew', 'CCEcho', 'AlternateChecksumRequest',
     'AlternateChecksumData', 'MD5Signature', 'QuickStartResponse', 'UserTimeout',
-    'Authentication', 'FastOpenCookie',
+    'Authentication', 'FastOpenCookie', 'EncryptionNegotiation', 'AccurateECN',
 
     'MPTCPCapableFlag',
 
     'MPTCP',
     'MPTCPUnknown', 'MPTCPCapable', 'MPTCPDSS', 'MPTCPAddAddress', 'MPTCPRemoveAddress',
-    'MPTCPPriority', 'MPTCPFallback', 'MPTCPFastclose',
+    'MPTCPPriority', 'MPTCPFallback', 'MPTCPFastclose', 'MPTCPSubflowReset',
 
     'MPTCPJoin',
     'MPTCPJoinSYN', 'MPTCPJoinSYNACK', 'MPTCPJoinACK',
@@ -416,6 +418,91 @@ class FastOpenCookie(Option):
         def __init__(self, kind: 'OptionNumber', length: 'int', cookie: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
+class ENOSuboption(Data):
+    """Data model for TCP encryption negotiation suboption.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+
+@info_final
+class ENOGlobalSuboption(ENOSuboption):
+    """Data model for TCP encryption negotiation global suboption.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Passive role bit (``b``).
+    passive: 'bool'
+    #: Application-aware bit (``a``).
+    aware: 'bool'
+    #: Zero bits (``z1`` to ``z3``).
+    reserved: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, passive: 'bool', aware: 'bool', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class ENOTEPSuboption(ENOSuboption):
+    """Data model for TCP encryption negotiation TEP identifier suboption.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: TEP identifier.
+    tep: 'EncryptionProtocol'
+    #: Suboption data, :obj:`None` where ``v`` is unset.
+    data: 'Optional[bytes]'
+    #: Whether a length byte sizes ``data``.
+    explicit: 'bool'
+
+    if TYPE_CHECKING:
+        def __init__(self, tep: 'EncryptionProtocol', data: 'Optional[bytes]', explicit: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class EncryptionNegotiation(Option):
+    """Data model for TCP encryption negotiation option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Suboptions of a SYN segment's option, in order.
+    suboptions: 'tuple[ENOSuboption, ...]'
+    #: Octets not read as suboptions, i.e. all of them outside a SYN segment
+    #: or where a length byte makes the option ignored.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'OptionNumber', length: 'int', suboptions: 'tuple[ENOSuboption, ...]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class AccurateECN(Option):
+    """Data model for TCP accurate ECN option, of either order.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: ECT(0) byte counter field (``EE0B``), :obj:`None` where the Length leaves it out.
+    ee0b: 'Optional[int]'
+    #: CE byte counter field (``ECEB``), :obj:`None` where the Length leaves it out.
+    eceb: 'Optional[int]'
+    #: ECT(1) byte counter field (``EE1B``), :obj:`None` where the Length leaves it out.
+    ee1b: 'Optional[int]'
+    #: Octets past the whole fields, which a receiver ignores.
+    padding: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'OptionNumber', length: 'int', ee0b: 'Optional[int]', eceb: 'Optional[int]', ee1b: 'Optional[int]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
 class MPTCP(Option):
     """Data model for TCP MPTCP option."""
 
@@ -635,3 +722,22 @@ class MPTCPFastclose(MPTCP):
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', reserved: 'int', rkey: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class MPTCPSubflowReset(MPTCP):
+    """Data model for TCP ``MP_TCPRST`` option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Flags ``U``, ``V`` and ``W``.
+    reserved: 'int'
+    #: Transient flag (``T``).
+    transient: 'bool'
+    #: Reason code.
+    reason: 'MPTCPRSTReason'
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', reserved: 'int', transient: 'bool', reason: 'MPTCPRSTReason') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

@@ -27,13 +27,8 @@ class TCPCodesTests(_ledger.CodesLedger):
             'Selective_Negative_Acknowledgements',
             'Record_Boundaries',
             'Corruption_experienced',
-            'Encryption_Negotiation',
-            'Accurate_ECN_Order_0',
-            'Accurate_ECN_Order_1',
         ),
-        'tcp-mptcp': (
-            'MP_TCPRST',
-        ),
+        'tcp-mptcp': (),
     }
     FORMATLESS = {
         'tcp-option': {

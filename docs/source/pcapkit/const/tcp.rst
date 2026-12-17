@@ -14,6 +14,10 @@
      - TCP Option Kind Numbers [*]_
    * - :class:`TCP_Flags <pcapkit.const.tcp.flags.Flags>`
      - TCP Header Flags [*]_
+   * - :class:`TCP_EncryptionProtocol <pcapkit.const.tcp.encryption_protocol.EncryptionProtocol>`
+     - TCP Encryption Protocol Identifiers [*]_
+   * - :class:`TCP_MPTCPRSTReason <pcapkit.const.tcp.mp_tcprst_reason.MPTCPRSTReason>`
+     - MPTCP MP_TCPRST Reason Codes [*]_
 
 TCP Checksum
 ============
@@ -69,9 +73,39 @@ Generated from :class:`pcapkit.vendor.tcp.flags.Flags`.
    :undoc-members:
    :show-inheritance:
 
+TCP Encryption Protocol Identifiers
+===================================
+
+.. module:: pcapkit.const.tcp.encryption_protocol
+
+Generated from :class:`pcapkit.vendor.tcp.encryption_protocol.EncryptionProtocol`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.tcp.encryption_protocol.EncryptionProtocol
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+MPTCP MP_TCPRST Reason Codes
+============================
+
+.. module:: pcapkit.const.tcp.mp_tcprst_reason
+
+Generated from :class:`pcapkit.vendor.tcp.mp_tcprst_reason.MPTCPRSTReason`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.tcp.mp_tcprst_reason.MPTCPRSTReason
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/tcp-parameters/tcp-parameters.xhtml#tcp-parameters-2
 .. [*] https://www.iana.org/assignments/tcp-parameters/tcp-parameters.xhtml#mptcp-option-subtypes
 .. [*] https://www.iana.org/assignments/tcp-parameters/tcp-parameters.xhtml#tcp-parameters-1
 .. [*] https://www.iana.org/assignments/tcp-parameters/tcp-parameters.xhtml#tcp-header-flags
+.. [*] https://www.iana.org/assignments/tcp-parameters/tcp-parameters.xhtml#tcp-encryption
+.. [*] https://www.iana.org/assignments/tcp-parameters/tcp-parameters.xhtml#mptcp-mp-tcprst-reason-codes

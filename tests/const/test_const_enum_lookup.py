@@ -101,6 +101,8 @@ EXPECTED_TO_REJECT_ZERO = frozenset({
     'pcapkit.const.rip.ripng_command.RIPngCommand',
     # An RFC 5321 Section 4.2 Reply-code opens with a digit of 2 to 5 (#2960).
     'pcapkit.const.smtp.reply_code.ReplyCode',
+    # A TCP-ENO TEP identifier is of 0x20 to 0x7f, a lower octet a global suboption (RFC 8547 section 4.1; #2987).
+    'pcapkit.const.tcp.encryption_protocol.EncryptionProtocol',
 })
 
 #: The four Mobility Header flag enumerations of GitHub issue #623, as
