@@ -18,6 +18,16 @@
      - IPv6 Neighbor Discovery Option Formats [*]_
    * - :class:`ICMPv6_RouterPreference <pcapkit.const.icmpv6.router_preference.RouterPreference>`
      - Router Selection Preferences [*]_
+   * - :class:`ICMPv6_Qtype <pcapkit.const.icmpv6.qtype.Qtype>`
+     - ICMPv6 Node Information Qtypes [*]_
+   * - :class:`ICMPv6_AROStatus <pcapkit.const.icmpv6.aro_status.AROStatus>`
+     - Address Registration Option Status Values [*]_
+   * - :class:`ICMPv6_DuplicateAddressRequestCodeSuffix <pcapkit.const.icmpv6.duplicate_address_request_code_suffix.DuplicateAddressRequestCodeSuffix>`
+     - ICMPv6 Duplicate Address Request Code Suffixes [*]_
+   * - :class:`ICMPv6_DuplicateAddressConfirmationCodeSuffix <pcapkit.const.icmpv6.duplicate_address_confirmation_code_suffix.DuplicateAddressConfirmationCodeSuffix>`
+     - ICMPv6 Duplicate Address Confirmation Code Suffixes [*]_
+   * - :class:`ICMPv6_PField <pcapkit.const.icmpv6.p_field.PField>`
+     - ICMPv6 P-Field Values [*]_
 
 .. versionadded:: 1.6.0
 
@@ -97,6 +107,76 @@ Generated from :class:`pcapkit.vendor.icmpv6.router_preference.RouterPreference`
    :undoc-members:
    :show-inheritance:
 
+ICMPv6 Node Information Qtypes
+===============================
+
+.. module:: pcapkit.const.icmpv6.qtype
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.qtype.Qtype`.
+
+.. autoclass:: pcapkit.const.icmpv6.qtype.Qtype
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Address Registration Option Status Values
+==========================================
+
+.. module:: pcapkit.const.icmpv6.aro_status
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.aro_status.AROStatus`.
+
+.. autoclass:: pcapkit.const.icmpv6.aro_status.AROStatus
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMPv6 Duplicate Address Request Code Suffixes
+===============================================
+
+.. module:: pcapkit.const.icmpv6.duplicate_address_request_code_suffix
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.duplicate_address_request_code_suffix.DuplicateAddressRequestCodeSuffix`.
+
+.. autoclass:: pcapkit.const.icmpv6.duplicate_address_request_code_suffix.DuplicateAddressRequestCodeSuffix
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMPv6 Duplicate Address Confirmation Code Suffixes
+====================================================
+
+.. module:: pcapkit.const.icmpv6.duplicate_address_confirmation_code_suffix
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.duplicate_address_confirmation_code_suffix.DuplicateAddressConfirmationCodeSuffix`.
+
+.. autoclass:: pcapkit.const.icmpv6.duplicate_address_confirmation_code_suffix.DuplicateAddressConfirmationCodeSuffix
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMPv6 P-Field Values
+======================
+
+.. module:: pcapkit.const.icmpv6.p_field
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.p_field.PField`.
+
+.. autoclass:: pcapkit.const.icmpv6.p_field.PField
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-types
@@ -105,3 +185,8 @@ Generated from :class:`pcapkit.vendor.icmpv6.router_preference.RouterPreference`
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-type-4
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-5
 .. [*] https://www.rfc-editor.org/rfc/rfc4191.html#section-2.1
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-10
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#address-registration
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-157-code-suffix
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-158-code-suffix
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#p-field-values

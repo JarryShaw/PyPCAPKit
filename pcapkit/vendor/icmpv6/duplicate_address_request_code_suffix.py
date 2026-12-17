@@ -1,0 +1,29 @@
+# -*- coding: utf-8 -*-
+"""ICMPv6 Duplicate Address Request Code Suffixes
+====================================================
+
+.. module:: pcapkit.vendor.icmpv6.duplicate_address_request_code_suffix
+
+This module contains the vendor crawler for **ICMPv6 Duplicate Address Request
+Code Suffixes**, which is automatically generating
+:class:`pcapkit.const.icmpv6.duplicate_address_request_code_suffix.DuplicateAddressRequestCodeSuffix`.
+
+"""
+
+from pcapkit.vendor.default import Vendor
+
+__all__ = ['DuplicateAddressRequestCodeSuffix']
+
+
+class DuplicateAddressRequestCodeSuffix(Vendor):
+    """ICMPv6 Duplicate Address Request Code Suffixes [:rfc:`8505`]"""
+
+    #: Value limit checker. The suffix is the Code's four low bits
+    #: (:rfc:`8505#section-4.2`).
+    FLAG = 'isinstance(value, int) and 0 <= value <= 15'
+    #: Link to registry.
+    LINK = 'https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters-codes-type-157-code-suffix.csv'
+
+
+if __name__ == '__main__':
+    DuplicateAddressRequestCodeSuffix()

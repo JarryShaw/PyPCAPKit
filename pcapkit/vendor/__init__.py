@@ -228,6 +228,8 @@ __all__ = [
     # ICMPv6
     'ICMPv6_Type', 'ICMPv6_DestinationUnreachableCode', 'ICMPv6_TimeExceededCode',
     'ICMPv6_ParameterProblemCode', 'ICMPv6_NDOption', 'ICMPv6_RouterPreference',
+    'ICMPv6_Qtype', 'ICMPv6_AROStatus', 'ICMPv6_DuplicateAddressRequestCodeSuffix',
+    'ICMPv6_DuplicateAddressConfirmationCodeSuffix', 'ICMPv6_PField',
     # IEEE 802.11
     'IEEE802_11_Type', 'IEEE802_11_ManagementSubtype', 'IEEE802_11_ControlSubtype',
     'IEEE802_11_DataSubtype', 'IEEE802_11_ExtensionSubtype', 'IEEE802_11_ElementID',
