@@ -30,7 +30,7 @@ __all__ = [
     'ICMPv6Type', 'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'NodeInformation', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
+    'Redirect', 'RouterRenumbering', 'NodeInformation', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
     'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
@@ -146,6 +146,26 @@ if TYPE_CHECKING:
         scaled_lifetime: int
         #: Prefix Length Code.
         plc: int
+
+    class RouterRenumberingFlags(TypedDict):
+        """Flags of a Router Renumbering message (:rfc:`2894#section-3.1`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Test command.
+        t_flag: int
+        #: Result requested.
+        r_flag: int
+        #: All interfaces.
+        a_flag: int
+        #: Site-specific.
+        s_flag: int
+        #: Processed previously.
+        p_flag: int
+        #: Reserved.
+        res: int
 
     class HAADFlags(TypedDict):
         """Home Agent Address Discovery flags and Reserved (:rfc:`3963#section-7.1`, :rfc:`3963#section-7.2`).
@@ -2066,6 +2086,39 @@ class Redirect(ICMPv6Type, code=Enum_Type.Redirect_Message):
         def __init__(self, reserved: 'bytes', target_address: 'IPv6Address | str | bytes | int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      destination_address: 'IPv6Address | str | bytes | int',
                      options: 'list[NDOption | bytes]') -> 'None': ...
+
+
+@schema_final
+class RouterRenumbering(ICMPv6Type, code=Enum_Type.Router_Renumbering):
+    """Header schema for ICMPv6 Router Renumbering message (:rfc:`2894#section-3.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: SequenceNumber.
+    seq: 'int' = UInt32Field()
+    #: SegmentNumber.
+    segment: 'int' = UInt8Field()
+    #: Flags.
+    flags: 'RouterRenumberingFlags' = BitField(length=1, namespace={
+        't_flag': (0, 1),
+        'r_flag': (1, 1),
+        'a_flag': (2, 1),
+        's_flag': (3, 1),
+        'p_flag': (4, 1),
+        'res': (5, 3),
+    })
+    #: MaxDelay.
+    max_delay: 'int' = UInt16Field()
+    #: reserved.
+    reserved: 'bytes' = PaddingField(length=4)
+    #: RR Message Body.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, seq: 'int', segment: 'int', flags: 'RouterRenumberingFlags', max_delay: 'int',  # pylint: disable=super-init-not-called,unused-argument
+                     reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @schema_final

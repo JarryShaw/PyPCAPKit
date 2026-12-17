@@ -30,10 +30,12 @@ __all__ = [
     'Unknown', 'DestinationUnreachable', 'PacketTooBig', 'TimeExceeded',
     'ParameterProblem', 'Echo', 'MLDv1', 'MLDv2Query', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
-    'Redirect', 'NodeInformationQuery', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
+    'Redirect', 'RouterRenumbering', 'NodeInformationQuery',
+    'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
     'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
+    'UsePrefixPart', 'PrefixControlOperation', 'MatchReport',
     'MulticastAddressRecord', 'NodeName', 'ILNPLocator', 'MPLSeedInfo',
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
@@ -519,6 +521,157 @@ class Redirect(ICMPv6):
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      reserved: 'bytes', target_address: 'IPv6Address', destination_address: 'IPv6Address',
                      options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+
+
+@info_final
+class UsePrefixPart(Data):
+    """Data model for a Use-Prefix Part of a Prefix Control Operation (:rfc:`2894#section-3.2.1.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: UseLen, the initial bits of :attr:`use_prefix` the New Prefix takes.
+    use_len: 'int'
+    #: KeepLen, the bits of the Matched Prefix it keeps after them.
+    keep_len: 'int'
+    #: FlagMask, the Prefix Information flags :attr:`ra_flags` sets.
+    flag_mask: 'int'
+    #: RAFlags, the values it sets them to.
+    ra_flags: 'int'
+    #: Valid Lifetime, in seconds.
+    valid_lifetime: 'int'
+    #: Preferred Lifetime, in seconds.
+    preferred_lifetime: 'int'
+    #: V flag, the valid lifetime decremented in real time.
+    v_flag: 'bool'
+    #: P flag, the preferred lifetime decremented in real time.
+    p_flag: 'bool'
+    #: reserved, the 30 bits after the flags, as captured.
+    reserved: 'int'
+    #: UsePrefix.
+    use_prefix: 'IPv6Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, use_len: 'int', keep_len: 'int', flag_mask: 'int', ra_flags: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     valid_lifetime: 'int', preferred_lifetime: 'int', v_flag: 'bool', p_flag: 'bool',  # pylint: disable=unused-argument
+                     reserved: 'int', use_prefix: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class PrefixControlOperation(Data):
+    """Data model for a Prefix Control Operation of a Router Renumbering message (:rfc:`2894#section-3.2.1`).
+
+    The fields of its Match-Prefix Part (:rfc:`2894#section-3.2.1.1`), then
+    its Use-Prefix Parts.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: OpCode, 1 for ADD, 2 for CHANGE and 3 for SET-GLOBAL.
+    opcode: 'int'
+    #: OpLength, the operation's length in units of 8 octets.
+    oplength: 'int'
+    #: Ordinal.
+    ordinal: 'int'
+    #: MatchLen, the initial bits of :attr:`match_prefix` significant in
+    #: matching.
+    match_len: 'int'
+    #: MinLen, the shortest configured prefix eligible for matching.
+    min_len: 'int'
+    #: MaxLen, the longest configured prefix eligible for matching.
+    max_len: 'int'
+    #: reserved, as captured.
+    reserved: 'bytes'
+    #: MatchPrefix.
+    match_prefix: 'IPv6Address'
+    #: Use-Prefix Parts.
+    use_prefixes: 'tuple[UsePrefixPart, ...]'
+    #: Octets :attr:`oplength` counts past the whole Use-Prefix Parts, as
+    #: captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, opcode: 'int', oplength: 'int', ordinal: 'int', match_len: 'int', min_len: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     max_len: 'int', reserved: 'bytes', match_prefix: 'IPv6Address',  # pylint: disable=unused-argument
+                     use_prefixes: 'tuple[UsePrefixPart, ...]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class MatchReport(Data):
+    """Data model for a Match Report of a Router Renumbering Result message (:rfc:`2894#section-3.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: reserved, the 14 bits ahead of the flags, as captured.
+    reserved: 'int'
+    #: B flag, set where a field of the operation was out of bounds.
+    b_flag: 'bool'
+    #: F flag, set where a Use-Prefix Part of the operation was not honored.
+    f_flag: 'bool'
+    #: Ordinal, copied from the operation.
+    ordinal: 'int'
+    #: MatchedLen, the length of :attr:`matched_prefix`.
+    matched_len: 'int'
+    #: InterfaceIndex, the interface the prefix was configured on.
+    interface_index: 'int'
+    #: MatchedPrefix.
+    matched_prefix: 'IPv6Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', b_flag: 'bool', f_flag: 'bool', ordinal: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     matched_len: 'int', interface_index: 'int', matched_prefix: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class RouterRenumbering(ICMPv6):
+    """Data model for ICMPv6 Router Renumbering message (type 138).
+
+    ``code`` is read as a bare :obj:`int`: 0 for a Command, 1 for a Result and
+    255 for a Sequence Number Reset (:rfc:`2894#section-3.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: SequenceNumber.
+    seq: 'int'
+    #: SegmentNumber, telling apart the messages of one SequenceNumber.
+    segment: 'int'
+    #: T flag, a Test command.
+    t_flag: 'bool'
+    #: R flag, a Result requested.
+    r_flag: 'bool'
+    #: A flag, for all interfaces.
+    a_flag: 'bool'
+    #: S flag, site-specific.
+    s_flag: 'bool'
+    #: P flag, processed previously.
+    p_flag: 'bool'
+    #: res, the three bits after the flags, as captured.
+    res: 'int'
+    #: MaxDelay, in milliseconds.
+    max_delay: 'int'
+    #: reserved, as captured.
+    reserved: 'bytes'
+    #: Prefix Control Operations of a Command; none where they are not read,
+    #: see
+    #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_router_renumbering`.
+    operations: 'tuple[PrefixControlOperation, ...]'
+    #: Match Reports of a Result; none where they are not read.
+    reports: 'tuple[MatchReport, ...]'
+    #: Octets in place of the entries where they are not read, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     seq: 'int', segment: 'int', t_flag: 'bool', r_flag: 'bool', a_flag: 'bool', s_flag: 'bool',  # pylint: disable=unused-argument
+                     p_flag: 'bool', res: 'int', max_delay: 'int', reserved: 'bytes',  # pylint: disable=unused-argument
+                     operations: 'tuple[PrefixControlOperation, ...]', reports: 'tuple[MatchReport, ...]',  # pylint: disable=unused-argument
+                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @info_final

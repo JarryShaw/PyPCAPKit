@@ -82,6 +82,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     RouteInformationOption as Schema_RouteInformationOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     RouterAdvertisement as Schema_RouterAdvertisement
+from pcapkit.protocols.internet.icmpv6.schema import RouterRenumbering as Schema_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schema_RouterSolicitation
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
@@ -113,6 +114,7 @@ from pcapkit.protocols.internet.icmpv6.data import \
     InverseNeighborDiscovery as Data_InverseNeighborDiscovery
 from pcapkit.protocols.internet.icmpv6.data import \
     LinkLayerAddressOption as Data_LinkLayerAddressOption
+from pcapkit.protocols.internet.icmpv6.data import MatchReport as Data_MatchReport
 from pcapkit.protocols.internet.icmpv6.data import MLDv1 as Data_MLDv1
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Query as Data_MLDv2Query
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Report as Data_MLDv2Report
@@ -136,6 +138,8 @@ from pcapkit.protocols.internet.icmpv6.data import PacketTooBig as Data_PacketTo
 from pcapkit.protocols.internet.icmpv6.data import ParameterProblem as Data_ParameterProblem
 from pcapkit.protocols.internet.icmpv6.data import PREF64Option as Data_PREF64Option
 from pcapkit.protocols.internet.icmpv6.data import \
+    PrefixControlOperation as Data_PrefixControlOperation
+from pcapkit.protocols.internet.icmpv6.data import \
     PrefixInformationOption as Data_PrefixInformationOption
 from pcapkit.protocols.internet.icmpv6.data import \
     RAFlagsExtensionOption as Data_RAFlagsExtensionOption
@@ -147,9 +151,11 @@ from pcapkit.protocols.internet.icmpv6.data import \
 from pcapkit.protocols.internet.icmpv6.data import \
     RouteInformationOption as Data_RouteInformationOption
 from pcapkit.protocols.internet.icmpv6.data import RouterAdvertisement as Data_RouterAdvertisement
+from pcapkit.protocols.internet.icmpv6.data import RouterRenumbering as Data_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.data import RouterSolicitation as Data_RouterSolicitation
 from pcapkit.protocols.internet.icmpv6.data import TimeExceeded as Data_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.data import Unknown as Data_Unknown
 from pcapkit.protocols.internet.icmpv6.data import UnknownOption as Data_UnknownOption
+from pcapkit.protocols.internet.icmpv6.data import UsePrefixPart as Data_UsePrefixPart
 
 __all__ = ['ICMPv6']

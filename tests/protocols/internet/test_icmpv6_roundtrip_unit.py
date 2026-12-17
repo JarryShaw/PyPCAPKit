@@ -247,25 +247,26 @@ class ICMPv6RoundTripTests(unittest.TestCase):
         # ``.get`` rather than ``[...]``: a defaultdict lookup by subscript
         # would insert the default and make the registration below warn about
         # "already registered" for a code that, from the caller's side, never
-        # was.
-        original = ICMPv6.__type__.get(Type.Router_Renumbering)
+        # was. A private-experimentation type (RFC 4443 section 2.1) has no
+        # format shipped for it (#3752).
+        original = ICMPv6.__type__.get(Type.Private_experimentation_200)
         try:
-            ICMPv6.register_type(Type.Router_Renumbering, (custom_parser, custom_constructor))
+            ICMPv6.register_type(Type.Private_experimentation_200, (custom_parser, custom_constructor))
 
-            packet = bytes.fromhex('8a00' '0000') + bytes(12)
+            packet = bytes.fromhex('c800' '0000') + bytes(12)
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 parsed = ICMPv6(io.BytesIO(packet), len(packet))
             self.assertEqual(parsed.info.data, b'custom-parsed')
 
             proto = object.__new__(ICMPv6)
-            schema = proto.make(type=Type.Router_Renumbering, code=0, checksum=b'\x00\x00', body={})
+            schema = proto.make(type=Type.Private_experimentation_200, code=0, checksum=b'\x00\x00', body={})
             self.assertEqual(schema.data.data, b'custom-made')
         finally:
             if original is None:
-                ICMPv6.__type__.pop(Type.Router_Renumbering, None)
+                ICMPv6.__type__.pop(Type.Private_experimentation_200, None)
             else:
-                ICMPv6.__type__[Type.Router_Renumbering] = original
+                ICMPv6.__type__[Type.Private_experimentation_200] = original
 
     def test_make_error_messages_use_the_shared_alias(self) -> None:
         """The shared make path words its errors with ``alias``, which is ``ICMPv6`` here."""
@@ -289,7 +290,8 @@ class ICMPv6RoundTripTests(unittest.TestCase):
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        code = Type.Router_Renumbering
+        # A private-experimentation type (RFC 4443 section 2.1), which no format is shipped for (#3752).
+        code = Type.Private_experimentation_200
         original = ICMPv6.__type__.get(code)
         try:
             ICMPv6.register_type(code, 'none')

@@ -54,7 +54,8 @@ class RegisterICMPTypeTests(unittest.TestCase):
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        code = Type.Router_Renumbering
+        # A private-experimentation type (RFC 4443 section 2.1), which no format is shipped for (#3752).
+        code = Type.Private_experimentation_200
         original = ICMPv6.__type__.get(code)
         try:
             register_icmp_type(code, 'none')

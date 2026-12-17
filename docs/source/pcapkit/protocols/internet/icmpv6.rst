@@ -28,9 +28,9 @@ Octets      Bits        Name                    Description
    and the ICMP Extension Structure after the original datagram field; the
    Experimental Mobility message of :rfc:`4065` and the Extended Echo Request
    and Reply of :rfc:`8335` are read and made (:issue:`3750`), and so are the
-   Multicast Router Discovery messages of :rfc:`4286`, the ILNPv6 Locator
-   Update of :rfc:`6743` and the MPL Control Message of :rfc:`7731`
-   (:issue:`3752`).
+   Router Renumbering message of :rfc:`2894`, the Multicast Router Discovery
+   messages of :rfc:`4286`, the ILNPv6 Locator Update of :rfc:`6743` and the
+   MPL Control Message of :rfc:`7731` (:issue:`3752`).
 
    The Home Agent Address Discovery messages of :rfc:`6275` and :rfc:`3963`
    are read and made (:issue:`3751`).
@@ -84,6 +84,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_neighbor_solicitation
    .. automethod:: _read_data_type_neighbor_advertisement
    .. automethod:: _read_data_type_redirect
+   .. automethod:: _read_data_type_router_renumbering
    .. automethod:: _read_data_type_node_information_query
    .. automethod:: _read_data_type_inverse_neighbor_discovery
    .. automethod:: _read_data_type_mldv2_report
@@ -124,6 +125,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data_type_neighbor_solicitation
    .. automethod:: _make_data_type_neighbor_advertisement
    .. automethod:: _make_data_type_redirect
+   .. automethod:: _make_data_type_router_renumbering
    .. automethod:: _make_data_type_node_information_query
    .. automethod:: _make_data_type_inverse_neighbor_discovery
    .. automethod:: _make_data_type_mldv2_report
@@ -154,6 +156,9 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_address_record
    .. automethod:: _make_ilnp_locator
    .. automethod:: _make_mpl_seed
+   .. automethod:: _make_prefix_control_operation
+   .. automethod:: _make_use_prefix_part
+   .. automethod:: _make_match_report
    .. automethod:: _read_nd_options
    .. automethod:: _make_nd_options
    .. automethod:: _nd_option_maker
@@ -899,6 +904,62 @@ define no flag or Data there.
        ``Raw`` where they are fewer than ``icmp6typesminhdrlen`` gives for the
        type, 24 for an MLDv1 message and 8 for an MLDv2 Report (:issue:`3471`,
        :issue:`3523`) (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Router Renumbering message's body,
+       :meth:`ICMPv6._read_data_type_router_renumbering
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_router_renumbering>`
+     - unset
+     - a Command's is read as Prefix Control Operations, each the octets its
+       OpLength counts: a Match-Prefix Part, the whole Use-Prefix Parts they
+       hold, and the rest as its ``data``; a Result's as Match Reports
+       (:rfc:`2894#section-3.2`, :rfc:`2894#section-3.3`); and a Sequence
+       Number Reset's is kept as ``data``, as any other Code's is, since
+       :rfc:`2894#section-5` lays out none. An OpCode other than 1 to 3, an
+       OpLength not of the form 4N+3, an Ordinal repeated in a Command, a
+       UseLen and KeepLen past 128 together, or a UsePrefix of multicast or
+       link-local form, is warned of on a parse and a rebuild and refused on
+       construction (:rfc:`2894#section-3.2.1.1`,
+       :rfc:`2894#section-3.2.1.2`, :rfc:`2894#section-4.2`); an entry past
+       the message, or an OpLength short of its Match-Prefix Part, is
+       refused, so kept as ``Raw`` behind IPv6
+   * -
+     - ``wireshark``
+     - a Command's is read and built as one Match-Prefix Part then Use-Prefix
+       Parts to its end, whatever its OpLength, and the values above silently,
+       as ``dissect_rrenum`` reads it so and flags none of them; a Use-Prefix
+       Part past the message is refused, as it throws there
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Router Renumbering message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads no Router Renumbering message
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Router Renumbering message's MatchLen or MatchedLen past 128,
+       :meth:`ICMPv6._read_data_type_router_renumbering
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_router_renumbering>`
+     - unset
+     - a MatchLen is warned of on a parse and a rebuild and refused on
+       construction, as :rfc:`2894#section-3.2.1.1` and
+       :rfc:`2894#section-4.2` bound it; a MatchedLen is warned of on a parse,
+       a rebuild and a construction, and built, as an anomaly
+       (:issue:`3234`): :rfc:`2894#section-3.3` defines it as the Matched
+       Prefix's length but sets it no bound, though a prefix's length is 0 to
+       128 (:rfc:`2894#section-2.1`)
+   * -
+     - ``wireshark``
+     - as unset, as for a value its engine flags (:issue:`3316`):
+       ``dissect_rrenum`` flags "MatchLen is greater than 128" and "MatchedLen
+       is greater than 128" (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Router Renumbering message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads no Router Renumbering message
+       (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Home Agent Address Discovery message the capture cuts, or its
        IPv6 Payload Length declares, short of its fixed part,
        :meth:`ICMPv6.unpack
@@ -1157,6 +1218,10 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.RouterRenumbering
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.NodeInformation
    :members:
    :show-inheritance:
@@ -1337,6 +1402,10 @@ Type Stubs
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.RouterRenumberingFlags
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.HAADFlags
    :members:
    :show-inheritance:
@@ -1395,6 +1464,22 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.MulticastAddressRecord
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.RouterRenumbering
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.PrefixControlOperation
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.UsePrefixPart
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.MatchReport
    :members:
    :show-inheritance:
 
