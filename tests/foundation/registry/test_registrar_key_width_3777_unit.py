@@ -12,10 +12,8 @@ refuses a key outside it before any registry is written.
   range, and takes ``0`` and the top; one no enum names refuses any key but a bare
   ``int`` too, ``2.0`` included (#2511).
 * :class:`ProtocolCodeWidthTests` -- ``register_protocol_code``, the ``code=``
-  path, does the same. For a registry no enum names it refuses only a key no
-  frame can carry, one equal to no ``int`` in the field, and registers any other
-  as given, as ruled in review of #3785 (#3777); it leaves one whose owner
-  declares neither unchecked.
+  path, does the same, with the registrar's message (#3789), and leaves a key
+  whose owner declares neither unchecked.
 * :class:`WidthDeclarationTests` -- the declarations, against the fields' RFCs.
 
 """
@@ -227,7 +225,7 @@ class RegistrarWidthTests(WidthTestCase):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ProtocolCodeWidthTests(WidthTestCase):
-    """The ``code=`` path: as the owner's registrar where an enum names the registry."""
+    """The ``code=`` path: as the owner's registrar."""
 
     def test_a_key_past_the_field_is_refused_and_writes_nothing(self) -> 'None':
         from pcapkit.foundation.registry.protocols import register_protocol_code
@@ -263,47 +261,29 @@ class ProtocolCodeWidthTests(WidthTestCase):
         self._assert_refused(lambda: register_protocol_code(Raw, [{udp: 0xFFFF}, {tcp: 0x10000}]),
                              refusal(TCP, 0x10000))
 
-    def test_a_registry_no_enum_names_registers_a_key_an_int_in_it_equals(self) -> 'None':
-        """Registered as given, and found by the ``int`` it equals, though its registrar
-        refuses each one, as ruled in review of #3785 (#3777)."""
+    def test_a_registry_no_enum_names_refuses_what_its_registrar_refuses(self) -> 'None':
+        """A key a frame finds by the ``int`` it equals included, such as ``True`` or
+        ``2.0``, with the registrar's message (#3789)."""
+        from pcapkit.foundation.registry import protocols as registrars
         from pcapkit.foundation.registry.protocols import register_protocol_code
         from pcapkit.protocols.misc.raw.protocol import Raw
+        from pcapkit.utilities.exceptions import RegistryError
 
-        for owner in KINDLESS:
-            destination = resolve(owner)
-            table = vars(destination)['__proto__']
-            top = (1 << OWNERS[owner][0]) - 1
-            cases = ((True, 1), (socket.AF_INET, 2), (2.0, 2), (Decimal(2), 2), (Fraction(4, 2), 2),
-                     (complex(2), 2), (float(top), top))
-            for code, value in cases:
-                with self.subTest(destination=destination.__name__, code=code):
-                    # NOTE: a dict keeps the key it holds for an equal one, so drop that first.
-                    for stored in [key for key in table if key == value]:
-                        del table[stored]
-                    with warnings.catch_warnings():
-                        warnings.simplefilter('ignore')
-                        register_protocol_code(Raw, {destination: code})
-                    self.assertIs(table[value], Raw)
-                    found = [key for key in table if key == value]
-                    self.assertEqual(len(found), 1)
-                    self.assertIs(found[0], code)
-
-    def test_a_registry_no_enum_names_refuses_a_key_no_frame_carries(self) -> 'None':
-        """One equal to no ``int`` in the field, an ``int`` enum member outside it
-        included, naming the registry and its range."""
-        from pcapkit.foundation.registry.protocols import register_protocol_code
-        from pcapkit.protocols.misc.raw.protocol import Raw
-
-        for owner in KINDLESS:
-            destination = resolve(owner)
-            bits, _ = OWNERS[owner]
-            cases = ('2', 2.5, Plain.TWO, Index(), float('nan'), float('inf'), complex(2, 1), [2],
-                     -1, 1 << bits, float(1 << bits), Past(1 << bits))
+        for name, owners, _ in REGISTRARS:
+            if owners[0] not in KINDLESS:
+                continue
+            destination = resolve(owners[0])
+            bits, _ = OWNERS[owners[0]]
+            cases = (True, socket.AF_INET, 2.0, Decimal(2), Fraction(4, 2), complex(2),
+                     float((1 << bits) - 1), '2', 2.5, Plain.TWO, Index(), float('nan'), float('inf'),
+                     complex(2, 1), [2], -1, 1 << bits, float(1 << bits), Past(1 << bits))
             for code in cases:
                 with self.subTest(destination=destination.__name__, code=code):
+                    with self.assertRaises(RegistryError) as caught:
+                        getattr(registrars, name)(code, Raw)
                     self._assert_refused(
                         lambda dest=destination, key=code: register_protocol_code(Raw, {dest: key}),
-                        refusal(owner, code))
+                        rf'^{re.escape(str(caught.exception))}$')
 
     def test_an_owner_declaring_neither_is_not_checked(self) -> 'None':
         """``ProtocolBase``'s map, which ``Raw`` shares, declares no pairing and no

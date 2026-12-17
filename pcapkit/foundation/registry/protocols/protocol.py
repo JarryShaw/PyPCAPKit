@@ -443,13 +443,11 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
             its owner's ``__proto_bits__`` is refused too (:issue:`3777`). An
             owner declaring a ``__proto_bits__`` but no pairing, as
             :class:`~pcapkit.protocols.link.loopback.protocol.Loopback` does,
-            refuses only a key no frame can carry, one outside the field or
-            equal to no :class:`int` in it, such as ``'2'`` or ``2.5``, as ruled
-            in review of :pr:`3785` (:issue:`3777`). Any other is registered as
-            given, a :class:`bool`, an :class:`int` enum member or ``2.0``
-            included, though its registrar refuses them. One declaring neither
-            is not checked. Every target is checked before any is registered, so
-            a rejected ``code`` leaves every registry as it was (:issue:`2268`).
+            refuses any key but a bare :class:`int` in the field, a
+            :class:`bool`, an enum member and ``2.0`` included, as its registrar
+            does (:issue:`3789`). One declaring neither is not checked. Every
+            target is checked before any is registered, so a rejected ``code``
+            leaves every registry as it was (:issue:`2268`).
 
     """
     targets = list(_iter_code_targets(code))
@@ -466,14 +464,8 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
             kind, number = pairing
             _check_code(key, kind, owner, number=number)
         elif '__proto_bits__' in vars(owner):
-            # NOTE: refuse a key only if no int in the field equals it, as ruled in review of #3785
-            # (#3777); #3789 tracks giving ``code=`` the registrar's rule.
-            bits = vars(owner)['__proto_bits__']
-            if not _frame_can_carry(key, bits):
-                shown = (f'a member of {type(key).__name__}: {key!r}'
-                         if isinstance(key, (enum.Enum, aenum.Enum)) else repr(key))
-                raise RegistryError(f'{owner.__name__}: code must be an int from 0 to '
-                                    f'{(1 << bits) - 1}, not {shown}')
+            # NOTE: a registry no enum names takes a bare int alone, as its registrar does (#2511, #3789).
+            _check_code(key, None, owner)
 
     for destination, key in targets:
         destination.register(key, protocol)
@@ -542,35 +534,6 @@ def _check_code(code: 'Any', kind: 'Optional[type]', target: 'Type[ProtocolBase]
         raise RegistryError(f'{target.__name__}: code must be {expected}, not a member of '
                             f'{type(code).__name__}: {code!r}')
     raise RegistryError(f'{target.__name__}: code must be {expected}, not {code!r}')
-
-
-def _frame_can_carry(key: 'Any', bits: 'int') -> 'bool':
-    """Whether a frame can carry ``key``, which :func:`register_protocol_code`
-    asks of a key bound for a registry no enum names (:issue:`3777`).
-
-    A frame carries an :class:`int` from ``0`` below ``1 << bits``, and finds an
-    entry stored under ``key`` if that :class:`int` equals ``key`` as a
-    :class:`dict` key does, equal and hashing alike: ``2.0`` and ``Decimal(2)``
-    are found as ``2`` is, and ``True`` as ``1``, but ``'2'`` and ``2.5`` never.
-
-    Args:
-        key: Registration key bound for the registry.
-        bits: Width of the field the key is read from, as the class owning the
-            registry declares it in ``__proto_bits__``.
-
-    Returns:
-        Whether an :class:`int` in the field equals ``key``; an unhashable
-        ``key`` equals none.
-
-    """
-    try:
-        digest = hash(key)
-    except TypeError:
-        return False
-    # NOTE: an int from 0 hashes as itself modulo ``sys.hash_info.modulus``, so only ``digest`` and
-    # the ints a multiple of the modulus above it can hash as ``key`` does.
-    return digest >= 0 and any(hash(value) == digest and value == key
-                               for value in range(digest, 1 << bits, sys.hash_info.modulus))
 
 
 def _check_meth(meth: 'Any', target: 'Type[ProtocolBase]') -> 'None':

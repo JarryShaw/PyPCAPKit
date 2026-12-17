@@ -805,13 +805,11 @@ established ones carry. A map's registration comes in two parts:
    ``_register_name``, and one whose entries have a schema registry takes a
    keyword-only ``schema``.
 
-``code=`` **refuses only a key no frame can carry.** Bound for a registry no enum
+``code=`` **refuses what the map's wrapper refuses.** Bound for a registry no enum
 names, :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code`
-refuses a key outside its owner's ``__proto_bits__``, or equal to no :class:`int`
-within it, such as ``'2'`` or ``2.5``, and registers any other as given, though the
-map's wrapper refuses a :class:`bool`, an enum member and a number such as ``2.0``.
-Ruled in review of :pr:`3785` (:issue:`3777`); :issue:`3789` tracks giving ``code=``
-the wrapper's rule.
+checks a key with ``_check_code`` and ``kind=None``, as the wrapper does, so it
+refuses a :class:`bool`, an enum member and a number such as ``2.0`` with the
+wrapper's message (:issue:`3789`). Ruled in review of :pr:`3785` (:issue:`3777`).
 
 **A wrapper takes the one entry its classmethod takes, under the classmethod's
 parameter name** -- ``protocol`` for a ``__proto__`` map, ``meth`` for a parser map,
