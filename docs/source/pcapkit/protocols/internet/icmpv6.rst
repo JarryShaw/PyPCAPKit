@@ -1056,7 +1056,10 @@ define no flag or Data there.
        (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Node Information Query's Data,
        :meth:`ICMPv6._read_data_type_node_information_query
-       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_node_information_query>`
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_node_information_query>`,
+       :meth:`ICMPv6.unpack
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`,
+       :func:`~pcapkit.protocols.internet.icmpv6.schema.icmpv6_data_selector`
      - unset
      - the Code declares it: an IPv6 address for 0, a name or nothing for 1,
        and an IPv4 address for 2 (:rfc:`4620#section-4`), so Data short of
@@ -1079,10 +1082,19 @@ define no flag or Data there.
      - ``scapy``
      - as unset, but a message the capture cuts is read from the octets
        captured, as ``IPv6.extract_padding`` gives Scapy 2.8.0 those alone as
-       the message; and a Query whose Qtype is not 0, 2, 3 or 4 is refused,
-       kept as ``Raw`` behind IPv6, and so is a fresh construction, a rebuild
-       warning of it, as ``_niquery_guesser`` reads such a Query as ``Raw``
-       (:file:`scapy/layers/inet6.py`)
+       the message, and one its IPv6 Payload Length declares short of its
+       Nonce's end is read as cut there, as ``extract_padding`` keeps the
+       octets that length counts and ``NonceField`` reads a short Nonce. One
+       that so ends short of its Flags, 8 octets in, is refused silently,
+       kept as ``Raw`` behind IPv6, where its frame rebuilds byte-exactly, as
+       ``_niquery_guesser`` reads 6 octets or fewer as ``Raw`` and the class
+       it guesses for 7 raises inside its Flags, the octets kept as ``Raw``.
+       The header :meth:`~pcapkit.protocols.protocol.Protocol.from_data`
+       makes from a data model another value read cut short of its Subject's
+       end reads as that parse read it. A Query whose Qtype is not 0, 2, 3 or
+       4 is refused, kept as ``Raw`` behind IPv6, and so is a fresh
+       construction, a rebuild warning of it, as ``_niquery_guesser`` reads
+       such a Query as ``Raw`` (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------

@@ -211,6 +211,9 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     # NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848), and
     # a message they declare short of its fixed part ends there, its fields past it read as cut (#3516, #3751).
     cut = not frame_depth.get() or fixed is not None and length < fixed - 4
+    # NOTE: So does, under scapy, a Node Information Query they declare short of its Nonce's end, as Scapy 2.8.0
+    # reads a short Nonce (#3753).
+    cut = cut or config.MIMIC == 'scapy' and type == Enum_Type.ICMP_Node_Information_Query and length < 12
     packet = {'__data_end__': True} if cut else {}
     return SchemaField(length=length, schema=schema, packet=packet)
 

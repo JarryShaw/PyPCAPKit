@@ -567,7 +567,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         gives, is refused, as Scapy 2.8.0's ``_IPv6GuessPayload`` reads it as
         ``Raw``, so behind IPv6 it is kept as
         :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3471`,
-        :issue:`3488`, :issue:`3523`, :issue:`3751`). The header
+        :issue:`3488`, :issue:`3523`, :issue:`3751`). So is a Node Information
+        Query whose data ends short of its Flags, 8 octets in, as
+        ``_niquery_guesser`` reads one of 6 octets or fewer as ``Raw`` and one
+        of 7 fails inside its Flags (:issue:`3753`). The header
         :meth:`from_data` makes from a cut data model reads as its parse read
         it.
 
@@ -588,14 +591,18 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         it (:issue:`3316`, :issue:`3516`, :issue:`3523`). So it is for a Home
         Agent Address Discovery message short of the octets
         :data:`~pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH`
-        gives, which hold the fields its RFC lays out (:issue:`3751`).
+        gives, which hold the fields its RFC lays out (:issue:`3751`). Under
+        ``'scapy'``, a Node Information Query its frame declares short of its
+        Nonce's end is read as cut at that length too, as Scapy 2.8.0 reads a
+        short Nonce (:issue:`3753`).
 
         Raises:
             ProtocolError: If, under :data:`~pcapkit.utilities.config.MIMIC`
                 ``'scapy'``, the data ends inside the fixed part of a Neighbor
                 Discovery, Inverse Neighbor Discovery, MLD or Home Agent
                 Address Discovery message (:issue:`3471`, :issue:`3488`,
-                :issue:`3523`, :issue:`3751`); if the length a frame declares a
+                :issue:`3523`, :issue:`3751`), or short of a Node Information
+                Query's Flags (:issue:`3753`); if the length a frame declares a
                 message with a fixed part ends inside the ICMPv6 header; or if
                 a construction ends one inside its fixed part (:issue:`3516`,
                 :issue:`3523`, :issue:`3751`).
@@ -607,6 +614,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         .. versionadded:: 1.10.0
 
+        .. versionchanged:: 1.13.0
+
+           Under ``'scapy'``, a Node Information Query short of its Flags is
+           refused, and one its frame declares short of its Nonce's end is read
+           as cut there (:issue:`3753`).
+
         """
         data = self._data
         kind = data[0] if data else None
@@ -617,6 +630,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         if config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < fixed:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} '
                                 f'octet(s) hold no {fixed}-octet fixed part')
+        # NOTE: Scapy 2.8.0's ``_niquery_guesser`` reads a Query of 6 octets or fewer as ``Raw``, and one of 7 fails
+        # inside its Flags (#3753).
+        if (config.MIMIC == 'scapy' and self.__short_read__ is None and kind == Enum_Type.ICMP_Node_Information_Query
+                and len(data) < 8):
+            raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} octet(s) hold no '
+                                'Qtype and Flags')
         # NOTE: An ND, MLD or Home Agent Address Discovery message its frame declares short of its fixed part is cut
         # there, as a capture cut is (#3516, #3523, #3751): short of the ICMPv6 header, ``Raw`` (#1170).
         declared = bool(frame_depth.get()) and length is not None and length < fixed
@@ -746,9 +765,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 :obj:`bool` or not an :class:`int` of one octet; if ``body`` is
                 :obj:`bytes` that do not parse as the message body of
                 ``type``, or is of none of the accepted types; if ``checksum``
-                is not two octets; or if ``body`` gives a Multicast Router
+                is not two octets; if ``body`` gives a Multicast Router
                 Advertisement an Advertisement Interval other than ``code``
-                (:rfc:`4286#section-3.2`). A Neighbor Discovery, Inverse
+                (:rfc:`4286#section-3.2`); or if it gives a Node Information
+                Query a Subject other than ``code`` declares, an IPv6 address
+                for 0, a name for 1 and an IPv4 address for 2
+                (:rfc:`4620#section-4`), or a NOOP Query any
+                (:rfc:`4620#section-6.1`). A Neighbor Discovery, Inverse
                 Neighbor Discovery, MLD or Home Agent Address Discovery message
                 it makes short of its fixed part is refused as it is read, see
                 :meth:`unpack`.
@@ -768,7 +791,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
            A Multicast Router Advertisement whose Advertisement Interval is not
            ``code`` is refused (:issue:`3752`), and so is a ``code`` that does
-           not fit in one octet (:issue:`3770`).
+           not fit in one octet (:issue:`3770`). So is a Node Information Query
+           whose Subject ``code`` does not declare (:issue:`3753`).
 
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
@@ -805,6 +829,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             if type_val == Enum_Type.Multicast_Router_Advertisement and interval is not None and interval != code:
                 raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] invalid code: {code!r}, not the '
                                     f'advertisement interval {interval!r}')
+            # NOTE: A Query's Code declares its Subject, and a NOOP Query holds none (RFC 4620 sections 4 and 6.1).
+            subject = body.get('subject') if isinstance(body, dict) else getattr(body, 'subject', None)
+            if type_val == Enum_Type.ICMP_Node_Information_Query and subject is not None:
+                given = ('an IPv6 address' if isinstance(subject, ipaddress.IPv6Address)
+                         else 'an IPv4 address' if isinstance(subject, ipaddress.IPv4Address) else 'a name')
+                noop = cast('Schema_NodeInformation', data_val).qtype == Enum_Qtype.NOOP
+                declared = None if noop else {0: 'an IPv6 address', 1: 'a name', 2: 'an IPv4 address'}.get(code)
+                if given != declared:
+                    where = 'a NOOP Query holds none' if noop else f'Code {code!r} declares {declared or "none"}'
+                    raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] invalid Subject: {given}, where {where}')
         elif isinstance(body, Schema_ICMPv6Type):
             data_val = body
         else:
@@ -1638,7 +1672,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         whose Code is ignored (:rfc:`4620#section-6.1`), of another Code, and
         of a message the capture cut, but under
         :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, is kept as
-        captured, as are the octets past the Subject.
+        captured, as are the octets past the Subject. Under ``'scapy'``, so is
+        Data short of the address in the header :meth:`from_data` makes from a
+        cut data model, which only another value reads.
 
         Args:
             schema: parsed message body schema
@@ -1651,7 +1687,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If the Data ends inside the address the Code
                 declares, or is empty there, but under
-                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``; if
+                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, in a
+                header but the one :meth:`from_data` makes from a cut data
+                model; if
                 :meth:`_read_node_name` refuses the name, but under
                 ``'scapy'``; or, under ``'scapy'``, if the Qtype is not 0, 2, 3
                 or 4.
@@ -1675,20 +1713,26 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                    and (config.MIMIC == 'scapy' or not self._cut_short(schema)))
         if decoded and header.code != 1:
             size = 4 if header.code == 2 else 16
-            # NOTE: dissect_nodeinfo reads no Subject of a Query with no Data.
-            if held < size and (held or config.MIMIC != 'wireshark'):
+            # NOTE: dissect_nodeinfo reads no Subject of a Query with no Data; and the header ``from_data`` makes from
+            # a cut data model another value read keeps the Data as that parse kept it (#3753).
+            if held < size and (held or config.MIMIC != 'wireshark') and self.__short_read__ is None:
                 raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid format: {held} octet(s) '
                                     f'hold no {size}-octet Subject Address')
-            if held:
+            if held >= size:
                 subject, data = ipaddress.ip_address(data[:size]), data[size:]
+        elif decoded and held and config.MIMIC != 'scapy':
+            subject, end = self._read_node_name(data[:held], 0, message=header.type)
+            data = data[end:]
         elif decoded and held:
+            # NOTE: Scapy 2.8.0 keeps the name as its octets, which only ``i2repr`` decodes, so a refusal here is
+            # caught, quietly (#2588).
             try:
-                subject, end = self._read_node_name(data[:held], 0, message=header.type)
-                data = data[end:]
+                with CaughtByCaller(ProtocolError):
+                    subject, end = self._read_node_name(data[:held], 0, message=header.type)
             except ProtocolError:
-                # NOTE: Scapy 2.8.0 keeps the name as its octets, which only ``i2repr`` decodes.
-                if config.MIMIC != 'scapy':
-                    raise
+                pass
+            else:
+                data = data[end:]
         return Data_NodeInformationQuery(
             type=header.type,
             code=header.code,
@@ -3836,7 +3880,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Raises:
             ProtocolError: If a value does not fit its field, as
-                :meth:`_make_ni_flags` and :meth:`_make_node_name` refuse it.
+                :meth:`_make_ni_flags` and :meth:`_make_node_name` refuse it;
+                and through :meth:`make`, if the Code does not declare the
+                Subject, or the Query is a NOOP and has one.
 
         .. versionadded:: 1.13.0
 
