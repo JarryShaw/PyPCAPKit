@@ -9,15 +9,19 @@ refuses a key outside it before any registry is written.
 
 * :class:`RegistrarWidthTests` -- each wrapper registrar refuses one past the top
   and ``-1``, leaving every registry as it was (#2268), names the registry and its
-  range, and takes ``0`` and the top.
+  range, and takes ``0`` and the top; one no enum names refuses a ``bool`` and an
+  enum member too (#2511).
 * :class:`ProtocolCodeWidthTests` -- ``register_protocol_code``, the ``code=``
-  path, does the same, checks a registry no enum names as its registrar does,
-  and leaves one whose owner declares neither unchecked.
+  path, does the same. For a registry no enum names it refuses only a key no
+  frame can carry, keying a ``bool`` or an ``int`` enum member by its value, as
+  ruled in review of #3785 (#3777), and it leaves one whose owner declares
+  neither unchecked.
 * :class:`WidthDeclarationTests` -- the declarations, against the fields' RFCs.
 
 """
 from __future__ import annotations
 
+import enum
 import functools
 import importlib
 import importlib.util
@@ -71,18 +75,37 @@ REGISTRARS = (
     ('register_netlink', (NETLINK,), {}),
 )
 
+#: Each owner of a ``__proto__`` no enum names, so keyed by a number alone.
+KINDLESS = tuple(owner for owner, (_, kind) in OWNERS.items() if kind is None)
+
+
+class Past(enum.IntEnum):
+    """An :class:`int` enum member one past each width here."""
+
+    OCTET = 1 << 8
+    SHORT = 1 << 16
+    WORD = 1 << 32
+
+
+class Plain(enum.Enum):
+    """An enum member that is not an :class:`int`, though its value is one."""
+
+    TWO = 2
+
 
 def resolve(path: 'str') -> 'type':
     module, _, name = path.partition(':')
     return getattr(importlib.import_module(module), name)
 
 
-def refusal(owner: 'str', code: 'int') -> 'str':
-    """The message ``code`` is refused with at ``owner``'s registry, as a full-match pattern."""
+def refusal(owner: 'str', code: 'object', shown: 'str | None' = None) -> 'str':
+    """The message ``code`` is refused with at ``owner``'s registry, as a full-match
+    pattern; ``shown`` is how the message names it, if not as its :func:`repr`."""
     bits, kind = OWNERS[owner]
     top = (1 << bits) - 1
     alt = '' if kind is None else f' or a member of {kind}'
-    return rf'^{resolve(owner).__name__}: code must be an int from 0 to {top}{alt}, not {code}$'
+    text = re.escape(repr(code) if shown is None else shown)
+    return rf'^{resolve(owner).__name__}: code must be an int from 0 to {top}{alt}, not {text}$'
 
 
 def tables() -> 'dict[tuple[str, str], dict]':
@@ -164,10 +187,28 @@ class RegistrarWidthTests(WidthTestCase):
                     for owner in owners:
                         self.assertIs(vars(resolve(owner))['__proto__'][code], Raw)
 
+    def test_a_registry_no_enum_names_refuses_a_bool_and_an_enum_member(self) -> 'None':
+        """Its registrar takes a bare ``int`` alone (#2511), whatever ``code=`` takes."""
+        import socket
+
+        from pcapkit.foundation.registry import protocols as registrars
+        from pcapkit.protocols.misc.raw.protocol import Raw
+
+        member = socket.AF_INET
+        cases = ((True, 'True'), (member, f'a member of {type(member).__name__}: {member!r}'))
+        for name, owners, _ in REGISTRARS:
+            if owners[0] not in KINDLESS:
+                continue
+            owner = resolve(owners[0]).__name__
+            for code, shown in cases:
+                with self.subTest(registrar=name, code=code):
+                    self._assert_refused(functools.partial(getattr(registrars, name), code, Raw),
+                                         rf'^{owner}: code must be an int, not {re.escape(shown)}$')
+
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class ProtocolCodeWidthTests(WidthTestCase):
-    """The ``code=`` path checks a key as the owner's registrar does."""
+    """The ``code=`` path: as the owner's registrar where an enum names the registry."""
 
     def test_a_key_past_the_field_is_refused_and_writes_nothing(self) -> 'None':
         from pcapkit.foundation.registry.protocols import register_protocol_code
@@ -203,27 +244,40 @@ class ProtocolCodeWidthTests(WidthTestCase):
         self._assert_refused(lambda: register_protocol_code(Raw, [{udp: 0xFFFF}, {tcp: 0x10000}]),
                              refusal(TCP, 0x10000))
 
-    def test_a_registry_no_enum_names_takes_a_bare_int_alone(self) -> 'None':
-        """As its registrar does (#2511). A :class:`bool`, a :class:`str` or a member
-        of an enum would otherwise key an entry, the member that of the key it equals,
-        as ``TransType.IGMP`` does Loopback's IPv4 (#2224, #2269)."""
-        from pcapkit.const.reg.transtype import TransType
+    def test_a_registry_no_enum_names_keys_a_bool_or_an_int_member_by_value(self) -> 'None':
+        """Though its registrar refuses both, as ruled in review of #3785 (#3777):
+        ``socket.AF_INET`` keys Loopback's IPv4 entry."""
+        import socket
+
         from pcapkit.foundation.registry.protocols import register_protocol_code
         from pcapkit.protocols.misc.raw.protocol import Raw
 
-        members = {
-            LOOPBACK: TransType.IGMP,   # 2, where Loopback ships IPv4
-            FRAD: TransType(0xCC),      # 0xCC, where FRAD ships IPv4
-            NETLINK: TransType.IPv4,
-        }
-        for owner, member in members.items():
+        for owner in KINDLESS:
             destination = resolve(owner)
-            cases = ((member, f'a member of TransType: {member!r}'), (True, 'True'), ('2', "'2'"))
+            for code in (True, socket.AF_INET):
+                with self.subTest(destination=destination.__name__, code=code):
+                    with warnings.catch_warnings():
+                        warnings.simplefilter('ignore')
+                        register_protocol_code(Raw, {destination: code})
+                    self.assertIs(vars(destination)['__proto__'][int(code)], Raw)
+
+    def test_a_registry_no_enum_names_refuses_a_key_no_frame_carries(self) -> 'None':
+        """One that is not an ``int``, or one outside the field, an ``int`` enum member
+        included, naming the registry and its range."""
+        from pcapkit.foundation.registry.protocols import register_protocol_code
+        from pcapkit.protocols.misc.raw.protocol import Raw
+
+        for owner in KINDLESS:
+            destination = resolve(owner)
+            bits, _ = OWNERS[owner]
+            past = Past(1 << bits)
+            cases = (('2', None), (Plain.TWO, f'a member of Plain: {Plain.TWO!r}'), (-1, None),
+                     (1 << bits, None), (past, f'a member of Past: {past!r}'))
             for code, shown in cases:
                 with self.subTest(destination=destination.__name__, code=code):
                     self._assert_refused(
                         lambda dest=destination, key=code: register_protocol_code(Raw, {dest: key}),
-                        rf'^{destination.__name__}: code must be an int, not {re.escape(shown)}$')
+                        refusal(owner, code, shown))
 
     def test_an_owner_declaring_neither_is_not_checked(self) -> 'None':
         """``ProtocolBase``'s map, which ``Raw`` shares, declares no pairing and no

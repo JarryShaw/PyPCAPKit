@@ -439,14 +439,16 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
             keyed by is read from the
             :attr:`__proto_key__ <pcapkit.protocols.link.link.Link.__proto_key__>`
             declared by the class owning it, so a destination sharing another's
-            registry is checked as its owner is. An owner declaring no pairing
-            but a ``__proto_bits__``, as
-            :class:`~pcapkit.protocols.link.loopback.protocol.Loopback` does, takes
-            a bare :class:`int` alone, and one declaring neither is not checked.
-            A bare :class:`int` is refused outside its owner's
-            ``__proto_bits__`` too (:issue:`3777`). Every target is checked
-            before any is registered, so a rejected ``code`` leaves every
-            registry as it was (:issue:`2268`).
+            registry is checked as its owner is, and a bare :class:`int` outside
+            its owner's ``__proto_bits__`` is refused too (:issue:`3777`). An
+            owner declaring a ``__proto_bits__`` but no pairing, as
+            :class:`~pcapkit.protocols.link.loopback.protocol.Loopback` does,
+            refuses only a key that is not an :class:`int` or lies outside it: a
+            :class:`bool` or an :class:`int` enum member keys the entry of its
+            value, though its registrar refuses both, as ruled in review of
+            :pr:`3785` (:issue:`3777`). One declaring neither is not checked.
+            Every target is checked before any is registered, so a rejected
+            ``code`` leaves every registry as it was (:issue:`2268`).
 
     """
     targets = list(_iter_code_targets(code))
@@ -463,9 +465,14 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
             kind, number = pairing
             _check_code(key, kind, owner, number=number)
         elif '__proto_bits__' in vars(owner):
-            # NOTE: a width with no pairing is a registry no enum names, which its registrar
-            # checks as a bare ``int`` (#2511), so its ``code=`` keys are checked that way (#3777).
-            _check_code(key, None, owner)
+            # NOTE: a bool or an int enum member keys by value though the registrar refuses it, as
+            # ruled in review of #3785 (#3777); #3789 tracks giving ``code=`` the registrar's rule.
+            bits = vars(owner)['__proto_bits__']
+            if not isinstance(key, int) or not 0 <= key < (1 << bits):
+                shown = (f'a member of {type(key).__name__}: {key!r}'
+                         if isinstance(key, (enum.Enum, aenum.Enum)) else repr(key))
+                raise RegistryError(f'{owner.__name__}: code must be an int from 0 to '
+                                    f'{(1 << bits) - 1}, not {shown}')
 
     for destination, key in targets:
         destination.register(key, protocol)
