@@ -28,8 +28,9 @@ own, each named as Appendix 3 of :rfc:`1267` names it:
      - 179
 
 The base holds what the members share, the refusals of a header and of an OPEN of
-another version, the readers and builders of the BGP-2 header, and the checks of
-its OPEN.
+another version, the readers and builders of the BGP-2 header and NOTIFICATION,
+and the checks of its OPEN, and :mod:`~pcapkit.protocols.application.bgp.data` the
+data model of the NOTIFICATION.
 
 .. versionadded:: 1.13.0
 
@@ -64,10 +65,15 @@ its OPEN.
    .. automethod:: _version_of
    .. automethod:: _member_of_version
    .. automethod:: _construction_member
+   .. automethod:: _import_next_layer
+   .. automethod:: _import_next_message
    .. automethod:: _check_classful_header
+   .. automethod:: _read_classful_message
    .. automethod:: _make_classful_message
    .. automethod:: _make_classful_length
    .. automethod:: _check_classful_open
+   .. automethod:: _read_classful_notification
+   .. automethod:: _make_classful_notification
    .. automethod:: _make_classful_octets
 
 Version Dispatch
@@ -113,6 +119,46 @@ binds the base, which makes the switch:
        C -->|no| B4["BGPv4"]
 
        click O "bgp.html#pcapkit.protocols.application.bgp.protocol.BGP._version_of"
+
+.. _bgp-messages-in-one-segment:
+
+Messages in One Segment
+-----------------------
+
+A whole message after the first in a TCP segment is dissected as a further layer of
+the member that read the first, the previous message's payload, as
+:class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2` chains frames
+(:issue:`2536`): a BGP-2 OPEN followed by a KEEPALIVE reads ``TCP:BGP-2:BGP-2``. A
+first message the segment ends inside is refused, so TCP keeps the segment raw.
+After each message, the rest of the segment is read as follows:
+
+.. mermaid::
+
+   flowchart TD
+       accTitle: BGP Message Chaining
+       accDescr {
+           Flowchart: after a member's layer reads the message its Length gives, the
+           rest of the segment, if any, is kept as Raw where the parse was told to stop
+           at BGP, by protocol='BGP' or layer='Application', or where
+           _import_next_layer finds no header whose Length ends in the rest, the
+           segment ending inside it. Past FRAME_LAYER_LIMIT the rest is kept as Raw
+           with a ProtocolWarning, and otherwise the member's read reads it as
+           following another: a ProtocolError keeps the rest as Raw with the parser's
+           error, and a message read starts the loop again.
+       }
+
+       M["a member's layer: the<br/>message its Length gives"] --> S
+       S{"the parse told<br/>to stop at BGP?"}
+       S -->|"yes: protocol='BGP'<br/>or layer='Application'"| RAW["the rest, if any,<br/>kept as Raw"]
+       S -->|no| W{"_import_next_layer:<br/>a header whose Length<br/>ends in the rest?"}
+       W -->|"no: the segment<br/>ends inside it"| RAW
+       W -->|yes| F{"past<br/>FRAME_LAYER_LIMIT?"}
+       F -->|yes| LIM["the rest kept as Raw,<br/>with a ProtocolWarning"]
+       F -->|no| P{"the member's read,<br/>as following another:<br/>does it read?"}
+       P -->|"no: a ProtocolError"| ERR["the rest kept as Raw,<br/>with the parser's error"]
+       P -->|yes| M
+
+       click W "bgp.html#pcapkit.protocols.application.bgp.protocol.BGP._import_next_layer"
 
 Session State
 -------------
@@ -199,6 +245,29 @@ payload as octets, dispatching no port to its ``BGP`` (:file:`dpkt/tcp.py`).
      - as unset, departing from Scapy 2.8.0, whose classes read every message
        by the layout of BGP-4; :mod:`pcapkit` does not follow it, for the
        reason it does not follow Wireshark (:file:`scapy/contrib/bgp.py`)
+   * - BGP-2, a message after another in its TCP segment,
+       :meth:`BGP._import_next_layer
+       <pcapkit.protocols.application.bgp.protocol.BGP._import_next_layer>`
+     - unset
+     - it is read as a further layer of the member that read the one before
+       where the segment holds the whole of it, by the Length of the one
+       before, and kept as raw octets where the segment ends inside it
+       (:rfc:`1163#section-4.1`)
+   * -
+     - ``wireshark``
+     - as unset, departing from ``dissect_bgp``, whose ``tcp_dissect_pdus``
+       reassembles a message across segments, which :mod:`pcapkit` does not
+       follow, as it reads a message within its segment
+       (:file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - as unset, departing from Scapy 2.8.0, which reads a message by the
+       fields of BGP-4 rather than by its Length, which :mod:`pcapkit` does not
+       follow, as :rfc:`1163#section-4.1` delimits a message by its Length
+       (:file:`scapy/contrib/bgp.py`)
    * - BGP-2, a Marker not all ones, :meth:`BGP._check_classful_header
        <pcapkit.protocols.application.bgp.protocol.BGP._check_classful_header>`
      - unset
@@ -338,6 +407,19 @@ payload as octets, dispatching no port to its ``BGP`` (:file:`dpkt/tcp.py`).
      - ``scapy``
      - as unset, as Scapy 2.8.0 reads the fields by the layout of BGP-4, which
        judges none of these rules (:file:`scapy/contrib/bgp.py`)
+
+Data Models
+-----------
+
+.. module:: pcapkit.protocols.application.bgp.data
+
+.. autoclass:: pcapkit.protocols.application.bgp.data.Message
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.bgp.data.Notification
+   :members:
+   :show-inheritance:
 
 .. _bgp-constants:
 

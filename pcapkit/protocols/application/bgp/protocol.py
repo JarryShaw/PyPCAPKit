@@ -39,12 +39,17 @@ OPEN gives the member of its Version, and another message the one the
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Generic, cast, overload
 
+from pcapkit.const.bgp.message_header_error import MessageHeaderError as Enum_MessageHeaderError
+from pcapkit.const.bgpv2.error_code import ErrorCode as Enum_ErrorCode
 from pcapkit.const.bgpv2.message_type import MessageType as Enum_MessageType
+from pcapkit.const.bgpv2.update_message_error import UpdateMessageError as Enum_UpdateMessageError
 from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.bgp.const import BGP_HEADER_LENGTH, BGP_MARKER, BGP_MAX_LENGTH
+from pcapkit.protocols.application.bgp.data import Notification as Data_Notification
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
@@ -53,6 +58,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 if TYPE_CHECKING:
     from typing import IO, Any, Callable, Iterable, Optional, Type
 
+    from aenum import IntEnum
     from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
@@ -207,8 +213,8 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     :meth:`_version_of` finds, and fields are refused (:issue:`2574`).
     :meth:`from_data` reads the class of its data model. See :meth:`__new__`. It
     holds what the members share, the refusals of a header and of an OPEN of
-    another version, the readers and builders of the BGP-2 header, and the checks
-    of its OPEN.
+    another version, the readers and builders of the BGP-2 header and
+    NOTIFICATION, and the checks of its OPEN.
 
     Note:
         The subpackage does not track the dispatch tier. BGP is dispatched from
@@ -603,6 +609,61 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 else f'{klass.__name__}: no version of its own to match version={version!r}')
         return cast('Type[Self]', klass)
 
+    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
+                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+        """Import next layer extractor: a further whole message, or the rest undissected.
+
+        A TCP segment may carry several messages (:issue:`2536`). So the ``-1``
+        remainder is dissected as this class when a whole message opens it, its
+        Length ending inside it (:rfc:`1163#section-4.1`, :rfc:`4271#section-4.1`),
+        and is otherwise kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
+        :meth:`Application._import_next_layer
+        <pcapkit.protocols.application.application.Application._import_next_layer>`
+        keeps it. A message the segment ends inside is the reassembly limit, and
+        stays raw. The Marker and the Type are left to the member's ``read()``, so
+        a whole message it refuses is kept with its error.
+
+        Arguments:
+            proto: next layer protocol index; only the ``-1`` sentinel
+                (the rest of the segment) is accepted
+            length: valid (*non-padding*) length
+            packet: packet info (passed from :meth:`self.unpack <pcapkit.protocols.protocol.Protocol.unpack>`)
+
+        Returns:
+            Instance of this class for a further message, or as
+            :meth:`Application._import_next_layer
+            <pcapkit.protocols.application.application.Application._import_next_layer>`
+            returns otherwise.
+
+        """
+        rest = self._get_payload()[:length]
+        if (proto == -1 and not self._sigterm and len(rest) >= BGP_HEADER_LENGTH
+                and int.from_bytes(rest[BGP_HEADER_LENGTH - 3:BGP_HEADER_LENGTH - 1], 'big') <= len(rest)):
+            return self._import_next_message(proto, length, packet=packet)  # type: ignore[misc,call-arg]
+        return super()._import_next_layer(proto, length, packet=packet)
+
+    @beholder  # type: ignore[arg-type]
+    def _import_next_message(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
+                             packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+        """Import the further message :meth:`_import_next_layer` found.
+
+        Arguments:
+            proto: next layer protocol index, the ``-1`` sentinel
+            length: valid (*non-padding*) length
+            packet: packet info (passed from :meth:`self.unpack <pcapkit.protocols.protocol.Protocol.unpack>`)
+
+        Returns:
+            Instance of this class, read as following another, or of
+            :class:`~pcapkit.protocols.misc.raw.protocol.Raw` carrying the
+            parser's ``error`` when :func:`~pcapkit.corekit.decorators.beholder`
+            replaces a message that fails to parse.
+
+        """
+        file_ = self._get_payload()
+        return self._parse_next_layer(type(self), file_, len(file_) if length is None else length,
+                                      alias=proto, packet=packet, layer=self._exlayer,
+                                      protocol=self._exproto, context=self._exctx, chained=True)
+
     def _check_classful_header(self, schema: 'Schema_BGPv2', length: 'int', minimum: 'dict[int, int]',
                                version: 'int') -> 'Optional[int]':
         """Refuse a BGP-2 header that lays out no message, and check its Marker, Type and Length.
@@ -654,15 +715,32 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_bgp_version(type_, schema.message if cut is None else schema.message[:cut], version)
         return cut
 
+    def _read_classful_message(self, type_: 'Enum_MessageType', data: 'bytes',
+                               errors: 'Type[IntEnum]') -> 'Data_Notification | bytes':
+        """Read a BGP-2 message other than an OPEN by its Type.
+
+        Args:
+            type_: Type.
+            data: The octets past the header.
+            errors: The member's OPEN Message Error subcodes.
+
+        Returns:
+            Parsed NOTIFICATION; the raw octets of another Type.
+
+        """
+        if type_ == Enum_MessageType.NOTIFICATION:
+            return self._read_classful_notification(data, errors)
+        return data
+
     def _make_classful_message(self, type_: 'Enum_MessageType', message: 'Any',
                                opener: 'Callable[[Any], bytes]') -> 'bytes':
         """Make the message past a BGP-2 header by its Type.
 
         Args:
             type_: Type.
-            message: Raw octets, or the data model of an OPEN or a mapping of its
-                fields, of which another Type has none; :obj:`None` for its
-                default.
+            message: Raw octets, or the data model of an OPEN or a NOTIFICATION
+                or a mapping of its fields, of which another Type has none;
+                :obj:`None` for its default.
             opener: The member's builder of an OPEN.
 
         Returns:
@@ -681,8 +759,10 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         name = f'[Type {int(type_)}]'
         if not isinstance(message, Mapping):
             raise ProtocolError(f'{self.alias}: {name} invalid message: {message!r}')
-        builder = (opener if type_ == Enum_MessageType.OPEN
-                   else self._make_classful_empty)  # type: Callable[[Any], bytes]
+        builder = {
+            Enum_MessageType.OPEN: opener,
+            Enum_MessageType.NOTIFICATION: self._make_classful_notification,
+        }.get(type_, self._make_classful_empty)  # type: Callable[[Any], bytes]
         with self._read_fields(message, builder, name=name) as fields:
             octets = builder(fields)
         return octets
@@ -727,6 +807,60 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         elif data:
             nonconforming(f'{self.alias}: [Type 1] {len(data)} octet(s) of Authentication Data, with no '
                           'Authentication Code')
+
+    def _read_classful_notification(self, data: 'bytes', errors: 'Type[IntEnum]') -> 'Data_Notification':
+        """Read a BGP-2 NOTIFICATION message (:rfc:`1163#section-4.5`).
+
+        Args:
+            data: The octets past the header.
+            errors: The member's OPEN Message Error subcodes.
+
+        Returns:
+            Parsed message.
+
+        Raises:
+            ProtocolError: If it ends inside its Error code and Error subcode.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for an Error code other
+                than 1 to 6, and an Error subcode its code does not define, an
+                error the receiver logs (:rfc:`1163#section-6.4`).
+
+        """
+        number = self._read_uint(data, size=1, what='[Type 3] Error code')
+        value = self._read_uint(data, 1, size=1, what='[Type 3] Error subcode')
+        code = Enum_ErrorCode.get(number)
+        tables = {
+            Enum_ErrorCode.Message_Header_Error: Enum_MessageHeaderError,
+            Enum_ErrorCode.OPEN_Message_Error: errors,
+            Enum_ErrorCode.UPDATE_Message_Error: Enum_UpdateMessageError,
+        }  # type: dict[int, Type[IntEnum]]
+        table = tables.get(code)
+        subcode = value if table is None else table.get(value)  # type: int
+        if code.name == 'Unassigned':
+            nonconforming(f'{self.alias}: [Type 3] invalid error code: {number}')
+        elif value if table is None else subcode.name == 'Unassigned':  # type: ignore[attr-defined]
+            nonconforming(f'{self.alias}: [Type 3] invalid error subcode: {value}')
+        return Data_Notification(code=code, subcode=subcode, data=data[2:])
+
+    def _make_classful_notification(self, data: 'Data_Notification | Mapping[str, Any]') -> 'bytes':
+        """Make a BGP-2 NOTIFICATION message.
+
+        Args:
+            data: Message fields, i.e. ``code``, Cease by default, ``subcode``
+                and ``data``.
+
+        Returns:
+            The octets past the header.
+
+        Raises:
+            ProtocolError: If a field does not fit.
+
+        """
+        code = self._make_index(data.get('code', Enum_ErrorCode.Cease), Enum_ErrorCode, bits=8,
+                                name='[Type 3] error code')
+        subcode = self._make_uint(data.get('subcode', 0), bits=8, name='[Type 3] error subcode')
+        return bytes((int(code), subcode)) + self._make_classful_octets(data.get('data', b''), '[Type 3] data')
 
     def _make_classful_octets(self, value: 'Any', name: 'str') -> 'bytes':
         """Make a BGP-2 field of undistinguished octets.

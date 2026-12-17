@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """data models for BGPv2 protocol
 
-Fields are named as :rfc:`1163#section-4` names them.
+Fields are named as :rfc:`1163#section-4` names them; the messages but the OPEN
+are those :mod:`pcapkit.protocols.application.bgp.data` holds.
 
 .. versionadded:: 1.13.0
 
@@ -10,7 +11,8 @@ Fields are named as :rfc:`1163#section-4` names them.
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.infoclass import info_final
-from pcapkit.protocols.data import Data, Protocol
+from pcapkit.protocols.application.bgp.data import Message
+from pcapkit.protocols.data import Protocol
 
 if TYPE_CHECKING:
     from typing import Union
@@ -30,17 +32,18 @@ class BGPv2(Protocol):
     length: 'int'
     #: Type.
     type: 'Enum_MessageType'
-    #: The message past its header, an OPEN by its fields and any other Type as
-    #: raw octets; none for a KEEPALIVE, whose message is the header alone.
-    message: 'Union[Open, bytes]'
+    #: The message past its header, an OPEN or a NOTIFICATION by its fields and any
+    #: other Type as raw octets; none for a KEEPALIVE, whose message is the header
+    #: alone.
+    message: 'Union[Message, bytes]'
 
     if TYPE_CHECKING:
         def __init__(self, marker: 'bytes', length: 'int', type: 'Enum_MessageType',  # pylint: disable=redefined-builtin
-                     message: 'Union[Open, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     message: 'Union[Message, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
-class Open(Data):
+class Open(Message):
     """Data model for an OPEN message (:rfc:`1163#section-4.2`)."""
 
     #: Version.

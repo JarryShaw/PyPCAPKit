@@ -118,8 +118,6 @@ header is:
    .. automethod:: _make_attr_mp_unreach_nlri
    .. automethod:: _make_attr_extended_communities
    .. automethod:: _make_attr_large_communities
-   .. automethod:: _import_next_layer
-   .. automethod:: _import_next_message
    .. automethod:: _lookup_bgp
    .. automethod:: _read_bgp_parameters
    .. automethod:: _make_bgp_parameters
@@ -152,50 +150,13 @@ header is:
    .. automethod:: _make_bgp_octets
    .. automethod:: _bgp_name
 
-Messages in One Segment
------------------------
-
-A whole message after the first in a TCP segment is dissected as a further
-:class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` layer, the previous
-message's payload, as
-:class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2` chains frames
-(:issue:`2536`): an UPDATE followed by a KEEPALIVE reads ``TCP:BGP-4:BGP-4``. A
-first message the segment ends inside is refused, so TCP keeps the segment raw.
-After each message, the rest of the segment is read as follows:
-
-.. mermaid::
-
-   flowchart TD
-       accTitle: BGP Message Chaining
-       accDescr {
-           Flowchart: after a BGPv4 layer reads the message its Length gives, the rest
-           of the segment, if any, is kept as Raw where the parse was told to stop at
-           BGP, by protocol='BGP' or layer='Application', or where _opens_whole_message
-           finds no header whose Length ends in the rest, the segment ending inside it.
-           Past FRAME_LAYER_LIMIT the rest is kept as Raw with a ProtocolWarning, and
-           otherwise BGPv4.read reads it as following another: a ProtocolError keeps the
-           rest as Raw with the parser's error, and a message read starts the loop
-           again.
-       }
-
-       M["a BGPv4 layer: the<br/>message its Length gives"] --> S
-       S{"the parse told<br/>to stop at BGP?"}
-       S -->|"yes: protocol='BGP'<br/>or layer='Application'"| RAW["the rest, if any,<br/>kept as Raw"]
-       S -->|no| W{"_opens_whole_message:<br/>a header whose Length<br/>ends in the rest?"}
-       W -->|"no: the segment<br/>ends inside it"| RAW
-       W -->|yes| F{"past<br/>FRAME_LAYER_LIMIT?"}
-       F -->|yes| LIM["the rest kept as Raw,<br/>with a ProtocolWarning"]
-       F -->|no| P{"BGPv4.read, as<br/>following another:<br/>does it read?"}
-       P -->|"no: a ProtocolError"| ERR["the rest kept as Raw,<br/>with the parser's error"]
-       P -->|yes| M
-
-       click W "bgpv4.html#pcapkit.protocols.application.bgpv4.protocol._opens_whole_message"
-       click P "bgpv4.html#pcapkit.protocols.application.bgpv4.protocol.BGPv4.read"
+A whole message after the first in a TCP segment is a further BGPv4 layer, as
+:ref:`bgp-messages-in-one-segment` has it: an UPDATE followed by a KEEPALIVE reads
+``TCP:BGP-4:BGP-4``.
 
 Auxiliary Functions
 -------------------
 
-.. autofunction:: pcapkit.protocols.application.bgpv4.protocol._opens_whole_message
 .. autofunction:: pcapkit.protocols.application.bgpv4.protocol._wireshark_prefixes
 .. autofunction:: pcapkit.protocols.application.bgpv4.protocol._wireshark_as_width
 .. autofunction:: pcapkit.protocols.application.bgpv4.protocol._wireshark_as_path

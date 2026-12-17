@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """BGP-2 over TCP port 179 (#3749).
 
-A ``BGPv2`` layer reads as one message, its header and an OPEN by its fields, the
-octets past the header of another Type kept raw, and rebuilds byte for byte, from
-its data model and from the fields it is made of. Under ``PCAPKIT_MIMIC`` its header
+A ``BGPv2`` layer reads as one message, its header and an OPEN and a NOTIFICATION by
+their fields, the octets past the header of another Type kept raw, each further
+message in its TCP segment as a further layer, and rebuilds byte for byte, from its
+data model and from the fields it is made of. Under ``PCAPKIT_MIMIC`` its header
 follows the engines, which read it as BGP-4's. Its base gives it an OPEN of Version
 2, and another message where a ``BGPContext`` names version 2; through TCP, port 179
 is bound to it here where a message is cut before an OPEN's Version. Every octet
@@ -79,6 +80,11 @@ MIMICS = (None, 'wireshark', 'dpkt', 'scapy')
 ZERO_MARKER = 'invalid marker: ' + '00' * 16
 
 
+def notification(code: int, subcode: int = 0, data: bytes = b'') -> bytes:
+    """A NOTIFICATION (RFC 1163 section 4.5)."""
+    return msg(3, bytes((code, subcode)) + data)
+
+
 class Refused(str):
     """The outcome of a parse refused, by its message."""
 
@@ -91,7 +97,7 @@ def outcomes(unset: 'Outcome', *, wireshark: 'Optional[Outcome]' = None,
 
 
 #: Each message, and its outcome under each value of ``PCAPKIT_MIMIC``: the warnings of
-#: its parse, or its parse :class:`Refused` (RFC 1163 sections 4.1, 4.2, 4.4, 6.1 and 6.2).
+#: its parse, or its parse :class:`Refused` (RFC 1163 sections 4.1, 4.2, 4.4, 4.5 and 6.1 to 6.4).
 CASES = (
     ('keepalive', KEEPALIVE, outcomes(())),
     # Wireshark and Scapy find no message there; RFC 1163 requires an OPEN's alone to be all ones.
@@ -129,9 +135,21 @@ CASES = (
      outcomes(('[Type 1] unsupported Authentication Code: 1',))),
     ('open of authentication data', open2(auth=b'ab'),
      outcomes(('[Type 1] 2 octet(s) of Authentication Data, with no Authentication Code',))),
-    # The Types past their header, kept as raw octets.
+    # A NOTIFICATION by its fields, whose checks no engine makes either.
+    ('cease', notification(6), outcomes(())),
+    ('as routing loop, of its attribute', notification(3, 7, bytes.fromhex('400204fde9fdea')), outcomes(())),
+    ('header error unspecific', notification(1), outcomes(())),
+    ('bad message type', notification(1, 3, b'\x05'), outcomes(())),
+    ('authentication failure', notification(2, 4), outcomes(())),
+    ('error code 0', notification(0), outcomes(('[Type 3] invalid error code: 0',))),
+    ('error code 7', notification(7, 1), outcomes(('[Type 3] invalid error code: 7',))),
+    ('header subcode 4', notification(1, 4), outcomes(('[Type 3] invalid error subcode: 4',))),
+    ('open subcode 5', notification(2, 5), outcomes(('[Type 3] invalid error subcode: 5',))),
+    ('update subcode 11', notification(3, 11), outcomes(('[Type 3] invalid error subcode: 11',))),
+    ('hold timer expired subcode 1', notification(4, 1), outcomes(('[Type 3] invalid error subcode: 1',))),
+    ('notification of no error', msg(3), outcomes(Refused('[Type 3] invalid length: 19'))),
+    # The Type past its header kept as raw octets.
     ('update', UPDATE, outcomes(())),
-    ('notification', NOTIFICATION, outcomes(())),
 )
 
 #: The warning a construction makes rather than refuses (#3359): an Authentication
@@ -218,7 +236,7 @@ class ClassfulOutcomeTests(ClassfulTestCase):
 
 
 class ClassfulMessageTests(ClassfulTestCase):
-    """Each message reads as its header, and an OPEN by its fields."""
+    """Each message reads as its header, and an OPEN and a NOTIFICATION by their fields."""
 
     def test_an_open(self) -> None:
         from pcapkit.const.bgpv2.message_type import MessageType
@@ -233,12 +251,24 @@ class ClassfulMessageTests(ClassfulTestCase):
         info = BGPv2(UPDATE).info
         self.assertEqual((info.length, info.type, info.message), (32, MessageType.UPDATE, UPDATE[19:]))
 
-    def test_the_rest_of_the_segment_stays_raw(self) -> None:
+    def test_a_notification(self) -> None:
+        """Its subcodes by its code, the OPEN Message Errors BGP-2's (RFC 1163 section 4.5)."""
+        from pcapkit.const.bgp.message_header_error import MessageHeaderError
+        from pcapkit.const.bgpv2.error_code import ErrorCode
+        from pcapkit.const.bgpv2.open_message_error import OpenMessageError
+        from pcapkit.const.bgpv2.update_message_error import UpdateMessageError
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2
 
-        layer = BGPv2(open2() + KEEPALIVE)
-        self.assertEqual((str(layer.protochain), layer.payload.data), ('BGP-2:Raw', KEEPALIVE))
-        self.assertEqual(BGPv2.from_data(layer.info).data, open2() + KEEPALIVE)
+        for raw, expected in ((notification(1, 2), (ErrorCode.Message_Header_Error,
+                                                    MessageHeaderError.Bad_Message_Length, b'')),
+                              (notification(2, 3, b'x'), (ErrorCode.OPEN_Message_Error,
+                                                          OpenMessageError.Unsupported_Authentication_Code, b'x')),
+                              (notification(3, 7), (ErrorCode.UPDATE_Message_Error,
+                                                    UpdateMessageError.AS_Routing_Loop, b'')),
+                              (notification(4), (ErrorCode.Hold_Timer_Expired, 0, b''))):
+            with self.subTest(raw=raw.hex()):
+                message = BGPv2(raw).info.message
+                self.assertEqual((message.code, message.subcode, message.data), expected)
 
     def test_a_capture_cut_reads_short(self) -> None:
         """Given the Length the frame holds, a cut message keeps the octets captured; on its
@@ -347,11 +377,11 @@ class ClassfulMakeTests(ClassfulTestCase):
     """Fields make each message, as :meth:`make` documents them."""
 
     def test_the_defaults(self) -> None:
-        """A KEEPALIVE, and an OPEN of Version 2; the Types of other fixed fields refuse no octets past the header."""
+        """A KEEPALIVE, an OPEN of Version 2 and a NOTIFICATION of Cease; an UPDATE refuses no octets past the header."""
         self.assertMakes(KEEPALIVE)
         self.assertMakes(msg(1, bytes((2, 0, 0, 0, 0, 0))), type=1)
-        for type_ in (2, 3):
-            self.assertRefuses(f'[Type {type_}] invalid length: 19', type=type_)
+        self.assertMakes(notification(6), type=3)
+        self.assertRefuses('[Type 2] invalid length: 19', type=2)
 
     def test_messages(self) -> None:
         self.assertMakes(open2(), type=1, message=OPEN)
@@ -359,13 +389,23 @@ class ClassfulMakeTests(ClassfulTestCase):
                          type=1, message={**OPEN, 'authentication_code': 1, 'authentication_data': b'ab'})
         self.assertMakes(open2(), type=1, message=open2()[19:])
         self.assertMakes(ZEROS + UPDATE[16:], marker=ZEROS, type=2, message=bytearray(UPDATE[19:]))
+        self.assertMakes(notification(3, 7, b'x'), type=3, message={'code': 3, 'subcode': 7, 'data': b'x'})
         self.assertMakes(KEEPALIVE + KEEPALIVE, total_length=19, payload=KEEPALIVE)
+
+    def test_a_member_or_an_integer(self) -> None:
+        from pcapkit.const.bgpv2.error_code import ErrorCode
+        from pcapkit.const.bgpv2.message_type import MessageType
+
+        for kind in (int, lambda value: value):
+            self.assertMakes(notification(4), type=kind(MessageType.NOTIFICATION),
+                             message={'code': kind(ErrorCode.Hold_Timer_Expired)})
 
     def test_a_data_model_makes_its_message(self) -> None:
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2
 
-        info = BGPv2(open2()).info
-        self.assertMakes(open2(), type=info.type, message=info.message)
+        for raw in (open2(), notification(2, 3)):
+            info = BGPv2(raw).info
+            self.assertMakes(raw, type=info.type, message=info.message)
 
     def test_a_key_its_builder_never_reads_is_refused(self) -> None:
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2
@@ -375,6 +415,7 @@ class ClassfulMakeTests(ClassfulTestCase):
             ({'type': 1, 'message': {'hold': 1}}, "[Type 1] unexpected keyword(s): 'hold' (did you mean 'hold_time'?)"),
             ({'type': 1, 'message': {'bgp_identifier': 1}}, "[Type 1] unexpected keyword(s): 'bgp_identifier'"),
             ({'type': 4, 'message': {'x': 1}}, "[Type 4] unexpected keyword(s): 'x'"),
+            ({'type': 3, 'message': {'error': 1}}, "[Type 3] unexpected keyword(s): 'error'"),
         ):
             with self.subTest(message=message), self.assertRaises(UnexpectedKeyword) as caught:
                 BGPv2.from_fields(**fields)
@@ -399,6 +440,10 @@ class ClassfulMakeTests(ClassfulTestCase):
             ("[Type 1] Authentication Data invalid: 'x'", {'type': 1, 'message': {'authentication_data': 'x'}}),
             ('[Type 1] unsupported version: 3', {'type': 1, 'message': {'version': 3}}),
             ('[Type 1] invalid length: 20', {'type': 1, 'message': b'\x02'}),
+            ("invalid [Type 3] error code: 'Cease'", {'type': 3, 'message': {'code': 'Cease'}}),
+            ('invalid [Type 3] error code: 256', {'type': 3, 'message': {'code': 256}}),
+            ('invalid [Type 3] error subcode: 256', {'type': 3, 'message': {'subcode': 256}}),
+            ("[Type 3] data invalid: 'x'", {'type': 3, 'message': {'data': 'x'}}),
         ):
             self.assertRefuses(message, **fields)
 
@@ -407,7 +452,7 @@ class ClassfulDispatchTests(ClassfulTestCase):
     """The base gives an OPEN the member of its Version, and another message the member a context names."""
 
     def test_an_open_gives_the_member_of_its_version(self) -> None:
-        """Whatever the context (RFC 1163 section 7)."""
+        """And each message after it in the segment, whatever the context (RFC 1163 section 7)."""
         from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2
         from pcapkit.protocols.application.bgpv4.protocol import BGPv4
@@ -415,8 +460,9 @@ class ClassfulDispatchTests(ClassfulTestCase):
         for raw, klass in ((open2(), BGPv2), (OPEN4, BGPv4)):
             for context in (None, BGPContext(version=2), BGPContext(version=4)):
                 with self.subTest(member=klass.__name__, context=context):
-                    layer = BGP(raw, context=context)
-                    self.assertEqual((type(layer), BGP.from_data(layer.info).data), (klass, raw))
+                    layer = BGP(raw + KEEPALIVE, context=context)
+                    self.assertEqual((type(layer), type(layer.payload)), (klass, klass))
+                    self.assertEqual(BGP.from_data(layer.info).data, raw + KEEPALIVE)
 
     def test_another_message_gives_the_member_its_context_names(self) -> None:
         """Else BGPv4, as a BGP-4 capture holding no OPEN is read."""
@@ -429,7 +475,9 @@ class ClassfulDispatchTests(ClassfulTestCase):
             context = BGPContext(version=version)
             for given in (context, {'BGP': context}, {'BGP-4': context}, [context]):
                 with self.subTest(version=version, given=given):
-                    self.assertIs(type(BGP(KEEPALIVE, context=given)), klass)
+                    layer = BGP(notification(6) + KEEPALIVE, context=given)
+                    self.assertEqual((type(layer), type(layer.payload), layer.data),
+                                     (klass, klass, notification(6) + KEEPALIVE))
         layer = BGP(UPDATE, context=BGPContext(version=2))
         self.assertEqual((type(layer), BGP.from_data(layer.info).data), (BGPv2, UPDATE))
         with self.assertRaisesRegex(ProtocolError, r'^BGP-4: '):
@@ -458,6 +506,10 @@ class ClassfulDispatchTests(ClassfulTestCase):
             self.assertEqual(str(caught.exception), f'BGP: invalid version: {version!r}')
         self.assertEqual(BGPContext(version=2).version, 2)
 
+
+class ClassfulChainTests(ClassfulTestCase):
+    """Further messages in a segment are further layers of the member (#2536)."""
+
     def test_tcp_port_179(self) -> None:
         """As the receiver's port or the sender's (RFC 1163 section 2)."""
         from pcapkit.protocols.application.bgp.protocol import BGPContext
@@ -466,8 +518,9 @@ class ClassfulDispatchTests(ClassfulTestCase):
 
         for ports in ((40000, 179), (179, 40000)):
             with self.subTest(ports=ports):
-                tcp = TCP(segment(open2(), *ports))
-                self.assertEqual((str(tcp.protochain), type(tcp.payload)), ('TCP:BGP-2', BGPv2))
+                tcp = TCP(segment(open2() + KEEPALIVE, *ports))
+                self.assertEqual(str(tcp.protochain), 'TCP:BGP-2:BGP-2')
+                self.assertEqual((type(tcp.payload), type(tcp.payload.payload)), (BGPv2, BGPv2))
                 self.assertEqual(TCP.from_data(tcp.info).data, tcp.data)
         for name in ('BGP', 'BGP-2', 'BGPv2', BGPv2):
             self.assertIs(tcp[name], tcp.payload)
@@ -494,6 +547,40 @@ class ClassfulDispatchTests(ClassfulTestCase):
                     self.assertEqual((str(ipv4.protochain), parsed, rebuilt), ('IPv4:TCP:BGP-2', [], [cut] * 2))
                     self.assertEqual((bgp.info['__short_read__'], bgp.info.message),
                                      (('message', keep), raw[19:19 + keep] + bytes(len(raw) - 19 - keep)))
+
+    def test_messages_in_one_segment(self) -> None:
+        from pcapkit.protocols.application.bgpv2.protocol import BGPv2
+
+        raw = open2() + UPDATE + notification(6) + KEEPALIVE
+        layer = BGPv2(raw)
+        self.assertEqual(str(layer.protochain), 'BGP-2:BGP-2:BGP-2:BGP-2')
+        self.assertEqual((layer.data, BGPv2.from_data(layer.info).data), (raw, raw))
+
+    def test_what_opens_no_whole_message_stays_raw(self) -> None:
+        from pcapkit.protocols.application.bgpv2.protocol import BGPv2
+
+        for tail in (KEEPALIVE[:5], KEEPALIVE[:18], msg(4, length=40)):
+            with self.subTest(tail=tail.hex()):
+                layer = BGPv2(UPDATE + tail)
+                self.assertEqual((str(layer.protochain), layer.payload.data), ('BGP-2:Raw', tail))
+                self.assertEqual(BGPv2.from_data(layer.info).data, UPDATE + tail)
+
+    def test_a_further_message_refused_keeps_its_error(self) -> None:
+        """Even an OPEN of another version, which the member refuses."""
+        from pcapkit.protocols.application.bgpv2.protocol import BGPv2
+
+        for tail, message in ((msg(4, length=18) + bytes(3), 'invalid length: 18'),
+                              (OPEN4, '[Type 1] unsupported version: 4')):
+            with self.subTest(message=message):
+                layer = BGPv2(KEEPALIVE + tail)
+                self.assertEqual((str(layer.protochain), layer.payload.info.error), ('BGP-2:Raw', f'BGP-2: {message}'))
+
+    def test_a_stop_at_the_layer(self) -> None:
+        from pcapkit.protocols.application.bgpv2.protocol import BGPv2
+
+        for kwargs in ({'layer': 'Application'}, {'protocol': 'BGP'}, {'protocol': BGPv2}):
+            with self.subTest(**kwargs):
+                self.assertEqual(str(BGPv2(UPDATE + KEEPALIVE, **kwargs).protochain), 'BGP-2:Raw')
 
     def test_an_extraction_takes_the_version(self) -> None:
         """Of the messages but an OPEN, which are read as BGP-4 without one."""

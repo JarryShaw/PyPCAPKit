@@ -88,6 +88,7 @@ class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
                                     {'type': 3, 'value': {'address': '10.0.0.1'}}],
                 'nlri': [{'prefix': '192.0.2.0/24'}]}}, 4, UPDATE),
             'NOTIFICATION': ({'type': 3, 'message': {'code': 4}}, 4, NOTIFICATION),
+            'BGP-2 NOTIFICATION': ({'type': 3, 'message': {'code': 4}}, 2, NOTIFICATION),
             'ROUTE-REFRESH': ({'type': 5, 'message': {'afi': 1, 'safi': 1}}, 4, ROUTE_REFRESH),
         }
 
@@ -101,7 +102,7 @@ class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
         return {version: {'hold_time': 180} for version in self.MEMBERS}
 
     def test_octets_give_the_member_of_their_version(self) -> None:
-        """An OPEN's Version, else a context's, else 4; BGPv4 reads each message after as itself."""
+        """An OPEN's Version, else a context's, else 4; and so does each message after it."""
         from pcapkit.protocols.application.bgp.protocol import BGPContext
 
         base = self.base()
@@ -119,7 +120,7 @@ class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
                             self.assertIs(type(layer), member)
                             self.assertIsInstance(layer, base)
                             self.assertEqual((layer.data, str(layer.protochain)), (raw, str(direct.protochain)))
-                            if raw != octets and version == 4:
+                            if raw != octets:
                                 self.assertIs(type(layer.payload), member)
 
     def test_an_open_of_another_version_is_the_member_s_refusal(self) -> None:

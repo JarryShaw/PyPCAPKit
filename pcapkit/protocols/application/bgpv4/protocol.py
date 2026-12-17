@@ -86,7 +86,6 @@ from pcapkit.const.bgp.origin import Origin as Enum_Origin
 from pcapkit.const.bgp.path_attribute import PathAttribute as Enum_PathAttribute
 from pcapkit.const.bgp.route_refresh_subtype import RouteRefreshSubtype as Enum_RouteRefreshSubtype
 from pcapkit.const.bgp.safi import SAFI as Enum_SAFI
-from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.protocols.application.bgp.const import BGP_HEADER_LENGTH, BGP_MARKER, BGP_MAX_LENGTH
@@ -193,23 +192,6 @@ _SUBCODES = {
     Enum_ErrorCode.ROUTE_REFRESH_Message_Error: ModuleDescriptor('pcapkit.const.bgp.route_refresh_error',
                                                                  'RouteRefreshError'),
 }  # type: dict[Enum_ErrorCode, ModuleDescriptor[IntEnum]]
-
-
-def _opens_whole_message(data: 'bytes') -> 'bool':
-    """Whether ``data`` opens with a whole BGP message.
-
-    Only the Length is read: the message is whole when it ends inside ``data``
-    (:rfc:`4271#section-4.1`). The Marker and the Type are left to
-    :meth:`BGPv4.read`, so a whole message it refuses is kept with its error.
-
-    Args:
-        data: Octets after a message.
-
-    Returns:
-        Whether a further message opens ``data`` and ends inside it.
-
-    """
-    return len(data) >= BGP_HEADER_LENGTH and int.from_bytes(data[16:18], 'big') <= len(data)
 
 
 def _as_path_segments(data: 'bytes', width: 'int') -> 'Optional[list[tuple[int, int, tuple[int, ...]]]]':
@@ -2476,58 +2458,6 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 for key in ('global_administrator', 'local_data_1', 'local_data_2'):
                     out += self._make_uint(fields.get(key, 0), bits=32, name=f'{name} {key}').to_bytes(4, 'big')
         return bytes(out)
-
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
-        """Import next layer extractor: a further whole message, or the rest undissected.
-
-        A TCP segment may carry several messages (:issue:`2536`). So the ``-1``
-        remainder is dissected as this class when :func:`_opens_whole_message`
-        finds a whole message opening it, and is otherwise kept as
-        :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
-        :meth:`Application._import_next_layer
-        <pcapkit.protocols.application.application.Application._import_next_layer>`
-        keeps it. A message the segment ends inside is the reassembly limit, and
-        stays raw.
-
-        Arguments:
-            proto: next layer protocol index; only the ``-1`` sentinel
-                (the rest of the segment) is accepted
-            length: valid (*non-padding*) length
-            packet: packet info (passed from :meth:`self.unpack <pcapkit.protocols.protocol.Protocol.unpack>`)
-
-        Returns:
-            Instance of this class for a further message, or as
-            :meth:`Application._import_next_layer
-            <pcapkit.protocols.application.application.Application._import_next_layer>`
-            returns otherwise.
-
-        """
-        if proto == -1 and not self._sigterm and _opens_whole_message(self._get_payload()[:length]):
-            return self._import_next_message(proto, length, packet=packet)  # type: ignore[misc,call-arg]
-        return super()._import_next_layer(proto, length, packet=packet)
-
-    @beholder  # type: ignore[arg-type]
-    def _import_next_message(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                             packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
-        """Import the further message :meth:`_import_next_layer` found.
-
-        Arguments:
-            proto: next layer protocol index, the ``-1`` sentinel
-            length: valid (*non-padding*) length
-            packet: packet info (passed from :meth:`self.unpack <pcapkit.protocols.protocol.Protocol.unpack>`)
-
-        Returns:
-            Instance of this class, read as following another, or of
-            :class:`~pcapkit.protocols.misc.raw.protocol.Raw` carrying the
-            parser's ``error`` when :func:`~pcapkit.corekit.decorators.beholder`
-            replaces a message that fails to parse.
-
-        """
-        file_ = self._get_payload()
-        return self._parse_next_layer(type(self), file_, len(file_) if length is None else length,
-                                      alias=proto, packet=packet, layer=self._exlayer,
-                                      protocol=self._exproto, context=self._exctx, chained=True)
 
     def _lookup_bgp(self, kind: 'Literal["message", "capability", "attribute"]',
                     code: 'Any') -> 'tuple[Callable[..., Any], Callable[..., Any]]':

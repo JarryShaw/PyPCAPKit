@@ -33,6 +33,7 @@ Appendix 3 of :rfc:`1267` names it, a member of the
 from typing import TYPE_CHECKING
 
 from pcapkit.const.bgpv2.message_type import MessageType as Enum_MessageType
+from pcapkit.const.bgpv2.open_message_error import OpenMessageError as Enum_OpenMessageError
 from pcapkit.protocols.application.bgp.const import BGP_MARKER, BGPV2_MINIMUM
 from pcapkit.protocols.application.bgp.protocol import BGP
 from pcapkit.protocols.application.bgpv2.data import BGPv2 as Data_BGPv2
@@ -44,6 +45,7 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
+    from pcapkit.protocols.application.bgp.data import Message as Data_Message
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
@@ -56,26 +58,28 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
 
     A message is its header, the Marker, Length and Type, then the octets its
     Length leaves (:rfc:`1163#section-4.1`): an OPEN (:rfc:`1163#section-4.2`)
-    read by its fields, and any other Type kept as raw octets, none for a
-    KEEPALIVE (:rfc:`1163#section-4.4`). A Length below 19, a message shorter on
-    the wire than its Length or than the fixed fields of its Type
-    (:rfc:`1163#section-4`), and an OPEN of a version other than 2 are refused,
-    as no layout is known past them. A message opening its segment that the
-    capture cut short, inside a frame whose lengths hold it, is read, the octets
-    past its header kept as captured, zeros past the cut, and not by its Type,
-    and rebuilt as captured, as
+    and a NOTIFICATION (:rfc:`1163#section-4.5`) read by their fields, and any
+    other Type kept as raw octets, none for a KEEPALIVE (:rfc:`1163#section-4.4`).
+    A Length below 19, a message shorter on the wire than its Length or than the
+    fixed fields of its Type (:rfc:`1163#section-4`), and an OPEN of a version
+    other than 2 are refused, as no layout is known past them. A message opening
+    its segment that the capture cut short, inside a frame whose lengths hold it,
+    is read, the octets past its header kept as captured, zeros past the cut, and
+    not by its Type, and rebuilt as captured, as
     :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` reads one
     (:issue:`3842`); its header is checked as a whole message's is, and an
     OPEN's Version where the capture holds it.
 
-    A message breaking one of these format rules warns on a parse and is refused
-    on a construction, as :ref:`rfc-conformance` has it:
+    A message breaking one of these format and value rules warns on a parse and
+    is refused on a construction, as :ref:`rfc-conformance` has it:
 
     * a Type other than 1 to 4, a Length over 4096, and that of a KEEPALIVE other
       than 19 (:rfc:`1163#section-6.1`);
     * in an OPEN, a Marker not all ones (:rfc:`1163#section-4.1`), and
       Authentication Data after an Authentication Code of zero
-      (:rfc:`1163#section-6.2`).
+      (:rfc:`1163#section-6.2`);
+    * an Error code other than 1 to 6, and an Error subcode its code does not
+      define, in a NOTIFICATION (:rfc:`1163#section-6.4`).
 
     A non-zero Authentication Code, whose mechanism lies outside the RFC
     (:rfc:`1163#section-4.2`), warns on a construction too. Under
@@ -167,21 +171,26 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
         cut = self._check_classful_header(schema, length, BGPV2_MINIMUM, 2)
 
         type_ = schema.type
-        message = (self._read_open(schema.message) if type_ == Enum_MessageType.OPEN and cut is None
-                   else schema.message)  # type: Data_Open | bytes
+        if cut is not None:
+            message = schema.message  # type: Data_Message | bytes
+        elif type_ == Enum_MessageType.OPEN:
+            message = self._read_open(schema.message)
+        else:
+            message = self._read_classful_message(type_, schema.message, Enum_OpenMessageError)
         bgp = Data_BGPv2(
             marker=schema.marker,
             length=schema.length,
             type=type_,
             message=message,
         )
+        # NOTE: The rest of the segment may open with a further message (#2536).
         return self._decode_next_layer(bgp, -1, length - schema.length)
 
     def make(self, *,
              marker: 'bytes' = BGP_MARKER,
              total_length: 'Optional[int]' = None,
              type: 'Enum_MessageType | int' = Enum_MessageType.KEEPALIVE,  # pylint: disable=redefined-builtin
-             message: 'Optional[bytes | Data_Open | Mapping[str, Any]]' = None,
+             message: 'Optional[bytes | Data_Message | Mapping[str, Any]]' = None,
              payload: 'bytes | ProtocolBase | Schema' = b'',
              **kwargs: 'Any') -> 'Schema_BGPv2':  # pylint: disable=unused-argument
         """Make (construct) packet data.
@@ -192,9 +201,9 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
                 message when :data:`None`, which it has to be when given.
             type: Type.
             message: The message past the header: raw octets, or the data model
-                of an OPEN or a mapping of its fields, of which another Type has
-                none; omitted (:data:`None`), the Type's own default is built, as
-                for ``{}``.
+                of an OPEN or a NOTIFICATION or a mapping of its fields, of which
+                another Type has none; omitted (:data:`None`), the Type's own
+                default is built, as for ``{}``.
             payload: Octets after the message, e.g. the next one in the segment.
             **kwargs: Arbitrary keyword arguments.
 
@@ -202,10 +211,11 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
             Constructed packet data.
 
         Raises:
-            ProtocolError: If ``type`` is a name or a value its field cannot
-                carry; if ``marker`` is not of 16 octets; if ``message`` is none
-                of the forms above, or a field of it does not fit; or if
-                ``total_length`` is not the length of the message.
+            ProtocolError: If ``type``, or a code among the fields, is a name or
+                a value its field cannot carry; if ``marker`` is not of 16
+                octets; if ``message`` is none of the forms above, or a field of
+                it does not fit; or if ``total_length`` is not the length of the
+                message.
             UnexpectedKeyword: If ``message`` holds a key its builder never reads
                 (:issue:`3572`).
 
