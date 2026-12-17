@@ -315,16 +315,19 @@ class ICMPExtensionTests(unittest.TestCase):
         from pcapkit.protocols.internet.icmp import data
 
         packet = error(structure(MPLS, version=3))
-        for value, kind, messages in (
-                (None, data.MPLSLabelStackObject, [f'{TE} invalid extension version: 3, not 2']),
-                ('wireshark', data.UnknownObject, []),
-                ('dpkt', data.MPLSLabelStackObject, [f'{TE} invalid extension version: 3, not 2']),
-                ('scapy', data.MPLSLabelStackObject, []),
+        for value, kinds, messages in (
+                (None, (data.MPLSLabelStackObject,), [f'{TE} invalid extension version: 3, not 2']),
+                # dissect_icmp_extension returns before reading any object (#3809).
+                ('wireshark', (), []),
+                ('dpkt', (data.MPLSLabelStackObject,), [f'{TE} invalid extension version: 3, not 2']),
+                ('scapy', (data.MPLSLabelStackObject,), []),
         ):
             with self.subTest(mimic=value), mimic(value):
                 with collect_protocol_warnings() as caught:
                     layer = parse(packet)
-                self.assertEqual((type(layer.info.extension.objects[0]), caught), (kind, messages))
+                self.assertEqual((tuple(type(item) for item in layer.info.extension.objects), caught),
+                                 (kinds, messages))
+                self.assertEqual(layer.info.extension.get('data'), MPLS if value == 'wireshark' else None)
                 self.assertEqual(construct(layer).data.hex() if not messages else None,
                                  None if messages else packet.hex())
 

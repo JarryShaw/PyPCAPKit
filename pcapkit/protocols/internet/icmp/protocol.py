@@ -1271,29 +1271,48 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
     def _make_obj_mpls_label_stack(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
                                    message: 'Optional[Data_MPLSLabelStackObject]' = None, /, *,
+                                   c_type: 'int' = 1,
                                    entries: 'Iterable[Data_LabelStackEntry | Mapping[str, Any]]' = (),
+                                   data: 'bytes' = b'',
                                    **kwargs: 'Any') -> 'Schema_MPLSLabelStackObject':
         """Make the MPLS Label Stack object.
+
+        C-Type 1, the Incoming MPLS Label Stack, lays out ``entries``; any
+        other, which IANA leaves reserved or unassigned, lays out nothing, and
+        its payload is ``data``.
 
         Args:
             code: Class-Num of the object.
             message: object data.
+            c_type: C-Type, 1 for the Incoming MPLS Label Stack.
             entries: label stack entries, top of the stack first, each a data
-                model or a mapping of ``label``, ``exp``, ``s`` and ``ttl``.
+                model or a mapping of ``label``, ``exp``, ``s`` and ``ttl``; of
+                C-Type 1 alone.
+            data: object payload, of a C-Type other than 1 alone.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
             Constructed object schema.
 
         Raises:
-            ProtocolError: If an entry is neither, or a field of one does not fit.
+            ProtocolError: If an entry is neither, a value does not fit its
+                field, or ``entries`` or ``data`` is given for a C-Type that
+                does not lay it out.
             UnexpectedKeyword: If a mapping holds any other key.
 
         .. versionadded:: 1.13.0
 
         """
         if message is not None:
-            entries = message.entries
+            c_type, entries = message.c_type, message.entries
+        c_type, entries = self._make_uint(c_type, bits=8, name='c_type'), tuple(entries)
+        if c_type != 1 and entries:
+            raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid MPLS Label Stack Object: entries for '
+                                f'C-Type {c_type}, which lays out none')
+        if c_type == 1 and data:
+            # NOTE: A payload of whole words after the entries reads back as more of them.
+            raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid MPLS Label Stack Object: data for '
+                                'C-Type 1, which lays out entries alone')
         items = []
         for entry in entries:
             if isinstance(entry, Data_LabelStackEntry):
@@ -1311,17 +1330,17 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                 'ttl': self._make_uint(ttl, bits=8, name='ttl'),
             }))
         return Schema_MPLSLabelStackObject(
-            length=self._make_uint(4 + 4 * len(items), bits=16, name='extension object length'),
+            length=self._make_uint(4 + 4 * len(items) + len(data), bits=16, name='extension object length'),
             class_num=code,
-            c_type=1,
+            c_type=c_type,
             entries=items,
-            data=b'',
+            data=data,
         )
 
     def _make_obj_interface_information(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
                                         message: 'Optional[Data_InterfaceInformationObject]' = None, /, *,
-                                        role: 'int' = 0, reserved_1: 'int' = 0, reserved_2: 'int' = 0,
-                                        if_index: 'Optional[int]' = None,
+                                        c_type: 'Optional[int]' = None, role: 'int' = 0, reserved_1: 'int' = 0,
+                                        reserved_2: 'int' = 0, if_index: 'Optional[int]' = None,
                                         address: 'Optional[Data_AddressSubObject | Mapping[str, Any] | Any]' = None,
                                         name: 'Optional[Data_NameSubObject | Mapping[str, Any] | bytes | str]' = None,
                                         mtu: 'Optional[int]' = None, data: 'bytes' = b'',
@@ -1334,6 +1353,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         Args:
             code: Class-Num of the object.
             message: object data.
+            c_type: C-Type, by default the one its fields give.
             role: interface role.
             reserved_1: reserved 1 bit.
             reserved_2: reserved 2 bit.
@@ -1348,13 +1368,14 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             Constructed object schema.
 
         Raises:
-            ProtocolError: If a value does not fit its field.
+            ProtocolError: If a value does not fit its field, or ``c_type`` is
+                not the C-Type its fields give.
 
         .. versionadded:: 1.13.0
 
         """
         if message is not None:
-            role, reserved_1, reserved_2 = message.role, message.reserved_1, message.reserved_2
+            c_type, role, reserved_1, reserved_2 = message.c_type, message.role, message.reserved_1, message.reserved_2
             if_index, address, name, mtu, data = (message.if_index, message.address, message.name,
                                                   message.mtu, message.data)
         flags = (self._make_uint(role, bits=2, name='role') << 6
@@ -1362,7 +1383,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                  | self._make_uint(reserved_2, bits=1, name='reserved_2') << 4)
         return cast('Schema_InterfaceInformationObject', self._make_sub_objects(
             Schema_InterfaceInformationObject, code, flags,
-            if_index=if_index, address=address, name=name, mtu=mtu, data=data,
+            c_type=c_type, if_index=if_index, address=address, name=name, mtu=mtu, data=data,
         ))
 
     def _make_obj_interface_identification(self, code: 'Enum_ExtensionClass',  # pylint: disable=too-many-arguments,unused-argument
@@ -1370,9 +1391,13 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                                            c_type: 'Optional[int]' = None, name: 'Optional[bytes | str]' = None,
                                            if_index: 'Optional[int]' = None, afi: 'Optional[int]' = None,
                                            address_length: 'Optional[int]' = None, reserved: 'int' = 0,
-                                           address: 'Optional[bytes | Any]' = None,
+                                           address: 'Optional[bytes | Any]' = None, data: 'bytes' = b'',
                                            **kwargs: 'Any') -> 'Schema_InterfaceIdentificationObject':
         """Make the Interface Identification Object.
+
+        C-Types 1 to 3 lay out a name, an index and an address; any other,
+        which IANA leaves reserved or unassigned, lays out nothing, and its
+        payload is ``data``.
 
         Args:
             code: Class-Num of the object.
@@ -1392,6 +1417,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             reserved: reserved octet.
             address: address, as octets or an IP address, padded with zeros to a
                 whole number of words.
+            data: object payload, of a C-Type other than 1 to 3 alone.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -1399,8 +1425,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         Raises:
             ProtocolError: If the one of ``name``, ``if_index`` and ``address``
-                its C-Type lays out is not given, ``afi`` is not the family of
-                an IP address given, or a value does not fit its field.
+                its C-Type lays out is not given, a field it does not lay out
+                is, ``afi`` is not the family of an IP address given, or a value
+                does not fit its field.
 
         .. versionadded:: 1.13.0
 
@@ -1414,9 +1441,15 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             reserved, address = message.reserved, message.address
         if c_type is None:
             c_type = 1 if name is not None else 2 if if_index is not None else 3 if address is not None else None
+        else:
+            c_type = self._make_uint(c_type, bits=8, name='c_type')
+        given = {'name': name, 'if_index': if_index, 'afi': afi, 'address_length': address_length,
+                 'reserved': reserved or None, 'address': address, 'data': data or None}
         keys = ('name', 'if_index', 'afi', 'address_length', 'reserved', 'address')
         fields = dict.fromkeys(keys)  # type: dict[str, Any]
-        if c_type == 1 and name is not None:
+        if c_type not in (None, 1, 2, 3):
+            size = 4 + len(data)
+        elif c_type == 1 and name is not None:
             octets = name.encode('utf-8') if isinstance(name, str) else bytes(name)
             fields['name'] = octets + bytes(-len(octets) % 4)
             size = 4 + len(fields['name'])
@@ -1446,11 +1479,17 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         else:
             raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid Interface Identification Object: '
                                 f'C-Type {c_type!r} with no name, index or address it lays out')
+        laid = {1: ('name',), 2: ('if_index',),
+                3: ('afi', 'address_length', 'reserved', 'address')}.get(c_type, ('data',))
+        stray = [key for key, value in given.items() if value is not None and key not in laid]
+        if stray:
+            raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid Interface Identification Object: '
+                                f'{", ".join(stray)} given, which C-Type {c_type} does not lay out')
         return Schema_InterfaceIdentificationObject(
             length=self._make_uint(size, bits=16, name='extension object length'),
             class_num=code,
             c_type=c_type,
-            data=b'',
+            data=data if c_type not in (1, 2, 3) else b'',
             **fields,
         )
 
@@ -1502,7 +1541,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
     def _make_obj_node_identification(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
                                       message: 'Optional[Data_NodeIdentificationObject]' = None,
-                                      /, *, reserved: 'int' = 0, reserved_2: 'int' = 0,
+                                      /, *, c_type: 'Optional[int]' = None, reserved: 'int' = 0, reserved_2: 'int' = 0,
                                       address: 'Optional[Data_AddressSubObject | Mapping[str, Any] | Any]' = None,
                                       name: 'Optional[Data_NameSubObject | Mapping[str, Any] | bytes | str]' = None,
                                       data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_NodeIdentificationObject':
@@ -1513,6 +1552,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         Args:
             code: Class-Num of the object.
             message: object data.
+            c_type: C-Type, by default the one its fields give.
             reserved: reserved bits 0 to 4.
             reserved_2: Rsvd2 bit.
             address: Node IP Address Sub-Object, see :meth:`_make_sub_objects`.
@@ -1524,18 +1564,19 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             Constructed object schema.
 
         Raises:
-            ProtocolError: If a value does not fit its field.
+            ProtocolError: If a value does not fit its field, or ``c_type`` is
+                not the C-Type its fields give.
 
         .. versionadded:: 1.13.0
 
         """
         if message is not None:
-            reserved, reserved_2 = message.reserved, message.reserved_2
+            c_type, reserved, reserved_2 = message.c_type, message.reserved, message.reserved_2
             address, name, data = message.address, message.name, message.data
         flags = (self._make_uint(reserved, bits=5, name='reserved') << 3
                  | self._make_uint(reserved_2, bits=1, name='reserved_2'))
         return cast('Schema_NodeIdentificationObject', self._make_sub_objects(
-            Schema_NodeIdentificationObject, code, flags, address=address, name=name, data=data,
+            Schema_NodeIdentificationObject, code, flags, c_type=c_type, address=address, name=name, data=data,
         ))
 
     def _make_obj_reflect_all(self, code: 'Enum_ExtensionClass', message: 'Optional[Data_ReflectAllObject]' = None,  # pylint: disable=unused-argument
@@ -1570,7 +1611,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
     def _make_obj_extended_interface_information(self, code: 'Enum_ExtensionClass',  # pylint: disable=unused-argument
                                                  message: 'Optional[Data_ExtendedInterfaceInformationObject]' = None,
-                                                 /, *, role: 'int' = 0, if_index: 'Optional[int]' = None,
+                                                 /, *, c_type: 'Optional[int]' = None, role: 'int' = 0,
+                                                 if_index: 'Optional[int]' = None,
                                                  address: 'Optional[Data_AddressSubObject | Mapping[str, Any] | Any]' = None,  # pylint: disable=line-too-long
                                                  name: 'Optional[Data_NameSubObject | Mapping[str, Any] | bytes | str]' = None,  # pylint: disable=line-too-long
                                                  mtu: 'Optional[int]' = None, data: 'bytes' = b'',
@@ -1582,6 +1624,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         Args:
             code: Class-Num of the object.
             message: object data.
+            c_type: C-Type, by default the one its fields give.
             role: extended interface role.
             if_index: ifIndex.
             address: IP Address Sub-Object, see :meth:`_make_sub_objects`.
@@ -1594,18 +1637,19 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             Constructed object schema.
 
         Raises:
-            ProtocolError: If a value does not fit its field.
+            ProtocolError: If a value does not fit its field, or ``c_type`` is
+                not the C-Type its fields give.
 
         .. versionadded:: 1.13.0
 
         """
         if message is not None:
-            role = message.role
+            c_type, role = message.c_type, message.role
             if_index, address, name, mtu, data = (message.if_index, message.address, message.name,
                                                   message.mtu, message.data)
         return cast('Schema_InterfaceInformationObject', self._make_sub_objects(
             Schema_InterfaceInformationObject, code, self._make_uint(role, bits=4, name='role') << 4,
-            if_index=if_index, address=address, name=name, mtu=mtu, data=data,
+            c_type=c_type, if_index=if_index, address=address, name=name, mtu=mtu, data=data,
         ))
 
     def _make_mobility_none(self, code: 'Enum_MobilitySubtype', message: 'Optional[Data_MobilityMessage]' = None, /,  # pylint: disable=unused-argument
@@ -2091,8 +2135,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         (:rfc:`4884#section-3`), and a zero says there is no extension
         (:rfc:`4884#section-5.4`). An extension begins 128 octets or more into
         the field (:rfc:`4884#section-5.1`), so none follows an attribute
-        counting fewer, and the octets after it are the field's. Past a cut
-        nothing is decoded, so all of ``data`` is the field.
+        counting fewer, and the octets after it are the field's, as are fewer
+        than an extension header under a :data:`~pcapkit.utilities.config.MIMIC`
+        of ``wireshark``. Past a cut nothing is decoded, so all of ``data`` is
+        the field.
 
         Args:
             data: octets after the second word of the message
@@ -2130,7 +2176,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                           mimic=self._mimic(wireshark='accept',
                                             scapy='accept' if (self.alias, message) in _SCAPY_EXTENSIONS else None))
             return data, None
-        return data[:size], self._read_extension(data[size:], message=message)
+        extension = self._read_extension(data[size:], message=message)
+        return (data, None) if extension is None else (data[:size], extension)
 
     def _make_original_datagram(self, data: 'bytes', extension: 'Optional[Data_Extension | Mapping[str, Any]]',
                                 words: 'Optional[int]', *, unit: 'int', message: 'int',
@@ -2195,11 +2242,15 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                 # Wireshark and Scapy 2.8.0 builds silently under them.
                 mimic = self._mimic(wireshark='accept',
                                     scapy='accept' if (self.alias, message) in _SCAPY_EXTENSIONS else None)
+            elif extension is None and words * unit < len(data) < words * unit + 4:
+                # NOTE: Fewer octets than an extension header past the attribute, which _read_original_datagram
+                # keeps in the field under Wireshark.
+                mimic = self._mimic(wireshark='accept')
             nonconforming(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, for an '
                           f'original datagram field of {len(data)} octet(s)', mimic=mimic)
         return data + octets, words
 
-    def _read_extension(self, data: 'bytes', *, message: 'int') -> 'Data_Extension':
+    def _read_extension(self, data: 'bytes', *, message: 'int') -> 'Optional[Data_Extension]':
         """Read an ICMP Extension Structure.
 
         Structure of the ICMP Extension Header [:rfc:`4884#section-7`], one or
@@ -2224,22 +2275,29 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         decoded anywhere else, since an object a receiver does not recognise
         makes no message malformed (:rfc:`4884#section-7`). Under
         :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, the checksum is
-        verified (:rfc:`4884#section-9`), all zeros reading as
+        verified (:rfc:`4884#section-9`) over the whole structure
+        (:rfc:`4884#section-7`), all zeros reading as
         :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`.
+        A :data:`~pcapkit.utilities.config.MIMIC` of ``wireshark`` reads no
+        object past a version other than 1 and 2, keeping the octets after the
+        header as ``data``.
 
         Args:
             data: octets of the structure
             message: type of the message it is appended to
 
         Returns:
-            Parsed extension structure.
+            Parsed extension structure; :data:`None` for ``data`` short of a
+            header under a :data:`~pcapkit.utilities.config.MIMIC` of
+            ``wireshark``, which the caller keeps as octets.
 
         Raises:
-            ProtocolError: If ``data`` holds no header, an object length is
-                short of its header or runs past ``data``, or one to three
-                octets follow the objects, which a
-                :data:`~pcapkit.utilities.config.MIMIC` of ``wireshark`` keeps
-                as ``excess`` instead.
+            ProtocolError: If ``data`` holds no header, but under a
+                :data:`~pcapkit.utilities.config.MIMIC` of ``wireshark``; an
+                object length is short of its header or runs past ``data``; or
+                one to three octets follow the objects, which that
+                :data:`~pcapkit.utilities.config.MIMIC` keeps as ``excess``
+                instead.
 
         Warns:
             ProtocolWarning: If the version is not 2, the reserved bits are not
@@ -2253,11 +2311,14 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         """
         if len(data) < 4:
+            # NOTE: Wireshark returns on fewer octets than a header, flagging none (dissect_icmp_extension).
+            if config.MIMIC == 'wireshark':
+                return None
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: {len(data)} octet(s) past '
                                 'the original datagram hold no extension header')
         schema = cast('Schema_Extension', Schema_Extension.unpack(data, len(data), {}))  # type: ignore[call-arg,misc]
         version, reserved = schema.version['version'], schema.version['reserved']
-        # NOTE: Wireshark checks none of these rules but decodes no object past a version other than 1 or 2;
+        # NOTE: Wireshark checks none of these rules but reads nothing past a version other than 1 or 2;
         # Scapy 2.8.0 reads the structure only after the original datagram of an error, and checks none either.
         scapy = 'accept' if (self.alias, message) in _SCAPY_EXTENSIONS else None  # type: Optional[Literal['accept']]
         mimic = self._mimic(wireshark='accept', scapy=scapy)
@@ -2271,7 +2332,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         objects = []  # type: list[Data_ExtensionObject]
         octets, offset = schema.data, 0
-        while len(octets) - offset >= 4:
+        while not undecoded and len(octets) - offset >= 4:
             size = self._read_uint(octets, offset, size=2, what='extension object header')
             if size < 4 or offset + size > len(octets):
                 raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: extension object length '
@@ -2280,16 +2341,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                 nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension object length: {size}, '
                               'not a multiple of 4', mimic=mimic)
             item = octets[offset:offset + size]  # pylint: disable=unsubscriptable-object
-            if undecoded:
-                unknown = cast('Schema_UnknownObject', Schema_UnknownObject.unpack(  # type: ignore[call-arg,misc]
-                    item, size, {'__data_end__': True}))
-                objects.append(self._read_obj_none(unknown, message=message))
-            else:
-                objects.append(self._read_object(item, message=message))
+            objects.append(self._read_object(item, message=message))
             offset += size
         # NOTE: Wireshark reads objects while an object header fits, and flags none of the octets it
         # leaves (dissect_icmp_extension, dissectors/packet-icmp.c).
-        excess = octets[offset:]  # pylint: disable=unsubscriptable-object
+        excess = b'' if undecoded else octets[offset:]  # pylint: disable=unsubscriptable-object
         if excess and config.MIMIC != 'wireshark':
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: {len(excess)} trailing octet(s), '
                                 'short of an extension object header')
@@ -2315,6 +2371,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         )
         if excess:
             extension.__update__([('excess', excess)])
+        if undecoded and octets:
+            extension.__update__([('data', octets)])
         if config.CHECKSUM_VERIFY:
             from pcapkit.corekit.checksum.internet import verify_checksum  # isort: skip # pylint: disable=import-outside-toplevel
             extension.__update__([
@@ -2329,8 +2387,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         Args:
             extension: a data model, or a mapping of ``version`` (2 by default),
                 ``reserved`` (0), ``checksum`` (:data:`None`), ``objects``,
-                each a data model or a mapping, see :meth:`_make_object`, and
-                ``excess`` (no octets). A :data:`None` checksum is computed when
+                each a data model or a mapping, see :meth:`_make_object`,
+                ``excess`` (no octets), and ``data`` (no octets), the octets in
+                place of the objects that :meth:`_read_extension` keeps. A
+                :data:`None` checksum is computed when
                 :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on, zero
                 when it is off.
             message: type of the message it is appended to
@@ -2342,7 +2402,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             ProtocolError: If ``extension`` is neither, a value does not fit
                 its field, or ``excess`` is not :obj:`bytes` of 3 octets or
                 fewer, or is given where :data:`~pcapkit.utilities.config.MIMIC`
-                is not ``wireshark``, as :meth:`_read_extension` refuses it.
+                is not ``wireshark``, as :meth:`_read_extension` refuses it; or
+                if ``data`` is not :obj:`bytes`, or it, or objects or an excess,
+                are given where :meth:`_read_extension` reads them back as the
+                other.
             UnexpectedKeyword: If a mapping holds any other key.
 
         .. versionadded:: 1.13.0
@@ -2352,28 +2415,39 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             version, reserved = extension.version, extension.reserved
             checksum, objects = extension.checksum, extension.objects  # type: Optional[bytes], Iterable[Any]
         elif isinstance(extension, collections.abc.Mapping):
-            self._check_keywords(extension, ('version', 'reserved', 'checksum', 'objects', 'excess', 'checksum_status'),
-                                 name=f'[TypeNo {message}] [extension]')
+            self._check_keywords(extension, ('version', 'reserved', 'checksum', 'objects', 'excess', 'data',
+                                             'checksum_status'), name=f'[TypeNo {message}] [extension]')
             version, reserved = extension.get('version', 2), extension.get('reserved', 0)
             checksum, objects = extension.get('checksum'), extension.get('objects', ())
         else:
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension: {extension!r}')
-        excess = extension.get('excess', b'')
+        excess, data, objects = extension.get('excess', b''), extension.get('data', b''), tuple(objects)
         if not isinstance(excess, (bytes, bytearray)) or len(excess) > 3:
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension excess: {excess!r}, not 3 octets '
                                 'or fewer')
         if excess and config.MIMIC != 'wireshark':
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: {len(excess)} trailing octet(s), '
                                 'short of an extension object header')
+        version = self._make_uint(version, bits=4, name='extension version')
+        undecoded = version not in (1, 2) and config.MIMIC == 'wireshark'
+        if not isinstance(data, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension data: {data!r}, not octets')
+        if data and not undecoded:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension data: read back as objects '
+                                f'after version {version}')
+        if (objects or excess) and undecoded:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension structure: objects or an '
+                                f'excess after version {version}, read back as data under Wireshark')
 
         schema = Schema_Extension(
             version={
-                'version': self._make_uint(version, bits=4, name='extension version'),
+                'version': version,
                 'reserved': self._make_uint(reserved, bits=12, name='extension reserved bits'),
             },
             checksum=b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2,
                                                                            name='extension checksum'),
-            data=b''.join(self._make_object(item, message=message).pack() for item in objects) + bytes(excess),
+            data=bytes(data) + b''.join(self._make_object(item, message=message).pack() for item in objects)
+            + bytes(excess),
         )
         if checksum is None and config.CHECKSUM_COMPUTE:
             from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
@@ -2579,7 +2653,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         return address, name
 
     def _make_sub_objects(self, schema: 'Type[Schema_InterfaceInformationObject | Schema_NodeIdentificationObject]',
-                         code: 'Enum_ExtensionClass', flags: 'int', *, if_index: 'Optional[int]' = None,
+                         code: 'Enum_ExtensionClass', flags: 'int', *, c_type: 'Optional[int]' = None,
+                         if_index: 'Optional[int]' = None,
                          address: 'Optional[Data_AddressSubObject | Mapping[str, Any] | Any]' = None,
                          name: 'Optional[Data_NameSubObject | Mapping[str, Any] | bytes | str]' = None,
                          mtu: 'Optional[int]' = None,
@@ -2590,6 +2665,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             schema: object schema class
             code: Class-Num of the object
             flags: bits of the C-Type other than those of the pieces
+            c_type: C-Type given, by default the one ``flags`` and the pieces
+                give
             if_index: ifIndex
             address: IP Address Sub-Object: a data model, a mapping of
                 ``address`` and, by default those of its family and zeros,
@@ -2604,23 +2681,24 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             Constructed object schema.
 
         Raises:
-            ProtocolError: If a value does not fit its field, or an ``afi`` does
-                not name the family of its address.
+            ProtocolError: If a value does not fit its field, an ``afi`` does
+                not name the family of its address, or ``c_type`` is not the
+                C-Type ``flags`` and the pieces give.
             UnexpectedKeyword: If a mapping holds any other key.
 
         .. versionadded:: 1.13.0
 
         """
-        c_type, size = flags, 4 + len(data)
+        derived, size = flags, 4 + len(data)
         fields = dict.fromkeys(('afi', 'afi_reserved', 'address', 'name_length', 'name'))  # type: dict[str, Any]
         if schema is Schema_InterfaceInformationObject:
             fields.update(if_index=None, mtu=None)
             if if_index is not None:
-                c_type |= 0x08
+                derived |= 0x08
                 fields['if_index'] = self._make_uint(if_index, bits=32, name='if_index')
                 size += 4
             if mtu is not None:
-                c_type |= 0x01
+                derived |= 0x01
                 fields['mtu'] = self._make_uint(mtu, bits=32, name='mtu')
                 size += 4
         if address is not None:
@@ -2637,7 +2715,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             if afi != family:
                 raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid AFI: {afi}, not {family} '
                                     f'for an IPv{ip.version} address')
-            c_type |= 0x04
+            derived |= 0x04
             fields.update(afi=afi, afi_reserved=self._make_octets(reserved, size=2, name='afi reserved octets'),
                           address=ip.packed)
             size += 4 + len(ip.packed)
@@ -2653,13 +2731,16 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             if length is None:
                 octets += bytes(-(len(octets) + 1) % 4)
                 length = len(octets) + 1
-            c_type |= 0x02
+            derived |= 0x02
             fields.update(name_length=self._make_uint(length, bits=8, name='name length'), name=octets)
             size += 1 + len(octets)
+        if c_type is not None and self._make_uint(c_type, bits=8, name='c_type') != derived:
+            raise ProtocolError(f'{self.alias}: [ClassNum {code}] invalid C-Type: {c_type:#04x}, not the '
+                                f'{derived:#04x} its fields give')
         return schema(
             length=self._make_uint(size, bits=16, name='extension object length'),
             class_num=code,
-            c_type=c_type,
+            c_type=derived,
             data=data,
             **fields,
         )
@@ -2671,7 +2752,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         A Reflect All Object, in a message its specification appends one to,
         stands in for the Interface Identification Object
         (draft-ietf-6man-icmpv6-reflection-19 section 5). Past a cut nothing is
-        decoded, so all of ``data`` is kept as its octets.
+        decoded, so all of ``data`` is kept as its octets, as are fewer than an
+        extension header under a :data:`~pcapkit.utilities.config.MIMIC` of
+        ``wireshark``.
 
         Args:
             data: octets after the second word of the message
@@ -2706,6 +2789,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                           'the probed interface', mimic=mimic)
             return None, b''
         extension = self._read_extension(data, message=message)
+        if extension is None:
+            return None, data
         reflect = cast('Enum_ExtensionClass', Enum_ExtensionClass.Reflect_All)
         if self._object_in_scope(reflect, message) and any(item.class_num == reflect for item in extension.objects):
             # NOTE: A Reflect All Object stands in for the Interface Identification Object
