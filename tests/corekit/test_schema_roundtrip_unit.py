@@ -84,6 +84,8 @@ OVERRIDES = {
     # Type 0 is reserved, so the first member is no IGMP message at all; only
     # IGMPv3's own schema switches on it (the flat base/v1/v2 one does not).
     'internet.igmpv3:IGMPv3': {'type': lambda module: module.Enum_Type.IGMP_Membership_Query},
+    # The header's Code sizes the ROVR, eight octets under Code Suffix 0 [RFC 6775 section 4.4].
+    'internet.icmpv6:DuplicateAddress': {'rovr': bytes(8)},
     # The record does not carry the CID's length, so PARSE_CONTEXT gives it.
     'application.dtls:DTLSCIDCiphertext': {'cid': CID},
     # A unified header carries a CID only with its C bit set, which the drivers

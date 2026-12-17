@@ -13,7 +13,13 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+    from pcapkit.const.icmpv6.aro_status import AROStatus as Enum_AROStatus
+    from pcapkit.const.icmpv6.duplicate_address_confirmation_code_suffix import \
+        DuplicateAddressConfirmationCodeSuffix as Enum_DuplicateAddressConfirmationCodeSuffix
+    from pcapkit.const.icmpv6.duplicate_address_request_code_suffix import \
+        DuplicateAddressRequestCodeSuffix as Enum_DuplicateAddressRequestCodeSuffix
     from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
+    from pcapkit.const.icmpv6.p_field import PField as Enum_PField
     from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
     from pcapkit.const.icmpv6.router_preference import RouterPreference as Enum_RouterPreference
     from pcapkit.const.icmpv6.type import Type as Enum_Type
@@ -33,7 +39,8 @@ __all__ = [
     'Redirect', 'RouterRenumbering', 'NodeInformationQuery',
     'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
     'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
-    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'DuplicateAddressRequest', 'DuplicateAddressConfirmation',
+    'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'UsePrefixPart', 'PrefixControlOperation', 'MatchReport',
     'MulticastAddressRecord', 'NodeName', 'ILNPLocator', 'MPLSeedInfo',
@@ -926,6 +933,98 @@ class ILNPv6LocatorUpdate(ICMPv6):
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      num_locs: 'int', operation: 'int', reserved: 'bytes', locators: 'tuple[ILNPLocator, ...]',  # pylint: disable=unused-argument
                      data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class DuplicateAddressRequest(ICMPv6):
+    """Data model for ICMPv6 Duplicate Address Request message (type 157).
+
+    That of a Code Suffix other than 0 is an EDAR (:rfc:`8505#section-4.2`).
+    The fields from :attr:`status` to :attr:`options` are :data:`None` for a
+    Code Suffix that sizes no ROVR, and :attr:`data` otherwise.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Code Suffix, the low-order four bits of ``code``.
+    code_suffix: 'Enum_DuplicateAddressRequestCodeSuffix'
+    #: Status, :data:`None` for an EDAR.
+    status: 'Optional[Enum_AROStatus]'
+    #: P-Field of an EDAR (:rfc:`9685#section-7.2`).
+    p_field: 'Optional[Enum_PField]'
+    #: Reserved bits of the first octet, the two ahead of :attr:`status`
+    #: (:rfc:`9010#section-8`), or the six after :attr:`p_field`
+    #: (:rfc:`9685#section-7.2`).
+    reserved: 'Optional[int]'
+    #: TID, the Reserved octet of Code Suffix 0 (:rfc:`8505#section-4.2`).
+    tid: 'Optional[int]'
+    #: Registration Lifetime, in units of 60 seconds.
+    lifetime: 'Optional[int]'
+    #: ROVR, the EUI-64 of Code Suffix 0 (:rfc:`6775#section-4.4`, :rfc:`8505#section-4.2`).
+    rovr: 'Optional[bytes]'
+    #: Registered Address, :data:`None` where :attr:`prefix` is read.
+    address: 'Optional[IPv6Address]'
+    #: Prefix of an EDAR whose P-Field is 3, its 15 octets then a zero
+    #: (:rfc:`9926#section-7.3`).
+    prefix: 'Optional[IPv6Address]'
+    #: Reserved, the r bit ahead of :attr:`prefix_length`.
+    prefix_reserved: 'Optional[int]'
+    #: Prefix Length of :attr:`prefix`, in bits.
+    prefix_length: 'Optional[int]'
+    #: Options (:rfc:`8929#section-3.1`).
+    options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
+    #: Body of a Code Suffix that sizes no ROVR, as captured.
+    data: 'Optional[bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     code_suffix: 'Enum_DuplicateAddressRequestCodeSuffix', status: 'Optional[Enum_AROStatus]',
+                     p_field: 'Optional[Enum_PField]', reserved: 'Optional[int]', tid: 'Optional[int]',
+                     lifetime: 'Optional[int]', rovr: 'Optional[bytes]', address: 'Optional[IPv6Address]',
+                     prefix: 'Optional[IPv6Address]', prefix_reserved: 'Optional[int]',
+                     prefix_length: 'Optional[int]', options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]',
+                     data: 'Optional[bytes]') -> 'None': ...
+
+
+@info_final
+class DuplicateAddressConfirmation(ICMPv6):
+    """Data model for ICMPv6 Duplicate Address Confirmation message (type 158).
+
+    That of a Code Suffix other than 0 is an EDAC (:rfc:`8505#section-4.2`).
+    The fields from :attr:`status` to :attr:`options` are :data:`None` for a
+    Code Suffix that sizes no ROVR, and :attr:`data` otherwise.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Code Suffix, the low-order four bits of ``code``.
+    code_suffix: 'Enum_DuplicateAddressConfirmationCodeSuffix'
+    #: Status.
+    status: 'Optional[Enum_AROStatus]'
+    #: Reserved, the two bits ahead of :attr:`status` (:rfc:`9010#section-8`).
+    reserved: 'Optional[int]'
+    #: TID, the Reserved octet of Code Suffix 0 (:rfc:`8505#section-4.2`).
+    tid: 'Optional[int]'
+    #: Registration Lifetime, in units of 60 seconds.
+    lifetime: 'Optional[int]'
+    #: ROVR, the EUI-64 of Code Suffix 0 (:rfc:`6775#section-4.4`, :rfc:`8505#section-4.2`).
+    rovr: 'Optional[bytes]'
+    #: Registered Address.
+    address: 'Optional[IPv6Address]'
+    #: Options (:rfc:`8929#section-3.1`).
+    options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
+    #: Body of a Code Suffix that sizes no ROVR, as captured.
+    data: 'Optional[bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     code_suffix: 'Enum_DuplicateAddressConfirmationCodeSuffix',
+                     status: 'Optional[Enum_AROStatus]', reserved: 'Optional[int]', tid: 'Optional[int]',
+                     lifetime: 'Optional[int]', rovr: 'Optional[bytes]', address: 'Optional[IPv6Address]',
+                     options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]',
+                     data: 'Optional[bytes]') -> 'None': ...
 
 
 @info_final

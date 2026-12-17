@@ -132,7 +132,7 @@ ND_DESTINATION = bytes.fromhex('20010db8' + '0' * 22 + '01')
 #: ICMPv6 type -> the data model it parses into, and its body after the 4-octet
 #: header (:rfc:`4443#section-3`, :rfc:`4443#section-4`, :rfc:`2710#section-3`,
 #: :rfc:`9777#section-5`, :rfc:`4861#section-4`, :rfc:`3122#section-2`,
-#: :rfc:`6275#section-6.5`, :rfc:`6275#section-6.6`).
+#: :rfc:`6275#section-6.5`, :rfc:`6275#section-6.6`, :rfc:`6775#section-4.4`).
 ICMPV6 = {
     # A zero Length, unused (RFC 4884 section 4.4)
     1: ('DestinationUnreachable', bytes(4) + QUOTED6),
@@ -188,6 +188,11 @@ ICMPV6 = {
     # Num of Locs 1, a Locator Update Advertisement, Reserved; the locator, Preference
     # 10, Lifetime 3600 (RFC 6743 section 2).
     156: ('ILNPv6LocatorUpdate', bytes.fromhex('01' '01' '0000' '20010db800000001' '000a' '0e10')),
+    # Status, Reserved, Registration Lifetime 10, an EUI-64 and the Registered Address;
+    # a Source Link-layer Address option (RFC 8929 section 3.1). Status 1 in the DAC.
+    157: ('DuplicateAddressRequest', bytes.fromhex('00' '00' '000a' '001122fffe334455') + ND_DESTINATION
+          + ND_LLA),
+    158: ('DuplicateAddressConfirmation', bytes.fromhex('01' '00' '000a' '001122fffe334455') + ND_DESTINATION),
     # min-seqno 1, bm-len 1 and S 0, a buffered message; min-seqno 2, bm-len 0 and S 1,
     # a 16-bit seed-id (RFC 7731 section 6.3).
     159: ('MPLControlMessage', bytes.fromhex('01' '04' '80' '02' '01' '1234')),

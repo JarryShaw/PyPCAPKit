@@ -19,6 +19,26 @@ Octets      Bits        Name                    Description
   4          32   ``icmpv6.data``           Message Body
 ======= ========= ======================= ===================================
 
+A Duplicate Address Request or Confirmation, type 157 or 158, is laid out by
+its Code Suffix, see
+:func:`~pcapkit.protocols.internet.icmpv6.schema.duplicate_address_edar`:
+
+.. mermaid::
+
+   flowchart TD
+       SFX{"Code Suffix"}
+       SFX -->|"0"| DA["Status, TID, Lifetime, EUI-64,<br/>Registered Address"]
+       SFX -->|"1 to 4"| TYPE{"the type"}
+       SFX -->|"5 to 15"| RAW["data, its octets"]
+       TYPE -->|"158, EDAC"| EDAC["Status, TID, Lifetime, ROVR,<br/>Registered Address"]
+       TYPE -->|"157, EDAR"| P{"P-Field"}
+       P -->|"0 to 2"| ADDR["P-Field, TID, Lifetime, ROVR,<br/>Registered Address"]
+       P -->|"3"| PREFIX["P-Field, TID, Lifetime, ROVR,<br/>Prefix, r, Prefix Length"]
+       DA --> OPT["options, _read_nd_options"]
+       EDAC --> OPT
+       ADDR --> OPT
+       PREFIX --> OPT
+
 .. versionadded:: 1.6.0
 
 .. versionchanged:: 1.13.0
@@ -36,6 +56,9 @@ Octets      Bits        Name                    Description
    are read and made (:issue:`3751`).
 
    The Node Information Query of :rfc:`4620` is read and made (:issue:`3753`).
+
+   The Duplicate Address Request and Confirmation of :rfc:`6775`, :rfc:`8505`,
+   :rfc:`9685` and :rfc:`9926` are read and made (:issue:`3753`).
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.protocol.ICMPv6
    :no-members:
@@ -71,6 +94,7 @@ Octets      Bits        Name                    Description
    .. rubric:: Utilities
 
    .. automethod:: _make_data
+   .. automethod:: _fixed_part
    .. automethod:: _read_data_type_none
    .. automethod:: _read_data_type_destination_unreachable
    .. automethod:: _read_data_type_packet_too_big
@@ -94,6 +118,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_multicast_router_advertisement
    .. automethod:: _read_data_type_multicast_router_discovery
    .. automethod:: _read_data_type_ilnpv6_locator_update
+   .. automethod:: _read_data_type_duplicate_address
    .. automethod:: _read_data_type_mpl_control_message
    .. automethod:: _read_data_type_extended_echo_request
    .. automethod:: _read_data_type_extended_echo_reply
@@ -135,6 +160,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data_type_multicast_router_advertisement
    .. automethod:: _make_data_type_multicast_router_discovery
    .. automethod:: _make_data_type_ilnpv6_locator_update
+   .. automethod:: _make_data_type_duplicate_address
    .. automethod:: _make_data_type_mpl_control_message
    .. automethod:: _make_data_type_extended_echo_request
    .. automethod:: _make_data_type_extended_echo_reply
@@ -1059,6 +1085,108 @@ define no flag or Data there.
      - ``scapy``
      - as unset: Scapy 2.8.0 reads no ILNPv6 Locator Update
        (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Duplicate Address Request or Confirmation the capture cuts,
+       or its IPv6 Payload Length declares, short of its fixed part,
+       :meth:`ICMPv6.unpack
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`,
+       :meth:`ICMPv6._fixed_part
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._fixed_part>`
+     - unset
+     - as for a Neighbor Discovery message above, but one its IPv6 Payload
+       Length declares that short is also warned of on a parse and a rebuild,
+       and refused on a fresh construction, as a value rule (:issue:`3234`):
+       a receiver discards one of an ICMP length under 32
+       (:rfc:`6775#section-8.2.1`), the fixed part of Code Suffix 0, which a
+       longer ROVR extends (:rfc:`8505#section-4.2`); a Code Suffix sizing no
+       ROVR has none
+   * -
+     - ``wireshark``
+     - as unset: tshark 5.0.0 marks such a frame "Malformed Packet: ICMPv6"
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Duplicate Address message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads no Duplicate Address message, keeping it
+       as ``Raw`` (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, the layout of a Duplicate Address Request or Confirmation,
+       :meth:`ICMPv6._read_data_type_duplicate_address
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_duplicate_address>`
+     - unset
+     - as drawn at the top of this page: the Status takes the low six bits of
+       its octet (:rfc:`9010#section-8`), an EDAR's octet holds the P-Field
+       (:rfc:`9685#section-7.2`), and one of P-Field 3 a Prefix
+       (:rfc:`9926#section-7.3`). A message of a Code Suffix that
+       :rfc:`8505#section-4.2` sizes no ROVR for keeps its body as ``data``,
+       with no superset decoding (:issue:`2853`). An EDAC answering a Prefix is
+       not told apart from one answering an address, so reads an address
+   * -
+     - ``wireshark``
+     - as unset, where ``dissect_icmpv6`` reads an 8-bit Status, in an EDAR
+       too, an EUI-64 under Code Suffix 5 to 15 as under 0, and a Registered
+       Address under P-Field 3: :mod:`pcapkit` does not follow, as
+       :rfc:`9010#section-8`, :rfc:`9685#section-7.2` and
+       :rfc:`9926#section-7.3` lay those octets out otherwise, and no
+       specification lays out a Code Suffix past 4
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Duplicate Address message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads no Duplicate Address message, keeping it
+       as ``Raw`` (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, the options of a Duplicate Address Request or Confirmation,
+       :meth:`ICMPv6._read_nd_options
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_nd_options>`
+     - unset
+     - they are read as Neighbor Discovery options, each as the rows above
+       have it (:rfc:`6775#section-8.2.1`, :rfc:`8929#section-3.1`)
+   * -
+     - ``wireshark``
+     - each as the rows above have it, where ``dissect_icmpv6`` reads none
+       past the Registered Address, as each option's reader follows its own
+       rows whatever message holds it (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Duplicate Address message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - each as the rows above have it, where Scapy 2.8.0 reads no Duplicate
+       Address message, as each option's reader follows its own rows
+       whatever message holds it (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Duplicate Address Request or Confirmation breaking a rule of
+       its fields,
+       :meth:`ICMPv6._read_data_type_duplicate_address
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_duplicate_address>`
+     - unset
+     - it is warned of on a parse and a rebuild, and refused on a
+       construction (:issue:`3234`): a Code Suffix 0 DAR's Status other than 0
+       (:rfc:`6775#section-4.4`), a Code Suffix 0 message's multicast
+       Registered Address (:rfc:`6775#section-8.2.1`), an EDAR's P-Field 1 for
+       an address or Prefix that is not multicast, or another for one that is
+       (:rfc:`9685#section-7.3`), and its Prefix Length outside 16 to 120
+       (:rfc:`9926#section-7.3`). A field the data ends inside is not checked,
+       as its zeros are the cut's (:issue:`2880`). The Code Prefix, reserved
+       bits and Prefix padding a receiver ignores are kept as read
+       (:rfc:`8505#section-4.2`, :rfc:`9010#section-8`,
+       :rfc:`9685#section-7.2`, :rfc:`9926#section-7.3`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_icmpv6`` checks none of
+       these fields (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Duplicate Address message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads no Duplicate Address message, keeping it
+       as ``Raw`` (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an MPL Control Message's Code other than 0,
        :meth:`ICMPv6._read_data_type_mpl_control_message
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mpl_control_message>`
@@ -1250,6 +1378,10 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.DuplicateAddress
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MPLControlMessage
    :members:
    :show-inheritance:
@@ -1374,6 +1506,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.rdnss_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.haad_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_options
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.duplicate_address_edar
 
 Type Stubs
 ~~~~~~~~~~
@@ -1407,6 +1540,18 @@ Type Stubs
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.HAADFlags
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.DuplicateAddressStatus
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.EDARFlags
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.EDARPrefixLength
    :members:
    :show-inheritance:
 
@@ -1516,6 +1661,14 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.ILNPLocator
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.DuplicateAddressRequest
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.DuplicateAddressConfirmation
    :members:
    :show-inheritance:
 
@@ -1647,6 +1800,8 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.NI_FLAGS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_ROVR_LENGTH
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_OPTIONS_OFFSET
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MPL_SEED_ID_LENGTH
 
 .. rubric:: Footnotes

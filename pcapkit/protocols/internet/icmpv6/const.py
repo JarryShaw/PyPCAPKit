@@ -10,7 +10,8 @@ from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 
 __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENGTH', 'IND_REQUIRED_OPTIONS',
-           'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'NI_FLAGS', 'MIPV6_FIXED_LENGTH', 'MPL_SEED_ID_LENGTH']
+           'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'NI_FLAGS', 'MIPV6_FIXED_LENGTH', 'DUPLICATE_ADDRESS_ROVR_LENGTH',
+           'DUPLICATE_ADDRESS_OPTIONS_OFFSET', 'MPL_SEED_ID_LENGTH']
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).
@@ -100,6 +101,26 @@ MIPV6_FIXED_LENGTH = {
     Enum_Type.Home_Agent_Address_Discovery_Request_Message: 8,
     Enum_Type.Home_Agent_Address_Discovery_Reply_Message: 8,
 }
+
+#: Octets of a Duplicate Address Request or Confirmation's ROVR, by its Code
+#: Suffix: the EUI-64 of Code Suffix 0 (:rfc:`6775#section-4.4`), and the sizes
+#: :rfc:`8505#section-4.2` gives; a Code Suffix it leaves out sizes none.
+#:
+#: .. versionadded:: 1.13.0
+DUPLICATE_ADDRESS_ROVR_LENGTH = {
+    0: 8,
+    1: 8,
+    2: 16,
+    3: 24,
+    4: 32,
+}
+
+#: Octets of a Duplicate Address Request or Confirmation ahead of its options,
+#: the ICMPv6 header's included, by its Code Suffix: its ROVR's, and the 24 of
+#: the other fields (:rfc:`6775#section-4.4`, :rfc:`8505#section-4.2`).
+#:
+#: .. versionadded:: 1.13.0
+DUPLICATE_ADDRESS_OPTIONS_OFFSET = {suffix: 24 + rovr for suffix, rovr in DUPLICATE_ADDRESS_ROVR_LENGTH.items()}
 
 #: Octets of an MPL Seed Info's seed-id, by its S field (:rfc:`7731#section-6.3`).
 #:

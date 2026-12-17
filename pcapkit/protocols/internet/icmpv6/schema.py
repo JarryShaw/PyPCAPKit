@@ -16,7 +16,9 @@ from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
-from pcapkit.protocols.internet.icmpv6.const import (MIPV6_FIXED_LENGTH, MLD_FIXED_LENGTH,
+from pcapkit.protocols.internet.icmpv6.const import (DUPLICATE_ADDRESS_OPTIONS_OFFSET,
+                                                     DUPLICATE_ADDRESS_ROVR_LENGTH,
+                                                     MIPV6_FIXED_LENGTH, MLD_FIXED_LENGTH,
                                                      ND_OPTIONS_OFFSET)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
@@ -32,7 +34,8 @@ __all__ = [
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
     'Redirect', 'RouterRenumbering', 'NodeInformation', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
     'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
-    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'DuplicateAddress', 'MPLControlMessage',
+    'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MLDv2QueryExtension', 'MulticastAddressRecord',
 
@@ -179,6 +182,42 @@ if TYPE_CHECKING:
         #: Reserved.
         reserved: int
 
+    class DuplicateAddressStatus(TypedDict):
+        """Status octet of a Duplicate Address message (:rfc:`6775#section-4.4`, :rfc:`9010#section-8`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Reserved, the two high-order bits.
+        reserved: int
+        #: Status.
+        status: int
+
+    class EDARFlags(TypedDict):
+        """Flags octet of an Extended Duplicate Address Request (:rfc:`9685#section-7.2`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: P-Field.
+        p: int
+        #: Reserved.
+        reserved: int
+
+    class EDARPrefixLength(TypedDict):
+        """Last octet of an EDAR registering a prefix (:rfc:`9926#section-7.3`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Reserved, the r bit.
+        r: int
+        #: Prefix Length.
+        prefix_length: int
+
     class ExtendedEchoRequestFlags(TypedDict):
         """Reserved bits and L bit of an Extended Echo Request message (:rfc:`8335#section-2`).
 
@@ -228,8 +267,10 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     # from ``__length__``, so it is exactly the message body length.
     length = cast('int', pkt['__length__'])
     fixed = ND_OPTIONS_OFFSET.get(type, MLD_FIXED_LENGTH.get(type, MIPV6_FIXED_LENGTH.get(type)))
+    if schema is DuplicateAddress:
+        fixed = DUPLICATE_ADDRESS_OPTIONS_OFFSET.get(cast('int', pkt['code']) & 0x0F)
     # NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848), and
-    # a message they declare short of its fixed part ends there, its fields past it read as cut (#3516, #3751).
+    # a message they declare short of its fixed part ends there, its fields past it read as cut (#3516, #3751, #3753).
     cut = not frame_depth.get() or fixed is not None and length < fixed - 4
     # NOTE: So does, under scapy, a Node Information Query they declare short of its Nonce's end, as Scapy 2.8.0
     # reads a short Nonce (#3753).
@@ -808,6 +849,28 @@ def haad_address_length(pkt: 'dict[str, Any]') -> 'int':
     if config.MIMIC == 'scapy':
         return _scapy_octets_left(pkt, 'data') // 16 * 16
     return max(cast('int', pkt['__length__']), 0) // 16 * 16
+
+
+def duplicate_address_edar(pkt: 'dict[str, Any]') -> 'Optional[bool]':
+    """Test function for the fields of :class:`DuplicateAddress`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        Whether the message is an EDAR, a Duplicate Address Request of a Code
+        Suffix other than 0, whose first octet holds the P-Field
+        (:rfc:`9685#section-7.2`); :data:`None` for a Code Suffix
+        :data:`~pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_ROVR_LENGTH`
+        sizes no ROVR for, whose body is kept as its octets.
+
+    .. versionadded:: 1.13.0
+
+    """
+    suffix = cast('int', pkt.get('code', 0)) & 0x0F
+    if suffix not in DUPLICATE_ADDRESS_ROVR_LENGTH:
+        return None
+    return suffix > 0 and pkt.get('type') == Enum_Type.Duplicate_Address_Request
 
 
 @schema_final
@@ -2288,6 +2351,90 @@ class ILNPv6LocatorUpdate(ICMPv6Type, code=Enum_Type.ILNPv6_Locator_Update_Messa
     if TYPE_CHECKING:
         def __init__(self, num_locs: 'int', operation: 'int', reserved: 'bytes',  # pylint: disable=super-init-not-called,unused-argument
                      data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@schema_final
+class DuplicateAddress(ICMPv6Type, code=[Enum_Type.Duplicate_Address_Request,
+                                         Enum_Type.Duplicate_Address_Confirmation]):
+    """Header schema for ICMPv6 Duplicate Address Request and Confirmation messages (:rfc:`6775#section-4.4`).
+
+    The Code Suffix lays the fields out, see :func:`duplicate_address_edar`.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Status, :data:`None` for an EDAR.
+    status: 'Optional[DuplicateAddressStatus]' = ConditionalField(
+        BitField(length=1, namespace={'reserved': (0, 2), 'status': (2, 6)}),
+        lambda pkt: duplicate_address_edar(pkt) is False,
+    )
+    #: Flags of an EDAR.
+    flags: 'Optional[EDARFlags]' = ConditionalField(
+        BitField(length=1, namespace={'p': (0, 2), 'reserved': (2, 6)}),
+        lambda pkt: duplicate_address_edar(pkt) is True,
+    )
+    #: TID, the Reserved octet of Code Suffix 0 (:rfc:`8505#section-4.2`).
+    tid: 'Optional[int]' = ConditionalField(UInt8Field(), lambda pkt: duplicate_address_edar(pkt) is not None)
+    #: Registration Lifetime.
+    lifetime: 'Optional[int]' = ConditionalField(UInt16Field(), lambda pkt: duplicate_address_edar(pkt) is not None)
+    #: ROVR, the EUI-64 of Code Suffix 0 (:rfc:`6775#section-4.4`, :rfc:`8505#section-4.2`).
+    rovr: 'Optional[bytes]' = ConditionalField(
+        BytesField(length=lambda pkt: DUPLICATE_ADDRESS_ROVR_LENGTH[cast('int', pkt['code']) & 0x0F]),
+        lambda pkt: duplicate_address_edar(pkt) is not None,
+    )
+    #: Registered Address, :data:`None` where :attr:`prefix` is read.
+    address: 'Optional[IPv6Address]' = ConditionalField(
+        IPv6AddressField(), lambda pkt: duplicate_address_edar(pkt) is False or (
+            duplicate_address_edar(pkt) is True and pkt['flags']['p'] != 3),
+    )
+    #: Prefix of an EDAR whose P-Field is 3 (:rfc:`9926#section-7.3`).
+    prefix: 'Optional[bytes]' = ConditionalField(
+        BytesField(length=15), lambda pkt: duplicate_address_edar(pkt) is True and pkt['flags']['p'] == 3)
+    #: Reserved bit and Prefix Length, after :attr:`prefix`.
+    prefix_length: 'Optional[EDARPrefixLength]' = ConditionalField(
+        BitField(length=1, namespace={'r': (0, 1), 'prefix_length': (1, 7)}),
+        lambda pkt: duplicate_address_edar(pkt) is True and pkt['flags']['p'] == 3,
+    )
+    #: Options.
+    options: 'Optional[list[NDOption]]' = ConditionalField(
+        nd_options(), lambda pkt: duplicate_address_edar(pkt) is not None)
+    #: Body of a Code Suffix sizing no ROVR, as captured.
+    data: 'bytes' = PayloadField()
+
+    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for packing process.
+
+        Args:
+            packet: packet data
+
+        Raises:
+            ProtocolError: If the Code in ``packet`` lays out a field not
+                given, see :func:`duplicate_address_edar`, or sizes no ROVR
+                and one is given, or the ROVR is not as long as
+                :data:`~pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_ROVR_LENGTH`
+                gives.
+
+        """
+        edar = duplicate_address_edar(packet)
+        code = cast('int', packet.get('code', 0))
+        rovr = self.__dict__.get('rovr')
+        if edar is None:
+            if rovr is not None:
+                raise ProtocolError(f'ICMPv6: [TypeNo {packet.get("type")}] Code {code} sizes no ROVR, so its '
+                                    'body is its octets alone')
+        elif rovr is None or len(rovr) != DUPLICATE_ADDRESS_ROVR_LENGTH[code & 0x0F] or \
+                self.__dict__.get('flags' if edar else 'status') is None:
+            raise ProtocolError(f'ICMPv6: [TypeNo {packet.get("type")}] Code {code} lays out '
+                                f'{"a P-Field" if edar else "a Status"} and a ROVR of '
+                                f'{DUPLICATE_ADDRESS_ROVR_LENGTH[code & 0x0F]} octets')
+
+    if TYPE_CHECKING:
+        def __init__(self, status: 'Optional[DuplicateAddressStatus]', flags: 'Optional[EDARFlags]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     tid: 'Optional[int]', lifetime: 'Optional[int]', rovr: 'Optional[bytes]',
+                     address: 'Optional[IPv6Address | str | bytes | int]', prefix: 'Optional[bytes]',
+                     prefix_length: 'Optional[EDARPrefixLength]', options: 'Optional[list[NDOption | bytes]]',
+                     data: 'bytes') -> 'None': ...
 
 
 @schema_final

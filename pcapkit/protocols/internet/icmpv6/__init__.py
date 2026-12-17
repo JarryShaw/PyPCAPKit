@@ -25,6 +25,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import \
     DestinationUnreachable as Schema_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.schema import DNSSLOption as Schema_DNSSLOption
+from pcapkit.protocols.internet.icmpv6.schema import DuplicateAddress as Schema_DuplicateAddress
 from pcapkit.protocols.internet.icmpv6.schema import Echo as Schema_Echo
 from pcapkit.protocols.internet.icmpv6.schema import \
     ExperimentalMobility as Schema_ExperimentalMobility
@@ -97,6 +98,10 @@ from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_Compre
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.data import DNSSLOption as Data_DNSSLOption
+from pcapkit.protocols.internet.icmpv6.data import \
+    DuplicateAddressConfirmation as Data_DuplicateAddressConfirmation
+from pcapkit.protocols.internet.icmpv6.data import \
+    DuplicateAddressRequest as Data_DuplicateAddressRequest
 from pcapkit.protocols.internet.icmpv6.data import Echo as Data_Echo
 from pcapkit.protocols.internet.icmpv6.data import ExperimentalMobility as Data_ExperimentalMobility
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoReply as Data_ExtendedEchoReply

@@ -29,7 +29,13 @@ import ipaddress
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+from pcapkit.const.icmpv6.aro_status import AROStatus as Enum_AROStatus
+from pcapkit.const.icmpv6.duplicate_address_confirmation_code_suffix import \
+    DuplicateAddressConfirmationCodeSuffix as Enum_DuplicateAddressConfirmationCodeSuffix
+from pcapkit.const.icmpv6.duplicate_address_request_code_suffix import \
+    DuplicateAddressRequestCodeSuffix as Enum_DuplicateAddressRequestCodeSuffix
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
+from pcapkit.const.icmpv6.p_field import PField as Enum_PField
 from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
 from pcapkit.const.icmpv6.router_preference import RouterPreference as Enum_RouterPreference
 from pcapkit.const.icmpv6.type import Type as Enum_Type
@@ -48,10 +54,12 @@ from pcapkit.corekit.schema.short_read import hoist_short_read
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
-from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, IND_REQUIRED_OPTIONS,
-                                                     MIPV6_FIXED_LENGTH, MLD_FIXED_LENGTH,
-                                                     MLDV2_QUERY_SOURCES_OFFSET, MPL_SEED_ID_LENGTH,
-                                                     ND_MESSAGE_TYPES, ND_OPTIONS_OFFSET, NI_FLAGS,
+from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN,
+                                                     DUPLICATE_ADDRESS_OPTIONS_OFFSET,
+                                                     IND_REQUIRED_OPTIONS, MIPV6_FIXED_LENGTH,
+                                                     MLD_FIXED_LENGTH, MLDV2_QUERY_SOURCES_OFFSET,
+                                                     MPL_SEED_ID_LENGTH, ND_MESSAGE_TYPES,
+                                                     ND_OPTIONS_OFFSET, NI_FLAGS,
                                                      PREF64_PREFIX_LENGTH)
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -61,6 +69,10 @@ from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_Compre
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.data import DNSSLOption as Data_DNSSLOption
+from pcapkit.protocols.internet.icmpv6.data import \
+    DuplicateAddressConfirmation as Data_DuplicateAddressConfirmation
+from pcapkit.protocols.internet.icmpv6.data import \
+    DuplicateAddressRequest as Data_DuplicateAddressRequest
 from pcapkit.protocols.internet.icmpv6.data import Echo as Data_Echo
 from pcapkit.protocols.internet.icmpv6.data import ExperimentalMobility as Data_ExperimentalMobility
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoReply as Data_ExtendedEchoReply
@@ -129,6 +141,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import \
     DestinationUnreachable as Schema_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.schema import DNSSLOption as Schema_DNSSLOption
+from pcapkit.protocols.internet.icmpv6.schema import DuplicateAddress as Schema_DuplicateAddress
 from pcapkit.protocols.internet.icmpv6.schema import Echo as Schema_Echo
 from pcapkit.protocols.internet.icmpv6.schema import \
     ExperimentalMobility as Schema_ExperimentalMobility
@@ -208,6 +221,7 @@ if TYPE_CHECKING:
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal
 
+    from pcapkit.protocols.internet.icmpv6.schema import DuplicateAddressStatus, EDARFlags
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
 
     TypeParser = Callable[[Schema_ICMPv6Type, NamedArg(Schema_ICMPv6, 'header'), NamedArg(int, 'length')],
@@ -311,6 +325,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - ILNPv6 Locator Update
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_ilnpv6_locator_update`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_ilnpv6_locator_update`
+       * - Duplicate Address Request / Duplicate Address Confirmation
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_duplicate_address`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_duplicate_address`
        * - MPL Control Message
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mpl_control_message`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mpl_control_message`
@@ -415,6 +432,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Decodes the Home Agent Address Discovery messages of :rfc:`6275` and
        :rfc:`3963` (:issue:`3751`).
 
+       Decodes the Duplicate Address Request and Confirmation messages
+       (:rfc:`6775`, :rfc:`8505`, :rfc:`9685`, :rfc:`9926`) (:issue:`3753`).
+
     """
 
     ##########################################################################
@@ -456,6 +476,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Multicast_Router_Solicitation:       'multicast_router_discovery',
             Enum_Type.Multicast_Router_Termination:        'multicast_router_discovery',
             Enum_Type.ILNPv6_Locator_Update_Message:       'ilnpv6_locator_update',
+            Enum_Type.Duplicate_Address_Request:           'duplicate_address',
+            Enum_Type.Duplicate_Address_Confirmation:      'duplicate_address',
             Enum_Type.MPL_Control_Message:                 'mpl_control_message',
             Enum_Type.Extended_Echo_Request:               'extended_echo_request',
             Enum_Type.Extended_Echo_Reply:                 'extended_echo_reply',
@@ -601,7 +623,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         it (:issue:`3316`, :issue:`3516`, :issue:`3523`). So it is for a Home
         Agent Address Discovery message short of the octets
         :data:`~pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH`
-        gives, which hold the fields its RFC lays out (:issue:`3751`). Under
+        gives, which hold the fields its RFC lays out (:issue:`3751`). For a
+        Duplicate Address Request or Confirmation short of the octets
+        :meth:`_fixed_part` gives, they do under every value, as a receiver
+        discards one (:rfc:`6775#section-8.2.1`, :issue:`3753`). Under
         ``'scapy'``, a Node Information Query its frame declares short of its
         Nonce's end is read as cut at that length too, as Scapy 2.8.0 reads a
         short Nonce (:issue:`3753`).
@@ -620,7 +645,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Warns:
             ProtocolWarning: If, under ``'wireshark'``, the length a frame
                 declares a message with a fixed part ends inside it
-                (:issue:`3516`, :issue:`3523`, :issue:`3751`).
+                (:issue:`3516`, :issue:`3523`, :issue:`3751`), or under any
+                value a Duplicate Address message (:issue:`3753`).
 
         .. versionadded:: 1.10.0
 
@@ -646,12 +672,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 and len(data) < 8):
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} octet(s) hold no '
                                 'Qtype and Flags')
-        # NOTE: An ND, MLD or Home Agent Address Discovery message its frame declares short of its fixed part is cut
-        # there, as a capture cut is (#3516, #3523, #3751): short of the ICMPv6 header, ``Raw`` (#1170).
+        # NOTE: An ND, MLD, Home Agent Address Discovery or Duplicate Address message its frame declares short of its
+        # fixed part is cut there, as a capture cut is (#3516, #3523, #3751, #3753): short of the ICMPv6 header,
+        # ``Raw`` (#1170).
+        fixed = fixed or self._fixed_part(kind, data)
         declared = bool(frame_depth.get()) and length is not None and length < fixed
         if declared and cast('int', length) < 4:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] ICMP length {length} holds no ICMPv6 header')
-        if len(data) < fixed and (constructing.get() == 'fields' or declared and config.MIMIC == 'wireshark'):
+        # NOTE: RFC 6775 s8.2.1 discards a Duplicate Address message so short, a value rule (#3234, #3753).
+        flagged = config.MIMIC == 'wireshark' or kind in (Enum_Type.Duplicate_Address_Request,
+                                                          Enum_Type.Duplicate_Address_Confirmation)
+        if len(data) < fixed and (constructing.get() == 'fields' or declared and flagged):
             nonconforming(f'{self.alias}: [TypeNo {kind}] ICMP length {length if declared else len(data)} '
                           f'is short of the {fixed}-octet fixed part')
         whole = length is None or len(data) >= length
@@ -724,8 +755,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         elif isinstance(body, Schema_MLDv2Report):
             parts = (body, *body.records)
         elif isinstance(body, (Schema_RouterSolicitation, Schema_RouterAdvertisement, Schema_NeighborSolicitation,
-                               Schema_NeighborAdvertisement, Schema_Redirect, Schema_InverseNeighborDiscovery)):
-            parts = (body, *body.options)
+                               Schema_NeighborAdvertisement, Schema_Redirect, Schema_InverseNeighborDiscovery,
+                               Schema_DuplicateAddress)):
+            parts = (body, *(body.options or ()))
         else:
             parts = (body,)
         # NOTE: Every schema in the body reads to the end of the data, so a cut
@@ -784,9 +816,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 for 0, a name for 1 and an IPv4 address for 2
                 (:rfc:`4620#section-4`), or a NOOP Query any
                 (:rfc:`4620#section-6.1`). A Neighbor Discovery, Inverse
-                Neighbor Discovery, MLD or Home Agent Address Discovery message
-                it makes short of its fixed part is refused as it is read, see
-                :meth:`unpack`.
+                Neighbor Discovery, MLD, Home Agent Address Discovery or
+                Duplicate Address message it makes short of its fixed part is
+                refused as it is read, see :meth:`unpack`.
             UnexpectedKeyword: If ``body`` is a :obj:`dict` holding a key that
                 the type's builder does not take (:issue:`3600`).
 
@@ -808,15 +840,20 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            Node Information Query whose Subject ``code`` does not declare
            (:issue:`3753`).
 
+           A :obj:`bytes` body is parsed with ``type`` and ``code`` at hand,
+           which lay out a Duplicate Address message (:issue:`3753`).
+
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
         code_val = self._make_uint(code, bits=8, name='code')
 
         if isinstance(body, bytes):
-            # NOTE: An ND, MLD or Home Agent Address Discovery body ends with its octets, so one short of its fixed
-            # part reads as cut there, for ``unpack`` to refuse (#3516, #3523, #3751).
-            ended = type_val in ND_OPTIONS_OFFSET or type_val in MLD_FIXED_LENGTH or type_val in MIPV6_FIXED_LENGTH
-            packet = {'__data_end__': True} if ended else {}
+            # NOTE: An ND, MLD, Home Agent Address Discovery or Duplicate Address body ends with its octets, so one
+            # short of its fixed part reads as cut there, for ``unpack`` to refuse (#3516, #3523, #3751, #3753); the
+            # last is laid out by ``code``.
+            ended = (type_val in ND_OPTIONS_OFFSET or type_val in MLD_FIXED_LENGTH or type_val in MIPV6_FIXED_LENGTH
+                     or self._fixed_part(type_val, b''))
+            packet = {'type': type_val, 'code': code, **({'__data_end__': True} if ended else {})}
             try:
                 data_val = Schema_ICMPv6Type.registry[type_val].unpack(  # pylint: disable=unsubscriptable-object
                     body, len(body), packet)  # type: Schema_ICMPv6Type
@@ -969,6 +1006,27 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             'checksum': data.checksum,
             'body': data,
         }
+
+    @staticmethod
+    def _fixed_part(kind: 'Optional[int]', data: 'bytes') -> 'int':
+        """Octets of a Duplicate Address message ahead of its options.
+
+        Args:
+            kind: ICMPv6 type.
+            data: The message, from its ICMPv6 header on.
+
+        Returns:
+            Those :data:`~pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_OPTIONS_OFFSET`
+            gives for the Code Suffix in ``data``, or for 0 where ``data``
+            holds no Code; none for a Code Suffix it sizes no ROVR for, or
+            another type.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if kind in (Enum_Type.Duplicate_Address_Request, Enum_Type.Duplicate_Address_Confirmation):
+            return DUPLICATE_ADDRESS_OPTIONS_OFFSET.get(data[1] & 0x0F if len(data) > 1 else 0, 0)
+        return 0
 
     def _read_data_type_none(self, schema: 'Schema_Unknown', *, header: 'Schema_ICMPv6',
                              length: 'int') -> 'Data_Unknown':
@@ -2516,6 +2574,121 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             reserved=schema.reserved,
             locators=tuple(locators),
             data=data,
+        )
+
+    def _read_data_type_duplicate_address(self, schema: 'Schema_DuplicateAddress', *, header: 'Schema_ICMPv6',
+                                          length: 'int') -> 'Data_DuplicateAddressRequest | Data_DuplicateAddressConfirmation':  # pylint: disable=line-too-long
+        """Read 6LoWPAN Duplicate Address Request or Confirmation message.
+
+        Structure of Duplicate Address message [:rfc:`6775#section-4.4`,
+        :rfc:`8505#section-4.2`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |CodePfx|CodeSfx|          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |    Status     |     TID       |     Registration Lifetime     |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+          ...            Registration Ownership Verifier (ROVR)           ...
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           +                                                               +
+           |                                                               |
+           +                       Registered Address                      +
+           |                                                               |
+           +                                                               +
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        An EDAR's Status octet holds its P-Field (:rfc:`9685#section-7.2`),
+        and one of P-Field 3 a 15-octet Prefix, the r bit and the Prefix
+        Length in place of the Registered Address (:rfc:`9926#section-7.3`).
+        The options (:rfc:`8929#section-3.1`) are read as
+        :meth:`_read_nd_options` reads them.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: On a construction, if the message breaks a rule
+                below, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a Code Suffix 0
+                DAR's Status is not 0 (:rfc:`6775#section-4.4`), or a Code
+                Suffix 0 message's Registered Address is multicast
+                (:rfc:`6775#section-8.2.1`); if an EDAR's P-Field is 1 for a
+                Registered Address or Prefix that is not multicast, or another
+                value for one that is (:rfc:`9685#section-7.3`), or its Prefix
+                Length is outside 16 to 120 (:rfc:`9926#section-7.3`); unless
+                ``MIMIC`` is ``'wireshark'``. A field the data ends inside is
+                not checked, its zeros being the cut's (:issue:`2880`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: The Code Prefix, the reserved bits, the r bit and the prefix padding are ignored by the receiver
+        # (RFC 8505 s4.2, RFC 9010 s8, RFC 9685 s7.2, RFC 9926 s7.3), so they are kept as read.
+        cut = schema.__dict__.get('__short_read__')
+        fields = list(schema.__fields__)
+        held = fields[:fields.index(cut[0])] if cut else fields
+        mimic = self._mimic(wireshark='accept')
+        suffix = header.code & 0x0F
+        status, flags, last = schema.status, schema.flags, schema.prefix_length
+        prefix = None if schema.prefix is None else ipaddress.IPv6Address(schema.prefix + b'\x00')
+        if not suffix and header.type == Enum_Type.Duplicate_Address_Request and 'status' in held and \
+                cast('DuplicateAddressStatus', status)['status']:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid Status: '
+                          f'{cast("DuplicateAddressStatus", status)["status"]}, not 0', mimic=mimic)
+        if not suffix and 'address' in held and cast('IPv6Address', schema.address).is_multicast:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid Registered Address: '
+                          f'{schema.address}, multicast', mimic=mimic)
+        target = schema.address if prefix is None else prefix
+        if flags is not None and ('address' if prefix is None else 'prefix') in held and \
+                cast('IPv6Address', target).is_multicast != (flags['p'] == 1):
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid P-Field: {flags["p"]}, for {target}',
+                          mimic=mimic)
+        if last is not None and 'prefix_length' in held and not 16 <= last['prefix_length'] <= 120:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid Prefix Length: '
+                          f'{last["prefix_length"]}, not 16 to 120', mimic=mimic)
+        first = flags if status is None else status  # type: Optional[DuplicateAddressStatus | EDARFlags]
+        common = {
+            'type': header.type,
+            'code': header.code,
+            'checksum': header.checksum,
+            'length': length,
+            'status': None if status is None else Enum_AROStatus.get(status['status']),
+            'reserved': None if first is None else first['reserved'],
+            'tid': schema.tid,
+            'lifetime': schema.lifetime,
+            'rovr': schema.rovr,
+            'address': schema.address,
+            'options': None if schema.options is None else self._read_nd_options(schema.options),
+            'data': schema.data if schema.tid is None else None,
+        }  # type: dict[str, Any]
+        if header.type == Enum_Type.Duplicate_Address_Confirmation:
+            return Data_DuplicateAddressConfirmation(
+                code_suffix=Enum_DuplicateAddressConfirmationCodeSuffix.get(suffix), **common)
+        return Data_DuplicateAddressRequest(
+            code_suffix=Enum_DuplicateAddressRequestCodeSuffix.get(suffix),
+            p_field=None if flags is None else Enum_PField.get(flags['p']),
+            prefix=prefix,
+            prefix_reserved=None if last is None else last['r'],
+            prefix_length=None if last is None else last['prefix_length'],
+            **common,
         )
 
     def _read_data_type_mpl_control_message(self, schema: 'Schema_MPLControlMessage', *, header: 'Schema_ICMPv6',
@@ -4581,6 +4754,109 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             operation=self._make_uint(operation, bits=8, name='operation'),
             reserved=self._make_octets(reserved, size=2, name='reserved octets'),
             data=b''.join(octets) + bytes(data),
+        )
+
+    def _make_data_type_duplicate_address(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                          message: 'Optional[Data_DuplicateAddressRequest | Data_DuplicateAddressConfirmation]' = None, /, *,  # pylint: disable=line-too-long
+                                          status: 'Optional[Enum_AROStatus | int]' = None,
+                                          p_field: 'Optional[Enum_PField | int]' = None,
+                                          reserved: 'Optional[int]' = None,
+                                          tid: 'Optional[int]' = None,
+                                          lifetime: 'Optional[int]' = None,
+                                          rovr: 'Optional[bytes]' = None,
+                                          address: 'Optional[IPv6Address | str | bytes | int]' = None,
+                                          prefix: 'Optional[IPv6Address | str | bytes | int]' = None,
+                                          prefix_reserved: 'Optional[int]' = None,
+                                          prefix_length: 'Optional[int]' = None,
+                                          options: 'Optional[NDOptionsLike]' = None,
+                                          data: 'Optional[bytes]' = None,
+                                          **kwargs: 'Any') -> 'Schema_DuplicateAddress':
+        """Make 6LoWPAN Duplicate Address Request or Confirmation message.
+
+        The fields given choose the layout, and the Code must give the same,
+        see :func:`~pcapkit.protocols.internet.icmpv6.schema.duplicate_address_edar`:
+        ``data`` alone is the body of a Code Suffix sizing no ROVR, ``p_field``
+        or a prefix field makes an EDAR, of P-Field 3 where ``p_field`` is not
+        given, and other fields a message with a Status. A field not given is
+        zero, and the ROVR eight octets.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            status: Status, of six bits.
+            p_field: P-Field of an EDAR.
+            reserved: reserved bits of the first octet, the two ahead of
+                ``status`` or the six after ``p_field``.
+            tid: TID.
+            lifetime: Registration Lifetime.
+            rovr: ROVR.
+            address: Registered Address.
+            prefix: Prefix of P-Field 3, its sixteenth octet zero.
+            prefix_reserved: the r bit ahead of ``prefix_length``.
+            prefix_length: Prefix Length.
+            options: options, see :meth:`_make_nd_options`.
+            data: body of a Code Suffix sizing no ROVR.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If the fields given lay out no message of ``type``,
+                or with ``data`` any other is given; if a value does not fit
+                its field; or if an option is refused, see
+                :meth:`_make_nd_options`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            status, reserved, tid, lifetime = message.status, message.reserved, message.tid, message.lifetime
+            rovr, address, options, data = message.rovr, message.address, message.options, message.data
+            p_field, prefix = message.get('p_field'), message.get('prefix')
+            prefix_reserved, prefix_length = message.get('prefix_reserved'), message.get('prefix_length')
+        fields = (status, p_field, reserved, tid, lifetime, rovr, address, prefix, prefix_reserved, prefix_length,
+                  options)
+        if data is not None:
+            if any(field is not None for field in fields):
+                raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid fields: data is the whole body')
+            return Schema_DuplicateAddress(status=None, flags=None, tid=None, lifetime=None, rovr=None, address=None,
+                                           prefix=None, prefix_length=None, options=None, data=bytes(data))
+        last = prefix is not None or prefix_reserved is not None or prefix_length is not None
+        p_val = 3 if p_field is None and last else p_field
+        if p_val is not None and (type == Enum_Type.Duplicate_Address_Confirmation or status is not None):
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid fields: only an EDAR has a P-Field or '
+                                'Prefix, and it has no Status')
+        if p_val is not None and p_val != 3 and last or p_val == 3 and address is not None:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid fields: P-Field {p_val} lays out '
+                                f'{"a Prefix" if p_val == 3 else "a Registered Address"}')
+        first = None  # type: Optional[DuplicateAddressStatus]
+        flags = None  # type: Optional[EDARFlags]
+        if p_val is None:
+            first = {'reserved': self._make_uint(reserved or 0, bits=2, name='reserved'),
+                     'status': self._make_index(status or 0, Enum_AROStatus, bits=6, name='status')}
+        else:
+            flags = {'p': self._make_index(p_val, Enum_PField, bits=2, name='p_field'),
+                     'reserved': self._make_uint(reserved or 0, bits=6, name='reserved')}
+        octets = parse_ip_address(prefix or '::', f'{self.alias}: [TypeNo {type}] prefix', 6).packed
+        if octets[15]:
+            raise ProtocolError(f'{self.alias}: invalid prefix: {prefix!r} does not fit 15 octets')
+        return Schema_DuplicateAddress(
+            status=first,
+            flags=flags,
+            tid=self._make_uint(tid or 0, bits=8, name='tid'),
+            lifetime=self._make_uint(lifetime or 0, bits=16, name='lifetime'),
+            rovr=bytes(8) if rovr is None else self._make_octets(
+                rovr, size=len(rovr) if isinstance(rovr, (bytes, bytearray)) else 8, name='rovr'),
+            address=None if p_val == 3 else cast('IPv6Address', parse_ip_address(
+                '::' if address is None else address, f'{self.alias}: [TypeNo {type}] address', 6)),
+            prefix=octets[:15] if p_val == 3 else None,
+            prefix_length=None if p_val != 3 else {
+                'r': self._make_uint(prefix_reserved or 0, bits=1, name='prefix_reserved'),
+                'prefix_length': self._make_uint(prefix_length or 0, bits=7, name='prefix_length'),
+            },
+            options=self._make_nd_options(options),
+            data=b'',
         )
 
     def _make_data_type_mpl_control_message(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
