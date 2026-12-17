@@ -138,6 +138,8 @@ FAMILIES = {
                                                     'application.snmpv3'),
     # TLS and DTLS subclass SSL, whose record content types and versions they share.
     'pcapkit.protocols.application.ssl.const': ('application.tls', 'application.dtls'),
+    # ICMPv4 subclasses ICMP, whose FMIPv4 codes it checks a type 41 message against (#3787).
+    'pcapkit.protocols.internet.icmp.const': ('internet.icmpv4',),
     # HOPOPT and IPv6-Opts carry the IPv6 options [RFC 8200, section 4.2], whose
     # length callbacks they share.
     'pcapkit.protocols.internet.ipv6_ext.schema': ('internet.hopopt', 'internet.ipv6_opts'),

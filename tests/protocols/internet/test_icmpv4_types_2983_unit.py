@@ -319,9 +319,9 @@ class ICMPv4TypeTests(unittest.TestCase):
                 # RFC 4067 section 2.5: a CXTP message of version 2.
                 ('CXTP', bytes([41, 0, 0, 0, 1, 0, 0, 0, 0x41, 0, 0, 8, 1, 2, 3, 4]),
                  lambda info: isinstance(info.body, UnknownCXTPMessage) and info.body.data == b'\x01\x02\x03\x04'),
-                # RFC 4065 section 8 assigns subtypes 0 and 1 alone.
-                ('subtype 7', bytes([41, 0, 0, 0, 7, 0, 0, 0, 1, 2, 3, 4]),
-                 lambda info: (info.subtype, info.body, info.data) == (7, None, b'\x01\x02\x03\x04')),
+                # IANA's registry leaves subtype 10 unassigned.
+                ('subtype 10', bytes([41, 0, 0, 0, 10, 0, 0, 0, 1, 2, 3, 4]),
+                 lambda info: (info.subtype, info.body, info.data) == (10, None, b'\x01\x02\x03\x04')),
         ):
             for value in VALUES:
                 with self.subTest(case=case, mimic=value), mimic(value):

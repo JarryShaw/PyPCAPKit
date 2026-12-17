@@ -32,6 +32,7 @@ from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_Mobility
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.icmp.const import (_SCAPY_EXTENSIONS, EXTENDED_INFORMATION_MESSAGES,
+                                                   FMIPV4_CODES, FMIPV4_MESSAGES,
                                                    INTERFACE_IDENTIFICATION_MESSAGES,
                                                    INTERFACE_INFORMATION_MESSAGES,
                                                    MPLS_LABEL_STACK_MESSAGES, REFLECT_ALL_MESSAGES)
@@ -53,6 +54,8 @@ from pcapkit.protocols.internet.icmp.data import \
     ExtendedInterfaceInformationObject as Data_ExtendedInterfaceInformationObject
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import ExtensionObject as Data_ExtensionObject
+from pcapkit.protocols.internet.icmp.data import HAckMessage as Data_HAckMessage
+from pcapkit.protocols.internet.icmp.data import HIMessage as Data_HIMessage
 from pcapkit.protocols.internet.icmp.data import \
     InterfaceIdentificationByAddress as Data_InterfaceIdentificationByAddress
 from pcapkit.protocols.internet.icmp.data import \
@@ -67,7 +70,9 @@ from pcapkit.protocols.internet.icmp.data import MPLSLabelStackObject as Data_MP
 from pcapkit.protocols.internet.icmp.data import NameSubObject as Data_NameSubObject
 from pcapkit.protocols.internet.icmp.data import \
     NodeIdentificationObject as Data_NodeIdentificationObject
+from pcapkit.protocols.internet.icmp.data import PrRtAdvMessage as Data_PrRtAdvMessage
 from pcapkit.protocols.internet.icmp.data import ReflectAllObject as Data_ReflectAllObject
+from pcapkit.protocols.internet.icmp.data import RtSolPrMessage as Data_RtSolPrMessage
 from pcapkit.protocols.internet.icmp.data import UnknownCARDOption as Data_UnknownCARDOption
 from pcapkit.protocols.internet.icmp.data import UnknownCXTPMessage as Data_UnknownCXTPMessage
 from pcapkit.protocols.internet.icmp.data import UnknownObject as Data_UnknownObject
@@ -85,6 +90,8 @@ from pcapkit.protocols.internet.icmp.schema import \
     ExtendedInformationObject as Schema_ExtendedInformationObject
 from pcapkit.protocols.internet.icmp.schema import Extension as Schema_Extension
 from pcapkit.protocols.internet.icmp.schema import ExtensionObject as Schema_ExtensionObject
+from pcapkit.protocols.internet.icmp.schema import HAckMessage as Schema_HAckMessage
+from pcapkit.protocols.internet.icmp.schema import HIMessage as Schema_HIMessage
 from pcapkit.protocols.internet.icmp.schema import \
     InterfaceIdentificationObject as Schema_InterfaceIdentificationObject
 from pcapkit.protocols.internet.icmp.schema import \
@@ -94,7 +101,9 @@ from pcapkit.protocols.internet.icmp.schema import \
     MPLSLabelStackObject as Schema_MPLSLabelStackObject
 from pcapkit.protocols.internet.icmp.schema import \
     NodeIdentificationObject as Schema_NodeIdentificationObject
+from pcapkit.protocols.internet.icmp.schema import PrRtAdvMessage as Schema_PrRtAdvMessage
 from pcapkit.protocols.internet.icmp.schema import ReflectAllObject as Schema_ReflectAllObject
+from pcapkit.protocols.internet.icmp.schema import RtSolPrMessage as Schema_RtSolPrMessage
 from pcapkit.protocols.internet.icmp.schema import UnknownCARDOption as Schema_UnknownCARDOption
 from pcapkit.protocols.internet.icmp.schema import UnknownCXTPMessage as Schema_UnknownCXTPMessage
 from pcapkit.protocols.internet.icmp.schema import UnknownObject as Schema_UnknownObject
@@ -181,12 +190,18 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     #: which ICMPv4 and ICMPv6 read. A :obj:`str` value names the methods
     #: ``_read_mobility_${name}`` and ``_make_mobility_${name}``, falling back to
     #: ``_read_mobility_none`` / ``_make_mobility_none``; any other value is a
-    #: ``(parser, constructor)`` pair of callables.
+    #: ``(parser, constructor)`` pair of callables. The body of a subtype of
+    #: :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_CODES` holds the
+    #: reserved octets as well, see :meth:`_read_mobility`.
     __mobility__ = collections.defaultdict(
         lambda: 'none',
         {
             Enum_MobilitySubtype.CARD: 'card',
             Enum_MobilitySubtype.CXTP: 'cxtp',
+            Enum_MobilitySubtype.RtSolPr_for_IPv4: 'rtsolpr_for_ipv4',
+            Enum_MobilitySubtype.PrRtAdv_for_IPv4: 'prrtadv_for_ipv4',
+            Enum_MobilitySubtype.HI_for_IPv4: 'hi_for_ipv4',
+            Enum_MobilitySubtype.HAck_for_IPv4: 'hack_for_ipv4',
         },
     )  # type: DefaultDict[Enum_MobilitySubtype | int, str | tuple[MobilityParser, MobilityConstructor]]
 
@@ -930,6 +945,140 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                 octets, size, {'__data_end__': True}))
             model = self._read_cxtp_none(unknown, message=message)
         return model, data[size:]
+
+    def _read_mobility_rtsolpr_for_ipv4(self, data: 'bytes', *,
+                                        message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':  # pylint: disable=unused-argument
+        """Read the body of an FMIPv4 Router Solicitation for Proxy Advertisement message.
+
+        Structure of the message [:rfc:`4988#section-5.3`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Subtype     |   Reserved    |          Identifier           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        Args:
+            data: octets after the subtype
+            message: type of the message
+
+        Returns:
+            The body, and its options, as captured.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: The Reserved field is "ignored by the receiver" (RFC 4988 section 5.3), so it is kept as read.
+        schema = cast('Schema_RtSolPrMessage', Schema_RtSolPrMessage.unpack(  # type: ignore[call-arg,misc]
+            data, len(data), {}))
+        return Data_RtSolPrMessage(reserved=schema.reserved, id=schema.id), schema.data
+
+    def _read_mobility_prrtadv_for_ipv4(self, data: 'bytes', *,
+                                        message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':  # pylint: disable=unused-argument
+        """Read the body of an FMIPv4 Proxy Router Advertisement message.
+
+        Structure of the message [:rfc:`4988#section-5.4`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Subtype     |   Reserved    |          Identifier           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        Args:
+            data: octets after the subtype
+            message: type of the message
+
+        Returns:
+            The body, and its options, as captured.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: The Reserved field is "ignored by the receiver" (RFC 4988 section 5.4), so it is kept as read.
+        schema = cast('Schema_PrRtAdvMessage', Schema_PrRtAdvMessage.unpack(  # type: ignore[call-arg,misc]
+            data, len(data), {}))
+        return Data_PrRtAdvMessage(reserved=schema.reserved, id=schema.id), schema.data
+
+    def _read_mobility_hi_for_ipv4(self, data: 'bytes', *,
+                                   message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':  # pylint: disable=unused-argument
+        """Read the body of an FMIPv4 Handover Initiate message.
+
+        Structure of the message [:rfc:`4988#section-5.5`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Subtype     |S|U| Reserved  |          Identifier           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        Args:
+            data: octets after the subtype
+            message: type of the message
+
+        Returns:
+            The body, and its options, as captured.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: The Reserved field is "ignored by the receiver" (RFC 4988 section 5.5), so it is kept as read.
+        schema = cast('Schema_HIMessage', Schema_HIMessage.unpack(  # type: ignore[call-arg,misc]
+            data, len(data), {}))
+        flags = schema.flags
+        return Data_HIMessage(s=bool(flags['s']), u=bool(flags['u']), reserved=flags['reserved'],
+                              id=schema.id), schema.data
+
+    def _read_mobility_hack_for_ipv4(self, data: 'bytes', *,
+                                     message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':  # pylint: disable=unused-argument
+        """Read the body of an FMIPv4 Handover Acknowledge message.
+
+        Structure of the message [:rfc:`4988#section-5.6`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Subtype     |   Reserved    |          Identifier           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        Args:
+            data: octets after the subtype
+            message: type of the message
+
+        Returns:
+            The body, and its options, as captured.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: The Reserved field is "ignored by the receiver" (RFC 4988 section 5.6), so it is kept as read.
+        schema = cast('Schema_HAckMessage', Schema_HAckMessage.unpack(  # type: ignore[call-arg,misc]
+            data, len(data), {}))
+        return Data_HAckMessage(reserved=schema.reserved, id=schema.id), schema.data
 
     def _read_card_none(self, schema: 'Schema_UnknownCARDOption', *,
                         message: 'int') -> 'Data_UnknownCARDOption':  # pylint: disable=unused-argument
@@ -1688,6 +1837,124 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             return meth(type, message)
         self._check_builder(meth, kwargs, name=f'[Subtype {code}] [CXTP {type}]')
         return meth(type, **kwargs)
+
+    def _make_mobility_rtsolpr_for_ipv4(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
+                                        message: 'Optional[Data_RtSolPrMessage]' = None, /, *,
+                                        reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
+                                        **kwargs: 'Any') -> 'bytes':
+        """Make the body of an FMIPv4 Router Solicitation for Proxy Advertisement message.
+
+        Args:
+            code: subtype of the message
+            message: body data
+            reserved: reserved bits
+            id: identifier
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the body, from the reserved octets of the message on.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            reserved, id = message.reserved, message.id
+        return Schema_RtSolPrMessage(reserved=self._make_uint(reserved, bits=8, name='reserved bits'),
+                                     id=self._make_uint(id, bits=16, name='identifier'), data=b'').pack()
+
+    def _make_mobility_prrtadv_for_ipv4(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
+                                        message: 'Optional[Data_PrRtAdvMessage]' = None, /, *,
+                                        reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
+                                        **kwargs: 'Any') -> 'bytes':
+        """Make the body of an FMIPv4 Proxy Router Advertisement message.
+
+        Args:
+            code: subtype of the message
+            message: body data
+            reserved: reserved bits
+            id: identifier
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the body, from the reserved octets of the message on.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            reserved, id = message.reserved, message.id
+        return Schema_PrRtAdvMessage(reserved=self._make_uint(reserved, bits=8, name='reserved bits'),
+                                     id=self._make_uint(id, bits=16, name='identifier'), data=b'').pack()
+
+    def _make_mobility_hi_for_ipv4(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
+                                   message: 'Optional[Data_HIMessage]' = None, /, *,
+                                   s: 'bool' = False, u: 'bool' = False, reserved: 'int' = 0,
+                                   id: 'int' = 0,  # pylint: disable=redefined-builtin
+                                   **kwargs: 'Any') -> 'bytes':
+        """Make the body of an FMIPv4 Handover Initiate message.
+
+        Args:
+            code: subtype of the message
+            message: body data
+            s: S flag
+            u: U flag
+            reserved: reserved bits
+            id: identifier
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the body, from the reserved octets of the message on.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            s, u, reserved, id = message.s, message.u, message.reserved, message.id
+        return Schema_HIMessage(
+            flags={
+                's': self._make_uint(s, bits=1, name='s'),
+                'u': self._make_uint(u, bits=1, name='u'),
+                'reserved': self._make_uint(reserved, bits=6, name='reserved bits'),
+            },
+            id=self._make_uint(id, bits=16, name='identifier'),
+            data=b'',
+        ).pack()
+
+    def _make_mobility_hack_for_ipv4(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
+                                     message: 'Optional[Data_HAckMessage]' = None, /, *,
+                                     reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
+                                     **kwargs: 'Any') -> 'bytes':
+        """Make the body of an FMIPv4 Handover Acknowledge message.
+
+        Args:
+            code: subtype of the message
+            message: body data
+            reserved: reserved bits
+            id: identifier
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the body, from the reserved octets of the message on.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            reserved, id = message.reserved, message.id
+        return Schema_HAckMessage(reserved=self._make_uint(reserved, bits=8, name='reserved bits'),
+                                  id=self._make_uint(id, bits=16, name='identifier'), data=b'').pack()
 
     def _make_card_none(self, code: 'Enum_CARDOptionType', message: 'Optional[Data_UnknownCARDOption]' = None, /, *,  # pylint: disable=unused-argument
                         data: 'bytes' = b'\x00\x00\x00\x00\x00\x00', **kwargs: 'Any') -> 'Schema_UnknownCARDOption':
@@ -2727,18 +2994,42 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                           'Interface Identification Object identifies no interface by address', mimic=mimic)
         return extension, b''
 
-    def _read_mobility(self, data: 'bytes', *, code: 'Enum_MobilitySubtype', message: 'int',
+    def _mobility_in_scope(self, code: 'Enum_MobilitySubtype', message: 'int') -> 'bool':
+        """Tell whether the specification of an Experimental Mobility subtype carries it in a message.
+
+        Args:
+            code: subtype of the message
+            message: type of the message
+
+        Returns:
+            Whether ``message`` of this member is one the subtype's specification
+            names; :data:`True` for a subtype whose specification is not followed
+            here.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if code in FMIPV4_CODES:
+            return (self.alias, message) in FMIPV4_MESSAGES
+        return True
+
+    def _read_mobility(self, data: 'bytes', *, code: 'Enum_MobilitySubtype', message: 'int', reserved: 'bytes',
                        cut: 'bool') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
         """Read the body of an Experimental Mobility message (:rfc:`4065#section-8`).
 
         The body is read by the method :attr:`__mobility__` registers for its
-        subtype. Past a cut nothing is decoded, so all of ``data`` is kept as
-        its octets.
+        subtype, and as not decoded in a message its specification does not
+        carry it in, see :meth:`_mobility_in_scope`. An FMIPv4 message lays out
+        the reserved octets (:rfc:`4988#section-5`), so the reader of a subtype
+        of :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_CODES` reads them
+        ahead of ``data``. Past a cut nothing is decoded, so all of ``data`` is
+        kept as its octets.
 
         Args:
             data: octets after the subtype and the reserved octets
             code: subtype of the message
             message: type of the message
+            reserved: the reserved octets
             cut: whether the capture cut the message short, see :meth:`_cut_short`
 
         Returns:
@@ -2750,45 +3041,68 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         .. versionadded:: 1.13.0
 
         """
-        name = 'none' if cut else self._lookup_registry(self.__mobility__, code)
+        decoded = not cut and self._mobility_in_scope(code, message)
+        name = self._lookup_registry(self.__mobility__, code) if decoded else 'none'
         if isinstance(name, str):
             meth = cast('MobilityParser', getattr(self, f'_read_mobility_{name}', self._read_mobility_none))
         else:
             meth = name[0]
+        if code in FMIPV4_CODES and meth != self._read_mobility_none:  # pylint: disable=comparison-with-callable
+            return meth(reserved + data, message=message)
         return meth(data, message=message)
 
     def _make_mobility(self, code: 'Enum_MobilitySubtype', body: 'Data_MobilityMessage | Mapping[str, Any]', *,
-                       message: 'int') -> 'bytes':
+                       message: 'int', reserved: 'bytes') -> 'tuple[bytes, bytes]':
         """Make the body of an Experimental Mobility message.
+
+        The body of a subtype of
+        :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_CODES` lays out the
+        reserved octets (:rfc:`4988#section-5`), so its first three octets are
+        made in their place.
 
         Args:
             code: subtype of the message
             body: a data model, or a mapping of the keywords of the constructor
                 :attr:`__mobility__` registers for ``code``
             message: type of the message
+            reserved: the reserved octets
 
         Returns:
-            Octets of the body.
+            The reserved octets, and the octets of the body after them.
 
         Raises:
-            ProtocolError: If ``body`` is neither, or cannot be made.
+            ProtocolError: If ``body`` is neither, or cannot be made; if the
+                specification of ``code`` does not carry it in ``message``, see
+                :meth:`_mobility_in_scope`; or if ``reserved`` is not three
+                octets, or is nonzero and not those an FMIPv4 body lays out.
             UnexpectedKeyword: If a mapping holds a key the constructor does not take.
 
         .. versionadded:: 1.13.0
 
         """
+        reserved = self._make_octets(reserved, size=3, name='reserved octets')
+        if not self._mobility_in_scope(code, message):
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] [Subtype {code}] Experimental Mobility body not '
+                                'carried by this message type by its specification')
         name = self._lookup_registry(self.__mobility__, code)
         if isinstance(name, str):
             meth = cast('MobilityConstructor', getattr(self, f'_make_mobility_{name}', self._make_mobility_none))
         else:
             meth = name[1]
         if isinstance(body, Data_MobilityMessage):
-            return meth(code, body)
-        if isinstance(body, collections.abc.Mapping):
+            octets = meth(code, body)
+        elif isinstance(body, collections.abc.Mapping):
             fields = dict(body)
             self._check_builder(meth, fields, name=f'[TypeNo {message}] [Subtype {code}]')
-            return meth(code, **fields)
-        raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid Experimental Mobility body: {body!r}')
+            octets = meth(code, **fields)
+        else:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid Experimental Mobility body: {body!r}')
+        if code not in FMIPV4_CODES:
+            return reserved, octets
+        if any(reserved) and reserved != octets[:3]:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] [Subtype {code}] invalid reserved octets: '
+                                f'{reserved.hex()}, not the {octets[:3].hex()} the body lays out')
+        return octets[:3], octets[3:]
 
     def _card_option_in_scope(self, code: 'Enum_CARDOptionType') -> 'bool':
         """Tell whether :rfc:`4065` allocates a CARD option type for this member.

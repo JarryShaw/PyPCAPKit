@@ -33,6 +33,7 @@ __all__ = [
     'CARDOption', 'UnknownCARDOption', 'CARDSignatureOption', 'CARDRequestOption', 'CARDReplyOption',
     'CARDSubOption',
     'UnknownCXTPMessage', 'CTARMessage', 'CTAAMessage', 'ContextDataBlock', 'ContextStatus',
+    'RtSolPrMessage', 'PrRtAdvMessage', 'HIMessage', 'HAckMessage',
 ]
 
 
@@ -624,3 +625,76 @@ class CTAAMessage(CXTPMessage):
         def __init__(self, version: 'int', type: 'Enum_CXTPMessageType', v: 'bool', length: 'int', reserved: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      previous_address: 'IPv4Address | IPv6Address',  # pylint: disable=unused-argument
                      statuses: 'tuple[ContextStatus, ...]') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class RtSolPrMessage(MobilityMessage):
+    """Data model for the FMIPv4 Router Solicitation for Proxy Advertisement message (:rfc:`4988#section-5.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved.
+    reserved: 'int'
+    #: Identifier, which a reply copies.
+    id: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', id: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+
+
+@info_final
+class PrRtAdvMessage(MobilityMessage):
+    """Data model for the FMIPv4 Proxy Router Advertisement message (:rfc:`4988#section-5.4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved.
+    reserved: 'int'
+    #: Identifier of the solicitation answered, or zero if unsolicited.
+    id: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', id: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+
+
+@info_final
+class HIMessage(MobilityMessage):
+    """Data model for the FMIPv4 Handover Initiate message (:rfc:`4988#section-5.5`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: S flag, set when the sender asks for a new care-of address.
+    s: 'bool'
+    #: U flag, set when the sender asks for packets towards the node its options
+    #: name to be buffered.
+    u: 'bool'
+    #: Reserved.
+    reserved: 'int'
+    #: Identifier, which a reply copies.
+    id: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, s: 'bool', u: 'bool', reserved: 'int', id: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+
+
+@info_final
+class HAckMessage(MobilityMessage):
+    """Data model for the FMIPv4 Handover Acknowledge message (:rfc:`4988#section-5.6`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved.
+    reserved: 'int'
+    #: Identifier of the HI message answered.
+    id: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', id: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long

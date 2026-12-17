@@ -386,6 +386,11 @@ def _mobility_overrides() -> 'dict[Any, dict[str, Any]]':
     return {
         Enum_MobilitySubtype.CARD: {'options': [dict(ICMPV4_CARD)]},
         Enum_MobilitySubtype.CXTP: dict(ICMPV4_CTAR, type=Enum_CXTPMessageType.CTAR),
+        # The identifier a reply copies [RFC 4988 sections 5.3 to 5.6].
+        Enum_MobilitySubtype.RtSolPr_for_IPv4: {'id': 1},
+        Enum_MobilitySubtype.PrRtAdv_for_IPv4: {'id': 1},
+        Enum_MobilitySubtype.HI_for_IPv4: {'s': True, 'u': True, 'id': 1},
+        Enum_MobilitySubtype.HAck_for_IPv4: {'id': 1},
     }
 
 

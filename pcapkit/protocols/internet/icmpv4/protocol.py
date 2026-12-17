@@ -37,7 +37,9 @@ from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
                                                 text_to_labels)
 from pcapkit.corekit.schema.short_read import cut_on_its_own, hoist_short_read
+from pcapkit.protocols.internet.icmp.const import FMIPV4_CODES
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
+from pcapkit.protocols.internet.icmp.data import HIMessage as Data_HIMessage
 from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv4.data import SKIP as Data_SKIP
@@ -1612,11 +1614,26 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         Returns:
             Parsed message data.
 
+        Warns:
+            ProtocolWarning: If the code is not one an FMIPv4 subtype defines
+                (:rfc:`4988#section-5`), or an HI message of code 1 sets its S flag
+                (:rfc:`4988#section-5.5`), on a parse or a rebuild; refused on a
+                construction (see :func:`~pcapkit.utilities.conformance.nonconforming`).
+
         .. versionadded:: 1.13.0
 
         """
         body, data = self._read_mobility(schema.data, code=schema.subtype, message=header.type,
-                                         cut=self._cut_short(schema))
+                                         reserved=schema.reserved, cut=self._cut_short(schema))
+        # NOTE: Wireshark, dpkt and Scapy 2.8.0 read the code of a type 41 message silently, and none its body.
+        codes = FMIPV4_CODES.get(schema.subtype)
+        if codes is not None and header.code not in codes[0]:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] [Subtype {schema.subtype}] invalid code: '
+                          f'{header.code}, not {codes[1]}',
+                          mimic=self._mimic(wireshark='accept', dpkt='accept', scapy='accept'))
+        if isinstance(body, Data_HIMessage) and header.code == 1 and body.s:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] [Subtype {schema.subtype}] invalid flags: '
+                          'S set on code 1')
         return Data_ExperimentalMobility(
             type=header.type,
             code=header.code,
@@ -2554,7 +2571,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             type: ICMP type.
             message: message data.
             subtype: subtype.
-            reserved: the three reserved octets.
+            reserved: the three reserved octets; an FMIPv4 body lays them out, and
+                nonzero ones other than its are refused.
             body: body, as ``subtype`` lays it out, see
                 :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._make_mobility`.
             data: octets after the body, or in its place.
@@ -2574,7 +2592,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             subtype, body, data = message.subtype, message.body, message.data
             reserved = self._fill_short_read(message.reserved, size=3, model=message, field='data', offset=1)
         code = self._make_index(subtype, Enum_MobilitySubtype, bits=8, name='subtype')
-        octets = b'' if body is None else self._make_mobility(code, body, message=type)
+        octets = b''
+        if body is not None:
+            reserved, octets = self._make_mobility(code, body, message=type, reserved=reserved)
         return Schema_ExperimentalMobility(subtype=code,
                                            reserved=self._make_octets(reserved, size=3, name='reserved octets'),
                                            data=octets + bytes(data))

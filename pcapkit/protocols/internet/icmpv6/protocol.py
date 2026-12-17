@@ -2147,7 +2147,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         # NOTE: The reserved octets are "ignored by the receiver" (RFC 4065 section 8), so they are kept as read.
         body, data = self._read_mobility(schema.data, code=schema.subtype, message=header.type,
-                                         cut=self._cut_short(schema))
+                                         reserved=schema.reserved, cut=self._cut_short(schema))
         return Data_ExperimentalMobility(
             type=header.type,
             code=header.code,
@@ -4172,7 +4172,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             subtype, body, data = message.subtype, message.body, message.data
             reserved = self._fill_short_read(message.reserved, size=3, model=message, field='data', offset=1)
         code = self._make_index(subtype, Enum_MobilitySubtype, bits=8, name='subtype')
-        octets = b'' if body is None else self._make_mobility(code, body, message=type)
+        octets = b''
+        if body is not None:
+            reserved, octets = self._make_mobility(code, body, message=type, reserved=reserved)
         return Schema_ExperimentalMobility(subtype=code,
                                            reserved=self._make_octets(reserved, size=3, name='reserved octets'),
                                            data=octets + bytes(data))

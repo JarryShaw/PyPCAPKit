@@ -688,7 +688,7 @@ class ExperimentalMobility(ICMPv4):
 
     #: Subtype (:rfc:`4065#section-8`).
     subtype: 'Enum_MobilitySubtype'
-    #: Reserved, as captured.
+    #: Reserved, as captured, which an FMIPv4 :attr:`body` lays out (:rfc:`4988#section-5`).
     reserved: 'bytes'
     #: Body, as its subtype lays it out; :data:`None` where it is not decoded.
     body: 'Optional[MobilityMessage]'
