@@ -160,6 +160,11 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         },
     )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 
+    #: Width in bits of the Label a bare :class:`int` key of :attr:`__proto__` is
+    #: read from (:rfc:`3032#section-2.1`), against which a registrar checks one
+    #: (:issue:`3788`).
+    __proto_bits__: 'ClassVar[int]' = 20
+
     #: What :attr:`__proto__` is keyed by, declared as
     #: :attr:`Link.__proto_key__ <pcapkit.protocols.link.link.Link.__proto_key__>`
     #: is. A bare :class:`int` is a valid key too, for a label no registry names.

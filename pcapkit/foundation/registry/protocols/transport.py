@@ -362,7 +362,8 @@ def register_udp_dstport(code: 'int | Enum_AppType',
         RegistryError: If ``code`` is neither an :class:`int` (a :class:`bool`
             is not accepted, even though it is one) nor an
             :class:`~pcapkit.const.reg.apptype.apptype.AppType` member, e.g. a
-            member of another enum, or ``protocol`` is not a
+            member of another enum, or is an :class:`int` outside the port's
+            ``0`` to ``65535``, or ``protocol`` is not a
             :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass.
 
     .. versionadded:: 1.13.0
