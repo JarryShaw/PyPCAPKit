@@ -34,8 +34,6 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.application import Application
 
     # Application Layer Protocols
-    from pcapkit.protocols.application.bgpv2 import BGPv2
-    from pcapkit.protocols.application.bgpv3 import BGPv3
     from pcapkit.protocols.application.bgpv4 import BGPv4
     from pcapkit.protocols.application.bootp import BOOTP
     from pcapkit.protocols.application.dhcpv4 import DHCPv4
@@ -115,7 +113,7 @@ __all__ = [
     'APPTYPE',
     'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
     'XwAP', 'NGAP', 'XnAP', 'F1AP', 'E1AP', 'E2AP',
-    'BGP', 'BGPv2', 'BGPv3', 'BGPv4',
+    'BGP', 'BGPv4',
     'DDP',
     'DHCP', 'BOOTP', 'DHCPv4',
     'DHCPv6',
@@ -161,8 +159,6 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'E1AP': ('e1ap', 'E1AP'),
     'E2AP': ('e2ap', 'E2AP'),
     'BGP': ('bgp', 'BGP'),
-    'BGPv2': ('bgpv2', 'BGPv2'),
-    'BGPv3': ('bgpv3', 'BGPv3'),
     'BGPv4': ('bgpv4', 'BGPv4'),
     'DDP': ('ddp', 'DDP'),
     'DHCP': ('dhcp', 'DHCP'),

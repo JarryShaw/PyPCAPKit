@@ -12,7 +12,7 @@ from pcapkit.const.bgp.message_type import MessageType as Enum_MessageType
 from pcapkit.corekit.fields.misc import PayloadField
 from pcapkit.corekit.fields.numbers import EnumField, UInt16Field
 from pcapkit.corekit.fields.strings import BytesField
-from pcapkit.protocols.application.bgp.const import BGP_HEADER_LENGTH
+from pcapkit.protocols.application.bgpv4.const import BGP_HEADER_LENGTH
 from pcapkit.protocols.schema import Schema, schema_final
 
 __all__ = ['BGPv4']

@@ -1,6 +1,6 @@
-============================================================================
-:class:`~pcapkit.protocols.application.bgpv3.protocol.BGPv3` Vendor Crawlers
-============================================================================
+=====================
+BGP-3 Vendor Crawlers
+=====================
 
 .. module:: pcapkit.vendor.bgpv3
 

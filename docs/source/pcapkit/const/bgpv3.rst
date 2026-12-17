@@ -1,6 +1,6 @@
-==================================================================================
-:class:`~pcapkit.protocols.application.bgpv3.protocol.BGPv3` Constant Enumerations
-==================================================================================
+===========================
+BGP-3 Constant Enumerations
+===========================
 
 .. module:: pcapkit.const.bgpv3
 

@@ -1,6 +1,6 @@
-==================================================================================
-:class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2` Constant Enumerations
-==================================================================================
+===========================
+BGP-2 Constant Enumerations
+===========================
 
 .. module:: pcapkit.const.bgpv2
 
@@ -17,8 +17,8 @@
    * - :class:`BGPv2_UpdateMessageError <pcapkit.const.bgpv2.update_message_error.UpdateMessageError>`
      - BGP-2 UPDATE Message Error Subcodes [*]_
 
-:class:`~pcapkit.protocols.application.bgpv3.protocol.BGPv3` reads them too, but for
-its OPEN Message Error Subcodes, :mod:`pcapkit.const.bgpv3`.
+BGP-3 (:rfc:`1267`) keeps them but for its OPEN Message Error Subcodes,
+:mod:`pcapkit.const.bgpv3`.
 
 .. versionadded:: 1.13.0
 

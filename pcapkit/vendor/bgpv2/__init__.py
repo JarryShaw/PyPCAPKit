@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 # pylint: disable=unused-import
-""":class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2` Vendor Crawlers
-==================================================================================
+"""BGP-2 Vendor Crawlers
+===========================
 
 .. module:: pcapkit.vendor.bgpv2
 
-This module contains all vendor crawlers of
-:class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2` implementations. Available
-crawlers include:
+This module contains all vendor crawlers of BGP-2 (:rfc:`1163`). Available crawlers
+include:
 
 .. list-table::
 

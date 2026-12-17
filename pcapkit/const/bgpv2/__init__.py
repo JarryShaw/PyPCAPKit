@@ -1,14 +1,13 @@
 # -*- coding: utf-8 -*-
 # pylint: disable=unused-import
-""":class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2` Constant Enumerations
-========================================================================================
+"""BGP-2 Constant Enumerations
+=================================
 
 .. module:: pcapkit.const.bgpv2
 
-This module contains all constant enumerations of
-:class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2` implementations, which
-:class:`~pcapkit.protocols.application.bgpv3.protocol.BGPv3` reads too, but for its
-OPEN Message Error Subcodes. Available enumerations include:
+This module contains all constant enumerations of BGP-2 (:rfc:`1163`), which BGP-3
+(:rfc:`1267`) keeps but for its OPEN Message Error Subcodes. Available enumerations
+include:
 
 .. list-table::
 

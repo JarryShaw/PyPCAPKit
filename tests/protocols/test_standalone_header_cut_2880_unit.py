@@ -115,10 +115,6 @@ NOT_CUT = {
 REFUSED = {
     'ASAP': ('RSerPool._read_header', (r'^ASAP: invalid format: \d+ octet\(s\) for the message header$',),
              'reads its message by the Message Length the cut leaves out'),
-    'BGPV2': ('BGP._check_classful_header', (r'^BGP-2: invalid format: \d+ octet\(s\) for the header$',),
-              'reads its message by the Length and Type the cut leaves out'),
-    'BGPV3': ('BGP._check_classful_header', (r'^BGP-3: invalid format: \d+ octet\(s\) for the header$',),
-              'reads its message by the Length and Type the cut leaves out'),
     'BGPV4': ('BGPv4.read', (r'^BGP-4: invalid format: \d+ octet\(s\) for the header$',),
               'reads its message by the Length and Type the cut leaves out'),
     'DDP': ('DDP.read', (r'^DDP: invalid format: \d+ octet\(s\) for the DDP-SSN$',
