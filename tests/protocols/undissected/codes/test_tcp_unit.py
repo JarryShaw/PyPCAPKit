@@ -22,12 +22,7 @@ class TCPCodesTests(_ledger.CodesLedger):
     FAMILY_MODULE = 'tcp'
 
     UNDISSECTED = {
-        'tcp-option': (
-            'SCPS_Capabilities',
-            'Selective_Negative_Acknowledgements',
-            'Record_Boundaries',
-            'Corruption_experienced',
-        ),
+        'tcp-option': (),
         'tcp-mptcp': (),
     }
     FORMATLESS = {

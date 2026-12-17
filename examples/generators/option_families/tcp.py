@@ -62,6 +62,7 @@ def _tcp_overrides() -> 'dict[Any, dict[str, Any]]':
         # is the one shape that never runs the field's packing loop.
         Enum_Option.SACK: {'sack': [(1, 2), (3, 4)]},
         Enum_Option.TCP_Alternate_Checksum_Data: {'data': b'\x01\x02'},
+        Enum_Option.Selective_Negative_Acknowledgements: {'offset': 1, 'size': 2, 'bitvector': b'\xf0'},
         Enum_Option.TCP_Authentication_Option: {'mac': b'\x01\x02\x03\x04'},
         Enum_Option.TCP_Fast_Open_Cookie: {'cookie': b'\x01\x02\x03\x04\x05\x06\x07\x08'},
         # A global suboption, then a TEP identifier without data, one whose data

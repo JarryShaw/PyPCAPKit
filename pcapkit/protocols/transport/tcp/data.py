@@ -26,13 +26,14 @@ if TYPE_CHECKING:
 __all__ = [
     'TCP',
 
-    'Flags', 'SACKBlock', 'ENOSuboption', 'ENOGlobalSuboption', 'ENOTEPSuboption',
+    'Flags', 'SACKBlock', 'SCPSExtendedCapability', 'ENOSuboption', 'ENOGlobalSuboption', 'ENOTEPSuboption',
 
     'Option',
     'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'MaximumSegmentSize', 'WindowScale',
     'SACKPermitted', 'SACK', 'Echo', 'EchoReply', 'Timestamps', 'PartialOrderConnectionPermitted',
     'PartialOrderServiceProfile', 'CC', 'CCNew', 'CCEcho', 'AlternateChecksumRequest',
-    'AlternateChecksumData', 'MD5Signature', 'QuickStartResponse', 'UserTimeout',
+    'AlternateChecksumData', 'MD5Signature', 'SCPSCapabilities', 'SCPSExtendedCapabilities', 'SNACK',
+    'RecordBoundary', 'CorruptionExperienced', 'QuickStartResponse', 'UserTimeout',
     'Authentication', 'FastOpenCookie', 'EncryptionNegotiation', 'AccurateECN',
 
     'MPTCPCapableFlag',
@@ -343,6 +344,110 @@ class MD5Signature(Option):
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'OptionNumber', length: 'int', digest: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class SCPSCapabilities(Option):
+    """Data model for TCP SCPS Capabilities option, the standard one of Length 4.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Best Effort Transport Service bit (``BETS``).
+    bets: 'bool'
+    #: Short form SNACK bit (``SN1``).
+    sn1: 'bool'
+    #: Long form SNACK bit (``SN2``).
+    sn2: 'bool'
+    #: Header compression bit (``Com``).
+    com: 'bool'
+    #: Network-layer timestamps bit (``NL Ts``).
+    nlts: 'bool'
+    #: Reserved bits of the bit-vector.
+    reserved: 'int'
+    #: Connection identifier.
+    connection_id: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'OptionNumber', length: 'int', bets: 'bool', sn1: 'bool', sn2: 'bool', com: 'bool', nlts: 'bool', reserved: 'int', connection_id: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class SCPSExtendedCapability(Data):
+    """Data model for an extended capability of a TCP SCPS Capabilities option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Binding space identifier, from ``256`` where escaped by ``255``, or ``255`` or ``511`` for an escape cut short.
+    binding: 'int'
+    #: The four bits after the length, the first of the data, or reserved where ``binding`` is escaped.
+    nibble: 'int'
+    #: Extended capability data, the 16-bit words of its length, after the octets of an escaped ``binding``.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, binding: 'int', nibble: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class SCPSExtendedCapabilities(Option):
+    """Data model for TCP SCPS Capabilities option, extended, of a Length other than 4.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Extended capabilities, in order.
+    capabilities: 'tuple[SCPSExtendedCapability, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'OptionNumber', length: 'int', capabilities: 'tuple[SCPSExtendedCapability, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class SNACK(Option):
+    """Data model for TCP selective negative acknowledgement option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Offset of the first hole, in maximum-segment-sized units (``Hole1 Offset``).
+    offset: 'int'
+    #: Size of the first hole, in maximum-segment-sized units (``Hole1 Size``).
+    size: 'int'
+    #: SNACK Bit-Vector, a bit per maximum-sized segment after the hole; ``b''`` for none.
+    bitvector: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'OptionNumber', length: 'int', offset: 'int', size: 'int', bitvector: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class RecordBoundary(Option):
+    """Data model for TCP record boundary option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'OptionNumber', length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class CorruptionExperienced(Option):
+    """Data model for TCP corruption experienced option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'OptionNumber', length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final

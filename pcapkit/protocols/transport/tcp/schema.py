@@ -39,7 +39,8 @@ __all__ = [
     'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'MaximumSegmentSize', 'WindowScale',
     'SACKPermitted', 'SACK', 'Echo', 'EchoReply', 'Timestamps', 'PartialOrderConnectionPermitted',
     'PartialOrderServiceProfile', 'CC', 'CCNew', 'CCEcho', 'AlternateChecksumRequest',
-    'AlternateChecksumData', 'MD5Signature', 'QuickStartResponse', 'UserTimeout',
+    'AlternateChecksumData', 'MD5Signature', 'SCPSCapabilities', 'SNACK', 'RecordBoundary',
+    'CorruptionExperienced', 'QuickStartResponse', 'UserTimeout',
     'Authentication', 'FastOpenCookie', 'EncryptionNegotiation', 'AccurateECN',
 
     'MPTCP',
@@ -716,6 +717,66 @@ class MD5Signature(Option, code=Enum_Option.MD5_Signature_Option):
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'Enum_Option', length: 'int', digest: 'bytes') -> 'None': ...
+
+
+@schema_final
+class SCPSCapabilities(Option, code=Enum_Option.SCPS_Capabilities):
+    """Header schema for TCP SCPS Capabilities option, standard or extended.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Contents, ``Length - 2`` octets, read as the Length tells
+    #: (CCSDS 714.0-B-2 sections 3.2.3 and 3.2.5).
+    contents: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', contents: 'bytes') -> 'None': ...
+
+
+@schema_final
+class SNACK(Option, code=Enum_Option.Selective_Negative_Acknowledgements):
+    """Header schema for TCP selective negative acknowledgement option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Hole1 Offset, in maximum-segment-sized units.
+    offset: 'int' = UInt16Field()
+    #: Hole1 Size, in maximum-segment-sized units.
+    size: 'int' = UInt16Field()
+    #: SNACK Bit-Vector, the octets past a Length of 6 (CCSDS 714.0-B-2 section 3.5.2.2.2).
+    bitvector: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 6, 0))
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', offset: 'int', size: 'int',
+                     bitvector: 'bytes') -> 'None': ...
+
+
+@schema_final
+class RecordBoundary(Option, code=Enum_Option.Record_Boundaries):
+    """Header schema for TCP record boundary option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int') -> 'None': ...
+
+
+@schema_final
+class CorruptionExperienced(Option, code=Enum_Option.Corruption_experienced):
+    """Header schema for TCP corruption experienced option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int') -> 'None': ...
 
 
 @schema_final
