@@ -84,7 +84,7 @@ Documentation is reStructuredText under `docs/source/`, built with `make docs`. 
 The Markdown files at the repository root — this one, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
 `CHANGELOG.md` and the README — are a deliberate exception, because GitHub and the release body
 render them rather than Sphinx. The issue and pull-request templates under `.github/` are Markdown
-for the same reason. Anything added under `docs/source/` is `.rst`.
+for the same reason. Any page added under `docs/source/` is `.rst`.
 
 ### What belongs in the API reference: document the contract, hide the recipe
 
