@@ -381,8 +381,12 @@ class VSNCPPacket(ControlPacket, code=Enum_Protocol.Vendor_Specific_Network_Cont
     identifier: 'int' = UInt8Field()
     #: Length, of the fixed fields, the OUI and the options or data.
     length: 'int' = UInt16Field()
-    #: OUI, of the vendor defining the options or data.
-    oui: 'bytes' = BytesField(length=3)
+    #: OUI, of the vendor defining the options or data, where the Length holds it.
+    oui: 'bytes' = ConditionalField(
+        BytesField(length=3),
+        # NOTE: The octets past the Length are padding (RFC 1661 Section 5), not an OUI (#3546).
+        lambda pkt: pkt['length'] >= PPP_VSNCP_FIXED_LENGTH,
+    )
     #: Configuration Options, of a Configure packet.
     options: 'list[Option]' = ConditionalField(
         ListField(
@@ -398,7 +402,7 @@ class VSNCPPacket(ControlPacket, code=Enum_Protocol.Vendor_Specific_Network_Cont
     )
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_Code | int', identifier: 'int', length: 'int', oui: 'bytes',
+        def __init__(self, code: 'Enum_Code | int', identifier: 'int', length: 'int', oui: 'Optional[bytes]',
                      options: 'Optional[list[Option]]', data: 'Optional[bytes]') -> 'None': ...
 
 

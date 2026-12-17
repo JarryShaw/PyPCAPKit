@@ -141,15 +141,16 @@ class VSNCPPacket(Data):
     identifier: 'int'
     #: Length, of the fixed fields, the OUI and the options or data.
     length: 'int'
-    #: OUI, of the vendor defining the options or data.
-    oui: 'int'
+    #: OUI, of the vendor defining the options or data; :data:`None` where the
+    #: Length leaves it out, in a capture cut short.
+    oui: 'Optional[int]'
     #: Configuration Options of a Configure packet; :data:`None` for any other Code.
     options: 'Optional[tuple[Option, ...]]'
     #: Data of a packet of any other Code; :data:`None` for a Configure packet.
     data: 'Optional[bytes]'
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_Code', identifier: 'int', length: 'int', oui: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, code: 'Enum_Code', identifier: 'int', length: 'int', oui: 'Optional[int]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      options: 'Optional[tuple[Option, ...]]', data: 'Optional[bytes]') -> 'None': ...
 
 

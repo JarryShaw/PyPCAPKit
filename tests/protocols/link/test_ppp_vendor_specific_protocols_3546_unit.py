@@ -17,6 +17,8 @@ import struct
 import unittest
 import warnings
 
+from tests._support import mimic
+
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
 
@@ -88,8 +90,33 @@ class TestPPPVendorSpecificProtocols(unittest.TestCase):
                                         r'^PPP: options overrun the 3 octet\(s\) the packet length leaves them$'):
                 self._parse(_frame(0x805B, bytes.fromhex('010c000a' 'cf0002' '010501')))
 
+    def test_vsncp_short_of_its_oui_reads_no_oui(self) -> None:
+        """A packet whose Length leaves out the OUI is refused, the OUI's octets past it unread.
+
+        Those octets are padding (RFC 1661 section 5), so nothing warns ``packet length < 0``;
+        a Length below 4 alone is warned of, as for any control packet.
+
+        """
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for length in range(7):
+            packet = struct.pack('!BBH', 1, 7, length) + OUI.to_bytes(3, 'big')
+            with self.subTest(length=length), mimic(None):
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    with self.assertRaisesRegex(ProtocolError,
+                                                rf'^PPP: VSNCP packet of {length} octet\(s\) has no OUI$'):
+                        self._parse(_frame(0x805B, packet))
+                expected = [f'ProtocolWarning: PPP: invalid control packet length: {length}'] if length < 4 else []
+                self.assertEqual([f'{item.category.__name__}: {item.message}' for item in caught], expected)
+
     def test_every_cut_rebuilds_as_captured(self) -> None:
-        """A VSNCP or VSAP capture cut at any octet, the fixed fields' and the OUI's included, rebuilds."""
+        """A VSNCP or VSAP capture cut at any octet, the fixed fields' and the OUI's included, rebuilds.
+
+        A VSNCP packet has an OUI, zero-filled where the cut falls before it or in it,
+        only where the Length it read holds one.
+
+        """
         cases = ((0x805B, VSNCP_REQUEST), (0x805B, bytes.fromhex('05030008' 'cf0002' 'ff')),
                  (0xC05B, VSAP_SUCCESS))
         for protocol, packet in cases:
@@ -100,8 +127,11 @@ class TestPPPVendorSpecificProtocols(unittest.TestCase):
                             warnings.catch_warnings():
                         warnings.simplefilter('ignore')
                         ppp = self._parse(frame[:size])
+                        control = getattr(ppp.info, 'control_packet', None)
                         if size == len(frame):
-                            self.assertIsNotNone(getattr(ppp.info, 'control_packet', None))
+                            self.assertIsNotNone(control)
+                        if protocol == 0x805B and control is not None:
+                            self.assertEqual(control.oui is None, control.length < 7)
                         self._assert_rebuilds(ppp)
 
     def test_vsncp_make_round_trips(self) -> None:
@@ -123,7 +153,7 @@ class TestPPPVendorSpecificProtocols(unittest.TestCase):
         from pcapkit.protocols.link.ppp.protocol import PPP
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for oui in (-1, 1 << 24, '0xCF0002'):
+        for oui in (-1, 1 << 24, '0xCF0002', None):
             with self.subTest(oui=oui), self.assertRaisesRegex(ProtocolError, rf'^PPP: invalid OUI: {oui!r}$'):
                 PPP.from_fields(protocol=0x805B, control_packet={'code': 1, 'oui': oui})
         for length in (7, 11):

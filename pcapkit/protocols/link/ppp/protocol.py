@@ -1036,7 +1036,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             code=packet.code,
             identifier=packet.identifier,
             length=packet.length,
-            oui=int.from_bytes(packet.oui, 'big'),
+            oui=None if packet.oui is None else int.from_bytes(packet.oui, 'big'),
             options=None if packet.options is None else self._read_options(packet.options, None, size),
             data=packet.data,
         )
@@ -1374,7 +1374,9 @@ class PPP(Link[Data_PPP, Schema_PPP],
             protocol: PPP protocol number
             packet: Its ``oui``, by default zero, and its other fields, as
                 :meth:`_make_lcp_format` takes them, the option types as
-                numbers and the OUI counted in ``length``.
+                numbers and the OUI counted in ``length``; ``oui`` is
+                :data:`None` only in a rebuild of a capture cut short whose
+                Length leaves it out.
 
         Returns:
             The packet.
@@ -1384,10 +1386,12 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 is refused as :meth:`_make_lcp_format` says.
 
         """
-        oui = self._make_uint(packet.get('oui', 0), bits=24, name='OUI')
+        oui = packet.get('oui', 0)
+        if oui is not None or self.__short_read__ is None:
+            oui = self._make_pack(self._make_uint(oui, bits=24, name='OUI'), size=3)
         made = self._make_lcp_format(packet, None, extra=PPP_VSNCP_FIXED_LENGTH - 4)
         return Schema_VSNCPPacket(code=made.code, identifier=made.identifier, length=made.length,
-                                  oui=self._make_pack(oui, size=3), options=made.options, data=made.data)
+                                  oui=oui, options=made.options, data=made.data)
 
     def _make_control_tncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
                            packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
