@@ -467,8 +467,11 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
             # NOTE: a registry no enum names takes a bare int alone, as its registrar does (#2511, #3789).
             _check_code(key, None, owner)
 
-    for destination, key in targets:
-        destination.register(key, protocol)
+    # NOTE: look every ``register`` up before calling any, so a destination without one raises
+    # before anything is written (#3816).
+    writes = [(destination.register, destination, key) for destination, key in targets]
+    for register, destination, key in writes:
+        register(key, protocol)
         logger.debug('registered %s into %s.__proto__: %s', protocol.__name__,
                      destination.__name__, key)
 
