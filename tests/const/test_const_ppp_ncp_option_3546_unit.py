@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""GitHub issue #3546: the OSINLCP, ATCP and IPXCP Configuration Option registries.
+"""GitHub issue #3546: the Configuration Option registries of the network control protocols.
 
 Each holds an option's one-octet Type (:rfc:`1661` section 6): a type inside the
 octet that the registry does not list resolves to an Unassigned member without
@@ -21,6 +21,10 @@ REGISTRIES = (
     ('osinlcp_option', 'OSINLCPOption'),
     ('atcp_option', 'ATCPOption'),
     ('ipxcp_option', 'IPXCPOption'),
+    ('bcp_option', 'BCPOption'),
+    ('bvcp_option', 'BVCPOption'),
+    ('nbfcp_option', 'NBFCPOption'),
+    ('sdcp_option', 'SDCPOption'),
 )
 
 

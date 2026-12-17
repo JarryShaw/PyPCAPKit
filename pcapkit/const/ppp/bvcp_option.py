@@ -1,0 +1,76 @@
+# -*- coding: utf-8 -*-
+# pylint: disable=line-too-long,consider-using-f-string
+"""PPP Banyan Vines Configuration Option Types
+=================================================
+
+.. module:: pcapkit.const.ppp.bvcp_option
+
+This module contains the constant enumeration for **PPP Banyan Vines Configuration Option Types**,
+which is automatically generated from :class:`pcapkit.vendor.ppp.bvcp_option.BVCPOption`.
+
+"""
+
+from typing import TYPE_CHECKING
+
+from aenum import IntEnum
+
+from pcapkit.corekit.enum import EnumRegistry
+from pcapkit.utilities.exceptions import EnumValueError
+
+if TYPE_CHECKING:
+    from typing import Any
+
+__all__ = ['BVCPOption']
+
+
+class BVCPOption(EnumRegistry, IntEnum):
+    """[BVCPOption] PPP Banyan Vines Configuration Option Types"""
+
+    #: Vendor-Specific [:rfc:`2153#section-2.1`]
+    Vendor_Specific = 0
+
+    #: BV-NS-RTP-Link-Type [:rfc:`1763`]
+    BV_NS_RTP_Link_Type = 1
+
+    #: BV-FRP [:rfc:`1763`]
+    BV_FRP = 2
+
+    #: BV-RTP [:rfc:`1763`]
+    BV_RTP = 3
+
+    #: BV-Suppress-Broadcast [:rfc:`1763`]
+    BV_Suppress_Broadcast = 4
+
+    @classmethod
+    def _validate_value(cls, value: 'Any') -> 'None':
+        """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
+
+        Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
+        with that check and the message it raises, so
+        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` refuses exactly the
+        values :meth:`~pcapkit.corekit.enum.EnumLookup.get` refuses, in the
+        same words (:issue:`1816`).
+
+        Args:
+            value: Value about to be looked up or minted.
+
+        Raises:
+            EnumValueError: If ``value`` fails that check. A
+                :exc:`ValueError`, so an ``except ValueError`` caller is
+                unaffected.
+
+        """
+        if not (isinstance(value, int) and 0 <= value <= 255):
+            raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
+
+    @classmethod
+    def _missing_(cls, value: 'int') -> 'BVCPOption':
+        """Lookup function used when value is not found.
+
+        Args:
+            value: Value to get enum item.
+
+        """
+        if not (isinstance(value, int) and 0 <= value <= 255):
+            raise ValueError('%r is not a valid %s' % (value, cls.__name__))
+        return cls._unregistered_member(value, 'Unassigned')

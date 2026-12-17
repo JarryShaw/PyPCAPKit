@@ -305,6 +305,12 @@ class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.OSI_Network_Layer_Contr
                                            Enum_Protocol.DECnet_Phase_IV_Control_Protocol,
                                            Enum_Protocol.Appletalk_Control_Protocol,
                                            Enum_Protocol.Novell_IPX_Control_Protocol,
+                                           Enum_Protocol.Bridging_NCP,
+                                           Enum_Protocol.Banyan_Vines_Control_Protocol,
+                                           Enum_Protocol.NETBIOS_Framing_Control_Protocol,
+                                           Enum_Protocol.Serial_Data_Control_Protocol,
+                                           Enum_Protocol.SNA_over_802_2_Control_Protocol,
+                                           Enum_Protocol.SNA_Control_Protocol,
                                            Enum_Protocol.Encryption_Control_Protocol,
                                            Enum_Protocol.Individual_Link_Encryption_Control_Protocol,
                                            Enum_Protocol.single_link_compression_in_multilink_control,
@@ -315,12 +321,14 @@ class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.OSI_Network_Layer_Contr
 
     OSINLCP (:rfc:`1377#section-2`), XNSCP (:rfc:`1764#section-2`), DNCP
     (:rfc:`1762#section-3`), ATCP (:rfc:`1378#section-2`), IPXCP
-    (:rfc:`1552#section-2`), ECP (:rfc:`1968#section-2`), CCP
-    (:rfc:`1962#section-2`), MPLSCP (:rfc:`3032#section-4.2`) and BACP
-    (:rfc:`2125#section-3`) are LCP but for their protocol numbers, their Codes
-    and their Configuration Options, so their packets have LCP's format
-    (:rfc:`1661#section-5`): the Configure packets carry Configuration Options,
-    and any other Code data.
+    (:rfc:`1552#section-2`), BCP (:rfc:`3518#section-4`), BVCP
+    (:rfc:`1763#section-2`), NBFCP (:rfc:`2097#section-2`), SDCP
+    (:rfc:`1963#section-3`), SNACP (:rfc:`2043#section-2`), ECP
+    (:rfc:`1968#section-2`), CCP (:rfc:`1962#section-2`), MPLSCP
+    (:rfc:`3032#section-4.2`) and BACP (:rfc:`2125#section-3`) are LCP but for
+    their protocol numbers, their Codes and their Configuration Options, so
+    their packets have LCP's format (:rfc:`1661#section-5`): the Configure
+    packets carry Configuration Options, and any other Code data.
 
     .. versionadded:: 1.12.0
 
