@@ -131,10 +131,13 @@ targets, ``develop`` or, for a released-line fix, ``main``. A two-dot
 lacks, as reverse deltas, and reverse-applying it undoes that work in the tree. Keep the
 diff in the worktree's own git directory rather than at a fixed path, where another
 worktree's diff can replace it before the re-apply, which then fails and leaves the tree
-without its fix (:issue:`3843`).
+without its fix (:issue:`3843`). Each recipe here starts at the worktree's top level,
+since ``git diff`` reads its pathspec relative to the current directory and
+``git apply`` skips the paths outside it (:issue:`3849`).
 
 .. code-block:: shell
 
+   cd "$(git rev-parse --show-toplevel)"
    fix="$(git rev-parse --git-dir)/fix.diff"
    git diff origin/<base>...HEAD -- pcapkit/ > "$fix"
    git apply -R "$fix"
@@ -151,6 +154,7 @@ the break in a tracked file, since ``git diff`` leaves out a new one, then:
 
 .. code-block:: shell
 
+   cd "$(git rev-parse --show-toplevel)"
    mutation="$(git rev-parse --git-dir)/mutation.diff"
    git diff > "$mutation"
    python -m pytest tests/<path>/test_<name>_unit.py -q    # must fail
