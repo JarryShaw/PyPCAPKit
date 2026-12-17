@@ -156,7 +156,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:issue:`3537`), as ``dissect_ip_v4`` flags a Total Length, which counts
        the header (:rfc:`791#section-3.1`), longer than the octets its frame
        reports from the header on, with ``ip.bogus_ip_length`` (``PI_ERROR``):
-       tshark 5.0.0 reads Total Length 40 beside a 20-octet header and an
+       tshark 5.0.1 reads Total Length 40 beside a 20-octet header and an
        8-octet UDP datagram as "IPv4 total length exceeds packet length (28
        bytes)". The octets a capture cut off the frame count, as the frame's
        original length gives them, so that frame flags 32 bytes with 4 octets
