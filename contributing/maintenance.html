@@ -1095,9 +1095,10 @@ reporting the pull request as ready.</p>
 <p>The steps that the graphs compress:</p>
 <ul class="simple">
 <li><p><strong>Verifying a worker</strong> means reading its diff with three dots against the merge
-base, re-running its tests from inside its tree, and taking the fix out of
-<code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> to watch the new tests fail, as <a class="reference internal" href="conventions/test-coverage.html#test-coverage"><span class="std std-ref">Testing a Change</span></a> asks. The
-coordinator commits from a tree of its own, never inside a live agent’s worktree.</p></li>
+base, re-running its tests from inside its tree, and watching the new tests fail
+with the fix taken out of <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code>, or catch a named mutation where the
+behaviour already holds, as <a class="reference internal" href="conventions/test-coverage.html#test-coverage"><span class="std std-ref">Testing a Change</span></a> asks. The coordinator commits from
+a tree of its own, never inside a live agent’s worktree.</p></li>
 <li><p><strong>The pull request</strong> follows <code class="file docutils literal notranslate"><span class="pre">.github/PULL_REQUEST_TEMPLATE.md</span></code>, ticking only
 what holds. The changelog box holds when the pull request describes its
 user-visible change and keeps <code class="file docutils literal notranslate"><span class="pre">docs/source/changelog/</span></code> and
@@ -1403,7 +1404,8 @@ name, which sibling worktrees move – and a sample regeneration in the fresh tr
 <li><p>the test recipe: one module per process, run from inside the worktree with
 <code class="docutils literal notranslate"><span class="pre">pcapkit.__file__</span></code> asserted to resolve there – an editable install of the shared
 checkout otherwise wins – under the soft file-size cap, plus the standing guard
-modules and a scratch revert of <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> proving each new test fails;</p></li>
+modules and a scratch revert of <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> proving each new test fails, or a
+named mutation it catches where the behaviour already holds;</p></li>
 <li><p>the rules: one squashed commit on its own branch, its conventional subject ending
 <code class="docutils literal notranslate"><span class="pre">(#N)</span></code>, or <code class="docutils literal notranslate"><span class="pre">(#A,</span> <span class="pre">#B)</span></code> for a pair; the Actions queue under the new-pull-request
 threshold before the push, or a stop reported as <em>held</em>; then the push and a pull
@@ -1416,8 +1418,8 @@ label, reviewer request, notes store or changelog edit; no sub-agents; no kill b
 pattern; labels are set by hand, and one login posts everything;</p></li>
 <li><p>the parallel streams and the files each owns, which are off limits;</p></li>
 <li><p>the prose budget – the documentation rules apply to code comments too;</p></li>
-<li><p>what to report: the sha, what changed and why, the tests that fail on the base,
-anything of doubtful scope, and every <code class="docutils literal notranslate"><span class="pre">UNVERIFIED</span></code> item.</p></li>
+<li><p>what to report: the sha, what changed and why, the tests that fail on the base or
+catch a named mutation, anything of doubtful scope, and every <code class="docutils literal notranslate"><span class="pre">UNVERIFIED</span></code> item.</p></li>
 </ul>
 <p><strong>A reviewer brief carries</strong>: the head sha and the tree to read, read-only; a model
 other than the author’s – a worker run without a model override inherits the

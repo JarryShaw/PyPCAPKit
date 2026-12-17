@@ -1434,9 +1434,15 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - in a TLS record, the empty ``compressed_certificate_message`` as
        unset, as ``ssl_dissect_hnd_compress_certificate`` reads it through
        ``ssl_add_vector`` bounded by 1, which flags it (:issue:`3316`), and an
-       ``uncompressed_length`` of 0 warns on a parse and a construction but is
-       built, as it flags one (:pr:`3359`); a DTLS record's stays its octets,
-       as ``dissect_dtls_handshake`` reads none
+       ``uncompressed_length`` of 0 warns on a parse, a rebuild and a
+       construction and is built (:issue:`3354`): tshark 5.0.1 flags every
+       one "Invalid uncompressed length" once it has read the message,
+       whatever its algorithm, and reads on, decompressing none. It also
+       flags a certificate that decompresses to fewer octets than a nonzero
+       ``uncompressed_length``, which :mod:`pcapkit` does not follow: it keeps
+       every certificate compressed rather than decompressing only some, as
+       Python's standard library has no brotli codec. A DTLS record's stays
+       its octets, as ``dissect_dtls_handshake`` reads none
        (:file:`dissectors/packet-tls-utils.c`, :file:`dissectors/packet-dtls.c`)
    * -
      - ``dpkt``

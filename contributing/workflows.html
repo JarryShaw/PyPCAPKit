@@ -3310,7 +3310,11 @@ Create Release waits for an approval, and it deploys from <code class="docutils 
 those jobs run.
 <a class="reference internal" href="releasing.html"><span class="doc">Release Process</span></a>’s “The Release App” says why the key is stored there as well
 as in <code class="docutils literal notranslate"><span class="pre">github-release</span></code>. Where <code class="docutils literal notranslate"><span class="pre">release-app</span></code> has no key, each of those jobs warns
-from its <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">for</span> <span class="pre">the</span> <span class="pre">release</span> <span class="pre">App's</span> <span class="pre">key</span></code> step and skips its other steps.
+from its <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">for</span> <span class="pre">the</span> <span class="pre">release</span> <span class="pre">App's</span> <span class="pre">key</span></code> step and skips its other steps. Where
+<code class="docutils literal notranslate"><span class="pre">vars.RELEASE_APP_CLIENT_ID</span></code> is unset, each is skipped, and since a skipped job
+logs nothing, a job that runs warns instead: the job each <code class="docutils literal notranslate"><span class="pre">pr</span></code> needs, from its
+<code class="docutils literal notranslate"><span class="pre">Say</span> <span class="pre">why</span> <span class="pre">no</span> <span class="pre">pull</span> <span class="pre">request</span> <span class="pre">opens</span></code> step, and Stable Branch’s <code class="docutils literal notranslate"><span class="pre">explain</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3804">#3804</a>).
 <code class="file docutils literal notranslate"><span class="pre">tests/project/test_release_app_environment_2648.py</span></code> fails when a job other
 than Create Release’s <code class="docutils literal notranslate"><span class="pre">github</span></code> names <code class="docutils literal notranslate"><span class="pre">github-release</span></code>, when <code class="docutils literal notranslate"><span class="pre">github</span></code> does
 not name it, when any other job reading the key, under its name in any case and

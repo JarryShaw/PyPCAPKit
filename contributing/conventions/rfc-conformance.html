@@ -838,6 +838,16 @@ row is checked against that release, and a bump of the pin, which Dependabot
 proposes, re-checks every row. The <code class="docutils literal notranslate"><span class="pre">Scapy</span></code> extra keeps its floor
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1572">#1572</a>). <code class="file docutils literal notranslate"><span class="pre">tests/project/test_scapy_pin_3404.py</span></code> fails on a job
 installing Scapy without the pin, and on a pin these pages do not name.</p></li>
+<li><p><strong>The</strong> <code class="docutils literal notranslate"><span class="pre">wireshark</span></code> <strong>rows follow Wireshark 5.0.1</strong>, ruled by the owner on
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3820">#3820</a>: they move with Wireshark’s releases, as the <code class="docutils literal notranslate"><span class="pre">scapy</span></code> rows move
+with Scapy’s. A move re-checks every row against what the release changes in
+the files the rows cite, and a row naming a release names the one followed.
+The exception is the HOPOPT and IPv6-Opts <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> row in
+<a class="reference internal" href="../../pcapkit/protocols/internet/ipv6_option.html#mimic-mode-ipv6-option"><span class="std std-ref">the IPv6 options’ Mimic Mode table</span></a>: it follows
+Wireshark commit <code class="docutils literal notranslate"><span class="pre">db604f140fd1</span></code>, which 5.0.1 lacks, and <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3850">#3850</a> tracks
+moving it to 5.0.1’s framing.
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_wireshark_release_3820_unit.py</span></code> fails where this page
+and <a class="reference internal" href="../../pcapkit/foundation/engines/index.html#mimic-mode"><span class="std std-ref">Mimic Mode</span></a> name different releases.</p></li>
 <li><p><strong>A new site gets its rows in the Mimic Mode table of the page that owns it</strong>,
 one per value, in the change that adds the site. A page’s first site adds the
 section, under a <code class="docutils literal notranslate"><span class="pre">mimic-mode-</span></code> label naming the page, as <code class="docutils literal notranslate"><span class="pre">mimic-mode-tcp</span></code>,

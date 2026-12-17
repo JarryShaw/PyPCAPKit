@@ -25,7 +25,7 @@
         <mxCell id="P" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Worker pushes&lt;br&gt;its branch and&lt;br&gt;opens the pull request:&lt;br&gt;repository template,&lt;br&gt;milestone, a Closes&lt;br&gt;keyword per issue" vertex="1">
           <mxGeometry height="138" width="244" x="298" y="620" as="geometry" />
         </mxCell>
-        <mxCell id="V" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Coordinator verifies&lt;br&gt;the diff and the tests;&lt;br&gt;do the new tests fail&lt;br&gt;with pcapkit/ reverted?" vertex="1">
+        <mxCell id="V" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Coordinator verifies&lt;br&gt;the diff and the tests;&lt;br&gt;do the new tests fail with&lt;br&gt;pcapkit/ reverted, or catch&lt;br&gt;a named mutation?" vertex="1">
           <mxGeometry height="200" width="384" x="228" y="820" as="geometry" />
         </mxCell>
         <mxCell id="MAIN" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Push straight to its branch,&lt;br&gt;close the issue" vertex="1">

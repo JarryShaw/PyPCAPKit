@@ -192,7 +192,8 @@ Wireshark departs from such an RFC (:issue:`3224`), on :issue:`3230` that one
 variable names the engine, so two engines never claim one site, and on
 :issue:`3234` that it mimics that engine in full. Wireshark's files are named
 within its :file:`epan/` or :file:`wiretap/` tree, `DPKT`_'s and `Scapy`_'s
-within their packages. The ``scapy`` rows follow Scapy 2.8.0, the release CI
+within their packages. The ``wireshark`` rows follow Wireshark 5.0.1
+(:issue:`3820`), and the ``scapy`` rows follow Scapy 2.8.0, the release CI
 installs (:issue:`3404`). The rules the switch follows, and how a site refuses
 under its RFC, are on :ref:`rfc-conformance`.
 

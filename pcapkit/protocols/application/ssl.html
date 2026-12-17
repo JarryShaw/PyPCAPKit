@@ -9835,9 +9835,15 @@ parse and is refused on a construction (<span class="target" id="index-366"></sp
 <td><p>in a TLS record, the empty <code class="docutils literal notranslate"><span class="pre">compressed_certificate_message</span></code> as
 unset, as <code class="docutils literal notranslate"><span class="pre">ssl_dissect_hnd_compress_certificate</span></code> reads it through
 <code class="docutils literal notranslate"><span class="pre">ssl_add_vector</span></code> bounded by 1, which flags it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>), and an
-<code class="docutils literal notranslate"><span class="pre">uncompressed_length</span></code> of 0 warns on a parse and a construction but is
-built, as it flags one (<a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3359">#3359</a>); a DTLS record’s stays its octets,
-as <code class="docutils literal notranslate"><span class="pre">dissect_dtls_handshake</span></code> reads none
+<code class="docutils literal notranslate"><span class="pre">uncompressed_length</span></code> of 0 warns on a parse, a rebuild and a
+construction and is built (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3354">#3354</a>): tshark 5.0.1 flags every
+one “Invalid uncompressed length” once it has read the message,
+whatever its algorithm, and reads on, decompressing none. It also
+flags a certificate that decompresses to fewer octets than a nonzero
+<code class="docutils literal notranslate"><span class="pre">uncompressed_length</span></code>, which <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not follow: it keeps
+every certificate compressed rather than decompressing only some, as
+Python’s standard library has no brotli codec. A DTLS record’s stays
+its octets, as <code class="docutils literal notranslate"><span class="pre">dissect_dtls_handshake</span></code> reads none
 (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-tls-utils.c</span></code>, <code class="file docutils literal notranslate"><span class="pre">dissectors/packet-dtls.c</span></code>)</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>

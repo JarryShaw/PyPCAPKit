@@ -2553,7 +2553,7 @@ its declared length (<a class="extlink-issue reference external" href="https://g
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3537">#3537</a>), as <code class="docutils literal notranslate"><span class="pre">dissect_ip_v4</span></code> flags a Total Length, which counts
 the header (<span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc791.html#section-3.1"><strong>RFC 791 Section 3.1</strong></a>), longer than the octets its frame
 reports from the header on, with <code class="docutils literal notranslate"><span class="pre">ip.bogus_ip_length</span></code> (<code class="docutils literal notranslate"><span class="pre">PI_ERROR</span></code>):
-tshark 5.0.0 reads Total Length 40 beside a 20-octet header and an
+tshark 5.0.1 reads Total Length 40 beside a 20-octet header and an
 8-octet UDP datagram as “IPv4 total length exceeds packet length (28
 bytes)”. The octets a capture cut off the frame count, as the frame’s
 original length gives them, so that frame flags 32 bytes with 4 octets

@@ -885,18 +885,40 @@ it reads the ranges <code class="docutils literal notranslate"><span class="pre"
 </section>
 <section id="raising-coverage">
 <h2>Raising Coverage<a class="headerlink" href="#raising-coverage" title="Link to this heading">¶</a></h2>
-<p><strong>Every change raises coverage, and each new test is shown to fail without its fix.</strong>
-A test that also passes on the unfixed tree cannot tell the fix from its absence, so it
-pins nothing. Before opening the pull request, take the fix out, run the new test, put
-the fix back, and say in the pull request that you did. Diff the committed fix from the
-merge base, with three dots, against <code class="docutils literal notranslate"><span class="pre">origin/&lt;base&gt;</span></code>: the branch the pull request
-targets, <code class="docutils literal notranslate"><span class="pre">develop</span></code> or, for a released-line fix, <code class="docutils literal notranslate"><span class="pre">main</span></code>. A two-dot
+<p><strong>Every change raises coverage, and each new test is shown to fail without its fix, or
+to catch a named mutation where the behaviour already holds.</strong>
+A test of a fix that also passes on the unfixed tree cannot tell the fix from its
+absence, so it pins nothing. Before opening the pull request, take the fix out, run the
+new test, put the fix back, and say in the pull request that you did. Diff the committed
+fix from the merge base, with three dots, against <code class="docutils literal notranslate"><span class="pre">origin/&lt;base&gt;</span></code>: the branch the pull
+request targets, <code class="docutils literal notranslate"><span class="pre">develop</span></code> or, for a released-line fix, <code class="docutils literal notranslate"><span class="pre">main</span></code>. A two-dot
 <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">diff</span> <span class="pre">origin/&lt;base&gt;</span></code> also carries the commits <code class="docutils literal notranslate"><span class="pre">origin/&lt;base&gt;</span></code> has and the branch
-lacks, as reverse deltas, and reverse-applying it undoes that work in the tree.</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>diff<span class="w"> </span>origin/&lt;base&gt;...HEAD<span class="w"> </span>--<span class="w"> </span>pcapkit/<span class="w"> </span>&gt;<span class="w"> </span>/tmp/fix.diff
-git<span class="w"> </span>apply<span class="w"> </span>-R<span class="w"> </span>/tmp/fix.diff
+lacks, as reverse deltas, and reverse-applying it undoes that work in the tree. Keep the
+diff in the worktree’s own git directory rather than at a fixed path, where another
+worktree’s diff can replace it before the re-apply, which then fails and leaves the tree
+without its fix (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3843">#3843</a>). Each diff recipe starts at the worktree’s top level,
+since <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">diff</span></code> reads its pathspec relative to the current directory and
+<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">apply</span></code> skips the paths outside it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3849">#3849</a>).</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>rev-parse<span class="w"> </span>--show-toplevel<span class="k">)</span><span class="s2">"</span>
+<span class="nv">fix</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>rev-parse<span class="w"> </span>--git-dir<span class="k">)</span><span class="s2">/fix.diff"</span>
+git<span class="w"> </span>diff<span class="w"> </span>origin/&lt;base&gt;...HEAD<span class="w"> </span>--<span class="w"> </span>pcapkit/<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$fix</span><span class="s2">"</span>
+git<span class="w"> </span>apply<span class="w"> </span>-R<span class="w"> </span><span class="s2">"</span><span class="nv">$fix</span><span class="s2">"</span>
 python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/&lt;path&gt;/test_&lt;name&gt;_unit.py<span class="w"> </span>-q<span class="w">    </span><span class="c1"># must fail</span>
-git<span class="w"> </span>apply<span class="w"> </span>/tmp/fix.diff
+git<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$fix</span><span class="s2">"</span>
+python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/&lt;path&gt;/test_&lt;name&gt;_unit.py<span class="w"> </span>-q<span class="w">    </span><span class="c1"># must pass</span>
+</pre></div>
+</div>
+<p><strong>A test of behaviour that already holds has no fix to take out, so it is shown to
+catch a named mutation instead</strong> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3805">#3805</a>): a deliberate break in what the test
+pins, as in <a class="reference internal" href="../releasing.html#release-lines"><span class="std std-ref">the release’s test-suite audit</span></a>. The test fails on
+the mutated tree and passes on the unmutated one. Report both runs where the
+fail-without-fix proof goes, naming the mutation. With the change committed, make
+the break in a tracked file, since <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">diff</span></code> leaves out a new one, then:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>rev-parse<span class="w"> </span>--show-toplevel<span class="k">)</span><span class="s2">"</span>
+<span class="nv">mutation</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>rev-parse<span class="w"> </span>--git-dir<span class="k">)</span><span class="s2">/mutation.diff"</span>
+git<span class="w"> </span>diff<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$mutation</span><span class="s2">"</span>
+python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/&lt;path&gt;/test_&lt;name&gt;_unit.py<span class="w"> </span>-q<span class="w">    </span><span class="c1"># must fail</span>
+git<span class="w"> </span>apply<span class="w"> </span>-R<span class="w"> </span><span class="s2">"</span><span class="nv">$mutation</span><span class="s2">"</span>
 python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/&lt;path&gt;/test_&lt;name&gt;_unit.py<span class="w"> </span>-q<span class="w">    </span><span class="c1"># must pass</span>
 </pre></div>
 </div>

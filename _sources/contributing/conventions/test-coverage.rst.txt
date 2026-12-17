@@ -121,21 +121,45 @@ it reads the ranges ``ExtensionType._missing_`` names *Unassigned*, and
 Raising Coverage
 ~~~~~~~~~~~~~~~~
 
-**Every change raises coverage, and each new test is shown to fail without its fix.**
-A test that also passes on the unfixed tree cannot tell the fix from its absence, so it
-pins nothing. Before opening the pull request, take the fix out, run the new test, put
-the fix back, and say in the pull request that you did. Diff the committed fix from the
-merge base, with three dots, against ``origin/<base>``: the branch the pull request
-targets, ``develop`` or, for a released-line fix, ``main``. A two-dot
+**Every change raises coverage, and each new test is shown to fail without its fix, or
+to catch a named mutation where the behaviour already holds.**
+A test of a fix that also passes on the unfixed tree cannot tell the fix from its
+absence, so it pins nothing. Before opening the pull request, take the fix out, run the
+new test, put the fix back, and say in the pull request that you did. Diff the committed
+fix from the merge base, with three dots, against ``origin/<base>``: the branch the pull
+request targets, ``develop`` or, for a released-line fix, ``main``. A two-dot
 ``git diff origin/<base>`` also carries the commits ``origin/<base>`` has and the branch
-lacks, as reverse deltas, and reverse-applying it undoes that work in the tree.
+lacks, as reverse deltas, and reverse-applying it undoes that work in the tree. Keep the
+diff in the worktree's own git directory rather than at a fixed path, where another
+worktree's diff can replace it before the re-apply, which then fails and leaves the tree
+without its fix (:issue:`3843`). Each diff recipe starts at the worktree's top level,
+since ``git diff`` reads its pathspec relative to the current directory and
+``git apply`` skips the paths outside it (:issue:`3849`).
 
 .. code-block:: shell
 
-   git diff origin/<base>...HEAD -- pcapkit/ > /tmp/fix.diff
-   git apply -R /tmp/fix.diff
+   cd "$(git rev-parse --show-toplevel)"
+   fix="$(git rev-parse --git-dir)/fix.diff"
+   git diff origin/<base>...HEAD -- pcapkit/ > "$fix"
+   git apply -R "$fix"
    python -m pytest tests/<path>/test_<name>_unit.py -q    # must fail
-   git apply /tmp/fix.diff
+   git apply "$fix"
+   python -m pytest tests/<path>/test_<name>_unit.py -q    # must pass
+
+**A test of behaviour that already holds has no fix to take out, so it is shown to
+catch a named mutation instead** (:issue:`3805`): a deliberate break in what the test
+pins, as in :ref:`the release's test-suite audit <release-lines>`. The test fails on
+the mutated tree and passes on the unmutated one. Report both runs where the
+fail-without-fix proof goes, naming the mutation. With the change committed, make
+the break in a tracked file, since ``git diff`` leaves out a new one, then:
+
+.. code-block:: shell
+
+   cd "$(git rev-parse --show-toplevel)"
+   mutation="$(git rev-parse --git-dir)/mutation.diff"
+   git diff > "$mutation"
+   python -m pytest tests/<path>/test_<name>_unit.py -q    # must fail
+   git apply -R "$mutation"
    python -m pytest tests/<path>/test_<name>_unit.py -q    # must pass
 
 CI measures the ``test`` job's Python 3.15 cell in

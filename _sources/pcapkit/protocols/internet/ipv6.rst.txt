@@ -125,7 +125,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``wireshark``
      - as unset. ``dissect_ipv6`` ends the packet at its Payload Length, so
-       tshark 5.0.0 reads an Ethernet frame's octets past it as the Ethernet
+       tshark 5.0.1 reads an Ethernet frame's octets past it as the Ethernet
        trailer, silently beside a whole upper layer, as ``Trailer: aabb`` past
        a UDP datagram of Payload Length 8. A Router Solicitation of Payload
        Length 6 reads as ``Trailer: 0000`` and "Malformed Packet: ICMPv6",
@@ -161,7 +161,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        as ``dissect_ipv6`` flags a Payload Length, or a Jumbo Payload Length
        above 65,535 beside a zero one, longer than the octets its frame reports
        past the header, with ``ipv6.plen_exceeds_framing`` (``PI_WARN``):
-       tshark 5.0.0 reads Payload Length 12 beside an 8-octet UDP datagram as
+       tshark 5.0.1 reads Payload Length 12 beside an 8-octet UDP datagram as
        "IPv6 payload length exceeds framing length (8 bytes)". The octets a
        capture cut off the frame count, as the frame's original length gives
        them, so that frame reads silently with 4 octets cut and flags 10 bytes
@@ -196,7 +196,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - warns on a parse, a rebuild and a construction, and is built
        (:issue:`3536`), as ``dissect_ipv6`` flags it with ``ipv6.plen_zero``
        (``PI_CHAT``), "IPv6 payload length equals 0 (maybe because of "TCP
-       segmentation offload" (TSO))": tshark 5.0.0 flags it beside every Next
+       segmentation offload" (TSO))": tshark 5.0.1 flags it beside every Next
        Header but 0, a jumbogram's zero, with a Jumbo Payload option or
        without one, and 59. It hands the next header none of the octets, so
        its dissector, as TCP's, UDP's, ICMPv6's or an extension header's,

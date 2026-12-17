@@ -1145,7 +1145,8 @@ those jobs run.</p></li>
 a copy outside <code class="docutils literal notranslate"><span class="pre">github-release</span></code>, or they would wait on its approval, which
 the owner ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2648">#2648</a> is for Create Release alone. <code class="docutils literal notranslate"><span class="pre">github</span></code> is
 the only job naming <code class="docutils literal notranslate"><span class="pre">github-release</span></code>, and those jobs the only others
-reading the key; where <code class="docutils literal notranslate"><span class="pre">release-app</span></code> has no key, each warns and skips.</p>
+reading the key; where <code class="docutils literal notranslate"><span class="pre">release-app</span></code> has no key, or
+<code class="docutils literal notranslate"><span class="pre">RELEASE_APP_CLIENT_ID</span></code> is unset, each skips with a warning.</p>
 </li>
 </ol>
 <p>Unlike <code class="docutils literal notranslate"><span class="pre">GITHUB_TOKEN</span></code>’s, the App’s tag starts a tag-push run. It would rerun
