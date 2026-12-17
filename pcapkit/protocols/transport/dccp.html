@@ -1039,6 +1039,11 @@ Reset Code and Data octets of a DCCP-Reset, then the options.</p>
     header are the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>).</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Parsed on its own, a header the data ends inside the options of reads
+short and rebuilds as captured, rather than being refused, unless the
+data ends between an option’s type and length octets (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3799">#3799</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2205,8 +2210,8 @@ payload of protocol 33 as <code class="docutils literal notranslate"><span class
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.schema.DCCP.options">
 <span class="sig-name descname"><span class="pre">options</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#pcapkit.protocols.transport.dccp.schema.Option" title="pcapkit.protocols.transport.dccp.schema.Option"><span class="pre">Option</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;OptionField</span> <span class="pre">options&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.transport.dccp.schema.DCCP.options" title="Link to this definition">¶</a></dt>
-<dd><p>Options, cut short where the data is;
-<a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP.read" title="pcapkit.protocols.transport.dccp.protocol.DCCP.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DCCP.read</span></code></a> refuses such a header.</p>
+<dd><p>Options, to the end of the header the Data Offset declares; a cut inside
+them is the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3799">#3799</a>).</p>
 </dd></dl>
 
 <dl class="py attribute">

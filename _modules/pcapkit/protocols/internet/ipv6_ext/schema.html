@@ -959,7 +959,8 @@
 
 <span class="sd">        Where the data ends before ``Opt Data Len``, the forward match reads</span>
 <span class="sd">        it as zero, and the option is the short read of the schema chosen by</span>
-<span class="sd">        the mode bit, likewise zero.</span>
+<span class="sd">        the mode bit, likewise zero, read as ending with the data: its fields</span>
+<span class="sd">        past the cut are the short read, not an overrun of that zero.</span>
 
 <span class="sd">    .. versionchanged:: 1.6.0</span>
 
@@ -967,6 +968,12 @@
 <span class="sd">       on the wire raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`</span>
 <span class="sd">       rather than :exc:`~pcapkit.utilities.exceptions.FieldValueError`</span>
 <span class="sd">       (:issue:`2727`).</span>
+
+<span class="sd">    .. versionchanged:: 1.12.1</span>
+
+<span class="sd">       A schema chosen by a length the data ends before is read as ending with</span>
+<span class="sd">       the data, where its fields past the cut warned ``packet length &lt; 0``</span>
+<span class="sd">       (:issue:`3829`).</span>
 
 <span class="sd">    """</span>
     <span class="c1"># NOTE: With ``Opt Data Len`` 0 the forward-matched mode bit belongs to what follows the</span>
@@ -980,7 +987,10 @@
     <span class="n">schema</span><span class="p">:</span> <span class="s1">'Optional[Type[Schema]]'</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">registry</span><span class="p">[</span><span class="n">mode</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">FieldValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s1">: invalid SMF DPD mode: </span><span class="si">{</span><span class="n">mode</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'test'</span><span class="p">][</span><span class="s1">'len'</span><span class="p">]</span> <span class="o">+</span> <span class="mi">2</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">)</span></div>
+    <span class="c1"># NOTE: A length the cut left as zero bounds nothing: the option ends with the data, and its</span>
+    <span class="c1"># fields past the cut are the short read rather than an overrun (#3829).</span>
+    <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'test'</span><span class="p">][</span><span class="s1">'len'</span><span class="p">]</span> <span class="o">+</span> <span class="mi">2</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span>
+                       <span class="n">packet</span><span class="o">=</span><span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span> <span class="k">if</span> <span class="n">cut</span> <span class="k">else</span> <span class="p">{})</span></div>
 
 
 

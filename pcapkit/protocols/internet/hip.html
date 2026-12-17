@@ -1264,7 +1264,8 @@ exist; any other value is a <code class="docutils literal notranslate"><span cla
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the packet is malformed. Parsed on its own, a
     Header Length the cut left as zero is the short read’s
-    (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>).</p>
+    (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>), and so are parameters the data ends inside, see
+    <a class="reference internal" href="#pcapkit.protocols.internet.hip.protocol.HIP._read_hip_param" title="pcapkit.protocols.internet.hip.protocol.HIP._read_hip_param"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_hip_param()</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1325,6 +1326,34 @@ argument.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.7.0: </span>Computes the checksum if left out, over <code class="docutils literal notranslate"><span class="pre">pseudo</span></code> or by the
 enclosing IP layer (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2813">#2813</a>).</p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.hip.protocol.HIP.unpack">
+<span class="sig-name descname"><span class="pre">unpack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/hip/protocol.html#HIP.unpack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.hip.protocol.HIP.unpack" title="Link to this definition">¶</a></dt>
+<dd><p>Unpack (parse) packet data.</p>
+<p>The warnings of the header’s parameters are held until it is kept, so
+that a header refused raises its
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a> alone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3828">#3828</a>),
+and one kept reports them, or hands them to an enclosing
+<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.hold_warnings" title="pcapkit.utilities.warnings.hold_warnings"><code class="xref py py-class docutils literal notranslate"><span class="pre">hold_warnings</span></code></a> block that holds.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Length of packet data.</p></li>
+<li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Arbitrary keyword arguments.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.hip.data.HIP" title="pcapkit.protocols.internet.hip.data.HIP"><code class="xref py py-class docutils literal notranslate"><span class="pre">HIP</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Parsed packet data.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
 </div>
 </dd></dl>
 
@@ -1432,9 +1461,15 @@ called directly writes (<a class="extlink-issue reference external" href="https:
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Key-value pairs for protocol construction.</p>
+<dd class="field-odd"><p>Key-value pairs for protocol construction. Where <code class="docutils literal notranslate"><span class="pre">data</span></code> records a
+short read, its parameters are filled out to its Header Length with
+zeros past the cut, which the rebuild’s cut back drops, as
+<a class="reference internal" href="#pcapkit.protocols.internet.hip.protocol.HIP.make" title="pcapkit.protocols.internet.hip.protocol.HIP.make"><code class="xref py py-meth docutils literal notranslate"><span class="pre">make()</span></code></a> writes the length of the parameters it is given.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Fills out the parameters of a short read (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1455,7 +1490,9 @@ called directly writes (<a class="extlink-issue reference external" href="https:
 <dd class="field-odd"><p>Extracted HIP parameters.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – if packet length threshold check failed</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the parameters declare more octets than
+    <code class="docutils literal notranslate"><span class="pre">length</span></code>, or, outside a header parsed on its own, fewer, or
+    the data ends inside them (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
 </dd>
 </dl>
 <div class="versionchanged">
@@ -1465,6 +1502,11 @@ from its fields rather than refused, and its data keeps the octets
 the length declares for the rebuild to write, through
 <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.keep_declared" title="pcapkit.corekit.schema.declared_length.keep_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">keep_declared()</span></code></a>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3259">#3259</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Parsed on its own, parameters the data ends inside read short, and
+the data of the one it ends inside keeps the octets captured for the
+rebuild to write (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
 </div>
 </dd></dl>
 
@@ -1515,7 +1557,8 @@ which goes to the constructor positionally through
 <a class="reference internal" href="#pcapkit.protocols.internet.hip.protocol.HIPAuthStatus" title="pcapkit.protocols.internet.hip.protocol.HIPAuthStatus"><code class="xref py py-class docutils literal notranslate"><span class="pre">HIPAuthStatus</span></code></a> as <code class="docutils literal notranslate"><span class="pre">hmac_status</span></code>, and each <code class="docutils literal notranslate"><span class="pre">HIP_SIGNATURE</span></code> and
 <code class="docutils literal notranslate"><span class="pre">HIP_SIGNATURE_2</span></code> as <code class="docutils literal notranslate"><span class="pre">signature_status</span></code>. An outcome other than
 <a class="reference internal" href="#pcapkit.protocols.internet.hip.protocol.HIPAuthStatus.VALID" title="pcapkit.protocols.internet.hip.protocol.HIPAuthStatus.VALID"><code class="xref py py-attr docutils literal notranslate"><span class="pre">VALID</span></code></a> and <a class="reference internal" href="#pcapkit.protocols.internet.hip.protocol.HIPAuthStatus.NO_KEY" title="pcapkit.protocols.internet.hip.protocol.HIPAuthStatus.NO_KEY"><code class="xref py py-attr docutils literal notranslate"><span class="pre">NO_KEY</span></code></a> warns with a
-<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a>.</p>
+<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a>. One the data ends
+inside records none, as its octets are not all there.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1526,6 +1569,11 @@ read them.</p></li>
 </ul>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>One the data ends inside is not verified, and each is found at the
+offset the Lengths before it give, a Length longer than its
+parameter’s fields included (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1686,6 +1734,10 @@ read them.</p></li>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If locator data is malformed.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A locator the data ends inside the Locator Type or Locator Length of
+is read as its type lays it out (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -6277,6 +6329,65 @@ locator count, where a set of plain IPv6 locators needs four octets.</p>
 <dd><p>Locator value.</p>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.hip.schema.Locator.pre_unpack">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">pre_unpack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/hip/schema.html#Locator.pre_unpack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.hip.schema.Locator.pre_unpack" title="Link to this definition">¶</a></dt>
+<dd><p>Prepare <code class="docutils literal notranslate"><span class="pre">packet</span></code> data for unpacking process.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – packet data</p>
+</dd>
+</dl>
+<p>The octets of the locator the data holds, the <code class="docutils literal notranslate"><span class="pre">__data_present__</span></code>
+<a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema.unpack" title="pcapkit.protocols.schema.Schema.unpack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Schema.unpack</span></code></a> clears,
+are kept as <code class="docutils literal notranslate"><span class="pre">__locator_present__</span></code> for <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.locator_value_selector" title="pcapkit.protocols.internet.hip.schema.locator_value_selector"><code class="xref py py-func docutils literal notranslate"><span class="pre">locator_value_selector()</span></code></a>
+and <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.Locator.post_process" title="pcapkit.protocols.internet.hip.schema.Locator.post_process"><code class="xref py py-meth docutils literal notranslate"><span class="pre">post_process()</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.hip.schema.Locator.pre_pack">
+<span class="sig-name descname"><span class="pre">pre_pack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/hip/schema.html#Locator.pre_pack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.hip.schema.Locator.pre_pack" title="Link to this definition">¶</a></dt>
+<dd><p>Prepare <code class="docutils literal notranslate"><span class="pre">packet</span></code> data for packing process.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – packet data</p>
+</dd>
+</dl>
+<p>The cut <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.Locator.post_process" title="pcapkit.protocols.internet.hip.schema.Locator.post_process"><code class="xref py py-meth docutils literal notranslate"><span class="pre">post_process()</span></code></a> records before the <code class="docutils literal notranslate"><span class="pre">len</span></code> is given back as
+<code class="docutils literal notranslate"><span class="pre">__locator_present__</span></code>, so that <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.locator_value_selector" title="pcapkit.protocols.internet.hip.schema.locator_value_selector"><code class="xref py py-func docutils literal notranslate"><span class="pre">locator_value_selector()</span></code></a> takes
+the layout the <code class="docutils literal notranslate"><span class="pre">type</span></code> gives again (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.hip.schema.Locator.post_process">
+<span class="sig-name descname"><span class="pre">post_process</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/hip/schema.html#Locator.post_process"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.hip.schema.Locator.post_process" title="Link to this definition">¶</a></dt>
+<dd><p>Revise <code class="docutils literal notranslate"><span class="pre">schema</span></code> data after packing and/or unpacking process.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Unpacked data.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.Locator" title="pcapkit.protocols.internet.hip.schema.Locator"><code class="xref py py-class docutils literal notranslate"><span class="pre">Locator</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Revised schema.</p>
+</dd>
+</dl>
+<p>A locator read from the zeros a list fills out past the data, which
+<a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.Locator.pre_unpack" title="pcapkit.protocols.internet.hip.schema.Locator.pre_unpack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pre_unpack()</span></code></a> tells ends before its <code class="docutils literal notranslate"><span class="pre">len</span></code>, records that cut as
+its short read, so that it packs again in the layout its <code class="docutils literal notranslate"><span class="pre">type</span></code>
+gives, to the octets the data held (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
+</div>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -7756,6 +7867,10 @@ returns an <a class="reference internal" href="../../corekit/fields/ipaddress.ht
 returns a <a class="reference internal" href="../../corekit/fields/misc.html#pcapkit.corekit.fields.misc.SchemaField" title="pcapkit.corekit.fields.misc.SchemaField"><code class="xref py py-class docutils literal notranslate"><span class="pre">SchemaField</span></code></a> wrapped
 <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.LocatorData" title="pcapkit.protocols.internet.hip.schema.LocatorData"><code class="xref py py-class docutils literal notranslate"><span class="pre">LocatorData</span></code></a> instance.</p></li>
 </ul>
+<p>A <code class="docutils literal notranslate"><span class="pre">len</span></code> the data ends before, as <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.Locator.pre_unpack" title="pcapkit.protocols.internet.hip.schema.Locator.pre_unpack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Locator.pre_unpack()</span></code></a> and
+<a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.Locator.pre_pack" title="pcapkit.protocols.internet.hip.schema.Locator.pre_pack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Locator.pre_pack()</span></code></a> tell, is the zero the cut leaves, so the one
+<code class="docutils literal notranslate"><span class="pre">type</span></code> gives is taken, a <code class="docutils literal notranslate"><span class="pre">type</span></code> the data ends before being <code class="docutils literal notranslate"><span class="pre">0</span></code>
+too (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
 </p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
@@ -7763,6 +7878,9 @@ returns a <a class="reference internal" href="../../corekit/fields/misc.html#pca
     <span class="target" id="index-147"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8046.html#section-4"><strong>RFC 8046 Section 4</strong></a> gives no layout.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A <code class="docutils literal notranslate"><span class="pre">len</span></code> the data ends before is the one <code class="docutils literal notranslate"><span class="pre">type</span></code> gives (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -7814,7 +7932,8 @@ of the parameter.</p>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Registration type list length.</p>
+<dd class="field-odd"><p>Registration type list length, or zero where the data ends before
+the <code class="docutils literal notranslate"><span class="pre">Length</span></code>, which leaves the parameter to the short read.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the parameter’s <code class="docutils literal notranslate"><span class="pre">Length</span></code> on the wire is too
@@ -7822,6 +7941,9 @@ of the parameter.</p>
     otherwise underflow the list length below zero.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A <code class="docutils literal notranslate"><span class="pre">Length</span></code> the data ends before gives zero (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -7839,7 +7961,8 @@ registration type octets sized by the remainder of the parameter.</p>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Registration type list length.</p>
+<dd class="field-odd"><p>Registration type list length, or zero where the data ends before
+the <code class="docutils literal notranslate"><span class="pre">Length</span></code>, which leaves the parameter to the short read.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the parameter’s <code class="docutils literal notranslate"><span class="pre">Length</span></code> on the wire is too
@@ -7848,6 +7971,9 @@ registration type octets sized by the remainder of the parameter.</p>
     below zero.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A <code class="docutils literal notranslate"><span class="pre">Length</span></code> the data ends before gives zero (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -7870,7 +7996,8 @@ subtract.</p>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>List length.</p>
+<dd class="field-odd"><p>List length, or zero where the data ends before the <code class="docutils literal notranslate"><span class="pre">Length</span></code>, which
+leaves the parameter to the short read.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the parameter’s <code class="docutils literal notranslate"><span class="pre">Length</span></code> on the wire is too
@@ -7878,6 +8005,9 @@ subtract.</p>
     underflow the list length below zero.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A <code class="docutils literal notranslate"><span class="pre">Length</span></code> the data ends before gives zero (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -7959,7 +8089,8 @@ Section 5.2.18 puts all three inside <code class="docutils literal notranslate">
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Encrypted data length.</p>
+<dd class="field-odd"><p>Encrypted data length, or zero where the data ends before the
+<code class="docutils literal notranslate"><span class="pre">Length</span></code>, which leaves the parameter to the short read.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the parameter’s <code class="docutils literal notranslate"><span class="pre">Length</span></code> on the wire is too short
@@ -7968,6 +8099,9 @@ Section 5.2.18 puts all three inside <code class="docutils literal notranslate">
     underflow the data length below zero.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A <code class="docutils literal notranslate"><span class="pre">Length</span></code> the data ends before gives zero (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -8071,13 +8205,18 @@ repeated per class, so the RFC’s arithmetic is stated in one place.</p>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Padding length in octets, between 0 and 7 inclusive.</p>
+<dd class="field-odd"><p>Padding length in octets, between 0 and 7 inclusive, or zero where
+the data ends before the <code class="docutils literal notranslate"><span class="pre">Length</span></code>, as the padding its zeros give
+lies past the cut and may not fit the parameter list.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the parameter’s <code class="docutils literal notranslate"><span class="pre">Length</span></code> on the wire is
     negative; see <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.parameter_total_len" title="pcapkit.protocols.internet.hip.schema.parameter_total_len"><code class="xref py py-func docutils literal notranslate"><span class="pre">parameter_total_len()</span></code></a>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A <code class="docutils literal notranslate"><span class="pre">Length</span></code> the data ends before gives zero (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -8168,13 +8307,17 @@ rather than repeating it – but read off the snapshot
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Padding length in octets, between 0 and 7 inclusive.</p>
+<dd class="field-odd"><p>Padding length in octets, between 0 and 7 inclusive, or zero where
+the data ends before the <code class="docutils literal notranslate"><span class="pre">Length</span></code>, as for <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.parameter_padding_len" title="pcapkit.protocols.internet.hip.schema.parameter_padding_len"><code class="xref py py-func docutils literal notranslate"><span class="pre">parameter_padding_len()</span></code></a>.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the parameter’s <code class="docutils literal notranslate"><span class="pre">Length</span></code> on the wire is
     negative; see <a class="reference internal" href="#pcapkit.protocols.internet.hip.schema.parameter_total_len" title="pcapkit.protocols.internet.hip.schema.parameter_total_len"><code class="xref py py-func docutils literal notranslate"><span class="pre">parameter_total_len()</span></code></a>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A <code class="docutils literal notranslate"><span class="pre">Length</span></code> the data ends before gives zero (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3827">#3827</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">

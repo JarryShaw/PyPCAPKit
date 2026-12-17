@@ -251,6 +251,10 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.httpv2.schema.FrameField
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.httpv2.schema.UnassignedFrame
    :members:
    :show-inheritance:

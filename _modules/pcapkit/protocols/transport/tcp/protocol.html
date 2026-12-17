@@ -1523,8 +1523,9 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``srcport`` or ``dstport`` is a :obj:`bool`</span>
-<span class="sd">                (:issue:`2287`), a numeric field does not fit its width, or</span>
-<span class="sd">                ``checksum`` is not two octets.</span>
+<span class="sd">                (:issue:`2287`), a numeric field does not fit its width,</span>
+<span class="sd">                ``checksum`` is not two octets, or the options with their</span>
+<span class="sd">                padding run past the 40 octets a Data Offset leaves them.</span>
 
 <span class="sd">        .. versionchanged:: 1.5.0</span>
 
@@ -1557,6 +1558,11 @@
             <span class="n">options_value</span><span class="p">,</span> <span class="n">total_length</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_tcp_options</span><span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="n">padding</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">options_value</span><span class="p">,</span> <span class="n">total_length</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
+
+        <span class="c1"># NOTE: The 4-bit Data Offset leaves options 40 octets; refused here, as its own</span>
+        <span class="c1"># error names neither TCP nor its options (#3801).</span>
+        <span class="k">if</span> <span class="n">total_length</span> <span class="o">&gt;</span> <span class="mi">40</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: options length </span><span class="si">{</span><span class="n">total_length</span><span class="si">}</span><span class="s1"> exceeds 40 octets'</span><span class="p">)</span>
 
         <span class="n">offset</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">((</span><span class="n">TCP_MIN_HEADER_LEN</span> <span class="o">+</span> <span class="n">total_length</span><span class="p">)</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span>
 

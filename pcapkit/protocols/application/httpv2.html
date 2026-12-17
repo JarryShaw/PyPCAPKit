@@ -2295,6 +2295,41 @@ transitively rather than needing it repeated.</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.schema.FrameField">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.httpv2.schema.</span></span><span class="sig-name descname"><span class="pre">FrameField</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">default</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">*_:</span> <span class="pre">...</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/schema.html#FrameField"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.schema.FrameField" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../../corekit/fields/misc.html#pcapkit.corekit.fields.misc.SchemaField" title="pcapkit.corekit.fields.misc.SchemaField"><code class="xref py py-class docutils literal notranslate"><span class="pre">SchemaField</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType" title="pcapkit.protocols.application.httpv2.schema.FrameType"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrameType</span></code></a>]</p>
+<p>The payload of an HTTP/2 frame, in the octets its Length declares.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.schema.FrameField.unpack">
+<span class="sig-name descname"><span class="pre">unpack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">buffer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/schema.html#FrameField.unpack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.schema.FrameField.unpack" title="Link to this definition">¶</a></dt>
+<dd><p>Unpack the frame payload.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>buffer</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.IO" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IO</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a>]</span>) – Field buffer.</p></li>
+<li><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Packet data.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType" title="pcapkit.protocols.application.httpv2.schema.FrameType"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrameType</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Unpacked frame payload.</p>
+</dd>
+</dl>
+<p>A payload <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTPv2</span></code></a>
+refuses takes the warnings of its read with it, the refusal being the
+only signal (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3798">#3798</a>): one whose fields run past its Length, which
+a field refuses, and one whose Length runs past the buffer. A payload
+kept hands them on, as an option does.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="pcapkit.protocols.application.httpv2.schema.UnassignedFrame">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.application.httpv2.schema.</span></span><span class="sig-name descname"><span class="pre">UnassignedFrame</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/application/httpv2/schema.html#UnassignedFrame"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.application.httpv2.schema.UnassignedFrame" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType" title="pcapkit.protocols.application.httpv2.schema.FrameType"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrameType</span></code></a></p>
@@ -2651,14 +2686,20 @@ transitively rather than needing it repeated.</p>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../corekit/fields/field.html#pcapkit.corekit.fields.field.FieldBase" title="pcapkit.corekit.fields.field.FieldBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">FieldBase</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Returns a <a class="reference internal" href="../../corekit/fields/misc.html#pcapkit.corekit.fields.misc.SchemaField" title="pcapkit.corekit.fields.misc.SchemaField"><code class="xref py py-class docutils literal notranslate"><span class="pre">SchemaField</span></code></a> wrapped
-<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType" title="pcapkit.protocols.application.httpv2.schema.FrameType"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrameType</span></code></a>
+<dd class="field-odd"><p>Returns a <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameField" title="pcapkit.protocols.application.httpv2.schema.FrameField"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrameField</span></code></a>
+wrapped <a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameType" title="pcapkit.protocols.application.httpv2.schema.FrameType"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrameType</span></code></a>
 instance.</p>
 </dd>
 </dl>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.10.0: </span>A frame of fixed size whose Length ends inside its fields is read as a
 cut there, which the frame’s short read records (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3273">#3273</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>The field is a
+<a class="reference internal" href="#pcapkit.protocols.application.httpv2.schema.FrameField" title="pcapkit.protocols.application.httpv2.schema.FrameField"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrameField</span></code></a>, so a
+frame <a class="reference internal" href="#pcapkit.protocols.application.httpv2.protocol.HTTPv2" title="pcapkit.protocols.application.httpv2.protocol.HTTPv2"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTPv2</span></code></a>
+refuses warns nothing first (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3798">#3798</a>).</p>
 </div>
 </dd></dl>
 

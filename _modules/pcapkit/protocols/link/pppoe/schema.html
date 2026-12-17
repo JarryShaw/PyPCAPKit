@@ -823,8 +823,7 @@
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/link/pppoe.html#pcapkit.protocols.link.pppoe.schema.TagListField">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">TagListField</span><span class="p">(</span><span class="n">ListField</span><span class="p">[</span><span class="n">Schema</span><span class="p">]):</span>
 <span class="w">    </span><span class="sd">"""The tags of a discovery packet, a tag running past which</span>
-<span class="sd">    :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` refuses where the data</span>
-<span class="sd">    holds them.</span>
+<span class="sd">    :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` refuses.</span>
 
 <span class="sd">    .. versionadded:: 1.12.1</span>
 
@@ -832,7 +831,7 @@
 
 <div class="viewcode-block" id="TagListField._refuses_overrun">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/link/pppoe.html#pcapkit.protocols.link.pppoe.schema.TagListField._refuses_overrun">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_refuses_overrun</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cut</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_refuses_overrun</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cut</span><span class="p">:</span> <span class="s1">'bool'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>  <span class="c1"># pylint: disable=unused-argument</span>
 <span class="w">        </span><span class="sd">"""Whether :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` refuses a</span>
 <span class="sd">        tag running past the list's octets.</span>
 
@@ -840,12 +839,12 @@
 <span class="sd">            cut: Whether the data ends inside the list's octets.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Whether the data holds the list, as PPPoE leaves the tags of a</span>
-<span class="sd">            header the data ends inside to its short read, and such a tag still</span>
-<span class="sd">            warns (:issue:`3791`).</span>
+<span class="sd">            :data:`True`, whether or not the data ends inside the list, since a</span>
+<span class="sd">            cut zero-fills the Lengths it ends in, so such a tag runs past by a</span>
+<span class="sd">            Length captured (:issue:`3800`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="ow">not</span> <span class="n">cut</span></div>
+        <span class="k">return</span> <span class="kc">True</span></div>
 </div>
 
 

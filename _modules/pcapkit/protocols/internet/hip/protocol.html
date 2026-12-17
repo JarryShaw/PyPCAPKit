@@ -835,7 +835,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumLookup</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.module</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModuleDescriptor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.multidict</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedMultiDict</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_declared</span><span class="p">,</span> <span class="n">declared_octets</span><span class="p">,</span> <span class="n">keep_declared</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">check_declared</span><span class="p">,</span> <span class="n">declared_octets</span><span class="p">,</span> <span class="n">keep_declared</span><span class="p">,</span>
+                                                    <span class="n">replay_declared</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ext_len</span><span class="w"> </span><span class="kn">import</span> <span class="n">ext_len_to_octets</span><span class="p">,</span> <span class="n">octets_to_ext_len</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_ip_address</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.padding</span><span class="w"> </span><span class="kn">import</span> <span class="n">pad_length</span>
@@ -998,7 +999,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span><span class="p">,</span> <span class="n">UnsupportedCall</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">keyword_aliases</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPHINX_TYPE_CHECKING</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span><span class="p">,</span> <span class="n">warn_missing_extra</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">ProtocolWarning</span><span class="p">,</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">hold_warnings</span><span class="p">,</span> <span class="n">warn</span><span class="p">,</span>
+                                        <span class="n">warn_missing_extra</span><span class="p">)</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
@@ -2488,7 +2490,8 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If the packet is malformed. Parsed on its own, a</span>
 <span class="sd">                Header Length the cut left as zero is the short read's</span>
-<span class="sd">                (:issue:`2880`).</span>
+<span class="sd">                (:issue:`2880`), and so are parameters the data ends inside, see</span>
+<span class="sd">                :meth:`_read_hip_param` (:issue:`3827`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -2669,6 +2672,36 @@
         <span class="k">return</span> <span class="n">schema</span></div>
 
 
+<div class="viewcode-block" id="HIP.unpack">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP.unpack">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unpack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Data_HIP'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Unpack (parse) packet data.</span>
+
+<span class="sd">        The warnings of the header's parameters are held until it is kept, so</span>
+<span class="sd">        that a header refused raises its</span>
+<span class="sd">        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3828`),</span>
+<span class="sd">        and one kept reports them, or hands them to an enclosing</span>
+<span class="sd">        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            length: Length of packet data.</span>
+<span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Parsed packet data.</span>
+
+<span class="sd">        .. versionadded:: 1.12.1</span>
+
+<span class="sd">        """</span>
+        <span class="c1"># NOTE: The parameter list hands on the warnings of each parameter it keeps, which a refusal</span>
+        <span class="c1"># after it drops, as a trial parse drops those of a layer it replaces (#3791, #3828).</span>
+        <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">(</span><span class="n">hand_on</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">held</span><span class="p">:</span>
+            <span class="n">held</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">info</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+            <span class="n">held</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="n">info</span></div>
+
+
 <div class="viewcode-block" id="HIP.register_parameter">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/hip.html#pcapkit.protocols.internet.hip.protocol.HIP.register_parameter">[docs]</a>
     <span class="nd">@classmethod</span>
@@ -2791,9 +2824,28 @@
 <span class="sd">            data: protocol data</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Key-value pairs for protocol construction.</span>
+<span class="sd">            Key-value pairs for protocol construction. Where ``data`` records a</span>
+<span class="sd">            short read, its parameters are filled out to its Header Length with</span>
+<span class="sd">            zeros past the cut, which the rebuild's cut back drops, as</span>
+<span class="sd">            :meth:`make` writes the length of the parameters it is given.</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           Fills out the parameters of a short read (:issue:`3827`).</span>
 
 <span class="sd">        """</span>
+        <span class="c1"># ``read`` sets ``parameters`` only when the packet carries some.</span>
+        <span class="n">parameters</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s1">'parameters'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">parameters</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># NOTE: Each parameter rebuilds at its Length, or as the octets it keeps, those captured for the one</span>
+            <span class="c1"># the data ends inside (#3827); the filler lies past the cut, as ``fill_short_options`` fills (#2880).</span>
+            <span class="n">items</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+            <span class="n">fill</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">40</span>
+            <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">param</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+                <span class="n">declared</span> <span class="o">=</span> <span class="n">replay_declared</span><span class="p">(</span><span class="n">param</span><span class="p">)</span>
+                <span class="n">fill</span> <span class="o">-=</span> <span class="n">param</span><span class="o">.</span><span class="n">length</span> <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
+            <span class="n">filler</span> <span class="o">=</span> <span class="n">Data_UnassignedParameter</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="n">Enum_Parameter</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">critical</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="n">fill</span><span class="p">,</span> <span class="n">contents</span><span class="o">=</span><span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
+            <span class="n">parameters</span> <span class="o">=</span> <span class="n">OrderedMultiDict</span><span class="p">([</span><span class="o">*</span><span class="n">items</span><span class="p">,</span> <span class="p">(</span><span class="n">filler</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">keep_declared</span><span class="p">(</span><span class="n">filler</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">fill</span><span class="p">)))])</span>
         <span class="k">return</span> <span class="p">{</span>
             <span class="s1">'next'</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">next</span><span class="p">,</span>
             <span class="s1">'packet'</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
@@ -2806,8 +2858,7 @@
             <span class="s1">'controls_reserved'</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">control</span><span class="o">.</span><span class="n">reserved</span><span class="p">,</span>
             <span class="s1">'shit'</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">shit</span><span class="p">,</span>
             <span class="s1">'rhit'</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">rhit</span><span class="p">,</span>
-            <span class="c1"># ``read`` sets ``parameters`` only when the packet carries some.</span>
-            <span class="s1">'parameters'</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s1">'parameters'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+            <span class="s1">'parameters'</span><span class="p">:</span> <span class="n">parameters</span><span class="p">,</span>
             <span class="s1">'payload'</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_make_payload</span><span class="p">(</span><span class="n">data</span><span class="p">),</span>
         <span class="p">}</span></div>
 
@@ -2825,7 +2876,9 @@
 <span class="sd">            Extracted HIP parameters.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: if packet length threshold check failed</span>
+<span class="sd">            ProtocolError: If the parameters declare more octets than</span>
+<span class="sd">                ``length``, or, outside a header parsed on its own, fewer, or</span>
+<span class="sd">                the data ends inside them (:issue:`3827`).</span>
 
 <span class="sd">        .. versionchanged:: 1.10.0</span>
 
@@ -2836,8 +2889,14 @@
 <span class="sd">           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`</span>
 <span class="sd">           (:issue:`3259`).</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           Parsed on its own, parameters the data ends inside read short, and</span>
+<span class="sd">           the data of the one it ends inside keeps the octets captured for the</span>
+<span class="sd">           rebuild to write (:issue:`3827`).</span>
+
 <span class="sd">        """</span>
-        <span class="n">counter</span> <span class="o">=</span> <span class="mi">0</span>                   <span class="c1"># length of read parameters</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="mi">0</span>                      <span class="c1"># octets the parameters declare</span>
         <span class="n">options</span> <span class="o">=</span> <span class="n">OrderedMultiDict</span><span class="p">()</span>  <span class="c1"># type: Parameter</span>
 
         <span class="k">for</span> <span class="n">schema</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span><span class="o">.</span><span class="n">param</span><span class="p">:</span>
@@ -2858,13 +2917,18 @@
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">padding</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="n">padding</span><span class="p">):</span>
                 <span class="n">data</span><span class="o">.</span><span class="n">__update__</span><span class="p">([(</span><span class="s1">'padding'</span><span class="p">,</span> <span class="n">padding</span><span class="p">)])</span>
 
-            <span class="c1"># record parameter data</span>
+            <span class="c1"># NOTE: The parameter the data ends inside rebuilds as the octets captured, not as its maker</span>
+            <span class="c1"># would write the zeros its read left past the cut (#3827).</span>
             <span class="n">declared</span> <span class="o">=</span> <span class="n">declared_octets</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">parameter_length</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">:</span>
+                <span class="n">declared</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
             <span class="n">options</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">dscp</span><span class="p">,</span> <span class="n">keep_declared</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">declared</span><span class="p">))</span>
-            <span class="n">counter</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span> <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
+            <span class="n">size</span> <span class="o">+=</span> <span class="n">parameter_length</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
 
-        <span class="c1"># check threshold</span>
-        <span class="k">if</span> <span class="n">counter</span> <span class="o">!=</span> <span class="n">length</span><span class="p">:</span>
+        <span class="c1"># NOTE: The parameters declare the Header Length, never more, as PPPoE's tags (#3800); the data</span>
+        <span class="c1"># may end inside them, and they declare fewer, only in a header parsed on its own (#3827).</span>
+        <span class="n">cut</span> <span class="o">=</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span><span class="o">.</span><span class="vm">__dict__</span>
+        <span class="k">if</span> <span class="n">size</span> <span class="o">&gt;</span> <span class="n">length</span> <span class="ow">or</span> <span class="p">((</span><span class="n">size</span> <span class="o">&lt;</span> <span class="n">length</span> <span class="ow">or</span> <span class="n">cut</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__header__</span><span class="p">,</span> <span class="s1">'param'</span><span class="p">)):</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'HIPv</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s1">: invalid format'</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">options</span></div>
 
@@ -2978,7 +3042,8 @@
 <span class="sd">        :class:`HIPAuthStatus` as ``hmac_status``, and each ``HIP_SIGNATURE`` and</span>
 <span class="sd">        ``HIP_SIGNATURE_2`` as ``signature_status``. An outcome other than</span>
 <span class="sd">        :attr:`~HIPAuthStatus.VALID` and :attr:`~HIPAuthStatus.NO_KEY` warns with a</span>
-<span class="sd">        :exc:`~pcapkit.utilities.warnings.ProtocolWarning`.</span>
+<span class="sd">        :exc:`~pcapkit.utilities.warnings.ProtocolWarning`. One the data ends</span>
+<span class="sd">        inside records none, as its octets are not all there.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            hip: Parsed header.</span>
@@ -2986,15 +3051,24 @@
 <span class="sd">                read them.</span>
 <span class="sd">            context: The keys to verify with.</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           One the data ends inside is not verified, and each is found at the</span>
+<span class="sd">           offset the Lengths before it give, a Length longer than its</span>
+<span class="sd">           parameter's fields included (:issue:`3827`).</span>
+
 <span class="sd">        """</span>
         <span class="n">unsupported</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">hip</span><span class="o">.</span><span class="n">version</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="p">(</span>
             <span class="n">HIPAuthStatus</span><span class="o">.</span><span class="n">UNSUPPORTED</span><span class="p">,</span> <span class="s1">'only HIP version 2 is verified'</span><span class="p">,</span>
         <span class="p">)</span>  <span class="c1"># type: Optional[tuple[HIPAuthStatus, Optional[str]]]</span>
 
-        <span class="c1"># NOTE: A header cut short of its parameters does not parse, so all they cover is here.</span>
+        <span class="c1"># NOTE: Each parameter ends where its Length says, as the list steps over them; all one covers precedes</span>
+        <span class="c1"># it, so is here, and one the data ends inside is left unverified (#3827).</span>
         <span class="n">offset</span><span class="p">,</span> <span class="n">puzzle</span> <span class="o">=</span> <span class="mi">40</span><span class="p">,</span> <span class="kc">None</span>  <span class="c1"># type: int, Optional[int]</span>
         <span class="k">for</span> <span class="n">schema</span><span class="p">,</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">param</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__header__</span><span class="o">.</span><span class="n">param</span><span class="p">,</span> <span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">)):</span>
-            <span class="n">start</span><span class="p">,</span> <span class="n">offset</span> <span class="o">=</span> <span class="n">offset</span><span class="p">,</span> <span class="n">offset</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+            <span class="n">start</span><span class="p">,</span> <span class="n">offset</span> <span class="o">=</span> <span class="n">offset</span><span class="p">,</span> <span class="n">offset</span> <span class="o">+</span> <span class="n">parameter_length</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">offset</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data</span><span class="p">):</span>
+                <span class="k">continue</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="n">Data_PuzzleParameter</span><span class="p">):</span>
                 <span class="n">puzzle</span> <span class="o">=</span> <span class="n">start</span> <span class="k">if</span> <span class="n">puzzle</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">puzzle</span>
                 <span class="k">continue</span>
@@ -3189,6 +3263,11 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If locator data is malformed.</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A locator the data ends inside the Locator Type or Locator Length of</span>
+<span class="sd">           is read as its type lays it out (:issue:`3827`).</span>
+
 <span class="sd">        """</span>
         <span class="k">def</span><span class="w"> </span><span class="nf">_read_locator</span><span class="p">(</span><span class="n">locator</span><span class="p">:</span> <span class="s1">'Schema_Locator'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Data_LocatorData | IPv6Address'</span><span class="p">:</span>
 <span class="w">            </span><span class="sd">"""Parse locator data.</span>
@@ -3209,9 +3288,11 @@
             <span class="n">kind</span> <span class="o">=</span> <span class="n">locator</span><span class="o">.</span><span class="n">type</span>
             <span class="n">size</span> <span class="o">=</span> <span class="mi">8</span> <span class="o">+</span> <span class="n">locator</span><span class="o">.</span><span class="n">len</span> <span class="o">*</span> <span class="mi">4</span>
 
-            <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">locator</span><span class="o">.</span><span class="n">len</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
+            <span class="c1"># NOTE: ``locator_value_selector`` reads a Locator Length the data ends before as the one</span>
+            <span class="c1"># the type gives, so the value it read tells the layout (#3827).</span>
+            <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="p">(</span><span class="n">locator</span><span class="o">.</span><span class="n">len</span> <span class="o">==</span> <span class="mi">4</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">locator</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">IPv6Address</span><span class="p">)):</span>
                 <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'IPv6Address'</span><span class="p">,</span> <span class="n">locator</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">locator</span><span class="o">.</span><span class="n">len</span> <span class="o">==</span> <span class="mi">5</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="p">(</span><span class="n">locator</span><span class="o">.</span><span class="n">len</span> <span class="o">==</span> <span class="mi">5</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">locator</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">Schema_LocatorData</span><span class="p">)):</span>
                 <span class="n">loc_val</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Schema_LocatorData'</span><span class="p">,</span> <span class="n">locator</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
                 <span class="k">return</span> <span class="n">Data_LocatorData</span><span class="p">(</span>
                     <span class="n">spi</span><span class="o">=</span><span class="n">loc_val</span><span class="o">.</span><span class="n">spi</span><span class="p">,</span>
@@ -3286,6 +3367,11 @@
         <span class="n">_opak</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">opaque</span>
         <span class="n">_rand</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">random</span>  <span class="c1"># Length (schema.len) = 4 + RHASH_len / 8</span>
 
+        <span class="c1"># NOTE: A Length the cut left as zero declares no Random #I (#3827).</span>
+        <span class="n">_rlen</span> <span class="o">=</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">*</span> <span class="mi">8</span>
+        <span class="k">if</span> <span class="n">_rlen</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'len'</span><span class="p">):</span>
+            <span class="n">_rlen</span> <span class="o">=</span> <span class="mi">0</span>
+
         <span class="n">puzzle</span> <span class="o">=</span> <span class="n">Data_PuzzleParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -3299,7 +3385,7 @@
             <span class="c1"># ``int.bit_length()`` sees the value, not the octets it was padded</span>
             <span class="c1"># into. ``schema.len`` is ``4 + RHASH_len / 8``, so the width in bits</span>
             <span class="c1"># is ``(schema.len - 4) * 8``.</span>
-            <span class="n">rhash_len</span><span class="o">=</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">*</span> <span class="mi">8</span><span class="p">,</span>
+            <span class="n">rhash_len</span><span class="o">=</span><span class="n">_rlen</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">puzzle</span></div>
 
@@ -3352,6 +3438,11 @@
         <span class="c1"># octets. Do not reuse the ``/ 4`` shorthand on a width that is not.</span>
         <span class="n">_solt</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">solution</span>
 
+        <span class="c1"># NOTE: A Length the cut left as zero declares no Random #I or Solution #J (#3827).</span>
+        <span class="n">_rlen</span> <span class="o">=</span> <span class="p">((</span><span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="mi">8</span>
+        <span class="k">if</span> <span class="n">_rlen</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'len'</span><span class="p">):</span>
+            <span class="n">_rlen</span> <span class="o">=</span> <span class="mi">0</span>
+
         <span class="n">solution</span> <span class="o">=</span> <span class="n">Data_SolutionParameter</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">,</span>
             <span class="n">critical</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span> <span class="o">&amp;</span> <span class="mb">0b1</span><span class="p">),</span>
@@ -3366,7 +3457,7 @@
             <span class="c1"># ``4 + RHASH_len / 4``, so the width in bits is</span>
             <span class="c1"># ``((schema.len - 4) // 2) * 8``, the same halving the schema's own</span>
             <span class="c1"># field lengths do.</span>
-            <span class="n">rhash_len</span><span class="o">=</span><span class="p">((</span><span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="mi">8</span><span class="p">,</span>
+            <span class="n">rhash_len</span><span class="o">=</span><span class="n">_rlen</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">solution</span></div>
 

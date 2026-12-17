@@ -1374,8 +1374,9 @@ replaced by this segment’s own.</p></li>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">srcport</span></code> or <code class="docutils literal notranslate"><span class="pre">dstport</span></code> is a <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a>
-    (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2287">#2287</a>), a numeric field does not fit its width, or
-    <code class="docutils literal notranslate"><span class="pre">checksum</span></code> is not two octets.</p>
+    (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2287">#2287</a>), a numeric field does not fit its width,
+    <code class="docutils literal notranslate"><span class="pre">checksum</span></code> is not two octets, or the options with their
+    padding run past the 40 octets a Data Offset leaves them.</p>
 </dd>
 </dl>
 <div class="versionchanged">

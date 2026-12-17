@@ -750,6 +750,7 @@
 <span class="sd">"""header schema for mobility header"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.mh.access_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessType</span> <span class="k">as</span> <span class="n">Enum_AccessType</span>
@@ -811,11 +812,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">fromtimestamp</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPHINX_TYPE_CHECKING</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">hold_warnings</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s1">'MH'</span><span class="p">,</span>
 
-    <span class="s1">'Packet'</span><span class="p">,</span>
+    <span class="s1">'Packet'</span><span class="p">,</span> <span class="s1">'MessageField'</span><span class="p">,</span>
     <span class="s1">'UnknownMessage'</span><span class="p">,</span> <span class="s1">'BindingRefreshRequestMessage'</span><span class="p">,</span> <span class="s1">'HomeTestInitMessage'</span><span class="p">,</span> <span class="s1">'CareofTestInitMessage'</span><span class="p">,</span>
     <span class="s1">'HomeTestMessage'</span><span class="p">,</span> <span class="s1">'CareofTestMessage'</span><span class="p">,</span> <span class="s1">'BindingUpdateMessage'</span><span class="p">,</span> <span class="s1">'BindingAcknowledgementMessage'</span><span class="p">,</span>
     <span class="s1">'BindingErrorMessage'</span><span class="p">,</span> <span class="s1">'FastBindingUpdateMessage'</span><span class="p">,</span> <span class="s1">'FastBindingAcknowledgmentMessage'</span><span class="p">,</span>
@@ -879,7 +881,7 @@
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span> <span class="k">as</span> <span class="n">dt_type</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv4Address</span><span class="p">,</span> <span class="n">IPv6Address</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IO</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
 
@@ -1220,15 +1222,22 @@
 <span class="sd">        pkt: Packet data.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        Returns a :class:`~pcapkit.corekit.fields.misc.SchemaField`</span>
+<span class="sd">        Returns a :class:`~pcapkit.protocols.internet.mh.schema.MessageField`</span>
 <span class="sd">        wrapped :class:`~pcapkit.protocols.internet.mh.schema.Packet`</span>
 <span class="sd">        subclass instance.</span>
+
+<span class="sd">    .. versionchanged:: 1.12.1</span>
+
+<span class="sd">       The field is a</span>
+<span class="sd">       :class:`~pcapkit.protocols.internet.mh.schema.MessageField`, so a</span>
+<span class="sd">       message :class:`~pcapkit.protocols.internet.mh.protocol.MH` refuses</span>
+<span class="sd">       warns nothing first (:issue:`3798`).</span>
 
 <span class="sd">    """</span>
     <span class="nb">type</span> <span class="o">=</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'type'</span><span class="p">]</span>  <span class="c1"># type: Enum_Packet</span>
     <span class="n">length</span> <span class="o">=</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">8</span> <span class="o">+</span> <span class="mi">2</span>
     <span class="n">schema</span> <span class="o">=</span> <span class="n">Packet</span><span class="o">.</span><span class="n">registry</span><span class="p">[</span><span class="nb">type</span><span class="p">]</span>
-    <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">length</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">MessageField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">length</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">)</span></div>
 
 
 
@@ -4049,6 +4058,52 @@
 <span class="w">    </span><span class="sd">"""Header schema for MH packet data."""</span>
 
     <span class="n">__default__</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">UnknownMessage</span></div>
+
+
+
+<div class="viewcode-block" id="MessageField">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.schema.MessageField">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MessageField</span><span class="p">(</span><span class="n">SchemaField</span><span class="p">[</span><span class="n">Packet</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">"""The message of a Mobility Header, in the octets its Header Len declares.</span>
+
+<span class="sd">    .. versionadded:: 1.12.1</span>
+
+<span class="sd">    """</span>
+
+<div class="viewcode-block" id="MessageField.unpack">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.schema.MessageField.unpack">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unpack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="s1">'bytes | IO[bytes]'</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Packet'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Unpack the message.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            buffer: Field buffer.</span>
+<span class="sd">            packet: Packet data.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Unpacked message.</span>
+
+<span class="sd">        A message :class:`~pcapkit.protocols.internet.mh.protocol.MH` refuses</span>
+<span class="sd">        takes the warnings of its read with it, the refusal being the only</span>
+<span class="sd">        signal (:issue:`3798`): one the data holds whose fields run past its</span>
+<span class="sd">        Header Len (:issue:`2669`), and a Home Agent Switch message holding</span>
+<span class="sd">        fewer addresses than it counts. A message kept hands them on, as an</span>
+<span class="sd">        option does.</span>
+
+<span class="sd">        """</span>
+        <span class="n">file</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">(</span><span class="n">buffer</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">buffer</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="n">buffer</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">tell</span><span class="p">()</span>
+        <span class="n">whole</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">io</span><span class="o">.</span><span class="n">SEEK_END</span><span class="p">)</span> <span class="o">-</span> <span class="n">start</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span>
+        <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+
+        <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">(</span><span class="n">hand_on</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">held</span><span class="p">:</span>
+            <span class="n">message</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">packet</span><span class="p">)</span>
+            <span class="c1"># NOTE: As ``MH.read`` and ``MH._read_msg_has`` refuse the message, the warnings</span>
+            <span class="c1"># of its read go with it; a kept one hands them on, for a trial parse (#3798).</span>
+            <span class="n">held</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="p">((</span><span class="n">whole</span> <span class="ow">and</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="n">message</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">)</span>
+                            <span class="ow">or</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">HomeAgentSwitchMessage</span><span class="p">)</span>
+                                <span class="ow">and</span> <span class="n">message</span><span class="o">.</span><span class="n">count</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">addresses</span><span class="p">)))</span>
+        <span class="k">return</span> <span class="n">message</span></div>
+</div>
 
 
 

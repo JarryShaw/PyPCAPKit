@@ -880,9 +880,16 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If the version or the type is not ``1``, or the</span>
-<span class="sd">                Length of a discovery packet ends inside a tag. Parsed on its</span>
-<span class="sd">                own, a version and type the cut left as zero are the short</span>
-<span class="sd">                read's (:issue:`2880`).</span>
+<span class="sd">                Length of a discovery packet ends inside a tag, the capture cut</span>
+<span class="sd">                or not. Parsed on its own, a version and type the cut left as</span>
+<span class="sd">                zero are the short read's (:issue:`2880`), as are tags falling</span>
+<span class="sd">                short of the Length where the capture cuts them.</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A discovery packet the capture cuts is refused where a tag runs past</span>
+<span class="sd">           its Length, as when nothing is cut, rather than read with a warning</span>
+<span class="sd">           (:issue:`3800`).</span>
 
 <span class="sd">        """</span>
         <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span>
@@ -894,11 +901,12 @@
                                 <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ver"</span><span class="p">]</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
         <span class="n">session</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">code</span> <span class="o">==</span> <span class="n">Enum_Code</span><span class="o">.</span><span class="n">PPP_Session_Stage</span>
-        <span class="c1"># NOTE: A Length ending inside a tag leaves a tag the list read past its octets,</span>
-        <span class="c1"># which would rebuild longer; a capture cut is the short read's to keep instead.</span>
-        <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">session</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'__short_read__'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
-                <span class="ow">and</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">4</span> <span class="o">+</span> <span class="n">tag</span><span class="o">.</span><span class="n">length</span> <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="n">tags</span><span class="p">)</span> <span class="o">!=</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: length </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1"> ends inside a tag'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">session</span><span class="p">:</span>
+            <span class="c1"># NOTE: A Length ending inside a tag leaves a tag the list read past its octets, which would</span>
+            <span class="c1"># rebuild longer; tags short of it only as the capture cut them are the short read's (#3800).</span>
+            <span class="n">size</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">4</span> <span class="o">+</span> <span class="n">tag</span><span class="o">.</span><span class="n">length</span> <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="n">tags</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">size</span> <span class="o">&gt;</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="ow">or</span> <span class="p">(</span><span class="n">size</span> <span class="o">&lt;</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'__short_read__'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: length </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1"> ends inside a tag'</span><span class="p">)</span>
         <span class="n">pppoe</span> <span class="o">=</span> <span class="n">Data_PPPoE</span><span class="p">(</span>
             <span class="n">version</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s1">'ver'</span><span class="p">],</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">schema</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s1">'type'</span><span class="p">],</span>

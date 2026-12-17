@@ -1069,6 +1069,12 @@
 <span class="sd">                Type the cut left as zero and the end of the data inside the</span>
 <span class="sd">                header are the short read's (:issue:`2880`).</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           Parsed on its own, a header the data ends inside the options of reads</span>
+<span class="sd">           short and rebuilds as captured, rather than being refused, unless the</span>
+<span class="sd">           data ends between an option's type and length octets (:issue:`3799`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">length</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>

@@ -884,11 +884,17 @@ carries a PPP frame, dispatched as <a class="reference internal" href="link.html
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the version or the type is not <code class="docutils literal notranslate"><span class="pre">1</span></code>, or the
-    Length of a discovery packet ends inside a tag. Parsed on its
-    own, a version and type the cut left as zero are the short
-    read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>).</p>
+    Length of a discovery packet ends inside a tag, the capture cut
+    or not. Parsed on its own, a version and type the cut left as
+    zero are the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>), as are tags falling
+    short of the Length where the capture cuts them.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A discovery packet the capture cuts is refused where a tag runs past
+its Length, as when nothing is cut, rather than read with a warning
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3800">#3800</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1072,8 +1078,7 @@ value.</p>
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.pppoe.schema.</span></span><span class="sig-name descname"><span class="pre">TagListField</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">item_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">*_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/pppoe/schema.html#TagListField"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.pppoe.schema.TagListField" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.ListField" title="pcapkit.corekit.fields.collections.ListField"><code class="xref py py-class docutils literal notranslate"><span class="pre">ListField</span></code></a>[<a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a>]</p>
 <p>The tags of a discovery packet, a tag running past which
-<a class="reference internal" href="#pcapkit.protocols.link.pppoe.protocol.PPPoE" title="pcapkit.protocols.link.pppoe.protocol.PPPoE"><code class="xref py py-class docutils literal notranslate"><span class="pre">PPPoE</span></code></a> refuses where the data
-holds them.</p>
+<a class="reference internal" href="#pcapkit.protocols.link.pppoe.protocol.PPPoE" title="pcapkit.protocols.link.pppoe.protocol.PPPoE"><code class="xref py py-class docutils literal notranslate"><span class="pre">PPPoE</span></code></a> refuses.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.12.1.</span></p>
 </div>
@@ -1090,9 +1095,9 @@ tag running past the list’s octets.</p>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Whether the data holds the list, as PPPoE leaves the tags of a
-header the data ends inside to its short read, and such a tag still
-warns (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3791">#3791</a>).</p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#True" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">True</span></code></a>, whether or not the data ends inside the list, since a
+cut zero-fills the Lengths it ends in, so such a tag runs past by a
+Length captured (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3800">#3800</a>).</p>
 </dd>
 </dl>
 </dd></dl>

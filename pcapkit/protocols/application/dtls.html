@@ -1108,7 +1108,9 @@ and a <code class="docutils literal notranslate"><span class="pre">tls12_cid</sp
 <a class="reference internal" href="#pcapkit.protocols.application.dtls.schema.DTLSCIDCiphertext" title="pcapkit.protocols.application.dtls.schema.DTLSCIDCiphertext"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLSCIDCiphertext</span></code></a>,
 rather than the legacy header; every other record uses the inherited
 behaviour. Either schema reads a connection ID with the length
-<a class="reference internal" href="#pcapkit.protocols.application.dtls.protocol.DTLSContext" title="pcapkit.protocols.application.dtls.protocol.DTLSContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLSContext</span></code></a> finds.</p>
+<a class="reference internal" href="#pcapkit.protocols.application.dtls.protocol.DTLSContext" title="pcapkit.protocols.application.dtls.protocol.DTLSContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">DTLSContext</span></code></a> finds. Parsed on its own, the record is read as
+ending with the data, as <a class="reference internal" href="../protocol.html#pcapkit.protocols.protocol.Protocol.unpack" title="pcapkit.protocols.protocol.Protocol.unpack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Protocol.unpack</span></code></a> reads a header
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1126,6 +1128,11 @@ behaviour. Either schema reads a connection ID with the length
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If a record’s connection ID length is not known.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Parsed on its own, a unified-header or <code class="docutils literal notranslate"><span class="pre">tls12_cid</span></code> record the data
+ends inside warns nothing before <a class="reference internal" href="#pcapkit.protocols.application.dtls.protocol.DTLS.read" title="pcapkit.protocols.application.dtls.protocol.DTLS.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a> refuses it
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3798">#3798</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">

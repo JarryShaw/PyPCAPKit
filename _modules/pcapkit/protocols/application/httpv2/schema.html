@@ -772,18 +772,19 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.http.const</span><span class="w"> </span><span class="kn">import</span> <span class="n">_HTTP2_FRAME_SIZE</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumSchema</span><span class="p">,</span> <span class="n">Schema</span><span class="p">,</span> <span class="n">schema_final</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPHINX_TYPE_CHECKING</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">hold_warnings</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s1">'HTTPv2'</span><span class="p">,</span>
 
-    <span class="s1">'FrameType'</span><span class="p">,</span>
+    <span class="s1">'FrameType'</span><span class="p">,</span> <span class="s1">'FrameField'</span><span class="p">,</span>
     <span class="s1">'UnassignedFrame'</span><span class="p">,</span> <span class="s1">'DataFrame'</span><span class="p">,</span> <span class="s1">'HeadersFrame'</span><span class="p">,</span> <span class="s1">'PriorityFrame'</span><span class="p">,</span>
     <span class="s1">'RSTStreamFrame'</span><span class="p">,</span> <span class="s1">'SettingsFrame'</span><span class="p">,</span> <span class="s1">'PushPromiseFrame'</span><span class="p">,</span> <span class="s1">'PingFrame'</span><span class="p">,</span>
     <span class="s1">'GoawayFrame'</span><span class="p">,</span> <span class="s1">'WindowUpdateFrame'</span><span class="p">,</span> <span class="s1">'ContinuationFrame'</span><span class="p">,</span>
 <span class="p">]</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">IO</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.field</span><span class="w"> </span><span class="kn">import</span> <span class="n">FieldBase</span> <span class="k">as</span> <span class="n">Field</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolBase</span>
@@ -849,14 +850,21 @@
 <span class="sd">        pkt: Packet data.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        Returns a :class:`~pcapkit.corekit.fields.misc.SchemaField` wrapped</span>
-<span class="sd">        :class:`~pcapkit.protocols.application.httpv2.schema.FrameType`</span>
+<span class="sd">        Returns a :class:`~pcapkit.protocols.application.httpv2.schema.FrameField`</span>
+<span class="sd">        wrapped :class:`~pcapkit.protocols.application.httpv2.schema.FrameType`</span>
 <span class="sd">        instance.</span>
 
 <span class="sd">    .. versionchanged:: 1.10.0</span>
 
 <span class="sd">       A frame of fixed size whose Length ends inside its fields is read as a</span>
 <span class="sd">       cut there, which the frame's short read records (:issue:`3273`).</span>
+
+<span class="sd">    .. versionchanged:: 1.12.1</span>
+
+<span class="sd">       The field is a</span>
+<span class="sd">       :class:`~pcapkit.protocols.application.httpv2.schema.FrameField`, so a</span>
+<span class="sd">       frame :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2`</span>
+<span class="sd">       refuses warns nothing first (:issue:`3798`).</span>
 
 <span class="sd">    """</span>
     <span class="nb">type</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Enum_Frame'</span><span class="p">,</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'type'</span><span class="p">])</span>
@@ -865,8 +873,8 @@
     <span class="c1"># and by the buffer, so ``HTTPv2.read`` rejects a Length nothing backs.</span>
     <span class="n">length</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">],</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'__length__'</span><span class="p">])</span>
     <span class="k">if</span> <span class="n">pkt</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">_HTTP2_FRAME_SIZE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="mi">0</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">length</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
-    <span class="k">return</span> <span class="n">SchemaField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">length</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">FrameField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">length</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span> <span class="n">packet</span><span class="o">=</span><span class="p">{</span><span class="s1">'__data_end__'</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
+    <span class="k">return</span> <span class="n">FrameField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="n">length</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">)</span></div>
 
 
 
@@ -996,6 +1004,45 @@
         <span class="n">raw</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">packet</span><span class="p">[</span><span class="s1">'flags'</span><span class="p">][</span><span class="sa">f</span><span class="s1">'bit_</span><span class="si">{</span><span class="n">bit</span><span class="si">}</span><span class="s1">'</span><span class="p">]</span> <span class="o">&lt;&lt;</span> <span class="n">bit</span> <span class="k">for</span> <span class="n">bit</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__flags__</span> <span class="o">=</span> <span class="n">flags</span> <span class="o">|</span> <span class="p">(</span><span class="n">raw</span> <span class="o">&amp;</span> <span class="o">~</span><span class="nb">int</span><span class="p">(</span><span class="n">flags</span><span class="p">))</span>
         <span class="k">return</span> <span class="bp">self</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="FrameField">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.schema.FrameField">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">FrameField</span><span class="p">(</span><span class="n">SchemaField</span><span class="p">[</span><span class="n">FrameType</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">"""The payload of an HTTP/2 frame, in the octets its Length declares.</span>
+
+<span class="sd">    .. versionadded:: 1.12.1</span>
+
+<span class="sd">    """</span>
+
+<div class="viewcode-block" id="FrameField.unpack">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/application/httpv2.html#pcapkit.protocols.application.httpv2.schema.FrameField.unpack">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unpack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="s1">'bytes | IO[bytes]'</span><span class="p">,</span> <span class="n">packet</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'FrameType'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Unpack the frame payload.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            buffer: Field buffer.</span>
+<span class="sd">            packet: Packet data.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Unpacked frame payload.</span>
+
+<span class="sd">        A payload :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2`</span>
+<span class="sd">        refuses takes the warnings of its read with it, the refusal being the</span>
+<span class="sd">        only signal (:issue:`3798`): one whose fields run past its Length, which</span>
+<span class="sd">        a field refuses, and one whose Length runs past the buffer. A payload</span>
+<span class="sd">        kept hands them on, as an option does.</span>
+
+<span class="sd">        """</span>
+        <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">(</span><span class="n">hand_on</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">held</span><span class="p">:</span>
+            <span class="c1"># NOTE: A field refusing the payload, or ``HTTPv2.read`` a Length past the buffer,</span>
+            <span class="c1"># takes the warnings of its read with it; a kept one hands them on (#3798).</span>
+            <span class="n">held</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">frame</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">buffer</span><span class="p">,</span> <span class="n">packet</span><span class="p">)</span>
+            <span class="n">held</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="n">packet</span><span class="p">[</span><span class="s1">'length'</span><span class="p">]</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span>
+        <span class="k">return</span> <span class="n">frame</span></div>
 </div>
 
 

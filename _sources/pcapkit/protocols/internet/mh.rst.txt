@@ -534,6 +534,10 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.mh.schema.MessageField
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.mh.schema.SignatureOption
    :members:
    :show-inheritance:
