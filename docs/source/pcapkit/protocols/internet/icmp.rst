@@ -286,6 +286,25 @@ subtypes 0 and 1 (:rfc:`4065#section-8`) that :mod:`pcapkit` does not follow
        a role given twice among Extended Interface Information Objects, which Scapy
        does not decode, is as unset; after a probe, as unset, as Scapy reads no
        structure there (:file:`scapy/layers/inet.py`, :file:`scapy/layers/inet6.py`)
+   * - ICMP, the octets after the last object of an extension, :meth:`ICMP._read_extension
+       <pcapkit.protocols.internet.icmp.protocol.ICMP._read_extension>`
+     - unset
+     - one to three, short of an object header, are refused (:rfc:`4884#section-7`)
+   * -
+     - ``wireshark``
+     - one to three are read silently as the structure's ``excess``, and built, as
+       ``dissect_icmp_extension`` reads an object only while its header fits and
+       flags none of the octets left; four or more begin another object
+       (:file:`dissectors/packet-icmp.c`)
+   * -
+     - ``dpkt``
+     - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
+       (:file:`dpkt/icmp.py`, :file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset, by design: after an error message Scapy reads them into the first
+       object's payload, past its length, a misreading; after a probe it reads no
+       structure (:file:`scapy/layers/inet.py`, :file:`scapy/layers/inet6.py`)
    * - ICMP, an object whose C-Type's pieces run past its length, :meth:`ICMP._read_object
        <pcapkit.protocols.internet.icmp.protocol.ICMP._read_object>`
      - unset

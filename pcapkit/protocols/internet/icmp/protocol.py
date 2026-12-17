@@ -1983,8 +1983,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             Parsed extension structure.
 
         Raises:
-            ProtocolError: If ``data`` holds no header, or an object length is
-                short of its header or runs past ``data``.
+            ProtocolError: If ``data`` holds no header, an object length is
+                short of its header or runs past ``data``, or one to three
+                octets follow the objects, which a
+                :data:`~pcapkit.utilities.config.MIMIC` of ``wireshark`` keeps
+                as ``excess`` instead.
 
         Warns:
             ProtocolWarning: If the version is not 2, the reserved bits are not
@@ -2016,7 +2019,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         objects = []  # type: list[Data_ExtensionObject]
         octets, offset = schema.data, 0
-        while offset < len(octets):
+        while len(octets) - offset >= 4:
             size = self._read_uint(octets, offset, size=2, what='extension object header')
             if size < 4 or offset + size > len(octets):
                 raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: extension object length '
@@ -2032,6 +2035,12 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             else:
                 objects.append(self._read_object(item, message=message))
             offset += size
+        # NOTE: Wireshark reads objects while an object header fits, and flags none of the octets it
+        # leaves (dissect_icmp_extension, dissectors/packet-icmp.c).
+        excess = octets[offset:]  # pylint: disable=unsubscriptable-object
+        if excess and config.MIMIC != 'wireshark':
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: {len(excess)} trailing octet(s), '
+                                'short of an extension object header')
         if not objects:
             nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension structure: no object', mimic=mimic)
 
@@ -2052,6 +2061,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             checksum=schema.checksum,
             objects=tuple(objects),
         )
+        if excess:
+            extension.__update__([('excess', excess)])
         if config.CHECKSUM_VERIFY:
             from pcapkit.corekit.checksum.internet import verify_checksum  # isort: skip # pylint: disable=import-outside-toplevel
             extension.__update__([
@@ -2065,9 +2076,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         Args:
             extension: a data model, or a mapping of ``version`` (2 by default),
-                ``reserved`` (0), ``checksum`` (:data:`None`) and ``objects``,
-                each a data model or a mapping, see :meth:`_make_object`. A
-                :data:`None` checksum is computed when
+                ``reserved`` (0), ``checksum`` (:data:`None`), ``objects``,
+                each a data model or a mapping, see :meth:`_make_object`, and
+                ``excess`` (no octets). A :data:`None` checksum is computed when
                 :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on, zero
                 when it is off.
             message: type of the message it is appended to
@@ -2076,8 +2087,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             Octets of the structure.
 
         Raises:
-            ProtocolError: If ``extension`` is neither, or a value does not fit
-                its field.
+            ProtocolError: If ``extension`` is neither, a value does not fit
+                its field, or ``excess`` is not :obj:`bytes` of 3 octets or
+                fewer, or is given where :data:`~pcapkit.utilities.config.MIMIC`
+                is not ``wireshark``, as :meth:`_read_extension` refuses it.
             UnexpectedKeyword: If a mapping holds any other key.
 
         .. versionadded:: 1.13.0
@@ -2087,12 +2100,19 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             version, reserved = extension.version, extension.reserved
             checksum, objects = extension.checksum, extension.objects  # type: Optional[bytes], Iterable[Any]
         elif isinstance(extension, collections.abc.Mapping):
-            self._check_keywords(extension, ('version', 'reserved', 'checksum', 'objects', 'checksum_status'),
+            self._check_keywords(extension, ('version', 'reserved', 'checksum', 'objects', 'excess', 'checksum_status'),
                                  name=f'[TypeNo {message}] [extension]')
             version, reserved = extension.get('version', 2), extension.get('reserved', 0)
             checksum, objects = extension.get('checksum'), extension.get('objects', ())
         else:
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension: {extension!r}')
+        excess = extension.get('excess', b'')
+        if not isinstance(excess, (bytes, bytearray)) or len(excess) > 3:
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension excess: {excess!r}, not 3 octets '
+                                'or fewer')
+        if excess and config.MIMIC != 'wireshark':
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: {len(excess)} trailing octet(s), '
+                                'short of an extension object header')
 
         schema = Schema_Extension(
             version={
@@ -2101,7 +2121,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             },
             checksum=b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2,
                                                                            name='extension checksum'),
-            data=b''.join(self._make_object(item, message=message).pack() for item in objects),
+            data=b''.join(self._make_object(item, message=message).pack() for item in objects) + bytes(excess),
         )
         if checksum is None and config.CHECKSUM_COMPUTE:
             from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel

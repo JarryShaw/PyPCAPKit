@@ -705,7 +705,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Raises:
             ProtocolError: If ``type`` is a name, a :obj:`bool`, or a member
-                or code that does not fit in one octet; if ``body`` is
+                or code that does not fit in one octet, or ``code`` is a
+                :obj:`bool` or not an :class:`int` of one octet; if ``body`` is
                 :obj:`bytes` that do not parse as the message body of
                 ``type``, or is of none of the accepted types; if ``checksum``
                 is not two octets; or if ``body`` gives a Multicast Router
@@ -725,10 +726,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         .. versionchanged:: 1.13.0
 
            A Multicast Router Advertisement whose Advertisement Interval is not
-           ``code`` is refused (:issue:`3752`).
+           ``code`` is refused (:issue:`3752`), and so is a ``code`` that does
+           not fit in one octet (:issue:`3770`).
 
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
+        code_val = self._make_uint(code, bits=8, name='code')
 
         if isinstance(body, bytes):
             # NOTE: An ND or MLD body ends with its octets, so one short of its fixed part reads as cut there,
@@ -766,7 +769,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         schema = Schema_ICMPv6(
             type=type_val,
-            code=code,
+            code=code_val,
             checksum=b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2, name='checksum'),
             data=data_val,
         )
