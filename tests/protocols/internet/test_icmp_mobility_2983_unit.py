@@ -224,8 +224,8 @@ class ICMPMobilityTests(unittest.TestCase):
                 ('option data not whole units', 0, {'options': [{'type': 128, 'data': b'\x01'}]},
                  '[CARD 128] invalid option data: 1 octet(s), not a whole number of 8-octet units with the type and '
                  'the length'),
-                # RFC 4065 section 8 assigns subtypes 0 and 1 alone.
-                ('a subtype not decoded', 7, {}, '[Subtype 7] no layout to make a body by; give its octets as data'),
+                # IANA's registry leaves subtype 10 unassigned.
+                ('a subtype not decoded', 10, {}, '[Subtype 10] no layout to make a body by; give its octets as data'),
                 ('a body', 0, 5, '[TypeNo 41] invalid Experimental Mobility body: 5'),
         ):
             with self.subTest(case=case), self.assertRaisesRegex(ProtocolError, f'^{re.escape(f"ICMPv4: {message}")}$'):

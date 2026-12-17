@@ -63,7 +63,8 @@ by its subtype:
        MOB["_read_mobility"] --> SUB{"__mobility__,<br/>by subtype"}
        SUB -->|"0, CARD"| CARD{"_read_card_options<br/>__card_option__,<br/>by type"}
        SUB -->|"1, CXTP"| CXTP{"_read_mobility_cxtp<br/>__cxtp_message__,<br/>by type, at version 1"}
-       SUB -->|"any other"| NONE["_read_mobility_none<br/>kept as its octets"]
+       SUB -->|"6 to 9, FMIPv4,<br/>ICMPv4 alone"| FMIP["RtSolPrMessage, PrRtAdvMessage<br/>HIMessage, HAckMessage<br/>the reserved octets read"]
+       SUB -->|"any other, or out<br/>of the message's scope"| NONE["_read_mobility_none<br/>kept as its octets"]
        CARD -->|"137, of ICMPv4"| SIGNATURE["CARDSignatureOption"]
        CARD -->|"138, 139"| OPTION["CARDRequestOption<br/>CARDReplyOption"]
        CARD -->|"any other"| UOPTION["UnknownCARDOption"]
@@ -119,6 +120,10 @@ by its subtype:
    .. automethod:: _read_mobility_none
    .. automethod:: _read_mobility_card
    .. automethod:: _read_mobility_cxtp
+   .. automethod:: _read_mobility_rtsolpr_for_ipv4
+   .. automethod:: _read_mobility_prrtadv_for_ipv4
+   .. automethod:: _read_mobility_hi_for_ipv4
+   .. automethod:: _read_mobility_hack_for_ipv4
    .. automethod:: _read_card_none
    .. automethod:: _read_card_signature
    .. automethod:: _read_card_request
@@ -137,6 +142,10 @@ by its subtype:
    .. automethod:: _make_mobility_none
    .. automethod:: _make_mobility_card
    .. automethod:: _make_mobility_cxtp
+   .. automethod:: _make_mobility_rtsolpr_for_ipv4
+   .. automethod:: _make_mobility_prrtadv_for_ipv4
+   .. automethod:: _make_mobility_hi_for_ipv4
+   .. automethod:: _make_mobility_hack_for_ipv4
    .. automethod:: _make_card_none
    .. automethod:: _make_card_signature
    .. automethod:: _make_card_request
@@ -157,6 +166,7 @@ by its subtype:
    .. automethod:: _read_sub_objects
    .. automethod:: _make_sub_objects
    .. automethod:: _read_probe
+   .. automethod:: _mobility_in_scope
    .. automethod:: _read_mobility
    .. automethod:: _make_mobility
    .. automethod:: _card_option_in_scope
@@ -175,12 +185,14 @@ Mimic Mode
 ----------
 
 Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
-by the rules on :ref:`Engine Support <mimic-mode>`. No engine reads the CARD and
-CXTP bodies of the Experimental Mobility messages, whose rules have no site:
-Wireshark reads an ICMPv6 one of any subtype as the FMIPv6 message of :rfc:`4068`
-that subtypes 2 to 5 carry, its body as Neighbor Discovery options, a misreading of
-subtypes 0 and 1 (:rfc:`4065#section-8`) that :mod:`pcapkit` does not follow
-(:file:`dissectors/packet-icmpv6.c`).
+by the rules on :ref:`Engine Support <mimic-mode>`. No engine reads the CARD,
+CXTP and FMIPv4 bodies of the Experimental Mobility messages, whose rules have no
+site; the codes of the FMIPv4 messages are on :ref:`the ICMPv4 page
+<mimic-mode-icmpv4>`. Wireshark reads an ICMPv6 one of any subtype as the FMIPv6
+message of :rfc:`4068` that subtypes 2 to 5 carry, its body as Neighbor Discovery
+options, a misreading of subtypes 0 and 1 (:rfc:`4065#section-8`), and of subtypes 6
+to 9, which ICMPv4 alone carries (:rfc:`4988#section-8`), that :mod:`pcapkit` does
+not follow (:file:`dissectors/packet-icmpv6.c`).
 
 .. list-table::
    :header-rows: 1
@@ -538,6 +550,22 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.RtSolPrMessage
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.PrRtAdvMessage
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.HIMessage
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.HAckMessage
+   :members:
+   :show-inheritance:
+
 Data Models
 -----------
 
@@ -659,6 +687,22 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmp.data.RtSolPrMessage
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.data.PrRtAdvMessage
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.data.HIMessage
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.data.HAckMessage
+   :members:
+   :show-inheritance:
+
 Constants
 ---------
 
@@ -671,6 +715,8 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmp.const.INTERFACE_IDENTIFICATION_MESSAGES
 .. autodata:: pcapkit.protocols.internet.icmp.const.EXTENDED_INFORMATION_MESSAGES
 .. autodata:: pcapkit.protocols.internet.icmp.const.REFLECT_ALL_MESSAGES
+.. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV4_MESSAGES
+.. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV4_CODES
 
 .. rubric:: Footnotes
 

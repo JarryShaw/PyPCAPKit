@@ -28,6 +28,7 @@ __all__ = [
     'CARDOption', 'UnknownCARDOption', 'CARDSignatureOption', 'CARDRequestOption', 'CARDReplyOption',
     'CARDSubOption',
     'CXTPMessage', 'UnknownCXTPMessage', 'CTARMessage', 'CTAAMessage', 'ContextDataBlock', 'ContextStatus',
+    'RtSolPrMessage', 'PrRtAdvMessage', 'HIMessage', 'HAckMessage',
 ]
 
 if TYPE_CHECKING:
@@ -90,6 +91,16 @@ if TYPE_CHECKING:
 
         #: Presence vector present.
         p: int
+        #: Reserved.
+        reserved: int
+
+    class HIFlags(TypedDict):
+        """Flags and reserved bits of an HI message."""
+
+        #: Assigned address configuration.
+        s: int
+        #: Buffer.
+        u: int
         #: Reserved.
         reserved: int
 
@@ -610,3 +621,83 @@ class ContextStatus(Schema):
 
     if TYPE_CHECKING:
         def __init__(self, fpt: 'int', status: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+
+
+@schema_final
+class RtSolPrMessage(Schema):
+    """Header schema for the FMIPv4 Router Solicitation for Proxy Advertisement message (:rfc:`4988#section-5.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved.
+    reserved: 'int' = UInt8Field()
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Options.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', id: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+
+
+@schema_final
+class PrRtAdvMessage(Schema):
+    """Header schema for the FMIPv4 Proxy Router Advertisement message (:rfc:`4988#section-5.4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved.
+    reserved: 'int' = UInt8Field()
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Options.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', id: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+
+
+@schema_final
+class HIMessage(Schema):
+    """Header schema for the FMIPv4 Handover Initiate message (:rfc:`4988#section-5.5`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Flags and reserved bits.
+    flags: 'HIFlags' = BitField(length=1, namespace={
+        's': (0, 1),
+        'u': (1, 1),
+        'reserved': (2, 6),
+    })
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Options.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, flags: 'HIFlags', id: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+
+
+@schema_final
+class HAckMessage(Schema):
+    """Header schema for the FMIPv4 Handover Acknowledge message (:rfc:`4988#section-5.6`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved.
+    reserved: 'int' = UInt8Field()
+    #: Identifier.
+    id: 'int' = UInt16Field()
+    #: Options.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', id: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument

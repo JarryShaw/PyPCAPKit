@@ -203,6 +203,23 @@ decoding, ruled in review of :pr:`2874` (:issue:`2853`).
      - ``scapy``
      - it is read silently and built, as ``ICMP`` checks no code
        (:file:`scapy/layers/inet.py`)
+   * - ICMPv4, an FMIPv4 message code, :meth:`ICMPv4._read_data_type_experimental_mobility
+       <pcapkit.protocols.internet.icmpv4.protocol.ICMPv4._read_data_type_experimental_mobility>`
+     - unset
+     - one its subtype does not define is read on and warned of, and refused on
+       construction (:rfc:`4988#section-5`)
+   * -
+     - ``wireshark``
+     - it is read silently and built, as ``dissect_icmp`` names no code of type 41
+       and flags none (:file:`dissectors/packet-icmp.c`)
+   * -
+     - ``dpkt``
+     - it is read silently and built, as ``ICMP`` checks no code
+       (:file:`dpkt/icmp.py`)
+   * -
+     - ``scapy``
+     - it is read silently and built, as ``ICMP`` checks no code
+       (:file:`scapy/layers/inet.py`)
 
 Header Schemas
 --------------
