@@ -1714,12 +1714,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 rule: an OpCode other than 1 to 3, an OpLength not of the form
                 4N+3, a MatchLen past 128, or a UseLen and KeepLen past 128
                 together (:rfc:`2894#section-4.2`); an Ordinal repeated in a
-                Command or a UsePrefix of multicast or link-local form
-                (:rfc:`2894#section-3.2.1`); or a MatchedLen past 128, by
-                inference: :rfc:`2894#section-3.3` defines it as the Matched
-                Prefix's length, and a prefix's length is 0 to 128
-                (:rfc:`2894#section-2.1`). Under ``'wireshark'`` only the
-                MatchLen and the MatchedLen are, which it flags.
+                Command (:rfc:`2894#section-3.2.1.1`); or a UsePrefix of
+                multicast or link-local form (:rfc:`2894#section-3.2.1.2`).
+                If a MatchedLen is past 128, on a construction too, which
+                builds it: an anomaly (:issue:`3234`), since
+                :rfc:`2894#section-3.3` defines it as the Matched Prefix's
+                length but sets it no bound, though a prefix's length is 0 to
+                128 (:rfc:`2894#section-2.1`). Under ``'wireshark'`` only a
+                MatchLen or a MatchedLen past 128 is warned of, as it flags
+                them.
 
         .. versionadded:: 1.13.0
 
@@ -1729,7 +1732,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         data, offset, ordinals = schema.data, 0, set()  # type: bytes, int, set[int]
         operations, reports = [], []  # type: list[Data_PrefixControlOperation], list[Data_MatchReport]
         # NOTE: Bounds are warned of once the entries are all read, so a refused message stays quiet (#2588).
-        rules = []  # type: list[tuple[str, Optional[Literal["accept", "refuse"]]]]
+        rules, anomalies = [], []  # type: list[tuple[str, Optional[Literal["accept", "refuse"]]]], list[str]
         alias, wireshark = f'{self.alias}: [TypeNo {header.type}]', config.MIMIC == 'wireshark'
         cut = self._cut_short(schema)
         while not cut and header.code == 1 and offset < len(data):
@@ -1737,10 +1740,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 raise ProtocolError(f'{alias} invalid Match Report: the one at octet {offset} runs past the '
                                     f'{len(data)} octet(s) after the header')
             flags, matched_len = int.from_bytes(data[offset:offset + 2], 'big'), data[offset + 3]
-            # NOTE: RFC 2894 bounds no MatchedLen, so this is by inference: it is the Matched Prefix's length
-            # (section 3.3), and a prefix's length is 0 to 128 (section 2.1).
+            # NOTE: RFC 2894 bounds no MatchedLen, the Matched Prefix's length (section 3.3), though a prefix's is 0
+            # to 128 (section 2.1), so one past 128 is an anomaly, which a construction warns of and builds (#3234).
             if matched_len > 128:
-                rules.append((f'{alias} invalid MatchedLen: {matched_len}, past 128', None))
+                anomalies.append(f'{alias} invalid MatchedLen: {matched_len}, past 128')
             reports.append(Data_MatchReport(
                 reserved=flags >> 2,
                 b_flag=bool(flags & 0b10),
@@ -1813,6 +1816,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             offset = end
         for message, mimic in rules:
             nonconforming(message, mimic=mimic)
+        for message in anomalies:
+            anomalous(message)
         return Data_RouterRenumbering(
             type=header.type,
             code=header.code,

@@ -7,7 +7,8 @@ OpLength counts; a Result's is Match Reports. Section 5 lays out no body for a
 Sequence Number Reset, so its octets are kept as ``data``. A value rule warns on a
 parse and a rebuild and is refused on a construction (#3234); under
 ``PCAPKIT_MIMIC`` it reads and builds silently where its engine does, as the Mimic
-Mode table of the ICMPv6 page has it.
+Mode table of the ICMPv6 page has it. A MatchedLen past 128, which section 3.3
+sets no bound on, is an anomaly instead, warned of on a construction too.
 
 """
 from __future__ import annotations
@@ -95,14 +96,13 @@ RULES = {
                             f'{RR} invalid UsePrefix: ff02::1, of multicast or link-local form', ('wireshark',)),
     'link-local useprefix': (message(0, match(oplength=7) + use(prefix='fe80::')),
                              f'{RR} invalid UsePrefix: fe80::, of multicast or link-local form', ('wireshark',)),
-    # dissect_rrenum flags these, so its mimic warns too (#3316).
+    # dissect_rrenum flags this one, so its mimic warns too (#3316).
     'matchlen': (message(0, match(match_len=129)), f'{RR} invalid MatchLen: 129, past 128', ()),
-    'matchedlen': (message(1, report(matched_len=200)), f'{RR} invalid MatchedLen: 200, past 128', ()),
 }
 
 
 class RuleTests(unittest.TestCase):
-    """A value rule under each value of ``PCAPKIT_MIMIC``."""
+    """A value rule, and a MatchedLen past 128, under each value of ``PCAPKIT_MIMIC``."""
 
     def test_each_rule_under_each_value(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -126,6 +126,23 @@ class RuleTests(unittest.TestCase):
                         with collect_protocol_warnings() as messages:
                             made = construct(layer)
                         self.assertEqual((made.data.hex(), messages), (packet.hex(), []))
+
+    def test_a_matchedlen_past_128_warns_and_is_built_under_each_value(self) -> None:
+        # No rule bounds a MatchedLen, so it is an anomaly (#3234); dissect_rrenum flags it, so its mimic warns too.
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+        packet, expected = message(1, report(matched_len=200)), [f'{RR} invalid MatchedLen: 200, past 128']
+        for value in VALUES:
+            with self.subTest(mimic=value), mimic(value):
+                with collect_protocol_warnings() as messages:
+                    layer = parse(packet)
+                self.assertEqual(messages, expected)
+                with collect_protocol_warnings() as messages:
+                    rebuilt = ICMPv6.from_data(layer.info)
+                self.assertEqual((rebuilt.data.hex(), messages), (packet.hex(), expected))
+                with collect_protocol_warnings() as messages:
+                    made = construct(layer)
+                self.assertEqual((made.data.hex(), messages), (packet.hex(), expected))
 
 
 class CommandTests(unittest.TestCase):
