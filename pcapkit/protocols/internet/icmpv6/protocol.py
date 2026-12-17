@@ -845,7 +845,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                     f'advertisement interval {interval!r}')
             # NOTE: Type 138 lays out its body by its Code (RFC 2894 sections 3.2, 3.3 and 5).
             if type_val == Enum_Type.Router_Renumbering:
-                for key, entries, codes in (('operations', 'Prefix Control Operations', (0, 255)),
+                for key, entries, codes in (('operations', 'Prefix Control Operations', (0,)),
                                             ('reports', 'Match Reports', (1,))):
                     if (body.get(key) if isinstance(body, dict) else getattr(body, key, None)) and code not in codes:
                         raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] invalid code: {code!r} for {entries}')
@@ -1687,15 +1687,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         The body of a Command (Code 0) is a sequence of Prefix Control
         Operations, each a 24-octet Match-Prefix Part then the 32-octet
-        Use-Prefix Parts its OpLength counts (:rfc:`2894#section-3.2`), as is
-        that of a Sequence Number Reset (Code 255), which should hold none
-        (:rfc:`2894#section-5`); that of a Result (Code 1) is a sequence of
-        24-octet Match Reports (:rfc:`2894#section-3.3`). Under
-        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, a Command's
-        body is one Match-Prefix Part then Use-Prefix Parts to its end,
-        whatever its OpLength, and a Sequence Number Reset's is not decoded.
-        Past a cut, or under another Code, no entry is decoded, so the octets
-        after the header are all ``data``.
+        Use-Prefix Parts its OpLength counts (:rfc:`2894#section-3.2`); that of
+        a Result (Code 1) is a sequence of 24-octet Match Reports
+        (:rfc:`2894#section-3.3`). Under :data:`~pcapkit.utilities.config.MIMIC`
+        ``'wireshark'``, a Command's body is one Match-Prefix Part then
+        Use-Prefix Parts to its end, whatever its OpLength. Past a cut, or under
+        another Code, no entry is decoded, so the octets after the header are
+        all ``data``; that includes a Sequence Number Reset (Code 255), whose
+        body :rfc:`2894#section-5` does not lay out.
 
         Args:
             schema: parsed message body schema
@@ -1708,15 +1707,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If an entry runs past the message, or an OpLength
                 is short of its Match-Prefix Part; on a construction, if a
-                value is out of its bounds, as warned of below.
+                value breaks its rule, as warned of below.
 
         Warns:
-            ProtocolWarning: If, on a parse or a rebuild, a value is out of its
-                bounds (:rfc:`2894#section-4.2`): an OpCode other than 1 to 3,
-                an OpLength not of the form 4N+3, a MatchLen past 128, a UseLen
-                and KeepLen past 128 together, a UsePrefix of multicast or
-                link-local form, an Ordinal repeated in a Command, or a
-                MatchedLen past 128, a prefix's length
+            ProtocolWarning: If, on a parse or a rebuild, a value breaks its
+                rule: an OpCode other than 1 to 3, an OpLength not of the form
+                4N+3, a MatchLen past 128, or a UseLen and KeepLen past 128
+                together (:rfc:`2894#section-4.2`); an Ordinal repeated in a
+                Command or a UsePrefix of multicast or link-local form
+                (:rfc:`2894#section-3.2.1`); or a MatchedLen past 128, by
+                inference: :rfc:`2894#section-3.3` defines it as the Matched
+                Prefix's length, and a prefix's length is 0 to 128
                 (:rfc:`2894#section-2.1`). Under ``'wireshark'`` only the
                 MatchLen and the MatchedLen are, which it flags.
 
@@ -1736,6 +1737,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 raise ProtocolError(f'{alias} invalid Match Report: the one at octet {offset} runs past the '
                                     f'{len(data)} octet(s) after the header')
             flags, matched_len = int.from_bytes(data[offset:offset + 2], 'big'), data[offset + 3]
+            # NOTE: RFC 2894 bounds no MatchedLen, so this is by inference: it is the Matched Prefix's length
+            # (section 3.3), and a prefix's length is 0 to 128 (section 2.1).
             if matched_len > 128:
                 rules.append((f'{alias} invalid MatchedLen: {matched_len}, past 128', None))
             reports.append(Data_MatchReport(
@@ -1748,9 +1751,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 matched_prefix=ipaddress.IPv6Address(data[offset + 8:offset + 24]),
             ))
             offset += 24
-        # NOTE: dissect_rrenum reads a Command as one Match-Prefix Part then Use-Prefix Parts to its end, and no
-        # Sequence Number Reset past the header (dissectors/packet-icmpv6.c).
-        while not cut and header.code in ((0,) if wireshark else (0, 255)) and offset < len(data):
+        # NOTE: dissect_rrenum reads a Command as one Match-Prefix Part then Use-Prefix Parts to its end
+        # (dissectors/packet-icmpv6.c).
+        while not cut and not header.code and offset < len(data):
             end = len(data) if wireshark or offset + 24 > len(data) else offset + 8 * data[offset + 1]
             if offset + 24 > len(data) or end > len(data):
                 raise ProtocolError(f'{alias} invalid Prefix Control Operation: the one at octet {offset} runs '
@@ -1763,7 +1766,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             if (oplength - 3) % 4:
                 rules.append((f'{alias} invalid OpLength: {oplength}, not of the form 4N+3',
                               self._mimic(wireshark='accept')))
-            if not header.code and ordinal in ordinals:
+            if ordinal in ordinals:
                 rules.append((f'{alias} invalid Ordinal: {ordinal}, repeated', self._mimic(wireshark='accept')))
             if match_len > 128:
                 rules.append((f'{alias} invalid MatchLen: {match_len}, past 128', None))
@@ -4058,8 +4061,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             res: the three reserved bits after the flags.
             max_delay: MaxDelay, in milliseconds.
             reserved: the four reserved octets.
-            operations: Prefix Control Operations of a Command or a Sequence
-                Number Reset, each a
+            operations: Prefix Control Operations of a Command, each a
                 :class:`~pcapkit.protocols.internet.icmpv6.data.PrefixControlOperation`
                 or a :obj:`dict` of the keyword arguments
                 :meth:`_make_prefix_control_operation` takes.
@@ -4067,7 +4069,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 :class:`~pcapkit.protocols.internet.icmpv6.data.MatchReport` or
                 a :obj:`dict` of the keyword arguments :meth:`_make_match_report`
                 takes.
-            data: octets of the entries, in their place.
+            data: octets in place of the entries, such as a Sequence Number
+                Reset's body.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -5725,14 +5728,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 + (self._make_pack(self._make_uint(seed_id, bits=8 * size, name='seed-id'), size=size) if size else b'')
                 + bytes(buffered))
 
-    def _make_prefix_control_operation(self, operation: 'Optional[Data_PrefixControlOperation]' = None, *,
+    def _make_prefix_control_operation(self, operation: 'Optional[Data_PrefixControlOperation]' = None, *,  # pylint: disable=unused-argument
                                        opcode: 'int' = 1, oplength: 'Optional[int]' = None, ordinal: 'int' = 0,
                                        match_len: 'int' = 0, min_len: 'int' = 0, max_len: 'int' = 0,
                                        reserved: 'bytes' = b'\x00\x00',
                                        match_prefix: 'IPv6Address | str | bytes | int' = '::',
                                        use_prefixes: 'Optional[Iterable[dict[str, Any] | Data_UsePrefixPart]]' = None,
                                        data: 'bytes' = b'',
-                                       **kwargs: 'Any') -> 'bytes':  # pylint: disable=unused-argument
+                                       **kwargs: 'Any') -> 'bytes':
         """Make a Prefix Control Operation of a Router Renumbering message (:rfc:`2894#section-3.2.1`).
 
         Args:
@@ -5797,12 +5800,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 + parse_ip_address(match_prefix, f'{self.alias}: MatchPrefix', 6).packed
                 + b''.join(octets) + bytes(data))
 
-    def _make_use_prefix_part(self, part: 'Optional[Data_UsePrefixPart]' = None, *,
+    def _make_use_prefix_part(self, part: 'Optional[Data_UsePrefixPart]' = None, *,  # pylint: disable=unused-argument
                               use_len: 'int' = 0, keep_len: 'int' = 0, flag_mask: 'int' = 0, ra_flags: 'int' = 0,
                               valid_lifetime: 'int' = 0, preferred_lifetime: 'int' = 0, v_flag: 'bool' = False,
                               p_flag: 'bool' = False, reserved: 'int' = 0,
                               use_prefix: 'IPv6Address | str | bytes | int' = '::',
-                              **kwargs: 'Any') -> 'bytes':  # pylint: disable=unused-argument
+                              **kwargs: 'Any') -> 'bytes':
         """Make a Use-Prefix Part of a Prefix Control Operation (:rfc:`2894#section-3.2.1.2`).
 
         Args:
@@ -5846,11 +5849,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 + self._make_pack(flags, size=4)
                 + parse_ip_address(use_prefix, f'{self.alias}: UsePrefix', 6).packed)
 
-    def _make_match_report(self, report: 'Optional[Data_MatchReport]' = None, *,
+    def _make_match_report(self, report: 'Optional[Data_MatchReport]' = None, *,  # pylint: disable=unused-argument
                            reserved: 'int' = 0, b_flag: 'bool' = False, f_flag: 'bool' = False, ordinal: 'int' = 0,
                            matched_len: 'int' = 0, interface_index: 'int' = 0,
                            matched_prefix: 'IPv6Address | str | bytes | int' = '::',
-                           **kwargs: 'Any') -> 'bytes':  # pylint: disable=unused-argument
+                           **kwargs: 'Any') -> 'bytes':
         """Make a Match Report of a Router Renumbering Result message (:rfc:`2894#section-3.3`).
 
         Args:

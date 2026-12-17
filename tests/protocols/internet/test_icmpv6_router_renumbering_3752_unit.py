@@ -3,10 +3,11 @@
 
 RFC 2894 section 3 lays out the Router Renumbering message: a Command's body is
 Prefix Control Operations, each a Match-Prefix Part and the Use-Prefix Parts its
-OpLength counts, as is a Sequence Number Reset's (section 5); a Result's is Match
-Reports. A value rule warns on a parse and a rebuild and is refused on a
-construction (#3234); under ``PCAPKIT_MIMIC`` it reads and builds silently where
-its engine does, as the Mimic Mode table of the ICMPv6 page has it.
+OpLength counts; a Result's is Match Reports. Section 5 lays out no body for a
+Sequence Number Reset, so its octets are kept as ``data``. A value rule warns on a
+parse and a rebuild and is refused on a construction (#3234); under
+``PCAPKIT_MIMIC`` it reads and builds silently where its engine does, as the Mimic
+Mode table of the ICMPv6 page has it.
 
 """
 from __future__ import annotations
@@ -97,8 +98,6 @@ RULES = {
     # dissect_rrenum flags these, so its mimic warns too (#3316).
     'matchlen': (message(0, match(match_len=129)), f'{RR} invalid MatchLen: 129, past 128', ()),
     'matchedlen': (message(1, report(matched_len=200)), f'{RR} invalid MatchedLen: 200, past 128', ()),
-    # dissect_rrenum reads no Sequence Number Reset past the header.
-    'reset matchlen': (message(255, match(match_len=129)), f'{RR} invalid MatchLen: 129, past 128', ('wireshark',)),
 }
 
 
@@ -130,7 +129,7 @@ class RuleTests(unittest.TestCase):
 
 
 class CommandTests(unittest.TestCase):
-    """A Command and a Sequence Number Reset."""
+    """A Command."""
 
     def test_a_command_reads_its_operations(self) -> None:
         from pcapkit.protocols.internet.icmpv6.data import RouterRenumbering
@@ -180,23 +179,6 @@ class CommandTests(unittest.TestCase):
                          (True, 7, b'\x01\x02\x03\x04', b'\xab\xcd', 0x3fffffff, []))
         self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()), (packet.hex(), packet.hex()))
 
-    def test_a_reset_reads_its_operations_unless_under_wireshark(self) -> None:
-        # A Sequence Number Reset "SHOULD contain no PCOs" (RFC 2894 section 5), which
-        # dissect_rrenum reads none past the header of.
-        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
-
-        for packet, operations in ((message(255), 0), (message(255, match(oplength=7) + use()), 1)):
-            for value in VALUES:
-                with self.subTest(operations=operations, mimic=value), mimic(value):
-                    with collect_protocol_warnings() as messages:
-                        layer = parse(packet)
-                    info = layer.info
-                    count = 0 if value == 'wireshark' else operations
-                    self.assertEqual((len(info.operations), info.data, messages),
-                                     (count, b'' if count else packet[16:], []))
-                    self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()),
-                                     (packet.hex(), packet.hex()))
-
     def test_wireshark_reads_one_match_prefix_part_then_use_prefix_parts(self) -> None:
         # dissect_rrenum reads no OpLength, and throws at a Use-Prefix Part past the message.
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -209,8 +191,9 @@ class CommandTests(unittest.TestCase):
                                                                    'at octet 24 runs past the 56 octet(s) after the '
                                                                    'header') + '$'), collect_protocol_warnings():
             parse(packet)
-        with mimic('wireshark'), collect_protocol_warnings() as messages:
-            layer = parse(packet)
+        with mimic('wireshark'):
+            with collect_protocol_warnings() as messages:
+                layer = parse(packet)
             operation, = layer.info.operations
             self.assertEqual((operation.oplength, len(operation.use_prefixes), messages), (3, 1, []))
             self.assertEqual((ICMPv6.from_data(layer.info).data.hex(), construct(layer).data.hex()),
@@ -230,7 +213,8 @@ class CommandTests(unittest.TestCase):
                 payload = IPv6(io.BytesIO(frame), len(frame)).payload
             self.assertEqual((type(payload), messages), (Raw, []))
         with collect_protocol_warnings() as messages:
-            self.assertEqual((len(parse(packet).info.operations), messages), (2, []))
+            layer = parse(packet)
+        self.assertEqual((len(layer.info.operations), messages), (2, []))
 
     def test_an_operation_past_the_message_is_refused(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -244,7 +228,6 @@ class CommandTests(unittest.TestCase):
                  'invalid Prefix Control Operation: the one at octet 56 runs past the 76 octet(s) after the header'),
                 ('short oplength', message(0, match(oplength=2)),
                  'invalid OpLength: 2, short of the Match-Prefix Part'),
-                ('reset', message(255, match(oplength=0)), 'invalid OpLength: 0, short of the Match-Prefix Part'),
         ):
             frame = ipv6(packet, len(packet))
             with self.subTest(case=case):
@@ -256,7 +239,7 @@ class CommandTests(unittest.TestCase):
 
 
 class ResultTests(unittest.TestCase):
-    """A Result, and a message of another Code."""
+    """A Result, a Sequence Number Reset, and a message of another Code."""
 
     def test_a_result_reads_its_match_reports(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -292,18 +275,41 @@ class ResultTests(unittest.TestCase):
                     payload = IPv6(io.BytesIO(frame), len(frame)).payload
                 self.assertEqual((type(payload), messages), (Raw, []))
 
+    def test_a_reset_keeps_its_body_as_data(self) -> None:
+        # RFC 2894 section 5 lays out no body for a Sequence Number Reset, only that it
+        # "SHOULD contain no PCOs, since they will be ignored"; dissect_rrenum reads none
+        # past its header either.
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+
+        for case, packet in (('empty', message(255)), ('pco', message(255, match(oplength=7) + use())),
+                             ('matchlen', message(255, match(match_len=129))),
+                             ('junk', message(255, bytes(range(10))))):
+            frame = ipv6(packet, len(packet))
+            for value in VALUES:
+                with self.subTest(case=case, mimic=value), mimic(value):
+                    with collect_protocol_warnings() as messages:
+                        layer = IPv6(io.BytesIO(frame), len(frame)).payload
+                        rebuilt, made = ICMPv6.from_data(layer.info), construct(layer)
+                    self.assertIsInstance(layer, ICMPv6)
+                    info = layer.info
+                    self.assertEqual((info.code, info.operations, info.reports, info.data, messages),
+                                     (255, (), (), packet[16:], []))
+                    self.assertEqual((rebuilt.data.hex(), made.data.hex()), (packet.hex(), packet.hex()))
+
     def test_another_code_keeps_its_body_as_data(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
         packet = message(2, match())
         for value in VALUES:
-            with self.subTest(mimic=value), mimic(value), collect_protocol_warnings() as messages:
-                layer = parse(packet)
+            with self.subTest(mimic=value), mimic(value):
+                with collect_protocol_warnings() as messages:
+                    layer = parse(packet)
+                    rebuilt, made = ICMPv6.from_data(layer.info), construct(layer)
                 info = layer.info
                 self.assertEqual((info.code, info.operations, info.reports, info.data, messages),
                                  (2, (), (), packet[16:], []))
-                self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()),
-                                 (packet.hex(), packet.hex()))
+                self.assertEqual((rebuilt.data.hex(), made.data.hex()), (packet.hex(), packet.hex()))
 
 
 class MakerTests(unittest.TestCase):
@@ -315,14 +321,20 @@ class MakerTests(unittest.TestCase):
 
         for code, body, name in ((1, {'operations': [{}]}, 'Prefix Control Operations'),
                                  (7, {'operations': [{}]}, 'Prefix Control Operations'),
+                                 (255, {'operations': [{}]}, 'Prefix Control Operations'),
                                  (0, {'reports': [{}]}, 'Match Reports'),
                                  (255, {'reports': [{}]}, 'Match Reports')):
             with self.subTest(code=code, body=body), self.assertRaisesRegex(
                     ProtocolError, f'^{re.escape(f"{RR} invalid code: {code} for {name}")}$'):
                 ICMPv6.from_fields(type=138, code=code, body=body)
         # The defaults: an ADD of Ordinal 0 matching ::/0, its OpLength counted.
-        made = ICMPv6.from_fields(type=138, code=255, body={'operations': [{}]})
-        self.assertEqual(made.data.hex(), (bytes([138, 255]) + bytes(14) + bytes([1, 3]) + bytes(22)).hex())
+        made = ICMPv6.from_fields(type=138, code=0, body={'operations': [{}]})
+        self.assertEqual(made.data.hex(), (bytes([138, 0]) + bytes(14) + bytes([1, 3]) + bytes(22)).hex())
+        # A Sequence Number Reset's body is octets, as a parse reads it.
+        packet = message(255, bytes(range(10)))
+        made = ICMPv6.from_fields(type=138, code=255, body={'seq': 7, 'segment': 1, 'r_flag': True, 'max_delay': 1000,
+                                                            'data': packet[16:]})
+        self.assertEqual((made.data.hex(), parse(made.data).info.data), (packet.hex(), packet[16:]))
 
     def test_a_maker_refuses_what_no_parse_reads_back(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -394,8 +406,9 @@ class CutTests(unittest.TestCase):
         packet = message(0)
         for length in (8, 15):
             frame = ipv6(packet[:length], length)
-            with self.subTest(length=length), collect_protocol_warnings() as messages:
-                payload = IPv6(io.BytesIO(frame), len(frame)).payload
+            with self.subTest(length=length):
+                with collect_protocol_warnings() as messages:
+                    payload = IPv6(io.BytesIO(frame), len(frame)).payload
                 self.assertEqual((type(payload), messages), (Raw, []))
 
 

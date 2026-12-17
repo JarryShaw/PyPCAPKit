@@ -657,8 +657,8 @@ class RouterRenumbering(ICMPv6):
     max_delay: 'int'
     #: reserved, as captured.
     reserved: 'bytes'
-    #: Prefix Control Operations of a Command or a Sequence Number Reset; none
-    #: where they are not read, see
+    #: Prefix Control Operations of a Command; none where they are not read,
+    #: see
     #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_router_renumbering`.
     operations: 'tuple[PrefixControlOperation, ...]'
     #: Match Reports of a Result; none where they are not read.

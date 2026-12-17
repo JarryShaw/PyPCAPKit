@@ -908,25 +908,24 @@ define no flag or Data there.
        :meth:`ICMPv6._read_data_type_router_renumbering
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_router_renumbering>`
      - unset
-     - a Command's and a Sequence Number Reset's are read as Prefix Control
-       Operations, each the octets its OpLength counts: a Match-Prefix Part,
-       the whole Use-Prefix Parts they hold, and the rest as its ``data``; a
-       Result's as Match Reports (:rfc:`2894#section-3.2`,
-       :rfc:`2894#section-3.3`, :rfc:`2894#section-5`). An OpCode other than
-       1 to 3, an OpLength not of the form 4N+3, an Ordinal repeated in a
-       Command, a UseLen and KeepLen past 128 together, or a UsePrefix of
-       multicast or link-local form, is warned of on a parse and a rebuild and
-       refused on construction (:rfc:`2894#section-3.2.1`,
-       :rfc:`2894#section-4.2`); an entry past the message, or an OpLength
-       short of its Match-Prefix Part, is refused, so kept as ``Raw`` behind
-       IPv6
+     - a Command's is read as Prefix Control Operations, each the octets its
+       OpLength counts: a Match-Prefix Part, the whole Use-Prefix Parts they
+       hold, and the rest as its ``data``; a Result's as Match Reports
+       (:rfc:`2894#section-3.2`, :rfc:`2894#section-3.3`); and a Sequence
+       Number Reset's is kept as ``data``, as any other Code's is, since
+       :rfc:`2894#section-5` lays out none. An OpCode other than 1 to 3, an
+       OpLength not of the form 4N+3, an Ordinal repeated in a Command, a
+       UseLen and KeepLen past 128 together, or a UsePrefix of multicast or
+       link-local form, is warned of on a parse and a rebuild and refused on
+       construction (:rfc:`2894#section-3.2.1`, :rfc:`2894#section-4.2`); an
+       entry past the message, or an OpLength short of its Match-Prefix Part,
+       is refused, so kept as ``Raw`` behind IPv6
    * -
      - ``wireshark``
      - a Command's is read and built as one Match-Prefix Part then Use-Prefix
        Parts to its end, whatever its OpLength, and the values above silently,
        as ``dissect_rrenum`` reads it so and flags none of them; a Use-Prefix
-       Part past the message is refused, as it throws there, and a Sequence
-       Number Reset's is kept as ``data``, as it reads none past the header
+       Part past the message is refused, as it throws there
        (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
@@ -940,9 +939,11 @@ define no flag or Data there.
        :meth:`ICMPv6._read_data_type_router_renumbering
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_router_renumbering>`
      - unset
-     - it is warned of on a parse and a rebuild and refused on construction,
-       as a prefix's length is 0 to 128 (:rfc:`2894#section-2.1`,
-       :rfc:`2894#section-4.2`)
+     - it is warned of on a parse and a rebuild and refused on construction:
+       a MatchLen as :rfc:`2894#section-3.2.1.1` and :rfc:`2894#section-4.2`
+       bound it, and a MatchedLen by inference: :rfc:`2894#section-3.3`
+       defines it as the Matched Prefix's length, and a prefix's length is 0
+       to 128 (:rfc:`2894#section-2.1`)
    * -
      - ``wireshark``
      - as unset, as for a value its engine flags (:issue:`3316`):
