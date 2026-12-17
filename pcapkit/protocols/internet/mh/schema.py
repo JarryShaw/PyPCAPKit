@@ -3,7 +3,6 @@
 """header schema for mobility header"""
 
 import datetime
-import io
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.mh.access_type import AccessType as Enum_AccessType
@@ -57,15 +56,15 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.fields.collections import ListField, OptionField
 from pcapkit.corekit.fields.ipaddress import IPv4AddressField, IPv6AddressField
 from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, PayloadField,
-                                         SchemaField, SwitchField)
+                                         RefusableSchemaField, SchemaField, SwitchField)
 from pcapkit.corekit.fields.numbers import (EnumField, UInt8Field, UInt16Field, UInt32Field,
                                             UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField, StringField
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.datetime import fromtimestamp
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
-from pcapkit.utilities.warnings import hold_warnings
 
 __all__ = [
     'MH',
@@ -134,12 +133,13 @@ __all__ = [
 if TYPE_CHECKING:
     from datetime import datetime as dt_type
     from ipaddress import IPv4Address, IPv6Address
-    from typing import IO, Any, Callable, Optional
+    from typing import Any, Callable, Optional, Type
 
-    from typing_extensions import Literal
+    from typing_extensions import Literal, Self
 
     from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
@@ -2840,44 +2840,47 @@ class Packet(EnumSchema[Enum_Packet]):
     __default__ = lambda: UnknownMessage
 
 
-class MessageField(SchemaField[Packet]):
+def _message_refused(message: 'Packet', packet: 'dict[str, Any]') -> 'bool':
+    """Whether :class:`~pcapkit.protocols.internet.mh.protocol.MH` refuses a message read.
+
+    Args:
+        message: Message read.
+        packet: Packet data it was read with.
+
+    Returns:
+        Whether ``MH.read`` refuses it, its fields running past the Header Len the
+        data holds, or ``MH._read_msg_has``, it counting more addresses than it holds.
+
+    """
+    # NOTE: ``Schema.unpack`` notes the data field's short read before unpacking it, so the
+    # context tells what ``MH.read`` reads off the header (#3834).
+    return (('__short_read__' not in packet and '__short_read__' in message.__dict__)
+            or (isinstance(message, HomeAgentSwitchMessage) and message.count != len(message.addresses)))
+
+
+class MessageField(RefusableSchemaField[Packet]):
     """The message of a Mobility Header, in the octets its Header Len declares.
+
+    A message :class:`~pcapkit.protocols.internet.mh.protocol.MH` refuses takes
+    the warnings of its read with it, the refusal being the only signal
+    (:issue:`3798`): one the data holds whose fields run past its Header Len
+    (:issue:`2669`), and a Home Agent Switch message holding fewer addresses than
+    it counts. A message kept hands them on, as an option does, and so does a read
+    that raises.
 
     .. versionadded:: 1.12.1
 
     """
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'Packet':
-        """Unpack the message.
+    # NOTE: Unlike an option, a message whose read raises hands its warnings on (#3798).
+    _discard_raised = False
 
-        Args:
-            buffer: Field buffer.
-            packet: Packet data.
-
-        Returns:
-            Unpacked message.
-
-        A message :class:`~pcapkit.protocols.internet.mh.protocol.MH` refuses
-        takes the warnings of its read with it, the refusal being the only
-        signal (:issue:`3798`): one the data holds whose fields run past its
-        Header Len (:issue:`2669`), and a Home Agent Switch message holding
-        fewer addresses than it counts. A message kept hands them on, as an
-        option does.
-
-        """
-        file = io.BytesIO(buffer) if isinstance(buffer, bytes) else buffer
-        start = file.tell()
-        whole = file.seek(0, io.SEEK_END) - start >= self.length
-        file.seek(start)
-
-        with hold_warnings(hand_on=True) as held:
-            message = super().unpack(file, packet)
-            # NOTE: As ``MH.read`` and ``MH._read_msg_has`` refuse the message, the warnings
-            # of its read go with it; a kept one hands them on, for a trial parse (#3798).
-            held.discard = ((whole and '__short_read__' in message.__dict__)
-                            or (isinstance(message, HomeAgentSwitchMessage)
-                                and message.count != len(message.addresses)))
-        return message
+    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
+                 schema: 'Optional[Type[Packet]]' = None,
+                 default: 'Packet | NoValueType | bytes' = NO_VALUE,
+                 packet: 'Optional[dict[str, Any]]' = None,
+                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+        super().__init__(length, schema, default, packet, callback, refused=_message_refused)
 
 
 @schema_final

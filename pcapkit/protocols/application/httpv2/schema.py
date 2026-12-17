@@ -19,13 +19,14 @@ from pcapkit.const.http.frame import Frame as Enum_Frame
 from pcapkit.const.http.setting import Setting as Enum_Setting
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.fields.collections import ListField
-from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
+from pcapkit.corekit.fields.misc import (ConditionalField, PayloadField, RefusableSchemaField,
+                                         SchemaField, SwitchField)
 from pcapkit.corekit.fields.numbers import EnumField, NumberField, UInt8Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.http.const import _HTTP2_FRAME_SIZE
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
-from pcapkit.utilities.warnings import hold_warnings
 
 __all__ = [
     'HTTPv2',
@@ -37,9 +38,12 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Optional
+    from typing import Any, Callable, Optional, Type
+
+    from typing_extensions import Self
 
     from pcapkit.corekit.fields.field import FieldBase as Field
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
@@ -234,37 +238,39 @@ class FrameType(EnumSchema[Enum_Frame]):
         return self
 
 
-class FrameField(SchemaField[FrameType]):
+def _frame_refused(frame: 'FrameType', packet: 'dict[str, Any]') -> 'bool':  # pylint: disable=unused-argument
+    """Whether :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2` refuses a payload read.
+
+    Args:
+        frame: Frame payload read.
+        packet: Packet data it was read with.
+
+    Returns:
+        Whether ``HTTPv2.read`` refuses it, its Length running past the buffer.
+
+    """
+    return packet['length'] > packet['__length__']
+
+
+class FrameField(RefusableSchemaField[FrameType]):
     """The payload of an HTTP/2 frame, in the octets its Length declares.
+
+    A payload :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2`
+    refuses takes the warnings of its read with it, the refusal being the only
+    signal (:issue:`3798`): one whose fields run past its Length, which a field
+    refuses, and one whose Length runs past the buffer. A payload kept hands them
+    on, as an option does.
 
     .. versionadded:: 1.12.1
 
     """
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'FrameType':
-        """Unpack the frame payload.
-
-        Args:
-            buffer: Field buffer.
-            packet: Packet data.
-
-        Returns:
-            Unpacked frame payload.
-
-        A payload :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2`
-        refuses takes the warnings of its read with it, the refusal being the
-        only signal (:issue:`3798`): one whose fields run past its Length, which
-        a field refuses, and one whose Length runs past the buffer. A payload
-        kept hands them on, as an option does.
-
-        """
-        with hold_warnings(hand_on=True) as held:
-            # NOTE: A field refusing the payload, or ``HTTPv2.read`` a Length past the buffer,
-            # takes the warnings of its read with it; a kept one hands them on (#3798).
-            held.discard = True
-            frame = super().unpack(buffer, packet)
-            held.discard = packet['length'] > self.length
-        return frame
+    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
+                 schema: 'Optional[Type[FrameType]]' = None,
+                 default: 'FrameType | NoValueType | bytes' = NO_VALUE,
+                 packet: 'Optional[dict[str, Any]]' = None,
+                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+        super().__init__(length, schema, default, packet, callback, refused=_frame_refused)
 
 
 @schema_final

@@ -42,6 +42,7 @@ parsing or formatting a field value:
            direction TB
            NoValueField ~~~ ConditionalField ~~~ PayloadField
            SwitchField ~~~ SchemaField ~~~ ForwardMatchField
+           SchemaField --> RefusableSchemaField
        end
        B --> misc
        _TextField ~~~ collections ~~~ misc
@@ -64,6 +65,7 @@ parsing or formatting a field value:
        click PayloadField "misc.html#pcapkit.corekit.fields.misc.PayloadField"
        click SwitchField "misc.html#pcapkit.corekit.fields.misc.SwitchField"
        click SchemaField "misc.html#pcapkit.corekit.fields.misc.SchemaField"
+       click RefusableSchemaField "misc.html#pcapkit.corekit.fields.misc.RefusableSchemaField"
        click ForwardMatchField "misc.html#pcapkit.corekit.fields.misc.ForwardMatchField"
 
 :class:`~pcapkit.corekit.fields.field.Field` is the base of the numerical, text and IP
