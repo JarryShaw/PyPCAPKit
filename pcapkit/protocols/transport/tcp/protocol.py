@@ -64,6 +64,7 @@ from pcapkit.protocols.transport.tcp.data import CC as Data_CC
 from pcapkit.protocols.transport.tcp.data import MPTCP as Data_MPTCP
 from pcapkit.protocols.transport.tcp.data import MPTCPDSS as Data_MPTCPDSS
 from pcapkit.protocols.transport.tcp.data import SACK as Data_SACK
+from pcapkit.protocols.transport.tcp.data import SNACK as Data_SNACK
 from pcapkit.protocols.transport.tcp.data import TCP as Data_TCP
 from pcapkit.protocols.transport.tcp.data import AccurateECN as Data_AccurateECN
 from pcapkit.protocols.transport.tcp.data import AlternateChecksumData as Data_AlternateChecksumData
@@ -72,6 +73,7 @@ from pcapkit.protocols.transport.tcp.data import \
 from pcapkit.protocols.transport.tcp.data import Authentication as Data_Authentication
 from pcapkit.protocols.transport.tcp.data import CCEcho as Data_CCEcho
 from pcapkit.protocols.transport.tcp.data import CCNew as Data_CCNew
+from pcapkit.protocols.transport.tcp.data import CorruptionExperienced as Data_CorruptionExperienced
 from pcapkit.protocols.transport.tcp.data import Echo as Data_Echo
 from pcapkit.protocols.transport.tcp.data import EchoReply as Data_EchoReply
 from pcapkit.protocols.transport.tcp.data import EncryptionNegotiation as Data_EncryptionNegotiation
@@ -101,8 +103,14 @@ from pcapkit.protocols.transport.tcp.data import \
 from pcapkit.protocols.transport.tcp.data import \
     PartialOrderServiceProfile as Data_PartialOrderServiceProfile
 from pcapkit.protocols.transport.tcp.data import QuickStartResponse as Data_QuickStartResponse
+from pcapkit.protocols.transport.tcp.data import RecordBoundary as Data_RecordBoundary
 from pcapkit.protocols.transport.tcp.data import SACKBlock as Data_SACKBlock
 from pcapkit.protocols.transport.tcp.data import SACKPermitted as Data_SACKPermitted
+from pcapkit.protocols.transport.tcp.data import SCPSCapabilities as Data_SCPSCapabilities
+from pcapkit.protocols.transport.tcp.data import \
+    SCPSExtendedCapabilities as Data_SCPSExtendedCapabilities
+from pcapkit.protocols.transport.tcp.data import \
+    SCPSExtendedCapability as Data_SCPSExtendedCapability
 from pcapkit.protocols.transport.tcp.data import Timestamps as Data_Timestamps
 from pcapkit.protocols.transport.tcp.data import UnassignedOption as Data_UnassignedOption
 from pcapkit.protocols.transport.tcp.data import UserTimeout as Data_UserTimeout
@@ -110,6 +118,7 @@ from pcapkit.protocols.transport.tcp.data import WindowScale as Data_WindowScale
 from pcapkit.protocols.transport.tcp.schema import CC as Schema_CC
 from pcapkit.protocols.transport.tcp.schema import MPTCPDSS as Schema_MPTCPDSS
 from pcapkit.protocols.transport.tcp.schema import SACK as Schema_SACK
+from pcapkit.protocols.transport.tcp.schema import SNACK as Schema_SNACK
 from pcapkit.protocols.transport.tcp.schema import TCP as Schema_TCP
 from pcapkit.protocols.transport.tcp.schema import AccurateECN as Schema_AccurateECN
 from pcapkit.protocols.transport.tcp.schema import \
@@ -119,6 +128,8 @@ from pcapkit.protocols.transport.tcp.schema import \
 from pcapkit.protocols.transport.tcp.schema import Authentication as Schema_Authentication
 from pcapkit.protocols.transport.tcp.schema import CCEcho as Schema_CCEcho
 from pcapkit.protocols.transport.tcp.schema import CCNew as Schema_CCNew
+from pcapkit.protocols.transport.tcp.schema import \
+    CorruptionExperienced as Schema_CorruptionExperienced
 from pcapkit.protocols.transport.tcp.schema import Echo as Schema_Echo
 from pcapkit.protocols.transport.tcp.schema import EchoReply as Schema_EchoReply
 from pcapkit.protocols.transport.tcp.schema import \
@@ -144,8 +155,10 @@ from pcapkit.protocols.transport.tcp.schema import \
 from pcapkit.protocols.transport.tcp.schema import \
     PartialOrderServiceProfile as Schema_PartialOrderServiceProfile
 from pcapkit.protocols.transport.tcp.schema import QuickStartResponse as Schema_QuickStartResponse
+from pcapkit.protocols.transport.tcp.schema import RecordBoundary as Schema_RecordBoundary
 from pcapkit.protocols.transport.tcp.schema import SACKBlock as Schema_SACKBlock
 from pcapkit.protocols.transport.tcp.schema import SACKPermitted as Schema_SACKPermitted
+from pcapkit.protocols.transport.tcp.schema import SCPSCapabilities as Schema_SCPSCapabilities
 from pcapkit.protocols.transport.tcp.schema import Timestamps as Schema_Timestamps
 from pcapkit.protocols.transport.tcp.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.protocols.transport.tcp.schema import UserTimeout as Schema_UserTimeout
@@ -153,7 +166,7 @@ from pcapkit.protocols.transport.tcp.schema import WindowScale as Schema_WindowS
 from pcapkit.protocols.transport.tcp.schema import option_length
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -573,6 +586,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Enum_Option.TCP_Alternate_Checksum_Request: 'chkreq',   # [RFC 1146] Alt-Chksum Request
             Enum_Option.TCP_Alternate_Checksum_Data: 'chksum',      # [RFC 1146] Alt-Chksum Data
             Enum_Option.MD5_Signature_Option: 'sig',                # [RFC 2385] MD5 Signature Option
+            Enum_Option.SCPS_Capabilities: 'scps',                  # [CCSDS 714.0-B-2] SCPS Capabilities
+            Enum_Option.Selective_Negative_Acknowledgements: 'snack',  # [CCSDS 714.0-B-2] SNACK
+            Enum_Option.Record_Boundaries: 'recbound',              # [CCSDS 714.0-B-2] Record Boundary
+            Enum_Option.Corruption_experienced: 'correxp',          # [CCSDS 714.0-B-2] Corruption Experienced
             Enum_Option.Quick_Start_Response: 'qs',                 # [RFC 4782] Quick-Start Response
             Enum_Option.User_Timeout_Option: 'timeout',             # [RFC 5482] User Timeout Option
             Enum_Option.TCP_Authentication_Option: 'ao',            # [RFC 5925] TCP Authentication Option
@@ -1654,6 +1671,185 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             digest=schema.digest,
         )
         return data
+
+    def _read_mode_scps(self, schema: 'Schema_SCPSCapabilities', *,
+                        options: 'Option') -> 'Data_SCPSCapabilities | Data_SCPSExtendedCapabilities':
+        """Read SCPS Capabilities option.
+
+        Structure of TCP SCPS Capabilities option [CCSDS 714.0-B-2 section 3.2.3]:
+
+        .. code-block:: text
+
+            0     1     2     3     4     5     6     7
+           +-----------------------------------------------+
+           |                   Kind = 20                   |
+           +-----------------------------------------------+
+           |                  Length = 4                   |
+           +-----+-----+-----+-----+-----+-----------------+
+           |BETS | Sn1 | Sn2 | Com |NL Ts|    Reserved     |
+           +-----+-----+-----+-----+-----+-----------------+
+           |                 Connection ID                 |
+           +-----------------------------------------------+
+
+        An option of another Length holds extended capabilities (section
+        3.2.5), each an octet of its binding space identifier, then one of the
+        length of its data in 16-bit words, in the high four bits, and the first
+        four bits of that data. An identifier of ``255`` is escaped: it is
+        ``256`` plus the first octet of the data, or ``512`` plus the second
+        where that octet is ``255`` too, and the four bits after the length are
+        reserved (section 3.2.5.2.5). One with no data to extend it keeps ``255``.
+
+        Arguments:
+            schema: parsed option schema
+            options: extracted TCP options
+
+        Returns:
+            Parsed option data, standard at a Length of 4 and extended at another.
+
+        Raises:
+            ProtocolError: If an extended capability runs past the option.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, and refused on a
+                construction (see :func:`~pcapkit.utilities.conformance.nonconforming`),
+                if in a SYN segment the first such option has a Length other than
+                4, or a later one a Length of 4 (section 3.2.5.1); if ``SN2`` is
+                set without ``SN1`` (table 3-1); or if an escaped capability sets
+                its reserved bits or has no data to extend its identifier.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: ``dissect_tcpopt_scps`` flags none of these, and dpkt and Scapy keep the option as octets.
+        mimic = None if config.MIMIC is None else 'accept'  # type: Optional[Literal['accept']]
+        where = f'{self.alias}: [OptNo {schema.kind}]'
+        contents = schema.contents
+        problems = []  # type: list[str]
+        if Enum_Flags.SYN in self._flags:
+            first = Enum_Option.SCPS_Capabilities not in options
+            if first and schema.length != 4:
+                problems.append(f'{where} invalid length: {schema.length}, not 4 for the first in a SYN segment')
+            elif not first and schema.length == 4:
+                problems.append(f'{where} invalid length: 4, for an extended option in a SYN segment')
+
+        if schema.length == 4:
+            vector = contents[0]
+            if vector & 0x20 and not vector & 0x40:
+                problems.append(f'{where} invalid bit-vector: {vector:#04x}, SN2 set without SN1')
+            for problem in problems:
+                nonconforming(problem, mimic=mimic)
+            return Data_SCPSCapabilities(kind=schema.kind, length=schema.length, bets=bool(vector & 0x80),
+                                         sn1=bool(vector & 0x40), sn2=bool(vector & 0x20), com=bool(vector & 0x10),
+                                         nlts=bool(vector & 0x08), reserved=vector & 0x07, connection_id=contents[1])
+
+        capabilities = []  # type: list[Data_SCPSExtendedCapability]
+        index = 0
+        while index < len(contents):
+            end = index + 2 + 2 * (contents[index + 1] >> 4) if index + 1 < len(contents) else index + 2
+            if end > len(contents):
+                raise ProtocolError(f'{where} invalid extended capability at octet {index}: running past the option')
+            binding, nibble, data = contents[index], contents[index + 1] & 0x0F, contents[index + 2:end]
+            if binding == 0xFF and nibble:
+                problems.append(f'{where} invalid extended capability at octet {index}: '
+                                f'escaped, with reserved bits {nibble:#03x}')
+            if binding == 0xFF and data:
+                escape = 2 if data[0] == 0xFF else 1
+                binding, data = 256 * escape + data[escape - 1], data[escape:]
+            elif binding == 0xFF:
+                problems.append(f'{where} invalid extended capability at octet {index}: '
+                                'escaped, with no data to extend its identifier')
+            capabilities.append(Data_SCPSExtendedCapability(binding=binding, nibble=nibble, data=data))
+            index = end
+
+        for problem in problems:
+            nonconforming(problem, mimic=mimic)
+        return Data_SCPSExtendedCapabilities(kind=schema.kind, length=schema.length,
+                                             capabilities=tuple(capabilities))
+
+    def _read_mode_snack(self, schema: 'Schema_SNACK', *, options: 'Option') -> 'Data_SNACK':  # pylint: disable=unused-argument
+        """Read TCP selective negative acknowledgement option.
+
+        Structure of TCP ``SNACK`` option [CCSDS 714.0-B-2 section 3.5]:
+
+        .. code-block:: text
+
+           +---------+---------+---------+---------+---------+---------+
+           | Kind=21 | Length  |    Hole1 Offset   |     Hole1 Size    |
+           +---------+---------+---------+---------+---------+---------+
+           |    SNACK Bit-Vector (optional) ...
+           +---------+---------+---
+
+        The Length is 6, or 6 plus the octets of the bit-vector (section
+        3.5.2.2.2).
+
+        Arguments:
+            schema: parsed option schema
+            options: extracted TCP options
+
+        Returns:
+            Parsed option data.
+
+        Warns:
+            ProtocolWarning: Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, on a
+                parse, a rebuild and a construction, if the option holds a
+                bit-vector, which is still built (see
+                :func:`~pcapkit.utilities.conformance.anomalous`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        if config.MIMIC == 'wireshark' and schema.bitvector:
+            # NOTE: CCSDS allows a bit-vector, but ``dissect_tcpopt_snack`` flags a Length other than 6 (#3354).
+            anomalous(f'{self.alias}: [OptNo {schema.kind}] SNACK bit-vector: Length {schema.length}, not 6')
+        return Data_SNACK(kind=schema.kind, length=schema.length, offset=schema.offset, size=schema.size,
+                          bitvector=schema.bitvector)
+
+    def _read_mode_recbound(self, schema: 'Schema_RecordBoundary', *, options: 'Option') -> 'Data_RecordBoundary':  # pylint: disable=unused-argument
+        """Read TCP record boundary option.
+
+        Structure of TCP record boundary option [CCSDS 714.0-B-2 section 3.3.1]:
+
+        .. code-block:: text
+
+           +---------+---------+
+           | Kind=22 | Length=2|
+           +---------+---------+
+
+        Arguments:
+            schema: parsed option schema
+            options: extracted TCP options
+
+        Returns:
+            Parsed option data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_RecordBoundary(kind=schema.kind, length=schema.length)
+
+    def _read_mode_correxp(self, schema: 'Schema_CorruptionExperienced', *,
+                           options: 'Option') -> 'Data_CorruptionExperienced':  # pylint: disable=unused-argument
+        """Read TCP corruption experienced option.
+
+        Structure of TCP corruption experienced option [CCSDS 714.0-B-2 section 3.4.2.6]:
+
+        .. code-block:: text
+
+           +---------+---------+
+           | Kind=23 | Length=2|
+           +---------+---------+
+
+        Arguments:
+            schema: parsed option schema
+            options: extracted TCP options
+
+        Returns:
+            Parsed option data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_CorruptionExperienced(kind=schema.kind, length=schema.length)
 
     def _read_mode_qs(self, schema: 'Schema_QuickStartResponse', *, options: 'Option') -> 'Data_QuickStartResponse':  # pylint: disable=unused-argument
         """Read Quick-Start Response option.
@@ -2974,6 +3170,171 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             length=18,
             digest=self._make_octets(digest, size=16, name=f'[OptNo {code}] digest'),
         )
+
+    def _make_mode_scps(self, code: 'Enum_Option',
+                        opt: 'Optional[Data_SCPSCapabilities | Data_SCPSExtendedCapabilities]' = None, *,
+                        bets: 'bool' = False,
+                        sn1: 'bool' = False,
+                        sn2: 'bool' = False,
+                        com: 'bool' = False,
+                        nlts: 'bool' = False,
+                        reserved: 'int' = 0,
+                        connection_id: 'int' = 0,
+                        capabilities: 'Optional[Iterable[Mapping[str, Any]]]' = None,
+                        **kwargs: 'Any') -> 'Schema_SCPSCapabilities':
+        """Make TCP SCPS Capabilities option.
+
+        ``capabilities`` makes an extended option (CCSDS 714.0-B-2 section 3.2.5), each
+        a mapping of :class:`~pcapkit.protocols.transport.tcp.data.SCPSExtendedCapability`'s
+        fields, ``nibble`` and ``data`` being ``0`` and ``b''`` if left out.
+
+        Args:
+            code: option code
+            opt: option data
+            bets: ``BETS`` bit
+            sn1: ``SN1`` bit
+            sn2: ``SN2`` bit
+            com: ``Com`` bit
+            nlts: ``NL Ts`` bit
+            reserved: reserved bits of the bit-vector
+            connection_id: connection identifier
+            capabilities: extended capabilities, in order
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``capabilities`` is given with a standard field,
+                or one is not a mapping; a bit does not fit 1 bit, ``reserved``
+                3 bits or ``connection_id`` 8 bits; a ``binding`` is ``511`` or
+                above ``767``, which no escape spells, or ``255`` with ``data``,
+                read as its escape; a ``nibble`` does not fit 4 bits; a ``data``
+                is not :class:`bytes`, or with the octets of an escape is odd or
+                over 30 octets, which its length cannot count; or the option
+                would have the standard one's Length of 4.
+            UnexpectedKeyword: If a capability holds a key it has not.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if isinstance(opt, Data_SCPSExtendedCapabilities):
+            capabilities = opt.capabilities
+        elif opt is not None:
+            bets, sn1, sn2, com, nlts = opt.bets, opt.sn1, opt.sn2, opt.com, opt.nlts
+            reserved, connection_id = opt.reserved, opt.connection_id
+
+        where = f'[OptNo {code}]'
+        if capabilities is None:
+            vector = (self._make_uint(bets, bits=1, name=f'{where} bets') << 7
+                      | self._make_uint(sn1, bits=1, name=f'{where} sn1') << 6
+                      | self._make_uint(sn2, bits=1, name=f'{where} sn2') << 5
+                      | self._make_uint(com, bits=1, name=f'{where} com') << 4
+                      | self._make_uint(nlts, bits=1, name=f'{where} nlts') << 3
+                      | self._make_uint(reserved, bits=3, name=f'{where} reserved'))
+            connection_id = self._make_uint(connection_id, bits=8, name=f'{where} connection_id')
+            return Schema_SCPSCapabilities(kind=code, length=4, contents=bytes((vector, connection_id)))
+
+        if any((bets, sn1, sn2, com, nlts, reserved, connection_id)):
+            raise ProtocolError(f'{self.alias}: invalid {where}: standard fields given with capabilities')
+        contents = bytearray()
+        for number, capability in enumerate(capabilities):
+            name = f'{where} capability {number}'
+            if not isinstance(capability, collections.abc.Mapping):
+                raise ProtocolError(f'{self.alias}: invalid {name}: {capability!r}, not a mapping')
+            self._check_keywords(capability, ('binding', 'nibble', 'data'), name=name)
+            binding = self._make_uint(capability.get('binding'), bits=10, name=f'{name} binding')
+            if binding == 511 or binding > 767:
+                raise ProtocolError(f'{self.alias}: invalid {name} binding: {binding}, which no escape spells')
+            if binding < 256:
+                head, escape = binding, b''
+            elif binding < 511:
+                head, escape = 255, bytes((binding - 256,))
+            else:
+                head, escape = 255, bytes((255, binding - 512))
+            nibble = self._make_uint(capability.get('nibble', 0), bits=4, name=f'{name} nibble')
+            data = capability.get('data', b'')
+            if not isinstance(data, (bytes, bytearray)):
+                raise ProtocolError(f'{self.alias}: invalid {name} data: {data!r}, not bytes')
+            if binding == 255 and data:
+                raise ProtocolError(f'{self.alias}: invalid {name} data: {len(data)} octets, read as its escape')
+            body = escape + bytes(data)
+            if len(body) % 2 or len(body) > 30:
+                raise ProtocolError(f'{self.alias}: invalid {name} data: {len(body)} octets with its escape, '
+                                    'not an even count of up to 30')
+            contents += bytes((head, len(body) // 2 << 4 | nibble)) + body
+        if len(contents) == 2:
+            raise ProtocolError(f'{self.alias}: invalid {where}: extended, with the standard Length of 4')
+        return Schema_SCPSCapabilities(kind=code, length=2 + len(contents), contents=bytes(contents))
+
+    def _make_mode_snack(self, code: 'Enum_Option', opt: 'Optional[Data_SNACK]' = None, *,
+                         offset: 'int' = 0,
+                         size: 'int' = 0,
+                         bitvector: 'bytes' = b'',
+                         **kwargs: 'Any') -> 'Schema_SNACK':
+        """Make TCP selective negative acknowledgement option.
+
+        Args:
+            code: option code
+            opt: option data
+            offset: ``Hole1 Offset``, in maximum-segment-sized units
+            size: ``Hole1 Size``, in maximum-segment-sized units
+            bitvector: SNACK Bit-Vector, ``b''`` for none
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``offset`` or ``size`` does not fit 16 bits, or
+                ``bitvector`` is not :class:`bytes`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if opt is not None:
+            offset, size, bitvector = opt.offset, opt.size, opt.bitvector
+
+        where = f'[OptNo {code}]'
+        if not isinstance(bitvector, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: invalid {where} bitvector: {bitvector!r}, not bytes')
+        return Schema_SNACK(kind=code, length=6 + len(bitvector),
+                            offset=self._make_uint(offset, bits=16, name=f'{where} offset'),
+                            size=self._make_uint(size, bits=16, name=f'{where} size'), bitvector=bytes(bitvector))
+
+    def _make_mode_recbound(self, code: 'Enum_Option', opt: 'Optional[Data_RecordBoundary]' = None,
+                            **kwargs: 'Any') -> 'Schema_RecordBoundary':
+        """Make TCP record boundary option.
+
+        Args:
+            code: option code
+            opt: option data
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Schema_RecordBoundary(kind=code, length=2)
+
+    def _make_mode_correxp(self, code: 'Enum_Option', opt: 'Optional[Data_CorruptionExperienced]' = None,
+                           **kwargs: 'Any') -> 'Schema_CorruptionExperienced':
+        """Make TCP corruption experienced option.
+
+        Args:
+            code: option code
+            opt: option data
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Schema_CorruptionExperienced(kind=code, length=2)
 
     @keyword_aliases({'req_rate': 'rate', 'ttl_diff': 'diff'})
     def _make_mode_qs(self, code: 'Enum_Option', opt: 'Optional[Data_QuickStartResponse]' = None, *,

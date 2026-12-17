@@ -90,6 +90,10 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_mode_chkreq
    .. automethod:: _read_mode_chksum
    .. automethod:: _read_mode_sig
+   .. automethod:: _read_mode_scps
+   .. automethod:: _read_mode_snack
+   .. automethod:: _read_mode_recbound
+   .. automethod:: _read_mode_correxp
    .. automethod:: _read_mode_qs
    .. automethod:: _read_mode_timeout
    .. automethod:: _read_mode_ao
@@ -125,6 +129,10 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_mode_chkreq
    .. automethod:: _make_mode_chksum
    .. automethod:: _make_mode_sig
+   .. automethod:: _make_mode_scps
+   .. automethod:: _make_mode_snack
+   .. automethod:: _make_mode_recbound
+   .. automethod:: _make_mode_correxp
    .. automethod:: _make_mode_qs
    .. automethod:: _make_mode_timeout
    .. automethod:: _make_mode_ao
@@ -250,6 +258,45 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - it is read and built silently, as ``TCPOptionsField.m2i`` keeps an option
        ``TCPOptions`` does not name as octets (:file:`scapy/layers/inet.py`)
+   * - TCP, an SCPS Capabilities option, :meth:`TCP._read_mode_scps
+       <pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_scps>`
+     - unset
+     - in a SYN segment, a first one of a Length other than ``4`` or a later one
+       of ``4`` (CCSDS 714.0-B-2 section 3.2.5.1), ``SN2`` set without ``SN1``
+       (table 3-1), and an escaped extended capability that sets its reserved
+       bits or has no data to extend its identifier (section 3.2.5.2.5) each
+       warn on a parse and are refused on a construction
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_tcpopt_scps`` flags none of
+       these, an extended option with no standard one before it in the flow
+       marked illegal in its text alone (:file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``TCP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``TCPOptionsField.m2i`` keeps an option
+       ``TCPOptions`` does not name as octets (:file:`scapy/layers/inet.py`)
+   * - TCP, a SNACK option's bit-vector, :meth:`TCP._read_mode_snack
+       <pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_snack>`
+     - unset
+     - it is read and built silently, the octets past a Length of ``6``
+       (CCSDS 714.0-B-2 section 3.5.2.2.2)
+   * -
+     - ``wireshark``
+     - it warns on a parse, a rebuild and a construction, and is built, as
+       ``dissect_tcpopt_snack`` flags any Length other than ``6`` through
+       ``tcp_option_len_check`` (:issue:`3354`, :file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``TCP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``TCPOptionsField.m2i`` keeps an option
+       ``TCPOptions`` does not name as octets (:file:`scapy/layers/inet.py`)
 
 Header Schemas
 --------------
@@ -359,6 +406,22 @@ Header Schemas
    :show-inheritance:
 
    .. autoattribute:: digest
+
+.. autoclass:: pcapkit.protocols.transport.tcp.schema.SCPSCapabilities
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.schema.SNACK
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.schema.RecordBoundary
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.schema.CorruptionExperienced
+   :members:
+   :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.transport.tcp.schema.QuickStartResponse
    :members:
@@ -619,6 +682,30 @@ Data Models
    :show-inheritance:
 
    .. autoattribute:: digest
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.SCPSCapabilities
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.SCPSExtendedCapabilities
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.SCPSExtendedCapability
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.SNACK
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.RecordBoundary
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.CorruptionExperienced
+   :members:
+   :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.transport.tcp.data.QuickStartResponse
    :members:

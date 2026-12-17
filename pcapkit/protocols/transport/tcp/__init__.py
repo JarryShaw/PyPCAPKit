@@ -21,6 +21,7 @@ from pcapkit.protocols.transport.tcp.schema import CC as Schema_CC
 from pcapkit.protocols.transport.tcp.schema import MPTCP as Schema_MPTCP
 from pcapkit.protocols.transport.tcp.schema import MPTCPDSS as Schema_MPTCPDSS
 from pcapkit.protocols.transport.tcp.schema import SACK as Schema_SACK
+from pcapkit.protocols.transport.tcp.schema import SNACK as Schema_SNACK
 from pcapkit.protocols.transport.tcp.schema import TCP as Schema_TCP
 from pcapkit.protocols.transport.tcp.schema import AccurateECN as Schema_AccurateECN
 from pcapkit.protocols.transport.tcp.schema import \
@@ -30,6 +31,8 @@ from pcapkit.protocols.transport.tcp.schema import \
 from pcapkit.protocols.transport.tcp.schema import Authentication as Schema_Authentication
 from pcapkit.protocols.transport.tcp.schema import CCEcho as Schema_CCEcho
 from pcapkit.protocols.transport.tcp.schema import CCNew as Schema_CCNew
+from pcapkit.protocols.transport.tcp.schema import \
+    CorruptionExperienced as Schema_CorruptionExperienced
 from pcapkit.protocols.transport.tcp.schema import Echo as Schema_Echo
 from pcapkit.protocols.transport.tcp.schema import EchoReply as Schema_EchoReply
 from pcapkit.protocols.transport.tcp.schema import \
@@ -57,8 +60,10 @@ from pcapkit.protocols.transport.tcp.schema import \
 from pcapkit.protocols.transport.tcp.schema import \
     PartialOrderServiceProfile as Schema_PartialOrderServiceProfile
 from pcapkit.protocols.transport.tcp.schema import QuickStartResponse as Schema_QuickStartResponse
+from pcapkit.protocols.transport.tcp.schema import RecordBoundary as Schema_RecordBoundary
 from pcapkit.protocols.transport.tcp.schema import SACKBlock as Schema_SACKBlock
 from pcapkit.protocols.transport.tcp.schema import SACKPermitted as Schema_SACKPermitted
+from pcapkit.protocols.transport.tcp.schema import SCPSCapabilities as Schema_SCPSCapabilities
 from pcapkit.protocols.transport.tcp.schema import Timestamps as Schema_Timestamps
 from pcapkit.protocols.transport.tcp.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.protocols.transport.tcp.schema import UserTimeout as Schema_UserTimeout
@@ -69,6 +74,7 @@ from pcapkit.protocols.transport.tcp.data import CC as Data_CC
 from pcapkit.protocols.transport.tcp.data import MPTCP as Data_MPTCP
 from pcapkit.protocols.transport.tcp.data import MPTCPDSS as Data_MPTCPDSS
 from pcapkit.protocols.transport.tcp.data import SACK as Data_SACK
+from pcapkit.protocols.transport.tcp.data import SNACK as Data_SNACK
 from pcapkit.protocols.transport.tcp.data import TCP as Data_TCP
 from pcapkit.protocols.transport.tcp.data import AccurateECN as Data_AccurateECN
 from pcapkit.protocols.transport.tcp.data import AlternateChecksumData as Data_AlternateChecksumData
@@ -77,6 +83,7 @@ from pcapkit.protocols.transport.tcp.data import \
 from pcapkit.protocols.transport.tcp.data import Authentication as Data_Authentication
 from pcapkit.protocols.transport.tcp.data import CCEcho as Data_CCEcho
 from pcapkit.protocols.transport.tcp.data import CCNew as Data_CCNew
+from pcapkit.protocols.transport.tcp.data import CorruptionExperienced as Data_CorruptionExperienced
 from pcapkit.protocols.transport.tcp.data import Echo as Data_Echo
 from pcapkit.protocols.transport.tcp.data import EchoReply as Data_EchoReply
 from pcapkit.protocols.transport.tcp.data import EncryptionNegotiation as Data_EncryptionNegotiation
@@ -108,8 +115,14 @@ from pcapkit.protocols.transport.tcp.data import \
 from pcapkit.protocols.transport.tcp.data import \
     PartialOrderServiceProfile as Data_PartialOrderServiceProfile
 from pcapkit.protocols.transport.tcp.data import QuickStartResponse as Data_QuickStartResponse
+from pcapkit.protocols.transport.tcp.data import RecordBoundary as Data_RecordBoundary
 from pcapkit.protocols.transport.tcp.data import SACKBlock as Data_SACKBlock
 from pcapkit.protocols.transport.tcp.data import SACKPermitted as Data_SACKPermitted
+from pcapkit.protocols.transport.tcp.data import SCPSCapabilities as Data_SCPSCapabilities
+from pcapkit.protocols.transport.tcp.data import \
+    SCPSExtendedCapabilities as Data_SCPSExtendedCapabilities
+from pcapkit.protocols.transport.tcp.data import \
+    SCPSExtendedCapability as Data_SCPSExtendedCapability
 from pcapkit.protocols.transport.tcp.data import Timestamps as Data_Timestamps
 from pcapkit.protocols.transport.tcp.data import UnassignedOption as Data_UnassignedOption
 from pcapkit.protocols.transport.tcp.data import UserTimeout as Data_UserTimeout

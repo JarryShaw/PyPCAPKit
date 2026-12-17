@@ -36,10 +36,10 @@ __tier__ = 'LATEST'
 #: The codes some Length of which each list reports, by family.
 FIXED = {
     'tcp-option': {
-        'CC', 'CC_ECHO', 'CC_NEW', 'Echo', 'Echo_Reply', 'MD5_Signature_Option', 'Maximum_Segment_Size',
-        'Partial_Order_Connection_Permitted', 'Partial_Order_Service_Profile', 'Quick_Start_Response',
-        'SACK_Permitted', 'TCP_Alternate_Checksum_Request', 'Timestamps',
-        'User_Timeout_Option', 'Window_Scale',
+        'CC', 'CC_ECHO', 'CC_NEW', 'Corruption_experienced', 'Echo', 'Echo_Reply', 'MD5_Signature_Option',
+        'Maximum_Segment_Size', 'Partial_Order_Connection_Permitted', 'Partial_Order_Service_Profile',
+        'Quick_Start_Response', 'Record_Boundaries', 'SACK_Permitted', 'Selective_Negative_Acknowledgements',
+        'TCP_Alternate_Checksum_Request', 'Timestamps', 'User_Timeout_Option', 'Window_Scale',
     },
     'tcp-mptcp': {
         'ADD_ADDR', 'DSS', 'MP_CAPABLE', 'MP_FAIL', 'MP_FASTCLOSE', 'MP_JOIN', 'MP_PRIO', 'MP_TCPRST', 'REMOVE_ADDR',
