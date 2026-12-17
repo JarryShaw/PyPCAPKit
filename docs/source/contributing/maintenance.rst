@@ -345,9 +345,10 @@ From the cross-review to the merge:
 The steps that the graphs compress:
 
 *  **Verifying a worker** means reading its diff with three dots against the merge
-   base, re-running its tests from inside its tree, and taking the fix out of
-   :file:`pcapkit/` to watch the new tests fail, as :ref:`test-coverage` asks. The
-   coordinator commits from a tree of its own, never inside a live agent's worktree.
+   base, re-running its tests from inside its tree, and watching the new tests fail
+   with the fix taken out of :file:`pcapkit/`, or catch a named mutation where the
+   behaviour already holds, as :ref:`test-coverage` asks. The coordinator commits from
+   a tree of its own, never inside a live agent's worktree.
 *  **The pull request** follows :file:`.github/PULL_REQUEST_TEMPLATE.md`, ticking only
    what holds. The changelog box holds when the pull request describes its
    user-visible change and keeps :file:`docs/source/changelog/` and
@@ -646,7 +647,8 @@ Briefs
 *  the test recipe: one module per process, run from inside the worktree with
    ``pcapkit.__file__`` asserted to resolve there -- an editable install of the shared
    checkout otherwise wins -- under the soft file-size cap, plus the standing guard
-   modules and a scratch revert of :file:`pcapkit/` proving each new test fails;
+   modules and a scratch revert of :file:`pcapkit/` proving each new test fails, or a
+   named mutation it catches where the behaviour already holds;
 *  the rules: one squashed commit on its own branch, its conventional subject ending
    ``(#N)``, or ``(#A, #B)`` for a pair; the Actions queue under the new-pull-request
    threshold before the push, or a stop reported as *held*; then the push and a pull
@@ -659,8 +661,8 @@ Briefs
    pattern; labels are set by hand, and one login posts everything;
 *  the parallel streams and the files each owns, which are off limits;
 *  the prose budget -- the documentation rules apply to code comments too;
-*  what to report: the sha, what changed and why, the tests that fail on the base,
-   anything of doubtful scope, and every ``UNVERIFIED`` item.
+*  what to report: the sha, what changed and why, the tests that fail on the base or
+   catch a named mutation, anything of doubtful scope, and every ``UNVERIFIED`` item.
 
 **A reviewer brief carries**: the head sha and the tree to read, read-only; a model
 other than the author's -- a worker run without a model override inherits the
