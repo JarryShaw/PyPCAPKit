@@ -373,6 +373,8 @@ class TCP(AppType):
          - [TCP] HomeWizard Local API
        * - ``hpdeviceinfo``
          - [TCP] The service provides information about connected HP devices
+       * - ``http-qsl``
+         - [TCP] HTTP over QSL (Quantum Secure Layer)
        * - ``https``
          - [TCP] HTTP over SSL/TLS
        * - ``hue``
