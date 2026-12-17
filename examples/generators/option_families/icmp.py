@@ -213,6 +213,11 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Type.ILNPv6_Locator_Update_Message: {'locators': [
             {'locator': 0x20010DB800000001, 'preference': 10, 'lifetime': 3600},
         ]},
+        # A seed of the IPv6 Source Address buffering one message, and a 16-bit
+        # seed buffering none [RFC 7731 section 6.3].
+        Enum_Type.MPL_Control_Message: {'seeds': [
+            {'min_seqno': 1, 'buffered': b'\x80'}, {'min_seqno': 2, 'seed_id': 0x1234},
+        ]},
         # A probe of an interface of the proxy node, by name [RFC 8335 section 2].
         Enum_Type.Extended_Echo_Request: {'id': 0x1234, 'seq': 1, 'local': True, 'extension': {'objects': [
             {'class_num': 3, 'name': 'eth0'},

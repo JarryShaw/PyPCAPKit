@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from pcapkit.const.icmpv6.router_preference import RouterPreference as Enum_RouterPreference
     from pcapkit.const.icmpv6.type import Type as Enum_Type
     from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
+    from pcapkit.const.ipv6.seed_id import SeedID
     from pcapkit.corekit.checksum.internet import ChecksumStatus
     from pcapkit.corekit.infoclass import OrderedMultiInfo
     from pcapkit.corekit.multidict import OrderedMultiDict
@@ -28,9 +29,9 @@ __all__ = [
     'ParameterProblem', 'Echo', 'MLDv1', 'MLDv2Query', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
     'Redirect', 'InverseNeighborDiscovery', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
-    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
-    'MulticastAddressRecord', 'ILNPLocator',
+    'MulticastAddressRecord', 'ILNPLocator', 'MPLSeedInfo',
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
@@ -648,6 +649,49 @@ class ILNPv6LocatorUpdate(ICMPv6):
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      num_locs: 'int', operation: 'int', reserved: 'bytes', locators: 'tuple[ILNPLocator, ...]',  # pylint: disable=unused-argument
                      data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class MPLSeedInfo(Data):
+    """Data model for an MPL Seed Info of an MPL Control Message (:rfc:`7731#section-6.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: min-seqno, the lower-bound sequence number for the MPL Seed.
+    min_seqno: 'int'
+    #: S, the length of the seed-id.
+    seed_type: 'SeedID'
+    #: seed-id; :data:`None` where :attr:`seed_type` names the IPv6 Source
+    #: Address, which is then the seed-id.
+    seed_id: 'Optional[int]'
+    #: buffered-mpl-messages, whose i-th bit is set where the Buffered Message
+    #: Set holds sequence number min-seqno + i.
+    buffered: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, min_seqno: 'int', seed_type: 'SeedID', seed_id: 'Optional[int]',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
+                     buffered: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class MPLControlMessage(ICMPv6):
+    """Data model for ICMPv6 MPL Control Message (type 159).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: MPL Seed Info entries; none where they are not read, see
+    #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mpl_control_message`.
+    seeds: 'tuple[MPLSeedInfo, ...]'
+    #: Octets in place of the entries where they are not read, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     seeds: 'tuple[MPLSeedInfo, ...]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @info_final

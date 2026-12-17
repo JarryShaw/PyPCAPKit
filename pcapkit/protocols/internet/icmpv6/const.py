@@ -9,7 +9,7 @@ from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 
 __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENGTH', 'IND_REQUIRED_OPTIONS',
-           'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET']
+           'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'MPL_SEED_ID_LENGTH']
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).
@@ -80,6 +80,11 @@ ND_OPTIONS_OFFSET = {
     Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: 8,
     Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 8,
 }
+
+#: Octets of an MPL Seed Info's seed-id, by its S field (:rfc:`7731#section-6.3`).
+#:
+#: .. versionadded:: 1.13.0
+MPL_SEED_ID_LENGTH = (0, 2, 8, 16)
 
 #: Wireshark's ``MAX_DNAME_LEN``, the octets ``expand_dns_name``
 #: (:file:`epan/dissectors/packet-dns.c`) writes a name into, its NUL included,
