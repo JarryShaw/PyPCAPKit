@@ -164,6 +164,8 @@ REFUSED = {
                    'reads its layout by its Version Number, which the cut leaves as zero'),
     'NTPMESSAGE': ('NTPMessage.read', (r'^NTP: unsupported version: 0$',),
                    'reads its layout by its Version Number, which the cut leaves as zero'),
+    'RSVP': ('RSVP.read', (r'^RSVP: invalid format: \d+ octet\(s\) for the header$',),
+             'reads its message by the RSVP Length the cut leaves out'),
     'SIMCO': ('SIMCO.read', (r'^SIMCO: invalid format: \d+ octet\(s\) for the header$',),
               'reads its message by the Message Length the cut leaves out'),
     'SSLV3': ('SSL._validate_tls_record', (r'^SSLv3: invalid format: unrecognised content type 0$',

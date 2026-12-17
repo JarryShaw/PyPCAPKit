@@ -27,6 +27,7 @@ _OVER_IPV4 = frozenset({
     4,    # IPv4
     6,    # TCP
     17,   # UDP
+    46,   # RSVP
     47,   # GRE
     50,   # ESP
     51,   # AH
@@ -81,6 +82,9 @@ def _payload(code: 'int') -> 'bytes':
     if code == TransType.IPv6_Frag:
         from pcapkit.protocols.internet.ipv6_frag.protocol import IPv6_Frag
         return bytes(IPv6_Frag.from_fields(next=17, id=1, offset=0, mf=False, payload=_udp(9999)))
+    if code == TransType.RSVP:
+        from pcapkit.protocols.application.rsvp.protocol import RSVP
+        return bytes(RSVP.from_fields())
     if code == TransType.GRE:
         from pcapkit.protocols.link.gre.protocol import GRE
         return bytes(GRE.from_fields(protocol_type=0x0800, payload=_ip4(6, _tcp(9999))))
@@ -176,6 +180,7 @@ PINNED_TARGETS = {
     'internet/IPv6_ICMP': ('pcapkit.protocols.internet.icmpv6.protocol', 'ICMPv6'),
     'internet/IPv6_Route': ('pcapkit.protocols.internet.ipv6_route.protocol', 'IPv6_Route'),
     'internet/IPv6_Frag': ('pcapkit.protocols.internet.ipv6_frag.protocol', 'IPv6_Frag'),
+    'internet/RSVP': ('pcapkit.protocols.application.rsvp.protocol', 'RSVP'),
     'internet/GRE': ('pcapkit.protocols.link.gre.protocol', 'GRE'),
     'internet/ESP': ('pcapkit.protocols.internet.esp.protocol', 'ESP'),
     'internet/AH': ('pcapkit.protocols.internet.ah.protocol', 'AH'),

@@ -158,6 +158,7 @@ Each layer's protocols subclass its base, directly or through a family:
        :class:`~pcapkit.protocols.application.nntp.protocol.NNTP`,
        :class:`~pcapkit.protocols.application.pop3.protocol.POP3`,
        :class:`~pcapkit.protocols.application.radius.protocol.RADIUS`,
+       :class:`~pcapkit.protocols.application.rsvp.protocol.RSVP`,
        :class:`~pcapkit.protocols.application.simco.protocol.SIMCO`,
        :class:`~pcapkit.protocols.application.smtp.protocol.SMTP`,
        :class:`~pcapkit.protocols.application.ssh.protocol.SSH`

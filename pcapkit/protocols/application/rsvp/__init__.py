@@ -1,0 +1,27 @@
+# -*- coding: utf-8 -*-
+# pylint: disable=unused-import
+"""RSVP - Resource ReSerVation Protocol
+==========================================
+
+.. module:: pcapkit.protocols.application.rsvp
+
+:mod:`pcapkit.protocols.application.rsvp` holds the dissector,
+:class:`~pcapkit.protocols.application.rsvp.protocol.RSVP`, in
+:mod:`~pcapkit.protocols.application.rsvp.protocol`, its header schema in
+:mod:`~pcapkit.protocols.application.rsvp.schema` and its data models in
+:mod:`~pcapkit.protocols.application.rsvp.data`.
+
+Its schema and data classes are importable as ``Schema_*`` and ``Data_*``.
+
+.. versionadded:: 1.13.0
+
+"""
+from pcapkit.protocols.application.rsvp.protocol import RSVP
+
+# Header Schemas
+from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
+
+# Data Models
+from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
+
+__all__ = ['RSVP']
