@@ -56,6 +56,7 @@ from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_Mobilit
 from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN,
                                                      DUPLICATE_ADDRESS_OPTIONS_OFFSET,
+                                                     DUPLICATE_ADDRESS_ROVR_LENGTH,
                                                      IND_REQUIRED_OPTIONS, MIPV6_FIXED_LENGTH,
                                                      MLD_FIXED_LENGTH, MLDV2_QUERY_SOURCES_OFFSET,
                                                      MPL_SEED_ID_LENGTH, ND_MESSAGE_TYPES,
@@ -203,7 +204,8 @@ from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_Time
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_UnknownOption
 from pcapkit.protocols.internet.icmpv6.schema import (_mldv2_record_overrun,
-                                                      _wireshark_additional_data, nd_option_octets)
+                                                      _wireshark_additional_data,
+                                                      duplicate_address_edar, nd_option_octets)
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
@@ -671,9 +673,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 and len(data) < 8):
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} octet(s) hold no '
                                 'Qtype and Flags')
-        # NOTE: An ND, MLD, Home Agent Address Discovery or Duplicate Address message its frame declares short of its
-        # fixed part is cut there, as a capture cut is (#3516, #3523, #3751, #3753): short of the ICMPv6 header,
-        # ``Raw`` (#1170).
+        # NOTE: A message its frame declares short of its fixed part is cut there, as a capture cut is (#3516, #3523,
+        # #3751, #3753): short of the ICMPv6 header, ``Raw`` (#1170).
         fixed = fixed or self._fixed_part(kind, data)
         declared = bool(frame_depth.get()) and length is not None and length < fixed
         if declared and cast('int', length) < 4:
@@ -844,9 +845,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         code_val = self._make_uint(code, bits=8, name='code')
 
         if isinstance(body, bytes):
-            # NOTE: An ND, MLD, Home Agent Address Discovery or Duplicate Address body ends with its octets, so one
-            # short of its fixed part reads as cut there, for ``unpack`` to refuse (#3516, #3523, #3751, #3753); the
-            # last is laid out by ``code``.
+            # NOTE: A body with a fixed part, which ``code`` sizes for a Duplicate Address one, ends with its octets,
+            # so one short of it reads as cut there, for ``unpack`` to refuse (#3516, #3523, #3751, #3753).
             ended = (type_val in ND_OPTIONS_OFFSET or type_val in MLD_FIXED_LENGTH or type_val in MIPV6_FIXED_LENGTH
                      or self._fixed_part(type_val, b''))
             packet = {'type': type_val, 'code': code, **({'__data_end__': True} if ended else {})}
@@ -4781,8 +4781,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         see :func:`~pcapkit.protocols.internet.icmpv6.schema.duplicate_address_edar`:
         ``data`` alone is the body of a Code Suffix sizing no ROVR, ``p_field``
         or a prefix field makes an EDAR, of P-Field 3 where ``p_field`` is not
-        given, and other fields a message with a Status. A field not given is
-        zero, and the ROVR eight octets. Under
+        given, and ``status`` a message with a Status. What they leave open
+        the Code lays out, a field not given zero: the ROVR is as long as the
+        Code Suffix sizes it, a message given no ``status``, ``p_field`` or
+        prefix field is an EDAR of P-Field 0 where the Code lays one out, and
+        one given no field is empty where the Code Suffix sizes no ROVR. Under
         :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as
         ``dissect_icmpv6`` reads them, ``status`` takes its whole octet and
         ``data`` given with other fields follows the Registered Address.
@@ -4827,6 +4830,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         fields = (status, p_field, reserved, tid, lifetime, rovr, address, prefix, prefix_reserved, prefix_length,
                   options)
         wireshark, laid = config.MIMIC == 'wireshark', any(field is not None for field in fields)
+        # NOTE: The Code lays out what the fields given leave open, as a parse reads it (#3753).
+        code = int(self._message_code or 0)
+        coded = duplicate_address_edar({'type': type, 'code': code})
+        size = DUPLICATE_ADDRESS_ROVR_LENGTH.get(code & 0x0F, 8)
+        if data is None and not laid and coded is None:
+            data = b''
         if data is not None and not (wireshark and laid):
             if laid:
                 raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid fields: data is the whole body')
@@ -4837,6 +4846,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                 'its whole octet, and no options follow the Registered Address')
         last = prefix is not None or prefix_reserved is not None or prefix_length is not None
         p_val = 3 if p_field is None and last else p_field
+        if p_val is None and status is None and coded:
+            p_val = 0
         if p_val is not None and (type == Enum_Type.Duplicate_Address_Confirmation or status is not None):
             raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid fields: only an EDAR has a P-Field or '
                                 'Prefix, and it has no Status')
@@ -4862,8 +4873,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             flags=flags,
             tid=self._make_uint(tid or 0, bits=8, name='tid'),
             lifetime=self._make_uint(lifetime or 0, bits=16, name='lifetime'),
-            rovr=bytes(8) if rovr is None else self._make_octets(
-                rovr, size=len(rovr) if isinstance(rovr, (bytes, bytearray)) else 8, name='rovr'),
+            rovr=bytes(size) if rovr is None else self._make_octets(
+                rovr, size=len(rovr) if isinstance(rovr, (bytes, bytearray)) else size, name='rovr'),
             address=None if p_val == 3 else cast('IPv6Address', parse_ip_address(
                 '::' if address is None else address, f'{self.alias}: [TypeNo {type}] address', 6)),
             prefix=octets[:15] if p_val == 3 else None,

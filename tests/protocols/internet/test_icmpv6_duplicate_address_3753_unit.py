@@ -216,16 +216,30 @@ class MakeTests(unittest.TestCase):
                                               body=octets[4:] if raw else body)
                     self.assertEqual(bytes(made).hex(), octets.hex())
 
+    def test_no_field_is_laid_out_by_the_code(self) -> None:
+        """A message given no field is laid out as its Code lays it out, at every Code, and reads back byte-exactly."""
+        from pcapkit.protocols.internet.icmpv6.const import DUPLICATE_ADDRESS_OPTIONS_OFFSET
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+        for type_, code, value in itertools.product((157, 158), range(256), VALUES):
+            with self.subTest(type=type_, code=code, mimic=value), mimic(value):
+                with reported() as messages:
+                    octets = bytes(ICMPv6.from_fields(type=type_, code=code, body={}))
+                    again = bytes(ICMPv6.from_data(ICMPv6(io.BytesIO(octets), len(octets)).info))
+                self.assertEqual((octets[:2], len(octets), again.hex(), messages),
+                                 (bytes([type_, code]), DUPLICATE_ADDRESS_OPTIONS_OFFSET.get(code & 0x0F, 4),
+                                  octets.hex(), []))
+
     def test_refusals(self) -> None:
         """Fields the Code does not lay out, or out of range, are refused, under ``wireshark`` as it reads them."""
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.utilities.exceptions import ProtocolError
 
         for value, type_, code, body, reason in (
-                (None, 157, 1, {}, 'Code 1 lays out a P-Field and a ROVR of 8 octets'),
+                (None, 157, 1, {'status': 0}, 'Code 1 lays out a P-Field and a ROVR of 8 octets'),
                 (None, 157, 0, {'p_field': 0}, 'Code 0 lays out a Status and a ROVR of 8 octets'),
-                (None, 157, 2, {'p_field': 0}, 'Code 2 lays out a P-Field and a ROVR of 16 octets'),
-                (None, 157, 5, {}, 'Code 5 sizes no ROVR, so its body is its octets alone'),
+                (None, 157, 2, {'p_field': 0, 'rovr': EUI}, 'Code 2 lays out a P-Field and a ROVR of 16 octets'),
+                (None, 157, 5, {'tid': 1}, 'Code 5 sizes no ROVR, so its body is its octets alone'),
                 (None, 157, 0, {'data': b''}, 'Code 0 lays out a Status'),
                 (None, 157, 5, {'data': b'', 'tid': 1}, 'invalid fields: data is the whole body'),
                 (None, 158, 1, {'p_field': 0}, 'only an EDAR has a P-Field or Prefix'),
