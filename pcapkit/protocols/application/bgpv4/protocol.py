@@ -635,6 +635,10 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
     than the fixed fields of its Type, an OPEN of a version other than 4, and an
     Optional Parameter, Withdrawn Routes, path attributes or a path attribute
     running past what holds them are refused, as no layout is known past them.
+    A message opening its segment that the capture cut short, inside a frame whose
+    lengths hold it, is read, the octets past its header kept as captured, zeros
+    past the cut, and not by its Type, and rebuilt as captured (:issue:`3842`);
+    parsed on its own, one the data ends inside is refused (:issue:`3835`).
 
     A message breaking one of these format and value rules warns on a parse and
     is refused on a construction, as :ref:`rfc-conformance` has it:
@@ -838,16 +842,18 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             length = len(self)
         schema = self.__header__
 
-        # NOTE: A cut or a short segment leaves no layout to read the message by, so it is
-        # refused wherever it falls, the header or the message past it.
+        # NOTE: A cut in the header or a short segment leaves no layout to read the message by,
+        # and a Length past the octets on the wire no end, so each is refused; on its own, the
+        # wire ends with the data (#3835). A cut in a message the wire holds is the short read's:
+        # its octets are kept as read, zeros past the cut, as a cut HTTP/2 DATA frame's are (#3842).
         cut = schema.__dict__.get('__short_read__')
         if (cut is not None and cut[0] != 'message') or length < BGP_HEADER_LENGTH:
             raise ProtocolError(f'{self.alias}: invalid format: {min(length, len(self))} octet(s) for the header')
         if schema.length < BGP_HEADER_LENGTH:
             raise ProtocolError(f'{self.alias}: invalid length: {schema.length}')
-        if cut is not None or schema.length > length:
-            raise ProtocolError(f'{self.alias}: length {schema.length} past the {min(length, len(self))} '
-                                'octet(s) on the wire')
+        if schema.length > length:
+            raise ProtocolError(f'{self.alias}: length {schema.length} past the {length} octet(s) on the wire')
+        octets = schema.message if cut is None else schema.message[:cut[1]]
         type_ = schema.type
         if len(schema.message) < BGP_MINIMUM.get(int(type_), 0):
             raise ProtocolError(f'{self.alias}: [Type {int(type_)}] invalid length: {schema.length}')
@@ -859,8 +865,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                           mimic=self._mimic(wireshark=None if chained else 'refuse', scapy='refuse'))
         if type_.name == 'Unassigned' or type_.name.startswith('Reserved'):
             # NOTE: Wireshark reads Type 6 as a dynamic capability message, and Type 128 as a
-            # ROUTE-REFRESH.
-            verdict = self._mimic_bgp_message(int(type_), schema.length, schema.message) \
+            # ROUTE-REFRESH, as far as the capture holds it.
+            verdict = self._mimic_bgp_message(int(type_), schema.length, octets) \
                 if config.MIMIC == 'wireshark' else 'accept'  # type: Verdict
             nonconforming(f'{self.alias}: invalid message type: {int(type_)}', mimic=self._mimic(wireshark=verdict))
         self._check_bgp_length(type_, schema.length)
@@ -869,7 +875,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             marker=schema.marker,
             length=schema.length,
             type=type_,
-            message=self._read_bgp_message(type_, schema.message),
+            message=self._read_bgp_message(type_, octets) if cut is None else schema.message,
         )
         # NOTE: The rest of the segment may open with a further message (#2536).
         return self._decode_next_layer(bgp, -1, length - schema.length)
