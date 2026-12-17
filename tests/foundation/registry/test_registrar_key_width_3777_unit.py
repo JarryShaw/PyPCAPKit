@@ -47,6 +47,7 @@ UDP = 'pcapkit.protocols.transport.udp.protocol:UDP'
 DCCP = 'pcapkit.protocols.transport.dccp.protocol:DCCP'
 SCTP = 'pcapkit.protocols.transport.sctp.protocol:SCTP'
 IPX = 'pcapkit.protocols.internet.ipx.protocol:IPX'
+MPLS = 'pcapkit.protocols.link.mpls.protocol:MPLS'
 LOOPBACK = 'pcapkit.protocols.link.loopback.protocol:Loopback'
 FRAD = 'pcapkit.protocols.link.frad.protocol:FRAD'
 NETLINK = 'pcapkit.protocols.link.netlink.protocol:Netlink'
@@ -59,6 +60,7 @@ OWNERS = {
     DCCP: (16, 'AppType'),                    # RFC 4340 s5.1, Source and Destination Ports
     SCTP: (32, 'PayloadProtocolIdentifier'),  # RFC 9260 s3.3.1, Payload Protocol Identifier
     IPX: (8, 'Packet'),                       # the one-octet Packet Type at offset 5
+    MPLS: (20, 'Label'),                      # RFC 3032 s2.1, Label (#3788)
     LOOPBACK: (32, None),                     # LINKTYPE_NULL's 4-octet address family
     FRAD: (8, None),                          # RFC 2427 s3, the one-octet NLPID
     NETLINK: (16, None),                      # RFC 3549 s2.3.2, Type
@@ -73,6 +75,7 @@ REGISTRARS = (
     ('register_apptype', (TCP, UDP), {'transport': ['tcp', 'udp']}),
     ('register_sctp', (SCTP,), {}),
     ('register_ipx', (IPX,), {}),
+    ('register_mpls', (MPLS,), {}),
     ('register_loopback', (LOOPBACK,), {}),
     ('register_frad', (FRAD,), {}),
     ('register_netlink', (NETLINK,), {}),

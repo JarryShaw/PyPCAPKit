@@ -459,7 +459,8 @@ def register_mpls(code: 'Enum_MPLS_Label | int',
     Raises:
         RegistryError: If ``code`` is neither a :class:`~pcapkit.const.mpls.label.Label`
             member nor an :class:`int` (a :class:`bool` is not accepted, even
-            though it is one), or ``protocol`` is not a
+            though it is one), or is an :class:`int` outside the 20-bit Label's
+            ``0`` to ``1048575``, or ``protocol`` is not a
             :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass.
 
     .. versionadded:: 1.13.0

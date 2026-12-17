@@ -73,6 +73,7 @@ and 30 bits, as :rfc:`9994#section-13.2.1` counts them.
 
    .. autoattribute:: __proto__
       :no-value:
+   .. autoattribute:: __proto_bits__
    .. autoattribute:: __proto_key__
       :no-value:
 
