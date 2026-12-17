@@ -322,13 +322,15 @@ class EchoTests(unittest.TestCase):
                 (0b100_11_010, b'\xab\xcd', (4, 3, False, True, False)),
         ):
             packet = bytes([161, 2, 0, 0, 0x12, 0x34, 1, flags]) + data
-            with self.subTest(flags=bin(flags)), collect_protocol_warnings() as messages:
-                layer = parse(packet)
-                info = layer.info
-                self.assertEqual((info.code, info.id, info.seq, info.state, info.reserved, info.active, info.ipv4,
-                                  info.ipv6, info.data, messages), (2, 0x1234, 1, *fields, data, []))
-                self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()),
-                                 (packet.hex(), packet.hex()))
+            with self.subTest(flags=bin(flags)):
+                with collect_protocol_warnings() as messages:
+                    layer = parse(packet)
+                    info = layer.info
+                    self.assertEqual((info.code, info.id, info.seq, info.state, info.reserved, info.active, info.ipv4,
+                                      info.ipv6, info.data), (2, 0x1234, 1, *fields, data))
+                    self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()),
+                                     (packet.hex(), packet.hex()))
+                self.assertEqual(messages, [])
         made = ICMPv6.from_fields(type=161, code=0, body={'id': 0x1234, 'seq': 1, 'active': True, 'ipv6': True})
         self.assertEqual(made.data.hex(), bytes([161, 0, 0, 0, 0x12, 0x34, 1, 0b000_00_101]).hex())
 

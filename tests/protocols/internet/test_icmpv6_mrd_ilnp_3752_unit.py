@@ -114,17 +114,19 @@ class MulticastRouterDiscoveryTests(unittest.TestCase):
 
         for data in (b'', b'\xaa\xbb'):  # octets past the fixed format are ignored (RFC 4286 section 2)
             packet = advertisement(20, data)
-            with self.subTest(data=data), collect_protocol_warnings() as messages:
-                layer = parse(packet)
-                info = layer.info
-                self.assertIsInstance(info, MulticastRouterAdvertisement)
-                self.assertEqual((info.code, info.interval, info.query_interval, info.robustness, info.data,
-                                  messages), (20, 20, 125, 2, data, []))
-                self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()),
-                                 (packet.hex(), packet.hex()))
-                made = ICMPv6.from_fields(type=151, code=20, body={'interval': 20, 'query_interval': 125,
-                                                                   'robustness': 2, 'data': data})
-                self.assertEqual(made.data.hex(), packet.hex())
+            with self.subTest(data=data):
+                with collect_protocol_warnings() as messages:
+                    layer = parse(packet)
+                    info = layer.info
+                    self.assertIsInstance(info, MulticastRouterAdvertisement)
+                    self.assertEqual((info.code, info.interval, info.query_interval, info.robustness, info.data),
+                                     (20, 20, 125, 2, data))
+                    self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()),
+                                     (packet.hex(), packet.hex()))
+                    made = ICMPv6.from_fields(type=151, code=20, body={'interval': 20, 'query_interval': 125,
+                                                                       'robustness': 2, 'data': data})
+                    self.assertEqual(made.data.hex(), packet.hex())
+                self.assertEqual(messages, [])
 
     def test_an_interval_other_than_the_code_is_refused(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -141,15 +143,17 @@ class MulticastRouterDiscoveryTests(unittest.TestCase):
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
         for packet in (bytes([152, 7, 0, 0]), bytes([153, 0, 0, 0, 0xcc, 0xdd])):
-            with self.subTest(type=packet[0]), collect_protocol_warnings() as messages:
-                layer = parse(packet)
-                info = layer.info
-                self.assertIsInstance(info, MulticastRouterDiscovery)
-                self.assertEqual((info.code, info.data, messages), (packet[1], packet[4:], []))
-                self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()),
-                                 (packet.hex(), packet.hex()))
-                made = ICMPv6.from_fields(type=packet[0], code=packet[1], body={'data': packet[4:]})
-                self.assertEqual(made.data.hex(), packet.hex())
+            with self.subTest(type=packet[0]):
+                with collect_protocol_warnings() as messages:
+                    layer = parse(packet)
+                    info = layer.info
+                    self.assertIsInstance(info, MulticastRouterDiscovery)
+                    self.assertEqual((info.code, info.data), (packet[1], packet[4:]))
+                    self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()),
+                                     (packet.hex(), packet.hex()))
+                    made = ICMPv6.from_fields(type=packet[0], code=packet[1], body={'data': packet[4:]})
+                    self.assertEqual(made.data.hex(), packet.hex())
+                self.assertEqual(messages, [])
 
 
 class LocatorUpdateTests(unittest.TestCase):

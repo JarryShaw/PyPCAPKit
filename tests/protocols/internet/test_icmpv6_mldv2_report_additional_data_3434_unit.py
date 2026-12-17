@@ -240,9 +240,10 @@ class TheInstalledScapyTests(unittest.TestCase):
         cases = [(report(*each) + tail, each, tail) for each in heads for tail, _ in TAILS]
         cases += [(report(*each, count=len(each) + 1) + left, each, left) for each in heads[1:] for left in LEFT]
         for raw, each, tail in cases:
-            with self.subTest(records=len(each), tail=tail.hex()), mimic('scapy'), reported() as messages:
-                records, data = self.theirs(raw)
-                ours = ICMPv6(io.BytesIO(raw), len(raw)).info
+            with self.subTest(records=len(each), tail=tail.hex()), mimic('scapy'):
+                with reported() as messages:
+                    records, data = self.theirs(raw)
+                    ours = ICMPv6(io.BytesIO(raw), len(raw)).info
                 self.assertEqual(messages, [])
                 self.assertEqual(ours.data.hex(), tail.hex())
                 self.assertEqual(records[:len(each)], list(each))
