@@ -827,7 +827,7 @@ Merges, tags and releases are the owner’s alone.</p></td>
 <tr class="row-odd"><td><p>Coordinator</p></td>
 <td><p>The session’s main thread. Runs the loops below, dispatches, verifies every
 agent claim before acting on it, and <strong>alone</strong> sets labels, posts comments and
-pushes straight to <code class="docutils literal notranslate"><span class="pre">main</span></code>.</p></td>
+pushes straight to <code class="docutils literal notranslate"><span class="pre">main</span></code> or <code class="docutils literal notranslate"><span class="pre">develop</span></code>.</p></td>
 <td><p>Does the hands-on work itself – edits, test runs and investigations go to
 agents – or merges, tags or releases.</p></td>
 </tr>
@@ -1087,8 +1087,8 @@ reporting the pull request as ready.</p>
     </pre></section>
 <section id="the-pull-request-lifecycle">
 <h2>The Pull Request Lifecycle<a class="headerlink" href="#the-pull-request-lifecycle" title="Link to this heading">¶</a></h2>
-<img alt="Flowchart from an issue labelled pending through a dispatched worker's commit, the docs-only and Actions-queue checks and the pushed pull request, to the coordinator's verification, which sends the work back, pushes it straight to main or starts a cross-review" class="only-light" src="../_images/maintenance-issue-to-review.svg" />
-<img alt="Flowchart from an issue labelled pending through a dispatched worker's commit, the docs-only and Actions-queue checks and the pushed pull request, to the coordinator's verification, which sends the work back, pushes it straight to main or starts a cross-review" class="only-dark" src="../_images/maintenance-issue-to-review-dark.svg" />
+<img alt="Flowchart from an issue labelled pending through a dispatched worker's commit, the docs-only and Actions-queue checks and the pushed pull request, to the coordinator's verification, which sends the work back, pushes it straight to its branch or starts a cross-review" class="only-light" src="../_images/maintenance-issue-to-review.svg" />
+<img alt="Flowchart from an issue labelled pending through a dispatched worker's commit, the docs-only and Actions-queue checks and the pushed pull request, to the coordinator's verification, which sends the work back, pushes it straight to its branch or starts a cross-review" class="only-dark" src="../_images/maintenance-issue-to-review-dark.svg" />
 <p>From the cross-review to the merge:</p>
 <img alt="Flowchart from the cross-review's verdict: needs changes sends the pull request back to its original worker for another round, and good to go waits for the required checks before the owner merges and the post-merge routine runs" class="only-light" src="../_images/maintenance-review-to-merge.svg" />
 <img alt="Flowchart from the cross-review's verdict: needs changes sends the pull request back to its original worker for another round, and good to go waits for the required checks before the owner merges and the post-merge routine runs" class="only-dark" src="../_images/maintenance-review-to-merge-dark.svg" />
@@ -1256,13 +1256,15 @@ can lose its runner is contained – capped, bounded, timed out – rather than 
 <p><strong>The scheduled workflows run on</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>alone, with no</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> <strong>leg</strong>, as
 ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3062">#3062</a>: they catch upstream drift, which both branches share, and
 <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own push and pull-request CI covers its changes.</p>
-<p><strong>What may go straight to</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code>. A change that only touches docs – pages,
-docstrings and comments, under <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> as anywhere else, conventions and
-process pages included – or only tests needs no issue and no pull request, and is
-pushed straight to <code class="docutils literal notranslate"><span class="pre">main</span></code>. A pull request is for a change to code or behaviour. A fix
-for a red <code class="docutils literal notranslate"><span class="pre">main</span></code> goes direct, whatever it touches, freeze or not. Every other direct
-push waits out the release freeze below, and first checks that no open pull request
-edits the same hunk.
+<p><strong>What may go straight to</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>or</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3776">#3776</a>). A change that
+only touches docs – pages, docstrings and comments, under <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> as anywhere
+else, conventions and process pages included – or only tests, or only both, needs no
+issue and no pull request, unless it needs the owner’s review. It is pushed straight to
+the branch it targets: <code class="docutils literal notranslate"><span class="pre">main</span></code> for the released line, <code class="docutils literal notranslate"><span class="pre">develop</span></code> for the next minor.
+A pull request is for a change to code or behaviour. A fix for a red <code class="docutils literal notranslate"><span class="pre">main</span></code> goes
+direct, whatever it touches, freeze or not. Every other direct push to <code class="docutils literal notranslate"><span class="pre">main</span></code> waits
+out the release freeze below, which does not hold for <code class="docutils literal notranslate"><span class="pre">develop</span></code>. Every direct push, to
+either branch, first checks that no open pull request edits the same hunk.
 It lands as one commit per logical change, never a stack of worker or fix commits, its
 squashed tree checked against the verified tree. All of <code class="docutils literal notranslate"><span class="pre">tests/project/</span></code> runs first,
 not only the docs tests.</p>
@@ -1493,8 +1495,9 @@ schema and short-read round trips, and the dispatch registry and reachability
 checks – each in its own process with a time limit and the file-size cap.</p></li>
 <li><p>Asserts in each process that <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> imports from the scratch tree, and
 prints each module’s summary line with its exit code. A red one is fixed on that
-branch, and pushed straight to it when it is <code class="docutils literal notranslate"><span class="pre">main</span></code>. A red <code class="docutils literal notranslate"><span class="pre">develop</span></code> is fixed
-through a pull request into <code class="docutils literal notranslate"><span class="pre">develop</span></code>, since no ruling allows a direct push there.</p></li>
+branch. On <code class="docutils literal notranslate"><span class="pre">main</span></code> it is pushed straight to it. On <code class="docutils literal notranslate"><span class="pre">develop</span></code> it is pushed straight
+to it when it touches only docs or tests, and goes through a pull request into
+<code class="docutils literal notranslate"><span class="pre">develop</span></code> otherwise.</p></li>
 </ul>
 </section>
 <section id="worktree-pruner">
