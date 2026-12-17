@@ -307,7 +307,7 @@ __all__ = [
     'PPP_Protocol', 'PPP_Code', 'PPP_TNCPOption', 'PPP_ECPOption', 'PPP_CCPOption', 'PPP_SDCPOption',
     'PPP_ATCPOption', 'PPP_OSINLCPOption', 'PPP_BVCPOption', 'PPP_BCPOption', 'PPP_IPXCPOption',
     'PPP_NBFCPOption', 'PPP_BACPOption', 'PPP_BAPType', 'PPP_BAPResponseCode', 'PPP_BAPOption',
-    'PPP_PPPMuxCPOption',
+    'PPP_PPPMuxCPOption', 'PPP_CBCPCode', 'PPP_CBCPOption',
     # PPPoE
     'PPPoE_Code', 'PPPoE_Tag',
     # Radiotap

@@ -45,6 +45,10 @@ enumerations include:
      - PPP BAP Datagram Option Types [*]_
    * - :class:`PPP_PPPMuxCPOption <pcapkit.const.ppp.pppmuxcp_option.PPPMuxCPOption>`
      - PPP PPPMuxCP Configuration Option Types [*]_
+   * - :class:`PPP_CBCPCode <pcapkit.const.ppp.cbcp_code.CBCPCode>`
+     - PPP CBCP Codes [*]_
+   * - :class:`PPP_CBCPOption <pcapkit.const.ppp.cbcp_option.CBCPOption>`
+     - PPP CBCP Callback Configuration Option Types [*]_
 
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-2
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
@@ -63,6 +67,8 @@ enumerations include:
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-6
 .. [*] https://www.rfc-editor.org/rfc/rfc3153#section-2
+.. [*] https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cbcp/dee5fb0a-c9a1-4a76-92cd-916b525e11bb
+.. [*] https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cbcp/2de88559-57b7-4ec2-8127-6334aea8d106
 
 """
 
@@ -78,6 +84,8 @@ if TYPE_CHECKING:
     from pcapkit.const.ppp.bap_type import BAPType as PPP_BAPType
     from pcapkit.const.ppp.bcp_option import BCPOption as PPP_BCPOption
     from pcapkit.const.ppp.bvcp_option import BVCPOption as PPP_BVCPOption
+    from pcapkit.const.ppp.cbcp_code import CBCPCode as PPP_CBCPCode
+    from pcapkit.const.ppp.cbcp_option import CBCPOption as PPP_CBCPOption
     from pcapkit.const.ppp.ccp_option import CCPOption as PPP_CCPOption
     from pcapkit.const.ppp.code import Code as PPP_Code
     from pcapkit.const.ppp.ecp_option import ECPOption as PPP_ECPOption
@@ -92,7 +100,8 @@ if TYPE_CHECKING:
 __all__ = ['PPP_Protocol', 'PPP_Code', 'PPP_TNCPOption', 'PPP_ECPOption', 'PPP_CCPOption',
            'PPP_SDCPOption', 'PPP_ATCPOption', 'PPP_OSINLCPOption', 'PPP_BVCPOption',
            'PPP_BCPOption', 'PPP_IPXCPOption', 'PPP_NBFCPOption', 'PPP_BACPOption',
-           'PPP_BAPType', 'PPP_BAPResponseCode', 'PPP_BAPOption', 'PPP_PPPMuxCPOption']
+           'PPP_BAPType', 'PPP_BAPResponseCode', 'PPP_BAPOption', 'PPP_PPPMuxCPOption',
+           'PPP_CBCPCode', 'PPP_CBCPOption']
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'PPP_Protocol': ('protocol', 'Protocol'),
@@ -112,4 +121,6 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'PPP_BAPResponseCode': ('bap_response_code', 'BAPResponseCode'),
     'PPP_BAPOption': ('bap_option', 'BAPOption'),
     'PPP_PPPMuxCPOption': ('pppmuxcp_option', 'PPPMuxCPOption'),
+    'PPP_CBCPCode': ('cbcp_code', 'CBCPCode'),
+    'PPP_CBCPOption': ('cbcp_option', 'CBCPOption'),
 })

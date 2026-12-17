@@ -343,11 +343,11 @@ class TestPPP(RebuildMixin, unittest.TestCase):
         from pcapkit.utilities.exceptions import RegistryError
         from pcapkit.utilities.warnings import RegistryWarning
 
-        lcp, cbcp = Protocol.Link_Control_Protocol, Protocol.CallBack_Control_Protocol
+        lcp, ciscocp = Protocol.Link_Control_Protocol, Protocol.Cisco_Systems_Control_Protocol
         self.assertEqual(PPP.__control__[lcp], 'header')
         self.assertIs(ControlPacket.registry[lcp], ControlHeader)
-        self.assertNotIn(cbcp, PPP.__control__)
-        self.assertIsNone(ControlPacket.registry[cbcp])
+        self.assertNotIn(ciscocp, PPP.__control__)
+        self.assertIsNone(ControlPacket.registry[ciscocp])
 
         # An override warns and reaches the parse; restoring the shipped entry warns
         # too, and handing it back once more is a silent no-op.
@@ -378,25 +378,25 @@ class TestPPP(RebuildMixin, unittest.TestCase):
         self.assertEqual(self._parse(b'\xc0\x21' + LCP_CONFREQ).info.control_packet.identifier, 1)
 
         # A layout registered for a new number reads its frames as control packets.
-        register_ppp_control(cbcp, 'header', schema=ControlHeader)
+        register_ppp_control(ciscocp, 'header', schema=ControlHeader)
         try:
-            ppp = self._parse(b'\xc0\x29' + bytes.fromhex('01020004'))
+            ppp = self._parse(b'\x80\x41' + bytes.fromhex('01020004'))
             self.assertEqual(ppp.info.control_packet.code, 1)
             self._assert_rebuilds(ppp)
         finally:
-            del PPP.__control__[cbcp]
-            del ControlPacket.registry[cbcp]
-        self.assertIsNone(self._parse(b'\xc0\x29' + bytes.fromhex('01020004')).info.control_packet)
+            del PPP.__control__[ciscocp]
+            del ControlPacket.registry[ciscocp]
+        self.assertIsNone(self._parse(b'\x80\x41' + bytes.fromhex('01020004')).info.control_packet)
 
         with self.assertRaisesRegex(RegistryError, r'^PPP: code must be a member of Protocol'):
-            register_ppp_control(0xC029, 'header')  # type: ignore[arg-type]
+            register_ppp_control(0x8041, 'header')  # type: ignore[arg-type]
         with self.assertRaisesRegex(RegistryError, r'^method must be a PPP control packet parser function$'):
-            register_ppp_control(cbcp, 'nosuch')
+            register_ppp_control(ciscocp, 'nosuch')
         with self.assertRaisesRegex(RegistryError, r'^schema must be a PPP control packet schema$'):
-            register_ppp_control(cbcp, 'header', schema=PPP)  # type: ignore[arg-type]
+            register_ppp_control(ciscocp, 'header', schema=PPP)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            register_ppp_control(cbcp, 'header', ControlHeader)  # type: ignore[misc]
-        self.assertNotIn(cbcp, PPP.__control__)
+            register_ppp_control(ciscocp, 'header', ControlHeader)  # type: ignore[misc]
+        self.assertNotIn(ciscocp, PPP.__control__)
 
 if __name__ == '__main__':
     unittest.main()

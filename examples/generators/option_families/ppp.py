@@ -47,9 +47,11 @@ def _ppp_control_overrides() -> 'dict[Any, dict[str, Any]]':
     # 2.1), CCP's Deflate (RFC 1979) and BACP's a Favored-Peer (RFC 2125
     # Section 4.1), and those of XNSCP, DNCP, SNACP, TNCP and MPLSCP no
     # option, as they define none (RFC 1764 Section 2, RFC 1762 Section 3, RFC
-    # 2043 Section 2, RFC 6361 Section 2.1, RFC 3032 Section 4.4); BAP's is a
-    # Call-Request with a Link-Type (RFC 2125 Section 6.1), and the
-    # Link-Quality-Report (RFC 1989 Section 2.6) has no Length to fill in.
+    # 2043 Section 2, RFC 6361 Section 2.1, RFC 3032 Section 4.4); CBCP's is a
+    # Callback Request offering a callback to a user-specified number (MS-CBCP
+    # section 2.2.4.1), BAP's a Call-Request with a Link-Type (RFC 2125 Section
+    # 6.1), and the Link-Quality-Report (RFC 1989 Section 2.6) has no Length to
+    # fill in.
     dese = [{'type': 3, 'data': bytes.fromhex('0102030405060708')}]
     deflate = [{'type': 26, 'data': bytes.fromhex('7800')}]
     return {
@@ -94,6 +96,8 @@ def _ppp_control_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_Protocol.MPLSCP: {'code': 1, 'identifier': 10, 'options': []},
         Enum_Protocol.Link_Quality_Report: {'magic_number': 0x01020304, 'last_out_lqrs': 1,
                                             'peer_in_packets': 20, 'peer_out_octets': 3000},
+        Enum_Protocol.CallBack_Control_Protocol: {
+            'code': 1, 'identifier': 28, 'options': [{'type': 2, 'data': bytes.fromhex('000100')}]},
         Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol: {
             'code': 1, 'identifier': 11, 'options': [{'type': 1, 'data': bytes.fromhex('00000001')}]},
         Enum_Protocol.BAP: {'type': 1, 'identifier': 12,

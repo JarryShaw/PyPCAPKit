@@ -40,6 +40,10 @@
      - PPP BAP Datagram Option Types [*]_
    * - :class:`PPP_PPPMuxCPOption <pcapkit.const.ppp.pppmuxcp_option.PPPMuxCPOption>`
      - PPP PPPMuxCP Configuration Option Types [*]_
+   * - :class:`PPP_CBCPCode <pcapkit.const.ppp.cbcp_code.CBCPCode>`
+     - PPP CBCP Codes [*]_
+   * - :class:`PPP_CBCPOption <pcapkit.const.ppp.cbcp_option.CBCPOption>`
+     - PPP CBCP Callback Configuration Option Types [*]_
 
 PPP DLL Protocol Numbers
 ========================
@@ -282,6 +286,34 @@ Generated from :class:`pcapkit.vendor.ppp.pppmuxcp_option.PPPMuxCPOption`.
    :undoc-members:
    :show-inheritance:
 
+PPP CBCP Codes
+==============
+
+.. module:: pcapkit.const.ppp.cbcp_code
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.ppp.cbcp_code.CBCPCode`.
+
+.. autoclass:: pcapkit.const.ppp.cbcp_code.CBCPCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+PPP CBCP Callback Configuration Option Types
+============================================
+
+.. module:: pcapkit.const.ppp.cbcp_option
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.ppp.cbcp_option.CBCPOption`.
+
+.. autoclass:: pcapkit.const.ppp.cbcp_option.CBCPOption
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-2
@@ -301,3 +333,5 @@ Generated from :class:`pcapkit.vendor.ppp.pppmuxcp_option.PPPMuxCPOption`.
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-6
 .. [*] https://www.rfc-editor.org/rfc/rfc3153#section-2
+.. [*] https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cbcp/dee5fb0a-c9a1-4a76-92cd-916b525e11bb
+.. [*] https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cbcp/2de88559-57b7-4ec2-8127-6334aea8d106

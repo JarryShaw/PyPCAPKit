@@ -6,10 +6,12 @@
 """
 
 from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
+from pcapkit.const.ppp.cbcp_code import CBCPCode as Enum_CBCPCode
 from pcapkit.const.ppp.code import Code as Enum_Code
 from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 
-__all__ = ['PPP_CONFIGURE_CODES', 'PPP_BAP_RESPONSES', 'PPP_LQR_LENGTH', 'PPP_VSNCP_FIXED_LENGTH']
+__all__ = ['PPP_CONFIGURE_CODES', 'PPP_BAP_RESPONSES', 'PPP_LQR_LENGTH', 'PPP_VSNCP_FIXED_LENGTH',
+           'PPP_CBCP_CODES']
 
 #: The Codes of the Configure packets, whose data is Configuration Options
 #: (:rfc:`1661#section-5.1`).
@@ -31,6 +33,13 @@ PPP_LQR_LENGTH = 48
 #: .. versionadded:: 1.13.0
 PPP_VSNCP_FIXED_LENGTH = 7
 
+#: The Codes of the CBCP packets, each carrying Callback Configuration Options
+#: ([MS-CBCP] section 2.2.4).
+#:
+#: .. versionadded:: 1.13.0
+PPP_CBCP_CODES = (Enum_CBCPCode.Callback_Request, Enum_CBCPCode.Callback_Response,
+                  Enum_CBCPCode.Callback_Acknowledgment)
+
 #: The control protocols whose packets each engine
 #: :data:`~pcapkit.utilities.config.MIMIC` names reads silently with a Length
 #: below 4, as :ref:`mimic-mode-ppp` has them (:issue:`3761`): Wireshark's
@@ -51,6 +60,7 @@ _SILENT_SHORT_LENGTH = {
         Enum_Protocol.MPLSCP,
         Enum_Protocol.Link_Control_Protocol,
         Enum_Protocol.Password_Authentication_Protocol,
+        Enum_Protocol.CallBack_Control_Protocol,
         Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol,
         Enum_Protocol.BAP,
     }),

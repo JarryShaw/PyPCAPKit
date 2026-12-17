@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.ppp.bap_response_code import BAPResponseCode as Enum_BAPResponseCode
 from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
+from pcapkit.const.ppp.cbcp_code import CBCPCode as Enum_CBCPCode
 from pcapkit.const.ppp.code import Code as Enum_Code
 from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 from pcapkit.corekit.fields.collections import ListField
@@ -14,14 +15,16 @@ from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, Pa
                                          SchemaField, SwitchField)
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField
-from pcapkit.protocols.link.ppp.const import (PPP_BAP_RESPONSES, PPP_CONFIGURE_CODES,
-                                              PPP_LQR_LENGTH, PPP_VSNCP_FIXED_LENGTH)
+from pcapkit.protocols.link.ppp.const import (PPP_BAP_RESPONSES, PPP_CBCP_CODES,
+                                              PPP_CONFIGURE_CODES, PPP_LQR_LENGTH,
+                                              PPP_VSNCP_FIXED_LENGTH)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
 __all__ = [
     'PPP',
-    'ControlPacket', 'ControlHeader', 'LCPFormatPacket', 'VSNCPPacket', 'BAPPacket', 'LinkQualityReport',
+    'ControlPacket', 'ControlHeader', 'LCPFormatPacket', 'VSNCPPacket', 'CBCPPacket', 'BAPPacket',
+    'LinkQualityReport',
     'Option', 'OptionListField',
 ]
 
@@ -281,10 +284,12 @@ class ControlHeader(ControlPacket, code=[Enum_Protocol.Internet_Protocol_Control
 
 @schema_final
 class Option(Schema):
-    """Header schema for a Configuration Option or a BAP Datagram Option.
+    """Header schema for a Configuration Option, a BAP Datagram Option or a CBCP
+    Callback Configuration Option.
 
-    Both have the format :rfc:`1661#section-6` gives a Configuration Option,
-    as :rfc:`2125#section-6` has the BAP Datagram Options follow it.
+    Each has the format :rfc:`1661#section-6` gives a Configuration Option,
+    as :rfc:`2125#section-6` has the BAP Datagram Options follow it, and
+    [MS-CBCP] section 2.2.3 gives the Callback Configuration Options.
 
     .. versionadded:: 1.12.0
 
@@ -302,8 +307,9 @@ class Option(Schema):
 
 
 class OptionListField(ListField[Schema]):
-    """The options of a Configure packet or a BAP datagram, an option running
-    past which :class:`~pcapkit.protocols.link.ppp.protocol.PPP` refuses.
+    """The options of a Configure packet, a BAP datagram or a CBCP packet, an
+    option running past which :class:`~pcapkit.protocols.link.ppp.protocol.PPP`
+    refuses.
 
     .. versionadded:: 1.12.1
 
@@ -427,6 +433,43 @@ class VSNCPPacket(ControlPacket, code=Enum_Protocol.Vendor_Specific_Network_Cont
 
     if TYPE_CHECKING:
         def __init__(self, code: 'Enum_Code | int', identifier: 'int', length: 'int', oui: 'Optional[bytes]',
+                     options: 'Optional[list[Option]]', data: 'Optional[bytes]') -> 'None': ...
+
+
+@schema_final
+class CBCPPacket(ControlPacket, code=Enum_Protocol.CallBack_Control_Protocol):
+    """Header schema for a Callback Control Protocol packet ([MS-CBCP] section 2.2.4).
+
+    Its Codes carry Callback Configuration Options, which have the format
+    :rfc:`1661#section-6` gives a Configuration Option ([MS-CBCP] section
+    2.2.3); any other Code's data is kept as octets.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Code.
+    code: 'Enum_CBCPCode' = EnumField(length=1, namespace=Enum_CBCPCode)
+    #: Identifier.
+    identifier: 'int' = UInt8Field()
+    #: Length, of the fixed fields and the options or data.
+    length: 'int' = UInt16Field()
+    #: Callback Configuration Options, of a packet of a Code CBCP defines.
+    options: 'list[Option]' = ConditionalField(
+        OptionListField(
+            length=lambda pkt: max(pkt['length'] - 4, 0),
+            item_type=SchemaField(schema=Option),
+        ),
+        lambda pkt: pkt['code'] in PPP_CBCP_CODES,
+    )
+    #: Data, of a packet of any other Code.
+    data: 'bytes' = ConditionalField(
+        BytesField(length=lambda pkt: max(pkt['length'] - 4, 0)),
+        lambda pkt: pkt['code'] not in PPP_CBCP_CODES,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, code: 'Enum_CBCPCode | int', identifier: 'int', length: 'int',
                      options: 'Optional[list[Option]]', data: 'Optional[bytes]') -> 'None': ...
 
 

@@ -16,6 +16,8 @@ if TYPE_CHECKING:
     from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
     from pcapkit.const.ppp.bcp_option import BCPOption as Enum_BCPOption
     from pcapkit.const.ppp.bvcp_option import BVCPOption as Enum_BVCPOption
+    from pcapkit.const.ppp.cbcp_code import CBCPCode as Enum_CBCPCode
+    from pcapkit.const.ppp.cbcp_option import CBCPOption as Enum_CBCPOption
     from pcapkit.const.ppp.ccp_option import CCPOption as Enum_CCPOption
     from pcapkit.const.ppp.code import Code as Enum_Code
     from pcapkit.const.ppp.ecp_option import ECPOption as Enum_ECPOption
@@ -32,12 +34,12 @@ if TYPE_CHECKING:
     #: and of VSNCP, whose vendor does.
     OptionType = Union[Enum_OSINLCPOption, Enum_ATCPOption, Enum_IPXCPOption, Enum_BCPOption,
                        Enum_BVCPOption, Enum_NBFCPOption, Enum_SDCPOption, Enum_PPPMuxCPOption,
-                       Enum_TNCPOption, Enum_CCPOption, Enum_ECPOption, Enum_BACPOption,
-                       Enum_BAPOption, int]
+                       Enum_TNCPOption, Enum_CCPOption, Enum_ECPOption, Enum_CBCPOption,
+                       Enum_BACPOption, Enum_BAPOption, int]
 
 __all__ = [
     'PPP', 'MultilinkHeader',
-    'ControlPacket', 'LCPFormatPacket', 'VSNCPPacket', 'BAPPacket', 'LinkQualityReport',
+    'ControlPacket', 'LCPFormatPacket', 'VSNCPPacket', 'CBCPPacket', 'BAPPacket', 'LinkQualityReport',
     'Option',
 ]
 
@@ -86,7 +88,8 @@ class ControlPacket(Data):
 
 @info_final
 class Option(Data):
-    """Data model for a Configuration Option or a BAP Datagram Option.
+    """Data model for a Configuration Option, a BAP Datagram Option or a CBCP
+    Callback Configuration Option.
 
     .. versionadded:: 1.12.0
 
@@ -151,6 +154,31 @@ class VSNCPPacket(Data):
 
     if TYPE_CHECKING:
         def __init__(self, code: 'Enum_Code', identifier: 'int', length: 'int', oui: 'Optional[int]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     options: 'Optional[tuple[Option, ...]]', data: 'Optional[bytes]') -> 'None': ...
+
+
+@info_final
+class CBCPPacket(Data):
+    """Data model for a Callback Control Protocol packet.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Code.
+    code: 'Enum_CBCPCode'
+    #: Identifier.
+    identifier: 'int'
+    #: Length, of the fixed fields and the options or data.
+    length: 'int'
+    #: Callback Configuration Options of a packet of a Code CBCP defines;
+    #: :data:`None` for any other Code.
+    options: 'Optional[tuple[Option, ...]]'
+    #: Data of a packet of any other Code; :data:`None` for one CBCP defines.
+    data: 'Optional[bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, code: 'Enum_CBCPCode', identifier: 'int', length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      options: 'Optional[tuple[Option, ...]]', data: 'Optional[bytes]') -> 'None': ...
 
 
@@ -235,9 +263,9 @@ class PPP(Protocol):
     multilink: 'Optional[MultilinkHeader]'
     #: Control packet, for a protocol number whose packets are read as one;
     #: :data:`None` otherwise.
-    control_packet: 'Optional[ControlPacket | LCPFormatPacket | VSNCPPacket | BAPPacket | LinkQualityReport]'
+    control_packet: 'Optional[ControlPacket | LCPFormatPacket | VSNCPPacket | CBCPPacket | BAPPacket | LinkQualityReport]'  # pylint: disable=line-too-long
 
     if TYPE_CHECKING:
         def __init__(self, address: 'Optional[int]', control: 'Optional[int]', protocol: 'Enum_Protocol',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      pfc: 'bool', multilink: 'Optional[MultilinkHeader]',
-                     control_packet: 'Optional[ControlPacket | LCPFormatPacket | VSNCPPacket | BAPPacket | LinkQualityReport]') -> 'None': ...
+                     control_packet: 'Optional[ControlPacket | LCPFormatPacket | VSNCPPacket | CBCPPacket | BAPPacket | LinkQualityReport]') -> 'None': ...
