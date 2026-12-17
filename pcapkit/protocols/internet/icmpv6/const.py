@@ -81,16 +81,14 @@ ND_OPTIONS_OFFSET = {
     Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 8,
 }
 
-#: Octets of each Mobile IPv6 message ahead of what its length decides, the
-#: ICMPv6 header's included, by its type (:rfc:`6275#section-6.5`,
-#: :rfc:`6275#section-6.6`, :rfc:`6275#section-6.7`, :rfc:`6275#section-6.8`).
+#: Octets of each Home Agent Address Discovery message ahead of what its length
+#: decides, the ICMPv6 header's included, by its type (:rfc:`6275#section-6.5`,
+#: :rfc:`6275#section-6.6`).
 #:
 #: .. versionadded:: 1.13.0
 MIPV6_FIXED_LENGTH = {
     Enum_Type.Home_Agent_Address_Discovery_Request_Message: 8,
     Enum_Type.Home_Agent_Address_Discovery_Reply_Message: 8,
-    Enum_Type.Mobile_Prefix_Solicitation: 8,
-    Enum_Type.Mobile_Prefix_Advertisement: 8,
 }
 
 #: Octets of an MPL Seed Info's seed-id, by its S field (:rfc:`7731#section-6.3`).

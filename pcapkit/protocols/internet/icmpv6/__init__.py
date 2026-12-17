@@ -51,10 +51,6 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     MLDv2QueryExtension as Schema_MLDv2QueryExtension
 from pcapkit.protocols.internet.icmpv6.schema import MLDv2RecordField as Schema_MLDv2RecordField
 from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2Report
-from pcapkit.protocols.internet.icmpv6.schema import \
-    MobilePrefixAdvertisement as Schema_MobilePrefixAdvertisement
-from pcapkit.protocols.internet.icmpv6.schema import \
-    MobilePrefixSolicitation as Schema_MobilePrefixSolicitation
 from pcapkit.protocols.internet.icmpv6.schema import MPLControlMessage as Schema_MPLControlMessage
 from pcapkit.protocols.internet.icmpv6.schema import MTUOption as Schema_MTUOption
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -119,10 +115,6 @@ from pcapkit.protocols.internet.icmpv6.data import \
 from pcapkit.protocols.internet.icmpv6.data import MLDv1 as Data_MLDv1
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Query as Data_MLDv2Query
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Report as Data_MLDv2Report
-from pcapkit.protocols.internet.icmpv6.data import \
-    MobilePrefixAdvertisement as Data_MobilePrefixAdvertisement
-from pcapkit.protocols.internet.icmpv6.data import \
-    MobilePrefixSolicitation as Data_MobilePrefixSolicitation
 from pcapkit.protocols.internet.icmpv6.data import MPLControlMessage as Data_MPLControlMessage
 from pcapkit.protocols.internet.icmpv6.data import MPLSeedInfo as Data_MPLSeedInfo
 from pcapkit.protocols.internet.icmpv6.data import MTUOption as Data_MTUOption

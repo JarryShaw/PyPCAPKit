@@ -30,8 +30,7 @@ __all__ = [
     'ParameterProblem', 'Echo', 'MLDQuery', 'MLDv1', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
     'Redirect', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
-    'HomeAgentAddressDiscoveryReply', 'MobilePrefixSolicitation', 'MobilePrefixAdvertisement',
-    'ExperimentalMobility', 'MulticastRouterAdvertisement',
+    'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MLDv2QueryExtension', 'MulticastAddressRecord',
@@ -156,20 +155,6 @@ if TYPE_CHECKING:
 
         #: Mobile Router Support flag.
         r_flag: int
-        #: Reserved.
-        reserved: int
-
-    class MPAFlags(TypedDict):
-        """Mobile Prefix Advertisement flags and Reserved (:rfc:`6275#section-6.8`).
-
-        .. versionadded:: 1.13.0
-
-        """
-
-        #: Managed Address Configuration flag.
-        m_flag: int
-        #: Other Stateful Configuration flag.
-        o_flag: int
         #: Reserved.
         reserved: int
 
@@ -2146,48 +2131,6 @@ class HomeAgentAddressDiscoveryReply(ICMPv6Type, code=Enum_Type.Home_Agent_Addre
     if TYPE_CHECKING:
         def __init__(self, id: 'int', flags: 'HAADFlags',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
                      addresses: 'list[IPv6Address | str | bytes | int]', data: 'bytes') -> 'None': ...
-
-
-@schema_final
-class MobilePrefixSolicitation(ICMPv6Type, code=Enum_Type.Mobile_Prefix_Solicitation):
-    """Header schema for Mobile Prefix Solicitation messages (:rfc:`6275#section-6.7`).
-
-    .. versionadded:: 1.13.0
-
-    """
-
-    #: Identifier.
-    id: 'int' = UInt16Field()
-    #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
-    #: Options.
-    options: 'list[NDOption]' = nd_options()
-
-    if TYPE_CHECKING:
-        def __init__(self, id: 'int', reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-
-
-@schema_final
-class MobilePrefixAdvertisement(ICMPv6Type, code=Enum_Type.Mobile_Prefix_Advertisement):
-    """Header schema for Mobile Prefix Advertisement messages (:rfc:`6275#section-6.8`).
-
-    .. versionadded:: 1.13.0
-
-    """
-
-    #: Identifier.
-    id: 'int' = UInt16Field()
-    #: Managed and Other flags, and Reserved.
-    flags: 'MPAFlags' = BitField(length=2, namespace={
-        'm_flag': (0, 1),
-        'o_flag': (1, 1),
-        'reserved': (2, 14),
-    })
-    #: Options.
-    options: 'list[NDOption]' = nd_options()
-
-    if TYPE_CHECKING:
-        def __init__(self, id: 'int', flags: 'MPAFlags', options: 'list[NDOption | bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
 
 
 @schema_final

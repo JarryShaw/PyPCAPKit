@@ -35,6 +35,8 @@ class ICMPCodesTests(_ledger.CodesLedger):
             'Router_Renumbering',
             'ICMP_Node_Information_Query',
             'ICMP_Node_Information_Response',
+            'Mobile_Prefix_Solicitation',
+            'Mobile_Prefix_Advertisement',
             'Certification_Path_Solicitation_Message',
             'Certification_Path_Advertisement_Message',
             'FMIPv6_Messages',

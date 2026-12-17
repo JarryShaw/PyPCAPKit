@@ -79,10 +79,6 @@ from pcapkit.protocols.internet.icmpv6.data import \
 from pcapkit.protocols.internet.icmpv6.data import MLDv1 as Data_MLDv1
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Query as Data_MLDv2Query
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Report as Data_MLDv2Report
-from pcapkit.protocols.internet.icmpv6.data import \
-    MobilePrefixAdvertisement as Data_MobilePrefixAdvertisement
-from pcapkit.protocols.internet.icmpv6.data import \
-    MobilePrefixSolicitation as Data_MobilePrefixSolicitation
 from pcapkit.protocols.internet.icmpv6.data import MPLControlMessage as Data_MPLControlMessage
 from pcapkit.protocols.internet.icmpv6.data import MPLSeedInfo as Data_MPLSeedInfo
 from pcapkit.protocols.internet.icmpv6.data import MTUOption as Data_MTUOption
@@ -149,10 +145,6 @@ from pcapkit.protocols.internet.icmpv6.schema import MLDv1 as Schema_MLDv1
 from pcapkit.protocols.internet.icmpv6.schema import \
     MLDv2QueryExtension as Schema_MLDv2QueryExtension
 from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2Report
-from pcapkit.protocols.internet.icmpv6.schema import \
-    MobilePrefixAdvertisement as Schema_MobilePrefixAdvertisement
-from pcapkit.protocols.internet.icmpv6.schema import \
-    MobilePrefixSolicitation as Schema_MobilePrefixSolicitation
 from pcapkit.protocols.internet.icmpv6.schema import MPLControlMessage as Schema_MPLControlMessage
 from pcapkit.protocols.internet.icmpv6.schema import MTUOption as Schema_MTUOption
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -290,12 +282,6 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Home Agent Address Discovery Reply
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_haad_reply`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_haad_reply`
-       * - Mobile Prefix Solicitation
-         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mp_solicitation`
-         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mp_solicitation`
-       * - Mobile Prefix Advertisement
-         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mp_advertisement`
-         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mp_advertisement`
        * - Experimental Mobility
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_experimental_mobility`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_experimental_mobility`
@@ -321,9 +307,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     Any other type is kept as its raw message body, see
     :meth:`_read_data_type_none` and :meth:`_make_data_type_none`.
 
-    The Neighbor Discovery (:rfc:`4861#section-4`), Inverse Neighbor
-    Discovery (:rfc:`3122#section-2`) and Mobile Prefix
-    (:rfc:`6275#section-6.7`, :rfc:`6275#section-6.8`) messages end in options,
+    The Neighbor Discovery (:rfc:`4861#section-4`) and Inverse Neighbor
+    Discovery (:rfc:`3122#section-2`) messages end in options,
     whose parsers are registered in the
     :attr:`self.__option__ <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.__option__>`
     attribute:
@@ -410,8 +395,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Locator Update (:rfc:`6743`) and the MPL Control Message (:rfc:`7731`)
        (:issue:`3752`).
 
-       Decodes the Mobile IPv6 messages of :rfc:`6275` and :rfc:`3963`
-       (:issue:`3751`).
+       Decodes the Home Agent Address Discovery messages of :rfc:`6275` and
+       :rfc:`3963` (:issue:`3751`).
 
     """
 
@@ -446,8 +431,6 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Version_2_Multicast_Listener_Report: 'mldv2_report',
             Enum_Type.Home_Agent_Address_Discovery_Request_Message: 'haad_request',
             Enum_Type.Home_Agent_Address_Discovery_Reply_Message: 'haad_reply',
-            Enum_Type.Mobile_Prefix_Solicitation:          'mp_solicitation',
-            Enum_Type.Mobile_Prefix_Advertisement:         'mp_advertisement',
             Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby:
                                                            'experimental_mobility',
             Enum_Type.Multicast_Router_Advertisement:      'multicast_router_advertisement',
@@ -566,8 +549,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         refused where that reading is (:issue:`3517`).
 
         Under ``'scapy'``, a Neighbor Discovery, Inverse Neighbor Discovery,
-        MLD or Mobile IPv6 message whose data ends inside its fixed part, short
-        of the options
+        MLD or Home Agent Address Discovery message whose data ends inside its
+        fixed part, short of the options
         :data:`~pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET`
         places or of the octets
         :data:`~pcapkit.protocols.internet.icmpv6.const.MLD_FIXED_LENGTH` or
@@ -593,19 +576,19 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         as is an MLDv2 Report short of its Number of Records
         (:rfc:`9777#section-5.2`). Under ``'wireshark'``, as tshark 5.0.0 marks
         such a frame "Malformed Packet: ICMPv6", a parse and a rebuild warn of
-        it (:issue:`3316`, :issue:`3516`, :issue:`3523`). So it is for a Mobile
-        IPv6 message short of the octets
+        it (:issue:`3316`, :issue:`3516`, :issue:`3523`). So it is for a Home
+        Agent Address Discovery message short of the octets
         :data:`~pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH`
         gives, which hold the fields its RFC lays out (:issue:`3751`).
 
         Raises:
             ProtocolError: If, under :data:`~pcapkit.utilities.config.MIMIC`
                 ``'scapy'``, the data ends inside the fixed part of a Neighbor
-                Discovery, Inverse Neighbor Discovery, MLD or Mobile IPv6
-                message (:issue:`3471`, :issue:`3488`, :issue:`3523`,
-                :issue:`3751`); if the length a frame declares a message with
-                a fixed part ends inside the ICMPv6 header; or if a
-                construction ends one inside its fixed part (:issue:`3516`,
+                Discovery, Inverse Neighbor Discovery, MLD or Home Agent
+                Address Discovery message (:issue:`3471`, :issue:`3488`,
+                :issue:`3523`, :issue:`3751`); if the length a frame declares a
+                message with a fixed part ends inside the ICMPv6 header; or if
+                a construction ends one inside its fixed part (:issue:`3516`,
                 :issue:`3523`, :issue:`3751`).
 
         Warns:
@@ -620,13 +603,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         kind = data[0] if data else None
         fixed = 0 if kind is None else ND_OPTIONS_OFFSET.get(
             kind, MLD_FIXED_LENGTH.get(kind, MIPV6_FIXED_LENGTH.get(kind, 0)))
-        # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads an ND, MLD or Mobile IPv6 message cut inside its fixed part
-        # as ``Raw`` (#3471, #3488, #3523, #3751).
+        # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads an ND, MLD or Home Agent Address Discovery message cut
+        # inside its fixed part as ``Raw`` (#3471, #3488, #3523, #3751).
         if config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < fixed:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} '
                                 f'octet(s) hold no {fixed}-octet fixed part')
-        # NOTE: An ND, MLD or Mobile IPv6 message its frame declares short of its fixed part is cut there, as a
-        # capture cut is (#3516, #3523, #3751): short of the ICMPv6 header, ``Raw`` (#1170).
+        # NOTE: An ND, MLD or Home Agent Address Discovery message its frame declares short of its fixed part is cut
+        # there, as a capture cut is (#3516, #3523, #3751): short of the ICMPv6 header, ``Raw`` (#1170).
         declared = bool(frame_depth.get()) and length is not None and length < fixed
         if declared and cast('int', length) < 4:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] ICMP length {length} holds no ICMPv6 header')
@@ -702,8 +685,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         elif isinstance(body, Schema_MLDv2Report):
             parts = (body, *body.records)
         elif isinstance(body, (Schema_RouterSolicitation, Schema_RouterAdvertisement, Schema_NeighborSolicitation,
-                               Schema_NeighborAdvertisement, Schema_Redirect, Schema_InverseNeighborDiscovery,
-                               Schema_MobilePrefixSolicitation, Schema_MobilePrefixAdvertisement)):
+                               Schema_NeighborAdvertisement, Schema_Redirect, Schema_InverseNeighborDiscovery)):
             parts = (body, *body.options)
         else:
             parts = (body,)
@@ -756,8 +738,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 is not two octets; or if ``body`` gives a Multicast Router
                 Advertisement an Advertisement Interval other than ``code``
                 (:rfc:`4286#section-3.2`). A Neighbor Discovery, Inverse
-                Neighbor Discovery, MLD or Mobile IPv6 message it makes short
-                of its fixed part is refused as it is read, see :meth:`unpack`.
+                Neighbor Discovery, MLD or Home Agent Address Discovery message
+                it makes short of its fixed part is refused as it is read, see
+                :meth:`unpack`.
             UnexpectedKeyword: If ``body`` is a :obj:`dict` holding a key that
                 the type's builder does not take (:issue:`3600`).
 
@@ -769,8 +752,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         .. versionchanged:: 1.13.0
 
-           A Mobile IPv6 message made short of its fixed part is refused
-           (:issue:`3751`).
+           A Home Agent Address Discovery message made short of its fixed part
+           is refused (:issue:`3751`).
 
            A Multicast Router Advertisement whose Advertisement Interval is not
            ``code`` is refused (:issue:`3752`).
@@ -779,8 +762,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
 
         if isinstance(body, bytes):
-            # NOTE: An ND, MLD or Mobile IPv6 body ends with its octets, so one short of its fixed part reads as cut
-            # there, for ``unpack`` to refuse (#3516, #3523, #3751).
+            # NOTE: An ND, MLD or Home Agent Address Discovery body ends with its octets, so one short of its fixed
+            # part reads as cut there, for ``unpack`` to refuse (#3516, #3523, #3751).
             ended = type_val in ND_OPTIONS_OFFSET or type_val in MLD_FIXED_LENGTH or type_val in MIPV6_FIXED_LENGTH
             packet = {'__data_end__': True} if ended else {}
             try:
@@ -1976,88 +1959,6 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             reserved=schema.flags['reserved'],
             addresses=tuple(schema.addresses),
             data=schema.data,
-        )
-
-    def _read_data_type_mp_solicitation(self, schema: 'Schema_MobilePrefixSolicitation', *,
-                                        header: 'Schema_ICMPv6',
-                                        length: 'int') -> 'Data_MobilePrefixSolicitation':
-        """Read Mobile IPv6 Mobile Prefix Solicitation message.
-
-        Structure of Mobile Prefix Solicitation message [:rfc:`6275#section-6.7`]:
-
-        .. code-block:: text
-
-            0                   1                   2                   3
-            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
-           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-           |     Type      |     Code      |          Checksum             |
-           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-           |          Identifier           |            Reserved           |
-           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-           |   Options ...
-           +-+-+-+-+-+-+-+-+-+-+-+-
-
-        Args:
-            schema: parsed message body schema
-            header: parsed ICMPv6 header schema
-            length: total length of the current ICMPv6 message
-
-        Returns:
-            Parsed message data.
-
-        .. versionadded:: 1.13.0
-
-        """
-        return Data_MobilePrefixSolicitation(
-            type=header.type,
-            code=header.code,
-            checksum=header.checksum,
-            length=length,
-            id=schema.id,
-            reserved=schema.reserved,
-            options=self._read_nd_options(schema.options),
-        )
-
-    def _read_data_type_mp_advertisement(self, schema: 'Schema_MobilePrefixAdvertisement', *,
-                                         header: 'Schema_ICMPv6',
-                                         length: 'int') -> 'Data_MobilePrefixAdvertisement':
-        """Read Mobile IPv6 Mobile Prefix Advertisement message.
-
-        Structure of Mobile Prefix Advertisement message [:rfc:`6275#section-6.8`]:
-
-        .. code-block:: text
-
-            0                   1                   2                   3
-            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
-           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-           |     Type      |     Code      |          Checksum             |
-           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-           |          Identifier           |M|O|        Reserved           |
-           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-           |   Options ...
-           +-+-+-+-+-+-+-+-+-+-+-+-
-
-        Args:
-            schema: parsed message body schema
-            header: parsed ICMPv6 header schema
-            length: total length of the current ICMPv6 message
-
-        Returns:
-            Parsed message data.
-
-        .. versionadded:: 1.13.0
-
-        """
-        return Data_MobilePrefixAdvertisement(
-            type=header.type,
-            code=header.code,
-            checksum=header.checksum,
-            length=length,
-            id=schema.id,
-            m_flag=bool(schema.flags['m_flag']),
-            o_flag=bool(schema.flags['o_flag']),
-            reserved=schema.flags['reserved'],
-            options=self._read_nd_options(schema.options),
         )
 
     def _read_data_type_experimental_mobility(self, schema: 'Schema_ExperimentalMobility', *,
@@ -4027,79 +3928,6 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             },
             addresses=list(addresses),
             data=bytes(data),
-        )
-
-    def _make_data_type_mp_solicitation(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                        message: 'Optional[Data_MobilePrefixSolicitation]' = None, /, *,
-                                        id: 'int' = 0, reserved: 'bytes' = b'\x00\x00',  # pylint: disable=redefined-builtin
-                                        options: 'Optional[NDOptionsLike]' = None,
-                                        **kwargs: 'Any') -> 'Schema_MobilePrefixSolicitation':
-        """Make Mobile IPv6 Mobile Prefix Solicitation message.
-
-        Args:
-            type: ICMPv6 type.
-            message: message data.
-            id: identifier.
-            reserved: the two reserved octets.
-            options: options, see :meth:`_make_nd_options`.
-            **kwargs: arbitrary keyword arguments.
-
-        Returns:
-            Constructed message body schema.
-
-        Raises:
-            ProtocolError: If a value does not fit its field, or an option is
-                refused, see :meth:`_make_nd_options`.
-
-        .. versionadded:: 1.13.0
-
-        """
-        if message is not None:
-            id, reserved, options = message.id, message.reserved, message.options
-        return Schema_MobilePrefixSolicitation(
-            id=self._make_uint(id, bits=16, name='identifier'),
-            reserved=self._make_octets(reserved, size=2, name='reserved'),
-            options=self._make_nd_options(options),
-        )
-
-    def _make_data_type_mp_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                         message: 'Optional[Data_MobilePrefixAdvertisement]' = None, /, *,
-                                         id: 'int' = 0, m_flag: 'bool' = False, o_flag: 'bool' = False,  # pylint: disable=redefined-builtin
-                                         reserved: 'int' = 0, options: 'Optional[NDOptionsLike]' = None,
-                                         **kwargs: 'Any') -> 'Schema_MobilePrefixAdvertisement':
-        """Make Mobile IPv6 Mobile Prefix Advertisement message.
-
-        Args:
-            type: ICMPv6 type.
-            message: message data.
-            id: identifier.
-            m_flag: Managed Address Configuration flag.
-            o_flag: Other Stateful Configuration flag.
-            reserved: the 14 bits after the flags.
-            options: options, see :meth:`_make_nd_options`.
-            **kwargs: arbitrary keyword arguments.
-
-        Returns:
-            Constructed message body schema.
-
-        Raises:
-            ProtocolError: If a value does not fit its field, or an option is
-                refused, see :meth:`_make_nd_options`.
-
-        .. versionadded:: 1.13.0
-
-        """
-        if message is not None:
-            id, m_flag, o_flag = message.id, message.m_flag, message.o_flag
-            reserved, options = message.reserved, message.options
-        return Schema_MobilePrefixAdvertisement(
-            id=self._make_uint(id, bits=16, name='identifier'),
-            flags={
-                'm_flag': self._make_uint(m_flag, bits=1, name='m_flag'),
-                'o_flag': self._make_uint(o_flag, bits=1, name='o_flag'),
-                'reserved': self._make_uint(reserved, bits=14, name='reserved'),
-            },
-            options=self._make_nd_options(options),
         )
 
     def _make_data_type_experimental_mobility(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument

@@ -32,8 +32,8 @@ Octets      Bits        Name                    Description
    Update of :rfc:`6743` and the MPL Control Message of :rfc:`7731`
    (:issue:`3752`).
 
-   The Mobile IPv6 messages of :rfc:`6275` and :rfc:`3963` are read and made
-   (:issue:`3751`).
+   The Home Agent Address Discovery messages of :rfc:`6275` and :rfc:`3963`
+   are read and made (:issue:`3751`).
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.protocol.ICMPv6
    :no-members:
@@ -86,8 +86,6 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_data_type_mldv2_report
    .. automethod:: _read_data_type_haad_request
    .. automethod:: _read_data_type_haad_reply
-   .. automethod:: _read_data_type_mp_solicitation
-   .. automethod:: _read_data_type_mp_advertisement
    .. automethod:: _read_data_type_experimental_mobility
    .. automethod:: _read_data_type_multicast_router_advertisement
    .. automethod:: _read_data_type_multicast_router_discovery
@@ -127,8 +125,6 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data_type_mldv2_report
    .. automethod:: _make_data_type_haad_request
    .. automethod:: _make_data_type_haad_reply
-   .. automethod:: _make_data_type_mp_solicitation
-   .. automethod:: _make_data_type_mp_advertisement
    .. automethod:: _make_data_type_experimental_mobility
    .. automethod:: _make_data_type_multicast_router_advertisement
    .. automethod:: _make_data_type_multicast_router_discovery
@@ -890,8 +886,8 @@ decoding, ruled in review of :pr:`2874` (:issue:`2853`).
        ``Raw`` where they are fewer than ``icmp6typesminhdrlen`` gives for the
        type, 24 for an MLDv1 message and 8 for an MLDv2 Report (:issue:`3471`,
        :issue:`3523`) (:file:`scapy/layers/inet6.py`)
-   * - ICMPv6, a Mobile IPv6 message the capture cuts, or its IPv6 Payload
-       Length declares, short of its fixed part,
+   * - ICMPv6, a Home Agent Address Discovery message the capture cuts, or its
+       IPv6 Payload Length declares, short of its fixed part,
        :meth:`ICMPv6.unpack
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`,
        :data:`~pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH`
@@ -902,8 +898,8 @@ decoding, ruled in review of :pr:`2874` (:issue:`2853`).
        (:issue:`1170`), and one its IPv6 Payload Length declares that short
        read as cut at that length, the octets captured past it the IPv6
        trailer, so that its frame rebuilds byte-exactly. The fixed part is the
-       8 octets of a Mobile IPv6 message (:rfc:`6275#section-6.5` to
-       :rfc:`6275#section-6.8`). A fresh construction short of it is refused,
+       8 octets of a Request or a Reply (:rfc:`6275#section-6.5`,
+       :rfc:`6275#section-6.6`). A fresh construction short of it is refused,
        as it lacks fields those lay out (:issue:`3751`)
    * -
      - ``wireshark``
@@ -924,10 +920,9 @@ decoding, ruled in review of :pr:`2874` (:issue:`2853`).
        frame rebuilds byte-exactly, as Scapy 2.8.0's
        ``_IPv6GuessPayload`` reads it as ``Raw`` where the octets captured,
        or those its IPv6 Payload Length counts, are fewer than the 8
-       ``icmp6typesminhdrlen`` gives for types 144 to 147; given such a
-       message on its own, ``ICMPv6HAADRequest``, ``ICMPv6HAADReply``,
-       ``ICMPv6MPSol`` and ``ICMPv6MPAdv`` raise at the first field it does
-       not hold (:file:`scapy/layers/inet6.py`)
+       ``icmp6typesminhdrlen`` gives for types 144 and 145; given such a
+       message on its own, ``ICMPv6HAADRequest`` and ``ICMPv6HAADReply``
+       raise at the first field it does not hold (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Home Agent Address Discovery Reply's octets past its whole
        addresses,
        :meth:`ICMPv6._read_data_type_haad_reply
@@ -955,32 +950,6 @@ decoding, ruled in review of :pr:`2874` (:issue:`2853`).
        octets past them as ``Raw``; a Reply the capture cuts is read so from
        the octets captured, as ``IPv6.extract_padding`` gives Scapy those
        alone as the message (:file:`scapy/layers/inet6.py`)
-   * - ICMPv6, the options of a Mobile Prefix Solicitation or Advertisement,
-       :meth:`ICMPv6._read_nd_options
-       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_nd_options>`
-     - unset
-     - they are read as Neighbor Discovery options, each as the rows above
-       have it (:rfc:`6275#section-6.7`, :rfc:`6275#section-6.8`)
-   * -
-     - ``wireshark``
-     - each as the rows above have it, as ``dissect_icmpv6_nd_opt`` reads
-       those of a type 147 message. ``dissect_icmpv6`` reads none of a type
-       146 message, ending it at the Reserved, where :mod:`pcapkit` reads
-       them as the rows above have them all the same rather than as unset, as
-       each option's reader follows its own rows whatever message holds it
-       (:file:`dissectors/packet-icmpv6.c`)
-   * -
-     - ``dpkt``
-     - as unset: ``ICMP6`` reads no such message (:file:`dpkt/icmp6.py`)
-   * -
-     - ``scapy``
-     - each as the rows above have it, as Scapy 2.8.0's ``ICMPv6MPAdv`` hands
-       the octets past its fixed part to the option class
-       ``_ICMPv6NDGuessPayload.guess_payload_class`` picks by each Type. Scapy
-       keeps those of a type 146 message as ``Raw`` after ``ICMPv6MPSol``,
-       where :mod:`pcapkit` reads them as the rows above have them all the
-       same rather than as unset, as each option's reader follows its own
-       rows whatever message holds it (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Multicast Router Advertisement's Advertisement Interval,
        :meth:`ICMPv6._read_data_type_multicast_router_advertisement
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_multicast_router_advertisement>`
@@ -1103,14 +1072,6 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.HomeAgentAddressDiscoveryReply
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MobilePrefixSolicitation
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MobilePrefixAdvertisement
    :members:
    :show-inheritance:
 
@@ -1286,10 +1247,6 @@ Type Stubs
    :members:
    :show-inheritance:
 
-.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MPAFlags
-   :members:
-   :show-inheritance:
-
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.ExtendedEchoRequestFlags
    :members:
    :show-inheritance:
@@ -1352,14 +1309,6 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.HomeAgentAddressDiscoveryReply
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.icmpv6.data.MobilePrefixSolicitation
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.icmpv6.data.MobilePrefixAdvertisement
    :members:
    :show-inheritance:
 

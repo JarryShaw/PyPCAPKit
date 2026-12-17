@@ -30,8 +30,7 @@ __all__ = [
     'ParameterProblem', 'Echo', 'MLDv1', 'MLDv2Query', 'MLDv2Report',
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
     'Redirect', 'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
-    'HomeAgentAddressDiscoveryReply', 'MobilePrefixSolicitation', 'MobilePrefixAdvertisement',
-    'ExperimentalMobility', 'MulticastRouterAdvertisement',
+    'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MulticastAddressRecord', 'ILNPLocator', 'MPLSeedInfo',
@@ -587,51 +586,6 @@ class HomeAgentAddressDiscoveryReply(ICMPv6):
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      id: 'int', r_flag: 'bool', reserved: 'int', addresses: 'tuple[IPv6Address, ...]',
                      data: 'bytes') -> 'None': ...
-
-
-@info_final
-class MobilePrefixSolicitation(ICMPv6):
-    """Data model for a Mobile Prefix Solicitation (type 146, :rfc:`6275#section-6.7`).
-
-    .. versionadded:: 1.13.0
-
-    """
-
-    #: Identifier.
-    id: 'int'
-    #: Reserved, as captured.
-    reserved: 'bytes'
-    #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
-
-    if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', reserved: 'bytes', options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
-
-
-@info_final
-class MobilePrefixAdvertisement(ICMPv6):
-    """Data model for a Mobile Prefix Advertisement (type 147, :rfc:`6275#section-6.8`).
-
-    .. versionadded:: 1.13.0
-
-    """
-
-    #: Identifier.
-    id: 'int'
-    #: Managed Address Configuration flag.
-    m_flag: 'bool'
-    #: Other Stateful Configuration flag.
-    o_flag: 'bool'
-    #: Reserved, the 14 bits after the flags, as captured.
-    reserved: 'int'
-    #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
-
-    if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', m_flag: 'bool', o_flag: 'bool', reserved: 'int',
-                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
 
 
 @info_final
