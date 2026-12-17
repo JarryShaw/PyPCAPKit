@@ -2,12 +2,13 @@
 """GitHub issue #3546: the crawlers of the network control protocols' option registries.
 
 The fixtures are IANA's ``ppp-numbers-14.csv``, ``-13.csv``, ``-19.csv``, ``-16.csv``,
-``-15.csv``, ``-8.csv`` and ``-22.csv``, fed through the crawler's own ``request``,
-``count`` and ``process`` with no network call. Each crawler names type 0
+``-15.csv``, ``-8.csv``, ``-22.csv`` and ``-5.csv``, fed through the crawler's own
+``request``, ``count`` and ``process`` with no network call; PPPMuxCP's crawler reads
+RFC 3153's values, as IANA keeps no registry of them. Each crawler names type 0
 Vendor-Specific, as RFC 2153 section 2.1 gives it every control protocol (#3760):
-NBFCP's lists it as reserved, citing that RFC, and the others list none. NBFCP's
-lists an unassigned range, and each of the others' crawlers resolves every value it
-does not list as Unassigned.
+NBFCP's lists it as reserved, citing that RFC, TNCP's as Vendor Specific, and the
+others list none. NBFCP's lists an unassigned range, and each of the others' crawlers
+resolves every value it does not list as Unassigned.
 
 """
 from __future__ import annotations
@@ -108,6 +109,12 @@ PPP_NBFCP = (
     '5-255,Unassigned,\r\n'
 )
 
+#: ``ppp-numbers-5.csv``, PPP TNCP Configuration Option Types.
+PPP_TNCP = (
+    'Type,Configuration Option,Reference\r\n'
+    '0,Vendor Specific,[RFC 2153]\r\n'
+)
+
 #: The fallback of a crawler past every value it lists.
 UNASSIGNED = "return cls._unregistered_member(value, 'Unassigned')"
 #: The member each crawler adds for type 0, and its comment (#3760).
@@ -119,12 +126,12 @@ class PPPNetworkControlCrawlerTests(unittest.TestCase):
     """The rendered members and the fallback, line by line."""
 
     @staticmethod
-    def _process(cls: 'Any', data: 'str') -> 'tuple[list[str], list[str]]':
+    def _process(cls: 'Any', *args: 'Any') -> 'tuple[list[str], list[str]]':
         """``process`` as ``__init__`` would run it, without the fetch and the write."""
         vendor = cls.__new__(cls)
         vendor.NAME = cls.__name__
         vendor.DOCS = cls.__doc__
-        lines = vendor.request(data)
+        lines = vendor.request(*args)
         vendor.record = vendor.count(lines)
         return vendor.process(lines)
 
@@ -181,6 +188,24 @@ class PPPNetworkControlCrawlerTests(unittest.TestCase):
                                                    'Multicast_Filtering = 3', 'IEEE_MAC_Address_Required = 4'])
         self.assertEqual(miss, ['if 5 <= value <= 255:', '    #: Unassigned', f'    {UNASSIGNED}'])
         self.assertEqual(NBFCPOption.__new__(NBFCPOption).request(None), [])
+
+    def test_tncp_lists_type_0_alone(self) -> None:
+        """TNCP's registry lists Vendor Specific alone, and every other type is Unassigned (RFC 6361 section 5)."""
+        from pcapkit.vendor.ppp.tncp_option import TNCPOption
+
+        enum, miss = self._process(TNCPOption, PPP_TNCP)
+        self.assertEqual(enum, ['#: Vendor Specific [:rfc:`2153`]\n    Vendor_Specific = 0'])
+        self.assertEqual(miss, [UNASSIGNED])
+
+    def test_pppmuxcp_values_follow_rfc_3153(self) -> None:
+        """RFC 3153 section 2 defines Default PID alone, and type 0 is Vendor-Specific."""
+        from pcapkit.vendor.ppp.pppmuxcp_option import PPPMuxCPOption
+
+        enum, miss = self._process(PPPMuxCPOption)
+        self.assertEqual(enum[0], VENDOR_SPECIFIC)
+        self.assertEqual(self._members(enum), ['Vendor_Specific = 0', 'Default_PID = 1'])
+        self.assertEqual(enum[1].split('\n')[0], '#: Default PID [:rfc:`3153#section-2`]')
+        self.assertEqual(miss, ['#: Unassigned [:rfc:`3153`]', UNASSIGNED])
 
     def test_a_listed_type_0_is_kept(self) -> None:
         """The Vendor-Specific row is added only where the registry lists no type 0."""

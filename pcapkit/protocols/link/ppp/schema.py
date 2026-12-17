@@ -14,13 +14,14 @@ from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, Pa
                                          SchemaField, SwitchField)
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField
-from pcapkit.protocols.link.ppp.const import PPP_BAP_RESPONSES, PPP_CONFIGURE_CODES, PPP_LQR_LENGTH
+from pcapkit.protocols.link.ppp.const import (PPP_BAP_RESPONSES, PPP_CONFIGURE_CODES,
+                                              PPP_LQR_LENGTH, PPP_VSNCP_FIXED_LENGTH)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
 __all__ = [
     'PPP',
-    'ControlPacket', 'ControlHeader', 'LCPFormatPacket', 'BAPPacket', 'LinkQualityReport',
+    'ControlPacket', 'ControlHeader', 'LCPFormatPacket', 'VSNCPPacket', 'BAPPacket', 'LinkQualityReport',
     'Option',
 ]
 
@@ -255,12 +256,13 @@ class ControlHeader(ControlPacket, code=[Enum_Protocol.Internet_Protocol_Control
                                          Enum_Protocol.IPv6_Control_Protocol,
                                          Enum_Protocol.Link_Control_Protocol,
                                          Enum_Protocol.Password_Authentication_Protocol,
+                                         Enum_Protocol.Vendor_Specific_Authentication_Protocol,
                                          Enum_Protocol.Challenge_Handshake_Authentication_Protocol]):
     """Header schema for a control packet read at header level.
 
-    LCP and the NCPs (:rfc:`1661#section-5`), PAP (:rfc:`1334#section-2.2`)
-    and CHAP (:rfc:`1994#section-4`) open their packets with the same fixed
-    fields; what follows them is kept as octets.
+    LCP and the NCPs (:rfc:`1661#section-5`), PAP (:rfc:`1334#section-2.2`),
+    VSAP (:rfc:`3772#section-4.2`) and CHAP (:rfc:`1994#section-4`) open their
+    packets with the same fixed fields; what follows them is kept as octets.
 
     """
 
@@ -313,6 +315,8 @@ class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.OSI_Network_Layer_Contr
                                            Enum_Protocol.SNA_Control_Protocol,
                                            Enum_Protocol.Encryption_Control_Protocol,
                                            Enum_Protocol.Individual_Link_Encryption_Control_Protocol,
+                                           Enum_Protocol.PPP_Muxing_Control_Protocol,
+                                           Enum_Protocol.TRILL_Network_Control_Protocol,
                                            Enum_Protocol.single_link_compression_in_multilink_control,
                                            Enum_Protocol.Compression_Control_Protocol,
                                            Enum_Protocol.MPLSCP,
@@ -324,7 +328,8 @@ class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.OSI_Network_Layer_Contr
     (:rfc:`1552#section-2`), BCP (:rfc:`3518#section-4`), BVCP
     (:rfc:`1763#section-2`), NBFCP (:rfc:`2097#section-2`), SDCP
     (:rfc:`1963#section-3`), SNACP (:rfc:`2043#section-2`), ECP
-    (:rfc:`1968#section-2`), CCP (:rfc:`1962#section-2`), MPLSCP
+    (:rfc:`1968#section-2`), PPPMuxCP (:rfc:`3153#section-2`), TNCP
+    (:rfc:`6361#section-2.1`), CCP (:rfc:`1962#section-2`), MPLSCP
     (:rfc:`3032#section-4.2`) and BACP (:rfc:`2125#section-3`) are LCP but for
     their protocol numbers, their Codes and their Configuration Options, so
     their packets have LCP's format (:rfc:`1661#section-5`): the Configure
@@ -356,6 +361,44 @@ class LCPFormatPacket(ControlPacket, code=[Enum_Protocol.OSI_Network_Layer_Contr
 
     if TYPE_CHECKING:
         def __init__(self, code: 'Enum_Code | int', identifier: 'int', length: 'int',
+                     options: 'Optional[list[Option]]', data: 'Optional[bytes]') -> 'None': ...
+
+
+@schema_final
+class VSNCPPacket(ControlPacket, code=Enum_Protocol.Vendor_Specific_Network_Control_Protocol):
+    """Header schema for a Vendor-Specific Network Control Protocol packet (:rfc:`3772#section-2.1`).
+
+    It is in LCP's packet format (:rfc:`1661#section-5`), with the vendor's OUI
+    after the Length field.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Code.
+    code: 'Enum_Code' = EnumField(length=1, namespace=Enum_Code)
+    #: Identifier.
+    identifier: 'int' = UInt8Field()
+    #: Length, of the fixed fields, the OUI and the options or data.
+    length: 'int' = UInt16Field()
+    #: OUI, of the vendor defining the options or data.
+    oui: 'bytes' = BytesField(length=3)
+    #: Configuration Options, of a Configure packet.
+    options: 'list[Option]' = ConditionalField(
+        ListField(
+            length=lambda pkt: max(pkt['length'] - PPP_VSNCP_FIXED_LENGTH, 0),
+            item_type=SchemaField(schema=Option),
+        ),
+        lambda pkt: pkt['code'] in PPP_CONFIGURE_CODES,
+    )
+    #: Data, of a packet of any other Code.
+    data: 'bytes' = ConditionalField(
+        BytesField(length=lambda pkt: max(pkt['length'] - PPP_VSNCP_FIXED_LENGTH, 0)),
+        lambda pkt: pkt['code'] not in PPP_CONFIGURE_CODES,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, code: 'Enum_Code | int', identifier: 'int', length: 'int', oui: 'bytes',
                      options: 'Optional[list[Option]]', data: 'Optional[bytes]') -> 'None': ...
 
 

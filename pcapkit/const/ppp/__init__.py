@@ -15,6 +15,8 @@ enumerations include:
      - PPP DLL Protocol Numbers [*]_
    * - :class:`PPP_Code <pcapkit.const.ppp.code.Code>`
      - PPP LCP and IPCP Codes [*]_
+   * - :class:`PPP_TNCPOption <pcapkit.const.ppp.tncp_option.TNCPOption>`
+     - PPP TNCP Configuration Option Types [*]_
    * - :class:`PPP_ECPOption <pcapkit.const.ppp.ecp_option.ECPOption>`
      - PPP ECP Configuration Option Types [*]_
    * - :class:`PPP_CCPOption <pcapkit.const.ppp.ccp_option.CCPOption>`
@@ -41,9 +43,12 @@ enumerations include:
      - PPP BAP Response Codes [*]_
    * - :class:`PPP_BAPOption <pcapkit.const.ppp.bap_option.BAPOption>`
      - PPP BAP Datagram Option Types [*]_
+   * - :class:`PPP_PPPMuxCPOption <pcapkit.const.ppp.pppmuxcp_option.PPPMuxCPOption>`
+     - PPP PPPMuxCP Configuration Option Types [*]_
 
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-2
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-5
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-6
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-7
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-8
@@ -57,6 +62,7 @@ enumerations include:
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-6
+.. [*] https://www.rfc-editor.org/rfc/rfc3153#section-2
 
 """
 
@@ -78,17 +84,20 @@ if TYPE_CHECKING:
     from pcapkit.const.ppp.ipxcp_option import IPXCPOption as PPP_IPXCPOption
     from pcapkit.const.ppp.nbfcp_option import NBFCPOption as PPP_NBFCPOption
     from pcapkit.const.ppp.osinlcp_option import OSINLCPOption as PPP_OSINLCPOption
+    from pcapkit.const.ppp.pppmuxcp_option import PPPMuxCPOption as PPP_PPPMuxCPOption
     from pcapkit.const.ppp.protocol import Protocol as PPP_Protocol
     from pcapkit.const.ppp.sdcp_option import SDCPOption as PPP_SDCPOption
+    from pcapkit.const.ppp.tncp_option import TNCPOption as PPP_TNCPOption
 
-__all__ = ['PPP_Protocol', 'PPP_Code', 'PPP_ECPOption', 'PPP_CCPOption', 'PPP_SDCPOption',
-           'PPP_ATCPOption', 'PPP_OSINLCPOption', 'PPP_BVCPOption', 'PPP_BCPOption',
-           'PPP_IPXCPOption', 'PPP_NBFCPOption', 'PPP_BACPOption', 'PPP_BAPType',
-           'PPP_BAPResponseCode', 'PPP_BAPOption']
+__all__ = ['PPP_Protocol', 'PPP_Code', 'PPP_TNCPOption', 'PPP_ECPOption', 'PPP_CCPOption',
+           'PPP_SDCPOption', 'PPP_ATCPOption', 'PPP_OSINLCPOption', 'PPP_BVCPOption',
+           'PPP_BCPOption', 'PPP_IPXCPOption', 'PPP_NBFCPOption', 'PPP_BACPOption',
+           'PPP_BAPType', 'PPP_BAPResponseCode', 'PPP_BAPOption', 'PPP_PPPMuxCPOption']
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'PPP_Protocol': ('protocol', 'Protocol'),
     'PPP_Code': ('code', 'Code'),
+    'PPP_TNCPOption': ('tncp_option', 'TNCPOption'),
     'PPP_ECPOption': ('ecp_option', 'ECPOption'),
     'PPP_CCPOption': ('ccp_option', 'CCPOption'),
     'PPP_SDCPOption': ('sdcp_option', 'SDCPOption'),
@@ -102,4 +111,5 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'PPP_BAPType': ('bap_type', 'BAPType'),
     'PPP_BAPResponseCode': ('bap_response_code', 'BAPResponseCode'),
     'PPP_BAPOption': ('bap_option', 'BAPOption'),
+    'PPP_PPPMuxCPOption': ('pppmuxcp_option', 'PPPMuxCPOption'),
 })

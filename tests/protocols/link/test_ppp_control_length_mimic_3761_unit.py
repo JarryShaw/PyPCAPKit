@@ -5,9 +5,10 @@ A control packet's Length below its fixed fields (#3235) follows the engine name
 the Mimic Mode rows of the PPP page have it. Where that engine reads such a Length
 silently, a parse reads on and a rebuild gives the octets back, neither warning, and a
 construction builds it. Anywhere else it is as unset: a parse and a rebuild warn, and a
-construction is refused. A BAP Response short of its Response Code is refused under
-every value. Under ``wireshark``, no field Wireshark reads from the octets past the
-Length is read, as those octets are padding (RFC 1661 section 5), kept as ``Raw``.
+construction is refused. A BAP Response short of its Response Code, and a VSNCP
+packet short of its OUI, are refused under every value. Under ``wireshark``, no field
+Wireshark reads from the octets past the Length is read, as those octets are padding
+(RFC 1661 section 5), kept as ``Raw``.
 Every octet string is built here.
 
 """
@@ -23,9 +24,11 @@ __tier__ = 'LATEST'
 
 #: The control protocols each engine reads silently with a Length below 4, as the PPP
 #: page's Mimic Mode rows have them: those Wireshark 5.0.0's ``dissect_cp``,
-#: ``dissect_bap`` and ``dissect_pap`` read, and those Scapy 2.8.0 binds to ``PPP``.
+#: ``dissect_bap``, ``dissect_pap`` and ``dissect_vsncp`` read, and those Scapy 2.8.0
+#: binds to ``PPP``.
 SILENT = {
-    'wireshark': {0x8021, 0x8023, 0x8031, 0x8057, 0x80FD, 0x8281, 0xC021, 0xC023, 0xC02B, 0xC02D},
+    'wireshark': {0x8021, 0x8023, 0x8031, 0x8057, 0x8059, 0x805B, 0x80FD, 0x8281, 0xC021, 0xC023, 0xC02B,
+                  0xC02D},
     'scapy': {0x8021, 0x8053, 0xC021, 0xC023, 0xC223},
 }
 
@@ -50,6 +53,9 @@ CP_CODES = (0, 8, 9, 10, 11, 12, 13)
 PAP_CODES = (1, 2, 3)
 #: Octets past the Length, where Wireshark reads those fields.
 PADDING = bytes.fromhex('1122334455667788')
+#: VSNCP, whose packet opens its data with an OUI (RFC 3772 section 2.1), which
+#: ``dissect_vsncp`` reads past a Length that leaves it out.
+VSNCP = 0x805B
 
 
 def _protocols() -> 'list[int]':
@@ -72,7 +78,7 @@ class TestPPPControlLengthMimic(unittest.TestCase):
         from pcapkit.protocols.link.ppp.protocol import PPP
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for protocol in _protocols():
+        for protocol in sorted(set(_protocols()) - {VSNCP}):
             frame = b'\xff\x03' + struct.pack('!H', protocol) + PACKET
             fields = {'protocol': protocol,
                       'control_packet': {'type' if protocol == 0xC02D else 'code': 1, 'identifier': 7, 'length': 2}}
@@ -128,18 +134,51 @@ class TestPPPControlLengthMimic(unittest.TestCase):
                                 PPP.from_fields(**fields)
                         self.assertEqual(made, [])
 
+    def test_vsncp_short_of_its_oui(self) -> None:
+        """A VSNCP packet of Length 2 to 6 is refused under every value, on a parse and a construction.
+
+        The parse first warns of a Length below 4, as for any packet, but not under
+        ``wireshark``. The octets past the Length, which ``dissect_vsncp`` reads as the
+        OUI, are not read.
+
+        """
+        from pcapkit.protocols.link.ppp.protocol import PPP
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for code in (1, 5):
+            for length in range(2, 7):
+                frame = b'\xff\x03\x80\x5b' + struct.pack('!BBH', code, 7, length) + PADDING
+                fields = {'protocol': VSNCP,
+                          'control_packet': {'code': code, 'identifier': 7, 'length': length, 'oui': 0x112233}}
+                for value in VALUES:
+                    warned = length < 4 and VSNCP not in SILENT.get(value or '', set())
+                    with self.subTest(code=code, length=length, mimic=value), mimic(value):
+                        with collect_protocol_warnings() as parsed:
+                            with self.assertRaisesRegex(
+                                    ProtocolError, rf'^PPP: VSNCP packet of {length} octet\(s\) has no OUI$'):
+                                PPP(frame, len(frame))
+                        self.assertEqual(parsed, [f'PPP: invalid control packet length: {length}'] if warned else [])
+
+                        with collect_protocol_warnings() as made:
+                            with self.assertRaisesRegex(
+                                    ProtocolError, rf'^PPP: control packet length {length} is not the 7 octet\(s\) '
+                                    'of its fields$'):
+                                PPP.from_fields(**fields)
+                        self.assertEqual(made, [])
+
     def test_wireshark_reads_no_field_past_the_length(self) -> None:
         """Under ``wireshark``, a packet of Length 2 or 4 reads none of the fields Wireshark reads past it.
 
         It has empty data and no other field, the octets past it stay ``Raw``, and it
         rebuilds byte-exactly, with no warning. That covers each protocol ``dissect_cp``
-        reads, those Wireshark reads silently but PAP and BAP, at :data:`CP_CODES`, and
-        PAP at :data:`PAP_CODES`. A BAP Response is refused instead, as above.
+        reads, those Wireshark reads silently but PAP, BAP and VSNCP, at
+        :data:`CP_CODES`, and PAP at :data:`PAP_CODES`. A BAP Response and a VSNCP
+        packet are refused instead, as above.
 
         """
         from pcapkit.protocols.link.ppp.protocol import PPP
 
-        cases = [(protocol, code) for protocol in sorted(SILENT['wireshark'] - {0xC023, 0xC02D})
+        cases = [(protocol, code) for protocol in sorted(SILENT['wireshark'] - {0xC023, 0xC02D, VSNCP})
                  for code in CP_CODES] + [(0xC023, code) for code in PAP_CODES]
         for protocol, code in cases:
             for length in (2, 4):

@@ -16,6 +16,8 @@ REGISTRIES = {
     'pcapkit.const.ppp.ipxcp_option:IPXCPOption': 'int',
     'pcapkit.const.ppp.nbfcp_option:NBFCPOption': 'int',
     'pcapkit.const.ppp.osinlcp_option:OSINLCPOption': 'int',
+    'pcapkit.const.ppp.pppmuxcp_option:PPPMuxCPOption': 'int',
     'pcapkit.const.ppp.protocol:Protocol': 'int',
     'pcapkit.const.ppp.sdcp_option:SDCPOption': 'int',
+    'pcapkit.const.ppp.tncp_option:TNCPOption': 'int',
 }

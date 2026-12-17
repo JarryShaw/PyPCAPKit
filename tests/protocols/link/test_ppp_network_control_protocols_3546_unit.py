@@ -2,10 +2,10 @@
 """GitHub issue #3546: PPP's network control protocols.
 
 :class:`~pcapkit.protocols.link.ppp.protocol.PPP` reads OSINLCP, XNSCP, DNCP, ATCP,
-IPXCP, BCP, BVCP, NBFCP, SDCP and both SNACPs in LCP's packet format (:rfc:`1661`
-section 5), a Configure packet's options typed by the protocol's own registry, or by
-number for XNSCP, DNCP and SNACP, which define none. Every octet string here is built
-by hand, and every layer rebuilds byte-exactly.
+IPXCP, BCP, BVCP, NBFCP, SDCP, both SNACPs, PPPMuxCP and TNCP in LCP's packet format
+(:rfc:`1661` section 5), a Configure packet's options typed by the protocol's own
+registry, or by number for XNSCP, DNCP and SNACP, which define none. Every octet
+string here is built by hand, and every layer rebuilds byte-exactly.
 
 Each test imports :mod:`pcapkit` itself.
 
@@ -43,6 +43,10 @@ CONTROL_PACKETS = {
     0x804B: bytes.fromhex('010a0004'),
     # SNACP Configure-Reject of an option SNACP does not define (RFC 2043 Section 2).
     0x804D: bytes.fromhex('040b0007' '010301'),
+    # PPPMuxCP Configure-Request with a Default PID of IPv4 (RFC 3153 Section 2).
+    0x8059: bytes.fromhex('010c0008' '01040021'),
+    # TNCP Configure-Request, no option, as TNCP defines none (RFC 6361 Section 2.1).
+    0x805D: bytes.fromhex('010d0004'),
 }
 
 #: Each protocol with an option registry of its own, and the module and class of it.
@@ -54,6 +58,8 @@ REGISTRIES = {
     0x8035: ('bvcp_option', 'BVCPOption'),
     0x803F: ('nbfcp_option', 'NBFCPOption'),
     0x8049: ('sdcp_option', 'SDCPOption'),
+    0x8059: ('pppmuxcp_option', 'PPPMuxCPOption'),
+    0x805D: ('tncp_option', 'TNCPOption'),
 }
 
 
@@ -87,6 +93,7 @@ class TestPPPNetworkControlProtocols(unittest.TestCase):
         from pcapkit.const.ppp.ipxcp_option import IPXCPOption
         from pcapkit.const.ppp.nbfcp_option import NBFCPOption
         from pcapkit.const.ppp.osinlcp_option import OSINLCPOption
+        from pcapkit.const.ppp.pppmuxcp_option import PPPMuxCPOption
         from pcapkit.const.ppp.sdcp_option import SDCPOption
 
         cases = (
@@ -102,6 +109,8 @@ class TestPPPNetworkControlProtocols(unittest.TestCase):
             (0x8049, Code.Configure_Request, [(SDCPOption.Packet_Format, b'\x01')]),
             (0x804B, Code.Configure_Request, []),
             (0x804D, Code.Configure_Reject, [(1, b'\x01')]),
+            (0x8059, Code.Configure_Request, [(PPPMuxCPOption.Default_PID, b'\x00\x21')]),
+            (0x805D, Code.Configure_Request, []),
         )
         for protocol, code, options in cases:
             with self.subTest(protocol=hex(protocol)):
@@ -138,8 +147,8 @@ class TestPPPNetworkControlProtocols(unittest.TestCase):
     def test_other_codes_keep_their_data(self) -> None:
         """A Terminate or Code-Reject packet's data are octets, as are those of a Code the protocol does not use.
 
-        ATCP, BCP and SNACP use Codes 1 to 7 alone (RFC 1378 Section 2, RFC 3518 Section 4,
-        RFC 2043 Section 2).
+        ATCP, BCP, SNACP and TNCP use Codes 1 to 7 alone (RFC 1378 Section 2, RFC 3518
+        Section 4, RFC 2043 Section 2, RFC 6361 Section 2.1).
 
         """
         from pcapkit.const.ppp.code import Code
@@ -149,7 +158,9 @@ class TestPPPNetworkControlProtocols(unittest.TestCase):
                                        (0x8031, bytes.fromhex('090d0008' '01020304'), Code.Echo_Request),
                                        (0x8035, bytes.fromhex('06070004'), Code.Terminate_Ack),
                                        (0x804B, bytes.fromhex('070c0008' '01020004'), Code.Code_Reject),
-                                       (0x804D, bytes.fromhex('0c0e0008' '05060708'), Code.Identification)):
+                                       (0x804D, bytes.fromhex('0c0e0008' '05060708'), Code.Identification),
+                                       (0x8059, bytes.fromhex('07100008' '01010004'), Code.Code_Reject),
+                                       (0x805D, bytes.fromhex('09110008' '01020304'), Code.Echo_Request)):
             with self.subTest(protocol=hex(protocol)):
                 ppp = self._parse(b'\xff\x03' + struct.pack('!H', protocol) + packet)
                 control = ppp.info.control_packet
@@ -161,7 +172,8 @@ class TestPPPNetworkControlProtocols(unittest.TestCase):
     def test_type_0_is_vendor_specific(self) -> None:
         """Type 0 is the Vendor-Specific option RFC 2153 Section 2.1 gives every control protocol (#3760).
 
-        NBFCP's registry lists it as reserved, citing RFC 2153; the others list none. In
+        NBFCP's registry lists it as reserved and TNCP's as Vendor Specific, both citing
+        RFC 2153; the others list none, and IANA keeps no registry of PPPMuxCP's. In
         SNACP, which defines no option, it stays the number 0. Its data stay octets.
 
         """
@@ -169,7 +181,7 @@ class TestPPPNetworkControlProtocols(unittest.TestCase):
 
         data = bytes.fromhex('00005e' '01' 'ab')
         packet = bytes.fromhex('010f000b' '0007') + data
-        for protocol in (0x8031, 0x8035, 0x803F, 0x8049, 0x804D):
+        for protocol in (0x8031, 0x8035, 0x803F, 0x8049, 0x804D, 0x8059, 0x805D):
             namespace = _registry(protocol) if protocol in REGISTRIES else None
             kind = 0 if namespace is None else namespace.Vendor_Specific
             frame = b'\xff\x03' + struct.pack('!H', protocol) + packet
@@ -209,6 +221,7 @@ class TestPPPNetworkControlProtocols(unittest.TestCase):
         from pcapkit.const.ppp.ipxcp_option import IPXCPOption
         from pcapkit.const.ppp.nbfcp_option import NBFCPOption
         from pcapkit.const.ppp.osinlcp_option import OSINLCPOption
+        from pcapkit.const.ppp.pppmuxcp_option import PPPMuxCPOption
         from pcapkit.protocols.link.ppp.protocol import PPP
 
         cases = (
@@ -233,6 +246,11 @@ class TestPPPNetworkControlProtocols(unittest.TestCase):
              CONTROL_PACKETS[0x8049]),
             (0x804B, {'code': 1, 'identifier': 10}, CONTROL_PACKETS[0x804B]),
             (0x804D, {'code': 4, 'identifier': 11, 'options': [(1, b'\x01')]}, CONTROL_PACKETS[0x804D]),
+            (0x8059, {'code': 1, 'identifier': 12, 'options': [(PPPMuxCPOption.Default_PID, b'\x00\x21')]},
+             CONTROL_PACKETS[0x8059]),
+            (0x8059, {'code': Code.Configure_Request, 'identifier': 12,
+                      'options': [{'type': 1, 'data': b'\x00\x21'}]}, CONTROL_PACKETS[0x8059]),
+            (0x805D, {'code': 1, 'identifier': 13}, CONTROL_PACKETS[0x805D]),
         )
         for protocol, fields, packet in cases:
             with self.subTest(protocol=hex(protocol), fields=fields):

@@ -10,6 +10,8 @@
      - PPP DLL Protocol Numbers [*]_
    * - :class:`PPP_Code <pcapkit.const.ppp.code.Code>`
      - PPP LCP and IPCP Codes [*]_
+   * - :class:`PPP_TNCPOption <pcapkit.const.ppp.tncp_option.TNCPOption>`
+     - PPP TNCP Configuration Option Types [*]_
    * - :class:`PPP_ECPOption <pcapkit.const.ppp.ecp_option.ECPOption>`
      - PPP ECP Configuration Option Types [*]_
    * - :class:`PPP_CCPOption <pcapkit.const.ppp.ccp_option.CCPOption>`
@@ -36,6 +38,8 @@
      - PPP BAP Response Codes [*]_
    * - :class:`PPP_BAPOption <pcapkit.const.ppp.bap_option.BAPOption>`
      - PPP BAP Datagram Option Types [*]_
+   * - :class:`PPP_PPPMuxCPOption <pcapkit.const.ppp.pppmuxcp_option.PPPMuxCPOption>`
+     - PPP PPPMuxCP Configuration Option Types [*]_
 
 PPP DLL Protocol Numbers
 ========================
@@ -59,6 +63,20 @@ PPP LCP and IPCP Codes
 Generated from :class:`pcapkit.vendor.ppp.code.Code`.
 
 .. autoclass:: pcapkit.const.ppp.code.Code
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+PPP TNCP Configuration Option Types
+===================================
+
+.. module:: pcapkit.const.ppp.tncp_option
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.ppp.tncp_option.TNCPOption`.
+
+.. autoclass:: pcapkit.const.ppp.tncp_option.TNCPOption
    :members:
    :undoc-members:
    :show-inheritance:
@@ -250,10 +268,25 @@ Generated from :class:`pcapkit.vendor.ppp.bap_option.BAPOption`.
    :undoc-members:
    :show-inheritance:
 
+PPP PPPMuxCP Configuration Option Types
+=======================================
+
+.. module:: pcapkit.const.ppp.pppmuxcp_option
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.ppp.pppmuxcp_option.PPPMuxCPOption`.
+
+.. autoclass:: pcapkit.const.ppp.pppmuxcp_option.PPPMuxCPOption
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-2
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-3
+.. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-5
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-6
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-7
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-8
@@ -267,3 +300,4 @@ Generated from :class:`pcapkit.vendor.ppp.bap_option.BAPOption`.
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-6
+.. [*] https://www.rfc-editor.org/rfc/rfc3153#section-2

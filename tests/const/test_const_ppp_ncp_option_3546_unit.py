@@ -25,6 +25,8 @@ REGISTRIES = (
     ('bvcp_option', 'BVCPOption'),
     ('nbfcp_option', 'NBFCPOption'),
     ('sdcp_option', 'SDCPOption'),
+    ('pppmuxcp_option', 'PPPMuxCPOption'),
+    ('tncp_option', 'TNCPOption'),
 )
 
 

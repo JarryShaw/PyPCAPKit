@@ -144,6 +144,7 @@ CRAWLERS_WITH_CONSTANT_MISS_LINES = (
     'pcapkit/vendor/ppp/bap_option.py',
     'pcapkit/vendor/ppp/bap_response_code.py',
     'pcapkit/vendor/ppp/bap_type.py',
+    'pcapkit/vendor/ppp/pppmuxcp_option.py',
     'pcapkit/vendor/radiotap/field_type.py',
     'pcapkit/vendor/reg/linktype.py',
     'pcapkit/vendor/smtp/reply_code.py',
