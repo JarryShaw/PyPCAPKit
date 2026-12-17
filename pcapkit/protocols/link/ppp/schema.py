@@ -413,7 +413,7 @@ class VSNCPPacket(ControlPacket, code=Enum_Protocol.Vendor_Specific_Network_Cont
     )
     #: Configuration Options, of a Configure packet.
     options: 'list[Option]' = ConditionalField(
-        ListField(
+        OptionListField(
             length=lambda pkt: max(pkt['length'] - PPP_VSNCP_FIXED_LENGTH, 0),
             item_type=SchemaField(schema=Option),
         ),
