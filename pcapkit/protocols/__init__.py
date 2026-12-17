@@ -75,7 +75,7 @@ __all__ = [
     # Application Layer
     'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
     'XwAP', 'NGAP', 'XnAP', 'F1AP', 'E1AP', 'E2AP',
-    'BGP', 'BGPv2', 'BGPv4',
+    'BGP', 'BGPv2', 'BGPv3', 'BGPv4',
     'DDP',
     'DHCP', 'BOOTP', 'DHCPv4',
     'DHCPv6',

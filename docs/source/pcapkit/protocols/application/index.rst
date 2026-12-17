@@ -29,6 +29,7 @@ protocol's layer is decided by function rather than encapsulation; see
    e2ap
    bgp
    bgpv2
+   bgpv3
    bgpv4
    ddp
    dhcp

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """data models for BGP protocol family
 
-The messages past the header of BGP-2 (:rfc:`1163`) but the OPEN, which
-:rfc:`1267` lays out alike; fields are named as section 4 names them.
+The messages past the header BGP-2 (:rfc:`1163`) and BGP-3 (:rfc:`1267`) lay out
+alike, all but the OPEN; fields are named as their section 4 names them.
 
 .. versionadded:: 1.13.0
 
@@ -20,7 +20,7 @@ __all__ = ['Message', 'Notification']
 
 
 class Message(Data):
-    """Data model for the message past a BGP-2 header."""
+    """Data model for the message past a BGP-2 or BGP-3 header."""
 
 
 @info_final

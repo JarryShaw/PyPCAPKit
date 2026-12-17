@@ -191,6 +191,7 @@ Each layer's protocols subclass its base, directly or through a family:
    * -
      - :class:`~pcapkit.protocols.application.bgp.protocol.BGP`
      - :class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2`,
+       :class:`~pcapkit.protocols.application.bgpv3.protocol.BGPv3`,
        :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`
    * -
      - :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`

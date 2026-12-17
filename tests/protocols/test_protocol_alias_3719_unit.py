@@ -42,6 +42,7 @@ EXPECTED = {
     'pcapkit.protocols.application.snmpv1.protocol.SNMPv1': 'SNMPv1',           # RFC 3411 sec. 2.14
     'pcapkit.protocols.application.sslv3.protocol.SSLv3': 'SSLv3',              # RFC 7568
     'pcapkit.protocols.application.bgpv2.protocol.BGPv2': 'BGP-2',              # RFC 1267 app. 3
+    'pcapkit.protocols.application.bgpv3.protocol.BGPv3': 'BGP-3',              # RFC 1267 app. 3
     # renamed
     'pcapkit.protocols.application.mqttv311.protocol.MQTTv311': 'MQTT v3.1.1',  # MQTT 5.0 sec. 1.8.1
     'pcapkit.protocols.application.mqttv5.protocol.MQTTv5': 'MQTT v5.0',        # MQTT 5.0 sec. 1.8.2
