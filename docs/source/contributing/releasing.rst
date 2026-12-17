@@ -413,7 +413,8 @@ One-time setup:
    a copy outside ``github-release``, or they would wait on its approval, which
    the owner ruled on :issue:`2648` is for Create Release alone. ``github`` is
    the only job naming ``github-release``, and those jobs the only others
-   reading the key; where ``release-app`` has no key, each warns and skips.
+   reading the key; where ``release-app`` has no key, or
+   ``RELEASE_APP_CLIENT_ID`` is unset, each skips with a warning.
 
 Unlike ``GITHUB_TOKEN``'s, the App's tag starts a tag-push run. It would rerun
 the release test gate, ask for a second approval and race the first run's

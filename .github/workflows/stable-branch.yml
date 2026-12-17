@@ -27,7 +27,7 @@ jobs:
   # change main made to a workflow.
   mirror:
     name: Mirror main to stable
-    if: ${{ github.ref == 'refs/heads/main' }}
+    if: ${{ vars.RELEASE_APP_CLIENT_ID != '' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: release-app
@@ -73,3 +73,18 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: python3 util/stable_branch.py
+
+  # Without `vars.RELEASE_APP_CLIENT_ID`, `mirror` skips rather than fail at
+  # minting, as the `pr` jobs of Python Versions, Issue and PR Kinds and Sync
+  # Develop do, and this says why, since a skipped job logs nothing (#3804).
+  explain:
+    name: Say why stable is not mirrored
+    if: ${{ vars.RELEASE_APP_CLIENT_ID == '' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Say why stable is not mirrored
+        run: >-
+          echo "::warning title=No stable mirror without the release App::vars.RELEASE_APP_CLIENT_ID is unset,
+          so the mirror job skips. Set up the App as docs/source/contributing/releasing.rst describes."

@@ -2606,7 +2606,11 @@ Create Release waits for an approval, and it deploys from ``main`` alone, where
 those jobs run.
 :doc:`releasing`'s "The Release App" says why the key is stored there as well
 as in ``github-release``. Where ``release-app`` has no key, each of those jobs warns
-from its ``Check for the release App's key`` step and skips its other steps.
+from its ``Check for the release App's key`` step and skips its other steps. Where
+``vars.RELEASE_APP_CLIENT_ID`` is unset, each is skipped, and since a skipped job
+logs nothing, a job that runs warns instead: the job each ``pr`` needs, from its
+``Say why no pull request opens`` step, and Stable Branch's ``explain``
+(:issue:`3804`).
 :file:`tests/project/test_release_app_environment_2648.py` fails when a job other
 than Create Release's ``github`` names ``github-release``, when ``github`` does
 not name it, when any other job reading the key, under its name in any case and
