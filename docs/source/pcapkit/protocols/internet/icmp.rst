@@ -265,6 +265,28 @@ not follow (:file:`dissectors/packet-icmpv6.c`).
        :mod:`pcapkit` reads each, as a structure holds one or more
        (:rfc:`4884#section-7`, :file:`scapy/layers/inet.py`,
        :file:`scapy/layers/inet6.py`)
+   * - ICMP, fewer octets than an extension header, :meth:`ICMP._read_extension
+       <pcapkit.protocols.internet.icmp.protocol.ICMP._read_extension>`
+     - unset
+     - one to three where the length attribute places a structure, or in an Extended
+       Echo Request, are refused (:rfc:`4884#section-7`)
+   * -
+     - ``wireshark``
+     - they are read silently and built, after an original datagram field as part of
+       it and in an Extended Echo Request as its ``data``, as
+       ``dissect_icmp_extension`` returns on fewer octets than its common header,
+       flagging none, and ``dissect_icmpv6`` reads them as data
+       (:file:`dissectors/packet-icmp.c`, :file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
+       (:file:`dpkt/icmp.py`, :file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy reads no structure after a probe, and after an error message
+       places one by the size of the message rather than by the attribute, which
+       :mod:`pcapkit` does not follow, as the length attribute has it above
+       (:file:`scapy/layers/inet.py`, :file:`scapy/layers/inet6.py`)
    * - ICMP, an extension version other than 2, :meth:`ICMP._read_extension
        <pcapkit.protocols.internet.icmp.protocol.ICMP._read_extension>`
      - unset
@@ -273,8 +295,10 @@ not follow (:file:`dissectors/packet-icmpv6.c`).
    * -
      - ``wireshark``
      - it is read silently and built, as ``dissect_icmp_extension`` checks no
-       version; past a version other than 1 and 2 it decodes no object, so each
-       object is then read as not decoded (:file:`dissectors/packet-icmp.c`)
+       version; past a version other than 1 and 2 it returns before reading any
+       object, so the octets after the header are read as the structure's
+       ``data``, which a construction builds in place of objects
+       (:file:`dissectors/packet-icmp.c`)
    * -
      - ``dpkt``
      - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
@@ -328,6 +352,32 @@ not follow (:file:`dissectors/packet-icmpv6.c`).
      - as unset, by design: after an error message Scapy reads them into the first
        object's payload, past its length, a misreading; after a probe it reads no
        structure (:file:`scapy/layers/inet.py`, :file:`scapy/layers/inet6.py`)
+   * - ICMP, the checksum of an extension, :meth:`ICMP._read_extension
+       <pcapkit.protocols.internet.icmp.protocol.ICMP._read_extension>`
+     - unset
+     - under :envvar:`PCAPKIT_CHECKSUM_VERIFY`, the one's complement sum over the
+       whole structure (:rfc:`4884#section-7`) is verified and recorded as
+       ``checksum_status``, all zeros as not computed, and a wrong one warns with a
+       :exc:`~pcapkit.utilities.warnings.ChecksumWarning`; a construction leaving it
+       out computes it, unless :envvar:`PCAPKIT_CHECKSUM_COMPUTE` is off, and writes
+       one given, as a rebuild gives the parsed one, as given
+   * -
+     - ``wireshark``
+     - as unset, by design: ``dissect_icmp_extension`` sums the structure only up to
+       the end of its first Interface Identification Object, short of the whole
+       structure the checksum covers (:rfc:`4884#section-7`), so it can flag a
+       right one wherever more of the structure follows that object, a misreading;
+       past a version other than 1 and 2 it verifies none
+       (:file:`dissectors/packet-icmp.c`)
+   * -
+     - ``dpkt``
+     - as unset: neither ``ICMP`` nor ``ICMP6`` reads an extension structure
+       (:file:`dpkt/icmp.py`, :file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy verifies no extension checksum:
+       ``_ICMPExtensionField`` compares the sum, an integer, with two octets of the
+       structure, which never match (:file:`scapy/layers/inet.py`)
    * - ICMP, an object whose C-Type's pieces run past its length, :meth:`ICMP._read_object
        <pcapkit.protocols.internet.icmp.protocol.ICMP._read_object>`
      - unset

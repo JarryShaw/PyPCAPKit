@@ -59,6 +59,10 @@ class Extension(Data):
         #: header, present only where a :data:`~pcapkit.utilities.config.MIMIC`
         #: of ``wireshark`` reads them.
         excess: 'bytes'
+        #: Octets after the header, not decoded, present only where a
+        #: :data:`~pcapkit.utilities.config.MIMIC` of ``wireshark`` reads a
+        #: version other than 1 and 2, past which it reads no object.
+        data: 'bytes'
         #: Outcome of verifying :attr:`checksum`, present only when
         #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
         checksum_status: 'ChecksumStatus'
