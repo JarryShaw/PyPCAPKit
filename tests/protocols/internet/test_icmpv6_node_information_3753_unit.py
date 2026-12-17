@@ -419,6 +419,36 @@ class ReplyTests(NodeInformationTestCase):
                 else:
                     self.refused(packet)
 
+    def test_a_cut_node_name_reply_rebuilds_as_captured(self) -> None:
+        # A capture cut is a short read, which rebuilds as captured (#2880), a Data short of its TTL or a name the
+        # others refuse included; a fresh construction of the first stays refused, but under ``scapy``.
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for case, data, cut in (('1 octet', b'\x00', 12), ('2 octets', b'\x00\x00', 12),
+                                ('3 octets', b'\x00\x00\x00', 12), ('loop', T0 + b'\x03foo\xc0\x08\x00', 26),
+                                ('past', T0 + b'\x03foo\x07exa', 26), ('bitstring', T0 + b'\x41\x08\xab\x00', 22)):
+            packet = message(140, 0, 2, data)
+            held = packet[16:cut] + bytes(len(packet) - max(cut, 16))
+            for value in VALUES:
+                with self.subTest(case=case, mimic=value), mimic(value):
+                    layer = self.behind(packet[:cut], len(packet))
+                    self.assertIsInstance(layer, ICMPv6)
+                    # Scapy 2.8.0 reads the TTL it holds, and keeps the name it fails to read as its octets
+                    read = (0, (), held[4:]) if value == 'scapy' and cut >= 20 else (None, (), held)
+                    self.assertEqual((layer.info.ttl, layer.info.names, layer.info.data), read)
+                    self.assertEqual(ICMPv6.from_data(layer.info).data.hex(), packet[:cut].hex())
+        for size in (1, 2, 3):
+            fields, made = {'qtype': 2, 'nonce': NONCE, 'data': bytes(size)}, message(140, 0, 2, bytes(size))
+            for value in VALUES:
+                with self.subTest(size=size, mimic=value), mimic(value):
+                    if value == 'scapy':
+                        self.assertEqual(ICMPv6.from_fields(type=140, code=0, body=fields).data.hex(), made.hex())
+                        continue
+                    error = f'{REPLY} invalid format: {size} octet(s) hold no TTL'
+                    with self.assertRaisesRegex(ProtocolError, f'^{re.escape(error)}$'):
+                        ICMPv6.from_fields(type=140, code=0, body=fields)
+
     def test_a_name_the_others_refuse(self) -> None:
         # A pointer loop, a label past the Data, and a bitstring label (RFC 1035 section 3.1).
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6

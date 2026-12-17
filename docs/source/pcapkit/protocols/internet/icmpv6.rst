@@ -1307,7 +1307,7 @@ Data there.
        kept with the octets after it as the message's ``data``, so that a
        single-component name is read as fully qualified and its second
        zero-length label as that zero; octets past the whole pairs are
-       refused, as tshark 5.0.0 marks the frame "Malformed Packet: ICMPv6",
+       refused, as tshark 5.0.1 marks the frame "Malformed Packet: ICMPv6",
        but a Reply of Code 1 or 2 holding them is read silently, its Data kept
        in ``data`` with no superset decoding, though tshark marks that frame
        so too; and a TTL other than zero is read and built silently, as

@@ -2010,7 +2010,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         The Qtype lays out the Data of a successful one, Code 0: a TTL and
         names (:rfc:`4620#section-6.2`), or addresses each after a TTL
         (:rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`). Any other Data, and
-        that of a message the capture cut, but under
+        that of a message the capture cut or of the header :meth:`from_data`
+        makes from one's data model, but under
         :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, is kept as
         captured, as are the octets past the names or the whole addresses.
 
@@ -2052,7 +2053,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         # NOTE: Scapy 2.8.0 reads a message the capture cuts from the octets captured, as for a Query.
         record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
         held = len(data) if record is None else record[1] if record[0] == 'data' else 0
-        decoded = not header.code and (config.MIMIC == 'scapy' or not self._cut_short(schema))
+        # NOTE: A payload rebuilt from a cut data model reads the header made from it, which keeps no record of
+        # the cut but the layer's: its parse kept the Data as captured, so the rebuild does too (#3753).
+        cut = self._cut_short(schema) or self.__short_read__ is not None
+        decoded = not header.code and (config.MIMIC == 'scapy' or not cut)
         if decoded and schema.qtype == Enum_Qtype.Node_Name and held:
             # NOTE: Scapy 2.8.0 reads the octets ahead of a whole TTL as ``Raw``.
             if held < 4 and config.MIMIC != 'scapy':
