@@ -2343,9 +2343,11 @@ class TestNothingPublishesWithoutTheGate(WorkflowMixin, unittest.TestCase):
 EVIDENCE_SCRIPT = 'util/release_published.py'
 
 #: A shell assignment of ``PCAPKIT_DEV_RELEASE``, and the jobs of each workflow
-#: making one: Create Release's and Conda Update's own (#2452, #2458).
+#: making one: Create Release's and Conda Update's own (#2452, #2458), and Conda
+#: Dry Run's copy of Create Release's (#3917).
 DEV_RELEASE_SET = re.compile(r'\bPCAPKIT_DEV_RELEASE=')
-DEV_RELEASE_JOBS = {'create-release.yml': ['version_check'], 'cron-conda.yml': ['conda-update']}
+DEV_RELEASE_JOBS = {'conda-dry-run.yml': ['version_check'], 'create-release.yml': ['version_check'],
+                    'cron-conda.yml': ['conda-update']}
 
 
 def dev_release_violations(texts: 'dict[str, str]') -> 'list[str]':

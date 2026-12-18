@@ -7,11 +7,13 @@ Release Process
    by hand, what the workflow does unattended, and the precautions that follow.
 
    **A final release's manual steps are the central changelog pull request, the docs
-   sweep, the version bump and the** ``github-release`` **approval.** A minor release
-   adds the test-suite audit, the merge of ``develop`` into ``main``, and its
-   milestones: the next line's opened before the release is published, and its own
-   closed once it is (`Release Lines`_). The bump moves :data:`pcapkit.__version__`,
-   with :file:`CITATION.cff` moved to match (`The Version Bump`_). Everything else --
+   sweep, the version bump, the Conda Dry Run dispatch and the** ``github-release``
+   **approval.** A minor release adds the test-suite audit, the merge of ``develop``
+   into ``main``, and its milestones: the next line's opened before the release is
+   published, and its own closed once it is (`Release Lines`_). The bump moves
+   :data:`pcapkit.__version__`, with :file:`CITATION.cff` moved to match (`The Version
+   Bump`_), and Conda Dry Run, dispatched on ``main`` at the bump, must be green before
+   the approval (`Release Lines`_). Everything else --
    the ``v*`` tag, the GitHub Release, the PyPI and Anaconda uploads, the ``conda-*``
    tag and its commit to ``main`` -- is produced by
    ``.github/workflows/create-release.yml`` and is never hand-made.
@@ -79,6 +81,11 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
    (`The Version Bump`_), starts the release. The changelog
    pull request merges no later than that push, since the release ships its run's
    commit, whose :file:`CHANGELOG.md` leads the release body.
+#. **A Conda Dry Run dispatch on** ``main`` **at the bump**, as
+   ``gh workflow run conda-dry-run.yml --ref main``, **then the** ``github-release``
+   **approval once its run is green**: Create Release builds and install-tests the
+   conda package only after the approval, once the release's tags exist
+   (:issue:`3917`, :doc:`workflows`).
 #. **At a minor release, the milestone closes once the release is published**
    (:issue:`3580`, :ref:`process`). The published release also dispatches the reconcile
    that moves the next line's issues to *Todo* (:doc:`workflows`).

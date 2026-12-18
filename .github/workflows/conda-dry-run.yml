@@ -1,0 +1,302 @@
+name: Conda Dry Run
+
+# #3917: Create Release's conda build and install test, before the release,
+# publishing nothing (JarryShaw/DictDumper@be00795). Its jobs are Create
+# Release's ``version_check``, ``conda-build``, ``conda-test`` and
+# ``conda-test-ktlo``, less what reads the release: the ``needs:`` on the jobs a
+# dry run has not, the ``if:``s reading those jobs or the event that started the
+# release, and the steps reading the release tags or the indexes, with their
+# outputs, as no tag names a commit before the release.
+# tests/project/test_conda_dry_run.py holds each job to Create Release's, so an
+# edit to one goes in both. No step tags, uploads to an index or a release,
+# posts or reads a secret, no job names an environment, and each only reads.
+on:
+  # #3917: a pull request changing a file the jobs read: the recipe, the license
+  # file it names, pyproject.toml, which its ``pip install .`` builds,
+  # pcapkit/__init__.py, whose ``__version__`` the package is built and tested
+  # at, both workflows, and the scripts the jobs run with the modules they import
+  # and the files they name. Left out: the rest of the package, which Unit Tests
+  # builds and imports on these same pull requests; and the scripts only the
+  # left-out steps run.
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - .github/python-versions.toml
+      - .github/workflows/conda-dry-run.yml
+      - .github/workflows/create-release.yml
+      - LICENSE
+      - conda/**
+      - pcapkit/__init__.py
+      - pyproject.toml
+      - util/_actions.py
+      - util/conda_vendor.py
+      - util/leg_summary.py
+      - util/python_versions.py
+      - util/release_conda.py
+      - util/release_published.py
+  # #3917: on the release's commit, before its approval
+  # (docs/source/contributing/releasing.rst).
+  workflow_dispatch:
+
+# No scopes for a job without `permissions:` of its own. Each job has one.
+permissions: {}
+
+# Only pull-request runs may be superseded (see unit-tests.yml): a shared group
+# drops a *pending* run when a newer one joins, so other events key on the run id.
+concurrency:
+  group: conda-dry-run-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Create Release's, less its ``needs:`` and ``if:``, and less the steps
+  # reading the release tags and the indexes, with their outputs.
+  version_check:
+    name: Check Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the Python versions
+        id: python-versions
+        run: python3 util/python_versions.py --github-output
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ steps.python-versions.outputs.latest }}
+
+      - name: Install and Setup
+        run: |
+          python -m pip install -U pip setuptools wheel packaging
+
+      - name: Get Version
+        id: get_version
+        run: |
+          set -ex
+
+          python -m pip install -e .
+
+          {
+            echo "PCAPKIT_VERSION=$(python -c 'import pcapkit; print(pcapkit.__version__)')"
+            echo "PCAPKIT_PRERELEASE=$(python -c 'from packaging.version import Version; import pcapkit; print(str(Version(pcapkit.__version__).is_prerelease).lower())')"
+            echo "PCAPKIT_DEV_RELEASE=$(python -c 'from packaging.version import Version; import pcapkit; print(str(Version(pcapkit.__version__).is_devrelease).lower())')"
+            echo "PCAPKIT_CONDA_LABEL=$(python -c 'from packaging.version import Version; import pcapkit; print("dev" if Version(pcapkit.__version__).is_prerelease else "main")')"
+          } >> "$GITHUB_OUTPUT"
+
+    outputs:
+      PCAPKIT_VERSION: ${{ steps.get_version.outputs.PCAPKIT_VERSION }}
+      PCAPKIT_PRERELEASE: ${{ steps.get_version.outputs.PCAPKIT_PRERELEASE }}
+      PCAPKIT_DEV_RELEASE: ${{ steps.get_version.outputs.PCAPKIT_DEV_RELEASE }}
+      PCAPKIT_CONDA_LABEL: ${{ steps.get_version.outputs.PCAPKIT_CONDA_LABEL }}
+      PYTHON_LATEST: ${{ steps.python-versions.outputs.latest }}
+      PYTHON_PYPI: ${{ steps.python-versions.outputs.pypi }}
+      PYTHON_PYPI_KTLO: ${{ steps.python-versions.outputs.pypi-ktlo }}
+      PYTHON_CONDA_SUPPORTED: ${{ steps.python-versions.outputs.conda-supported }}
+      PYTHON_CONDA_KTLO: ${{ steps.python-versions.outputs.conda-ktlo }}
+
+  # Create Release's, less its ``needs:`` on the release jobs, its ``if:`` and
+  # its tag check, on the dispatched commit or a pull request's merge commit, a
+  # dev release's included. It uploads its package as the run's artifact alone.
+  conda-build:
+    name: Conda build (release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    needs: [ version_check ]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ needs.version_check.outputs.PYTHON_LATEST }}
+
+      - name: Install and Setup
+        shell: bash
+        run: |
+          set -x
+
+          python -m pip install -U pip setuptools wheel
+
+      - name: Setup Conda Distribution
+        shell: bash
+        run: |
+          set -x
+
+          mkdir -p conda/wheels
+          python -m pip download -r conda/requirements.txt -d conda/wheels
+
+      - name: Conda environment creation and activation
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+        env:
+          PCAPKIT_VERSION: ${{ needs.version_check.outputs.PCAPKIT_VERSION }}
+          PCAPKIT_BUILD: "0"
+        with:
+          activate-environment: base
+          auto-update-conda: false
+          auto-activate: true
+          channels: conda-forge,defaults
+          conda-remove-defaults: false
+          show-channel-urls: true
+
+      - name: Install conda build tools
+        shell: bash -el {0}
+        run: |
+          conda install -n base --override-channels -c conda-forge -y conda-build
+          conda build --version
+
+      # Build 0, as Create Release builds it.
+      - name: Build conda packages
+        id: conda_build
+        shell: bash -el {0}
+        env:
+          PCAPKIT_VERSION: ${{ needs.version_check.outputs.PCAPKIT_VERSION }}
+          PCAPKIT_BUILD: "0"
+          PCAPKIT_CONDA_OS: ubuntu-latest
+          PCAPKIT_PYTHON_VERSION: ${{ needs.version_check.outputs.PYTHON_LATEST }}
+        working-directory: conda/pypcapkit
+        run: python ../../util/release_conda.py build
+
+      - name: Smoke-test the vendored packages
+        shell: bash
+        env:
+          PCAPKIT_CONDA_PACKAGE: ${{ steps.conda_build.outputs.host_package }}
+        run: '"${pythonLocation}/bin/python" util/conda_vendor.py --smoke "$PCAPKIT_CONDA_PACKAGE"'
+
+      # The file ``conda-test`` and ``conda-test-ktlo`` install.
+      - name: Upload the conda package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conda-package
+          path: ${{ steps.conda_build.outputs.packages }}
+          if-no-files-found: error
+
+  # Create Release's: ``conda-build``'s package, installed from a local channel
+  # beside conda-forge on each platform and supported CPython. Its comments
+  # there say why these platforms, keys and steps.
+  conda-test:
+    name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    needs: [ conda-build, version_check ]
+    if: ${{ !cancelled() && needs.conda-build.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-26-intel
+          - macos-latest
+          - windows-latest
+        python-version: ${{ fromJSON(needs.version_check.outputs.PYTHON_CONDA_SUPPORTED) }}
+        include:
+          - ktlo: false
+    steps: &conda-test-steps
+      - name: Checkout code
+        id: checkout
+        continue-on-error: ${{ matrix.ktlo == true }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: util
+          persist-credentials: false
+
+      - name: Download the conda package
+        id: download
+        continue-on-error: ${{ matrix.ktlo == true }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: conda-package
+          path: ${{ runner.temp }}/conda-channel/noarch
+
+      - name: Conda environment creation and activation
+        id: miniconda
+        if: ${{ steps.download.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+        with:
+          # Miniforge on the Intel leg; see Create Release's step of the same name.
+          miniforge-version: ${{ matrix.os == 'macos-26-intel' && 'latest' || '' }}
+          activate-environment: base
+          auto-update-conda: false
+          auto-activate: true
+          channels: conda-forge
+          conda-remove-defaults: true
+          show-channel-urls: true
+
+      - name: Index the local channel
+        id: index
+        if: ${{ steps.miniconda.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash -el {0}
+        run: |
+          conda install -n base --override-channels -c conda-forge -y conda-index
+          python -m conda_index "$RUNNER_TEMP/conda-channel"
+
+      - name: Install the conda package
+        id: install
+        if: ${{ steps.index.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash -el {0}
+        env:
+          PCAPKIT_PYTHON_VERSION: ${{ matrix.python-version }}
+        run: |
+          conda create -y -p "$RUNNER_TEMP/conda-test" --override-channels \
+            -c "$RUNNER_TEMP/conda-channel" -c conda-forge "python=$PCAPKIT_PYTHON_VERSION" pypcapkit
+
+      - name: Test the conda package
+        id: test
+        if: ${{ steps.install.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash -el {0}
+        run: |
+          conda activate "$RUNNER_TEMP/conda-test"
+          python -c "import pcapkit"
+          pcapkit-cli --help
+          python -c "import os, pcapkit, dictdumper, tbtrim; assert all(os.path.realpath(m.__file__).startswith(os.path.realpath(pcapkit._extern) + os.sep) for m in (dictdumper, tbtrim))"
+
+      - name: KTLO summary
+        if: ${{ !cancelled() && matrix.ktlo == true }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        env:
+          LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
+          STEPS: ${{ toJSON(steps) }}
+        run: '"$(command -v python || command -v python3)" util/leg_summary.py ktlo'
+
+  # Create Release's: ``conda-test``'s KTLO legs, which no job needs.
+  conda-test-ktlo:
+    name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }} (KTLO)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    needs: [ conda-build, version_check ]
+    if: ${{ !cancelled() && needs.conda-build.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-26-intel
+          - macos-latest
+          - windows-latest
+        python-version: ${{ fromJSON(needs.version_check.outputs.PYTHON_CONDA_KTLO) }}
+        include:
+          - ktlo: true
+    steps: *conda-test-steps
