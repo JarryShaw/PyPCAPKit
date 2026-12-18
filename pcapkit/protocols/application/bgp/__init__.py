@@ -8,9 +8,8 @@
 :mod:`pcapkit.protocols.application.bgp` holds the family base,
 :class:`~pcapkit.protocols.application.bgp.protocol.BGP`, and the session state its
 members share, :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext`, in
-:mod:`~pcapkit.protocols.application.bgp.protocol`, and the data models of the
-messages its BGP-2 member reads past the header but the OPEN in
-:mod:`~pcapkit.protocols.application.bgp.data`.
+:mod:`~pcapkit.protocols.application.bgp.protocol`, and the data models its BGP-2
+and BGP-3 members share in :mod:`~pcapkit.protocols.application.bgp.data`.
 
 Its data classes are importable as ``Data_*``.
 

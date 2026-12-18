@@ -228,7 +228,7 @@ And the member ``from_data`` gives through that base:
      - Octets without ``version``
      - ``from_data``
    * - :class:`~pcapkit.protocols.application.bgp.protocol.BGP`
-     - ``2``, ``4``
+     - ``2``, ``3``, ``4``
      - :meth:`~pcapkit.protocols.application.bgp.protocol.BGP._version_of`: an OPEN's
        Version, else the
        :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext`'s, else 4
@@ -538,6 +538,7 @@ parsing and for construction alike. Ruled in review of :pr:`3107` (:issue:`3105`
        :class:`MQTTv311 <pcapkit.protocols.application.mqttv311.protocol.MQTTv311>`
        ``('MQTTv311',)`` and :class:`MQTTv5 <pcapkit.protocols.application.mqttv5.protocol.MQTTv5>`
        ``('MQTTv5',)``;
+       :class:`~pcapkit.protocols.application.bgpv3.protocol.BGPv3` ``('BGP-3',)`` and
        :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` ``('BGP-4',)`` --
        :class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2` narrows to
        ``('BGP',)``, as RIPv1 does;
@@ -703,11 +704,12 @@ lists the members alone, ``('HTTP/1', 'HTTP/2')``, the shape of
 
 **BGP takes RIP's shape** (:issue:`3749`). :rfc:`1163` names its protocol plain
 ``BGP``, so :meth:`BGPv2.id() <pcapkit.protocols.application.bgpv2.protocol.BGPv2.id>`
-is ``('BGP',)``, while BGP-4 keeps the name :rfc:`4271` gives it (:issue:`2981`),
-which its ``alias`` reads, and
+is ``('BGP',)``, while BGP-3 and BGP-4 keep the names :rfc:`1267` and :rfc:`4271`
+give them (:issue:`2981`), which their ``alias`` reads, and
 :meth:`BGP.id() <pcapkit.protocols.application.bgp.protocol.BGP.id>` is
-``('BGP', 'BGP-4')``. The members take the package names ``BGPv2`` and ``BGPv4``,
-after the Version their OPEN carries, since the family base holds ``BGP``.
+``('BGP', 'BGP-3', 'BGP-4')``. The members take the package names ``BGPv2``,
+``BGPv3`` and ``BGPv4``, after the Version their OPEN carries, since the family base
+holds ``BGP``.
 
 .. _protocol-family-selectors:
 

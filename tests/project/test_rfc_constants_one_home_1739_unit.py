@@ -486,16 +486,23 @@ UNRELATED = {
                                                  'PyPCAPFile, not a length'),
     'pcapkit/protocols/application/asap/const.py': ((6,), 'the ASAP_HANDLE_RESOLUTION_RESPONSE '
                                                     'message type (RFC 5352 section 2.2.6)'),
-    'pcapkit/protocols/application/bgp/const.py': ((6, 16), 'the 6 octets of a BGP-2 OPEN up to its '
-                                                   'Authentication Data (RFC 1163 section 4.2), and '
+    'pcapkit/protocols/application/bgp/const.py': ((6, 16, 24), 'the 6 octets of a BGP-2 OPEN up to '
+                                                   'its Authentication Data (RFC 1163 section 4.2), '
                                                    'the 16-octet Marker (RFC 1163 and RFC 4271 '
-                                                   'section 4.1)'),
+                                                   'section 4.1), and the 16 and 24 bits of the '
+                                                   'network number of a class B and a class C '
+                                                   'address (RFC 791 section 3.2)'),
     'pcapkit/protocols/application/bgp/protocol.py': ((6, 65535), 'the message Type 6, whose Length '
                                                       'Wireshark flags, and the 16-bit AFI of an '
                                                       'ADD-PATH family (RFC 4760 section 3)'),
     'pcapkit/protocols/application/bgpv2/protocol.py': ((6,), 'the Authentication Data at octet 6 '
                                                         'of an OPEN (RFC 1163 section 4.2)'),
     'pcapkit/protocols/application/bgpv2/schema.py': ((16,), 'the 16-octet Marker (RFC 1163 section '
+                                                      '4.1)'),
+    'pcapkit/protocols/application/bgpv3/protocol.py': ((9,), 'the BGP Identifier at octets 5 to 9 '
+                                                        'and the Authentication Code at octet 9 of '
+                                                        'an OPEN (RFC 1267 section 4.2)'),
+    'pcapkit/protocols/application/bgpv3/schema.py': ((16,), 'the 16-octet Marker (RFC 1267 section '
                                                       '4.1)'),
     'pcapkit/protocols/application/bgpv4/const.py': ((6, 9, 12, 16, 32), 'the Attribute Type Codes 6, '
                                                      '9, 16 and 32 (RFC 4271 section 5.1.6, RFC 4456 '

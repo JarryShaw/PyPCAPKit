@@ -1127,7 +1127,7 @@ class BGPContextTests(BGPTestCase):
                                         'add_path=[(1, 1), (2, 1)])')
         self.assertEqual(repr(BGPContext()),
                          'BGPContext(version=None, four_octet_as=None, extended_message=None, add_path=[])')
-        self.assertEqual(BGPContext.protocol(), ('BGP', 'BGP-4'))
+        self.assertEqual(BGPContext.protocol(), ('BGP', 'BGP-3', 'BGP-4'))
 
     def test_a_state_of_no_meaning_is_refused(self) -> None:
         from pcapkit.protocols.application.bgp.protocol import BGPContext

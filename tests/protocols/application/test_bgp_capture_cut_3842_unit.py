@@ -194,10 +194,10 @@ class StillRefusedTests(unittest.TestCase):
                         error = f'BGP-4: [Type 1] unsupported version: {version}'
                         # NOTE: Through TCP, the base gives an OPEN the member of its Version (#3749),
                         # whose reading of these BGP-4 fields may warn.
-                        if version == 2:
+                        if version in (2, 3):
                             with warnings.catch_warnings():
                                 warnings.simplefilter('ignore')
-                                self.assertEqual(str(IPv4(raw, len(raw)).protochain), 'IPv4:TCP:BGP-2')
+                                self.assertEqual(str(IPv4(raw, len(raw)).protochain), f'IPv4:TCP:BGP-{version}')
                         else:
                             self.assert_raw(raw, f'BGP: invalid version: {version}')
                         with self.assertRaises(ProtocolError) as caught:
