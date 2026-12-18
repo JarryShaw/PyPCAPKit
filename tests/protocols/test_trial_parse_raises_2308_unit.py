@@ -96,11 +96,12 @@ class TestTrialParseRaises(unittest.TestCase):
         self.assertEqual(str(parsed.protochain), 'Ethernet:IPv6:IPv6-Ext')  # type: ignore[attr-defined]
         self.assertEqual(messages, IPV6_EXT_CUT)
 
-    def test_raise_outside_beholder_reports(self) -> None:
-        """With no ``beholder`` to replace it, the layer's error and its warnings both reach the caller.
+    def test_raise_outside_beholder_reports_refusal_alone(self) -> None:
+        """With no ``beholder`` to replace it, a refused layer reports its error alone.
 
-        AH cut to its Next Header octet is held, and raises. IPv4 cut to 10 octets
-        raises too, but holds its own warnings and drops them with its refusal (#3868).
+        AH cut to its Next Header octet and IPv4 cut to 10 octets both raise, and
+        the warnings they held are dropped with the refusal, in every class (#3868,
+        #3945 item 1 option (a), #3954).
 
         """
         from pcapkit.protocols.internet.ah.protocol import AH
@@ -110,9 +111,7 @@ class TestTrialParseRaises(unittest.TestCase):
         from pcapkit.utilities.warnings import SchemaWarning
 
         for layer, octets, error, messages in (
-                (AH, b'\x3b', "Field icv resolved to a negative length; template='-4s'",
-                 ['packet length < 0: -1', 'packet length < 0: -3', 'packet length < 0: -7',
-                  'packet length < 0: -11']),
+                (AH, b'\x3b', "Field icv resolved to a negative length; template='-4s'", []),
                 (IPv4, IPV4_CUT, ERROR, [])):
             with self.subTest(layer=layer.__name__):
                 with warnings.catch_warnings(record=True) as caught:
