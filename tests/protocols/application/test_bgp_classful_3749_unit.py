@@ -377,7 +377,7 @@ class ClassfulMakeTests(ClassfulTestCase):
     """Fields make each message, as :meth:`make` documents them."""
 
     def test_the_defaults(self) -> None:
-        """A KEEPALIVE, an OPEN of Version 2 and a NOTIFICATION of Cease; an UPDATE refuses no octets past the header."""
+        """A KEEPALIVE, an OPEN of Version 2, a NOTIFICATION of Cease; an UPDATE refuses no octets past the header."""
         self.assertMakes(KEEPALIVE)
         self.assertMakes(msg(1, bytes((2, 0, 0, 0, 0, 0))), type=1)
         self.assertMakes(notification(6), type=3)
@@ -557,12 +557,14 @@ class ClassfulChainTests(ClassfulTestCase):
         self.assertEqual((layer.data, BGPv2.from_data(layer.info).data), (raw, raw))
 
     def test_what_opens_no_whole_message_stays_raw(self) -> None:
+        """Unread, so with no error, as a further message the member refuses has."""
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2
 
         for tail in (KEEPALIVE[:5], KEEPALIVE[:18], msg(4, length=40)):
             with self.subTest(tail=tail.hex()):
                 layer = BGPv2(UPDATE + tail)
-                self.assertEqual((str(layer.protochain), layer.payload.data), ('BGP-2:Raw', tail))
+                self.assertEqual((str(layer.protochain), layer.payload.data, layer.payload.info.error),
+                                 ('BGP-2:Raw', tail, None))
                 self.assertEqual(BGPv2.from_data(layer.info).data, UPDATE + tail)
 
     def test_a_further_message_refused_keeps_its_error(self) -> None:

@@ -367,8 +367,9 @@ payload as octets, dispatching no port to its ``BGP`` (:file:`dpkt/tcp.py`).
    * - BGP-2, the octets past the header, :meth:`BGPv2.read
        <pcapkit.protocols.application.bgpv2.protocol.BGPv2.read>`
      - unset
-     - an OPEN's are read by its fields (:rfc:`1163#section-4.2`), and another
-       Type's kept as raw octets (:rfc:`1163#section-4`)
+     - an OPEN's and a NOTIFICATION's are read by their fields
+       (:rfc:`1163#section-4.2`, :rfc:`1163#section-4.5`), and another Type's
+       kept as raw octets (:rfc:`1163#section-4`)
    * -
      - ``wireshark``
      - as unset, departing from ``dissect_bgp_pdu``, which reads them by the
