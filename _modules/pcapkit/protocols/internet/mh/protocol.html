@@ -3486,11 +3486,13 @@
 <span class="sd">           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</span>
 
 <span class="sd">        Note:</span>
-<span class="sd">            The ``# of Addresses`` field is not carried into the data model,</span>
-<span class="sd">            since it is exactly ``len(addresses)`` and a second copy of a length</span>
-<span class="sd">            is a second thing to keep in step. An empty list is meaningful rather</span>
-<span class="sd">            than degenerate: :rfc:`5142#section-4` uses a count of zero to tell</span>
-<span class="sd">            the mobile node to run home agent discovery instead.</span>
+<span class="sd">            The ``# of Addresses`` field is carried into the data model, as</span>
+<span class="sd">            ``count``, only where the capture cut the message short of the</span>
+<span class="sd">            addresses it counts, since it is otherwise exactly</span>
+<span class="sd">            ``len(addresses)`` and a second copy of a length is a second thing</span>
+<span class="sd">            to keep in step. An empty list is meaningful rather than</span>
+<span class="sd">            degenerate: :rfc:`5142#section-4` uses a count of zero to tell the</span>
+<span class="sd">            mobile node to run home agent discovery instead.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            schema: Parsed message type schema.</span>
@@ -3499,8 +3501,19 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed message type data.</span>
 
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``# of Addresses`` counts addresses past the</span>
+<span class="sd">                ``Header Len``, cut or not.</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A message the capture cuts short of the addresses it counts reads as</span>
+<span class="sd">           the short read, where it was refused (:issue:`3833`).</span>
+
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">count</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">addresses</span><span class="p">):</span>
+        <span class="c1"># NOTE: A count past the Header Len is refused, cut or not; one a cut leaves short of its</span>
+        <span class="c1"># addresses is the short read's, kept for the rebuild to write (#2669, #3833).</span>
+        <span class="k">if</span> <span class="mi">8</span> <span class="o">+</span> <span class="mi">16</span> <span class="o">*</span> <span class="n">schema</span><span class="o">.</span><span class="n">count</span> <span class="o">&gt;</span> <span class="n">ext_len_to_octets</span><span class="p">(</span><span class="n">header</span><span class="o">.</span><span class="n">length</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Type </span><span class="si">{</span><span class="n">header</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">Data_HomeAgentSwitchMessage</span><span class="p">(</span>
@@ -3513,6 +3526,8 @@
             <span class="n">addresses</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">addresses</span><span class="p">),</span>
             <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_read_mh_options</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">options</span><span class="p">),</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">count</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">addresses</span><span class="p">):</span>
+            <span class="n">data</span><span class="o">.</span><span class="n">__update__</span><span class="p">([(</span><span class="s1">'count'</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">count</span><span class="p">)])</span>
         <span class="k">return</span> <span class="n">data</span></div>
 
 
@@ -8130,18 +8145,28 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If ``msg_reserved`` is not one octet.</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A message the capture cut short of the addresses it counts is</span>
+<span class="sd">           rebuilt with the ``# of Addresses`` its ``count`` holds</span>
+<span class="sd">           (:issue:`3833`).</span>
+
 <span class="sd">        """</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[int]</span>
         <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">msg_reserved</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fill_short_read</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s1">'msg_reserved'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">'</span><span class="se">\x00</span><span class="s1">'</span><span class="p">),</span>
                                                  <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">message</span><span class="p">,</span> <span class="n">field</span><span class="o">=</span><span class="s1">'data'</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
             <span class="n">addresses</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'list[IPv6Address | bytes | str | int]'</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">addresses</span><span class="p">))</span>
             <span class="n">options</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">options</span>
+            <span class="c1"># NOTE: A message the capture cut writes the count it read, past the addresses it holds (#3833).</span>
+            <span class="k">if</span> <span class="n">message</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">count</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'count'</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">addresses</span> <span class="o">=</span> <span class="n">addresses</span> <span class="ow">or</span> <span class="p">[]</span>
             <span class="n">options</span> <span class="o">=</span> <span class="n">options</span> <span class="ow">or</span> <span class="p">[]</span>
 
         <span class="k">return</span> <span class="n">Schema_HomeAgentSwitchMessage</span><span class="p">(</span>
-            <span class="n">count</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">addresses</span><span class="p">),</span>
+            <span class="n">count</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">addresses</span><span class="p">)</span> <span class="k">if</span> <span class="n">count</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">count</span><span class="p">,</span>
             <span class="n">reserved</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_octets</span><span class="p">(</span><span class="n">msg_reserved</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'reserved octets'</span><span class="p">),</span>
             <span class="n">addresses</span><span class="o">=</span><span class="n">addresses</span><span class="p">,</span>
             <span class="n">options</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_make_mh_options</span><span class="p">(</span><span class="n">options</span><span class="p">),</span>

@@ -2360,9 +2360,14 @@
 <span class="sd">                ``block`` is none of the forms this maker reads -- raw</span>
 <span class="sd">                :obj:`bytes`, a :obj:`dict` of block arguments, a</span>
 <span class="sd">                :class:`~pcapkit.protocols.misc.pcapng.data.PCAPNG` data model</span>
-<span class="sd">                or a :class:`~pcapkit.protocols.schema.Schema`.</span>
+<span class="sd">                of the block type or a</span>
+<span class="sd">                :class:`~pcapkit.protocols.schema.Schema`.</span>
 <span class="sd">            UnexpectedKeyword: If ``block`` is a :obj:`dict` holding a key that</span>
 <span class="sd">                the block type's builder does not take (:issue:`3600`).</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A data model of another block type is refused (:issue:`3883`).</span>
 
 <span class="sd">        """</span>
         <span class="n">type_val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="n">Enum_BlockType</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'block type'</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s1">'PCAP-NG'</span><span class="p">)</span>
@@ -2386,8 +2391,8 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_builder</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">block</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Type </span><span class="si">{</span><span class="n">type_val</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="n">positional</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s1">'PCAP-NG'</span><span class="p">,</span> <span class="n">typed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_check_builder</span><span class="p">(</span><span class="n">meth</span><span class="p">,</span> <span class="n">block</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'[Type </span><span class="si">{</span><span class="n">type_val</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="n">positional</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s1">'PCAP-NG'</span><span class="p">)</span>
                 <span class="n">block_val</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="o">**</span><span class="n">block</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">block_val</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">block</span><span class="p">)</span>

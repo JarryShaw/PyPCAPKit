@@ -951,7 +951,8 @@ written as is.</p></li>
     <code class="docutils literal notranslate"><span class="pre">data</span></code> does not fit; or if <code class="docutils literal notranslate"><span class="pre">total_length</span></code> is not the length
     of the packet.</p></li>
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If <code class="docutils literal notranslate"><span class="pre">data</span></code> holds a field its constructor never
-    reads (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3572">#3572</a>).</p></li>
+    reads (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3572">#3572</a>), as an Expanded Nak’s an Expanded Type’s
+    (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p></li>
 </ul>
 </dd>
 </dl>
@@ -962,6 +963,10 @@ data, a Nak in a Request and a Type-Data breaking its Type’s format
 are not checked here but by <a class="reference internal" href="#pcapkit.protocols.link.eap.protocol.EAP.read" title="pcapkit.protocols.link.eap.protocol.EAP.read"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read()</span></code></a>, so <code class="xref py py-meth docutils literal notranslate"><span class="pre">from_fields()</span></code>
 and a call of the class refuse them, while a direct call of this
 method or of <code class="xref py py-meth docutils literal notranslate"><span class="pre">pack()</span></code>, which reads nothing back, makes them.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>An Expanded Nak given a field of an Expanded Type is refused
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p>
 </div>
 </dd></dl>
 

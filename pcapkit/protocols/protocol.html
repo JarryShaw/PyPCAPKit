@@ -2639,7 +2639,7 @@ by default</p></li>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.protocol.Protocol._check_builder">
-<span class="sig-name descname"><span class="pre">_check_builder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keywords</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">positional</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.protocols.protocol.Protocol._check_builder" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_check_builder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keywords</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">positional</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">typed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.protocols.protocol.Protocol._check_builder" title="Link to this definition">¶</a></dt>
 <dd><p>Refuse a keyword that the signature of a builder does not name.</p>
 <p>A builder takes <code class="docutils literal notranslate"><span class="pre">**kwargs</span></code> and reads nothing out of it, so a keyword
 its signature does not name would be dropped, and the item built from
@@ -2651,10 +2651,13 @@ model’s nested <code class="docutils literal notranslate"><span class="pre">fl
 names and the fields of the data model the item’s own holds under it
 (see <code class="xref py py-func docutils literal notranslate"><span class="pre">_alias_fields()</span></code>), since the alias drops any other key
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3626">#3626</a>).</p>
-<p>Only a builder pcapkit ships is checked (see <a class="reference internal" href="#pcapkit.protocols.protocol._ships_builder" title="pcapkit.protocols.protocol._ships_builder"><code class="xref py py-func docutils literal notranslate"><span class="pre">_ships_builder()</span></code></a>).
-Neither is a data model given as the keywords, as a rebuild of parsed
-data gives, a builder marked by <a class="reference internal" href="#pcapkit.protocols.protocol._forwards_keywords" title="pcapkit.protocols.protocol._forwards_keywords"><code class="xref py py-func docutils literal notranslate"><span class="pre">_forwards_keywords()</span></code></a>, which hands
-them on, nor one whose data model’s fields cannot be known.</p>
+<p>Of a builder marked by <a class="reference internal" href="#pcapkit.protocols.protocol._layout" title="pcapkit.protocols.protocol._layout"><code class="xref py py-func docutils literal notranslate"><span class="pre">_layout()</span></code></a>, the fields only another layout
+has are refused, signature keywords included (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p>
+<p>Only a builder pcapkit ships is checked (see <a class="reference internal" href="#pcapkit.protocols.protocol._ships_builder" title="pcapkit.protocols.protocol._ships_builder"><code class="xref py py-func docutils literal notranslate"><span class="pre">_ships_builder()</span></code></a>),
+and neither one marked by <a class="reference internal" href="#pcapkit.protocols.protocol._forwards_keywords" title="pcapkit.protocols.protocol._forwards_keywords"><code class="xref py py-func docutils literal notranslate"><span class="pre">_forwards_keywords()</span></code></a>, which hands them
+on, nor one whose data model’s fields cannot be known. A data model
+given as the keywords, as a rebuild of parsed data gives, is checked by
+<a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._check_model" title="pcapkit.protocols.protocol.Protocol._check_model"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_model()</span></code></a> instead.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -2667,36 +2670,46 @@ positionally, which no keyword may then fill.</p></li>
 <li><p><strong>alias</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – prefix of the error message, for a caller whose
 <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol.alias" title="pcapkit.protocols.protocol.Protocol.alias"><code class="xref py py-attr docutils literal notranslate"><span class="pre">alias</span></code></a> raises before <code class="docutils literal notranslate"><span class="pre">read()</span></code> sets it; <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol.alias" title="pcapkit.protocols.protocol.Protocol.alias"><code class="xref py py-attr docutils literal notranslate"><span class="pre">alias</span></code></a>
 by default</p></li>
+<li><p><strong>typed</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – As for <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._check_model" title="pcapkit.protocols.protocol.Protocol._check_model"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_model()</span></code></a>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If one of <code class="docutils literal notranslate"><span class="pre">keywords</span></code> is neither a keyword
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference internal" href="../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If one of <code class="docutils literal notranslate"><span class="pre">keywords</span></code> is neither a keyword
     parameter of <code class="docutils literal notranslate"><span class="pre">func</span></code> past the positional ones, a field of its
     data model, nor in <code class="docutils literal notranslate"><span class="pre">extra</span></code>, or a key of a mapping given under
     a mapping alias is neither one the alias names nor a field of
-    its nested data model.</p>
+    its nested data model.</p></li>
+<li><p><a class="reference internal" href="../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – As <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._check_model" title="pcapkit.protocols.protocol.Protocol._check_model"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_model()</span></code></a> raises.</p></li>
+</ul>
 </dd>
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.11.0.</span></p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Refuses a field only another layout has, and a data model of
+another layout, taking <code class="docutils literal notranslate"><span class="pre">typed</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.protocol.Protocol._read_fields">
-<span class="sig-name descname"><span class="pre">_read_fields</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fields</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">builder</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.protocols.protocol.Protocol._read_fields" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_read_fields</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fields</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">builder</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">typed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.protocols.protocol.Protocol._read_fields" title="Link to this definition">¶</a></dt>
 <dd><p>Hand a builder the fields it reads out of a mapping, refusing one it never reads.</p>
 <p>A builder taking an item’s fields as a mapping reads each it needs with
 <code class="docutils literal notranslate"><span class="pre">get</span></code>, so a field it never asks for would be dropped, and the item built
 from defaults (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3572">#3572</a>). A field of the data model it rebuilds from,
 as a parsed one’s <code class="docutils literal notranslate"><span class="pre">to_dict()</span></code> gives them, is taken unread (see
-<a class="reference internal" href="#pcapkit.protocols.protocol._model_fields" title="pcapkit.protocols.protocol._model_fields"><code class="xref py py-func docutils literal notranslate"><span class="pre">_model_fields()</span></code></a>). An entry nested in the item, as a DHCP Relay
-Agent Information sub-option, is checked so against the fields of its
-own data model, given as <code class="docutils literal notranslate"><span class="pre">model</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3600">#3600</a>).</p>
-<p>A data model, as a rebuild of parsed data gives, anything but a mapping,
-and the fields of a builder pcapkit does not ship (see
-<a class="reference internal" href="#pcapkit.protocols.protocol._ships_builder" title="pcapkit.protocols.protocol._ships_builder"><code class="xref py py-func docutils literal notranslate"><span class="pre">_ships_builder()</span></code></a>) are handed on as they are; the fields of one whose
-data model’s fields cannot be known are not checked.</p>
+<a class="reference internal" href="#pcapkit.protocols.protocol._model_fields" title="pcapkit.protocols.protocol._model_fields"><code class="xref py py-func docutils literal notranslate"><span class="pre">_model_fields()</span></code></a>), but one only another layout has, of a builder
+marked by <a class="reference internal" href="#pcapkit.protocols.protocol._layout" title="pcapkit.protocols.protocol._layout"><code class="xref py py-func docutils literal notranslate"><span class="pre">_layout()</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>). An entry nested in the item,
+as a DHCP Relay Agent Information sub-option, is checked so against the
+fields of its own data model, given as <code class="docutils literal notranslate"><span class="pre">model</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3600">#3600</a>).</p>
+<p>A data model, as a rebuild of parsed data gives, is handed on as
+<a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._check_model" title="pcapkit.protocols.protocol.Protocol._check_model"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_model()</span></code></a> checks it; anything but a mapping, and the fields
+of a builder pcapkit does not ship (see <a class="reference internal" href="#pcapkit.protocols.protocol._ships_builder" title="pcapkit.protocols.protocol._ships_builder"><code class="xref py py-func docutils literal notranslate"><span class="pre">_ships_builder()</span></code></a>), as
+they are. The fields of one whose data model’s fields cannot be known
+are not checked.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -2709,18 +2722,63 @@ are taken in place of those of the item’s data model.</p></li>
 <li><p><strong>alias</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – prefix of the error message, for a caller whose
 <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol.alias" title="pcapkit.protocols.protocol.Protocol.alias"><code class="xref py py-attr docutils literal notranslate"><span class="pre">alias</span></code></a> raises before <code class="docutils literal notranslate"><span class="pre">read()</span></code> sets it; <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol.alias" title="pcapkit.protocols.protocol.Protocol.alias"><code class="xref py py-attr docutils literal notranslate"><span class="pre">alias</span></code></a>
 by default</p></li>
+<li><p><strong>typed</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – As for <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._check_model" title="pcapkit.protocols.protocol.Protocol._check_model"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_model()</span></code></a>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Yields<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span> – The fields, for the builder to read.</p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If the builder returns without asking for one of
-    <code class="docutils literal notranslate"><span class="pre">fields</span></code> that is no field of its data model.</p>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference internal" href="../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If the builder returns without asking for one of
+    <code class="docutils literal notranslate"><span class="pre">fields</span></code> that is no field of its data model.</p></li>
+<li><p><a class="reference internal" href="../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – As <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._check_model" title="pcapkit.protocols.protocol.Protocol._check_model"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_model()</span></code></a> raises.</p></li>
+</ul>
 </dd>
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.11.0.</span></p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Refuses a field only another layout has, and a data model of
+another layout, taking <code class="docutils literal notranslate"><span class="pre">typed</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.protocol.Protocol._check_model">
+<span class="sig-name descname"><span class="pre">_check_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">builder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">typed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pcapkit.protocols.protocol.Protocol._check_model" title="Link to this definition">¶</a></dt>
+<dd><p>Refuse a data model of another layout than the one a builder writes.</p>
+<p>A builder reads a data model of another layout wherever it holds the
+fields the builder reads, and drops the rest (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>). So one
+holding a field only another layout of a builder marked by
+<a class="reference internal" href="#pcapkit.protocols.protocol._layout" title="pcapkit.protocols.protocol._layout"><code class="xref py py-func docutils literal notranslate"><span class="pre">_layout()</span></code></a> has is refused, and, where the item’s type picks the
+builder, one that is none of the builder’s own.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>builder</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Builder the data model is for.</p></li>
+<li><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><code class="xref py py-class docutils literal notranslate"><span class="pre">Info</span></code></a></span>) – The data model.</p></li>
+<li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – The item, for the error message, as <code class="docutils literal notranslate"><span class="pre">[Field</span> <span class="pre">1]</span></code>.</p></li>
+<li><p><strong>typed</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether the item’s type picks <code class="docutils literal notranslate"><span class="pre">builder</span></code>, as a radiotap
+field’s or a PCAP-NG block’s does, so that <code class="docutils literal notranslate"><span class="pre">data</span></code> must be an
+instance of one of the data models it rebuilds from (see
+<a class="reference internal" href="#pcapkit.protocols.protocol._model_fields" title="pcapkit.protocols.protocol._model_fields"><code class="xref py py-func docutils literal notranslate"><span class="pre">_model_fields()</span></code></a>), or of <code class="docutils literal notranslate"><span class="pre">model</span></code>, or of a class they
+derive from, as <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol.from_data" title="pcapkit.protocols.protocol.Protocol.from_data"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_data()</span></code></a> rebuilds a mapping into. Off
+elsewhere, since a data model of a parallel class, as a HOPOPT
+option’s given IPv6-Opts, builds the same item.</p></li>
+<li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Type" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Type</span></code></a>[<a class="reference internal" href="../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><code class="xref py py-class docutils literal notranslate"><span class="pre">Info</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Data model of the entry, as for <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._read_fields" title="pcapkit.protocols.protocol.Protocol._read_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_fields()</span></code></a>.</p></li>
+<li><p><strong>alias</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – prefix of the error message, for a caller whose
+<a class="reference internal" href="#pcapkit.protocols.protocol.Protocol.alias" title="pcapkit.protocols.protocol.Protocol.alias"><code class="xref py py-attr docutils literal notranslate"><span class="pre">alias</span></code></a> raises before <code class="docutils literal notranslate"><span class="pre">read()</span></code> sets it; <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol.alias" title="pcapkit.protocols.protocol.Protocol.alias"><code class="xref py py-attr docutils literal notranslate"><span class="pre">alias</span></code></a>
+by default</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">data</span></code> is of another layout.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
 </div>
 </dd></dl>
 
@@ -3599,6 +3657,28 @@ without <code class="docutils literal notranslate"><span class="pre">__init__</s
 path. Calling the class with a file parses, and with keywords alone constructs:</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: Parsing and Construction
+    accDescr {
+        Flowchart: from_schema(schema), setting __header__ to the schema and passing
+        its octets, and from_file(file, length, ...) call Proto(file, length, /, *,
+        layer, protocol, context), which, like Proto(field=value, ..., context),
+        reaches __init__, or an override taking keywords of its own. With a file,
+        _start_parse refuses no octets and any field, checks the stops and takes
+        __next_layer__ over the keywords. With none, _call_fields takes a stop as a
+        field where the class takes one, else refusing it as a length is, then, as
+        from_fields(field=value, ...) and from_data(data), through _make_data(data),
+        do, reaches _construction_member, where a versioned family's base picks its
+        member, and _check_construction_keywords, which raises UnexpectedKeyword for
+        an undeclared keyword, or warns for one _make_data gives. Both paths reach
+        _initialise, for the stops and the context, then __post_init__, which to
+        construct packs, make() giving the schema, kept as __header__, and its
+        octets, and to parse takes the octets given or file.read(length), giving
+        _data and _file over it. unpack calls __schema__.unpack(_file, length,
+        packet) where __header__ is unset, and otherwise keeps it, or replaces it by
+        the parse of its octets where it holds raw items, then read() builds the data
+        model, calling _decode_next_layer, and _info is updated with packet.
+    }
+
     FS[&quot;from_schema(schema)&quot;] --&gt;|&quot;__header__ = schema,&lt;br/&gt;then its octets&quot;| P
     PA[&quot;from_file(file, length, ...)&quot;] --&gt; P
     P[&quot;Proto(file, length, /, *,&lt;br/&gt;layer, protocol, context)&quot;] --&gt; INIT
@@ -3652,6 +3732,25 @@ reaches the hooks and never the public signature (<a class="extlink-issue refere
 <a class="reference internal" href="misc/no_payload.html#pcapkit.protocols.misc.no_payload.protocol.NoPayload" title="pcapkit.protocols.misc.no_payload.protocol.NoPayload"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoPayload</span></code></a> instead:</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: Next-Layer Dispatch
+    accDescr {
+        Flowchart: _decode_next_layer(dict_, proto, length), called from read(),
+        calls _import_next_layer, wrapped by beholder. Its _empty_next_layer gives
+        Raw for no octets and a length below 0, and NoPayload for any other with no
+        octets or a length of 0, while octets with a non-zero length get Raw where
+        layer= or protocol= is reached, else what _lookup_next_layer(__proto__,
+        proto) gives, the registered class or the registry's fallback, normally Raw.
+        _parse_next_layer gives Raw, marked _past_layer_limit with one
+        ProtocolWarning, past FRAME_LAYER_LIMIT unless the class is already Raw or
+        NoPayload, and otherwise klass._from_parent(file_, length, ...), passing the
+        stops and context to __init__ and the state on __next_layer__. A raise there
+        gives beholder's NoPayload for an end-of-file StructError, else Raw carrying
+        the error, and a parse capturing fewer octets than both __length_hint__() and
+        its length gives Raw, its held warnings dropped, else the parsed layer, and
+        each way dict_ gets its info, __next_type__ and __next_name__, and self._next
+        and self._protos are set.
+    }
+
     DEC[&quot;_decode_next_layer(dict_, proto, length)&lt;br/&gt;called from read()&quot;] --&gt; IMP[&quot;_import_next_layer, wrapped by beholder&quot;]
     IMP --&gt; EMP{&quot;_empty_next_layer&quot;}
     EMP --&gt;|&quot;octets and a non-zero length&quot;| TERM{&quot;layer= or protocol= reached?&quot;}
@@ -4101,6 +4200,8 @@ documented under it above; each group below links to its entries.</p>
 <span class="sig-name descname"><span class="pre">_check_builder</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/protocols/protocol.html#ProtocolBase._check_builder"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.protocol.ProtocolBase._check_builder" title="Link to this definition">¶</a></dt>
 <dt class="sig sig-object py" id="pcapkit.protocols.protocol.ProtocolBase._read_fields">
 <span class="sig-name descname"><span class="pre">_read_fields</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/protocols/protocol.html#ProtocolBase._read_fields"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.protocol.ProtocolBase._read_fields" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="pcapkit.protocols.protocol.ProtocolBase._check_model">
+<span class="sig-name descname"><span class="pre">_check_model</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/protocols/protocol.html#ProtocolBase._check_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.protocol.ProtocolBase._check_model" title="Link to this definition">¶</a></dt>
 <dt class="sig sig-object py" id="pcapkit.protocols.protocol.ProtocolBase._lookup_next_layer">
 <span class="sig-name descname"><span class="pre">_lookup_next_layer</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/protocols/protocol.html#ProtocolBase._lookup_next_layer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.protocol.ProtocolBase._lookup_next_layer" title="Link to this definition">¶</a></dt>
 <dt class="sig sig-object py" id="pcapkit.protocols.protocol.ProtocolBase._decode_next_layer">
@@ -4163,7 +4264,7 @@ documented under it above; each group below links to its entries.</p>
 <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._make_float_code" title="pcapkit.protocols.protocol.Protocol._make_float_code"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_make_float_code()</span></code></a>,
 <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._lookup_registry" title="pcapkit.protocols.protocol.Protocol._lookup_registry"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_lookup_registry()</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._check_keywords" title="pcapkit.protocols.protocol.Protocol._check_keywords"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_keywords()</span></code></a>,
 <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._check_builder" title="pcapkit.protocols.protocol.Protocol._check_builder"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_builder()</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._read_fields" title="pcapkit.protocols.protocol.Protocol._read_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_fields()</span></code></a>,
-<a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._lookup_next_layer" title="pcapkit.protocols.protocol.Protocol._lookup_next_layer"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_lookup_next_layer()</span></code></a>,
+<a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._check_model" title="pcapkit.protocols.protocol.Protocol._check_model"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_check_model()</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._lookup_next_layer" title="pcapkit.protocols.protocol.Protocol._lookup_next_layer"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_lookup_next_layer()</span></code></a>,
 <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._decode_next_layer" title="pcapkit.protocols.protocol.Protocol._decode_next_layer"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_decode_next_layer()</span></code></a>,
 <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._import_next_layer" title="pcapkit.protocols.protocol.Protocol._import_next_layer"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_import_next_layer()</span></code></a>,
 <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._parse_next_layer" title="pcapkit.protocols.protocol.Protocol._parse_next_layer"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_parse_next_layer()</span></code></a>, <a class="reference internal" href="#pcapkit.protocols.protocol.Protocol._analyze_from_parent" title="pcapkit.protocols.protocol.Protocol._analyze_from_parent"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_analyze_from_parent()</span></code></a>,
@@ -4377,6 +4478,29 @@ Multipath TCP option’s builder does for each subtype’s (<a class="extlink-is
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">func</span></code> itself.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pcapkit.protocols.protocol._layout">
+<span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.protocol.</span></span><span class="sig-name descname"><span class="pre">_layout</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">select</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/protocols/protocol.html#_layout"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.protocol._layout" title="Link to this definition">¶</a></dt>
+<dd><p>Mark a builder as writing one of several layouts, picked by a field of the item.</p>
+<p>Of the data models the builder rebuilds from (see <a class="reference internal" href="#pcapkit.protocols.protocol._model_fields" title="pcapkit.protocols.protocol._model_fields"><code class="xref py py-func docutils literal notranslate"><span class="pre">_model_fields()</span></code></a>),
+<a class="reference internal" href="#pcapkit.protocols.protocol.ProtocolBase._check_builder" title="pcapkit.protocols.protocol.ProtocolBase._check_builder"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ProtocolBase._check_builder</span></code></a> and
+<a class="reference internal" href="#pcapkit.protocols.protocol.ProtocolBase._read_fields" title="pcapkit.protocols.protocol.ProtocolBase._read_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ProtocolBase._read_fields</span></code></a> then take the fields
+of the one <code class="docutils literal notranslate"><span class="pre">select</span></code> picks alone, since the builder drops a field only
+another layout has (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>select</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Mapping" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]], <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Type" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Type</span></code></a>[<a class="reference internal" href="../corekit/infoclass.html#pcapkit.corekit.infoclass.Info" title="pcapkit.corekit.infoclass.Info"><code class="xref py py-class docutils literal notranslate"><span class="pre">Info</span></code></a>]]</span>) – Picks the data model of the layout from the item’s fields, as
+the builder is given them, or a data model of the item.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Callable" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<code class="docutils literal notranslate"><span class="pre">_FT</span></code>], <code class="docutils literal notranslate"><span class="pre">_FT</span></code>]</span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A decorator marking the builder.</p>
 </dd>
 </dl>
 </dd></dl>

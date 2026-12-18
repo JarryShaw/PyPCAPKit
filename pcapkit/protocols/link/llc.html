@@ -804,6 +804,16 @@ and two in the I and S formats</p></td>
 <p>Where the PDU comes from, and where its information field goes:</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: LLC Sources and Dispatch
+    accDescr {
+        Flowchart: Ethernet with a Length/Type up to 0x05DC, an 802.11 data frame
+        carrying an MSDU and LINKTYPE_ATM_RFC1483 carry LLC, whose control field
+        format sends an I PDU or a UI PDU to LLC.__proto__ by DSAP, and an S, or a U
+        other than UI, to Raw. DSAP 0xAA paired with SSAP 0xAA goes to SNAP, where
+        OUI 00-00-00 passes the PID as an EtherType to Link.__proto__, while any
+        other OUI, a paired DSAP with another SSAP and a DSAP with no entry are Raw.
+    }
+
     ETH[&quot;Ethernet, Length/Type up to 0x05DC&quot;] --&gt; LLC
     WLAN[&quot;802.11 data frame carrying an MSDU&quot;] --&gt; LLC
     ATM[&quot;LINKTYPE_ATM_RFC1483&quot;] --&gt; LLC

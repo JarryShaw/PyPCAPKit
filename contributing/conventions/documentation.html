@@ -941,6 +941,15 @@ diagram. Each diagram type reads its own copy of the rest: <code class="docutils
 flowchart, state and sequence diagrams, so a diagram renders at its own size, and
 flowchart and state labels wrap at 200 pixels. A new diagram type needs its own
 entry there.</p></li>
+<li><p><strong>A diagram’s text alternative is its</strong> <code class="docutils literal notranslate"><span class="pre">accTitle</span></code> <strong>and</strong> <code class="docutils literal notranslate"><span class="pre">accDescr</span></code>, after the
+diagram type, on every page. The pinned <code class="docutils literal notranslate"><span class="pre">sphinxcontrib-mermaid</span></code> takes an <code class="docutils literal notranslate"><span class="pre">:alt:</span></code>
+but drops it from its <code class="docutils literal notranslate"><span class="pre">raw</span></code> HTML, the output <code class="file docutils literal notranslate"><span class="pre">docs/source/conf.py</span></code> keeps by
+setting no <code class="docutils literal notranslate"><span class="pre">mermaid_output_format</span></code>, while Mermaid writes the two into the SVG as its
+title and description (JarryShaw/DictDumper#276, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3892">#3892</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3899">#3899</a>). The
+description names the diagram’s kind and walks its nodes and edges, and a long one is
+an <code class="docutils literal notranslate"><span class="pre">accDescr</span> <span class="pre">{</span> <span class="pre">...</span> <span class="pre">}</span></code> block wrapped as the page is.
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_diagram_text_3892_unit.py</span></code> fails on a diagram under
+<code class="file docutils literal notranslate"><span class="pre">docs/source/</span></code> without both.</p></li>
 </ul>
 <p><a class="reference internal" href="../releasing.html"><span class="doc">The release pipeline</span></a> is the example of a vertical
 pipeline, <a class="reference internal" href="../../pcapkit/foundation/engines/index.html"><span class="doc">the engine hierarchy</span></a> of a vertical
@@ -1115,6 +1124,14 @@ directives merge. <strong>A body that only names the thing added and cites its i
 request is dropped</strong>, leaving the bare tag, since the summary already names it. A body
 with content of its own stays, such as a move (<em>Moved here from</em> …), a rename or a
 takeover. Ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2530">#2530</a>.</p>
+<p><strong>A change to a documented object’s output or behaviour gives it a</strong> <code class="docutils literal notranslate"><span class="pre">versionchanged</span></code>
+<strong>for its release</strong>, a changelog <em>Fixed</em> entry as much as a <em>Changed</em> one, so the
+release that brought a regression and the one that fixed it get one each: the owner’s
+ruling on JarryShaw/DictDumper#377, ported on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3892">#3892</a>.</p>
+<p><strong>A directive names a final or post release</strong>, never a pre-release or a development
+release, which pip installs only when asked for one (JarryShaw/DictDumper#227,
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3892">#3892</a>). <code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_version_directives_3892_unit.py</span></code> fails on
+any other in a <a class="reference internal" href="../../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> module or on a page under <code class="file docutils literal notranslate"><span class="pre">docs/source/</span></code>.</p>
 </section>
 <section id="format-and-mechanics">
 <h2>Format and Mechanics<a class="headerlink" href="#format-and-mechanics" title="Link to this heading">¶</a></h2>
@@ -1125,6 +1142,16 @@ included. Ruled by the owner on <a class="extlink-issue reference external" href
 <code class="docutils literal notranslate"><span class="pre">global-include</span></code> in <code class="file docutils literal notranslate"><span class="pre">MANIFEST.in</span></code> does not reach Markdown, so the READMEs
 under <code class="file docutils literal notranslate"><span class="pre">examples/</span></code> ship through <code class="docutils literal notranslate"><span class="pre">recursive-include</span> <span class="pre">examples</span> <span class="pre">*.md</span></code>, and any
 other Markdown file ships only if setuptools or an <code class="docutils literal notranslate"><span class="pre">include</span></code> line adds it.</p></li>
+<li><p><strong>README.md’s links and images are absolute URLs</strong>, since PyPI renders it as the
+project description and resolves no relative path, and one to a file of this
+repository names it on <code class="docutils literal notranslate"><span class="pre">main</span></code>, the released line, as a <code class="docutils literal notranslate"><span class="pre">blob/main</span></code> page or a
+<code class="docutils literal notranslate"><span class="pre">raw.githubusercontent.com</span></code> file. A diagram there is a draw.io export, since PyPI
+shows a Mermaid block as code, in a <code class="docutils literal notranslate"><span class="pre">&lt;picture&gt;</span></code> whose
+<code class="docutils literal notranslate"><span class="pre">(prefers-color-scheme:</span> <span class="pre">dark)</span></code> <code class="docutils literal notranslate"><span class="pre">&lt;source&gt;</span></code> is its dark twin: GitHub follows it,
+and PyPI drops it for the <code class="docutils literal notranslate"><span class="pre">&lt;img&gt;</span></code> (JarryShaw/DictDumper#272,
+JarryShaw/DictDumper#291, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3892">#3892</a>).
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_diagram_text_3892_unit.py</span></code> fails on a relative link or
+image, and on one into this repository off <code class="docutils literal notranslate"><span class="pre">main</span></code> or naming no file in the tree.</p></li>
 <li><p><strong>Cite an issue or a pull request by role wherever Sphinx renders the text.</strong> In an
 <code class="docutils literal notranslate"><span class="pre">.rst</span></code> page, a docstring or a <code class="docutils literal notranslate"><span class="pre">#:</span></code> doc-comment an issue is <code class="docutils literal notranslate"><span class="pre">:issue:`NNN`</span></code> and
 a pull request <code class="docutils literal notranslate"><span class="pre">:pr:`NNN`</span></code>, by what the number is rather than what a URL says: a

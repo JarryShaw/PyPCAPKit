@@ -96,6 +96,18 @@ The crawlers that generate the ranges record this in their comments:
        wrappingWidth: 150
    ---
    flowchart TD
+       accTitle: The _missing_ Decision
+       accDescr {
+           Flowchart: when cls(value) finds no member, _missing_ raises ValueError for a
+           value out of range or in no block, and for CGAType alone mints a permanent
+           member with extend_enum, which grows the registry. On a flag registry it
+           returns super()._missing_'s pseudo-member, cached in the value table only. A
+           value in a block whose label names a party gets an _unregistered_member
+           labelled with the block label, _0x and its code, and one in a block whose
+           label names a procedure gets an _unregistered_member under the bare block
+           label.
+       }
+
        LOOKUP["cls(value) finds no member"] --> MISSING["_missing_"]
        MISSING -->|"out of range, or no block covers it"| RAISE["ValueError"]
        MISSING -->|"CGAType only"| MINT["extend_enum<br/>permanent member, registry grows"]

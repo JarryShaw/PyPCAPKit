@@ -783,6 +783,19 @@ config:
     wrappingWidth: 150
 ---
 flowchart TD
+    accTitle: Maintenance Actors
+    accDescr {
+        Flowchart: the owner comments and merges on GitHub, which the coordinator
+        reads on every channel, every tick. The coordinator briefs a worker, on up to
+        three issues in one worktree, which pushes its branch and opens its pull
+        request on GitHub, and returns a report, or a direct change's local commits.
+        The coordinator gives a read-only reviewer on another model the head sha and
+        the claims to test, and gets back a verdict. It makes the direct pushes and
+        posts the comments and labels on GitHub, and checkpoints to a private notes
+        store. GitHub Actions answers GitHub's push and pull request events with
+        check runs and reports.
+    }
+
     OWNER[&quot;Owner&lt;br/&gt;rules and merges&quot;]
     GH[&quot;GitHub&lt;br/&gt;issues, pull requests, labels&quot;]
     COORD[&quot;Coordinator&lt;br/&gt;main thread&quot;]
@@ -795,7 +808,7 @@ flowchart TD
     GH --&gt;|&quot;every channel,&lt;br/&gt;every tick&quot;| COORD
     COORD --&gt;|&quot;brief&quot;| WORKER
     WORKER --&gt;|&quot;branch push,&lt;br/&gt;pull request&quot;| GH
-    WORKER --&gt;|&quot;report, or a&lt;br/&gt;direct change's&lt;br/&gt;local commit&quot;| COORD
+    WORKER --&gt;|&quot;report, or a&lt;br/&gt;direct change's&lt;br/&gt;local commits&quot;| COORD
     COORD --&gt;|&quot;head sha,&lt;br/&gt;claims to test&quot;| REVIEW
     REVIEW --&gt;|&quot;verdict&quot;| COORD
     COORD --&gt;|&quot;direct pushes,&lt;br/&gt;comments, labels&quot;| GH
@@ -829,12 +842,13 @@ Merges, tags and releases are the owner’s alone.</p></td>
 agent claim before acting on it, and <strong>alone</strong> sets labels, posts comments and
 pushes straight to <code class="docutils literal notranslate"><span class="pre">main</span></code> or <code class="docutils literal notranslate"><span class="pre">develop</span></code>.</p></td>
 <td><p>Does the hands-on work itself – edits, test runs and investigations go to
-agents – or merges, tags or releases.</p></td>
+agents – or merges, tags or releases. The exception is a nit in a pull request
+body or commit message, which it fixes itself (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>).</p></td>
 </tr>
 <tr class="row-even"><td><p>Worker</p></td>
 <td><p>One issue, or a same-lane pair (<a class="reference internal" href="#the-pull-request-lifecycle">The Pull Request Lifecycle</a>), in its own
 isolated worktree, ending in one squashed commit pushed to its own branch, its
-pull request opened, and a report; a direct change stops at the local commit.</p></td>
+pull request opened, and a report; a direct change stops at its local commits.</p></td>
 <td><p>Pushes anywhere but its own branch, labels, requests reviewers, posts beyond
 its pull request, writes to the notes store, edits the changelog, or spawns
 agents of its own.</p></td>
@@ -904,6 +918,12 @@ worktrees</p></td>
 <td><p>nothing new, nothing written</p></td>
 <td><p>one append to a private notes store</p></td>
 </tr>
+<tr class="row-odd"><td><p>Following DictDumper</p></td>
+<td><p>3 h</p></td>
+<td><p>DictDumper’s new commits, from a read-only mirror</p></td>
+<td><p>the queue thresholds; nothing new, nothing filed</p></td>
+<td><p>issues batched by lane, and a <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">decision</span></code> one per conflict</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -916,6 +936,23 @@ config:
     actorMargin: 15
 ---
 sequenceDiagram
+    accTitle: The Recurring Loops
+    accDescr {
+        Sequence diagram: the scheduler ticks four loops at once. The decision watch,
+        every 3 minutes, reads past the watermark and every open decision item, gets
+        back rulings, questions or nothing, makes a gated reconciliation and label
+        swap, and dispatches what a ruling unblocks. The board sweep, every 13
+        minutes, enumerates the items, check runs and queue depth, while a worker
+        pushes its branch and opens its pull request under the queue threshold and
+        the agents return reports and verdicts. The coordinator labels, posts the
+        verdicts and pushes the direct changes, and dispatches a worker per idle
+        issue and a reviewer per unreviewed head. The notes checkpoint, every 17
+        minutes, appends what changed to the notes store, or writes nothing.
+        Following DictDumper, every 3 hours, reads DictDumper's new commits from a
+        read-only mirror and classifies them, then files issues batched by lane, and
+        a needs: decision one per conflict.
+    }
+
     participant S as Scheduler
     participant C as Coordinator
     participant G as GitHub
@@ -937,6 +974,10 @@ sequenceDiagram
     and Notes checkpoint, every 17 min
         S-&gt;&gt;C: tick
         C-&gt;&gt;N: append what changed, or write nothing
+    and Following DictDumper, every 3 h
+        S-&gt;&gt;C: tick
+        C-&gt;&gt;C: read DictDumper's new commits from a read-only mirror, and classify them
+        C-&gt;&gt;G: file issues batched by lane, and a needs: decision one per conflict
     end
     </pre><p><strong>Every tick runs its reads before it reports.</strong> A report of <em>nothing changed</em> is
 honest only once that tick’s enumeration has returned, since a tick answered from
@@ -987,10 +1028,11 @@ tally, but its failing test ids are diffed against the base branch’s, because 
 leg can read green while its tests fail. Re-read the checks once they complete: a
 verdict given while CI ran says nothing about how it ended.</p></li>
 <li><p><strong>Dispatch to fill every gap</strong>: a reviewer for each pull request at
-<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> on its head, a worker for each <code class="docutils literal notranslate"><span class="pre">pending</span></code> issue or same-lane
-pair, with the label moved in the same pass, and a fix worker for each
-<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code> pull request whose required check went red. Holds:
-<a class="reference internal" href="#throttles-and-guards">Throttles and Guards</a>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> on its head; a worker for each <code class="docutils literal notranslate"><span class="pre">pending</span></code> issue or same-lane
+pair, and for each <code class="docutils literal notranslate"><span class="pre">blocked</span></code> follow-up whose parent pull request is at
+<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code>, stacked on that parent’s head (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>), with the
+label moved in the same pass; and a fix worker for each <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code> pull
+request whose required check went red. Holds: <a class="reference internal" href="#throttles-and-guards">Throttles and Guards</a>.</p></li>
 <li><p><strong>Run every failed check down to its root cause</strong>, from the job’s log and its
 failing step, never reporting a bare red mark. A timeout kill and a lost runner
 both read <em>the operation was canceled</em>; compare the job’s duration against its cap
@@ -1001,8 +1043,10 @@ across several runs before deciding which.</p></li>
 <li><p><strong>Rebase every conflicting pull request unasked</strong>, and post a rebase note: old and
 new heads, whether the patch id is unchanged, the CI tally on the old head, and the
 verdict – which stands when the patch is unchanged and is reset to
-<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code>, with a re-review dispatched, when it is not. A stacked child
-moves with <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">rebase</span> <span class="pre">--onto</span> <span class="pre">&lt;new-parent&gt;</span> <span class="pre">&lt;old-parent-sha&gt;</span></code>, checked with
+<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code>, with a re-review dispatched, when it is not. A rebase pushed
+while a review runs returns <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code> to <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> whatever the
+patch, with the next review dispatched on the new head (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>). A stacked
+child moves with <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">rebase</span> <span class="pre">--onto</span> <span class="pre">&lt;new-parent&gt;</span> <span class="pre">&lt;old-parent-sha&gt;</span></code>, checked with
 <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">patch-id</span> <span class="pre">--stable</span></code> and <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">range-diff</span></code>. <code class="docutils literal notranslate"><span class="pre">UNKNOWN</span></code> mergeability is not
 an answer; query again until it settles.</p></li>
 <li><p><strong>Keep the changelog central</strong>: a pull request whose file list touches the
@@ -1030,6 +1074,26 @@ opens a continuation note and repoints the loop at it. A write that errors may s
 have committed, so the note is searched for the heading just written before any
 retry.</p>
 </section>
+<section id="following-dictdumper">
+<h3>Following DictDumper<a class="headerlink" href="#following-dictdumper" title="Link to this heading">¶</a></h3>
+<p>The owner asked, in session, that DictDumper’s maintenance updates be ported here
+periodically, recorded on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3860">#3860</a>. DictDumper’s contributing pages derive from
+these and refine them under rulings of its own, so porting the refinements back keeps
+the two repositories’ rules from drifting apart. Each cycle reads DictDumper’s new
+commits from a read-only mirror and classifies each item, by the area it touches here,
+as one of:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">REFINED</span></code> – a rule both repositories hold, which DictDumper has refined;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">NEW</span></code> – a rule only DictDumper holds, which applies here too;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CONFLICTS</span></code> – one that contradicts a ruling these pages record.</p></li>
+</ul>
+<p>A <code class="docutils literal notranslate"><span class="pre">REFINED</span></code> or <code class="docutils literal notranslate"><span class="pre">NEW</span></code> item is ported through issues batched by lane
+(<a class="reference internal" href="#the-pull-request-lifecycle">The Pull Request Lifecycle</a>), and a <code class="docutils literal notranslate"><span class="pre">CONFLICTS</span></code> item goes to the owner as an
+issue of its own labelled <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">decision</span></code> (<a class="reference internal" href="#the-decision-loop">The Decision Loop</a>). An item that
+applies only to DictDumper, or ports a change made here, is left alone. DictDumper’s
+own issues and pull requests are cited as <code class="docutils literal notranslate"><span class="pre">JarryShaw/DictDumper#NNN</span></code>, in plain text,
+since a bare <code class="docutils literal notranslate"><span class="pre">#NNN</span></code> and the <code class="docutils literal notranslate"><span class="pre">:issue:</span></code> and <code class="docutils literal notranslate"><span class="pre">:pr:</span></code> roles name this repository’s.</p>
+</section>
 </section>
 <section id="label-state-machines">
 <h2>Label State Machines<a class="headerlink" href="#label-state-machines" title="Link to this heading">¶</a></h2>
@@ -1037,6 +1101,20 @@ retry.</p>
 are the loops’ moves.</p>
 <pre  class="mermaid">
         stateDiagram-v2
+    accTitle: Issue State Labels
+    accDescr {
+        State diagram: an issue is filed pending when nothing blocks it, or blocked
+        when it is filed behind other work. A dispatched worker moves pending to wip,
+        a deferral behind a checkable condition moves it to blocked, and a question
+        posted for the owner moves it to needs: decision. The ruling moves needs:
+        decision to wip with the work dispatched, to pending when accepted and
+        unstarted, or to blocked when deferred. A cleared condition, or a parent gone
+        good to go, moves blocked to wip with a worker dispatched, and a cleared
+        condition with nobody dispatched moves it to pending. Abandoned work returns
+        wip to pending, and the issue closes from wip once its covering pull request
+        merges.
+    }
+
     direction TB
     state &quot;pending&quot; as P
     state &quot;wip&quot; as W
@@ -1047,7 +1125,7 @@ are the loops’ moves.</p>
     P --&gt; W : worker&lt;br/&gt;dispatched
     W --&gt; P : work&lt;br/&gt;abandoned,&lt;br/&gt;issue open
     P --&gt; B : deferred&lt;br/&gt;behind a&lt;br/&gt;checkable&lt;br/&gt;condition
-    B --&gt; W : condition&lt;br/&gt;cleared, worker&lt;br/&gt;dispatched
+    B --&gt; W : condition&lt;br/&gt;cleared or&lt;br/&gt;parent good&lt;br/&gt;to go, worker&lt;br/&gt;dispatched
     B --&gt; P : condition&lt;br/&gt;cleared,&lt;br/&gt;nobody&lt;br/&gt;dispatched
     P --&gt; D : question&lt;br/&gt;posted for&lt;br/&gt;the owner
     D --&gt; W : ruled, work&lt;br/&gt;dispatched
@@ -1070,6 +1148,18 @@ rather than correcting it.</p>
 reporting the pull request as ready.</p>
 <pre  class="mermaid">
         stateDiagram-v2
+    accTitle: Pull Request Review Labels
+    accDescr {
+        State diagram: a pull request opens at review: running with its review
+        dispatched, or at review: pending without one, which moves to running once a
+        reviewer is dispatched on its head. GOOD TO GO moves running to review:
+        good-to-go and NEEDS CHANGES to review: needs-changes, and a head that moves
+        mid-review returns running to pending. A fix round pushed and verified, its
+        delta review dispatched, moves needs-changes, or good-to-go for a red job, to
+        running, and any other new head that changes the patch returns good-to-go to
+        pending. The owner merges from good-to-go.
+    }
+
     direction TB
     state &quot;review: pending&quot; as RP
     state &quot;review: running&quot; as RR
@@ -1081,14 +1171,15 @@ reporting the pull request as ready.</p>
     RR --&gt; RG : GOOD&lt;br/&gt;TO GO
     RR --&gt; RN : NEEDS&lt;br/&gt;CHANGES
     RR --&gt; RP : head&lt;br/&gt;moved&lt;br/&gt;mid-review
-    RN --&gt; RP : fix round&lt;br/&gt;pushed&lt;br/&gt;and&lt;br/&gt;verified
-    RG --&gt; RP : new head,&lt;br/&gt;patch&lt;br/&gt;changed
+    RN --&gt; RR : fix round&lt;br/&gt;pushed and&lt;br/&gt;verified, its&lt;br/&gt;delta review&lt;br/&gt;dispatched
+    RG --&gt; RR : red job's&lt;br/&gt;fix round&lt;br/&gt;pushed and&lt;br/&gt;verified, its&lt;br/&gt;delta review&lt;br/&gt;dispatched
+    RG --&gt; RP : any other&lt;br/&gt;new head,&lt;br/&gt;patch&lt;br/&gt;changed
     RG --&gt; [*] : owner&lt;br/&gt;merges
     </pre></section>
 <section id="the-pull-request-lifecycle">
 <h2>The Pull Request Lifecycle<a class="headerlink" href="#the-pull-request-lifecycle" title="Link to this heading">¶</a></h2>
-<img alt="Flowchart from an issue labelled pending through a dispatched worker's commit, the docs-only and Actions-queue checks and the pushed pull request, to the coordinator's verification, which sends the work back, pushes it straight to its branch or starts a cross-review" class="only-light" src="../_images/maintenance-issue-to-review.svg" />
-<img alt="Flowchart from an issue labelled pending through a dispatched worker's commit, the docs-only and Actions-queue checks and the pushed pull request, to the coordinator's verification, which sends the work back, pushes it straight to its branch or starts a cross-review" class="only-dark" src="../_images/maintenance-issue-to-review-dark.svg" />
+<img alt="Flowchart from an issue labelled pending through a dispatched worker's commits, the docs-only and Actions-queue checks and the pushed pull request, to the coordinator's verification, which sends the work back, pushes it straight to its branch or labels the pull request, whose cross-review began on the first sha" class="only-light" src="../_images/maintenance-issue-to-review.svg" />
+<img alt="Flowchart from an issue labelled pending through a dispatched worker's commits, the docs-only and Actions-queue checks and the pushed pull request, to the coordinator's verification, which sends the work back, pushes it straight to its branch or labels the pull request, whose cross-review began on the first sha" class="only-dark" src="../_images/maintenance-issue-to-review-dark.svg" />
 <p>From the cross-review to the merge:</p>
 <img alt="Flowchart from the cross-review's verdict: needs changes sends the pull request back to its original worker for another round, and good to go waits for the required checks before the owner merges and the post-merge routine runs" class="only-light" src="../_images/maintenance-review-to-merge.svg" />
 <img alt="Flowchart from the cross-review's verdict: needs changes sends the pull request back to its original worker for another round, and good to go waits for the required checks before the owner merges and the post-merge routine runs" class="only-dark" src="../_images/maintenance-review-to-merge-dark.svg" />
@@ -1102,17 +1193,19 @@ a tree of its own, never inside a live agent’s worktree.</p></li>
 <li><p><strong>The pull request</strong> follows <code class="file docutils literal notranslate"><span class="pre">.github/PULL_REQUEST_TEMPLATE.md</span></code>, ticking only
 what holds. The changelog box holds when the pull request describes its
 user-visible change and keeps <code class="file docutils literal notranslate"><span class="pre">docs/source/changelog/</span></code> and
-<code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> out of its diff, as <code class="docutils literal notranslate"><span class="pre">CONTRIBUTING.md</span></code>’s <em>Changelog entries</em>
+<code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> out of its diff, as <code class="docutils literal notranslate"><span class="pre">CONTRIBUTING.md</span></code>’s <em>Changelog Entries</em>
 asks. Where nothing is user-visible, or the pull request carries the entry itself,
 as the central changelog pull request does (<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>), the box is left
 unticked and marked N/A with the reason. The coordinator gives it its type label
 (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>) once it opens. Comments of 8 lines or fewer and
 bodies of 15 or fewer are recommendations, not hard limits.</p></li>
-<li><p><strong>A push to an existing branch</strong> uses
+<li><p><strong>At push time the coordinator checks the work against its base branch’s head
+with</strong> <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">merge-tree</span></code> and rebases it only on a conflict, so a worker never
+restacks mid-round (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>). A push to an existing branch uses
 <code class="docutils literal notranslate"><span class="pre">--force-with-lease=&lt;branch&gt;:&lt;last-pushed-sha&gt;</span></code>.</p></li>
 <li><p><strong>The verdict</strong> is posted as its own one-line comment – the verdict, the head sha
 it covers, the one thing most worth knowing – with the review’s detail as an
-appendix. A verdict superseded by a new head is said to be, so a stale one never
+appendix. A verdict superseded by a new patch is said to be, so a stale one never
 reads as current. A reviewer’s correction of an earlier number is itself a claim,
 re-derived before it is relayed.</p></li>
 <li><p><strong>The verdict and its label go up</strong> once the review is in and every Project tests
@@ -1121,6 +1214,9 @@ Once that leg finishes its failing test ids are re-read, since an experimental o
 KTLO leg ends green whatever its tests did. A merge wave supersedes every GraalPy
 run on the base branch, so a pull request’s GraalPy leg may be the only full run
 there is.</p></li>
+<li><p><strong>A fix round’s squashed push</strong>, once verified, is labelled <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code> for
+the delta review begun on the round’s first sha, or for one dispatched on its head
+where none was begun (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>).</p></li>
 <li><p><strong>A green, conflict-free pull request can still break its base branch</strong>: after a
 merge wave, merge it into the current head of its base (usually <code class="docutils literal notranslate"><span class="pre">develop</span></code>) in a
 scratch tree and run the affected tests before calling it ready.</p></li>
@@ -1133,10 +1229,11 @@ issues editing the same files, which would otherwise be serialised – in one
 squashed commit whose subject ends <code class="docutils literal notranslate"><span class="pre">(#A,</span> <span class="pre">#B)</span></code>. A pull request is capped at three
 issues and about 1,500 hand-written changed lines, so its cross-review fits the
 review budget; a crawled <a class="reference internal" href="../pcapkit/const/index.html#module-pcapkit.const" title="pcapkit.const"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.const</span></code></a> module does not count, since it is
-reviewed by regenerating it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3780">#3780</a>). A pair of different types takes the
-larger change’s type, and the central changelog files each issue under its own
-section. A whole lane is not one pull request, since a fix round on any item would
-re-run CI for all of them (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3491">#3491</a>).</p></li>
+reviewed by regenerating it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3780">#3780</a>). A part, one pull request of an issue
+split across several, aims at about 800 such lines (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>). A pair of
+different types takes the larger change’s type, and the central changelog files
+each issue under its own section. A whole lane is not one pull request, since a fix
+round on any item would re-run CI for all of them (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3491">#3491</a>).</p></li>
 <li><p><strong>A bot-opened pull request is checked against its source.</strong> For an Issue and PR
 Kinds refresh, every number it adds has its kind confirmed on GitHub. A Python
 Versions proposal’s new line enters <code class="docutils literal notranslate"><span class="pre">supported</span></code>, so its legs block and are read
@@ -1163,6 +1260,19 @@ config:
     actorMargin: 15
 ---
 sequenceDiagram
+    accTitle: The Decision Loop
+    accDescr {
+        Sequence diagram: the coordinator posts on the issue or pull request what
+        needs deciding, one line per option, and a recommendation with its reason,
+        and labels it needs: decision, while the work that does not wait on the
+        answer carries on. The owner rules there, often in one line. Every decision
+        watch tick reads past the watermark and the item's last human comment, until
+        a human comment newer than the coordinator's last reply comes back. The
+        coordinator then re-reads the channels and aborts on anything new,
+        paraphrases the ruling and reconciles it against the current state, swaps the
+        label for pending, wip or blocked, and dispatches the work to the agents.
+    }
+
     participant C as Coordinator
     participant G as Issue or pull request
     participant O as Owner
@@ -1213,8 +1323,9 @@ Experimental Tests on every sha of either branch older than its head, whose resu
 the head makes moot. The head is read afresh from the API inside the cancelling
 script, since a stale local <code class="docutils literal notranslate"><span class="pre">origin/main</span></code> or <code class="docutils literal notranslate"><span class="pre">origin/develop</span></code> would cancel the
 real head’s runs, and when the head is docs-only, the newest code-changing commit
-keeps its runs. <strong>Never cancelled</strong>: Create Release, Project Status, Milestone, CI
-Reports, any scheduled run, and the head’s own runs.</p></li>
+keeps its runs. <strong>This step never cancels</strong>: Create Release, Project Status, Project
+Status on Release, Milestone, CI Reports, Coverage Comment, Sync Develop, any
+scheduled run, and the head’s own runs.</p></li>
 <li><p><strong>The latest-tier sweeps, locally</strong>: the project modules that only CI’s
 <code class="docutils literal notranslate"><span class="pre">latest</span></code> leg runs (Test Tiers on <a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>) are run on a scratch tree of
 the new head of the branch the merge landed on (usually <code class="docutils literal notranslate"><span class="pre">develop</span></code>), because a
@@ -1238,13 +1349,24 @@ its branch is deleted (<a class="reference internal" href="#remote-branch-cleanu
 </ol>
 <p>On a pull request no run is cancelled: a cancelled run leaves a red mark on its
 commit that reads as a failure, which is why the owner ruled out cancelling
-superseded runs on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2243">#2243</a>. A <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">needs-changes</span></code> head and a <code class="docutils literal notranslate"><span class="pre">duplicate</span></code>
-Dependabot pull request are the exceptions – every run on them is cancelled except the
-board-sync ones, Project Status and Milestone, since the head is going to be replaced
-or the pull request closed. Experimental Tests lets a newer commit supersede its run,
+superseded runs on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2243">#2243</a>. A <code class="docutils literal notranslate"><span class="pre">duplicate</span></code> Dependabot pull request and a
+<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">needs-changes</span></code> verdict are the exceptions – every run on the one, and every
+run of the sha the other was given on, is cancelled except the board-sync ones, Project
+Status and Milestone, since the pull request is going to be closed or the sha replaced.
+A sha pushed after the verdict keeps its runs, since they test the fix round
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3860">#3860</a>). Experimental Tests lets a newer commit supersede its run,
 which it skips or stops rather than cancels (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: The Main-CI Watch
+    accDescr {
+        Flowchart: each sweep and each merge reads main's push runs per job. Where no
+        check run on main ended other than in success, or only cancelled runs of
+        superseded commits did, there is nothing to do. Otherwise the failure is
+        root-caused that tick, the fix is verified by the failing module passing
+        locally, and it is pushed straight to main, with no queue threshold.
+    }
+
     S[&quot;Each sweep and each merge:&lt;br/&gt;main's push runs, read per job&quot;] --&gt; F{&quot;A check run on main&lt;br/&gt;ended other than success?&quot;}
     F --&gt;|no| OK[&quot;Nothing to do&quot;]
     F --&gt;|yes| X{&quot;Only cancelled runs&lt;br/&gt;of superseded commits?&quot;}
@@ -1259,18 +1381,24 @@ can lose its runner is contained – capped, bounded, timed out – rather than 
 <p><strong>The scheduled workflows run on</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>alone, with no</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> <strong>leg</strong>, as
 ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3062">#3062</a>: they catch upstream drift, which both branches share, and
 <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own push and pull-request CI covers its changes.</p>
-<p><strong>What may go straight to</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>or</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3776">#3776</a>). A change that
+<p id="maintenance-direct-changes"><strong>What may go straight to</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>or</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3776">#3776</a>). A change that
 only touches docs – pages, docstrings and comments, under <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> as anywhere
 else, conventions and process pages included – or only tests, or only both, needs no
-issue and no pull request, unless it needs the owner’s review. It is pushed straight to
+issue and no pull request, unless it needs the owner’s review, as a rule the owner has
+not ruled on does. It is pushed straight to
 the branch it targets: <code class="docutils literal notranslate"><span class="pre">main</span></code> for the released line, <code class="docutils literal notranslate"><span class="pre">develop</span></code> for the next minor.
-A pull request is for a change to code or behaviour. A fix for a red <code class="docutils literal notranslate"><span class="pre">main</span></code> goes
+A pull request is for a change to code or behaviour, and for any change to the
+changelog (<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>). A fix for a red <code class="docutils literal notranslate"><span class="pre">main</span></code> goes
 direct, whatever it touches, freeze or not. Every other direct push to <code class="docutils literal notranslate"><span class="pre">main</span></code> waits
 out the release freeze below, which does not hold for <code class="docutils literal notranslate"><span class="pre">develop</span></code>. Every direct push, to
 either branch, first checks that no open pull request edits the same hunk.
 It lands as one commit per logical change, never a stack of worker or fix commits, its
 squashed tree checked against the verified tree. All of <code class="docutils literal notranslate"><span class="pre">tests/project/</span></code> runs first,
-not only the docs tests.</p>
+not only the docs tests, with the docs build where Sphinx renders the change, and
+<code class="docutils literal notranslate"><span class="pre">actionlint</span></code>, as Lint runs it, where it touches a workflow: no push runs Lint, so a
+finding there would turn the next pull request’s <code class="docutils literal notranslate"><span class="pre">Lint</span></code> red. For a direct change that
+adds a test, the fail-without-fix proof, or the named mutation (<a class="reference internal" href="conventions/test-coverage.html#test-coverage"><span class="std std-ref">Testing a Change</span></a>),
+goes in its worker’s report, since no pull request carries it.</p>
 <p><strong>The release freeze.</strong> The push that moves <code class="docutils literal notranslate"><span class="pre">__version__</span></code> follows the release’s docs
 sweep (<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>). Once it lands, nothing else does until Create Release’s
 <code class="docutils literal notranslate"><span class="pre">github</span></code> job is waiting on approval (<a class="reference internal" href="releasing.html"><span class="doc">Release Process</span></a>), and that commit’s own Unit
@@ -1315,25 +1443,35 @@ milestone runs</p></td>
 <td><p>OK, TIGHT or CRITICAL, from load against cores, free memory and disk</p></td>
 <td><p>TIGHT staggers or shrinks a dispatch wave; CRITICAL holds it</p></td>
 </tr>
-<tr class="row-even"><td><p>Review budget</p></td>
+<tr class="row-even"><td rowspan="2"><p>Worker box</p></td>
+<td><p>45 to 60 min (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>)</p></td>
+<td><p>a new pull request or part</p></td>
+</tr>
+<tr class="row-odd"><td><p>30 min</p></td>
+<td><p>a fix round</p></td>
+</tr>
+<tr class="row-even"><td rowspan="2"><p>Review budget</p></td>
 <td><p>about 35 min (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3780">#3780</a>)</p></td>
 <td><p>a reviewer: at the budget it is asked for its verdict at once, and an unfinished
 check comes back <code class="docutils literal notranslate"><span class="pre">UNVERIFIED</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>File size</p></td>
+<tr class="row-odd"><td><p>15 min</p></td>
+<td><p>a delta review, of a fix round’s changes alone</p></td>
+</tr>
+<tr class="row-even"><td><p>File size</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">RLIMIT_FSIZE</span></code> of about 2 GiB, soft only (hard limit unlimited)</p></td>
 <td><p>every local test run – some project modules raise the limit themselves, which
 a hard cap breaks. CI has its own (File Size Caps on <a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>)</p></td>
 </tr>
-<tr class="row-even"><td><p>Probe memory</p></td>
+<tr class="row-odd"><td><p>Probe memory</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">RLIMIT_AS</span></code> of 6 GiB</p></td>
 <td><p>an ad hoc probe script, whose every loop over layers or payloads is bounded</p></td>
 </tr>
-<tr class="row-odd"><td><p>Test scope</p></td>
+<tr class="row-even"><td><p>Test scope</p></td>
 <td><p>one module per process</p></td>
 <td><p>every local run, never the whole suite (<a class="reference internal" href="conventions/test-coverage.html#test-coverage"><span class="std std-ref">Testing a Change</span></a>)</p></td>
 </tr>
-<tr class="row-even"><td><p>Processes</p></td>
+<tr class="row-odd"><td><p>Processes</p></td>
 <td><p>a known pid only</p></td>
 <td><p>never kill by pattern</p></td>
 </tr>
@@ -1398,28 +1536,36 @@ can be retried (<a class="extlink-issue reference external" href="https://github
 <ul class="simple">
 <li><p>the conventions pages to read first, to follow over its own inference and to cite
 by name, with unsettled questions brought back as options and a recommendation;</p></li>
-<li><p>an explicit base sha to branch from – never <code class="docutils literal notranslate"><span class="pre">origin/develop</span></code> or <code class="docutils literal notranslate"><span class="pre">origin/main</span></code> by
-name, which sibling worktrees move – and a sample regeneration in the fresh tree;</p></li>
+<li><p>an explicit base sha to branch from and stay on for the whole round – never
+<code class="docutils literal notranslate"><span class="pre">origin/develop</span></code> or <code class="docutils literal notranslate"><span class="pre">origin/main</span></code> by name, which sibling worktrees move – and a
+sample regeneration in the fresh tree;</p></li>
 <li><p>the issue, read in full and read-only;</p></li>
-<li><p>the test recipe: one module per process, run from inside the worktree with
-<code class="docutils literal notranslate"><span class="pre">pcapkit.__file__</span></code> asserted to resolve there – an editable install of the shared
-checkout otherwise wins – under the soft file-size cap, plus the standing guard
-modules and a scratch revert of <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> proving each new test fails, or a
-named mutation it catches where the behaviour already holds;</p></li>
-<li><p>the rules: one squashed commit on its own branch, its conventional subject ending
-<code class="docutils literal notranslate"><span class="pre">(#N)</span></code>, or <code class="docutils literal notranslate"><span class="pre">(#A,</span> <span class="pre">#B)</span></code> for a pair; the Actions queue under the new-pull-request
-threshold before the push, or a stop reported as <em>held</em>; then the push and a pull
-request from <code class="file docutils literal notranslate"><span class="pre">.github/PULL_REQUEST_TEMPLATE.md</span></code> by
+<li><p>the test recipe, which covers only what the round touches and leaves the rest to CI
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>): the touched modules and the modules that read the touched paths,
+one per process, run from inside the worktree with <code class="docutils literal notranslate"><span class="pre">pcapkit.__file__</span></code> asserted to
+resolve there – an editable install of the shared checkout otherwise wins – under
+the soft file-size cap, plus a scratch revert of <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> proving each new
+test fails, or a named mutation it catches where the behaviour already holds;</p></li>
+<li><p>the rules: one squashed commit pushed to its own branch, its conventional subject
+ending <code class="docutils literal notranslate"><span class="pre">(#N)</span></code>, or <code class="docutils literal notranslate"><span class="pre">(#A,</span> <span class="pre">#B)</span></code> for a pair; the worker adds its commits on top, and
+whoever pushes squashes them into the one just before the push, the coordinator in a
+tree of its own where it pushes held work (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>); the Actions queue under
+the new-pull-request threshold before the push, or a stop reported as <em>held</em>; then
+the push and a pull request from <code class="file docutils literal notranslate"><span class="pre">.github/PULL_REQUEST_TEMPLATE.md</span></code> by
 <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">pr</span> <span class="pre">create</span> <span class="pre">--body-file</span></code>, with the milestone set and a <code class="docutils literal notranslate"><span class="pre">Closes</span> <span class="pre">#N</span></code> per issue,
-each with its own keyword – or, for a direct change, the local commit alone; a fix
-round amends that commit and pushes it with
-<code class="docutils literal notranslate"><span class="pre">--force-with-lease</span></code> under the fix-round threshold; no other push or post, no
-label, reviewer request, notes store or changelog edit; no sub-agents; no kill by
-pattern; labels are set by hand, and one login posts everything;</p></li>
+each with its own keyword – or, for a direct change, the local commits alone; a fix
+round’s commits go on top of the pushed commit, so a delta review reads them alone,
+and are squashed into it just before the <code class="docutils literal notranslate"><span class="pre">--force-with-lease</span></code> push under the
+fix-round threshold; no other push or post, no label, reviewer request, notes store
+or changelog edit; no sub-agents; no kill by pattern; labels are set by hand, and one
+login posts everything;</p></li>
 <li><p>the parallel streams and the files each owns, which are off limits;</p></li>
 <li><p>the prose budget – the documentation rules apply to code comments too;</p></li>
-<li><p>what to report: the sha, what changed and why, the tests that fail on the base or
-catch a named mutation, anything of doubtful scope, and every <code class="docutils literal notranslate"><span class="pre">UNVERIFIED</span></code> item.</p></li>
+<li><p>what to report: each commit’s sha as soon as it exists, so the cross-review starts
+on it while the worker finishes verifying; then, once the work is checked against
+the reviewer’s checklist, which the brief carries, what changed and why, the tests
+that fail on the base or catch a named mutation, anything of doubtful scope, and
+every <code class="docutils literal notranslate"><span class="pre">UNVERIFIED</span></code> item (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>).</p></li>
 </ul>
 <p><strong>A reviewer brief carries</strong>: the head sha and the tree to read, read-only; a model
 other than the author’s – a worker run without a model override inherits the
@@ -1427,7 +1573,8 @@ coordinator’s, so its reviewer names another; the load-bearing claims, ranked,
 instruction to falsify rather than bless; the pull request’s own diff as the thing
 under review, not its base branch; the time budget; and a report that opens and closes
 with <code class="docutils literal notranslate"><span class="pre">GOOD</span> <span class="pre">TO</span> <span class="pre">GO</span></code> or <code class="docutils literal notranslate"><span class="pre">NEEDS</span> <span class="pre">CHANGES</span></code> at the sha, with each claim marked confirmed,
-refuted or <code class="docutils literal notranslate"><span class="pre">UNVERIFIED</span></code>.</p>
+refuted or <code class="docutils literal notranslate"><span class="pre">UNVERIFIED</span></code>. A delta review goes to the previous round’s reviewer,
+resumed with its context (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>).</p>
 <p><strong>Everything the automation writes is as short as it can be while staying accurate</strong>
 – docs, docstrings, comments, pull request and issue bodies, verdicts and Discussion
 posts alike, under the rules on <a class="reference internal" href="conventions/documentation.html#documentation"><span class="std std-ref">Writing the Documentation</span></a>. A flow in the docs is drawn as a
@@ -1714,6 +1861,7 @@ the Main-CI Watch</a>)</p></td>
 <li><a class="reference internal" href="#decision-watch">Decision Watch</a></li>
 <li><a class="reference internal" href="#board-sweep">Board Sweep</a></li>
 <li><a class="reference internal" href="#notes-checkpoint">Notes Checkpoint</a></li>
+<li><a class="reference internal" href="#following-dictdumper">Following DictDumper</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#label-state-machines">Label State Machines</a></li>

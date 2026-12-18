@@ -2947,6 +2947,23 @@ config:
     nodeSpacing: 20
 ---
 flowchart TD
+    accTitle: ESP Processing Status
+    accDescr {
+        Flowchart: ESP.read takes the SPI, the sequence number and the rest as
+        payload. With no ESPContext SA matching the SPI and outer destination the
+        status is NO_SA, kept opaque with no warning, and with one the full sequence
+        number is make's seq if constructed, else association.extend's, and a payload
+        shorter than the SA's ICV is TRUNCATED. Otherwise the ICV is split off, and
+        the status is UNSUPPORTED, the ICV still reported, where
+        association.unavailable() gives a reason, such as cryptography not installed,
+        AUTH_FAILED where a separate integrity algorithm's compute_icv differs from
+        the ICV, or where association.decrypt meets a failing combined-mode tag, most
+        likely a wrong key, as InvalidTag or a tag pcapkit checks itself,
+        DECRYPT_FAILED where it raises ProtocolError or _read_trailer finds the
+        trailer not self-consistent, and else DECRYPTED, the plaintext dispatched on
+        Next Header.
+    }
+
     R[&quot;ESP.read: SPI,&lt;br/&gt;sequence number,&lt;br/&gt;the rest as payload&quot;] --&gt; M
     M{&quot;an ESPContext SA&lt;br/&gt;matching the SPI and&lt;br/&gt;outer destination?&quot;}
     M --&gt;|yes| X[&quot;the full sequence&lt;br/&gt;number: make's seq&lt;br/&gt;if constructed, else&lt;br/&gt;association.extend&quot;]

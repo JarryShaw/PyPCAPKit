@@ -1074,17 +1074,21 @@ ends the region.</p></li>
     8 bits; if <code class="docutils literal notranslate"><span class="pre">present</span></code> is empty or any of its words does not
     fit in 32 bits; if <code class="docutils literal notranslate"><span class="pre">fields</span></code> is neither <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a> nor
     fields; if the fields do not match the bits of <code class="docutils literal notranslate"><span class="pre">present</span></code>,
-    a word but the last of which ends the chain, or a value does
-    not fit its subfield; if a TLV item’s <code class="docutils literal notranslate"><span class="pre">__short_read__</span></code> names
-    no field and an octet count, or cuts short a vendor header that
-    data follows; or if <code class="docutils literal notranslate"><span class="pre">it_len</span></code> is given and does not fit in 16
-    bits.</p></li>
+    a word but the last of which ends the chain, a value does not
+    fit its subfield, or a field is a data model of another type;
+    if a TLV item’s <code class="docutils literal notranslate"><span class="pre">__short_read__</span></code> names no field and an octet
+    count, or cuts short a vendor header that data follows; or if
+    <code class="docutils literal notranslate"><span class="pre">it_len</span></code> is given and does not fit in 16 bits.</p></li>
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If a field, a TLV item or its data, given as a
     mapping, holds a key that is no field of its data model
     (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3600">#3600</a>).</p></li>
 </ul>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A field given as a data model of another type is refused
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1251,8 +1255,9 @@ a <a class="reference internal" href="#pcapkit.protocols.link.radiotap.protocol.
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the fields do not match the bits of <code class="docutils literal notranslate"><span class="pre">present</span></code>,
-    a word but the last of which ends the chain, or a value does
-    not fit its subfield.</p></li>
+    a word but the last of which ends the chain, a value does not
+    fit its subfield, or a field is a data model of another type
+    (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p></li>
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If a field, a TLV item or its data, given as a
     mapping, holds a key that is no field of its data model
     (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3600">#3600</a>).</p></li>

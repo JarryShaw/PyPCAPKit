@@ -1414,7 +1414,13 @@
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/mh.html#pcapkit.protocols.internet.mh.data.HomeAgentSwitchMessage">[docs]</a>
 <span class="nd">@info_final</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">HomeAgentSwitchMessage</span><span class="p">(</span><span class="n">MH</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Data model for MH Home Agent Switch message type."""</span>
+<span class="w">    </span><span class="sd">"""Data model for MH Home Agent Switch message type.</span>
+
+<span class="sd">    .. versionchanged:: 1.12.1</span>
+
+<span class="sd">       New optional field ``count`` (:issue:`3833`).</span>
+
+<span class="sd">    """</span>
 
     <span class="c1">#: The reserved octet of the message body, as captured. Named apart</span>
     <span class="c1">#: from :attr:`MH.reserved`, the reserved octet of the fixed header.</span>
@@ -1426,6 +1432,10 @@
     <span class="n">options</span><span class="p">:</span> <span class="s1">'OrderedMultiInfo[Enum_Option, Option]'</span>
 
     <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+        <span class="c1">#: ``# of Addresses``, present only where the capture cut the message</span>
+        <span class="c1">#: short of the addresses it counts.</span>
+        <span class="n">count</span><span class="p">:</span> <span class="s1">'int'</span>
+
         <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">next</span><span class="p">:</span> <span class="s1">'TransType'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Packet'</span><span class="p">,</span> <span class="n">reserved</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">chksum</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span>
                      <span class="n">msg_reserved</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span> <span class="n">addresses</span><span class="p">:</span> <span class="s1">'tuple[IPv6Address, ...]'</span><span class="p">,</span>
                      <span class="n">options</span><span class="p">:</span> <span class="s1">'OrderedMultiDict[Enum_Option, Option]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span> <span class="o">...</span></div>

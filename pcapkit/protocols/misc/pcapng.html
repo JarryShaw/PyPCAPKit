@@ -1701,12 +1701,16 @@ one whose Minor Version is not 0 is checked (<a class="extlink-issue reference e
     <code class="docutils literal notranslate"><span class="pre">block</span></code> is none of the forms this maker reads – raw
     <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bytes</span></code></a>, a <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dict</span></code></a> of block arguments, a
     <a class="reference internal" href="#pcapkit.protocols.misc.pcapng.data.PCAPNG" title="pcapkit.protocols.misc.pcapng.data.PCAPNG"><code class="xref py py-class docutils literal notranslate"><span class="pre">PCAPNG</span></code></a> data model
-    or a <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a>.</p></li>
+    of the block type or a
+    <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a>.</p></li>
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If <code class="docutils literal notranslate"><span class="pre">block</span></code> is a <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dict</span></code></a> holding a key that
     the block type’s builder does not take (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3600">#3600</a>).</p></li>
 </ul>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A data model of another block type is refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">

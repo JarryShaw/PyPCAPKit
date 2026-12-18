@@ -1020,6 +1020,12 @@ Options header nor No Next Header, on a construction as well
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3536">#3536</a>).</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Parsed on its own, a packet whose data ends inside its Hop-by-Hop
+Options header is not taken to lack the Jumbo Payload option the
+cut may hide, but under <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a>
+<code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>, as tshark flags such a cut (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3870">#3870</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1372,7 +1378,9 @@ by the rules on <a class="reference internal" href="../../foundation/engines/ind
 Length of 0 beside a Hop-by-Hop Options header and no Jumbo Payload
 option, the option beside a non-zero Payload Length or a Fragment
 header, and a Jumbo Payload Length below 65,536 – warns on a parse and
-is refused on a construction</p></td>
+is refused on a construction. Parsed on its own, a packet whose data
+ends inside that header is not taken to lack the option, which the cut
+may hide (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3870">#3870</a>)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
 <td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">dissect_ipv6</span></code> and <code class="docutils literal notranslate"><span class="pre">dissect_opt_jumbo</span></code> flag each with
@@ -1382,7 +1390,10 @@ a jumbogram it sizes, so beside another error one is read silently
 65,536, tshark stops at the Hop-by-Hop Options header as a malformed
 packet, which <a class="reference internal" href="../../index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not follow, as it reads on past each
 error (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3270">#3270</a>), so it flags a layer inside past its octets that
-tshark never reaches</p></td>
+tshark never reaches. A packet parsed on its own whose data ends inside
+that header is taken to lack the option, as tshark 5.0.1 flags a frame
+the capture cuts inside it with “IPv6 payload length equals 0 and
+Hop-By-Hop present and Jumbo Payload option missing”</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
 <td><p>each is read and built silently, as <code class="docutils literal notranslate"><span class="pre">IP6.unpack</span></code> checks none of them
@@ -1668,7 +1679,7 @@ makes none of them.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6.schema.jumbogram_errors">
-<span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ipv6.schema.</span></span><span class="sig-name descname"><span class="pre">jumbogram_errors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">next</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fragment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6/schema.html#jumbogram_errors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6.schema.jumbogram_errors" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.ipv6.schema.</span></span><span class="sig-name descname"><span class="pre">jumbogram_errors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">next</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fragment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cut</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/ipv6/schema.html#jumbogram_errors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.ipv6.schema.jumbogram_errors" title="Link to this definition">¶</a></dt>
 <dd><p>Name each error <span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2675.html#section-3"><strong>RFC 2675 Section 3</strong></a> has a receiver detect in an IPv6 packet.</p>
 <p>The four errors that section lists for a node that understands the Jumbo
 Payload option, in its order, each a format or value rule
@@ -1693,6 +1704,10 @@ Jumbo Payload option;</p></li>
 engine walks it, has a Fragment header; called only for a packet
 carrying the option, so a caller walks the chain only for those.
 <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> leaves the last error out.</p></li>
+<li><p><strong>cut</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Whether <code class="docutils literal notranslate"><span class="pre">data</span></code> ends at a cut, as a packet parsed on its own
+does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>), so that a Hop-by-Hop Options header it ends
+inside may hold the option past it, and is not taken to lack one
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3870">#3870</a>).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1704,6 +1719,9 @@ carrying the option, so a caller walks the chain only for those.
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Takes <code class="docutils literal notranslate"><span class="pre">cut</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3870">#3870</a>).</p>
 </div>
 </dd></dl>
 

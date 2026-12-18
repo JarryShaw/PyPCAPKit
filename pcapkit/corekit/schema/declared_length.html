@@ -801,11 +801,17 @@ the octets of the short read its Length ended inside its fields, which
 <code class="docutils literal notranslate"><span class="pre">measure</span></code> then gives as all the octets read; or the octets its fields
 read, where an engine framing it by its fields left its Length
 disagreeing with them, as the field marks it with <code class="docutils literal notranslate"><span class="pre">__fields_framed__</span></code>
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3296">#3296</a>). <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> for an option whose fields take its
-Length, and for one a capture cut, which the protocol’s reader handles as
-a cut (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2694">#2694</a>).</p>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3296">#3296</a>). An option a capture cut after its Length, read within
+it, holds an empty <code class="docutils literal notranslate"><span class="pre">__remainder__</span></code>, so its octets are those read
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>). <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> for an option whose fields take its
+Length, and for any other a capture cut, which the protocol’s reader
+handles as a cut (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2694">#2694</a>).</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Gives the octets read of an option a capture cut after its Length, read
+within it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">

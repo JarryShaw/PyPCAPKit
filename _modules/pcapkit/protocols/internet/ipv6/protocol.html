@@ -1021,6 +1021,13 @@
 <span class="sd">                Options header nor No Next Header, on a construction as well</span>
 <span class="sd">                (:issue:`3536`).</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           Parsed on its own, a packet whose data ends inside its Hop-by-Hop</span>
+<span class="sd">           Options header is not taken to lack the Jumbo Payload option the</span>
+<span class="sd">           cut may hide, but under :data:`~pcapkit.utilities.config.MIMIC`</span>
+<span class="sd">           ``'wireshark'``, as tshark flags such a cut (:issue:`3870`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">length</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
@@ -1090,8 +1097,11 @@
         <span class="c1"># NOTE: Each error RFC 2675 s3 has a receiver detect (#1687) is read on (#3270); Wireshark's</span>
         <span class="c1"># ``dissect_fraghdr`` flags a Fragment header beside a jumbogram it sizes alone.</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'next'</span><span class="p">):</span>
+            <span class="c1"># NOTE: On its own, the data's end is a cut that may hide the option (#3870); tshark 5.0.1 flags a</span>
+            <span class="c1"># capture cut inside it as lacking one.</span>
+            <span class="n">cut</span> <span class="o">=</span> <span class="ow">not</span> <span class="p">(</span><span class="n">frame_depth</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">or</span> <span class="n">constructing</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'fields'</span> <span class="ow">or</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">error</span> <span class="ow">in</span> <span class="n">jumbogram_errors</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">next</span><span class="p">,</span> <span class="n">rest</span><span class="p">,</span>
-                                          <span class="kc">None</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">sized</span> <span class="k">else</span> <span class="n">fragment</span><span class="p">):</span>
+                                          <span class="kc">None</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">sized</span> <span class="k">else</span> <span class="n">fragment</span><span class="p">,</span> <span class="n">cut</span><span class="o">=</span><span class="n">cut</span><span class="p">):</span>
                 <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">mimic</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_mimic</span><span class="p">())</span>
         <span class="k">return</span> <span class="n">ipv6</span></div>
 

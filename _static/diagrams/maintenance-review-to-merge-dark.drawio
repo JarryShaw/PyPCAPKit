@@ -4,13 +4,13 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="R" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Type label, then&lt;br&gt;a cross-review&lt;br&gt;on another model&lt;br&gt;review: running" vertex="1">
-          <mxGeometry height="100" width="174" x="383" y="10" as="geometry" />
+        <mxCell id="R" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Type label, then&lt;br&gt;review: running for&lt;br&gt;the cross-review on&lt;br&gt;another model, begun&lt;br&gt;on the first sha" vertex="1">
+          <mxGeometry height="120" width="210" x="365" y="10" as="geometry" />
         </mxCell>
         <mxCell id="VD" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Verdict" vertex="1">
           <mxGeometry height="67" width="122" x="409" y="160" as="geometry" />
         </mxCell>
-        <mxCell id="NC" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="One-line verdict,&lt;br&gt;review: needs-changes,&lt;br&gt;the pull request&#39;s&lt;br&gt;CI runs cancelled" vertex="1">
+        <mxCell id="NC" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="One-line verdict,&lt;br&gt;review: needs-changes,&lt;br&gt;the verdict sha&#39;s&lt;br&gt;CI runs cancelled" vertex="1">
           <mxGeometry height="100" width="228" x="36" y="277" as="geometry" />
         </mxCell>
         <mxCell id="GG" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="One-line verdict&lt;br&gt;review: good-to-go" vertex="1">
@@ -19,13 +19,13 @@
         <mxCell id="CI" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="CI runs" vertex="1">
           <mxGeometry height="42" width="100" x="605" y="306" as="geometry" />
         </mxCell>
-        <mxCell id="FX" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="The original worker&lt;br&gt;amends in its&lt;br&gt;kept worktree" vertex="1">
+        <mxCell id="FX" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="The original worker&lt;br&gt;adds commits on top&lt;br&gt;in its kept worktree" vertex="1">
           <mxGeometry height="80" width="201" x="49.5" y="502" as="geometry" />
         </mxCell>
         <mxCell id="RDY" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Required checks&lt;br&gt;completed green,&lt;br&gt;no test failing&lt;br&gt;that its base&lt;br&gt;branch passes?" vertex="1">
           <mxGeometry height="250" width="260" x="340" y="417" as="geometry" />
         </mxCell>
-        <mxCell id="PU" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Worker pushes at&lt;br&gt;queue under 40,&lt;br&gt;then the&lt;br&gt;coordinator verifies&lt;br&gt;review: pending" vertex="1">
+        <mxCell id="PU" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Squashed and pushed&lt;br&gt;at queue under 40,&lt;br&gt;then the&lt;br&gt;coordinator verifies&lt;br&gt;review: pending" vertex="1">
           <mxGeometry height="120" width="210" x="45" y="717" as="geometry" />
         </mxCell>
         <mxCell id="M" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Reported ready;&lt;br&gt;the owner merges" vertex="1">
@@ -50,11 +50,11 @@
         <mxCell id="e3" edge="1" parent="1" source="FX" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;" target="PU" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e4" edge="1" parent="1" source="PU" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="R" value="">
-          <mxGeometry relative="1" as="geometry">
+        <mxCell id="e4" edge="1" parent="1" source="PU" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="R" value="delta review by the resumed&lt;br&gt;previous reviewer, 15 min">
+          <mxGeometry relative="1" x="0.68" as="geometry">
             <Array as="points">
               <mxPoint x="18" y="777" />
-              <mxPoint x="18" y="60" />
+              <mxPoint x="18" y="70" />
             </Array>
           </mxGeometry>
         </mxCell>

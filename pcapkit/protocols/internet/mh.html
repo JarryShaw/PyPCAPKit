@@ -2337,11 +2337,13 @@ are required when no data is present.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">of</span> <span class="pre">Addresses</span></code> field is not carried into the data model,
-since it is exactly <code class="docutils literal notranslate"><span class="pre">len(addresses)</span></code> and a second copy of a length
-is a second thing to keep in step. An empty list is meaningful rather
-than degenerate: <span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5142.html#section-4"><strong>RFC 5142 Section 4</strong></a> uses a count of zero to tell
-the mobile node to run home agent discovery instead.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">of</span> <span class="pre">Addresses</span></code> field is carried into the data model, as
+<code class="docutils literal notranslate"><span class="pre">count</span></code>, only where the capture cut the message short of the
+addresses it counts, since it is otherwise exactly
+<code class="docutils literal notranslate"><span class="pre">len(addresses)</span></code> and a second copy of a length is a second thing
+to keep in step. An empty list is meaningful rather than
+degenerate: <span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5142.html#section-4"><strong>RFC 5142 Section 4</strong></a> uses a count of zero to tell the
+mobile node to run home agent discovery instead.</p>
 </div>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -2356,7 +2358,15 @@ the mobile node to run home agent discovery instead.</p>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Parsed message type data.</p>
 </dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">of</span> <span class="pre">Addresses</span></code> counts addresses past the
+    <code class="docutils literal notranslate"><span class="pre">Header</span> <span class="pre">Len</span></code>, cut or not.</p>
+</dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A message the capture cuts short of the addresses it counts reads as
+the short read, where it was refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3833">#3833</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -6122,6 +6132,11 @@ asks the mobile node to run home agent discovery.</p></li>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">msg_reserved</span></code> is not one octet.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A message the capture cut short of the addresses it counts is
+rebuilt with the <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">of</span> <span class="pre">Addresses</span></code> its <code class="docutils literal notranslate"><span class="pre">count</span></code> holds
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3833">#3833</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -10844,9 +10859,9 @@ rather than read from the octets after it (<a class="extlink-issue reference ext
 <p>A message <a class="reference internal" href="#pcapkit.protocols.internet.mh.protocol.MH" title="pcapkit.protocols.internet.mh.protocol.MH"><code class="xref py py-class docutils literal notranslate"><span class="pre">MH</span></code></a> refuses
 takes the warnings of its read with it, the refusal being the only
 signal (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3798">#3798</a>): one the data holds whose fields run past its
-Header Len (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2669">#2669</a>), and a Home Agent Switch message holding
-fewer addresses than it counts. A message kept hands them on, as an
-option does.</p>
+Header Len (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2669">#2669</a>), and a Home Agent Switch message counting
+addresses past its Header Len, cut or not (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3833">#3833</a>). A message
+kept hands them on, as an option does.</p>
 </dd></dl>
 
 </dd></dl>
@@ -15970,6 +15985,9 @@ from <a class="reference internal" href="#pcapkit.protocols.internet.mh.data.MH.
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.internet.mh.data.</span></span><span class="sig-name descname"><span class="pre">HomeAgentSwitchMessage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">next</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reserved</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chksum</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">msg_reserved</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">addresses</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/internet/mh/data.html#HomeAgentSwitchMessage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.internet.mh.data.HomeAgentSwitchMessage" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.internet.mh.data.MH" title="pcapkit.protocols.internet.mh.data.MH"><code class="xref py py-class docutils literal notranslate"><span class="pre">MH</span></code></a></p>
 <p>Data model for MH Home Agent Switch message type.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>New optional field <code class="docutils literal notranslate"><span class="pre">count</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3833">#3833</a>).</p>
+</div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.mh.data.HomeAgentSwitchMessage.msg_reserved">
 <span class="sig-name descname"><span class="pre">msg_reserved</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.mh.data.HomeAgentSwitchMessage.msg_reserved" title="Link to this definition">¶</a></dt>
@@ -15988,6 +16006,13 @@ run home agent discovery instead.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.mh.data.HomeAgentSwitchMessage.options">
 <span class="sig-name descname"><span class="pre">options</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../../corekit/infoclass.html#pcapkit.corekit.infoclass.OrderedMultiInfo" title="pcapkit.corekit.infoclass.OrderedMultiInfo"><span class="pre">OrderedMultiInfo</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../const/mh.html#pcapkit.const.mh.option.Option" title="pcapkit.const.mh.option.Option"><span class="pre">Option</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.protocols.internet.mh.data.Option" title="pcapkit.protocols.internet.mh.data.Option"><span class="pre">Option</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pcapkit.protocols.internet.mh.data.HomeAgentSwitchMessage.options" title="Link to this definition">¶</a></dt>
 <dd><p>Mobility options.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.mh.data.HomeAgentSwitchMessage.count">
+<span class="sig-name descname"><span class="pre">count</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.mh.data.HomeAgentSwitchMessage.count" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">of</span> <span class="pre">Addresses</span></code>, present only where the capture cut the message
+short of the addresses it counts.</p>
 </dd></dl>
 
 </dd></dl>

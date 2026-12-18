@@ -1154,6 +1154,34 @@
 
 
 
+<div class="viewcode-block" id="_layout">
+<a class="viewcode-back" href="../../../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol._layout">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_layout</span><span class="p">(</span><span class="n">select</span><span class="p">:</span> <span class="s1">'Callable[[Mapping[str, Any]], Type[Info]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Callable[[_FT], _FT]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Mark a builder as writing one of several layouts, picked by a field of the item.</span>
+
+<span class="sd">    Of the data models the builder rebuilds from (see :func:`_model_fields`),</span>
+<span class="sd">    :meth:`ProtocolBase._check_builder</span>
+<span class="sd">    &lt;pcapkit.protocols.protocol.ProtocolBase._check_builder&gt;` and</span>
+<span class="sd">    :meth:`ProtocolBase._read_fields</span>
+<span class="sd">    &lt;pcapkit.protocols.protocol.ProtocolBase._read_fields&gt;` then take the fields</span>
+<span class="sd">    of the one ``select`` picks alone, since the builder drops a field only</span>
+<span class="sd">    another layout has (:issue:`3883`).</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        select: Picks the data model of the layout from the item's fields, as</span>
+<span class="sd">            the builder is given them, or a data model of the item.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A decorator marking the builder.</span>
+
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decorator</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="s1">'_FT'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'_FT'</span><span class="p">:</span>
+        <span class="n">func</span><span class="o">.</span><span class="n">__layout__</span> <span class="o">=</span> <span class="n">select</span>  <span class="c1"># type: ignore[attr-defined]</span>
+        <span class="k">return</span> <span class="n">func</span>
+    <span class="k">return</span> <span class="n">decorator</span></div>
+
+
+
 <div class="viewcode-block" id="_ships_builder">
 <a class="viewcode-back" href="../../../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol._ships_builder">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">_ships_builder</span><span class="p">(</span><span class="n">protocol</span><span class="p">:</span> <span class="s1">'ProtocolBase'</span><span class="p">,</span> <span class="n">func</span><span class="p">:</span> <span class="s1">'Callable[..., Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bool'</span><span class="p">:</span>
@@ -1363,6 +1391,61 @@
         <span class="n">reader</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">unwrap</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
         <span class="n">models</span> <span class="o">+=</span> <span class="n">_named_models</span><span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span><span class="o">.</span><span class="n">return_annotation</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="s1">'__globals__'</span><span class="p">,</span> <span class="p">{}))</span>
     <span class="k">return</span> <span class="n">models</span>
+
+
+<span class="nd">@functools</span><span class="o">.</span><span class="n">lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_own_models</span><span class="p">(</span><span class="n">function</span><span class="p">:</span> <span class="s1">'Callable[..., Any]'</span><span class="p">,</span> <span class="n">owner</span><span class="p">:</span> <span class="s1">'type'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Type[Info], ...]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Compute :func:`_builder_models`, once for each builder and the class it is bound to."""</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">_builder_models</span><span class="p">(</span><span class="n">function</span><span class="p">,</span> <span class="n">owner</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_foreign_fields</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="s1">'Callable[..., Any]'</span><span class="p">,</span> <span class="n">fields</span><span class="p">:</span> <span class="s1">'Mapping[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'frozenset[str]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Name the fields only a layout other than the one an item's fields pick has.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        func: Builder of the item.</span>
+<span class="sd">        fields: Fields given the builder.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        For a builder marked by :func:`_layout`, the fields of its data models</span>
+<span class="sd">        (see :func:`_model_fields`) that the data model of the layout</span>
+<span class="sd">        ``fields`` pick lacks; none for any other builder, or where the fields</span>
+<span class="sd">        of one of the models cannot be known.</span>
+
+<span class="sd">    """</span>
+    <span class="n">select</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="s1">'__layout__'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">select</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">frozenset</span><span class="p">()</span>
+    <span class="n">owner</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="s1">'__self__'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="bp">cls</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">owner</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">type</span><span class="p">(</span><span class="n">owner</span><span class="p">)</span>  <span class="c1"># type: Optional[type]</span>
+    <span class="k">return</span> <span class="n">_layout_foreign_fields</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="s1">'__func__'</span><span class="p">,</span> <span class="n">func</span><span class="p">),</span> <span class="bp">cls</span><span class="p">,</span> <span class="n">select</span><span class="p">(</span><span class="n">fields</span><span class="p">))</span>
+
+
+<span class="nd">@functools</span><span class="o">.</span><span class="n">lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_layout_foreign_fields</span><span class="p">(</span><span class="n">function</span><span class="p">:</span> <span class="s1">'Callable[..., Any]'</span><span class="p">,</span> <span class="n">owner</span><span class="p">:</span> <span class="s1">'Optional[type]'</span><span class="p">,</span>
+                           <span class="n">layout</span><span class="p">:</span> <span class="s1">'Type[Info]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'frozenset[str]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Compute :func:`_foreign_fields`, once for each builder, the class it is bound to and the layout picked.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        function: Function of the builder.</span>
+<span class="sd">        owner: Class it is bound to, which holds its paired reader; :data:`None`</span>
+<span class="sd">            if it is unbound.</span>
+<span class="sd">        layout: Data model of the layout picked.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        As :func:`_foreign_fields`.</span>
+
+<span class="sd">    """</span>
+    <span class="n">own</span> <span class="o">=</span> <span class="n">_fields_of</span><span class="p">(</span><span class="n">layout</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">own</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">frozenset</span><span class="p">()</span>
+    <span class="n">fields</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>  <span class="c1"># type: set[str]</span>
+    <span class="k">for</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">_builder_models</span><span class="p">(</span><span class="n">function</span><span class="p">,</span> <span class="n">owner</span><span class="p">):</span>
+        <span class="n">known</span> <span class="o">=</span> <span class="n">_fields_of</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">known</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">frozenset</span><span class="p">()</span>
+        <span class="n">fields</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">known</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">fields</span> <span class="o">-</span> <span class="n">own</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_nested_models</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="s1">'Type[Info]'</span><span class="p">,</span> <span class="n">field</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'list[Type[Info]]'</span><span class="p">:</span>
@@ -4757,7 +4840,7 @@
 <a class="viewcode-back" href="../../../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.ProtocolBase._check_builder">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_check_builder</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">func</span><span class="p">:</span> <span class="s1">'Callable[..., Any]'</span><span class="p">,</span> <span class="n">keywords</span><span class="p">:</span> <span class="s1">'Mapping[str, Any]'</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span>
                        <span class="n">positional</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">extra</span><span class="p">:</span> <span class="s1">'Iterable[str]'</span> <span class="o">=</span> <span class="p">(),</span>
-                       <span class="n">alias</span><span class="p">:</span> <span class="s1">'Optional[str]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+                       <span class="n">alias</span><span class="p">:</span> <span class="s1">'Optional[str]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">typed</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Refuse a keyword that the signature of a builder does not name.</span>
 
 <span class="sd">        A builder takes ``**kwargs`` and reads nothing out of it, so a keyword</span>
@@ -4772,10 +4855,14 @@
 <span class="sd">        (see :func:`_alias_fields`), since the alias drops any other key</span>
 <span class="sd">        (:issue:`3626`).</span>
 
-<span class="sd">        Only a builder pcapkit ships is checked (see :func:`_ships_builder`).</span>
-<span class="sd">        Neither is a data model given as the keywords, as a rebuild of parsed</span>
-<span class="sd">        data gives, a builder marked by :func:`_forwards_keywords`, which hands</span>
-<span class="sd">        them on, nor one whose data model's fields cannot be known.</span>
+<span class="sd">        Of a builder marked by :func:`_layout`, the fields only another layout</span>
+<span class="sd">        has are refused, signature keywords included (:issue:`3883`).</span>
+
+<span class="sd">        Only a builder pcapkit ships is checked (see :func:`_ships_builder`),</span>
+<span class="sd">        and neither one marked by :func:`_forwards_keywords`, which hands them</span>
+<span class="sd">        on, nor one whose data model's fields cannot be known. A data model</span>
+<span class="sd">        given as the keywords, as a rebuild of parsed data gives, is checked by</span>
+<span class="sd">        :meth:`_check_model` instead.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            func: Builder the keywords are for.</span>
@@ -4787,6 +4874,7 @@
 <span class="sd">            alias: prefix of the error message, for a caller whose</span>
 <span class="sd">                :attr:`alias` raises before ``read()`` sets it; :attr:`alias`</span>
 <span class="sd">                by default</span>
+<span class="sd">            typed: As for :meth:`_check_model`.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            UnexpectedKeyword: If one of ``keywords`` is neither a keyword</span>
@@ -4794,19 +4882,28 @@
 <span class="sd">                data model, nor in ``extra``, or a key of a mapping given under</span>
 <span class="sd">                a mapping alias is neither one the alias names nor a field of</span>
 <span class="sd">                its nested data model.</span>
+<span class="sd">            ProtocolError: As :meth:`_check_model` raises.</span>
 
 <span class="sd">        .. versionadded:: 1.11.0</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           Refuses a field only another layout has, and a data model of</span>
+<span class="sd">           another layout, taking ``typed`` (:issue:`3883`).</span>
+
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">keywords</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">keywords</span><span class="p">,</span> <span class="n">Info</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="s1">'__forwards_keywords__'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
-                <span class="ow">or</span> <span class="ow">not</span> <span class="n">_ships_builder</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">func</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">keywords</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="s1">'__forwards_keywords__'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_ships_builder</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">func</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">keywords</span><span class="p">,</span> <span class="n">Info</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_model</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="n">keywords</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">typed</span><span class="o">=</span><span class="n">typed</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="n">alias</span><span class="p">)</span>
             <span class="k">return</span>
         <span class="n">known</span> <span class="o">=</span> <span class="n">_model_fields</span><span class="p">(</span><span class="n">func</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">known</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
         <span class="c1"># NOTE: A shipped builder is a bound method, so its function's signature leads with ``self``.</span>
         <span class="n">declared</span> <span class="o">=</span> <span class="n">_signature_keywords</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="s1">'__func__'</span><span class="p">,</span> <span class="n">func</span><span class="p">),</span> <span class="n">positional</span><span class="p">,</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="s1">'__func__'</span><span class="p">))</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_check_keywords</span><span class="p">(</span><span class="n">keywords</span><span class="p">,</span> <span class="n">declared</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="n">known</span><span class="p">,</span> <span class="n">extra</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="n">alias</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_keywords</span><span class="p">(</span><span class="n">keywords</span><span class="p">,</span> <span class="n">declared</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="n">known</span><span class="p">)</span><span class="o">.</span><span class="n">difference</span><span class="p">(</span><span class="n">_foreign_fields</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="n">keywords</span><span class="p">))</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="n">extra</span><span class="p">),</span>
+                             <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="n">alias</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">fields</span> <span class="ow">in</span> <span class="n">_alias_fields</span><span class="p">(</span><span class="n">func</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">value</span> <span class="o">=</span> <span class="n">keywords</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Info</span><span class="p">):</span>
@@ -4817,21 +4914,24 @@
 <a class="viewcode-back" href="../../../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.ProtocolBase._read_fields">[docs]</a>
     <span class="nd">@contextlib</span><span class="o">.</span><span class="n">contextmanager</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_read_fields</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fields</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">builder</span><span class="p">:</span> <span class="s1">'Callable[..., Any]'</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span>
-                     <span class="n">model</span><span class="p">:</span> <span class="s1">'Optional[Type[Info]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">alias</span><span class="p">:</span> <span class="s1">'Optional[str]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Iterator[Any]'</span><span class="p">:</span>
+                     <span class="n">model</span><span class="p">:</span> <span class="s1">'Optional[Type[Info]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">alias</span><span class="p">:</span> <span class="s1">'Optional[str]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                     <span class="n">typed</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Iterator[Any]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Hand a builder the fields it reads out of a mapping, refusing one it never reads.</span>
 
 <span class="sd">        A builder taking an item's fields as a mapping reads each it needs with</span>
 <span class="sd">        ``get``, so a field it never asks for would be dropped, and the item built</span>
 <span class="sd">        from defaults (:issue:`3572`). A field of the data model it rebuilds from,</span>
 <span class="sd">        as a parsed one's ``to_dict()`` gives them, is taken unread (see</span>
-<span class="sd">        :func:`_model_fields`). An entry nested in the item, as a DHCP Relay</span>
-<span class="sd">        Agent Information sub-option, is checked so against the fields of its</span>
-<span class="sd">        own data model, given as ``model`` (:issue:`3600`).</span>
+<span class="sd">        :func:`_model_fields`), but one only another layout has, of a builder</span>
+<span class="sd">        marked by :func:`_layout` (:issue:`3883`). An entry nested in the item,</span>
+<span class="sd">        as a DHCP Relay Agent Information sub-option, is checked so against the</span>
+<span class="sd">        fields of its own data model, given as ``model`` (:issue:`3600`).</span>
 
-<span class="sd">        A data model, as a rebuild of parsed data gives, anything but a mapping,</span>
-<span class="sd">        and the fields of a builder pcapkit does not ship (see</span>
-<span class="sd">        :func:`_ships_builder`) are handed on as they are; the fields of one whose</span>
-<span class="sd">        data model's fields cannot be known are not checked.</span>
+<span class="sd">        A data model, as a rebuild of parsed data gives, is handed on as</span>
+<span class="sd">        :meth:`_check_model` checks it; anything but a mapping, and the fields</span>
+<span class="sd">        of a builder pcapkit does not ship (see :func:`_ships_builder`), as</span>
+<span class="sd">        they are. The fields of one whose data model's fields cannot be known</span>
+<span class="sd">        are not checked.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            fields: Fields given the builder.</span>
@@ -4843,6 +4943,7 @@
 <span class="sd">            alias: prefix of the error message, for a caller whose</span>
 <span class="sd">                :attr:`alias` raises before ``read()`` sets it; :attr:`alias`</span>
 <span class="sd">                by default</span>
+<span class="sd">            typed: As for :meth:`_check_model`.</span>
 
 <span class="sd">        Yields:</span>
 <span class="sd">            The fields, for the builder to read.</span>
@@ -4850,19 +4951,78 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            UnexpectedKeyword: If the builder returns without asking for one of</span>
 <span class="sd">                ``fields`` that is no field of its data model.</span>
+<span class="sd">            ProtocolError: As :meth:`_check_model` raises.</span>
 
 <span class="sd">        .. versionadded:: 1.11.0</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           Refuses a field only another layout has, and a data model of</span>
+<span class="sd">           another layout, taking ``typed`` (:issue:`3883`).</span>
+
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">fields</span><span class="p">,</span> <span class="n">Info</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fields</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">)</span>
-                <span class="ow">or</span> <span class="ow">not</span> <span class="n">_ships_builder</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">builder</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fields</span><span class="p">,</span> <span class="n">collections</span><span class="o">.</span><span class="n">abc</span><span class="o">.</span><span class="n">Mapping</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_ships_builder</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">builder</span><span class="p">):</span>
+            <span class="k">yield</span> <span class="n">fields</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fields</span><span class="p">,</span> <span class="n">Info</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_check_model</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">typed</span><span class="o">=</span><span class="n">typed</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="n">alias</span><span class="p">)</span>
             <span class="k">yield</span> <span class="n">fields</span>
             <span class="k">return</span>
         <span class="n">reader</span> <span class="o">=</span> <span class="n">_FieldReader</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span>
         <span class="k">yield</span> <span class="n">reader</span>
-        <span class="n">known</span> <span class="o">=</span> <span class="n">_model_fields</span><span class="p">(</span><span class="n">builder</span><span class="p">)</span> <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_fields_of</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">known</span> <span class="o">=</span> <span class="n">_model_fields</span><span class="p">(</span><span class="n">builder</span><span class="p">)</span>  <span class="c1"># type: Optional[frozenset[str]]</span>
+            <span class="k">if</span> <span class="n">known</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">known</span> <span class="o">=</span> <span class="n">known</span><span class="o">.</span><span class="n">difference</span><span class="p">(</span><span class="n">_foreign_fields</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span> <span class="n">fields</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">known</span> <span class="o">=</span> <span class="n">_fields_of</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">known</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_check_keywords</span><span class="p">(</span><span class="n">fields</span><span class="p">,</span> <span class="n">reader</span><span class="o">.</span><span class="n">asked</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="n">known</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="n">alias</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="ProtocolBase._check_model">
+<a class="viewcode-back" href="../../../pcapkit/protocols/protocol.html#pcapkit.protocols.protocol.ProtocolBase._check_model">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_model</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">builder</span><span class="p">:</span> <span class="s1">'Callable[..., Any]'</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'Info'</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">typed</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                     <span class="n">model</span><span class="p">:</span> <span class="s1">'Optional[Type[Info]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">alias</span><span class="p">:</span> <span class="s1">'Optional[str]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Refuse a data model of another layout than the one a builder writes.</span>
+
+<span class="sd">        A builder reads a data model of another layout wherever it holds the</span>
+<span class="sd">        fields the builder reads, and drops the rest (:issue:`3883`). So one</span>
+<span class="sd">        holding a field only another layout of a builder marked by</span>
+<span class="sd">        :func:`_layout` has is refused, and, where the item's type picks the</span>
+<span class="sd">        builder, one that is none of the builder's own.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            builder: Builder the data model is for.</span>
+<span class="sd">            data: The data model.</span>
+<span class="sd">            name: The item, for the error message, as ``[Field 1]``.</span>
+<span class="sd">            typed: Whether the item's type picks ``builder``, as a radiotap</span>
+<span class="sd">                field's or a PCAP-NG block's does, so that ``data`` must be an</span>
+<span class="sd">                instance of one of the data models it rebuilds from (see</span>
+<span class="sd">                :func:`_model_fields`), or of ``model``, or of a class they</span>
+<span class="sd">                derive from, as :meth:`from_data` rebuilds a mapping into. Off</span>
+<span class="sd">                elsewhere, since a data model of a parallel class, as a HOPOPT</span>
+<span class="sd">                option's given IPv6-Opts, builds the same item.</span>
+<span class="sd">            model: Data model of the entry, as for :meth:`_read_fields`.</span>
+<span class="sd">            alias: prefix of the error message, for a caller whose</span>
+<span class="sd">                :attr:`alias` raises before ``read()`` sets it; :attr:`alias`</span>
+<span class="sd">                by default</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ProtocolError: If ``data`` is of another layout.</span>
+
+<span class="sd">        .. versionadded:: 1.12.1</span>
+
+<span class="sd">        """</span>
+        <span class="n">models</span> <span class="o">=</span> <span class="p">()</span>  <span class="c1"># type: tuple[Type[Info], ...]</span>
+        <span class="k">if</span> <span class="n">typed</span><span class="p">:</span>
+            <span class="n">models</span> <span class="o">=</span> <span class="p">(</span><span class="n">model</span><span class="p">,)</span> <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_own_models</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span> <span class="s1">'__func__'</span><span class="p">,</span> <span class="n">builder</span><span class="p">),</span>
+                                                                    <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
+        <span class="n">foreign</span> <span class="o">=</span> <span class="n">_foreign_fields</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span> <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">frozenset</span><span class="p">()</span>
+        <span class="n">other</span> <span class="o">=</span> <span class="n">models</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">models</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="nb">issubclass</span><span class="p">(</span><span class="n">own</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">data</span><span class="p">))</span> <span class="k">for</span> <span class="n">own</span> <span class="ow">in</span> <span class="n">models</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">other</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">foreign</span><span class="o">.</span><span class="n">isdisjoint</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">alias</span><span class="w"> </span><span class="ow">is</span><span class="w"> </span><span class="kc">None</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">alias</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1"> invalid data model of another '</span>
+                                <span class="sa">f</span><span class="s1">'layout: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ProtocolBase._lookup_next_layer">

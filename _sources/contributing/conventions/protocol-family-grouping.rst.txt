@@ -158,6 +158,21 @@ a decision:
 .. mermaid::
 
    flowchart TD
+       accTitle: The Member for Octets or Fields
+       accDescr {
+           Flowchart: octets or fields passed through a family's dispatching base
+           construct a subclass of the base as itself. Otherwise version=, or for TALI a
+           TALIContext, names the version, unchecked against the octets. Without one,
+           fields raise ProtocolError, but for TALI's fields of a defined OPCODE, whose
+           OPCODE and LENGTH give the member. Octets raise ProtocolError where the
+           format carries no version, as for ICMP and LinuxSLL, give the version they
+           carry where it does, as for HTTP, IGMP, IP, L2TP, MQTT, OSPF, SNMP and STP,
+           and give the member a discriminator names where the format carries one
+           instead: DHCP's option 53, NTP's Mode, and TALI's OPCODE and LENGTH. A
+           version gives its member, or raises ProtocolError where it has none, as for
+           L2TP's 4.
+       }
+
        IN["octets or fields<br/>through a family's dispatching base"] --> SUB
        SUB{"called on a subclass<br/>of the base?"}
        SUB -->|yes| SELF["constructed as itself"]
@@ -178,6 +193,17 @@ And the member ``from_data`` gives through that base:
 .. mermaid::
 
    flowchart TD
+       accTitle: The Member for from_data
+       accDescr {
+           Flowchart: from_data through a family's dispatching base constructs a
+           subclass of the base as itself. Otherwise IGMP, IP, L2TP, MQTT, OSPF and SNMP
+           read the data's version, and TALI its TALIContext's version, which gives its
+           member, or raises ProtocolError where it has none, as for L2TP's 4. TALI
+           without a TALIContext gives the member the data's OPCODE and LENGTH name.
+           DHCP, HTTP, ICMP, LinuxSLL, NTP and STP give the member whose data model the
+           data is, and raise ProtocolError on other data, such as a dict.
+       }
+
        IN["from_data<br/>through a family's dispatching base"] --> SUB
        SUB{"called on a subclass<br/>of the base?"}
        SUB -->|yes| SELF["constructed as itself"]

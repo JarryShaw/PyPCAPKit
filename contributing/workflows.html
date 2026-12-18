@@ -1174,6 +1174,14 @@ publishes or names an environment requires its <code class="docutils literal not
 <code class="docutils literal notranslate"><span class="pre">'true'</span></code>:</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: When Conda Update Publishes
+    accDescr {
+        Flowchart: a run that is not manual, a schedule or a workflow_run, publishes:
+        'true'. A manual run without publish is build-only, publishes: 'false'. A
+        manual run with publish publishes when dispatched on main, and otherwise
+        raises an ::error, so the run fails and conda-update never starts.
+    }
+
     EV{&quot;mode: a manual run?&quot;}
     PUB{&quot;publish set?&quot;}
     REF{&quot;dispatched on main?&quot;}
@@ -1257,6 +1265,16 @@ every job past it is gated the same way: <code class="docutils literal notransla
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3689">#3689</a>).</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: The Skip Cascade
+    accDescr {
+        Flowchart: when Vendor Update completes with a conclusion other than success,
+        or with vendor-update skipped, version_check's if is false, and each job that
+        needs a skipped one skips in turn: unit-tests after version_check, github
+        after unit-tests, tag, pypi, pypi-ktlo and conda-build after github,
+        conda-build after tag as well, conda-test and conda-test-ktlo after
+        conda-build, and conda after conda-test.
+    }
+
     WR[&quot;Vendor Update completed&lt;br/&gt;conclusion != success,&lt;br/&gt;or vendor-update skipped&quot;]
     VC[&quot;version_check&lt;br/&gt;SKIPPED&quot;]
     UTX[&quot;unit-tests (uses: unit-tests.yml)&lt;br/&gt;SKIPPED&quot;]
@@ -1713,6 +1731,16 @@ runs under, such as <code class="file docutils literal notranslate"><span class=
 one runs everything:</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: Code, Test-Only and Docs-Only Runs
+    accDescr {
+        Flowchart: any run but the workflow's own pull_request run is code: true and
+        test-only: false. That run lists the diff of HEAD^1..HEAD, and a listing that
+        fails or comes back empty is code too. A listed diff with any code file is
+        code, one with none and a file under tests/ is test-only, code: true and
+        test-only: true, and one with neither is docs-only, code: false and
+        test-only: false.
+    }
+
     OWN{&quot;the workflow's own&lt;br/&gt;pull_request run?&quot;}
     LIST{&quot;the diff of&lt;br/&gt;HEAD^1..HEAD listed?&quot;}
     ANY{&quot;any file code?&quot;}
@@ -2275,6 +2303,20 @@ ranges over the names spread new modules over several runs. In run order, each
 taking what the runs above it leave, in the job of its part (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3320">#3320</a>):</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: GraalPy's Shards in Run Order
+    accDescr {
+        Flowchart: part 1's job runs the shards of tests/const, tests/corekit,
+        tests/foundation and tests/protocols/internet, then
+        tests/protocols/application/test_[o-s]*, where the part break in SHARDS
+        falls. Part 2's job runs tests/protocols/application/test_tls* and the rest
+        of its directory, then the shards of tests/protocols/link, misc and
+        transport, then tests/protocols/test_[a-o]*, in the runs drawn below,
+        tests/protocols/test_protocol_[a-m]*, tests/protocols/test_p*,
+        tests/protocols/test_q* and tests/protocols/test_t*, then tests/protocols'
+        schema/ and the names no range takes, and last tests/toolkit, then the
+        rest.
+    }
+
     subgraph P1 [&quot;part 1's job&quot;]
         E[&quot;the shards of tests/const, tests/corekit,&lt;br/&gt;tests/foundation and tests/protocols/internet&quot;]
         E --&gt; OS[&quot;tests/protocols/application/test_[o-s]*&quot;]
@@ -2312,6 +2354,13 @@ config:
     wrappingWidth: 400
 ---
 flowchart TD
+    accTitle: The tests/protocols/internet Runs in Order
+    accDescr {
+        Flowchart: tests/protocols/internet runs test_ipv4*, then test_ipv6*,
+        test_igmp*, test_[a-h]*, test_icmp* and test_mh_[a-m]*, and last the names
+        no glob takes.
+    }
+
     V4[&quot;tests/protocols/internet/test_ipv4*&quot;]
     V4 --&gt; V6[&quot;tests/protocols/internet/test_ipv6*&quot;]
     V6 --&gt; IG[&quot;tests/protocols/internet/test_igmp*&quot;]
@@ -2342,6 +2391,13 @@ config:
     wrappingWidth: 400
 ---
 flowchart TD
+    accTitle: The tests/protocols/test_[a-o]* Runs in Order
+    accDescr {
+        Flowchart: tests/protocols/test_[a-n]* runs first, then
+        tests/protocols/test_option_length_[a-m]*, then the tests/protocols/test_o*
+        names test_option_length_[a-m]* leaves.
+    }
+
     AN[&quot;tests/protocols/test_[a-n]*&quot;]
     AN --&gt; OL[&quot;tests/protocols/test_option_length_[a-m]*&quot;]
     OL --&gt; O[&quot;tests/protocols/test_o*: the names test_option_length_[a-m]* leaves&quot;]
@@ -3091,6 +3147,31 @@ and when <code class="file docutils literal notranslate"><span class="pre">.gith
 <code class="docutils literal notranslate"><span class="pre">pinned()</span></code> and <code class="docutils literal notranslate"><span class="pre">versions()</span></code> in <code class="file docutils literal notranslate"><span class="pre">tests/_workflows.py</span></code> read a pin, for a test
 that names a particular action.</p>
 </section>
+<section id="workflow-hardening-3861">
+<span id="workflow-hardening"></span><h2>Workflow Hardening (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3861">#3861</a>)<a class="headerlink" href="#workflow-hardening-3861" title="Link to this heading">¶</a></h2>
+<p>Every workflow follows these rules, which
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_workflow_hardening_3861.py</span></code> checks:</p>
+<ul class="simple">
+<li><p><strong>No persisted token.</strong> Each <code class="docutils literal notranslate"><span class="pre">actions/checkout</span></code> sets <code class="docutils literal notranslate"><span class="pre">persist-credentials:</span>
+<span class="pre">false</span></code>, keeping the job’s token out of <code class="file docutils literal notranslate"><span class="pre">.git/config</span></code>, where any later step
+could reuse it. A deploy-key push goes over ssh and needs none. The <code class="docutils literal notranslate"><span class="pre">pr</span></code> jobs of
+<a class="reference internal" href="#python-versions">Python Versions</a> and Issue and PR Kinds push with the release App’s token after
+<code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">auth</span> <span class="pre">setup-git</span></code>, which makes <strong class="program">gh</strong> git’s credential helper, reading
+the token from <code class="docutils literal notranslate"><span class="pre">GH_TOKEN</span></code> rather than from disk.</p></li>
+<li><p><strong>A cap on every job.</strong> Each job that runs steps sets <code class="docutils literal notranslate"><span class="pre">timeout-minutes</span></code>, measured
+from recent runs, where GitHub’s default is six hours. A job that publishes, or
+that a publish waits on, has a generous cap, since one that fires mid-publish
+leaves a partial release. A job-level <code class="docutils literal notranslate"><span class="pre">uses:</span></code> cannot take one, so it calls a
+workflow held to the same rule.</p></li>
+<li><p><strong>Scopes per job.</strong> A workflow grants <code class="docutils literal notranslate"><span class="pre">permissions:</span> <span class="pre">{}</span></code> at the top and each job
+the scopes it uses. Only Unit Tests and Cron Head, which are called, and Python
+Compatibility grant <code class="docutils literal notranslate"><span class="pre">contents:</span> <span class="pre">read</span></code> at the top, and none of their jobs asks
+for a write scope, since a called job may ask no more than its caller grants.</p></li>
+<li><p><strong>No expression in a script.</strong> A <code class="docutils literal notranslate"><span class="pre">run:</span></code> reads a value through <code class="docutils literal notranslate"><span class="pre">env:</span></code>, never
+through <code class="docutils literal notranslate"><span class="pre">${{</span> <span class="pre">}}</span></code> in its text, where a branch name or a matrix value would
+become code.</p></li>
+</ul>
+</section>
 <section id="workflow-lint-1967">
 <h2>Workflow Lint (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1967">#1967</a>)<a class="headerlink" href="#workflow-lint-1967" title="Link to this heading">¶</a></h2>
 <p>Lint’s <code class="docutils literal notranslate"><span class="pre">lint</span></code> job runs actionlint over every workflow in its <code class="docutils literal notranslate"><span class="pre">actionlint</span></code> step.
@@ -3109,11 +3190,12 @@ image that adds a check can turn Lint red on unchanged code; the fix is to the
 script it flags. The step’s run summary counts the findings by actionlint rule and
 by shellcheck code.</p>
 <p>The step’s <code class="docutils literal notranslate"><span class="pre">-ignore</span></code> patterns, each matching a message, not a file, hide false
-positives that GitHub documents and no actionlint release knows yet:
-<code class="docutils literal notranslate"><span class="pre">concurrency.queue</span></code>, which <code class="docutils literal notranslate"><span class="pre">project-status.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">milestone.yml</span></code> set
-(<a class="reference external" href="https://github.com/rhysd/actionlint/issues/657">rhysd/actionlint#657</a>), and the
-<code class="docutils literal notranslate"><span class="pre">issues</span></code> event’s <code class="docutils literal notranslate"><span class="pre">status_changed</span></code> type, which <code class="docutils literal notranslate"><span class="pre">project-status.yml</span></code> listens for.
-Each pattern goes once a release that knows it is pinned.</p>
+positives on names GitHub documents and actionlint 1.7.12, the pinned release, does
+not know: <code class="docutils literal notranslate"><span class="pre">concurrency.queue</span></code>, which <code class="docutils literal notranslate"><span class="pre">project-status.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">milestone.yml</span></code>
+set (reported in <a class="reference external" href="https://github.com/rhysd/actionlint/issues/657">rhysd/actionlint#657</a>,
+with a fix proposed in <a class="reference external" href="https://github.com/rhysd/actionlint/pull/654">rhysd/actionlint#654</a>),
+and the <code class="docutils literal notranslate"><span class="pre">issues</span></code> event’s <code class="docutils literal notranslate"><span class="pre">status_changed</span></code> type, which <code class="docutils literal notranslate"><span class="pre">project-status.yml</span></code>
+listens for. Each pattern goes once a pinned release knows it.</p>
 <p><code class="file docutils literal notranslate"><span class="pre">tests/project/test_actionlint_in_lint_1967.py</span></code> fails when the step is gone,
 pins an older release or no checksum, unpacks before it verifies, passes an
 <code class="docutils literal notranslate"><span class="pre">-ignore</span></code> pattern other than those, or stops blocking: when it carries
@@ -3188,7 +3270,8 @@ docstring, rewrites the file and the prose these tests pin to it, and runs the
 audit modules on the result. Only when that changes something does <code class="docutils literal notranslate"><span class="pre">pr</span></code>
 run, in <code class="docutils literal notranslate"><span class="pre">release-app</span></code>, an environment with no reviewer. It mints a release App
 token (<a class="reference internal" href="releasing.html"><span class="doc">Release Process</span></a>, “The Release App”) with contents and pull
-requests write, force-pushes <code class="docutils literal notranslate"><span class="pre">bot/python-versions</span></code> and opens or updates its
+requests write, force-pushes <code class="docutils literal notranslate"><span class="pre">bot/python-versions</span></code> through <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">auth</span> <span class="pre">setup-git</span></code>,
+as its checkout keeps no token (<a class="reference internal" href="#workflow-hardening">Workflow Hardening</a>), and opens or updates its
 one pull request, whose body lists each move and why, the <code class="docutils literal notranslate"><span class="pre">Compat</span></code> contexts to
 change by hand in rulesets 23497679 (<code class="docutils literal notranslate"><span class="pre">main</span></code>) and 28079111 (<code class="docutils literal notranslate"><span class="pre">develop</span></code>), and
 every renamed check run. It never pushes <code class="docutils literal notranslate"><span class="pre">main</span></code>, edits a ruleset or writes a
@@ -3224,9 +3307,9 @@ secret. It proposes nothing when the file is unchanged, or when the open pull
 request from <code class="docutils literal notranslate"><span class="pre">bot/issue-pr-kinds</span></code> already holds it, so an unmerged proposal is
 not re-pushed every week. Otherwise <code class="docutils literal notranslate"><span class="pre">pr</span></code> enters <code class="docutils literal notranslate"><span class="pre">release-app</span></code>, mints a
 release App token with contents and pull requests write, as <a class="reference internal" href="#python-versions">Python Versions</a>’s
-<code class="docutils literal notranslate"><span class="pre">pr</span></code> does, and runs the script with <code class="docutils literal notranslate"><span class="pre">--publish</span></code>: it commits the file on top of
-the commit <code class="docutils literal notranslate"><span class="pre">detect</span></code> read, force-pushes <code class="docutils literal notranslate"><span class="pre">bot/issue-pr-kinds</span></code>, and opens that
-branch’s one pull request if none is open. It never pushes <code class="docutils literal notranslate"><span class="pre">main</span></code>, and a hand
+<code class="docutils literal notranslate"><span class="pre">pr</span></code> does, and runs the script with <code class="docutils literal notranslate"><span class="pre">--publish</span></code> after <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">auth</span> <span class="pre">setup-git</span></code>: it
+commits the file on top of the commit <code class="docutils literal notranslate"><span class="pre">detect</span></code> read, force-pushes
+<code class="docutils literal notranslate"><span class="pre">bot/issue-pr-kinds</span></code>, and opens that branch’s one pull request if none is open. It never pushes <code class="docutils literal notranslate"><span class="pre">main</span></code>, and a hand
 edit to the branch is replaced by the next proposal, so edit <code class="docutils literal notranslate"><span class="pre">main</span></code> instead.
 Where moving the branch would change a workflow file <code class="docutils literal notranslate"><span class="pre">main</span></code> changed since, which
 that token cannot push, it deletes the branch and pushes it afresh, which closes
@@ -3457,6 +3540,16 @@ edit there (<a class="extlink-issue reference external" href="https://github.com
 which it injects only into the pages it serves, switches versions.</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: The Version Switch's Links
+    accDescr {
+        Flowchart: a build carrying the switch, on GitHub Pages or Read the Docs'
+        stable, latest or a tag, links each other version to the same page in that
+        version, stable on the other host and the rest on Read the Docs, and links
+        all releases to the changelog. Each changelog entry's link leads to its
+        release's build, /en/vX.Y.Z/ on Read the Docs, where a tag older than the
+        switch switches versions with Read the Docs' flyout.
+    }
+
     B[&quot;A build carrying the switch:&lt;br/&gt;GitHub Pages, or Read the Docs'&lt;br/&gt;stable, latest or a tag&quot;]
     B --&gt;|&quot;each other version&quot;| V[&quot;The same page in that version:&lt;br/&gt;stable on the other host,&lt;br/&gt;the rest on Read the Docs&quot;]
     B --&gt;|&quot;all releases&quot;| C[&quot;The changelog&quot;]
@@ -3551,6 +3644,7 @@ which it injects only into the pages it serves, switches versions.</p>
 <li><a class="reference internal" href="#ci-reports-2030">CI Reports (#2030)</a></li>
 <li><a class="reference internal" href="#codeql-configuration-2130">CodeQL Configuration (#2130)</a></li>
 <li><a class="reference internal" href="#action-pins-1968">Action Pins (#1968)</a></li>
+<li><a class="reference internal" href="#workflow-hardening-3861">Workflow Hardening (#3861)</a></li>
 <li><a class="reference internal" href="#workflow-lint-1967">Workflow Lint (#1967)</a></li>
 <li><a class="reference internal" href="#dependency-updates-1968">Dependency Updates (#1968)</a></li>
 <li><a class="reference internal" href="#python-versions">Python Versions</a></li>

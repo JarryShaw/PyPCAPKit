@@ -767,8 +767,8 @@
 changelog entry is, and what the issue and pull request labels mean. None is
 derivable from a module or fits a code-convention page, so the owner ruled on
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/918">#918</a> that they get a page of their own. Each is <strong>paraphrased rather than
-quoted</strong>, on the owner’s standing instruction there; the issue named beside it
-holds the original wording.</p>
+quoted</strong>, on the owner’s standing instruction there; the issue named beside it, or the
+pull request whose review gave it, holds the original wording.</p>
 <section id="the-all-extra">
 <h2>The <code class="docutils literal notranslate"><span class="pre">all</span></code> Extra<a class="headerlink" href="#the-all-extra" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">all</span></code> means <strong>core addons only</strong> – the things that let the library itself run at
@@ -984,7 +984,7 @@ commit, so the label and the message agree by construction:</p>
 <td><p>CI or workflow configuration</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">chore</span></code></p></td>
-<td><p>tooling and repository hygiene, with no library behaviour change</p></td>
+<td><p>packaging, tooling and repository hygiene, with no library behaviour change</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">release</span></code></p></td>
 <td><p>version bumps and distribution rollups</p></td>
@@ -1043,14 +1043,24 @@ worth checking for rather than assuming away:</p>
 <span class="w">    </span>--json<span class="w"> </span>number,labels<span class="w"> </span>-q<span class="w"> </span><span class="s1">'.[]|"#\(.number) \(.labels|map(.name)|join(","))"'</span>
 </pre></div>
 </div>
-<p><strong>Review – the cross-review verdict, at the current head.</strong> Separate from CI, which
+<p><strong>Review – the cross-review verdict on the current patch.</strong> Separate from CI, which
 has a status of its own. <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> means no verdict <strong>and nobody producing
-one</strong> – never reviewed, or the head moved since the last verdict; <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code>
-means a cross-review is in flight against this head, so a verdict is coming;
-<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code> and <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">needs-changes</span></code> are the verdicts. Because all of
-them are keyed on the head rather than on the pull request, a new push invalidates the
-label – a verdict that outlives the commit it was given on is worse than none, and so
-is a <code class="docutils literal notranslate"><span class="pre">running</span></code> label pointing at a review of a commit that is no longer the head.</p>
+one</strong> – never reviewed, or the patch changed since the last verdict;
+<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code> means a cross-review is in flight against this head, so a verdict
+is coming; <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code> and <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">needs-changes</span></code> are the verdicts.
+<strong>A verdict is keyed on the pull request’s patch</strong>, as <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">patch-id</span> <span class="pre">--stable</span></code>
+identifies it: a push that leaves the id unchanged, such as a rebase, keeps the
+verdict, and one that changes it resets the label, since a verdict that outlives the
+patch it was given on is worse than none (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3860">#3860</a>, from JarryShaw/DictDumper#358).
+The reset is to <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code> where a review of the new patch has already begun,
+as a fix round’s delta review has on its first sha, and otherwise to
+<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> until a re-review is dispatched. <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code> <strong>is keyed on
+the head</strong>: a push while it runs returns the label to <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> whatever the
+patch, and the next review is dispatched on the new head, since a <code class="docutils literal notranslate"><span class="pre">running</span></code> label
+pointing at a review of a commit that is no longer the head is worse than none too.
+During a fix round the label is the verdict that started it, not <code class="docutils literal notranslate"><span class="pre">running</span></code>, and the
+squash folds the commits under review into the new head, so <code class="docutils literal notranslate"><span class="pre">running</span></code> then covers
+that head.</p>
 <p><code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code> exists because the alternative was reading <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> two
 ways. A sweep that treats pending as “needs a reviewer dispatched” will dispatch one on
 top of a review already in progress, and the second verdict then arrives against a head

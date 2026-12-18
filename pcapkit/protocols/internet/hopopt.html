@@ -1680,9 +1680,14 @@ returning early.</p>
 <dd class="field-odd"><p>Parsed option data.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the option is malformed.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the option is malformed, its <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> and
+    <code class="docutils literal notranslate"><span class="pre">S</span></code> field read from the data disagreeing.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>An option the data ends before the <code class="docutils literal notranslate"><span class="pre">S</span></code> field of reads as the short
+read, where the zeros the cut left there were refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3836">#3836</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2167,7 +2172,7 @@ its fields keeps them; a value given under both names raises
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>code</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/ipv6.html#pcapkit.const.ipv6.option.Option" title="pcapkit.const.ipv6.option.Option"><code class="xref py py-class docutils literal notranslate"><span class="pre">Option</span></code></a></span>) – option type value</p></li>
-<li><p><strong>opt</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.hopopt.data.QuickStartOption" title="pcapkit.protocols.internet.hopopt.data.QuickStartOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuickStartOption</span></code></a> | <a class="reference internal" href="#pcapkit.protocols.internet.hopopt.data.UnassignedOption" title="pcapkit.protocols.internet.hopopt.data.UnassignedOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">UnassignedOption</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – option data</p></li>
+<li><p><strong>opt</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.internet.hopopt.data.QuickStartRequestOption" title="pcapkit.protocols.internet.hopopt.data.QuickStartRequestOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuickStartRequestOption</span></code></a> | <a class="reference internal" href="#pcapkit.protocols.internet.hopopt.data.QuickStartReportOption" title="pcapkit.protocols.internet.hopopt.data.QuickStartReportOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuickStartReportOption</span></code></a> | <a class="reference internal" href="#pcapkit.protocols.internet.hopopt.data.UnassignedOption" title="pcapkit.protocols.internet.hopopt.data.UnassignedOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">UnassignedOption</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – option data</p></li>
 <li><p><strong>func</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../../const/ipv6.html#pcapkit.const.ipv6.qs_function.QSFunction" title="pcapkit.const.ipv6.qs_function.QSFunction"><code class="xref py py-class docutils literal notranslate"><span class="pre">QSFunction</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – QS function type</p></li>
 <li><p><strong>rate</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – rate (in kbps), rounded down to the nearest rate the
 four-bit rate code carries (<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4782.html#section-3.1"><strong>RFC 4782 Section 3.1</strong></a>)</p></li>
@@ -2235,6 +2240,12 @@ as the seed is then the IPv6 source address</p></li>
 <code class="docutils literal notranslate"><span class="pre">seed</span></code> as <code class="docutils literal notranslate"><span class="pre">seed_id</span></code>, as well, as the data model holds them, so a rebuild
 from its fields keeps them; a value given under both names raises
 <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><code class="xref py py-exc docutils literal notranslate"><span class="pre">UnexpectedKeyword</span></code></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3602">#3602</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A rebuild of a cut data model writes the <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> its
+<code class="docutils literal notranslate"><span class="pre">length</span></code> holds past the seed-id type’s, as an option the data ends
+before the <code class="docutils literal notranslate"><span class="pre">S</span></code> field of reads, the octets past the seed ID as
+padding (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3836">#3836</a>).</p>
 </div>
 </dd></dl>
 

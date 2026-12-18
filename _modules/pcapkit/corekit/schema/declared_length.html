@@ -807,9 +807,16 @@
 <span class="sd">        ``measure`` then gives as all the octets read; or the octets its fields</span>
 <span class="sd">        read, where an engine framing it by its fields left its Length</span>
 <span class="sd">        disagreeing with them, as the field marks it with ``__fields_framed__``</span>
-<span class="sd">        (:issue:`3296`). :data:`None` for an option whose fields take its</span>
-<span class="sd">        Length, and for one a capture cut, which the protocol's reader handles as</span>
-<span class="sd">        a cut (:issue:`2694`).</span>
+<span class="sd">        (:issue:`3296`). An option a capture cut after its Length, read within</span>
+<span class="sd">        it, holds an empty ``__remainder__``, so its octets are those read</span>
+<span class="sd">        (:issue:`3871`). :data:`None` for an option whose fields take its</span>
+<span class="sd">        Length, and for any other a capture cut, which the protocol's reader</span>
+<span class="sd">        handles as a cut (:issue:`2694`).</span>
+
+<span class="sd">    .. versionchanged:: 1.12.1</span>
+
+<span class="sd">       Gives the octets read of an option a capture cut after its Length, read</span>
+<span class="sd">       within it (:issue:`3871`).</span>
 
 <span class="sd">    """</span>
     <span class="n">record</span> <span class="o">=</span> <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span>

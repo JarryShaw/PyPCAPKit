@@ -826,6 +826,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dns.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">TCPKeepalive</span> <span class="k">as</span> <span class="n">Data_TCPKeepalive</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dns.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">DNS</span> <span class="k">as</span> <span class="n">Schema_DNS</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.application.dns.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">compress_name</span><span class="p">,</span> <span class="n">record_name</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">_layout</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaughtByCaller</span><span class="p">,</span> <span class="n">ProtocolError</span>
@@ -1299,11 +1300,18 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If a field does not fit its width, an enumeration</span>
 <span class="sd">                field is a name or a :obj:`bool` for a field wider than a bit,</span>
-<span class="sd">                a name is malformed, or ``rdata`` is a mapping for a type with</span>
-<span class="sd">                no constructor.</span>
+<span class="sd">                a name is malformed, ``rdata`` is a mapping for a type with</span>
+<span class="sd">                no constructor, or a record is a data model holding a field</span>
+<span class="sd">                of the other layout.</span>
 <span class="sd">            UnexpectedKeyword: If a question entry, a record or an EDNS(0)</span>
 <span class="sd">                option holds a key that is no field of its data model</span>
-<span class="sd">                (:issue:`3600`).</span>
+<span class="sd">                (:issue:`3600`), a record's being that of its layout: of the</span>
+<span class="sd">                OPT pseudo-record, or of a resource record.</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A record holding a field only the other layout has is refused</span>
+<span class="sd">           (:issue:`3883`).</span>
 
 <span class="sd">        """</span>
         <span class="n">table</span> <span class="o">=</span> <span class="p">{}</span> <span class="k">if</span> <span class="n">compress</span> <span class="k">else</span> <span class="kc">None</span>  <span class="c1"># type: Optional[dict[tuple[bytes, ...], int]]</span>
@@ -1711,8 +1719,11 @@
         <span class="p">}),</span> <span class="n">start</span> <span class="o">+</span> <span class="n">rdlength</span></div>
 
 
+    <span class="c1"># NOTE: An OPT pseudo-record given a ``class`` takes the generic form of a resource record.</span>
 <div class="viewcode-block" id="DNS._make_dns_record">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/application/dns.html#pcapkit.protocols.application.dns.protocol.DNS._make_dns_record">[docs]</a>
+    <span class="nd">@_layout</span><span class="p">(</span><span class="k">lambda</span> <span class="n">record</span><span class="p">:</span> <span class="n">Data_OPT</span> <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'type'</span><span class="p">)</span> <span class="o">==</span> <span class="n">Enum_RRType</span><span class="o">.</span><span class="n">OPT</span> <span class="ow">and</span> <span class="s1">'class'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">record</span>
+             <span class="k">else</span> <span class="n">Data_ResourceRecord</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_dns_record</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="s1">'Mapping[str, Any]'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span>
                          <span class="n">table</span><span class="p">:</span> <span class="s1">'Optional[dict[tuple[bytes, ...], int]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make a resource record, or the OPT pseudo-record.</span>

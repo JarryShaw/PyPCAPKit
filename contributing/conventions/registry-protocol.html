@@ -905,6 +905,18 @@ caller’s.</p></li>
 <p>Which branch a key takes, and what each miss ends in:</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: get() Key Resolution
+    accDescr {
+        Flowchart: get(key, default) looks a str key up in _member_map_, and passes
+        any other key to _validate_value(key), then cls(key). The name lookup gives
+        the canonical member on a hit, or on a miss where the key or the default is a
+        registered value, and raises EnumKeyError, which is quiet and derives
+        KeyError, on a miss with no usable default. The value lookup gives the
+        canonical member when it resolves, when _missing_ answers, or on a ValueError
+        where the default is a registered value, and raises EnumValueError, which is
+        quiet and derives ValueError, on a ValueError with no usable default.
+    }
+
     GET[&quot;get(key, default)&quot;] --&gt;|&quot;isinstance(key, str)&quot;| NAME[&quot;_member_map_ lookup&quot;]
     GET --&gt;|&quot;otherwise&quot;| VALUE[&quot;_validate_value(key)&lt;br/&gt;then cls(key)&quot;]
     NAME --&gt;|&quot;miss, no usable default&quot;| KEYERR[&quot;EnumKeyError&lt;br/&gt;quiet, derives KeyError&quot;]

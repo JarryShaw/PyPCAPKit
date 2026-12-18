@@ -1269,14 +1269,19 @@
 <span class="sd">                8 bits; if ``present`` is empty or any of its words does not</span>
 <span class="sd">                fit in 32 bits; if ``fields`` is neither :class:`bytes` nor</span>
 <span class="sd">                fields; if the fields do not match the bits of ``present``,</span>
-<span class="sd">                a word but the last of which ends the chain, or a value does</span>
-<span class="sd">                not fit its subfield; if a TLV item's ``__short_read__`` names</span>
-<span class="sd">                no field and an octet count, or cuts short a vendor header that</span>
-<span class="sd">                data follows; or if ``it_len`` is given and does not fit in 16</span>
-<span class="sd">                bits.</span>
+<span class="sd">                a word but the last of which ends the chain, a value does not</span>
+<span class="sd">                fit its subfield, or a field is a data model of another type;</span>
+<span class="sd">                if a TLV item's ``__short_read__`` names no field and an octet</span>
+<span class="sd">                count, or cuts short a vendor header that data follows; or if</span>
+<span class="sd">                ``it_len`` is given and does not fit in 16 bits.</span>
 <span class="sd">            UnexpectedKeyword: If a field, a TLV item or its data, given as a</span>
 <span class="sd">                mapping, holds a key that is no field of its data model</span>
 <span class="sd">                (:issue:`3600`).</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A field given as a data model of another type is refused</span>
+<span class="sd">           (:issue:`3883`).</span>
 
 <span class="sd">        """</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">((</span><span class="s1">'it_version'</span><span class="p">,</span> <span class="n">it_version</span><span class="p">),</span> <span class="p">(</span><span class="s1">'it_pad'</span><span class="p">,</span> <span class="n">it_pad</span><span class="p">)):</span>
@@ -1527,8 +1532,9 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If the fields do not match the bits of ``present``,</span>
-<span class="sd">                a word but the last of which ends the chain, or a value does</span>
-<span class="sd">                not fit its subfield.</span>
+<span class="sd">                a word but the last of which ends the chain, a value does not</span>
+<span class="sd">                fit its subfield, or a field is a data model of another type</span>
+<span class="sd">                (:issue:`3883`).</span>
 <span class="sd">            UnexpectedKeyword: If a field, a TLV item or its data, given as a</span>
 <span class="sd">                mapping, holds a key that is no field of its data model</span>
 <span class="sd">                (:issue:`3600`).</span>
@@ -1576,22 +1582,23 @@
                 <span class="k">break</span>
             <span class="k">if</span> <span class="n">index</span> <span class="o">==</span> <span class="n">Enum_FieldType</span><span class="o">.</span><span class="n">Radiotap_Namespace</span><span class="p">:</span>
                 <span class="c1"># NOTE: The field carries no data, so only its keys are checked.</span>
-                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_radiotap_fields</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">Data_RadiotapNamespace</span><span class="p">):</span>
+                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_radiotap_fields</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">Data_RadiotapNamespace</span><span class="p">,</span>
+                                       <span class="n">typed</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
                     <span class="k">pass</span>
                 <span class="k">continue</span>
 
             <span class="n">pos</span> <span class="o">=</span> <span class="n">start</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">index</span> <span class="o">==</span> <span class="n">Enum_FieldType</span><span class="o">.</span><span class="n">Vendor_Namespace</span><span class="p">:</span>
-                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vendor_namespace</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span> <span class="k">as</span> <span class="n">checked</span><span class="p">:</span>
+                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vendor_namespace</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">typed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">checked</span><span class="p">:</span>
                     <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_vendor_namespace</span><span class="p">(</span><span class="n">checked</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span>
             <span class="k">elif</span> <span class="n">index</span> <span class="o">==</span> <span class="n">Enum_FieldType</span><span class="o">.</span><span class="n">TLV_fields_in_radiotap</span><span class="p">:</span>
-                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_tlv_fields</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span> <span class="k">as</span> <span class="n">checked</span><span class="p">:</span>
+                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_tlv_fields</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">typed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">checked</span><span class="p">:</span>
                     <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_tlv_fields</span><span class="p">(</span><span class="n">checked</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span>
                 <span class="k">break</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">_</span><span class="p">,</span> <span class="n">constructor</span><span class="p">,</span> <span class="n">schema</span> <span class="o">=</span> <span class="n">layout</span>  <span class="c1"># type: ignore[misc]</span>
                 <span class="n">out</span> <span class="o">+=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">pad_length</span><span class="p">(</span><span class="n">pos</span><span class="p">,</span> <span class="n">schema</span><span class="o">.</span><span class="n">__align__</span><span class="p">))</span>
-                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">constructor</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span> <span class="k">as</span> <span class="n">checked</span><span class="p">:</span>
+                <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_fields</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">constructor</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">typed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">checked</span><span class="p">:</span>
                     <span class="n">out</span> <span class="o">+=</span> <span class="n">constructor</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span> <span class="n">checked</span><span class="p">)</span><span class="o">.</span><span class="n">pack</span><span class="p">()</span>
 
         <span class="n">left</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">given</span><span class="p">)</span>

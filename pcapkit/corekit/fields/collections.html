@@ -1007,7 +1007,7 @@ only signal (<a class="extlink-issue reference external" href="https://github.co
 <h2>Option List Fields<a class="headerlink" href="#option-list-fields" title="Link to this heading">¶</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="pcapkit.corekit.fields.collections.OptionField">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.corekit.fields.collections.</span></span><span class="sig-name descname"><span class="pre">OptionField</span></span><span class="sig-paren">[</span><em class="sig-param"><span class="n"><span class="pre">_TS</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../protocols/index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><span class="pre">Schema</span></a></span></em><span class="sig-paren">]</span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_schema</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'type'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">registry</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">*_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">option_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length_mimic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/corekit/fields/collections.html#OptionField"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.corekit.fields.collections.OptionField" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.corekit.fields.collections.</span></span><span class="sig-name descname"><span class="pre">OptionField</span></span><span class="sig-paren">[</span><em class="sig-param"><span class="n"><span class="pre">_TS</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../protocols/index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><span class="pre">Schema</span></a></span></em><span class="sig-paren">]</span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_schema</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'type'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">registry</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">lambda</span> <span class="pre">*_:</span> <span class="pre">...</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">option_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length_mimic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cut_by_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/corekit/fields/collections.html#OptionField"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.corekit.fields.collections.OptionField" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.corekit.fields.collections.ListField" title="pcapkit.corekit.fields.collections.ListField"><code class="xref py py-class docutils literal notranslate"><span class="pre">ListField</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Generic" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Generic</span></code></a>[<a class="reference internal" href="#pcapkit.corekit.fields.collections._TS" title="pcapkit.corekit.fields.collections._TS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_TS</span></code></a>]</p>
 <p>Field list for protocol options.</p>
 <dl class="field-list simple">
@@ -1030,6 +1030,9 @@ none; <a class="reference external" href="https://docs.python.org/3/builtins/con
 names does with an option whose Length, given <code class="docutils literal notranslate"><span class="pre">option_length</span></code>,
 disagrees with its fields, as <a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._mimic_length" title="pcapkit.corekit.fields.collections.OptionField._mimic_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_mimic_length()</span></code></a> describes it;
 <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> where every engine is as unset.</p></li>
+<li><p><strong>cut_by_length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Read an option the capture cuts after its Length within
+that Length, as a whole option is, rather than leave it as the
+zeros the cut leaves past the data (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>).</p></li>
 </ul>
 </dd>
 </dl>
@@ -1047,8 +1050,10 @@ records, so the option packs back the octets it declares alone. Either way
 the option breaks its format, which
 <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a> reports, unless
 <a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._accepts_length_mismatch" title="pcapkit.corekit.fields.collections.OptionField._accepts_length_mismatch"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_accepts_length_mismatch()</span></code></a> refuses such an option outright. Under
-<span class="target" id="index-0"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, <code class="docutils literal notranslate"><span class="pre">length_mimic</span></code> frames and reports it as the
-engine named does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3296">#3296</a>).</p>
+<code class="docutils literal notranslate"><span class="pre">cut_by_length</span></code>, an option the capture cuts after its Length is read
+within it too, a short read holding an empty <code class="docutils literal notranslate"><span class="pre">__remainder__</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>). Under <span class="target" id="index-0"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, <code class="docutils literal notranslate"><span class="pre">length_mimic</span></code> frames and
+reports it as the engine named does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3296">#3296</a>).</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField.unpack" title="pcapkit.corekit.fields.collections.OptionField.unpack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">self.unpack</span></code></a> selects an option’s schema by reading the
@@ -1075,6 +1080,9 @@ comes second cannot be silently misread.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.10.0: </span>Takes <code class="docutils literal notranslate"><span class="pre">option_length</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3236">#3236</a>) and <code class="docutils literal notranslate"><span class="pre">length_mimic</span></code>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3296">#3296</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Takes <code class="docutils literal notranslate"><span class="pre">cut_by_length</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>).</p>
 </div>
 <dl class="py property">
 <dt class="sig sig-object py" id="pcapkit.corekit.fields.collections.OptionField.base_schema">
@@ -1121,6 +1129,15 @@ comes second cannot be silently misread.</p>
 <dd><p>What an engine does with an option whose Length disagrees with its fields, if given.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="pcapkit.corekit.fields.collections.OptionField.cut_by_length">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">cut_by_length</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#pcapkit.corekit.fields.collections.OptionField.cut_by_length" title="Link to this definition">¶</a></dt>
+<dd><p>Whether an option the capture cuts after its Length is read within it.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
 </div>
 </dd></dl>
 
@@ -1256,7 +1273,9 @@ after it. Where the data ends inside the fields, a Length read whole
 and ending inside the octets read is taken; one the data ends inside
 or before, which reads as the zeros it leaves, or one past the end, is
 the cut’s, which <a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField.unpack" title="pcapkit.corekit.fields.collections.OptionField.unpack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">unpack()</span></code></a> handles (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2727">#2727</a>,
-<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>). Under an engine that frames it by its fields, as
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>), but for one read whole past the end under
+<code class="docutils literal notranslate"><span class="pre">cut_by_length</span></code>, which <a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._frame_cut" title="pcapkit.corekit.fields.collections.OptionField._frame_cut"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_frame_cut()</span></code></a> takes (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>).
+Under an engine that frames it by its fields, as
 <a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._mimic_length" title="pcapkit.corekit.fields.collections.OptionField._mimic_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_mimic_length()</span></code></a> tells, <code class="docutils literal notranslate"><span class="pre">option</span></code> as its fields read it, the
 next item read where they end (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3296">#3296</a>).</p>
 </dd>
@@ -1274,11 +1293,111 @@ next item read where they end (<a class="extlink-issue reference external" href=
 <dt class="field-odd">Warns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If the Length disagrees with the fields, through
 <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a>, unless
-<a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._mimic_length" title="pcapkit.corekit.fields.collections.OptionField._mimic_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_mimic_length()</span></code></a> accepts it.</p>
+<a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._mimic_length" title="pcapkit.corekit.fields.collections.OptionField._mimic_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_mimic_length()</span></code></a> accepts it. What the fields warned of, read
+past the area, is dropped with them once the option is read again
+within its Length; a field running past the Length inside the
+area warns still (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2749">#2749</a>).</p>
 </dd>
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Drops what the fields warned of past the area when the option is read
+again within its Length, and hands an option the capture cuts after
+it to <a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._frame_cut" title="pcapkit.corekit.fields.collections.OptionField._frame_cut"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_frame_cut()</span></code></a> under <code class="docutils literal notranslate"><span class="pre">cut_by_length</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>).</p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.corekit.fields.collections.OptionField._frame_cut">
+<span class="sig-name descname"><span class="pre">_frame_cut</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">option</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">where</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">declared</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/corekit/fields/collections.html#OptionField._frame_cut"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.corekit.fields.collections.OptionField._frame_cut" title="Link to this definition">¶</a></dt>
+<dd><p>Take the octets of an option the data ends inside, before the end its Length declares.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>file</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">_ShortReadTracker</span></code></span>) – Stream the option was read from, at the end of the data.</p></li>
+<li><p><strong>option</strong> (<span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_TS</span></code></span>) – Option just unpacked, a short read whose Length was read whole.</p></li>
+<li><p><strong>schema</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Type" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Type</span></code></a>[<code class="docutils literal notranslate"><span class="pre">_TS</span></code>]</span>) – Schema it was unpacked with.</p></li>
+<li><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Packet data.</p></li>
+<li><p><strong>offset</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Stream position the option begins at.</p></li>
+<li><p><strong>length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Octets of the area left from there.</p></li>
+<li><p><strong>where</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – The option’s code and offset, for a message.</p></li>
+<li><p><strong>declared</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Octets its Length declares, more than the data holds.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>where its fields
+take its Length as the zeros the cut left read them, or where
+<a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField.unpack" title="pcapkit.corekit.fields.collections.OptionField.unpack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">unpack()</span></code></a> keeps no option the data ends inside. Under an engine
+framing it by its fields, as <a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._mimic_length" title="pcapkit.corekit.fields.collections.OptionField._mimic_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_mimic_length()</span></code></a> tells, <code class="docutils literal notranslate"><span class="pre">option</span></code>
+as they read it, marked <code class="docutils literal notranslate"><span class="pre">__fields_framed__</span></code> as a whole option is
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3296">#3296</a>). Otherwise, as a whole option is, <code class="docutils literal notranslate"><span class="pre">option</span></code> read
+again within its Length as a short read, holding an empty
+<code class="docutils literal notranslate"><span class="pre">__remainder__</span></code> so that its data keeps the octets read for a
+rebuild (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>). Either way the engine is told of the
+option as it would read the whole one, its fields running past the
+data only where they run past the area.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="docutils literal notranslate"><span class="pre">_TS</span></code></span></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – As <a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._read_by_length" title="pcapkit.corekit.fields.collections.OptionField._read_by_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_by_length()</span></code></a> refuses the whole option:
+    if its Length runs past the area, or, where the octets read size
+    its fields, if <a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._accepts_length_mismatch" title="pcapkit.corekit.fields.collections.OptionField._accepts_length_mismatch"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_accepts_length_mismatch()</span></code></a> refuses it or
+    through <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a>.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If the octets read size its fields, which then
+disagree with its Length, through
+<a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a>, unless
+<a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField._mimic_length" title="pcapkit.corekit.fields.collections.OptionField._mimic_length"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_mimic_length()</span></code></a> accepts it; where a zero the cut left sizes
+one, nothing is known to disagree, and nothing is reported.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.corekit.fields.collections.OptionField._fields_sized">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">_fields_sized</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">zeros</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/corekit/fields/collections.html#OptionField._fields_sized"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.corekit.fields.collections.OptionField._fields_sized" title="Link to this definition">¶</a></dt>
+<dd><p>Octets an option’s fields take, as the octets read before the data ends size them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>schema</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Type" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Type</span></code></a>[<code class="docutils literal notranslate"><span class="pre">_TS</span></code>]</span>) – Schema the option was unpacked with.</p></li>
+<li><p><strong>packet</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – Packet data its read left, holding the values of its fields
+and the short read it records.</p></li>
+<li><p><strong>zeros</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – Octets its fields took as the zeros the cut left read them.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">zeros</span></code>, where each field of <code class="docutils literal notranslate"><span class="pre">schema</span></code> is sized without a value
+read from the one the data ends inside on, a forward match included;
+<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> where a size needs such a value, which the cut left as
+a zero, or is that of a list (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>).</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.corekit.fields.collections.OptionField._drop_held">
+<span class="sig-name descname"><span class="pre">_drop_held</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/corekit/fields/collections.html#OptionField._drop_held"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.corekit.fields.collections.OptionField._drop_held" title="Link to this definition">¶</a></dt>
+<dd><p>Drop what the read of an option by its fields warned of, once it is read within its Length.</p>
+<p>The <a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.hold_warnings" title="pcapkit.utilities.warnings.hold_warnings"><code class="xref py py-class docutils literal notranslate"><span class="pre">hold_warnings</span></code></a> block <a class="reference internal" href="#pcapkit.corekit.fields.collections.OptionField.unpack" title="pcapkit.corekit.fields.collections.OptionField.unpack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">unpack()</span></code></a>
+reads the option in is cleared, so that a field the read by its fields took
+past the area does not warn <code class="docutils literal notranslate"><span class="pre">packet</span> <span class="pre">length</span> <span class="pre">&lt;</span> <span class="pre">0</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>).</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
 </div>
 </dd></dl>
 

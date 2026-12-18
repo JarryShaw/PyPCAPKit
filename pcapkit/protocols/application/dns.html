@@ -1061,14 +1061,20 @@ where the type allows it.</p></li>
 <dd class="field-even"><ul class="simple">
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If a field does not fit its width, an enumeration
     field is a name or a <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a> for a field wider than a bit,
-    a name is malformed, or <code class="docutils literal notranslate"><span class="pre">rdata</span></code> is a mapping for a type with
-    no constructor.</p></li>
+    a name is malformed, <code class="docutils literal notranslate"><span class="pre">rdata</span></code> is a mapping for a type with
+    no constructor, or a record is a data model holding a field
+    of the other layout.</p></li>
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If a question entry, a record or an EDNS(0)
     option holds a key that is no field of its data model
-    (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3600">#3600</a>).</p></li>
+    (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3600">#3600</a>), a record’s being that of its layout: of the
+    OPT pseudo-record, or of a resource record.</p></li>
 </ul>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A record holding a field only the other layout has is refused
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">

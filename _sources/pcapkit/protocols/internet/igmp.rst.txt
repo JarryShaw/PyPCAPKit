@@ -39,6 +39,18 @@ version class, or :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
        nodeSpacing: 20
    ---
    flowchart TD
+       accTitle: IGMP Version Dispatch
+       accDescr {
+           Flowchart: IGMP(octets) with no version=, through IGMP.__new__, and an IP
+           layer's IGMP payload, through Internet._next_layer_class, reach _dispatch,
+           which passes at least 2 octets to _classify, by the Type. 0x12, a v1 Report,
+           is IGMPv1, 0x16, a v2 Report, and 0x17, Leave Group, are IGMPv2, 0x22, a v3
+           Report, is IGMPv3, and 0x11, a Membership Query, is IGMPv3 at 12 or more
+           octets and, at 8 octets, IGMPv1 with a zero Max Resp Time, else IGMPv2.
+           Anything else is Raw, which from IGMP.__new__ raises ProtocolError, unknown
+           version, and from Internet is parsed as Raw, the next layer.
+       }
+
        NEW["IGMP(octets)<br/>with no version=<br/>IGMP.__new__"] --> DISP
        NET["an IP layer's<br/>IGMP payload<br/>Internet._next_layer_class"] --> DISP
        DISP{"_dispatch:<br/>at least 2 octets?"}

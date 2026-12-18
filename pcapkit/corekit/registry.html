@@ -784,6 +784,18 @@ is such an entry.</p>
 <p>What a registrar does with the entry it is handed:</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: Registering an Entry
+    accDescr {
+        Flowchart: a registrar handed an entry asks same_entry whether it is the
+        entry the key shipped with. If it is, restore_shipped, or
+        restore_shipped_dumper, is silent where the shipped class is registered under
+        the key, for a dumper storing a new ext, and otherwise stores the shipped
+        entry, after a RegistryWarning where another class holds the key. If not, an
+        entry that is not a class subclassing the public base raises RegistryError,
+        and a class is stored, after a RegistryWarning where another class holds the
+        key.
+    }
+
     CALL[&quot;a registrar is&lt;br/&gt;handed an entry&quot;] --&gt; SHIPPED{&quot;same_entry: the entry&lt;br/&gt;the key shipped with?&quot;}
     SHIPPED --&gt;|yes| RESTORE[&quot;restore_shipped, or&lt;br/&gt;restore_shipped_dumper&quot;]
     RESTORE --&gt; HELD{&quot;what is registered&lt;br/&gt;under the key?&quot;}

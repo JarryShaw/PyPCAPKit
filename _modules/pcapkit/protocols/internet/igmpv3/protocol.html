@@ -1299,7 +1299,7 @@
 <span class="sd">            ProtocolError: If it does not: under</span>
 <span class="sd">                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` where</span>
 <span class="sd">                ``dissect_igmp_v3_report`` ends the frame "Malformed Packet",</span>
-<span class="sd">                as measured on tshark 5.0.0, the first field of a record</span>
+<span class="sd">                as measured on tshark 5.0.1, the first field of a record</span>
 <span class="sd">                counted that the data does not hold whole ending past the</span>
 <span class="sd">                message's ``length``, and otherwise on a construction, unless</span>
 <span class="sd">                it is ``'scapy'``.</span>
@@ -1322,7 +1322,7 @@
             <span class="k">return</span>
 
         <span class="n">octets</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'records'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span> <span class="o">+</span> <span class="n">body</span><span class="o">.</span><span class="n">__buffer__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'payload'</span><span class="p">,</span> <span class="sa">b</span><span class="s1">''</span><span class="p">)</span>
-        <span class="c1"># NOTE: Where tshark 5.0.0 throws, as measured: the first of a counted record's Record Type, Number of</span>
+        <span class="c1"># NOTE: Where tshark 5.0.1 throws, as measured: the first of a counted record's Record Type, Number of</span>
         <span class="c1"># Sources, Multicast Address, sources and Aux Data that the data does not hold whole.</span>
         <span class="n">offset</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">problem</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s1">''</span>
         <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">):</span>

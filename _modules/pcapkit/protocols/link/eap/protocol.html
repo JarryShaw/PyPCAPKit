@@ -793,6 +793,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.link.eap.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span> <span class="k">as</span> <span class="n">Data_Text</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.link.eap.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">EAP</span> <span class="k">as</span> <span class="n">Schema_EAP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.link.link</span><span class="w"> </span><span class="kn">import</span> <span class="n">Link</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">_layout</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">anomalous</span><span class="p">,</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaughtByCaller</span><span class="p">,</span> <span class="n">ProtocolError</span>
@@ -1022,7 +1023,8 @@
 <span class="sd">                ``data`` does not fit; or if ``total_length`` is not the length</span>
 <span class="sd">                of the packet.</span>
 <span class="sd">            UnexpectedKeyword: If ``data`` holds a field its constructor never</span>
-<span class="sd">                reads (:issue:`3572`).</span>
+<span class="sd">                reads (:issue:`3572`), as an Expanded Nak's an Expanded Type's</span>
+<span class="sd">                (:issue:`3883`).</span>
 
 <span class="sd">        Note:</span>
 <span class="sd">            A Request or a Response with no Type, a Success or a Failure with</span>
@@ -1030,6 +1032,11 @@
 <span class="sd">            are not checked here but by :meth:`read`, so :meth:`from_fields`</span>
 <span class="sd">            and a call of the class refuse them, while a direct call of this</span>
 <span class="sd">            method or of :meth:`pack`, which reads nothing back, makes them.</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           An Expanded Nak given a field of an Expanded Type is refused</span>
+<span class="sd">           (:issue:`3883`).</span>
 
 <span class="sd">        """</span>
         <span class="n">code_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">Enum_Code</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'code'</span><span class="p">)</span>
@@ -1517,6 +1524,7 @@
 
 <div class="viewcode-block" id="EAP._make_type_expanded">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/link/eap.html#pcapkit.protocols.link.eap.protocol.EAP._make_type_expanded">[docs]</a>
+    <span class="nd">@_layout</span><span class="p">(</span><span class="k">lambda</span> <span class="n">data</span><span class="p">:</span> <span class="n">Data_ExpandedNak</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'types'</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Data_Expanded</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_type_expanded</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">type</span><span class="p">:</span> <span class="s1">'Enum_MethodType'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin</span>
                             <span class="n">data</span><span class="p">:</span> <span class="s1">'Data_Expanded | Data_ExpandedNak | Mapping[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Make the Expanded Type.</span>

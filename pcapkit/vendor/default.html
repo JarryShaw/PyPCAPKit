@@ -1145,6 +1145,19 @@ rather than printing instructions nobody will read. See <a class="extlink-issue 
 <p>Instantiating a crawler fetches its registry and writes the constant module:</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: Running a Crawler
+    accDescr {
+        Flowchart: a crawler instantiated by Vendor.__init__ calls request() with no
+        text where LINK is unset. Otherwise it GETs LINK, retrying a non-OK or empty
+        page up to MAX_RETRY, then, on failure, through any proxies get_proxies()
+        gives, retried the same way, and on failure again raises the request error
+        under PCAPKIT_CI_MODE or with stdin not interactive, else opens LINK in a
+        browser and waits for its saved page source. request(text) gives the
+        registry's records, then count(data), context(data), which runs process() and
+        then the module template, and _dest_path(), the matching module under
+        pcapkit/const/, where the constant module is written.
+    }
+
     NEW[&quot;a crawler instantiated: Vendor.__init__&quot;]
     L{&quot;LINK set?&quot;}
     G[&quot;GET LINK&lt;br/&gt;a non-OK or empty page retried,&lt;br/&gt;up to MAX_RETRY&quot;]

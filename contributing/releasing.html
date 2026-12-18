@@ -767,10 +767,14 @@
 <p class="admonition-title">Important</p>
 <p>The <strong>operational contract</strong> for cutting a release: what a maintainer touches
 by hand, what the workflow does unattended, and the precautions that follow.</p>
-<p><strong>The only manual edit is bumping</strong> <a class="reference internal" href="../pcapkit/index.html#pcapkit.__version__" title="pcapkit.__version__"><code class="xref py py-data docutils literal notranslate"><span class="pre">pcapkit.__version__</span></code></a>, with
-<code class="file docutils literal notranslate"><span class="pre">CITATION.cff</span></code> moved to match (<a class="reference internal" href="#the-one-manual-step">The One Manual Step</a>). Everything
-else – the <code class="docutils literal notranslate"><span class="pre">v*</span></code> tag, the GitHub Release, the PyPI and Anaconda uploads, the
-<code class="docutils literal notranslate"><span class="pre">conda-*</span></code> tag and its commit to <code class="docutils literal notranslate"><span class="pre">main</span></code> – is produced by
+<p><strong>A final release’s manual steps are the central changelog pull request, the docs
+sweep, the version bump and the</strong> <code class="docutils literal notranslate"><span class="pre">github-release</span></code> <strong>approval.</strong> A minor release
+adds the test-suite audit, the merge of <code class="docutils literal notranslate"><span class="pre">develop</span></code> into <code class="docutils literal notranslate"><span class="pre">main</span></code>, and its
+milestones: the next line’s opened before the release is published, and its own
+closed once it is (<a class="reference internal" href="#id1">Release Lines</a>). The bump moves <a class="reference internal" href="../pcapkit/index.html#pcapkit.__version__" title="pcapkit.__version__"><code class="xref py py-data docutils literal notranslate"><span class="pre">pcapkit.__version__</span></code></a>,
+with <code class="file docutils literal notranslate"><span class="pre">CITATION.cff</span></code> moved to match (<a class="reference internal" href="#the-version-bump">The Version Bump</a>). Everything else –
+the <code class="docutils literal notranslate"><span class="pre">v*</span></code> tag, the GitHub Release, the PyPI and Anaconda uploads, the <code class="docutils literal notranslate"><span class="pre">conda-*</span></code>
+tag and its commit to <code class="docutils literal notranslate"><span class="pre">main</span></code> – is produced by
 <code class="docutils literal notranslate"><span class="pre">.github/workflows/create-release.yml</span></code> and is never hand-made.</p>
 </div>
 <section id="release-lines">
@@ -808,17 +812,25 @@ re-checked against the code and the rules on <a class="reference internal" href=
 <li><p><strong>At a minor release, a test-suite audit</strong> runs beside the docs sweep, on the
 owner’s ask in review of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3147">#3147</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3146">#3146</a>), with its rules on
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3148">#3148</a>. It looks for slow, overlapping and mis-tiered tests and for copied
-setup. Its trims merge into <code class="docutils literal notranslate"><span class="pre">develop</span></code> as pull requests grouped by area, before
-<code class="docutils literal notranslate"><span class="pre">develop</span></code> merges into <code class="docutils literal notranslate"><span class="pre">main</span></code>. Each keeps the coverage of every <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>
-module it touches, and drops a test only when a named mutation shows another still
-catches what it guarded.</p></li>
+setup. Its trims land in <code class="docutils literal notranslate"><span class="pre">develop</span></code> before <code class="docutils literal notranslate"><span class="pre">develop</span></code> merges into <code class="docutils literal notranslate"><span class="pre">main</span></code>:
+straight to it where <a class="reference internal" href="maintenance.html#maintenance-direct-changes"><span class="std std-ref">a direct change</span></a> is
+allowed, and otherwise as pull requests grouped by area. Each keeps the coverage
+of every <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> module it touches, and drops a test only when a named
+mutation shows another still catches what it guarded.</p></li>
 <li><p><strong>At a minor release,</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> <strong>merges into</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>) through
 a pull request from <code class="docutils literal notranslate"><span class="pre">merge/develop-X.Y.0</span></code>, a copy of <code class="docutils literal notranslate"><span class="pre">develop</span></code> kept at its tip
 until the merge; Milestone reads that name as <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).
 The repository deletes a merged pull request’s head branch (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3693">#3693</a>), which
 removes the copy and leaves <code class="docutils literal notranslate"><span class="pre">develop</span></code>, so nothing is deleted by hand
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3737">#3737</a>).</p></li>
-<li><p><strong>The version-bump push</strong> (<a class="reference internal" href="#the-one-manual-step">The One Manual Step</a>) starts the release. The changelog
+<li><p><strong>At a minor release, the next line’s milestone opens</strong> by hand before the release
+is published, unless it is open already, with the rest of <a class="reference internal" href="conventions/process.html#process-release-scope"><span class="std std-ref">the line’s setup</span></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3860">#3860</a>). The reconcile the published release
+dispatches moves a line’s issues to <em>Todo</em> only once its milestone is open
+(<code class="docutils literal notranslate"><span class="pre">started_milestones</span></code> in <code class="file docutils literal notranslate"><span class="pre">util/project_status.py</span></code>), and Milestone creates
+no milestone: once this line’s closes, it gives new items the lowest open one above
+it (<code class="docutils literal notranslate"><span class="pre">target_milestone</span></code> in <code class="file docutils literal notranslate"><span class="pre">util/milestone.py</span></code>).</p></li>
+<li><p><strong>The version-bump push, which dates the release’s changelog entry</strong>
+(<a class="reference internal" href="#the-version-bump">The Version Bump</a>), starts the release. The changelog
 pull request merges no later than that push, since the release ships its run’s
 commit, whose <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> leads the release body.</p></li>
 <li><p><strong>At a minor release, the milestone closes once the release is published</strong>
@@ -826,8 +838,8 @@ commit, whose <code class="file docutils literal notranslate"><span class="pre">
 that moves the next line’s issues to <em>Todo</em> (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p></li>
 </ol>
 </section>
-<section id="the-one-manual-step">
-<h2>The One Manual Step<a class="headerlink" href="#the-one-manual-step" title="Link to this heading">¶</a></h2>
+<section id="the-version-bump">
+<h2>The Version Bump<a class="headerlink" href="#the-version-bump" title="Link to this heading">¶</a></h2>
 <p><code class="file docutils literal notranslate"><span class="pre">util/bump_version.py</span></code> bumps <a class="reference internal" href="../pcapkit/index.html#pcapkit.__version__" title="pcapkit.__version__"><code class="xref py py-data docutils literal notranslate"><span class="pre">pcapkit.__version__</span></code></a>; its docstring is the
 authority. Given the current version, read from <code class="docutils literal notranslate"><span class="pre">pcapkit/__init__.py</span></code> through
 <a class="reference external" href="https://docs.python.org/3/library/ast.html#module-ast" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">ast</span></code></a> rather than by importing <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>, it works out the next one under
@@ -856,6 +868,20 @@ every module the crawl wrote under <code class="docutils literal notranslate"><s
 <p>The steps of a <code class="docutils literal notranslate"><span class="pre">vendor-update</span></code> run, from the crawl to the push:</p>
 <pre  class="mermaid">
         flowchart TD
+    accTitle: The Steps of a vendor-update Run
+    accDescr {
+        Flowchart: Update Vendor crawls the registries, and the regenerated tree is
+        tested. A test that finishes sends its failing modules back to HEAD's copy,
+        and one that fails or times out discards the untested const changes. Verify
+        Changed files then commits nothing where nothing changed. Otherwise Classify
+        Changed files runs vendor_code_changed.py: a change to comments and
+        docstrings alone is committed as documentation with no bump, or held,
+        committing nothing, when its own documentation commit raised it, and any
+        other change, or the step failing, runs Bump Version, util/bump_version.py,
+        then Commit changes, new const modules included. Push changes pushes either
+        commit to main, except on a manual run.
+    }
+
     CRAWL[&quot;Update Vendor&lt;br/&gt;crawls the registries&quot;] --&gt; TEST{&quot;Test the regenerated&lt;br/&gt;tree: finished?&quot;}
     TEST --&gt;|&quot;yes: failing modules go&lt;br/&gt;back to HEAD's copy&quot;| VERIFY
     TEST --&gt;|&quot;no: failed or timed out&quot;| DISCARD[&quot;Discard untested const changes&quot;]
@@ -881,6 +907,25 @@ advances a <code class="docutils literal notranslate"><span class="pre">devN</sp
 commit to <code class="docutils literal notranslate"><span class="pre">main</span></code> that sets <code class="docutils literal notranslate"><span class="pre">__version__</span></code> in <code class="file docutils literal notranslate"><span class="pre">pcapkit/__init__.py</span></code> and
 <code class="file docutils literal notranslate"><span class="pre">CITATION.cff</span></code>’s <code class="docutils literal notranslate"><span class="pre">version</span></code> and <code class="docutils literal notranslate"><span class="pre">date-released</span></code>, the latter to the commit’s
 UTC date, and checks that <code class="file docutils literal notranslate"><span class="pre">conda/build</span></code> reads <code class="docutils literal notranslate"><span class="pre">0</span></code>, as the script would leave it.</p>
+<p><strong>The same commit dates the release’s changelog entry</strong>, which reads <code class="docutils literal notranslate"><span class="pre">unreleased</span></code>
+until then, with the commit’s UTC date, as <code class="docutils literal notranslate"><span class="pre">date-released</span></code> (JarryShaw/DictDumper#268,
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3892">#3892</a>):</p>
+<ul class="simple">
+<li><p><code class="file docutils literal notranslate"><span class="pre">docs/source/changelog/&lt;version&gt;.rst</span></code>’s title goes from
+<code class="docutils literal notranslate"><span class="pre">&lt;version&gt;</span> <span class="pre">--</span> <span class="pre">unreleased</span></code> to <code class="docutils literal notranslate"><span class="pre">&lt;version&gt;</span> <span class="pre">--</span> <span class="pre">YYYY-MM-DD</span></code>;</p></li>
+<li><p>the version’s line in <code class="file docutils literal notranslate"><span class="pre">docs/source/changelog.rst</span></code> goes from <code class="docutils literal notranslate"><span class="pre">(unreleased)</span></code> to
+<code class="docutils literal notranslate"><span class="pre">(YYYY-MM-DD)</span></code>;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">util/changelog_md.py</span></code> regenerates <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> from the entry.</p></li>
+</ul>
+<p>The entry is dated before the release starts, since the release ships its run’s commit,
+whose <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> the source distribution carries and the release body leads
+with. Nothing fails an undated entry, as <code class="docutils literal notranslate"><span class="pre">github</span></code>’s “Select release body” step only
+warns (below), but <code class="file docutils literal notranslate"><span class="pre">tests/project/test_changelog_md.py</span></code> fails a half-dated one,
+where a version’s line disagrees with its page’s title or <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> is stale.</p>
+<p><strong>An</strong> <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> <strong>release’s commit also moves the supported versions in</strong>
+<code class="file docutils literal notranslate"><span class="pre">SECURITY.md</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3892">#3892</a>): the <code class="docutils literal notranslate"><span class="pre">current</span> <span class="pre">stable</span></code> row names the new <code class="docutils literal notranslate"><span class="pre">X.Y.x</span></code>
+line, and the <code class="docutils literal notranslate"><span class="pre">no</span> <span class="pre">longer</span> <span class="pre">patched</span></code> row the line before it and older. A patch release
+leaves the table as it is.</p>
 <p>The script is the manual entry point for the next counter: run
 <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">util/bump_version.py</span></code> and commit the result to <code class="docutils literal notranslate"><span class="pre">main</span></code>. While <code class="docutils literal notranslate"><span class="pre">main</span></code>’s
 version is a <code class="docutils literal notranslate"><span class="pre">.devN</span></code> one it only advances that counter (<code class="docutils literal notranslate"><span class="pre">1.6.0.dev2</span></code> to
@@ -1529,7 +1574,7 @@ attention, not that the release needs a hand-rolled recovery.</p>
             <ul>
 <li><a class="reference internal" href="#">Release Process</a><ul>
 <li><a class="reference internal" href="#release-lines">Release Lines</a></li>
-<li><a class="reference internal" href="#the-one-manual-step">The One Manual Step</a></li>
+<li><a class="reference internal" href="#the-version-bump">The Version Bump</a></li>
 <li><a class="reference internal" href="#ways-to-start-a-release">Ways to Start a Release</a></li>
 <li><a class="reference internal" href="#one-commit-per-release">One Commit per Release</a></li>
 <li><a class="reference internal" href="#the-release-app">The Release App</a></li>

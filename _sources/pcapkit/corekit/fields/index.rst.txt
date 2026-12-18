@@ -27,6 +27,16 @@ parsing or formatting a field value:
        nodeSpacing: 20
    ---
    flowchart TD
+       accTitle: The Field Class Hierarchy
+       accDescr {
+           Flowchart: FieldMeta is the metaclass of FieldBase, whose subclass Field is
+           the base of NumberField, _TextField, _IPField and user customisation.
+           FieldBase is also the base of the container fields, ListField and its
+           subclass OptionField, and of the miscellaneous fields NoValueField,
+           ConditionalField, PayloadField, SwitchField, SchemaField and
+           ForwardMatchField.
+       }
+
        A{{FieldMeta}} -.->|metaclass| B(FieldBase)
        B --> C(Field)
        C --> NumberField & _TextField & _IPField
@@ -77,6 +87,18 @@ address fields:
        nodeSpacing: 40
    ---
    flowchart TD
+       accTitle: Numerical, Text and IP Address Fields
+       accDescr {
+           Flowchart: Field is the base of NumberField, _TextField and _IPField.
+           NumberField is the base of the numerical fields Int64Field, Int32Field,
+           Int16Field, Int8Field, UInt64Field, UInt32Field, UInt16Field, UInt8Field,
+           BitmapField and EnumField, whose subclass is PortEnumField, _TextField of the
+           text fields BytesField, whose subclass is PaddingField, StringField and
+           BitField, and _IPField of the IP address fields _IPAddressField, the base of
+           IPv4AddressField and IPv6AddressField, and _IPInterfaceField, the base of
+           IPv4InterfaceField and IPv6InterfaceField.
+       }
+
        C(Field) --> NumberField & _TextField & _IPField
        NumberField --> numbers
        _TextField --> strings

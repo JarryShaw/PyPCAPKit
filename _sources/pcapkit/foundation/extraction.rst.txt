@@ -29,6 +29,24 @@ An extraction runs in this order:
      themeCSS: ".cluster-label div { max-width: none !important; }"
    ---
    flowchart TD
+       accTitle: The Extraction Lifecycle
+       accDescr {
+           Flowchart: Extractor(...) settles the engine, then make_name() sets the
+           input, output and format, raising FormatError for a format with no dumper.
+           Inside the constructor's try, it peeks the input's magic number, run() starts
+           the chosen engine, or the built-in one the magic number names, engine.run()
+           reads the file header and _open_output() opens the output writer, then under
+           auto record_frames() calls read_frame() until EOF, and otherwise the caller
+           drives it with next(extractor) or extractor(). engine.read_frame() gives a
+           frame, which takes the steps in the graph below, or, on EOFError or
+           StopIteration, an ExtractionWarning that EOF is reached, reading on under
+           stream.no_eof while the input is still producing, and else _cleanup()
+           finishes every flow tracer, closes the input if this class opened it and
+           closes the engine. A raise inside the try, or from read_frame() under auto,
+           calls _cleanup(failed=True) and is re-raised, the input and engine released
+           and tracing not finished.
+       }
+
        INIT["Extractor(...)"]
        SEL["settle the engine<br/>see the selection graph"]
        NAME["make_name(): input,<br/>output and format<br/>FormatError for a format<br/>with no dumper"]
@@ -87,6 +105,17 @@ through these steps; a third-party engine implements its own:
      themeCSS: ".cluster-label div { max-width: none !important; }"
    ---
    flowchart TD
+       accTitle: Per-Frame Steps
+       accDescr {
+           Flowchart: in the built-in engines, each frame engine.read_frame() gives is
+           parsed under layer= and protocol=, counted, then passed to the verbose
+           callback. Under dump it is written, a file per frame under dump.files, else
+           to the one output, under reassembly the engine's toolkit adapters feed each
+           enabled reassembler, under traceflow each enabled flow tracer, and under
+           store it is kept in .frame, then read on under auto, or else returned to the
+           caller.
+       }
+
        RF["engine.read_frame()"]
        NEXT["the frame: read on<br/>under auto, else<br/>returned to the caller"]
 

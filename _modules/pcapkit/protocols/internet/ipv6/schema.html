@@ -769,6 +769,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.misc</span><span class="w"> </span><span class="kn">import</span> <span class="n">PayloadField</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.numbers</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnumField</span><span class="p">,</span> <span class="n">UInt8Field</span><span class="p">,</span> <span class="n">UInt16Field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.fields.strings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BitField</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ext_len</span><span class="w"> </span><span class="kn">import</span> <span class="n">ext_len_to_octets</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.jumbogram</span><span class="w"> </span><span class="kn">import</span> <span class="n">jumbo_payload_length</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span><span class="p">,</span> <span class="n">schema_final</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.logging</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPHINX_TYPE_CHECKING</span>
@@ -907,7 +908,7 @@
 <div class="viewcode-block" id="jumbogram_errors">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/internet/ipv6.html#pcapkit.protocols.internet.ipv6.schema.jumbogram_errors">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">jumbogram_errors</span><span class="p">(</span><span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="nb">next</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">,</span>  <span class="c1"># pylint: disable=redefined-builtin</span>
-                     <span class="n">fragment</span><span class="p">:</span> <span class="s1">'Optional[Callable[[], bool]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[str, ...]'</span><span class="p">:</span>
+                     <span class="n">fragment</span><span class="p">:</span> <span class="s1">'Optional[Callable[[], bool]]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">cut</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[str, ...]'</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Name each error :rfc:`2675#section-3` has a receiver detect in an IPv6 packet.</span>
 
 <span class="sd">    The four errors that section lists for a node that understands the Jumbo</span>
@@ -932,16 +933,26 @@
 <span class="sd">            engine walks it, has a Fragment header; called only for a packet</span>
 <span class="sd">            carrying the option, so a caller walks the chain only for those.</span>
 <span class="sd">            :data:`None` leaves the last error out.</span>
+<span class="sd">        cut: Whether ``data`` ends at a cut, as a packet parsed on its own</span>
+<span class="sd">            does (:issue:`2880`), so that a Hop-by-Hop Options header it ends</span>
+<span class="sd">            inside may hold the option past it, and is not taken to lack one</span>
+<span class="sd">            (:issue:`3870`).</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        The errors the packet makes, if any.</span>
 
 <span class="sd">    .. versionadded:: 1.10.0</span>
 
+<span class="sd">    .. versionchanged:: 1.12.1</span>
+
+<span class="sd">       Takes ``cut`` (:issue:`3870`).</span>
+
 <span class="sd">    """</span>
     <span class="n">jumbo</span> <span class="o">=</span> <span class="n">jumbo_payload_length</span><span class="p">(</span><span class="nb">next</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">jumbo</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">length</span> <span class="ow">and</span> <span class="nb">next</span> <span class="o">==</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">HOPOPT</span><span class="p">:</span>
+        <span class="c1"># NOTE: The scan reads the octets captured alone, so a cut inside the header may hide the option (#3870).</span>
+        <span class="n">hidden</span> <span class="o">=</span> <span class="n">cut</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">ext_len_to_octets</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">length</span> <span class="ow">and</span> <span class="nb">next</span> <span class="o">==</span> <span class="n">Enum_TransType</span><span class="o">.</span><span class="n">HOPOPT</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">hidden</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">(</span><span class="s1">'Payload Length 0 and a Hop-by-Hop Options header with no Jumbo Payload option'</span><span class="p">,)</span>
         <span class="k">return</span> <span class="p">()</span>
     <span class="n">errors</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[str]</span>
