@@ -18,7 +18,7 @@ Tick the [commit type](https://github.com/JarryShaw/PyPCAPKit/blob/main/CONTRIBU
 - [ ] `refactor` — changes neither behaviour nor performance
 - [ ] `test` — tests only
 - [ ] `docs` — documentation only
-- [ ] `ci` — workflows or build tooling
+- [ ] `ci` — changes CI or workflow configuration
 - [ ] `release` — bumps the version or rolls up a distribution
 - [ ] `chore` — anything else
 
@@ -26,6 +26,6 @@ Tick the [commit type](https://github.com/JarryShaw/PyPCAPKit/blob/main/CONTRIBU
 
 ---
 
-### Description of your *pull request* and other information
+### Description of Your *Pull Request* and Other Information
 
 &emsp; Explanation of your *pull request* goes here: its purpose and effect, and the context and examples a reviewer needs.

@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: false
 
 # One Discussions category holds every report with no pull request to comment
-# on, one thread per job.
+# on, one thread per report.
 env:
   REPORT_CATEGORY: CI reports
 

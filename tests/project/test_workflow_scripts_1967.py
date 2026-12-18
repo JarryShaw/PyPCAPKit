@@ -114,6 +114,16 @@ class TestClassifyChanges(_Scratch):
                          "Not this workflow's own pull_request run: everything runs.\ncode=true\ntest-only=false\n")
         self.assertEqual(output.read_text(encoding='utf-8'), 'earlier=1\ncode=true\ntest-only=false\n')
 
+    def test_an_unset_own_pr_is_code(self) -> None:
+        # #3893: it fails safe, as on another event, rather than raising.
+        output = self.tmp / 'output'
+        env = {key: value for key, value in os.environ.items() if key != 'OWN_PR'}
+        env['GITHUB_OUTPUT'] = str(output)
+        result = subprocess.run([sys.executable, str(UTIL / 'classify_changes.py')], cwd=self.tmp,  # nosec: B603
+                                env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(300))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(output.read_text(encoding='utf-8'), 'code=true\ntest-only=false\n')
+
     def test_an_unreadable_diff_warns_and_is_code(self) -> None:
         if shutil.which('git') is None:  # pragma: no cover
             self.skipTest('git is not available')

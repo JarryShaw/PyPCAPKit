@@ -520,6 +520,9 @@ a version whose tag names another commit (`One Commit per Release`_):
   (:issue:`3691`), are not counted. This job is
   already idempotent (``skip-existing: true`` on every upload step), so the
   check exists only to save the cost of the build matrix, not for correctness.
+  After the GitHub upload, :file:`util/index_listed.py` reads PyPI's simple
+  API, retrying for its lag, and fails a leg whose files it does not list by
+  name: ``skip-existing`` passes a refused upload too (:issue:`3893`).
 * ``conda`` compares Anaconda's count against the expected one -- the one
   ``noarch`` file (:issue:`3133`) -- as the same kind of job-level cost saver,
   which ``conda-build`` reads too, so a complete release builds and installs
@@ -531,7 +534,8 @@ a version whose tag names another commit (`One Commit per Release`_):
 
 These evidence checks all run inside ``version_check``, curling PyPI's and
 Anaconda's public, unauthenticated JSON APIs; the second Anaconda check runs
-inside ``conda`` itself, against the same Anaconda endpoint.
+inside ``conda`` itself, against the same Anaconda endpoint, and the PyPI
+listing check inside ``pypi``.
 
 The PyPI and Anaconda counts are of the tiers the version was released with.
 Until its ``v*`` tag exists, that is this run's

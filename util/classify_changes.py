@@ -4,7 +4,7 @@
 The ``Classify the diff`` step of the ``changes`` job in
 :file:`.github/workflows/unit-tests.yml`, :file:`.github/workflows/experimental.yml`
 and :file:`.github/workflows/python-compatibility.yml` runs
-``python3 util/classify_changes.py`` in the checkout and writes two outputs to
+``python3 util/classify_changes.py`` in the checkout and writes these outputs to
 ``$GITHUB_OUTPUT``:
 
 ``code``
@@ -83,7 +83,7 @@ def kind(path: 'str') -> 'str':
 def main() -> 'int':
     """Classify ``HEAD^1..HEAD`` and append ``code=...`` and ``test-only=...`` to ``$GITHUB_OUTPUT``; the exit status."""
     code, test_only = 'true', 'false'
-    if os.environ['OWN_PR'] != 'true':
+    if os.environ.get('OWN_PR') != 'true':
         print("Not this workflow's own pull_request run: everything runs.")
     else:
         # -z: names are NUL-terminated, so a name holding whitespace

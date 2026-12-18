@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Post a run's report to its job's thread in a Discussions category (#2030).
+"""Post a run's report to its thread in a Discussions category (#2030).
 
 The ``Post the report to Discussions`` step of each workflow's ``discussion``
 job, :file:`.github/workflows/ci-timing.yml`'s and
@@ -13,9 +13,11 @@ with ``GITHUB_REPOSITORY`` and ``GH_TOKEN`` in the environment. ``FILE`` is the
 Markdown report the reporting job wrote, and ``STATUS``, one of :data:`STATUSES`,
 how the run ended: a job's ``result``, or ``warning`` for a run that passed with
 warnings. A report with no pull request to comment on goes here, whatever started
-its run. One category holds every report, and each job has one thread in it,
-found by its exact title, written ``<workflow file stem>: <job or report name>``,
-as in ``ci-timing: weekly CI timing report``. So the script:
+its run. One category holds every report, one thread per report, found by its
+exact title, written ``<workflow file stem>: <report name>``, as in
+``ci-timing: weekly CI timing report``; CI Reports keys a relayed run's thread on
+its workflow, branch and mode, as ``unit-tests: develop push runs``. So the
+script:
 
 * resolves the repository's node id and the category's id by name, through
   ``gh api graphql``, so no id is written down anywhere;
@@ -271,7 +273,7 @@ def main(argv: 'Optional[list[str]]' = None) -> 'int':
     """Read the arguments and the report, and post it; the exit status, 0 unless the arguments are bad."""
     parser = argparse.ArgumentParser(description=__doc__.split('\n', 1)[0])
     parser.add_argument('--category', required=True, help='the Discussions category, by name')
-    parser.add_argument('--title', required=True, help="the job's thread, by its exact title")
+    parser.add_argument('--title', required=True, help="the report's thread, by its exact title")
     parser.add_argument('--report', required=True, type=pathlib.Path, help='the Markdown report to post')
     parser.add_argument('--mode', required=True, choices=MODES, help='scheduled posts every run; push, see above')
     parser.add_argument('--status', required=True, choices=STATUSES, help='how the run ended')
