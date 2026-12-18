@@ -229,6 +229,31 @@ class NestedHoldTests(unittest.TestCase):
                 DHCPv6(query, len(query))
         self.assertEqual(messages(caught, 'invalid domain name'), [])
 
+    def test_pypcapfile_trial_holds_for_a_parser_that_opts_out(self) -> None:
+        import unittest.mock
+
+        from pcapkit.protocols.internet.ipv4.protocol import IPv4
+        from pcapkit.toolkit.pypcapfile import _default_accepts
+
+        def ipv4(options: bytes) -> bytes:
+            return struct.pack('!BBHHHBBH4s4s', 0x45 + len(options) // 4, 0, 20 + len(options),
+                               0, 0, 64, 6, 0, bytes([127, 0, 0, 1]), bytes([127, 0, 0, 2])) + options
+
+        # NOTE: Opted out, IPv4 holds nothing itself, so the trial's own hold is all that drops a
+        # rejected header's warnings (#2526) and reports a kept one's (#3945).
+        rejected = ipv4(bytes.fromhex('8205ab0000' '072804'))  # Security warns, then Record Route overruns
+        kept = ipv4(bytes.fromhex('8205ab0000') + bytes(3))
+        with unittest.mock.patch.object(IPv4, '__hold_warnings__', False):
+            for header, answer, reported in ((rejected, False, []),
+                                             (kept, True, ['IPv4: [OptNo 130] invalid format: remaining data'])):
+                with self.subTest(answer=answer):
+                    _default_accepts.cache_clear()
+                    with warnings.catch_warnings(record=True) as caught:
+                        warnings.simplefilter('always')
+                        self.assertIs(_default_accepts('IPv4', header), answer)
+                    self.assertEqual(messages(caught, 'IPv4: '), reported)
+        _default_accepts.cache_clear()
+
 
 if __name__ == '__main__':
     unittest.main()
