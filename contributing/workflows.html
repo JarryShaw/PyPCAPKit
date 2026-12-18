@@ -3173,7 +3173,7 @@ could reuse it. A deploy-key push goes over ssh and needs none. The <code class=
 <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">auth</span> <span class="pre">setup-git</span></code>, which makes <strong class="program">gh</strong> git’s credential helper, reading
 the token from <code class="docutils literal notranslate"><span class="pre">GH_TOKEN</span></code> rather than from disk.</p></li>
 <li><p><strong>A cap on every job.</strong> Each job that runs steps sets <code class="docutils literal notranslate"><span class="pre">timeout-minutes</span></code>, measured
-from recent runs, where GitHub’s default is six hours. A job that publishes, or
+from its past runs, where GitHub’s default is six hours. A job that publishes, or
 that a publish waits on, has a generous cap, since one that fires mid-publish
 leaves a partial release. A job-level <code class="docutils literal notranslate"><span class="pre">uses:</span></code> cannot take one, so it calls a
 workflow held to the same rule.</p></li>

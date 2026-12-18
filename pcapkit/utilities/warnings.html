@@ -896,8 +896,9 @@ follows the thread, not the frame.</p>
 it keeps, whose warnings an enclosing trial parse keeps or drops with its
 layer (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3791">#3791</a>), and drops what it holds so far with <code class="xref py py-meth docutils literal notranslate"><span class="pre">clear()</span></code>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>). With <code class="docutils literal notranslate"><span class="pre">discard_on_error</span></code>, an <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">Exception</span></code></a> leaving the
-block drops the warnings the block holds, as the <code class="docutils literal notranslate"><span class="pre">unpack</span></code> of HIP, TCP and
-IPv4 does for a header it refuses (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3868">#3868</a>).</p>
+block drops the warnings the block holds, as the <code class="docutils literal notranslate"><span class="pre">unpack</span></code> of HIP, TCP,
+IPv4, HOPOPT and IPv6-Opts does for a header it refuses (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3868">#3868</a>,
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3884">#3884</a>).</p>
 </div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.utilities.warnings.hold_warnings.discard">

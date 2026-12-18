@@ -1037,8 +1037,9 @@
 <span class="sd">       it keeps, whose warnings an enclosing trial parse keeps or drops with its</span>
 <span class="sd">       layer (:issue:`3791`), and drops what it holds so far with :meth:`clear`</span>
 <span class="sd">       (:issue:`3871`). With ``discard_on_error``, an :exc:`Exception` leaving the</span>
-<span class="sd">       block drops the warnings the block holds, as the ``unpack`` of HIP, TCP and</span>
-<span class="sd">       IPv4 does for a header it refuses (:issue:`3868`).</span>
+<span class="sd">       block drops the warnings the block holds, as the ``unpack`` of HIP, TCP,</span>
+<span class="sd">       IPv4, HOPOPT and IPv6-Opts does for a header it refuses (:issue:`3868`,</span>
+<span class="sd">       :issue:`3884`).</span>
 
 <span class="sd">    """</span>
 
