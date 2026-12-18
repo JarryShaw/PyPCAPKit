@@ -1699,11 +1699,13 @@ class TestTheWorkflow(unittest.TestCase):
         self.assertEqual(job['needs'], 'detect')
         checkout = next(step for step in job['steps'] if str(step.get('uses', '')).startswith('actions/checkout@'))
         self.assertEqual(checkout['with'], {'ref': '${{ github.sha }}', 'fetch-depth': 0,
-                                            'token': '${{ steps.app.outputs.token }}'})
+                                            'token': '${{ steps.app.outputs.token }}', 'persist-credentials': False})
         self.assertNotIn('git push', WORKFLOW.read_text(encoding='utf-8'))
         publish = self.step('pr', 'Push the proposal and open or update its pull request')
-        self.assertEqual(publish['run'].split(), ['python3', 'util/update_python_versions.py', 'publish',
-                                                  '"$RUNNER_TEMP/proposal"'])
+        # #3861: the checkout keeps no token, so gh hands git the App's.
+        self.assertEqual(publish['run'].splitlines(), ['gh auth setup-git',
+                                                       'python3 util/update_python_versions.py publish '
+                                                       '"$RUNNER_TEMP/proposal"'])
         self.assertEqual(publish['env']['GH_TOKEN'], '${{ steps.app.outputs.token }}')
         self.assertEqual(updater().BRANCH, 'bot/python-versions')
         self.assertEqual(updater().BASE, 'main')

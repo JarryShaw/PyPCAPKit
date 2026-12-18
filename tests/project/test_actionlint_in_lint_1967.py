@@ -15,7 +15,8 @@ workflows use YAML anchors, which 1.7.7 cannot read.
   failed setup does not skip it.
 * :class:`TestTheIgnores` pins each ``-ignore`` pattern to the false positive it
   exists for, so a blanket pattern fails here, and checks that a workflow still
-  uses the key or the type, so the pattern goes when it does.
+  uses the key or the type, given alone or in a sequence, so the pattern goes
+  when it does.
 
 """
 
@@ -41,8 +42,9 @@ MINIMUM = (1, 7, 12)
 #: Each ``-ignore`` pattern the step may pass, with a message it must hide and
 #: messages it must not. A pattern is matched against the message alone.
 IGNORES = {
-    # rhysd/actionlint#657: GitHub documents ``concurrency.queue``, which
-    # project-status.yml sets; no actionlint release knows the key yet.
+    # GitHub documents ``concurrency.queue``, which project-status.yml and
+    # milestone.yml set; actionlint 1.7.12 does not know the key
+    # (rhysd/actionlint#657; rhysd/actionlint#654 proposes a fix).
     r'^unexpected key "queue" for "concurrency" section\.': (
         'unexpected key "queue" for "concurrency" section. expected one of '
         '"cancel-in-progress", "group"',
@@ -54,7 +56,7 @@ IGNORES = {
         ),
     ),
     # GitHub documents ``status_changed`` for ``issues``, which project-status.yml
-    # listens for (#3558); no actionlint release knows the type yet.
+    # listens for (#3558); actionlint 1.7.12 does not know the type.
     r'^invalid activity type "status_changed" for "issues" Webhook event\.': (
         'invalid activity type "status_changed" for "issues" Webhook event. available types are '
         '"assigned", "closed"',
@@ -84,10 +86,20 @@ def step() -> 'dict[str, Any]':
 
 
 def issues_types(workflow: 'dict[str, Any]') -> 'list[str]':
-    """The activity types of ``workflow``'s ``issues`` trigger, if it has one."""
+    """The activity types of ``workflow``'s ``issues`` trigger, if it has one.
+
+    ``types`` may be one type as a string, which actionlint checks as it does a sequence.
+
+    """
     events = workflow.get('on', workflow.get(True)) or {}
     issues = events.get('issues') if isinstance(events, dict) else None
-    return list((issues or {}).get('types') or [])
+    types = (issues or {}).get('types') or []
+    return [types] if isinstance(types, str) else list(types)
+
+
+def listeners(workflows: 'dict[str, dict[str, Any]]') -> 'list[str]':
+    """The names of ``workflows`` whose ``issues`` trigger listens for ``status_changed``."""
+    return sorted(name for name, workflow in workflows.items() if 'status_changed' in issues_types(workflow))
 
 
 def concurrency_keys(workflow: 'dict[str, Any]') -> 'set[str]':
@@ -176,9 +188,17 @@ class TestTheIgnores(unittest.TestCase):
         self.assertTrue(users, 'no workflow sets concurrency.queue; drop its -ignore pattern from Lint')
 
     def test_a_workflow_still_listens_for_status_changed(self) -> None:
-        users = sorted(path.name for path in _workflows.WORKFLOWS.glob('*.yml')
-                       if 'status_changed' in issues_types(_workflows.load(path)))
+        users = listeners({path.name: _workflows.load(path) for path in _workflows.WORKFLOWS.glob('*.yml')})
         self.assertTrue(users, 'no workflow listens for issues status_changed; drop its -ignore pattern from Lint')
+
+    def test_a_lone_type_is_read_whole(self) -> None:
+        """A string ``types`` is one type, not a sequence of its characters."""
+        for types, expected in (('status_changed', ['status_changed']),
+                                ('[opened, status_changed]', ['opened', 'status_changed'])):
+            workflow = _workflows.loads(f'on:\n  issues:\n    types: {types}\n')
+            with self.subTest(types=types):
+                self.assertEqual(issues_types(workflow), expected)
+                self.assertEqual(listeners({'listener.yml': workflow}), ['listener.yml'])
 
 
 if __name__ == '__main__':

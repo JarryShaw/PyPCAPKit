@@ -48,8 +48,8 @@ TITLES = {LINT: ('lint: weekly lint report', 'lint-report.md'),
 #: Every job's own ``permissions:`` but ``discussion``'s, and the top-level block,
 #: so that only ``discussion`` may write discussions (#2030).
 PERMISSIONS = {
-    LINT: {None: {'contents': 'read'}, 'lint': None},
-    PAGES: {None: {'contents': 'read'}, 'head': {'contents': 'read'}, 'deploy-pages': None,
+    LINT: {None: {}, 'lint': {'contents': 'read'}},
+    PAGES: {None: {}, 'head': {'contents': 'read'}, 'deploy-pages': {'contents': 'read'},
             'publish-pages': {'actions': 'read', 'contents': 'write'}},
 }
 #: Each ``discussion`` job's ``needs:`` and ``if:``.

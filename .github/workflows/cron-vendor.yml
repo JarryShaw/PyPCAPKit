@@ -54,6 +54,9 @@ jobs:
 
   vendor-update:
     runs-on: macos-latest
+    # #3861: `Test the regenerated tree`'s 50 minutes, and three times the
+    # slowest the other steps took, 9.90 minutes in job 152967254894.
+    timeout-minutes: 80
     # #1968: the deploy key is a `conda-tag` environment secret, readable only
     # by a job naming it. Keep it free of required reviewers, or every
     # scheduled bump waits for an approval. A manual run, which never pushes,
@@ -79,8 +82,9 @@ jobs:
     concurrency:
       group: ${{ github.event_name == 'workflow_dispatch' && format('repository-maintenance-{0}', github.run_id) || 'repository-maintenance' }}
       cancel-in-progress: false
+    # Pushes through the deploy key, not the run's token (#3861).
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Load maintenance deploy key
         if: github.event_name != 'workflow_dispatch'

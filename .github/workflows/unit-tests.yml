@@ -121,6 +121,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
         continue-on-error: ${{ matrix.ktlo == true }}
+        with:
+          persist-credentials: false
 
       # #3480: on a KTLO leg setup-python and the install are capped too, as
       # `Run unit tests` is (#3479), so a hang there fails as a warning rather
@@ -498,6 +500,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # See `unittest-ordering` below.
       - name: Read the Python versions
@@ -585,6 +589,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
         continue-on-error: ${{ matrix.ktlo == true }}
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: python
@@ -816,6 +822,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # Each interpreter is then reachable as `python3.X`. The KTLO ones get a
       # step of their own so that losing one cannot fail the job, first because
@@ -1189,6 +1197,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
         continue-on-error: ${{ matrix.ktlo == true }}
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: python
@@ -1532,6 +1542,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # `latest` from .github/python-versions.toml, read here rather than
       # through `python-versions`: see that job's comment.
@@ -1562,9 +1574,17 @@ jobs:
       # timing out. util/ci_timing.py flags a cell whose p90 reaches half of
       # it, and such a cell is split, as `project` (#2254), the rest of
       # `protocols` and `protocols/internet` (#3464) are.
+      # #3861: the cell's values through `env:`, not spliced into the script;
+      # `exclude` and `shard` each hold a flag and its value, or nothing.
       - name: Run tests/${{ matrix.leg }} and the root-level modules under plain unittest
         timeout-minutes: 20
-        run: python util/cap_file_size.py python util/run_unittest_leg.py ${{ matrix.leg }} ${{ matrix.exclude }} ${{ matrix.shard }} --verbose
+        env:
+          LEG: ${{ matrix.leg }}
+          EXCLUDE: ${{ matrix.exclude }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          read -ra flags <<< "$EXCLUDE $SHARD"
+          python util/cap_file_size.py python util/run_unittest_leg.py "$LEG" "${flags[@]}" --verbose
 
   # ``CHANGELOG.md`` is generated from the newest entry under
   # ``docs/source/changelog/`` by ``util/changelog_md.py``, and ``Create
@@ -1582,6 +1602,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # See `unittest-ordering` above.
       - name: Read the Python versions
@@ -1629,6 +1651,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
+          persist-credentials: false
 
       - name: Classify the diff
         id: classify
@@ -1679,6 +1702,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # See `unittest-ordering` above.
       - name: Read the Python versions
@@ -1744,7 +1769,9 @@ jobs:
       - name: Run tests/project and the root-level modules under plain unittest
         if: ${{ needs.changes.outputs.code == 'false' }}
         timeout-minutes: 18
-        run: python util/cap_file_size.py python util/run_unittest_leg.py project --part ${{ matrix.part }} --verbose --stall-dump 1020
+        env:
+          PART: ${{ matrix.part }}
+        run: python util/cap_file_size.py python util/run_unittest_leg.py project --part "$PART" --verbose --stall-dump 1020
 
       - name: Run the other tests that read docs/ or Markdown
         if: ${{ needs.changes.outputs.code == 'false' && matrix.part == 1 }}
@@ -1763,6 +1790,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:

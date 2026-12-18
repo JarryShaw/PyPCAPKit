@@ -23,8 +23,8 @@ on:
   pull_request:
     branches: [main, develop]
 
-permissions:
-  contents: read
+# #3861: no scopes by default. Each job declares the ones it needs.
+permissions: {}
 
 # A newer commit supersedes a run (#1903), which is skipped or stopped, never
 # cancelled (#1938), since GitHub counts a cancelled check against its commit
@@ -95,6 +95,8 @@ jobs:
     if: ${{ !cancelled() && needs.current.outputs.current != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     outputs:
       experimental: ${{ steps.read.outputs.experimental }}
       # #1938: the watcher's own interpreter, apart from the leg's.
@@ -124,6 +126,8 @@ jobs:
     if: ${{ !cancelled() && needs.current.outputs.current != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     outputs:
       code: ${{ steps.classify.outputs.code }}
       test-only: ${{ steps.classify.outputs.test-only }}
@@ -132,6 +136,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
+          persist-credentials: false
 
       - name: Classify the diff
         id: classify
@@ -194,6 +199,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
         continue-on-error: true
+        with:
+          persist-credentials: false
 
       # #1958: these legs run the `ALL` test tier alone, as `test`'s legs but
       # `latest` do. The runner's own `python3` asks tests/_tiers.py before
@@ -663,6 +670,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 80
     continue-on-error: true
+    permissions:
+      contents: read
     env:
       ANNOTATION_LEVEL: warning
 
@@ -680,6 +689,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
         continue-on-error: true
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: python

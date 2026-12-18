@@ -505,11 +505,10 @@ POSTERS = (
      'vendor-report.md'),
 )
 #: Every job's own ``permissions:`` but ``discussion``'s, and the top-level block,
-#: so that only ``discussion`` may write discussions (#2030); ``None`` for a job
-#: with none of its own.
+#: so that only ``discussion`` may write discussions (#2030).
 PERMISSIONS = {
-    'ci-timing.yml': {None: {'actions': 'read', 'contents': 'read'}, 'report': None},
-    'cron-vendor.yml': {None: {}, 'head': {'contents': 'read'}, 'vendor-update': {'contents': 'write'}},
+    'ci-timing.yml': {None: {}, 'report': {'actions': 'read', 'contents': 'read'}},
+    'cron-vendor.yml': {None: {}, 'head': {'contents': 'read'}, 'vendor-update': {'contents': 'read'}},
 }
 POSTER = {'contents': 'read', 'discussions': 'write'}
 FIRST_PARTY = ('actions/checkout', 'actions/download-artifact', 'actions/upload-artifact')

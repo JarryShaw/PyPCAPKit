@@ -60,6 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
+          persist-credentials: false
 
       - name: Classify the diff
         id: classify
@@ -120,6 +121,8 @@ jobs:
         id: checkout
         if: ${{ needs.changes.outputs.light != 'true' }}
         continue-on-error: ${{ matrix.ktlo == true }}
+        with:
+          persist-credentials: false
 
       # Every later step waits on this one's `outcome`, so on a light diff,
       # where it skips, they skip too.

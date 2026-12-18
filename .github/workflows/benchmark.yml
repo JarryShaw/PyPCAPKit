@@ -52,8 +52,8 @@ on:
         type: string
         default: ''
 
-permissions:
-  contents: read
+# #3861: no scopes by default. Each job declares the ones it needs.
+permissions: {}
 
 # One run per runner at a time; dispatches on different runners still run side
 # by side, which is how two runners are compared.
@@ -73,6 +73,8 @@ jobs:
     name: Read the Python versions
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     outputs:
       engine-supported: ${{ steps.read.outputs.engine-supported }}
       engine-ktlo: ${{ steps.read.outputs.engine-ktlo }}
@@ -104,6 +106,8 @@ jobs:
     # room for that or a busy host, and stops a hung extraction in an hour and
     # a half rather than at the six-hour job limit.
     timeout-minutes: 90
+    permissions:
+      contents: read
     strategy:
       matrix:
         os: [ "${{ inputs.runner || 'ubuntu-26.04-arm' }}" ]

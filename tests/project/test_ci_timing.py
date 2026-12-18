@@ -2239,9 +2239,8 @@ class TestReviewWorkflow(unittest.TestCase):
                 self.assertNotRegex(self.code, rf'(?m)^  {trigger}:')
 
     def test_permissions_are_read_only(self) -> 'None':
-        """But for the ``discussion`` job's ``discussions: write``, pinned in test_discussion_report_2030."""
-        block = re.search(r'(?ms)^permissions:\n(.*?)(?=^\S)', self.code).group(1)
-        self.assertEqual(sorted(block.split()), ['actions:', 'contents:', 'read', 'read'])
+        """No scope at the top (#3861), and no write but ``discussion``'s, pinned in test_discussion_report_2030."""
+        self.assertRegex(self.code, r'(?m)^permissions: \{\}\s*$')
         self.assertEqual(re.findall(r'(?m)^\s+([\w-]+):\s*write\s*$', self.code), ['discussions'])
 
     def test_the_job(self) -> 'None':
@@ -2274,7 +2273,8 @@ class TestReviewWorkflow(unittest.TestCase):
         data = yaml.safe_load(self.text)
         # PyYAML reads the bare key ``on`` as the boolean True.
         self.assertEqual(sorted(data[True]), ['schedule', 'workflow_dispatch'])
-        self.assertEqual(data['permissions'], {'actions': 'read', 'contents': 'read'})
+        self.assertEqual(data['permissions'], {})
+        self.assertEqual(data['jobs']['report']['permissions'], {'actions': 'read', 'contents': 'read'})
         self.assertEqual(data['jobs']['report']['timeout-minutes'], 40)
 
 

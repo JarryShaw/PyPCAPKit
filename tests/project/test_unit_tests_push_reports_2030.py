@@ -259,7 +259,8 @@ class TestTheJobs(unittest.TestCase):
         for name in (name for files in REPORTED.values() for name in files):
             spec = load(name)
             with self.subTest(workflow=name):
-                self.assertEqual(spec['permissions'], {'contents': 'read'})
+                # #3861: experimental.yml's jobs grant their own.
+                self.assertEqual(spec['permissions'], {} if name == 'experimental.yml' else {'contents': 'read'})
                 for job_id, job in spec['jobs'].items():
                     scopes = job.get('permissions') or {}
                     self.assertNotIn('write', json.dumps(scopes), job_id)
