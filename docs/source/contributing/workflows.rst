@@ -2368,6 +2368,33 @@ and when :file:`.github/dependabot.yml` drops the ``github-actions`` ecosystem.
 ``pinned()`` and ``versions()`` in :file:`tests/_workflows.py` read a pin, for a test
 that names a particular action.
 
+.. _Workflow Hardening:
+
+Workflow Hardening (:issue:`3861`)
+----------------------------------
+
+Every workflow follows these rules, which
+:file:`tests/project/test_workflow_hardening_3861.py` checks:
+
+* **No persisted token.** Each ``actions/checkout`` sets ``persist-credentials:
+  false``, keeping the job's token out of :file:`.git/config`, where any later step
+  could reuse it. A deploy-key push goes over ssh and needs none. The ``pr`` jobs of
+  `Python Versions`_ and Issue and PR Kinds push with the release App's token after
+  ``gh auth setup-git``, which makes :program:`gh` git's credential helper, reading
+  the token from ``GH_TOKEN`` rather than from disk.
+* **A cap on every job.** Each job that runs steps sets ``timeout-minutes``, measured
+  from recent runs, where GitHub's default is six hours. A job that publishes, or
+  that a publish waits on, has a generous cap, since one that fires mid-publish
+  leaves a partial release. A job-level ``uses:`` cannot take one, so it calls a
+  workflow held to the same rule.
+* **Scopes per job.** A workflow grants ``permissions: {}`` at the top and each job
+  the scopes it uses. Only Unit Tests and Cron Head, which are called, and Python
+  Compatibility grant ``contents: read`` at the top, and none of their jobs asks
+  for a write scope, since a called job may ask no more than its caller grants.
+* **No expression in a script.** A ``run:`` reads a value through ``env:``, never
+  through ``${{ }}`` in its text, where a branch name or a matrix value would
+  become code.
+
 Workflow Lint (:issue:`1967`)
 ------------------------------------------------------------------------------
 
@@ -2389,11 +2416,12 @@ script it flags. The step's run summary counts the findings by actionlint rule a
 by shellcheck code.
 
 The step's ``-ignore`` patterns, each matching a message, not a file, hide false
-positives that GitHub documents and no actionlint release knows yet:
-``concurrency.queue``, which ``project-status.yml`` and ``milestone.yml`` set
-(`rhysd/actionlint#657 <https://github.com/rhysd/actionlint/issues/657>`__), and the
-``issues`` event's ``status_changed`` type, which ``project-status.yml`` listens for.
-Each pattern goes once a release that knows it is pinned.
+positives on names GitHub documents and actionlint 1.7.12, the pinned release, does
+not know: ``concurrency.queue``, which ``project-status.yml`` and ``milestone.yml``
+set (reported in `rhysd/actionlint#657 <https://github.com/rhysd/actionlint/issues/657>`__,
+with a fix proposed in `rhysd/actionlint#654 <https://github.com/rhysd/actionlint/pull/654>`__),
+and the ``issues`` event's ``status_changed`` type, which ``project-status.yml``
+listens for. Each pattern goes once a pinned release knows it.
 
 :file:`tests/project/test_actionlint_in_lint_1967.py` fails when the step is gone,
 pins an older release or no checksum, unpacks before it verifies, passes an
@@ -2476,7 +2504,8 @@ docstring, rewrites the file and the prose these tests pin to it, and runs the
 audit modules on the result. Only when that changes something does ``pr``
 run, in ``release-app``, an environment with no reviewer. It mints a release App
 token (:doc:`releasing`, "The Release App") with contents and pull
-requests write, force-pushes ``bot/python-versions`` and opens or updates its
+requests write, force-pushes ``bot/python-versions`` through ``gh auth setup-git``,
+as its checkout keeps no token (`Workflow Hardening`_), and opens or updates its
 one pull request, whose body lists each move and why, the ``Compat`` contexts to
 change by hand in rulesets 23497679 (``main``) and 28079111 (``develop``), and
 every renamed check run. It never pushes ``main``, edits a ruleset or writes a
@@ -2513,9 +2542,9 @@ secret. It proposes nothing when the file is unchanged, or when the open pull
 request from ``bot/issue-pr-kinds`` already holds it, so an unmerged proposal is
 not re-pushed every week. Otherwise ``pr`` enters ``release-app``, mints a
 release App token with contents and pull requests write, as `Python Versions`_'s
-``pr`` does, and runs the script with ``--publish``: it commits the file on top of
-the commit ``detect`` read, force-pushes ``bot/issue-pr-kinds``, and opens that
-branch's one pull request if none is open. It never pushes ``main``, and a hand
+``pr`` does, and runs the script with ``--publish`` after ``gh auth setup-git``: it
+commits the file on top of the commit ``detect`` read, force-pushes
+``bot/issue-pr-kinds``, and opens that branch's one pull request if none is open. It never pushes ``main``, and a hand
 edit to the branch is replaced by the next proposal, so edit ``main`` instead.
 Where moving the branch would change a workflow file ``main`` changed since, which
 that token cannot push, it deletes the branch and pushes it afresh, which closes

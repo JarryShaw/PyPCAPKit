@@ -30,8 +30,8 @@ on:
   # published to gh-pages and no report is posted.
   workflow_dispatch:
 
-permissions:
-  contents: read
+# #3861: no scopes by default. Each job declares the ones it needs.
+permissions: {}
 
 # Keyed on the ref, unlike the validation workflows: this publishes a latest
 # state, not a verdict, so a pending build a newer push supersedes is rightly
@@ -80,6 +80,11 @@ jobs:
       ))
     concurrency: ci-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
     runs-on: macos-latest
+    # #3861: near three times the slowest seen, 9.17 minutes (job 154422624062).
+    timeout-minutes: 25
+    # A pull request's tree is built here, so it holds no write scope.
+    permissions:
+      contents: read
     steps:
       - name: Checkout 🛎️
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

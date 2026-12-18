@@ -34,8 +34,8 @@ on:
     - cron: '0 6 * * 6'
   workflow_dispatch:
 
-permissions:
-  contents: read
+# #3861: no scopes by default. Each job declares the ones it needs.
+permissions: {}
 
 # Only pull-request runs may be superseded (see unit-tests.yml): a shared group
 # drops a *pending* run when a newer one joins, so other events key on the run id.
@@ -53,14 +53,19 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     outputs:
       status: ${{ steps.run-report.outputs.status }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # One interpreter, not a matrix: these tools read the source, so more
-      # interpreters would only repeat the same findings. `latest` from
+      # interpreters would only repeat the same findings; pylint checks against
+      # the 3.8 floor through the Makefile's `--py-version` (#3862). `latest` from
       # .github/python-versions.toml, like every single-interpreter job (#1661).
       # To test a Python without C `_decimal`, use setup-python's build, which
       # has none: faking it via `sys.modules` crashes astroid (#1677).
@@ -158,6 +163,8 @@ jobs:
           exit "$status"
 
       # Last of the advisory steps as the slowest, so quick verdicts land first.
+      # Without pipefail a pipeline's status is uniq's, so an empty count is
+      # caught by its output, not its status (#3862).
       - name: pylint
         id: pylint
         continue-on-error: true
@@ -167,11 +174,11 @@ jobs:
           status=${PIPESTATUS[0]}
           set -e
 
+          classes=$(grep -oE ': [A-Z][0-9]{4}:' pylint.log | grep -oE '[A-Z]' | sort | uniq -c)
           {
             echo '### pylint'
             echo '```'
-            printf 'messages by class (C/E/R/W):\n'
-            grep -oE ': [A-Z][0-9]{4}:' pylint.log | grep -oE '[A-Z]' | sort | uniq -c || echo 'none'
+            printf 'messages by class (C/E/R/W):\n%s\n' "${classes:-none}"
             echo '```'
           } | tee -a "$RUNNER_TEMP/lint-summary.md" >> "$GITHUB_STEP_SUMMARY"
 
@@ -190,11 +197,12 @@ jobs:
       # file; Dependabot does not see it, so bump both together. The workflows'
       # YAML anchors need actionlint 1.7.10 or later.
       #
-      # Each `-ignore` hides a false positive the pinned actionlint does not
-      # know yet: `concurrency.queue`, a documented key (project-status.yml uses
-      # it; rhysd/actionlint#657, fixed by rhysd/actionlint#654), and the
-      # documented `status_changed` type of `issues`, which project-status.yml
-      # listens for (#3558). Drop each once a release that knows it is pinned.
+      # Each `-ignore` hides a false positive on a name GitHub documents and
+      # actionlint 1.7.12 does not know: `concurrency.queue`, which
+      # project-status.yml and milestone.yml set (reported in
+      # rhysd/actionlint#657; rhysd/actionlint#654 proposes a fix), and the
+      # `status_changed` type of `issues`, which project-status.yml listens for
+      # (#3558). Drop each once a pinned release knows it.
       - name: actionlint
         id: actionlint
         if: ${{ !cancelled() }}

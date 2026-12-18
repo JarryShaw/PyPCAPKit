@@ -44,7 +44,7 @@ from typing import TYPE_CHECKING
 from unittest import mock
 
 from tests import _workflows
-from tests._support import scale_timeout
+from tests._support import disable_git_maintenance, scale_timeout
 from tests.project.test_release_gates import evaluate_condition
 from util import stable_branch, sync_develop
 
@@ -201,14 +201,14 @@ class TestTheMerge(unittest.TestCase):
         home.mkdir()
         (home / '.gitconfig').write_text(
             '[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n'
-            '[maintenance]\n\tauto = false\n\tautoDetach = false\n'
-            '[gc]\n\tauto = 0\n\tautoDetach = false\n'
             '[user]\n\tname = Jarry Shaw\n\temail = jarryshaw@icloud.com\n', encoding='utf-8')
         self.env = {'PATH': os.environ.get('PATH', ''), 'HOME': str(home), 'XDG_CONFIG_HOME': str(home / '.config'),
                     'GIT_CONFIG_NOSYSTEM': '1', 'GIT_TERMINAL_PROMPT': '0', 'LC_ALL': 'C'}
         self.origin, self.seed, self.work = self.root / 'origin.git', self.root / 'seed', self.root / 'develop'
         self.git('init', '-q', '--bare', str(self.origin), cwd=self.root)
+        disable_git_maintenance(self.origin)
         self.git('clone', '-q', str(self.origin), str(self.seed), cwd=self.root)
+        disable_git_maintenance(self.seed)
         (self.seed / 'shared.txt').write_text('base\n', encoding='utf-8')
         self.git('add', '.')
         self.git('commit', '-qm', 'base')
@@ -216,6 +216,7 @@ class TestTheMerge(unittest.TestCase):
         self.develop = self.commit('develop', 'next.txt', 'next minor\n')
         self.main = self.commit('main', 'fix.txt', 'patch fix\n')
         self.git('clone', '-q', '--branch', 'develop', str(self.origin), str(self.work), cwd=self.root)
+        disable_git_maintenance(self.work)
         self.pushes = 0
 
     def git(self, *args: 'str', cwd: 'Optional[pathlib.Path]' = None) -> 'str':

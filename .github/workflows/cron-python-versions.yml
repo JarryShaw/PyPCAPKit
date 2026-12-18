@@ -256,6 +256,7 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
 
       - name: Download the proposal
         if: ${{ steps.key.outputs.set == 'true' }}
@@ -265,13 +266,17 @@ jobs:
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name python-versions-proposal
           --dir "$RUNNER_TEMP/proposal"
 
+      # #3861: `gh auth setup-git` makes gh git's credential helper, which reads
+      # the token from GH_TOKEN as git asks, so it is never written to disk.
       - name: Push the proposal and open or update its pull request
         if: ${{ steps.key.outputs.set == 'true' }}
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           APP_SLUG: ${{ steps.app.outputs.app-slug }}
           APP_BOT_ID: ${{ vars.RELEASE_APP_BOT_ID }}
-        run: python3 util/update_python_versions.py publish "$RUNNER_TEMP/proposal"
+        run: |
+          gh auth setup-git
+          python3 util/update_python_versions.py publish "$RUNNER_TEMP/proposal"
 
   # #2030: posts `detect`'s report, on `always()` so a run failed by the audit
   # or the script is posted too. Not after `pr`, whose pull request is its own

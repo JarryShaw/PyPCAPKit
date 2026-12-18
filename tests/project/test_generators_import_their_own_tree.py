@@ -35,7 +35,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from tests._support import scale_timeout
+from tests._support import GIT_MAINTENANCE_OFF_OPTIONS, scale_timeout
 
 #: Test tier (#1958): checks that each generator imports its own tree; make_samples.py
 #: runs the generators on every integration leg.
@@ -59,7 +59,8 @@ print(pcapkit.__file__)
 
 
 def _git(*args: 'str') -> 'subprocess.CompletedProcess[str]':
-    return subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True,
+    # The worktree is this checkout's, whose config no test writes (#3863).
+    return subprocess.run(['git', *GIT_MAINTENANCE_OFF_OPTIONS, '-C', str(ROOT), *args], capture_output=True,
                           text=True, check=False, timeout=scale_timeout(120))
 
 

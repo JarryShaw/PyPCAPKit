@@ -33,7 +33,7 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import load_source, scale_timeout
+from tests._support import disable_git_maintenance, load_source, scale_timeout
 from tests.project.test_release_gates import (NULL, STATUS, _evaluate, declared_if, declared_needs,
                                               evaluate_condition, job_blocks, parse_condition)
 
@@ -83,18 +83,11 @@ class TestTheRuleOnRealRunShapes(unittest.TestCase):
         self.repo = self.root / 'repo'
 
         # Isolated from the caller's git configuration, which may sign commits or
-        # rewrite URLs of its own. No automatic maintenance either, whose detached
-        # repack can outlive the test and race its cleanup: maintenance.auto is
-        # what commit, merge and fetch consult, gc.auto what they fall back to
-        # (actions/checkout sets it to 0 in every checkout), and autoDetach keeps
-        # anything that still runs in the foreground. See
-        # test_the_harness_git_runs_no_maintenance.
+        # rewrite URLs of its own.
         home = self.root / 'home'
         home.mkdir()
         (home / '.gitconfig').write_text(
-            '[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n'
-            '[maintenance]\n\tauto = false\n\tautoDetach = false\n'
-            '[gc]\n\tauto = 0\n\tautoDetach = false\n', encoding='utf-8')
+            '[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n', encoding='utf-8')
         self.env = {
             'PATH': os.environ.get('PATH', ''),
             'HOME': str(home),
@@ -103,6 +96,7 @@ class TestTheRuleOnRealRunShapes(unittest.TestCase):
             'LC_ALL': 'C',
         }
         self._git('init', str(self.repo), cwd=self.root)
+        disable_git_maintenance(self.repo)
 
         conda = ['conda/build', 'conda/requirements.txt']
         dpkt, scapy = 'pcapkit/toolkit/dpkt.py', 'pcapkit/toolkit/scapy.py'
@@ -139,6 +133,14 @@ class TestTheRuleOnRealRunShapes(unittest.TestCase):
                    GIT_COMMITTER_NAME=committer[0], GIT_COMMITTER_EMAIL=committer[1])
         self._git('commit', '-q', '-m', message, env=env)
         return self._git('rev-parse', 'HEAD')
+
+    def _clone(self, depth: 'int') -> 'pathlib.Path':
+        """A ``depth``-deep clone of ``main``, as the verdict job's ``fetch-depth`` checks it out."""
+        clone = self.root / 'clone'
+        self._git('clone', '-q', '--depth', str(depth), '--branch', 'main', self.repo.as_uri(), str(clone),
+                  cwd=self.root)
+        disable_git_maintenance(clone)
+        return clone
 
     def _run(self, verdict: 'str', head: 'str', repo: 'Optional[pathlib.Path]' = None,
              ) -> 'tuple[subprocess.CompletedProcess[str], Optional[str]]':
@@ -240,9 +242,7 @@ class TestTheRuleOnRealRunShapes(unittest.TestCase):
 
     def test_a_verdict_beyond_a_shallow_checkout_is_refused_not_failed(self) -> None:
         """What the ``fetch-depth`` bound means: too far back is not covered."""
-        clone = self.root / 'clone'
-        self._git('clone', '-q', '--depth', '2', '--branch', 'main', self.repo.as_uri(), str(clone),
-                  cwd=self.root)
+        clone = self._clone(2)
         self.assertEqual(self._git('rev-parse', 'HEAD', cwd=clone), self.sha['f4f94bcad'])
         stdout = self.assertVerdict(self.sha['9083163f5'], self.sha['f4f94bcad'], 'false', repo=clone)
         self.assertIn('not in the history', stdout)
@@ -265,9 +265,7 @@ class TestTheRuleOnRealRunShapes(unittest.TestCase):
         self._git('merge', '-q', '--no-ff', '-m', 'Merge pull request #7 from side', 'side', env=env)
         merge = self._git('rev-parse', 'HEAD')
 
-        clone = self.root / 'clone'
-        self._git('clone', '-q', '--depth', '20', '--branch', 'main', self.repo.as_uri(), str(clone),
-                  cwd=self.root)
+        clone = self._clone(20)
         self.assertEqual(self._git('rev-parse', 'HEAD', cwd=clone), merge)
         boundary = (clone / '.git' / 'shallow').read_text(encoding='utf-8').split()
         self.assertEqual(len(boundary), 1, 'the clone is cut on the side branch only')

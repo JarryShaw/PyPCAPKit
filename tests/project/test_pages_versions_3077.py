@@ -41,7 +41,7 @@ import urllib.parse
 from typing import TYPE_CHECKING
 
 from tests import _workflows
-from tests._support import scale_timeout
+from tests._support import disable_git_maintenance, scale_timeout
 from tests._workflows import HAS_YAML
 from tests.project.test_release_gates import STATUS, job_blocks, job_runs
 
@@ -233,16 +233,15 @@ class TestTheScript(unittest.TestCase):
         self.build.mkdir()
         (self.build / 'index.html').write_text('index', encoding='utf-8')
         self.repo = self.root / 'repo'
-        # Isolated from the caller's git configuration, and with no automatic
-        # maintenance, whose detached repack can race the cleanup.
+        # Isolated from the caller's git configuration.
         home = self.root / 'home'
         home.mkdir()
         (home / '.gitconfig').write_text(
-            '[user]\n\tname = t\n\temail = t@example.com\n[commit]\n\tgpgsign = false\n'
-            '[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n', encoding='utf-8')
+            '[user]\n\tname = t\n\temail = t@example.com\n[commit]\n\tgpgsign = false\n', encoding='utf-8')
         self.env = {'PATH': os.environ.get('PATH', ''), 'HOME': str(home), 'GIT_CONFIG_NOSYSTEM': '1',
                     'LC_ALL': 'C'}
         self.git('init', '-q', str(self.repo), cwd=self.root)
+        disable_git_maintenance(self.repo)
         self.git('commit', '-q', '--allow-empty', '-m', 'root')
 
     def git(self, *args: 'str', cwd: 'Optional[pathlib.Path]' = None) -> 'None':

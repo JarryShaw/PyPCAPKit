@@ -205,8 +205,9 @@ class TestTheCron(unittest.TestCase):
 
 class TestPermissions(unittest.TestCase):
 
-    def test_read_only_at_the_top(self) -> None:
-        self.assertEqual(load(WORKFLOW)['permissions'], {'contents': 'read'})
+    def test_no_scope_at_the_top(self) -> None:
+        """#3861: each job grants its own."""
+        self.assertEqual(load(WORKFLOW)['permissions'], {})
 
     def test_only_the_discussion_job_writes(self) -> None:
         for job_id, spec in load(WORKFLOW)['jobs'].items():
@@ -214,7 +215,7 @@ class TestPermissions(unittest.TestCase):
                 if job_id == 'discussion':
                     self.assertEqual(spec['permissions'], {'contents': 'read', 'discussions': 'write'})
                 else:
-                    self.assertNotIn('permissions', spec)
+                    self.assertEqual(spec['permissions'], {'contents': 'read'})
 
     def test_no_job_pushes_or_keeps_a_token(self) -> None:
         for job_id, spec in load(WORKFLOW)['jobs'].items():

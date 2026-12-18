@@ -1,7 +1,7 @@
 name: "Conda Update"
 
-permissions:
-  contents: read
+# #3861: no scopes by default. Each job declares the ones it needs.
+permissions: {}
 
 on:
   # #1967: eight hours after Vendor Update, so its upload finds the release
@@ -96,6 +96,10 @@ jobs:
   conda-update:
     name: Update requirements.txt
     runs-on: ubuntu-latest
+    # #3861: 30 minutes, as for create-release.yml's jobs that publish, here and
+    # on each `conda-*` job below; the slowest of them took 3.97 (`conda-build`,
+    # job 140688448570).
+    timeout-minutes: 30
     # #1968: as for cron-vendor.yml's `vendor-update`, which says why a
     # manual run names none; one with `publish` does (#2060).
     environment: ${{ needs.mode.outputs.publishes == 'true' && 'conda-tag' || '' }}
@@ -114,8 +118,9 @@ jobs:
     concurrency:
       group: ${{ needs.mode.outputs.publishes == 'true' && 'repository-maintenance' || format('repository-maintenance-{0}', github.run_id) }}
       cancel-in-progress: false
+    # Pushes through the deploy key, not the run's token (#3861).
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Load maintenance deploy key
         if: needs.mode.outputs.publishes == 'true'
@@ -519,6 +524,7 @@ jobs:
     # there, which runs on the same commits.
     name: Conda Tag (update)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # #1968: the deploy key and the `PYPCAPKIT` PAT are `conda-tag` environment
     # secrets, as for create-release.yml's `tag`; keep it free of reviewers.
     environment: conda-tag
@@ -553,8 +559,9 @@ jobs:
       needs.conda-update.outputs.CONDA_CHANGED == 'true' &&
       needs.conda-update.outputs.PCAPKIT_RELEASE_COMMIT != '' &&
       needs.conda-update.outputs.PCAPKIT_DEV_RELEASE != 'true'
-    permissions:
-      contents: write
+    # Writes through the deploy key and PAT, not the run's token, as
+    # create-release.yml's `tag` does (#3861).
+    permissions: {}
     steps:
       - name: Load maintenance deploy key
         uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
@@ -571,6 +578,7 @@ jobs:
           ref: ${{ needs.conda-update.outputs.CONDA_COMMIT }}
           token: ${{ secrets.PYPCAPKIT }}
           fetch-depth: 0
+          persist-credentials: false
 
       # `env:`, not `${{ }}` in the script, which CodeQL flags as code
       # injection. Tags `$CONDA_COMMIT` by name: a tag already on it is left
@@ -614,6 +622,7 @@ jobs:
   conda-build:
     name: Conda build (update)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # No `environment:`: it builds, and publishes nothing.
     needs: [ conda-tag, conda-update, mode ]
     # #1632, as for `conda-tag`. `conda-tag` must succeed, with no `skipped`
@@ -787,6 +796,7 @@ jobs:
   conda-test:
     name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     permissions:
       contents: read
     needs: [ conda-build, conda-update ]
@@ -892,6 +902,7 @@ jobs:
   conda-test-ktlo:
     name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }} (KTLO)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     permissions:
       contents: read
     needs: [ conda-build, conda-update ]
@@ -916,6 +927,7 @@ jobs:
   conda-dist:
     name: Conda deployment (update)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # #1968: `ANACONDA_TOKEN` is an `anaconda` environment secret, as for
     # create-release.yml's `conda`; keep it free of reviewers.
     environment: ${{ needs.mode.outputs.publishes == 'true' && 'anaconda' || '' }}

@@ -131,7 +131,7 @@ class TestClassifyChanges(_Scratch):
             found = steps(name, 'changes')
             with self.subTest(workflow=name):
                 self.assertNotIn('if', found[0])
-                self.assertEqual(found[0]['with'], {'fetch-depth': 2})
+                self.assertEqual(found[0]['with'], {'fetch-depth': 2, 'persist-credentials': False})
                 self.assertEqual(found[1]['run'], 'python3 util/classify_changes.py')
 
 

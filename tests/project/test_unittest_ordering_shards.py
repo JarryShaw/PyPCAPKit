@@ -201,11 +201,12 @@ class TestShardedProtocolsLeg(unittest.TestCase):
         the same :data:`SHARD_BOUNDARIES` names, and between them the whole leg, once."""
         runs = re.findall(r'run_unittest_leg\.py\s+project\b([^\n]*)', _job('project-tests'))
         self.assertEqual(len(runs), 1, 'one step runs the leg, a part per cell')
-        self.assertIn('--part ${{ matrix.part }}', runs[0])
+        self.assertIn('--part "$PART"', runs[0])
+        self.assertIn('PART: ${{ matrix.part }}', _job('project-tests'))
         self.assertNotRegex(runs[0], r'--(?:half|before|from)\b')
         cells = _project_tests_matrix(docs_only=True)
         self.assertEqual(cells, {'part': list(range(1, len(leg.SHARD_BOUNDARIES['project']) + 2))})
-        steps = [leg.leg_modules('project', **_boundary('project', runs[0].replace('${{ matrix.part }}', str(part))))
+        steps = [leg.leg_modules('project', **_boundary('project', runs[0].replace('"$PART"', str(part))))
                  for part in cells['part']]
         self.assertTrue(all(steps), 'a cell runs no tests/project module')
         self.assertEqual(sorted(steps), sorted(_modules(*cell) for cell in _matrix() if cell[0] == 'project'),
@@ -285,7 +286,7 @@ class TestTheRootModules(unittest.TestCase):
             'unittest-ordering': [leg.cell_root_modules(name, boundary.get('start'))
                                   for name, _, boundary in _matrix()],
             'project-tests': [leg.cell_root_modules('project', _boundary(
-                'project', runs[0].replace('${{ matrix.part }}', str(part))).get('start'))
+                'project', runs[0].replace('"$PART"', str(part))).get('start'))
                 for part in _project_tests_matrix(docs_only=True)['part']],
         }
         for job, cells in jobs.items():

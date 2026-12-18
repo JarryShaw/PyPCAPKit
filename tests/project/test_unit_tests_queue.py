@@ -49,7 +49,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests import _sources
-from tests._support import bash_argv
+from tests._support import bash_argv, disable_git_maintenance
 from tests.project.test_python_versions_1660 import live_outputs
 
 if TYPE_CHECKING:
@@ -466,6 +466,7 @@ class TestClassifierAgainstARealMerge(_Scratch):
         self.repo = self.tmp / name
         self.repo.mkdir()
         self.git('init', '-q', '-b', 'main')
+        disable_git_maintenance(self.repo)
         self.write('README.md', 'base\n')
         self.write('pcapkit/x.py', 'X = 1\n')
         self.git('add', '-A')

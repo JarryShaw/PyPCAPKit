@@ -36,7 +36,7 @@ import textwrap
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv, scale_timeout
+from tests._support import bash_argv, disable_git_maintenance, scale_timeout
 from tests._workflows import WORKFLOWS, load, pinned
 from tests.project.test_release_gates import STATUS, job_blocks, job_runs
 
@@ -505,11 +505,10 @@ POSTERS = (
      'vendor-report.md'),
 )
 #: Every job's own ``permissions:`` but ``discussion``'s, and the top-level block,
-#: so that only ``discussion`` may write discussions (#2030); ``None`` for a job
-#: with none of its own.
+#: so that only ``discussion`` may write discussions (#2030).
 PERMISSIONS = {
-    'ci-timing.yml': {None: {'actions': 'read', 'contents': 'read'}, 'report': None},
-    'cron-vendor.yml': {None: {}, 'head': {'contents': 'read'}, 'vendor-update': {'contents': 'write'}},
+    'ci-timing.yml': {None: {}, 'report': {'actions': 'read', 'contents': 'read'}},
+    'cron-vendor.yml': {None: {}, 'head': {'contents': 'read'}, 'vendor-update': {'contents': 'read'}},
 }
 POSTER = {'contents': 'read', 'discussions': 'write'}
 FIRST_PARTY = ('actions/checkout', 'actions/download-artifact', 'actions/upload-artifact')
@@ -775,15 +774,17 @@ class TestTheVendorReport(unittest.TestCase):
         home.mkdir()
         (home / '.gitconfig').write_text(
             '[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n'
-            '[maintenance]\n\tauto = false\n\tautoDetach = false\n'
-            '[gc]\n\tauto = 0\n\tautoDetach = false\n'
             '[user]\n\tname = Jarry Shaw\n\temail = jarryshaw@icloud.com\n', encoding='utf-8')
         self.output = self.root / 'output'
         self.env = {'PATH': os.environ.get('PATH', ''), 'HOME': str(home), 'GIT_CONFIG_NOSYSTEM': '1',
                     'RUNNER_TEMP': str(self.temp), 'GITHUB_OUTPUT': str(self.output)}
-        for args in (('init', '-q', str(self.repo)), ('-C', str(self.repo), 'commit', '-q', '--allow-empty',
-                                                      '-m', 'Bumped version to 1.5.0b14')):
+
+        def git(*args: 'str') -> None:
             subprocess.run(['git', *args], env=self.env, check=True, capture_output=True, timeout=scale_timeout(60))
+
+        git('init', '-q', str(self.repo))
+        disable_git_maintenance(self.repo)
+        git('-C', str(self.repo), 'commit', '-q', '--allow-empty', '-m', 'Bumped version to 1.5.0b14')
         self.script = self.root / 'step.sh'
         self.script.write_text(vendor_report_step()['run'], encoding='utf-8')
 

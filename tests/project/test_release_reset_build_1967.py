@@ -36,7 +36,7 @@ import textwrap
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv, scale_timeout
+from tests._support import bash_argv, disable_git_maintenance, scale_timeout
 from tests._workflows import steps
 from tests.project.test_requires_python_floor_2051 import FLOOR
 
@@ -143,14 +143,9 @@ class Scratch:
 
     def __init__(self, root: 'pathlib.Path') -> 'None':
         self.root = root
-        config = root / 'gitconfig'
-        # #1644, #1906: no automatic maintenance, which raced the clones here.
-        config.write_text('[maintenance]\n\tauto = false\n\tautoDetach = false\n'
-                          '[gc]\n\tauto = 0\n\tautoDetach = false\n'
-                          '[receive]\n\tautogc = false\n', encoding='utf-8')
         self.env = {
             'PATH': os.environ.get('PATH', ''), 'HOME': str(root), 'LC_ALL': 'C',
-            'GIT_CONFIG_GLOBAL': str(config), 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_TERMINAL_PROMPT': '0',
+            'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_TERMINAL_PROMPT': '0',
             'GIT_AUTHOR_NAME': 'test', 'GIT_AUTHOR_EMAIL': 'test@example.invalid',
             'GIT_COMMITTER_NAME': 'test', 'GIT_COMMITTER_EMAIL': 'test@example.invalid',
             'GIT_AUTHOR_DATE': '2026-10-23T00:00:00Z', 'GIT_COMMITTER_DATE': '2026-10-23T00:00:00Z',
@@ -158,10 +153,13 @@ class Scratch:
         self.origin = root / 'origin.git'
         self.seed = root / 'seed'
         self.work = root / 'work'
+        # #1644, #1906: no automatic maintenance, so no detached repack races the clones here.
         self.git('init', '-q', '--bare', '-b', 'main', str(self.origin))
+        disable_git_maintenance(self.origin)
         self.git('-C', str(self.origin), 'config', 'receive.denyNonFastForwards', 'true')
         self.git('-C', str(self.origin), 'config', 'receive.denyDeletes', 'true')
         self.git('init', '-q', '-b', 'main', str(self.seed))
+        disable_git_maintenance(self.seed)
         self.git('-C', str(self.seed), 'remote', 'add', 'origin', str(self.origin))
 
     def git(self, *args: 'str') -> 'str':
@@ -198,6 +196,7 @@ class Scratch:
     def checkout(self, sha: 'str') -> 'None':
         """What ``actions/checkout`` leaves: every branch and tag fetched, ``HEAD`` detached at ``sha``."""
         self.git('clone', '-q', str(self.origin), str(self.work))
+        disable_git_maintenance(self.work)
         self.git('-C', str(self.work), 'fetch', '-q', 'origin', '+refs/tags/*:refs/tags/*')
         self.git('-C', str(self.work), 'switch', '-q', '--detach', sha)
 

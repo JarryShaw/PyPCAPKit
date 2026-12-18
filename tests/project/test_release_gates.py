@@ -175,7 +175,7 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv, scale_timeout
+from tests._support import bash_argv, disable_git_maintenance, scale_timeout
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -4799,12 +4799,7 @@ class CondaStepHarness(CondaWorkflowMixin):
         self.origin = self.root / 'origin.git'
 
         # Isolated from the caller's git configuration, which may sign commits
-        # or rewrite URLs of its own. No automatic maintenance either, as in
-        # test_workflow_run_verdict.py (#1643), whose detached repack can
-        # outlive the test and race its cleanup: maintenance.auto is what
-        # commit, fetch, rebase and receive-pack consult, gc.auto what they fall
-        # back to, and autoDetach keeps anything that still runs in the
-        # foreground. See test_the_harness_git_runs_no_maintenance.
+        # or rewrite URLs of its own.
         home = self.root / 'home'
         home.mkdir()
         (home / '.gitconfig').write_text(
@@ -4813,8 +4808,6 @@ class CondaStepHarness(CondaWorkflowMixin):
             '[init]\n\tdefaultBranch = main\n'
             '[commit]\n\tgpgsign = false\n'
             '[tag]\n\tgpgsign = false\n'
-            '[maintenance]\n\tauto = false\n\tautoDetach = false\n'
-            '[gc]\n\tauto = 0\n\tautoDetach = false\n'
             f'[url "{self.origin.as_posix()}"]\n\tinsteadOf = {self.REMOTE}\n',
             encoding='utf-8',
         )
@@ -4831,12 +4824,12 @@ class CondaStepHarness(CondaWorkflowMixin):
             'LC_ALL': 'C',
         }
 
-        # Every push lands here, and receive-pack has its own switch for the
-        # same maintenance.
+        # Every push lands here.
         self._git(self.root, 'init', '--bare', str(self.origin))
-        self._origin('config', 'receive.autogc', 'false')
+        disable_git_maintenance(self.origin)
         seed = self.root / 'seed'
         self._git(self.root, 'init', str(seed))
+        disable_git_maintenance(seed)
         (seed / 'conda').mkdir()
         (seed / 'conda' / 'build').write_text('2\n', encoding='utf-8')
         (seed / 'conda' / 'requirements.txt').write_text(
@@ -4866,6 +4859,7 @@ class CondaStepHarness(CondaWorkflowMixin):
 
     def _clone(self, name: 'str') -> 'pathlib.Path':
         self._git(self.root, 'clone', self.REMOTE, name)
+        disable_git_maintenance(self.root / name)
         return self.root / name
 
     def _bump(self, clone: 'pathlib.Path', edits: 'dict[int, str]') -> None:

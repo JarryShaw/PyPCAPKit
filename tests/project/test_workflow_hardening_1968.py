@@ -27,7 +27,7 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv, scale_timeout
+from tests._support import bash_argv, disable_git_maintenance, scale_timeout
 from tests._workflows import HAS_YAML, NO_YAML
 from tests.project.test_release_gates import STATUS, job_blocks, job_runs
 
@@ -121,13 +121,12 @@ class TestTheChangedFilesStep(unittest.TestCase):
         home.mkdir()
         (home / '.gitconfig').write_text(
             '[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n'
-            '[maintenance]\n\tauto = false\n\tautoDetach = false\n'
-            '[gc]\n\tauto = 0\n\tautoDetach = false\n'
             '[user]\n\tname = Jarry Shaw\n\temail = jarryshaw@icloud.com\n', encoding='utf-8')
         self.env = {'PATH': os.environ.get('PATH', ''), 'HOME': str(home),
                     'XDG_CONFIG_HOME': str(home / '.config'), 'GIT_CONFIG_NOSYSTEM': '1',
                     'LC_ALL': 'C'}
         self.git('init', '-q', str(self.repo), cwd=self.root)
+        disable_git_maintenance(self.repo)
         for path in ('pcapkit/const/a.py', 'pcapkit/const/b.py', 'conda/requirements.txt'):
             self.write(path, 'x = 1\n')
         self.write('.gitignore', 'build/\n')
@@ -226,9 +225,9 @@ class TestEveryWorkflowDeclaresPermissions(unittest.TestCase):
     def test_a_pull_request_builds_the_docs_with_read_only_contents(self) -> None:
         spec = workflow('deploy-pages.yml')
         jobs = job_blocks((WORKFLOWS / 'deploy-pages.yml').read_text(encoding='utf-8'))
-        self.assertEqual(spec['permissions'], {'contents': 'read'})
+        self.assertEqual(spec['permissions'], {})
         build, publish = spec['jobs']['deploy-pages'], spec['jobs']['publish-pages']
-        self.assertNotIn('permissions', build)
+        self.assertEqual(build['permissions'], {'contents': 'read'})
         self.assertEqual(publish['permissions'], {'actions': 'read', 'contents': 'write'})
         self.assertEqual(publish['needs'], ['deploy-pages'])
 
