@@ -740,6 +740,13 @@ class NestedOptionField(PaddedOptionField):
                 :meth:`_mimic_length` accepts or, but on a construction, refuses
                 it (:issue:`3350`).
 
+        .. versionchanged:: 1.12.1
+
+           A list kept hands its items' warnings to an enclosing
+           :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds,
+           as :class:`~pcapkit.corekit.fields.collections.OptionField` hands on an
+           option's, so a chunk refused after it drops them (:issue:`3895`).
+
         """
         if isinstance(buffer, bytes):
             data = buffer
@@ -751,7 +758,7 @@ class NestedOptionField(PaddedOptionField):
         area = self._area = max((packet.get('length') or 0) - self._base, 0)
         self._mismatched = False
         self._overrun = None  # type: Optional[tuple[str, LengthMimic]]
-        with hold_warnings() as trial:
+        with hold_warnings(hand_on=True) as trial:
             try:
                 # NOTE: An item past the data, or holding part of a value, keeps the area raw
                 # below, so its error is quiet.

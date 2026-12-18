@@ -61,6 +61,7 @@ Octets      Bits        Name                    Description
 
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: unpack
    .. automethod:: analyze
    .. automethod:: register
    .. automethod:: register_chunk

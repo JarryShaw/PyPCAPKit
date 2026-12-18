@@ -524,7 +524,7 @@ from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, EnumValueError, ProtocolError,
                                           RegistryError, UnsupportedCall, stacklevel)
 from pcapkit.utilities.functools import keyword_aliases
-from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
+from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
     from datetime import datetime as dt_type
@@ -1730,6 +1730,33 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 schema.chksum = compute_checksum(schema.pack()[:length],
                                                  prefix=_PSEUDO_HEADER.klass(pseudo, length))
         return schema
+
+    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_MH':
+        """Unpack (parse) packet data.
+
+        The warnings of the header's options are held until it is kept, so
+        that a header refused raises its
+        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3895`),
+        and one kept reports them, or hands them to an enclosing
+        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
+
+        Args:
+            length: Length of packet data.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Parsed packet data.
+
+        .. versionchanged:: 1.12.1
+
+        """
+        # NOTE: A refusal drops the warnings its options gave before it, which the option list (#3791) and
+        # the message (#3798) hand on, as a trial parse drops those of a layer it replaces (#1580, #3895).
+        with hold_warnings(hand_on=True) as held:
+            held.discard = True
+            info = super().unpack(length, **kwargs)
+            held.discard = False
+        return info
 
     @classmethod
     def register_message(cls, code: 'Enum_Packet', meth: 'str | tuple[PacketParser, PacketConstructor]') -> 'None':

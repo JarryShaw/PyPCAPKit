@@ -185,7 +185,7 @@ from pcapkit.protocols.transport.sctp.schema import keep_raw, padded_length, rep
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
-from pcapkit.utilities.warnings import RegistryWarning, warn
+from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
@@ -949,6 +949,33 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         if chksum is None:
             schema.chksum = self.calculate_checksum(schema.pack())
         return schema
+
+    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SCTP':
+        """Unpack (parse) packet data.
+
+        The warnings of the header's chunks are held until it is kept, so
+        that a header refused raises its
+        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3895`),
+        and one kept reports them, or hands them to an enclosing
+        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
+
+        Args:
+            length: Length of packet data.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Parsed packet data.
+
+        .. versionchanged:: 1.12.1
+
+        """
+        # NOTE: A refusal drops the warnings its chunks gave before it, which the parameter lists hand
+        # on (#3791), as a trial parse drops those of a layer it replaces (#1580, #3895).
+        with hold_warnings(hand_on=True) as held:
+            held.discard = True
+            info = super().unpack(length, **kwargs)
+            held.discard = False
+        return info
 
     @classmethod
     def analyze(cls, ppid: 'Optional[Enum_PayloadProtocolIdentifier | int]', payload: 'bytes', /, *,  # type: ignore[override] # pylint: disable=arguments-renamed,line-too-long

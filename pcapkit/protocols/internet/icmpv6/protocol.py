@@ -431,6 +431,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed packet data.
 
+        The warnings of the message's options are held until it is kept, so
+        that a message refused raises its
+        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3895`),
+        and one kept reports them, or hands them to an enclosing
+        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
+
         Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, a Neighbor
         Discovery message the capture cuts short of ``length`` reads an RDNSS,
         Source Address List or Target Address List option the cut lands in by
@@ -506,6 +512,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         .. versionadded:: 1.10.0
 
+        .. versionchanged:: 1.12.1
+
         """
         data = self._data
         kind = data[0] if data else None
@@ -523,29 +531,38 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         if len(data) < fixed and (constructing.get() == 'fields' or declared and config.MIMIC == 'wireshark'):
             nonconforming(f'{self.alias}: [TypeNo {kind}] ICMP length {length if declared else len(data)} '
                           f'is short of the {fixed}-octet fixed part')
-        whole = length is None or len(data) >= length
-        if (config.MIMIC != 'scapy' or whole and not frame_depth.get() and constructing.get() != 'data'
-                or kind not in ND_MESSAGE_TYPES):
-            return super().unpack(length, **kwargs)
-        header = self.__header__
-        with hold_warnings() as trial:
-            reader = scapy_nd_option_reader.set((lambda option: self._read_nd_options([option])) if whole else None)
+        # NOTE: A refusal drops the warnings its options gave before it, which the option list hands on
+        # (#3791), as a trial parse drops those of a layer it replaces (#1580, #3895).
+        with hold_warnings(hand_on=True) as held:
             try:
-                with CaughtByCaller(ProtocolError):
-                    return super().unpack(length, **dict(kwargs, __packet__=dict(kwargs.get('__packet__') or {})))
-            except ProtocolError:
-                trial.discard = True
-            finally:
-                scapy_nd_option_reader.reset(reader)
-        self.__header__ = header
-        self._file.seek(0)
-        if whole:
-            return super().unpack(length, **kwargs)
-        token = scapy_reads_captured.set(False)
-        try:
-            return super().unpack(length, **kwargs)
-        finally:
-            scapy_reads_captured.reset(token)
+                whole = length is None or len(data) >= length
+                if (config.MIMIC != 'scapy' or whole and not frame_depth.get() and constructing.get() != 'data'
+                        or kind not in ND_MESSAGE_TYPES):
+                    return super().unpack(length, **kwargs)
+                header = self.__header__
+                with hold_warnings() as trial:
+                    reader = scapy_nd_option_reader.set(
+                        (lambda option: self._read_nd_options([option])) if whole else None)
+                    try:
+                        with CaughtByCaller(ProtocolError):
+                            return super().unpack(
+                                length, **dict(kwargs, __packet__=dict(kwargs.get('__packet__') or {})))
+                    except ProtocolError:
+                        trial.discard = True
+                    finally:
+                        scapy_nd_option_reader.reset(reader)
+                self.__header__ = header
+                self._file.seek(0)
+                if whole:
+                    return super().unpack(length, **kwargs)
+                token = scapy_reads_captured.set(False)
+                try:
+                    return super().unpack(length, **kwargs)
+                finally:
+                    scapy_reads_captured.reset(token)
+            except Exception:
+                held.discard = True
+                raise
 
     def read(self, length: 'Optional[int]' = None, *,
              __packet__: 'Optional[dict[str, Any]]' = None, **kwargs: 'Any') -> 'Data_ICMPv6':  # pylint: disable=unused-argument

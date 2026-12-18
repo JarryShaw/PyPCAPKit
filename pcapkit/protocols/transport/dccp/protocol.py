@@ -91,7 +91,7 @@ from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
-from pcapkit.utilities.warnings import RegistryWarning, warn
+from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
     from typing import Any, Callable, ClassVar, DefaultDict, Iterable, Optional, Type
@@ -499,6 +499,33 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                 schema.checksum = compute_checksum(octets[:coverage],
                                                    prefix=pseudo_header(pseudo, len(octets)))
         return schema
+
+    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_DCCP':
+        """Unpack (parse) packet data.
+
+        The warnings of the header's options are held until it is kept, so
+        that a header refused raises its
+        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3895`),
+        and one kept reports them, or hands them to an enclosing
+        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
+
+        Args:
+            length: Length of packet data.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Parsed packet data.
+
+        .. versionchanged:: 1.12.1
+
+        """
+        # NOTE: A refusal drops the warnings its options gave before it, as a trial parse drops those
+        # of a layer it replaces (#1580, #3895).
+        with hold_warnings(hand_on=True) as held:
+            held.discard = True
+            info = super().unpack(length, **kwargs)
+            held.discard = False
+        return info
 
     @classmethod
     def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
