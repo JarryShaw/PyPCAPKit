@@ -106,7 +106,7 @@ from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
 from pcapkit.utilities.functools import keyword_aliases
-from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
+from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
     from datetime import timedelta
@@ -452,6 +452,30 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             options=options_value,
             payload=payload,
         )
+
+    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_IPv6_Opts':
+        """Unpack (parse) packet data.
+
+        The warnings of the header's options are held until it is kept, so
+        that a header refused raises its
+        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3884`),
+        and one kept reports them, or hands them to an enclosing
+        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
+
+        Args:
+            length: Length of packet data.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            Parsed packet data.
+
+        .. versionadded:: 1.12.1
+
+        """
+        # NOTE: The option list hands on the warnings of each option it keeps, which a refusal
+        # after it drops, as a trial parse drops those of a layer it replaces (#3791, #3884).
+        with hold_warnings(hand_on=True, discard_on_error=True):
+            return super().unpack(length, **kwargs)
 
     @classmethod
     def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':

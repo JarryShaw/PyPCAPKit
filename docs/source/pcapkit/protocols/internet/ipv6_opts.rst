@@ -39,6 +39,7 @@ Octets      Bits        Name                    Description
 
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: unpack
    .. automethod:: register_option
    .. automethod:: id
    .. automethod:: index_member

@@ -285,8 +285,9 @@ class hold_warnings:  # pylint: disable=invalid-name
        it keeps, whose warnings an enclosing trial parse keeps or drops with its
        layer (:issue:`3791`), and drops what it holds so far with :meth:`clear`
        (:issue:`3871`). With ``discard_on_error``, an :exc:`Exception` leaving the
-       block drops the warnings the block holds, as the ``unpack`` of HIP, TCP and
-       IPv4 does for a header it refuses (:issue:`3868`).
+       block drops the warnings the block holds, as the ``unpack`` of HIP, TCP,
+       IPv4, HOPOPT and IPv6-Opts does for a header it refuses (:issue:`3868`,
+       :issue:`3884`).
 
     """
 
