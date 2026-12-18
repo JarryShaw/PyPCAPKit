@@ -120,9 +120,9 @@ other fragment is kept raw, as no fragment is reassembled.
    ``PCAPKIT_MIMIC=wireshark``, an OSINLCP, BCP, PPPMuxCP or CBCP option Length
    Wireshark flags is warned of, as are those of CCP's types 25 and 27 and
    BAP's Link-Type and Phone-Delta (:issue:`3874`), and VSNCP's
-   (:issue:`3928`). An OSINLCP, ATCP, IPXCP,
-   BCP, BVCP, NBFCP, SDCP or PPPMuxCP option Length its specification does not
-   allow is warned of, and refused on construction (:issue:`3904`).
+   (:issue:`3928`). An OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP or PPPMuxCP
+   option Length its specification does not allow is warned of, and refused on
+   construction (:issue:`3904`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -368,11 +368,17 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:rfc:`2125#section-6.1`); CCP's type 25 other than 3 and type 27,
        V.44/LZJH, below 4, which no specification constrains: IANA leaves type
        25 unassigned, :rfc:`1976#section-3` giving its Length of 3 to an LCP
-       option, and V.44/LZJH has only an expired Internet-Draft; and VSNCP's
-       types 1, 3, 7 and 9 other than 3, 4 and 6 below 3, 8 other than 6 and
-       11 other than 10, which ``dissect_vsncp`` checks, whatever the OUI, as
-       3GPP2's, and :rfc:`3772#section-2` leaves to the vendor. The
-       Vendor-Specific option of OSINLCP, BCP and PPPMuxCP, and BCP's
+       option, and V.44/LZJH has only an expired Internet-Draft; and the VSNCP
+       options below, which ``dissect_vsncp`` checks, whatever the OUI, as
+       3GPP2's, and :rfc:`3772#section-2` leaves to the vendor:
+
+       * PDN Identifier (1), PDN Type (3), Attach Type (7) and Address
+         Allocation Cause (9) other than 3;
+       * PDN Address (4) and Error Code (6) below 3;
+       * IPv4 Default Router Address (8) other than 6;
+       * IPv6 HSGW Link Local Address IID (11) other than 10.
+
+       The Vendor-Specific option of OSINLCP, BCP and PPPMuxCP, and BCP's
        Management-Inline and Bridge-Control-Packet-Indicator at 3, are read
        and built silently, as Wireshark reads them unflagged. Where
        ``dissect_vsncp`` reads a Terminate-Request's or Terminate-Ack's data

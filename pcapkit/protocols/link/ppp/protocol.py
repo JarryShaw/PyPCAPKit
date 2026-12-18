@@ -1694,9 +1694,10 @@ class PPP(Link[Data_PPP, Schema_PPP],
            Under ``PCAPKIT_MIMIC=wireshark``, an OSINLCP, BCP, PPPMuxCP or
            CBCP option Length Wireshark flags is warned of, as are those of
            CCP's types 25 and 27 and BAP's Link-Type and Phone-Delta
-           (:issue:`3874`), and VSNCP's (:issue:`3928`). An OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP or
-           PPPMuxCP option Length its specification does not allow is warned
-           of on a parse and refused on a construction (:issue:`3904`).
+           (:issue:`3874`), and VSNCP's (:issue:`3928`). An OSINLCP, ATCP,
+           IPXCP, BCP, BVCP, NBFCP, SDCP or PPPMuxCP option Length its
+           specification does not allow is warned of on a parse and refused on
+           a construction (:issue:`3904`).
 
         """
         if getattr(self.__header__, '__short_read__', None) is None:
