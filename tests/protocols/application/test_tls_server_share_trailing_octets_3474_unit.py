@@ -240,8 +240,8 @@ class StrictTests(_Case):
                     self.assertReadsTheEntry(parsed.payload.info.content[len(before)], entry, octets)
                     with collect_protocol_warnings() as rebuilt:
                         self.assertEqual(TCP.from_data(parsed.info).data, segment)
-                    # the record is rebuilt, then parsed again by the segment carrying it
-                    self.assertEqual(rebuilt, messages * 2)
+                    # the record's rebuild hands its warning to the hold the segment's parse drops (#2711, #3945)
+                    self.assertEqual(rebuilt, messages)
 
     def test_the_entry_is_checked(self) -> None:
         """An empty key of the entry is reported too, as for an entry alone."""

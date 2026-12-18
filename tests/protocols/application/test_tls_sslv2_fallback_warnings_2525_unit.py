@@ -8,8 +8,7 @@ octets where TLS reads its record length, so TLS's header read warns
 ``packet length < 0`` and TLS rejects the record. Unheld, that warning replays
 with the kept SSLv2 layer, and under an ``error`` filter it turns the valid hello
 into ``Raw``. A failed SSLv2 trial's warnings are dropped too, and a direct parse
-that both trials reject reports TLS's alone, as #2308 rules for a trial outside
-``beholder``.
+that both trials reject reports nothing, as every refused parse holds (#3945).
 
 :mod:`pcapkit` is imported inside each test.
 
@@ -121,8 +120,8 @@ class TestSSLv2FallbackWarnings(unittest.TestCase):
                                  'TLS: invalid format: record length 16384 runs past the end of the buffer')
                 self.assertEqual([str(item.message) for item in caught], [])
 
-    def test_both_trials_rejected_outside_beholder_report_tls_alone(self) -> None:
-        """A direct parse raises TLS's error and reports TLS's trial warning, not SSLv2's.
+    def test_both_trials_rejected_outside_beholder_report_nothing(self) -> None:
+        """A direct parse raises TLS's error and reports neither trial's warnings.
 
         On its own the record ends with the data, so its cut warns nothing at all (#2880).
 
@@ -131,7 +130,7 @@ class TestSSLv2FallbackWarnings(unittest.TestCase):
         from pcapkit.utilities.contextvars import frame_depth
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for depth, expected in ((1, ['packet length < 0: -16379']), (0, [])):
+        for depth, expected in ((1, []), (0, [])):
             with self.subTest(depth=depth):
                 token = frame_depth.set(depth)
                 try:
