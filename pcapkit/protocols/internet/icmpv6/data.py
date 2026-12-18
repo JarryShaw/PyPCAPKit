@@ -38,7 +38,9 @@ __all__ = [
     'RouterSolicitation', 'RouterAdvertisement', 'NeighborSolicitation', 'NeighborAdvertisement',
     'Redirect', 'RouterRenumbering', 'NodeInformationQuery', 'NodeInformationResponse',
     'InverseNeighborDiscovery', 'HomeAgentAddressDiscoveryRequest',
-    'HomeAgentAddressDiscoveryReply', 'ExperimentalMobility', 'MulticastRouterAdvertisement',
+    'HomeAgentAddressDiscoveryReply', 'MobilePrefixSolicitation', 'MobilePrefixAdvertisement',
+    'CertificationPathSolicitation', 'CertificationPathAdvertisement', 'ExperimentalMobility',
+    'MulticastRouterAdvertisement',
     'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'DuplicateAddressRequest', 'DuplicateAddressConfirmation',
     'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
@@ -887,6 +889,99 @@ class HomeAgentAddressDiscoveryReply(ICMPv6):
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      id: 'int', r_flag: 'bool', reserved: 'int', addresses: 'tuple[IPv6Address, ...]',
                      data: 'bytes') -> 'None': ...
+
+
+@info_final
+class MobilePrefixSolicitation(ICMPv6):
+    """Data model for a Mobile Prefix Solicitation (type 146, :rfc:`6275#section-6.7`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: Options (:rfc:`4861#section-4.6`), :data:`None` under ``wireshark`` and ``scapy``, as neither engine reads them.
+    options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
+    #: Octets past :attr:`reserved` under ``wireshark`` and ``scapy``, as captured; :data:`None` under another value.
+    data: 'Optional[bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', reserved: 'bytes', options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]',
+                     data: 'Optional[bytes]') -> 'None': ...
+
+
+@info_final
+class MobilePrefixAdvertisement(ICMPv6):
+    """Data model for a Mobile Prefix Advertisement (type 147, :rfc:`6275#section-6.8`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: Managed Address Configuration flag.
+    m_flag: 'bool'
+    #: Other Stateful Configuration flag.
+    o_flag: 'bool'
+    #: Reserved, the 14 bits after the flags, as captured.
+    reserved: 'int'
+    #: Options (:rfc:`4861#section-4.6`).
+    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', m_flag: 'bool', o_flag: 'bool', reserved: 'int',
+                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+
+
+@info_final
+class CertificationPathSolicitation(ICMPv6):
+    """Data model for a Certification Path Solicitation (type 148, :rfc:`3971#section-6.4.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: Component, 65535 for all certificates.
+    component: 'int'
+    #: Options (:rfc:`4861#section-4.6`).
+    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', component: 'int', options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+
+
+@info_final
+class CertificationPathAdvertisement(ICMPv6):
+    """Data model for a Certification Path Advertisement (type 149, :rfc:`3971#section-6.4.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Identifier.
+    id: 'int'
+    #: All Components, the certificates in the path.
+    all_components: 'int'
+    #: Component, the certificate sent; zero for the last.
+    component: 'int'
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: Options (:rfc:`4861#section-4.6`).
+    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: 'int', all_components: 'int', component: 'int', reserved: 'bytes',
+                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
 
 
 @info_final

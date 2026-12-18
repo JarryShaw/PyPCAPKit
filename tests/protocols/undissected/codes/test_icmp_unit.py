@@ -32,10 +32,6 @@ class ICMPCodesTests(_ledger.CodesLedger):
     UNDISSECTED = {
         'icmpv4-type': (),
         'icmpv6-type': (
-            'Mobile_Prefix_Solicitation',
-            'Mobile_Prefix_Advertisement',
-            'Certification_Path_Solicitation_Message',
-            'Certification_Path_Advertisement_Message',
             'FMIPv6_Messages',
             'RPL_Control_Message',
         ),

@@ -48,6 +48,9 @@ SPECIAL = {
     **{('ICMPv6', kind): (0, {}) for kind in range(133, 138)},
     ('ICMPv6', 141): (0, bytes(4) + LLAS),
     ('ICMPv6', 142): (0, bytes(4) + LLAS + ADDRESSES),
+    # RFC 3971 sections 6.4.1 and 6.4.2: code 0 alone, a Solicitation's Identifier not zero.
+    ('ICMPv6', 148): (0, {'id': 0x1234}),
+    ('ICMPv6', 149): (0, {}),
     # RFC 4286 section 3.2: the code is the Advertisement Interval, 4 to 180 seconds.
     ('ICMPv6', 151): (180, {}),
     # RFC 6743 section 2: a Locator Update of one locator.

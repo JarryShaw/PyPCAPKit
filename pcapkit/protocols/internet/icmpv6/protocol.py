@@ -61,11 +61,15 @@ from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN,
                                                      MLD_FIXED_LENGTH, MLDV2_QUERY_SOURCES_OFFSET,
                                                      MPL_SEED_ID_LENGTH, ND_MESSAGE_TYPES,
                                                      ND_OPTIONS_OFFSET, NI_FLAGS,
-                                                     PREF64_PREFIX_LENGTH)
+                                                     PREF64_PREFIX_LENGTH, SEND_OPTIONS_OFFSET)
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
+from pcapkit.protocols.internet.icmpv6.data import \
+    CertificationPathAdvertisement as Data_CertificationPathAdvertisement
+from pcapkit.protocols.internet.icmpv6.data import \
+    CertificationPathSolicitation as Data_CertificationPathSolicitation
 from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
@@ -95,6 +99,10 @@ from pcapkit.protocols.internet.icmpv6.data import MatchReport as Data_MatchRepo
 from pcapkit.protocols.internet.icmpv6.data import MLDv1 as Data_MLDv1
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Query as Data_MLDv2Query
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Report as Data_MLDv2Report
+from pcapkit.protocols.internet.icmpv6.data import \
+    MobilePrefixAdvertisement as Data_MobilePrefixAdvertisement
+from pcapkit.protocols.internet.icmpv6.data import \
+    MobilePrefixSolicitation as Data_MobilePrefixSolicitation
 from pcapkit.protocols.internet.icmpv6.data import MPLControlMessage as Data_MPLControlMessage
 from pcapkit.protocols.internet.icmpv6.data import MPLSeedInfo as Data_MPLSeedInfo
 from pcapkit.protocols.internet.icmpv6.data import MTUOption as Data_MTUOption
@@ -143,6 +151,10 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import \
     CaptivePortalOption as Schema_CaptivePortalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
+    CertificationPathAdvertisement as Schema_CertificationPathAdvertisement
+from pcapkit.protocols.internet.icmpv6.schema import \
+    CertificationPathSolicitation as Schema_CertificationPathSolicitation
+from pcapkit.protocols.internet.icmpv6.schema import \
     DestinationUnreachable as Schema_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.schema import DNSSLOption as Schema_DNSSLOption
 from pcapkit.protocols.internet.icmpv6.schema import DuplicateAddress as Schema_DuplicateAddress
@@ -171,6 +183,10 @@ from pcapkit.protocols.internet.icmpv6.schema import MLDv1 as Schema_MLDv1
 from pcapkit.protocols.internet.icmpv6.schema import \
     MLDv2QueryExtension as Schema_MLDv2QueryExtension
 from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2Report
+from pcapkit.protocols.internet.icmpv6.schema import \
+    MobilePrefixAdvertisement as Schema_MobilePrefixAdvertisement
+from pcapkit.protocols.internet.icmpv6.schema import \
+    MobilePrefixSolicitation as Schema_MobilePrefixSolicitation
 from pcapkit.protocols.internet.icmpv6.schema import MPLControlMessage as Schema_MPLControlMessage
 from pcapkit.protocols.internet.icmpv6.schema import MTUOption as Schema_MTUOption
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -321,6 +337,18 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Home Agent Address Discovery Reply
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_haad_reply`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_haad_reply`
+       * - Mobile Prefix Solicitation
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mp_solicitation`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mp_solicitation`
+       * - Mobile Prefix Advertisement
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mp_advertisement`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_mp_advertisement`
+       * - Certification Path Solicitation
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_cp_solicitation`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_cp_solicitation`
+       * - Certification Path Advertisement
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_cp_advertisement`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_cp_advertisement`
        * - Experimental Mobility
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_experimental_mobility`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_experimental_mobility`
@@ -349,8 +377,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     Any other type is kept as its raw message body, see
     :meth:`_read_data_type_none` and :meth:`_make_data_type_none`.
 
-    The Neighbor Discovery (:rfc:`4861#section-4`) and Inverse Neighbor
-    Discovery (:rfc:`3122#section-2`) messages end in options,
+    The Neighbor Discovery (:rfc:`4861#section-4`), Inverse Neighbor Discovery
+    (:rfc:`3122#section-2`), Mobile Prefix (:rfc:`6275#section-6.7`,
+    :rfc:`6275#section-6.8`) and Certification Path (:rfc:`3971#section-6.4`)
+    messages end in options,
     whose parsers are registered in the
     :attr:`self.__option__ <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.__option__>`
     attribute:
@@ -437,8 +467,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Discovery (:rfc:`4286`), the ILNPv6 Locator Update (:rfc:`6743`) and the
        MPL Control Message (:rfc:`7731`) (:issue:`3752`).
 
-       Decodes the Home Agent Address Discovery messages of :rfc:`6275` and
-       :rfc:`3963` (:issue:`3751`).
+       Decodes the Mobile IPv6 messages of :rfc:`6275` and :rfc:`3963`
+       (:issue:`3751`).
+
+       Decodes the SEND Certification Path messages of :rfc:`3971`
+       (:issue:`3751`).
 
        Decodes the Duplicate Address Request and Confirmation messages
        (:rfc:`6775`, :rfc:`8505`, :rfc:`9685`, :rfc:`9926`) (:issue:`3753`).
@@ -479,6 +512,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Version_2_Multicast_Listener_Report: 'mldv2_report',
             Enum_Type.Home_Agent_Address_Discovery_Request_Message: 'haad_request',
             Enum_Type.Home_Agent_Address_Discovery_Reply_Message: 'haad_reply',
+            Enum_Type.Mobile_Prefix_Solicitation:          'mp_solicitation',
+            Enum_Type.Mobile_Prefix_Advertisement:         'mp_advertisement',
+            Enum_Type.Certification_Path_Solicitation_Message: 'cp_solicitation',
+            Enum_Type.Certification_Path_Advertisement_Message: 'cp_advertisement',
             Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby:
                                                            'experimental_mobility',
             Enum_Type.Multicast_Router_Advertisement:      'multicast_router_advertisement',
@@ -599,8 +636,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         refused where that reading is (:issue:`3517`).
 
         Under ``'scapy'``, a Neighbor Discovery, Inverse Neighbor Discovery,
-        MLD or Home Agent Address Discovery message whose data ends inside its
-        fixed part, short of the options
+        MLD or Mobile IPv6 message whose data ends inside its fixed part, short
+        of the options
         :data:`~pcapkit.protocols.internet.icmpv6.const.ND_OPTIONS_OFFSET`
         places or of the octets
         :data:`~pcapkit.protocols.internet.icmpv6.const.MLD_FIXED_LENGTH` or
@@ -626,12 +663,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         octets for no valid one (:rfc:`2710#section-5`,
         :rfc:`2710#section-6`), so one made short of its fixed part is refused,
         as is an MLDv2 Report short of its Number of Records
-        (:rfc:`9777#section-5.2`). Under ``'wireshark'``, as tshark 5.0.0 marks
+        (:rfc:`9777#section-5.2`). Under ``'wireshark'``, as tshark 5.0.1 marks
         such a frame "Malformed Packet: ICMPv6", a parse and a rebuild warn of
-        it (:issue:`3316`, :issue:`3516`, :issue:`3523`). So it is for a Home
-        Agent Address Discovery message short of the octets
+        it (:issue:`3316`, :issue:`3516`, :issue:`3523`). So it is for a Mobile
+        IPv6 message short of the octets
         :data:`~pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH`
-        gives, which hold the fields its RFC lays out (:issue:`3751`). All of
+        gives, and for a Certification Path message short of those
+        :data:`~pcapkit.protocols.internet.icmpv6.const.SEND_OPTIONS_OFFSET`
+        gives, which hold the fields their RFCs lay out (:issue:`3751`). All of
         this holds of a Duplicate Address Request or Confirmation short of the
         octets :meth:`_fixed_part` gives, which a receiver discards too
         (:rfc:`6775#section-8.2.1`, :issue:`3753`). Under ``'scapy'``, a Node
@@ -642,13 +681,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If, under :data:`~pcapkit.utilities.config.MIMIC`
                 ``'scapy'``, the data ends inside the fixed part of a Neighbor
-                Discovery, Inverse Neighbor Discovery, MLD or Home Agent
-                Address Discovery message (:issue:`3471`, :issue:`3488`,
-                :issue:`3523`, :issue:`3751`), or short of a Node Information
-                Query's or Reply's Flags (:issue:`3753`); if the length a frame
-                declares a message with a fixed part ends inside the ICMPv6
-                header; or if a construction ends one inside its fixed part
-                (:issue:`3516`, :issue:`3523`, :issue:`3751`, :issue:`3753`).
+                Discovery, Inverse Neighbor Discovery, MLD or Mobile IPv6
+                message (:issue:`3471`, :issue:`3488`, :issue:`3523`,
+                :issue:`3751`), or short of a Node Information Query's or
+                Reply's Flags (:issue:`3753`); if the length a frame declares a
+                message with a fixed part ends inside the ICMPv6 header; or if
+                a construction ends one inside its fixed part (:issue:`3516`,
+                :issue:`3523`, :issue:`3751`, :issue:`3753`).
 
         Warns:
             ProtocolWarning: If, under ``'wireshark'``, the length a frame
@@ -668,8 +707,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         kind = data[0] if data else None
         fixed = 0 if kind is None else ND_OPTIONS_OFFSET.get(
             kind, MLD_FIXED_LENGTH.get(kind, MIPV6_FIXED_LENGTH.get(kind, 0)))
-        # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads an ND, MLD or Home Agent Address Discovery message cut
-        # inside its fixed part as ``Raw`` (#3471, #3488, #3523, #3751).
+        # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads an ND, MLD or Mobile IPv6 message cut inside its fixed part
+        # as ``Raw`` (#3471, #3488, #3523, #3751).
         if config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < fixed:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} '
                                 f'octet(s) hold no {fixed}-octet fixed part')
@@ -759,6 +798,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             parts = (body, *body.records)
         elif isinstance(body, (Schema_RouterSolicitation, Schema_RouterAdvertisement, Schema_NeighborSolicitation,
                                Schema_NeighborAdvertisement, Schema_Redirect, Schema_InverseNeighborDiscovery,
+                               Schema_MobilePrefixSolicitation, Schema_MobilePrefixAdvertisement,
+                               Schema_CertificationPathSolicitation, Schema_CertificationPathAdvertisement,
                                Schema_DuplicateAddress)):
             parts = (body, *(body.options or ()))
         else:
@@ -819,7 +860,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 for 0, a name for 1 and an IPv4 address for 2
                 (:rfc:`4620#section-4`), or a NOOP Query any
                 (:rfc:`4620#section-6.1`). A Neighbor Discovery, Inverse
-                Neighbor Discovery, MLD, Home Agent Address Discovery or
+                Neighbor Discovery, MLD, Mobile IPv6, Certification Path or
                 Duplicate Address message it makes short of its fixed part is
                 refused as it is read, see :meth:`unpack`.
             UnexpectedKeyword: If ``body`` is a :obj:`dict` holding a key that
@@ -833,8 +874,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         .. versionchanged:: 1.13.0
 
-           A Home Agent Address Discovery message made short of its fixed part
-           is refused (:issue:`3751`).
+           A Mobile IPv6 or Certification Path message made short of its fixed
+           part is refused (:issue:`3751`).
 
            A Multicast Router Advertisement whose Advertisement Interval is not
            ``code`` is refused, and so are a Router Renumbering message given
@@ -1011,14 +1052,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
     @staticmethod
     def _fixed_part(kind: 'Optional[int]', data: 'bytes') -> 'int':
-        """Octets of a Duplicate Address message ahead of its options.
+        """Octets of a SEND or Duplicate Address message ahead of its options.
 
         Args:
             kind: ICMPv6 type.
             data: The message, from its ICMPv6 header on.
 
         Returns:
-            Those :data:`~pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_OPTIONS_OFFSET`
+            Those :data:`~pcapkit.protocols.internet.icmpv6.const.SEND_OPTIONS_OFFSET`
+            gives for a Certification Path message; for a Duplicate Address
+            one, those
+            :data:`~pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_OPTIONS_OFFSET`
             gives for the Code Suffix in ``data``, or for 0 where ``data``
             holds no Code; none for a Code Suffix it sizes no ROVR for, or
             another type.
@@ -1026,6 +1070,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         .. versionadded:: 1.13.0
 
         """
+        if kind in SEND_OPTIONS_OFFSET:
+            return SEND_OPTIONS_OFFSET[kind]
         if kind in (Enum_Type.Duplicate_Address_Request, Enum_Type.Duplicate_Address_Confirmation):
             return DUPLICATE_ADDRESS_OPTIONS_OFFSET.get(data[1] & 0x0F if len(data) > 1 else 0, 0)
         return 0
@@ -2477,6 +2523,225 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             reserved=schema.flags['reserved'],
             addresses=tuple(schema.addresses),
             data=schema.data,
+        )
+
+    def _read_data_type_mp_solicitation(self, schema: 'Schema_MobilePrefixSolicitation', *,
+                                        header: 'Schema_ICMPv6',
+                                        length: 'int') -> 'Data_MobilePrefixSolicitation':
+        """Read Mobile IPv6 Mobile Prefix Solicitation message.
+
+        Structure of Mobile Prefix Solicitation message [:rfc:`6275#section-6.7`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |          Identifier           |            Reserved           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        The options are read as :meth:`_read_nd_options` reads them
+        (:rfc:`6275#section-6.7`). Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` and
+        ``'scapy'``, as ``dissect_icmpv6`` ends the message at the Reserved and
+        Scapy's ``ICMPv6MPSol`` keeps what follows as ``Raw``, the octets past
+        it are ``data``.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_MobilePrefixSolicitation(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            id=schema.id,
+            reserved=schema.reserved,
+            options=None if schema.options is None else self._read_nd_options(schema.options),
+            data=schema.data if config.MIMIC in ('wireshark', 'scapy') else None,
+        )
+
+    def _read_data_type_mp_advertisement(self, schema: 'Schema_MobilePrefixAdvertisement', *,
+                                         header: 'Schema_ICMPv6',
+                                         length: 'int') -> 'Data_MobilePrefixAdvertisement':
+        """Read Mobile IPv6 Mobile Prefix Advertisement message.
+
+        Structure of Mobile Prefix Advertisement message [:rfc:`6275#section-6.8`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |          Identifier           |M|O|        Reserved           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_MobilePrefixAdvertisement(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            id=schema.id,
+            m_flag=bool(schema.flags['m_flag']),
+            o_flag=bool(schema.flags['o_flag']),
+            reserved=schema.flags['reserved'],
+            options=self._read_nd_options(schema.options),
+        )
+
+    def _read_data_type_cp_solicitation(self, schema: 'Schema_CertificationPathSolicitation', *,
+                                        header: 'Schema_ICMPv6',
+                                        length: 'int') -> 'Data_CertificationPathSolicitation':
+        """Read SEND Certification Path Solicitation message.
+
+        Structure of Certification Path Solicitation message [:rfc:`3971#section-6.4.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |          Identifier           |          Component            |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        A router discards a Solicitation breaking this format
+        (:rfc:`3971#section-6.4.5`), whose Code is 0 and Identifier not zero
+        (:rfc:`3971#section-6.4.1`). An Identifier the data ends inside, cut
+        by the capture or by the length its frame declares, is not checked.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: On a construction, if the Code or the Identifier
+                breaks the format, unless
+                :data:`~pcapkit.utilities.config.MIMIC` reads it silently: the
+                Code under ``'wireshark'`` and ``'dpkt'``, the Identifier under
+                ``'wireshark'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code or the
+                Identifier breaks the format, unless
+                :data:`~pcapkit.utilities.config.MIMIC` reads it silently.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: Wireshark reads the Code and the Identifier unchecked, dpkt the Code alone; Scapy 2.8.0 reads the
+        # message as ``Raw``. An Identifier the data ends inside holds the zeros the cut left (#2880).
+        if header.code:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
+                          mimic=self._mimic(wireshark='accept', dpkt='accept'))
+        cut = schema.__dict__.get('__short_read__')
+        if not schema.id and (cut is None or cut[0] != 'id'):
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid identifier: 0',
+                          mimic=self._mimic(wireshark='accept'))
+        return Data_CertificationPathSolicitation(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            id=schema.id,
+            component=schema.component,
+            options=self._read_nd_options(schema.options),
+        )
+
+    def _read_data_type_cp_advertisement(self, schema: 'Schema_CertificationPathAdvertisement', *,
+                                         header: 'Schema_ICMPv6',
+                                         length: 'int') -> 'Data_CertificationPathAdvertisement':
+        """Read SEND Certification Path Advertisement message.
+
+        Structure of Certification Path Advertisement message [:rfc:`3971#section-6.4.2`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |          Identifier           |        All Components         |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |          Component            |          Reserved             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        A host discards an Advertisement breaking this format
+        (:rfc:`3971#section-6.4.6`), whose Code is 0
+        (:rfc:`3971#section-6.4.2`). Whether its Identifier may be zero turns
+        on the IPv6 destination, so it is not checked.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: On a construction, if the Code is not zero, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
+                ``'dpkt'``, which read it silently.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Code is not zero,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'`` or ``'dpkt'``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: Wireshark and dpkt read the Code unchecked; Scapy 2.8.0 reads the message as ``Raw``.
+        if header.code:
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
+                          mimic=self._mimic(wireshark='accept', dpkt='accept'))
+        return Data_CertificationPathAdvertisement(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            id=schema.id,
+            all_components=schema.all_components,
+            component=schema.component,
+            reserved=schema.reserved,
+            options=self._read_nd_options(schema.options),
         )
 
     def _read_data_type_experimental_mobility(self, schema: 'Schema_ExperimentalMobility', *,
@@ -4799,6 +5064,169 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             },
             addresses=list(addresses),
             data=bytes(data),
+        )
+
+    def _make_data_type_mp_solicitation(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                        message: 'Optional[Data_MobilePrefixSolicitation]' = None, /, *,
+                                        id: 'int' = 0, reserved: 'bytes' = b'\x00\x00',  # pylint: disable=redefined-builtin
+                                        options: 'Optional[NDOptionsLike]' = None,
+                                        data: 'Optional[bytes]' = None,
+                                        **kwargs: 'Any') -> 'Schema_MobilePrefixSolicitation':
+        """Make Mobile IPv6 Mobile Prefix Solicitation message.
+
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` and
+        ``'scapy'``, as :meth:`_read_data_type_mp_solicitation` reads it,
+        ``data`` follows the Reserved in place of the options.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            id: identifier.
+            reserved: the two reserved octets.
+            options: options, see :meth:`_make_nd_options`.
+            data: under ``wireshark`` and ``scapy``, the octets past the
+                Reserved.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field, or an option is
+                refused, see :meth:`_make_nd_options`; or if an option is
+                given under ``wireshark`` or ``scapy``, or ``data`` under
+                another value.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            id, reserved, options, data = message.id, message.reserved, message.options, message.data
+        engines = config.MIMIC in ('wireshark', 'scapy')
+        made = self._make_nd_options(options)
+        if engines and made:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid fields: under {config.MIMIC} no options '
+                                'follow the Reserved, the octets past it being data')
+        if not engines and data:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid fields: data follows the Reserved only '
+                                'under wireshark and scapy, which read no options')
+        return Schema_MobilePrefixSolicitation(
+            id=self._make_uint(id, bits=16, name='identifier'),
+            reserved=self._make_octets(reserved, size=2, name='reserved'),
+            options=None if engines else made,
+            data=bytes(data or b'') if engines else b'',
+        )
+
+    def _make_data_type_mp_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                         message: 'Optional[Data_MobilePrefixAdvertisement]' = None, /, *,
+                                         id: 'int' = 0, m_flag: 'bool' = False, o_flag: 'bool' = False,  # pylint: disable=redefined-builtin
+                                         reserved: 'int' = 0, options: 'Optional[NDOptionsLike]' = None,
+                                         **kwargs: 'Any') -> 'Schema_MobilePrefixAdvertisement':
+        """Make Mobile IPv6 Mobile Prefix Advertisement message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            id: identifier.
+            m_flag: Managed Address Configuration flag.
+            o_flag: Other Stateful Configuration flag.
+            reserved: the 14 bits after the flags.
+            options: options, see :meth:`_make_nd_options`.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field, or an option is
+                refused, see :meth:`_make_nd_options`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            id, m_flag, o_flag = message.id, message.m_flag, message.o_flag
+            reserved, options = message.reserved, message.options
+        return Schema_MobilePrefixAdvertisement(
+            id=self._make_uint(id, bits=16, name='identifier'),
+            flags={
+                'm_flag': self._make_uint(m_flag, bits=1, name='m_flag'),
+                'o_flag': self._make_uint(o_flag, bits=1, name='o_flag'),
+                'reserved': self._make_uint(reserved, bits=14, name='reserved'),
+            },
+            options=self._make_nd_options(options),
+        )
+
+    def _make_data_type_cp_solicitation(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                        message: 'Optional[Data_CertificationPathSolicitation]' = None, /, *,
+                                        id: 'int' = 0, component: 'int' = 0,  # pylint: disable=redefined-builtin
+                                        options: 'Optional[NDOptionsLike]' = None,
+                                        **kwargs: 'Any') -> 'Schema_CertificationPathSolicitation':
+        """Make SEND Certification Path Solicitation message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            id: identifier, which :meth:`_read_data_type_cp_solicitation`
+                refuses as zero.
+            component: component, 65535 for all certificates.
+            options: options, see :meth:`_make_nd_options`.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field, or an option is
+                refused, see :meth:`_make_nd_options`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            id, component, options = message.id, message.component, message.options
+        return Schema_CertificationPathSolicitation(
+            id=self._make_uint(id, bits=16, name='identifier'),
+            component=self._make_uint(component, bits=16, name='component'),
+            options=self._make_nd_options(options),
+        )
+
+    def _make_data_type_cp_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                         message: 'Optional[Data_CertificationPathAdvertisement]' = None, /, *,
+                                         id: 'int' = 0, all_components: 'int' = 0, component: 'int' = 0,  # pylint: disable=redefined-builtin
+                                         reserved: 'bytes' = b'\x00\x00', options: 'Optional[NDOptionsLike]' = None,
+                                         **kwargs: 'Any') -> 'Schema_CertificationPathAdvertisement':
+        """Make SEND Certification Path Advertisement message.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            id: identifier.
+            all_components: the certificates in the path.
+            component: the certificate sent, zero for the last.
+            reserved: the two reserved octets.
+            options: options, see :meth:`_make_nd_options`.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field, or an option is
+                refused, see :meth:`_make_nd_options`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            id, all_components, component = message.id, message.all_components, message.component
+            reserved, options = message.reserved, message.options
+        return Schema_CertificationPathAdvertisement(
+            id=self._make_uint(id, bits=16, name='identifier'),
+            all_components=self._make_uint(all_components, bits=16, name='all components'),
+            component=self._make_uint(component, bits=16, name='component'),
+            reserved=self._make_octets(reserved, size=2, name='reserved'),
+            options=self._make_nd_options(options),
         )
 
     def _make_data_type_experimental_mobility(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument

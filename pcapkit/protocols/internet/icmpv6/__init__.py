@@ -23,6 +23,10 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import \
     CaptivePortalOption as Schema_CaptivePortalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
+    CertificationPathAdvertisement as Schema_CertificationPathAdvertisement
+from pcapkit.protocols.internet.icmpv6.schema import \
+    CertificationPathSolicitation as Schema_CertificationPathSolicitation
+from pcapkit.protocols.internet.icmpv6.schema import \
     DestinationUnreachable as Schema_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.schema import DNSSLOption as Schema_DNSSLOption
 from pcapkit.protocols.internet.icmpv6.schema import DuplicateAddress as Schema_DuplicateAddress
@@ -52,6 +56,10 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     MLDv2QueryExtension as Schema_MLDv2QueryExtension
 from pcapkit.protocols.internet.icmpv6.schema import MLDv2RecordField as Schema_MLDv2RecordField
 from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2Report
+from pcapkit.protocols.internet.icmpv6.schema import \
+    MobilePrefixAdvertisement as Schema_MobilePrefixAdvertisement
+from pcapkit.protocols.internet.icmpv6.schema import \
+    MobilePrefixSolicitation as Schema_MobilePrefixSolicitation
 from pcapkit.protocols.internet.icmpv6.schema import MPLControlMessage as Schema_MPLControlMessage
 from pcapkit.protocols.internet.icmpv6.schema import MTUOption as Schema_MTUOption
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -94,6 +102,10 @@ from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_Add
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
+from pcapkit.protocols.internet.icmpv6.data import \
+    CertificationPathAdvertisement as Data_CertificationPathAdvertisement
+from pcapkit.protocols.internet.icmpv6.data import \
+    CertificationPathSolicitation as Data_CertificationPathSolicitation
 from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
@@ -123,6 +135,10 @@ from pcapkit.protocols.internet.icmpv6.data import MatchReport as Data_MatchRepo
 from pcapkit.protocols.internet.icmpv6.data import MLDv1 as Data_MLDv1
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Query as Data_MLDv2Query
 from pcapkit.protocols.internet.icmpv6.data import MLDv2Report as Data_MLDv2Report
+from pcapkit.protocols.internet.icmpv6.data import \
+    MobilePrefixAdvertisement as Data_MobilePrefixAdvertisement
+from pcapkit.protocols.internet.icmpv6.data import \
+    MobilePrefixSolicitation as Data_MobilePrefixSolicitation
 from pcapkit.protocols.internet.icmpv6.data import MPLControlMessage as Data_MPLControlMessage
 from pcapkit.protocols.internet.icmpv6.data import MPLSeedInfo as Data_MPLSeedInfo
 from pcapkit.protocols.internet.icmpv6.data import MTUOption as Data_MTUOption

@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""The ICMPv6 Home Agent Address Discovery messages, types 144 and 145, read and made. C.f. #3751.
+"""The ICMPv6 Mobile IPv6 messages, types 144 to 147, read and made. C.f. #3751.
 
-They are RFC 6275 sections 6.5 and 6.6's, their R flag RFC 3963 section 7's. #2560's generator
-pins one message of each; this module checks each against its layout, the rules of the ICMPv6
-page's Mimic Mode rows under each ``PCAPKIT_MIMIC`` value, and a message its frame declares, or a
-construction makes, short of its fixed part, read as #3516 reads a Neighbor Discovery one. Where
-Scapy is installed, it reads them as ``scapy`` does, on the release CI pins alone (#3404). Every
-octet string is built here.
+They are RFC 6275 sections 6.5 to 6.8's, the R flag of a Home Agent Address Discovery message
+RFC 3963 section 7's. #2560's generator pins one message of each; this module checks each against
+its layout, the rules of the ICMPv6 page's Mimic Mode rows under each ``PCAPKIT_MIMIC`` value, and
+a message its frame declares, or a construction makes, short of its fixed part, read as #3516 reads
+a Neighbor Discovery one. Where Scapy is installed, it reads them as ``scapy`` does, on the release
+CI pins alone (#3404). Every octet string is built here.
 
 """
 from __future__ import annotations
@@ -30,8 +30,10 @@ if TYPE_CHECKING:
 #: sweep of every declared length, interpreter-independent pure Python.
 __tier__ = 'LATEST'
 
-#: A Home Agent Address, 2001:db8::1.
+#: 2001:db8::1, and a Prefix Information option, /64 with the L and A flags (RFC 4861 section
+#: 4.6.2).
 ADDRESS = ipaddress.IPv6Address('2001:db8::1')
+PIO = bytes.fromhex('0304' '40' 'c0' '00000e10' '00000708' '00000000') + ADDRESS.packed
 
 #: Type -> the message, its checksum ``abcd``; the data model it reads into, and its fields.
 MESSAGES = {
@@ -39,16 +41,26 @@ MESSAGES = {
           {'id': 0x1234, 'r_flag': True, 'reserved': 0, 'data': b''}),
     145: (bytes.fromhex('9100abcd' '12348000') + ADDRESS.packed, 'HomeAgentAddressDiscoveryReply',
           {'id': 0x1234, 'r_flag': True, 'reserved': 0, 'addresses': (ADDRESS,), 'data': b''}),
+    146: (bytes.fromhex('9200abcd' '12340000'), 'MobilePrefixSolicitation', {'id': 0x1234, 'reserved': bytes(2)}),
+    147: (bytes.fromhex('9300abcd' '1234c000') + PIO, 'MobilePrefixAdvertisement',
+          {'id': 0x1234, 'm_flag': True, 'o_flag': True, 'reserved': 0}),
 }
 
 #: Type -> the keywords its maker builds the message of from.
 FIELDS = {
     144: {'id': 0x1234, 'r_flag': True},
     145: {'id': 0x1234, 'r_flag': True, 'addresses': ['2001:db8::1']},
+    146: {'id': 0x1234},
+    147: {'id': 0x1234, 'm_flag': True, 'o_flag': True, 'options': [
+        (3, {'prefix_length': 64, 'l_flag': True, 'a_flag': True, 'valid_lifetime': 3600,
+             'preferred_lifetime': 1800, 'prefix': '2001:db8::1'})]},
 }
 
+#: Type -> the Types of the options it reads.
+OPTIONS = {146: [], 147: [3]}
+
 #: The octets of each message's fixed part, its ICMPv6 header's included (RFC 6275 sections 6.5
-#: and 6.6), and those Scapy 2.8.0's ``icmp6typesminhdrlen`` gives each.
+#: to 6.8), and those Scapy 2.8.0's ``icmp6typesminhdrlen`` gives each.
 FIXED = 8
 
 
@@ -77,8 +89,15 @@ class LayoutTests(DeclaredShortTestCase):
                 info = layer.info
                 self.assertEqual((type(info).__name__, info.type, info.code), (name, kind, 0))
                 self.assertEqual({key: info[key] for key in fields}, fields)
+                if kind in OPTIONS:
+                    self.assertEqual([int(code) for code in info.options], OPTIONS[kind])
                 self.rebuilds(layer, whole)
             self.assertEqual(messages, [])
+
+    def test_the_prefix_information_option_is_decoded(self) -> None:
+        option = parse(MESSAGES[147][0]).info.options[3]
+        self.assertEqual((option.prefix_length, option.l_flag, option.a_flag, option.valid_lifetime,
+                          option.preferred_lifetime, option.prefix), (64, True, True, 3600, 1800, ADDRESS))
 
     def test_each_maker_builds_its_message(self) -> None:
         from pcapkit.const.icmpv6.type import Type
@@ -173,6 +192,74 @@ class RuleTests(DeclaredShortTestCase):
                 self.assertEqual(messages, [])
                 self.frame_rebuilds(packet, whole[:-8], len(whole))
                 self.assertEqual(len(packet.payload.info.addresses), 1 if value == 'scapy' else 2)
+
+
+#: Octets past a Solicitation's Reserved: an option, one of Length 0, and two that hold none.
+TAILS = {'an option': PIO, 'an option of Length 0': bytes.fromhex('0100' '000000000000'), 'two octets': b'\xde\xad'}
+
+#: The values whose engine reads none of them: ``dissect_icmpv6`` ends the message at the Reserved, and
+#: Scapy 2.8.0's ``ICMPv6MPSol`` keeps them as ``Raw``.
+ENGINES = ('wireshark', 'scapy')
+
+
+class SolicitationTests(DeclaredShortTestCase):
+    """The octets past a Solicitation's Reserved: its options, or its data where the engine reads none."""
+
+    def test_they_are_data_under_wireshark_and_scapy(self) -> None:
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+        for name, tail in TAILS.items():
+            whole = MESSAGES[146][0] + tail
+            for value in ENGINES:
+                with self.subTest(octets=name, mimic=value), mimic(value), collect_protocol_warnings() as messages:
+                    layer = parse(whole)
+                    self.assertEqual((layer.info.options, layer.info.data), (None, tail))
+                    self.rebuilds(layer, whole)
+                    self.assertEqual(bytes(construct(layer)).hex(), whole.hex())
+                    made = ICMPv6.from_fields(type=146, checksum=whole[2:4], body=whole[4:])
+                    self.assertEqual((made.info.data, bytes(made).hex()), (tail, whole.hex()))
+                self.assertEqual(messages, [])
+
+    def test_they_are_options_as_unset_and_under_dpkt(self) -> None:
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        whole = MESSAGES[146][0] + PIO
+        for value in (None, 'dpkt'):
+            with self.subTest(mimic=value), mimic(value), collect_protocol_warnings() as messages:
+                layer = parse(whole)
+                self.assertEqual(([int(code) for code in layer.info.options], layer.info.data), ([3], None))
+                self.rebuilds(layer, whole)
+                with self.assertRaisesRegex(ProtocolError, 'Length declares no octet'):
+                    parse(MESSAGES[146][0] + TAILS['an option of Length 0'])
+            self.assertEqual(messages, [])
+
+    def test_a_construction_takes_what_the_value_reads(self) -> None:
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        whole = MESSAGES[146][0] + PIO
+        given = {'options': FIELDS[147]['options'], 'data': PIO}
+        for value in VALUES:
+            kept, refused = ('data', 'options') if value in ENGINES else ('options', 'data')
+            with self.subTest(mimic=value), mimic(value):
+                with reported() as messages:
+                    made = ICMPv6.from_fields(type=146, checksum=whole[2:4], body={'id': 0x1234, kept: given[kept]})
+                self.assertEqual((bytes(made).hex(), messages), (whole.hex(), []))
+                with reported(), self.assertRaisesRegex(ProtocolError, r'^ICMPv6: \[TypeNo 146\] invalid fields: '):
+                    ICMPv6.from_fields(type=146, checksum=whole[2:4], body={'id': 0x1234, refused: given[refused]})
+
+    def test_a_cut_past_the_reserved_is_data_as_held(self) -> None:
+        # tshark 5.0.1 marks no such frame, as it reads none of those octets
+        whole = MESSAGES[146][0] + PIO
+        for value in ENGINES:
+            for end in (9, 20, len(whole) - 1):
+                with self.subTest(mimic=value, end=end):
+                    with mimic(value):
+                        packet, messages = self.framed(whole[:end], len(whole))
+                        self.assertEqual((messages, packet.payload.info.data), ([], PIO[:end - FIXED]))
+                        self.frame_rebuilds(packet, whole[:end], len(whole))
+                    packet = self.declared(whole, end, value, [])
+                    self.assertEqual(packet.payload.info.data, PIO[:end - FIXED])
 
 
 def warning(kind: int, length: int) -> 'list[str]':
@@ -291,6 +378,7 @@ class TheInstalledScapyTests(DeclaredShortTestCase):
         self.assertEqual([kind for kind in MESSAGES if kind in icmp6typescls], list(MESSAGES))
 
     def test_each_frame(self) -> None:
+        from scapy.layers.inet6 import ICMPv6NDOptPrefixInfo
         from scapy.layers.inet6 import IPv6 as Scapy_IPv6
         from scapy.layers.inet6 import icmp6typescls
         from scapy.packet import Raw
@@ -305,6 +393,8 @@ class TheInstalledScapyTests(DeclaredShortTestCase):
                             icmp6typescls[kind](whole[:declared])
                         continue
                     self.assertIs(type(theirs), icmp6typescls[kind])
+        self.assertIsInstance(Scapy_IPv6(mld_ipv6(MESSAGES[147][0], len(MESSAGES[147][0]))).payload.payload,
+                              ICMPv6NDOptPrefixInfo)
 
     def test_a_reply_with_octets_past_its_addresses(self) -> None:
         from scapy.layers.inet6 import IPv6 as Scapy_IPv6
@@ -317,6 +407,21 @@ class TheInstalledScapyTests(DeclaredShortTestCase):
         self.assertEqual(theirs.addresses, [str(address) for address in ours.addresses])
         self.assertIsInstance(theirs.payload, Raw)
         self.assertEqual(theirs.payload.load, ours.data)
+
+    def test_a_solicitations_octets_past_its_reserved_are_raw(self) -> None:
+        from scapy.layers.inet6 import ICMPv6MPSol
+        from scapy.layers.inet6 import IPv6 as Scapy_IPv6
+        from scapy.packet import Raw
+
+        for name, tail in TAILS.items():
+            packet = MESSAGES[146][0] + tail
+            with self.subTest(octets=name):
+                theirs = Scapy_IPv6(mld_ipv6(packet, len(packet))).payload
+                with mimic('scapy'):
+                    ours = parse(packet).info
+                self.assertIsInstance(theirs, ICMPv6MPSol)
+                self.assertIsInstance(theirs.payload, Raw)
+                self.assertEqual((theirs.payload.load, None), (ours.data, ours.options))
 
 
 if __name__ == '__main__':
