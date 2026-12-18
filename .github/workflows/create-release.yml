@@ -645,6 +645,10 @@ jobs:
       (needs.github.result == 'success' || needs.github.result == 'skipped') &&
       (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_RELEASED_ELSEWHERE != 'true') &&
       (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_PYPI_COMPLETE == 'false') }}
+    # #1672: the level of util/index_listed.py's annotations, a warning on a
+    # KTLO leg, which must not show red, and an error on a supported one.
+    env:
+      ANNOTATION_LEVEL: ${{ matrix.ktlo && 'warning' || 'error' }}
     strategy:
       ## one leg failing must not cancel its siblings: each leg still has its own
       ## wheel to attach to the GitHub Release, and a cancelled leg never does
@@ -749,6 +753,18 @@ jobs:
           PCAPKIT_ASSETS: dist/*
         run: python3 util/release_upload.py
 
+      # #3893: ``skip-existing`` passes a refused upload, so PyPI has to list
+      # each file by name; a re-run's files, already there, pass. After the
+      # GitHub upload, so that an unread index cannot hold it back.
+      - name: Check PyPI lists this leg's files
+        id: listed
+        if: ${{ steps.publish.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        env:
+          PCAPKIT_INDEX_URL: https://pypi.org/simple/
+          PCAPKIT_FILES: dist/*
+        run: python3 util/index_listed.py
+
       # #1633: this KTLO leg's outcome despite ``continue-on-error``, for
       # ``release_status``. ``steps.*.outcome`` covers every step with an ``id``:
       # all that can fail here but the TestPyPI upload, never a failure, and
@@ -800,6 +816,9 @@ jobs:
       (needs.github.result == 'success' || needs.github.result == 'skipped') &&
       (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_RELEASED_ELSEWHERE != 'true') &&
       (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_PYPI_COMPLETE == 'false') }}
+    # ``pypi``'s, for the same steps.
+    env:
+      ANNOTATION_LEVEL: ${{ matrix.ktlo && 'warning' || 'error' }}
     # #1633: each leg's own outcome, under a name only that leg sets -- matrix
     # job outputs are combined across legs -- since step-level
     # ``continue-on-error`` keeps a failed step from ``needs.pypi-ktlo.result``.

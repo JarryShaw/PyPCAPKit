@@ -55,7 +55,8 @@ from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.link import Link
-from pcapkit.protocols.link.ppp.const import (_SILENT_SHORT_LENGTH, PPP_BAP_RESPONSES,
+from pcapkit.protocols.link.ppp.const import (_MIMIC_OPTION_LENGTH, _OPTION_LENGTH,
+                                              _SILENT_SHORT_LENGTH, PPP_BAP_RESPONSES,
                                               PPP_CBCP_CODES, PPP_CONFIGURE_CODES,
                                               PPP_VSNCP_FIXED_LENGTH)
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
@@ -76,7 +77,7 @@ from pcapkit.protocols.link.ppp.schema import LinkQualityReport as Schema_LinkQu
 from pcapkit.protocols.link.ppp.schema import Option as Schema_Option
 from pcapkit.protocols.link.ppp.schema import VSNCPPacket as Schema_VSNCPPacket
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -216,9 +217,13 @@ class PPP(Link[Data_PPP, Schema_PPP],
     and Length fields it counts, options overrunning their packet's Length, a
     BAP datagram Type :rfc:`2125` does not define, a Response datagram short of
     its Response Code and a VSNCP packet short of its OUI are refused, as
-    nothing more can be read. A CBCP Code other than those [MS-CBCP] defines
-    keeps its data as octets, and warns on a parse and is refused on a
-    construction, as :ref:`rfc-conformance` and :ref:`mimic-mode-ppp` have it.
+    nothing more can be read. An option Length its specification does not
+    allow warns on a parse and is refused on a construction, but in a
+    Configure-Reject, which echoes the options it rejects unmodified
+    (:rfc:`1661#section-5.4`), and as :ref:`mimic-mode-ppp` has it. A CBCP
+    Code other than those [MS-CBCP] defines keeps its data as octets, and
+    warns on a parse and is refused on a construction, as
+    :ref:`rfc-conformance` and :ref:`mimic-mode-ppp` have it.
 
     A Multilink fragment's header is read in the format a :class:`PPPContext`
     names (:rfc:`1990#section-3`). A fragment both beginning and ending a
@@ -418,8 +423,9 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 Length is below its fixed fields; its data is then empty, as
                 :func:`~pcapkit.utilities.conformance.nonconforming` reads on.
                 Likewise for a Multilink header's reserved bits other than zero,
-                and for such a CBCP Code. Under :envvar:`PCAPKIT_MIMIC`, each is
-                as :ref:`mimic-mode-ppp` has it.
+                for such a CBCP Code, and for an option Length its specification
+                does not allow, as :meth:`_read_options` says. Under
+                :envvar:`PCAPKIT_MIMIC`, each is as :ref:`mimic-mode-ppp` has it.
 
         .. versionchanged:: 1.10.0
 
@@ -1596,7 +1602,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
             identifier=packet.identifier,
             length=packet.length,
             options=(None if packet.options is None
-                     else self._read_options(packet.options, namespace, max(packet.length - 4, 0))),
+                     else self._read_options(packet.options, namespace, max(packet.length - 4, 0),
+                                             rejected=packet.code == Enum_Code.Configure_Reject)),
             data=packet.data,
         )
 
@@ -1650,13 +1657,15 @@ class PPP(Link[Data_PPP, Schema_PPP],
                                       data=None if made is not None else data)
 
     def _read_options(self, options: 'list[Schema_Option]', namespace: 'Optional[OptionNamespace]',
-                      size: 'int') -> 'tuple[Data_Option, ...]':
+                      size: 'int', *, rejected: 'bool' = False) -> 'tuple[Data_Option, ...]':
         """Read the options of a control packet.
 
         Args:
             options: parsed options
             namespace: enumeration of their types, :data:`None` for numbers
             size: octets the packet's Length leaves them
+            rejected: whether the packet is a Configure-Reject, which echoes
+                the options it rejects unmodified (:rfc:`1661#section-5.4`)
 
         Returns:
             The options.
@@ -1666,6 +1675,19 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 fields it counts (:rfc:`1661#section-6`), but in a capture cut
                 short, whose zero-filled octets may read so; or if the options'
                 Lengths run past ``size``, octets their packet does not hold.
+                On a construction, if an option's Length is one its
+                specification does not allow, but in a Configure-Reject and
+                as :ref:`mimic-mode-ppp` has it.
+
+        Warns:
+            ProtocolWarning: On a parse and a rebuild, of an option Length its
+                specification does not allow, which reads on, but in a
+                Configure-Reject and as :ref:`mimic-mode-ppp` has it.
+
+        .. versionchanged:: 1.12.1
+
+           An option Length its specification does not allow is warned of on
+           a parse and refused on a construction (:issue:`3885`).
 
         """
         if getattr(self.__header__, '__short_read__', None) is None:
@@ -1676,11 +1698,25 @@ class PPP(Link[Data_PPP, Schema_PPP],
         if sum(option.length for option in options) > size:
             raise ProtocolError(f'{self.alias}: options overrun the {size} octet(s) the packet '
                                 'length leaves them')
-        return tuple(Data_Option(
+        read = tuple(Data_Option(
             type=option.type if namespace is None else namespace.get(option.type),
             length=option.length,
             data=option.data,
         ) for option in options)
+        checks = _MIMIC_OPTION_LENGTH.get(config.MIMIC or '', {}).get(self.__header__.protocol)
+        if checks is None:
+            # NOTE: A Configure-Reject echoes the options it rejects unmodified (RFC 1661 Section 5.4).
+            rules = {} if namespace is None or rejected else _OPTION_LENGTH.get(namespace, {})
+            checks = {type_: (length, exact, ()) for type_, (length, exact) in rules.items()}
+        for item in read:
+            # NOTE: A Length below 2 is refused above, or is a cut's zeros.
+            if item.type in checks and item.length >= 2:
+                length, exact, allowed = checks[item.type]
+                if (item.length != length) if exact else (item.length < length):
+                    report = anomalous if rejected or item.length in allowed else nonconforming
+                    report(f'{self.alias}: {item.type!r} option length {item.length} is '
+                           f'{"not" if exact else "below"} {length}')
+        return read
 
     def _make_options(self, options: 'Optional[Iterable[OptionArg]]',
                       namespace: 'Optional[OptionNamespace]') -> 'list[Schema_Option]':
@@ -1702,6 +1738,12 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 option has no ``type``, a type or a length that does not fit,
                 data that are not :class:`bytes`, or another length.
             UnexpectedKeyword: If a mapping holds a field the option has not.
+
+        Note:
+            An option Length its specification does not allow is not checked
+            here but by :meth:`_read_options`, so :meth:`from_fields` and a
+            call of the class refuse it, while a direct call of :meth:`make`
+            or of :meth:`pack`, which reads nothing back, makes it.
 
         """
         if options is None:

@@ -12,6 +12,7 @@
 """
 
 import collections
+import io
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
@@ -28,6 +29,7 @@ from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, No
 from pcapkit.corekit.fields.numbers import (EnumField, PortEnumField, UInt8Field, UInt16Field,
                                             UInt32Field, UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at, option_data_length
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -53,7 +55,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any, DefaultDict, Optional, Type
+    from typing import IO, Any, DefaultDict, Optional, Type
 
     from typing_extensions import Literal
 
@@ -296,6 +298,30 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
     return 'refuse' if mismatch.declared < (4 if subtype == Enum_MPTCPOption.MP_CAPABLE else 3) else 'accept'
 
 
+class _SubtypeField(SchemaField['MPTCP']):
+    """A Multipath TCP subtype, in the octets its option's Length declares."""
+
+    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'MPTCP':
+        """Unpack the subtype.
+
+        Args:
+            buffer: Field buffer.
+            packet: Packet data.
+
+        Returns:
+            Unpacked subtype, read as ending with the data where the data ends
+            inside the Length, its fields past the cut being the short read
+            rather than an overrun of that Length (:issue:`3830`).
+
+        """
+        file = io.BytesIO(buffer) if isinstance(buffer, bytes) else buffer
+        start = file.tell()
+        if file.seek(0, io.SEEK_END) - start < self.length:
+            carry_cut(packet)
+        file.seek(start)
+        return super().unpack(file, packet)
+
+
 def mptcp_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     """Selector function for :attr:`_MPTCP.data` field.
 
@@ -305,12 +331,20 @@ def mptcp_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     Returns:
         A :class:`~pcapkit.corekit.fields.misc.SchemaField` wrapped
         :class:`~pcapkit.protocols.transport.tcp.schema.MPTCP` subclass
-        instance.
+        instance, read as ending with the data where the data ends inside the
+        option.
 
     Raises:
         ProtocolError: If an MP_JOIN option is carried by a segment with
             neither SYN nor ACK set, for which :rfc:`8684#section-3.2` defines
-            no layout.
+            no layout, or if the Length is ``1``, ending inside the option's
+            own header.
+
+    .. versionchanged:: 1.12.1
+
+       An option the data ends inside is read as ending with the data, where
+       its fields past the cut warned ``packet length < 0``, or, ending before
+       its Length, was refused (:issue:`3830`).
 
     """
     subtype = Enum_MPTCPOption.get(pkt['test']['subtype'])
@@ -326,7 +360,15 @@ def mptcp_data_selector(pkt: 'dict[str, Any]') -> 'Field':
             schema = MPTCPJoinACK
         else:
             raise ProtocolError(f'TCP: [OptNo {Enum_Option.Multipath_TCP}] {Enum_MPTCPOption.MP_JOIN} invalid flags')
-    return SchemaField(length=pkt['test']['length'], schema=schema)
+
+    # NOTE: An option the data ends before the Length of holds its kind, the rest the short read (#3830);
+    # a Length of 1 read, which the subtype's own would read as cut, ends inside the option's header.
+    record = cut_at(pkt)
+    if record is not None and record.field == 'test' and record.count < 2:
+        return SchemaField(length=record.count, schema=schema, packet=carry_cut({}))
+    if pkt['test']['length'] == 1:
+        raise ProtocolError(f'TCP: [OptNo {Enum_Option.Multipath_TCP}] Length 1 ends inside its own header')
+    return _SubtypeField(length=pkt['test']['length'], schema=schema)
 
 
 def mptcp_add_address_selector(pkt: 'dict[str, Any]') -> 'Field':
@@ -500,7 +542,7 @@ class UnassignedOption(Option):
     """Header schema for TCP unassigned options."""
 
     #: Option data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    data: 'bytes' = BytesField(length=option_data_length(2, type_field='kind'))
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'Enum_Option', length: 'int', data: 'bytes') -> 'None': ...
@@ -571,7 +613,7 @@ class SACK(Option, code=Enum_Option.SACK):
 
     #: Selected ACK data.
     sack: 'list[SACKBlock]' = ListField(
-        length=lambda pkt: pkt['length'] - 2,
+        length=option_data_length(2, type_field='kind'),
         item_type=SchemaField(length=8, schema=SACKBlock),
     )
 
@@ -702,7 +744,7 @@ class AlternateChecksumData(Option, code=Enum_Option.TCP_Alternate_Checksum_Data
     """Header schema for TCP alternate checksum data option."""
 
     #: Checksum data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    data: 'bytes' = BytesField(length=option_data_length(2, type_field='kind'))
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'Enum_Option', length: 'int', data: 'bytes') -> 'None': ...
@@ -729,7 +771,7 @@ class SCPSCapabilities(Option, code=Enum_Option.SCPS_Capabilities):
 
     #: Contents, ``Length - 2`` octets, read as the Length tells
     #: (CCSDS 714.0-B-2 sections 3.2.3 and 3.2.5).
-    contents: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    contents: 'bytes' = BytesField(length=option_data_length(2, type_field='kind'))
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'Enum_Option', length: 'int', contents: 'bytes') -> 'None': ...
@@ -823,7 +865,7 @@ class Authentication(Option, code=Enum_Option.TCP_Authentication_Option):
     #: Next key ID.
     next_key_id: 'int' = UInt8Field()
     #: MAC value.
-    mac: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 4)
+    mac: 'bytes' = BytesField(length=option_data_length(4, type_field='kind'))
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'Enum_Option', length: 'int', key_id: 'int', next_key_id: 'int', mac: 'bytes') -> 'None': ...
@@ -1241,7 +1283,7 @@ class EncryptionNegotiation(Option, code=Enum_Option.Encryption_Negotiation):
     """
 
     #: Contents, ``Length - 2`` octets (:rfc:`8547#section-4.1`).
-    contents: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    contents: 'bytes' = BytesField(length=option_data_length(2, type_field='kind'))
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'Enum_Option', length: 'int', contents: 'bytes') -> 'None': ...
@@ -1256,7 +1298,7 @@ class AccurateECN(Option, code=Enum_Option.Accurate_ECN_Order_0):
     """
 
     #: Counter fields and padding, ``Length - 2`` octets (:rfc:`9768#section-3.2.3`).
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    data: 'bytes' = BytesField(length=option_data_length(2, type_field='kind'))
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'Enum_Option', length: 'int', data: 'bytes') -> 'None': ...

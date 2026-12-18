@@ -237,6 +237,8 @@ class hold_warnings:  # pylint: disable=invalid-name
         hand_on: Hand the warnings the block keeps to the enclosing block that
             holds, to be reported or dropped with its own, rather than report
             them when it is left.
+        discard_on_error: Drop the warnings when an :exc:`Exception` leaves the
+            block, as :attr:`discard` does, keeping them only when it ends.
 
     Every :func:`warn` call inside the block is held, with the frame it is
     attributed to. On leaving the block they are reported in order, with the
@@ -282,19 +284,23 @@ class hold_warnings:  # pylint: disable=invalid-name
        :class:`~pcapkit.corekit.fields.collections.OptionField` does for an option
        it keeps, whose warnings an enclosing trial parse keeps or drops with its
        layer (:issue:`3791`), and drops what it holds so far with :meth:`clear`
-       (:issue:`3871`).
+       (:issue:`3871`). With ``discard_on_error``, an :exc:`Exception` leaving the
+       block drops the warnings the block holds, as a parse holding its header's
+       warnings does for a header it refuses (:issue:`3868`).
 
     """
 
-    __slots__ = ('discard', 'holding', 'hand_on', '_held', '_outer', '_token', '_open')
+    __slots__ = ('discard', 'holding', 'hand_on', 'discard_on_error', '_held', '_outer', '_token', '_open')
 
-    def __init__(self, hold: 'bool' = True, *, hand_on: 'bool' = False) -> 'None':
+    def __init__(self, hold: 'bool' = True, *, hand_on: 'bool' = False, discard_on_error: 'bool' = False) -> 'None':
         #: Drop the held warnings on leaving the block, rather than report them.
         self.discard = False
         #: Whether warnings reported inside the block are held.
         self.holding = hold
         #: Whether the warnings kept go to the enclosing block that holds.
         self.hand_on = hand_on
+        #: Whether an :exc:`Exception` leaving the block drops the held warnings.
+        self.discard_on_error = discard_on_error
 
         self._held = []  # type: List[HeldWarning]
         self._outer = None  # type: Optional[hold_warnings]
@@ -326,7 +332,7 @@ class hold_warnings:  # pylint: disable=invalid-name
                 _HELD.set(outer)
 
         held, self._held = self._held, []
-        if self.discard or (exc_type is not None and not issubclass(exc_type, Exception)):
+        if self.discard or (exc_type is not None and (self.discard_on_error or not issubclass(exc_type, Exception))):
             return
         outer = _open_block(self._outer)
         if self.hand_on and outer is not None and outer.holding:

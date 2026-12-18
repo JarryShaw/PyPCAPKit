@@ -68,6 +68,7 @@ Octets      Bits        Name                    Description
    .. automethod:: register_option
    .. automethod:: register_mp_option
    .. automethod:: index_member
+   .. automethod:: unpack
 
    .. rubric:: Utilities
 

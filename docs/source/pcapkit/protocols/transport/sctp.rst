@@ -70,6 +70,7 @@ Octets      Bits        Name                    Description
    .. automethod:: calculate_checksum
    .. automethod:: validate_checksum
    .. automethod:: index_member
+   .. automethod:: unpack
 
    .. rubric:: Utilities
 

@@ -97,19 +97,30 @@ class TestTrialParseRaises(unittest.TestCase):
         self.assertEqual(messages, IPV6_EXT_CUT)
 
     def test_raise_outside_beholder_reports(self) -> None:
-        """With no ``beholder`` to replace it, the layer's error and its warnings both reach the caller."""
+        """With no ``beholder`` to replace it, the layer's error and its warnings both reach the caller.
+
+        AH cut to its Next Header octet is held, and raises. IPv4 cut to 10 octets
+        raises too, but holds its own warnings and drops them with its refusal (#3868).
+
+        """
+        from pcapkit.protocols.internet.ah.protocol import AH
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
         from pcapkit.protocols.protocol import ProtocolBase
         from pcapkit.utilities.exceptions import ProtocolError
         from pcapkit.utilities.warnings import SchemaWarning
 
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter('always')
-            with self.assertRaisesRegex(ProtocolError, re.escape(ERROR)):
-                ProtocolBase._parse_next_layer(IPv4, IPV4_CUT, len(IPV4_CUT))  # pylint: disable=protected-access
-        self.assertEqual([str(item.message) for item in caught if issubclass(item.category, SchemaWarning)],
-                         ['packet length < 0: -2', 'packet length < 0: -6', 'packet length < 0: -10',
-                          'packet length < 0: -10'])
+        for layer, octets, error, messages in (
+                (AH, b'\x3b', "Field icv resolved to a negative length; template='-4s'",
+                 ['packet length < 0: -1', 'packet length < 0: -3', 'packet length < 0: -7',
+                  'packet length < 0: -11']),
+                (IPv4, IPV4_CUT, ERROR, [])):
+            with self.subTest(layer=layer.__name__):
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    with self.assertRaisesRegex(ProtocolError, re.escape(error)):
+                        ProtocolBase._parse_next_layer(layer, octets, len(octets))  # pylint: disable=protected-access
+                self.assertEqual([str(item.message) for item in caught if issubclass(item.category, SchemaWarning)],
+                                 messages)
 
 
 if __name__ == '__main__':

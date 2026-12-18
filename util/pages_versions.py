@@ -55,7 +55,7 @@ UNBUILT = frozenset({
     'v1.4.0',
     'v1.5.0a1', 'v1.5.0b1', 'v1.5.0b2', 'v1.5.0b4',
 })
-#: The two files, at the build's root.
+#: The files, at the build's root.
 VERSIONS = 'versions.json'
 NOT_FOUND = '404.html'
 #: The page GitHub Pages serves for a missing path. ``$base`` is the site's path,

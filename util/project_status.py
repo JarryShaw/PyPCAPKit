@@ -129,7 +129,7 @@ def issue_status_for(labels: 'Iterable[str]', *, closed: 'bool', linked: 'Iterab
                      started: 'bool') -> 'Optional[str]':
     """The status an issue should have, first match winning, or None to leave it.
 
-    The two link rows are GitHub's own, so its writes and these agree.
+    The link rows are GitHub's own, so its writes and these agree.
 
     Args:
         labels: The issue's label names.

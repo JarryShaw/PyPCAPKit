@@ -626,6 +626,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     # Defaults.
     ##########################################################################
 
+    #: A refusal drops the warnings its chunks gave before it, which the
+    #: parameter lists hand on (:issue:`3791`), as a trial parse drops those of
+    #: a layer it replaces (:issue:`1580`, :issue:`3895`).
+    __hold_warnings__ = True
+
     #: Payload of the packet, i.e. the user data of the first DATA or I-DATA
     #: chunk found in the packet, as located by :meth:`self.read <SCTP.read>`.
     _payload = b''  # type: bytes

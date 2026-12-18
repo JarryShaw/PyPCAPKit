@@ -988,10 +988,8 @@ def _hold_parse(hold: 'bool') -> 'Iterator[None]':
     if not hold:
         yield
         return
-    with hold_warnings(hand_on=True) as held:
-        held.discard = True
+    with hold_warnings(hand_on=True, discard_on_error=True):
         yield
-        held.discard = False
 
 
 def _short_of_hint(klass: 'Type[ProtocolBase]', captured: 'int') -> 'bool':

@@ -45,7 +45,7 @@ concurrency:
   cancel-in-progress: false
 
 # #2030: one Discussions category holds every report with no pull request to
-# comment on, one thread per job; cron-vendor.yml's `discussion` job says more.
+# comment on, one thread per report; cron-vendor.yml's `discussion` job says more.
 env:
   REPORT_CATEGORY: CI reports
 

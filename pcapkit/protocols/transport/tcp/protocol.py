@@ -57,7 +57,7 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.corekit.schema.short_read import cut_on_its_own, ends_inside_option, fill_short_options
+from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, fill_short_options
 from pcapkit.protocols.protocol import _forwards_keywords
 from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.tcp.data import CC as Data_CC
@@ -500,6 +500,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
     # Defaults.
     ##########################################################################
 
+    #: The option list hands on the warnings of each option it keeps, which a
+    #: refusal after it drops, as a trial parse drops those of a layer it
+    #: replaces (:issue:`3791`, :issue:`3868`).
+    __hold_warnings__ = True
+
     #: Protocol index mapping for decoding next layer, see
     #: :meth:`self._decode_next_layer
     #: <pcapkit.protocols.transport.transport.Transport._decode_next_layer>` &
@@ -699,8 +704,14 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If the Data Offset declares more header than the
                 data holds. Parsed on its own, the end of the data is a cut and
-                the short read's, whose rebuild cuts back to it, unless it ends
-                inside an option (:issue:`2880`).
+                the short read's, whose rebuild cuts back to it (:issue:`2880`),
+                inside an option too (:issue:`3830`).
+
+        .. versionchanged:: 1.12.1
+
+           Parsed on its own, a header the data ends inside an option of reads
+           short and rebuilds as captured, rather than being refused
+           (:issue:`3830`).
 
         """
         if length is None:
@@ -759,8 +770,6 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             # NOTE: Post-EOOL octets are kept so ``make`` rebuilds the parsed Data Offset;
             # sliced as IPv4 does, since a built schema keeps them in ``options`` (#2769).
             options = self._read_tcp_options(_optl)
-            if overrun and ends_inside_option(options, len(self) - TCP_MIN_HEADER_LEN):
-                raise ProtocolError(error)
             _used = sum(opt.length for _, opt in options.items(multi=True))
             tcp.__update__({
                 'options': options,
@@ -1024,8 +1033,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Extracted TCP options.
 
         Raises:
-            ProtocolError: If the options run past ``size``, or the capture cut
-                an option before its Length.
+            ProtocolError: If the options run past ``size``, the Length of the
+                one the data ends inside counted if read whole.
 
         .. versionchanged:: 1.10.0
 
@@ -1034,6 +1043,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
            that Length declares for the rebuild to write, through
            :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
            (:issue:`3258`).
+
+        .. versionchanged:: 1.12.1
+
+           The data of the option the data ends inside keeps the octets captured
+           for the rebuild to write, one cut before its Length included, which
+           was refused (:issue:`3830`).
 
         """
         counter = 0                   # length of read option list
@@ -1050,16 +1065,17 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             else:
                 meth = name[0]
 
-            # NOTE: The zero a cut leaves of a Length declares nothing to read the option by.
-            record = schema.__dict__.get('__short_read__')
-            if record is not None and record[0] == 'length':
-                raise ProtocolError(f'{self.alias}: [OptNo {kind}] option cut before its length')
             data = meth(schema, options=options)
 
-            # record option data
+            # NOTE: The option the data ends inside rebuilds as the octets captured, not as its maker writes the zeros
+            # past the cut (#3830); its Length, if read whole, counts against the area as a whole option's does.
             declared = declared_octets(schema, option_length)
+            if declared is None and cut_at(schema) is not None:
+                declared = bytes(schema) or None
+                counter += len(schema) if cut_on_its_own(schema, 'length') else option_length(schema)
+            else:
+                counter += len(schema) if declared is None else len(declared)
             options.add(kind, keep_declared(data, declared))
-            counter += len(schema) if declared is None else len(declared)
 
             # break when End of Option List (EOOL) triggered
             if kind == Enum_Option.End_of_Option_List:
@@ -1365,10 +1381,16 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data.
 
         Raises:
-            ProtocolError: If length is **NOT** a multiple of ``8`` plus ``2``.
+            ProtocolError: If length is **NOT** a multiple of ``8`` plus ``2``,
+                unless the cut left it as zero, parsed on its own.
+
+        .. versionchanged:: 1.12.1
+
+           A Length the cut left as zero is the short read's (:issue:`3830`).
 
         """
-        if (schema.length - 2) % 8 != 0:
+        # NOTE: A Length the cut left as zero declares nothing to check (#3830).
+        if (schema.length - 2) % 8 != 0 and not cut_on_its_own(schema, 'length'):
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_SACK(
@@ -1742,7 +1764,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         where = f'{self.alias}: [OptNo {schema.kind}]'
         contents = schema.contents
         problems = []  # type: list[str]
-        if Enum_Flags.SYN in self._flags:
+        # NOTE: A Length the cut left as zero declares nothing to check (#3830).
+        if Enum_Flags.SYN in self._flags and not cut_on_its_own(schema, 'length'):
             first = Enum_Option.SCPS_Capabilities not in options
             if first and schema.length != 4:
                 problems.append(f'{where} invalid length: {schema.length}, not 4 for the first in a SYN segment')
@@ -1966,10 +1989,16 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data.
 
         Raises:
-            ProtocolError: If length is **NOT** larger than or equal to ``4``.
+            ProtocolError: If length is **NOT** larger than or equal to ``4``,
+                unless the cut left it as zero, parsed on its own.
+
+        .. versionchanged:: 1.12.1
+
+           A Length the cut left as zero is the short read's (:issue:`3830`).
 
         """
-        if schema.length < 4:
+        # NOTE: A Length the cut left as zero declares nothing to check (#3830).
+        if schema.length < 4 and not cut_on_its_own(schema, 'length'):
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_Authentication(
@@ -2070,12 +2099,17 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Raises:
             ProtocolError: If length is above ``24``, the longest of the
                 lengths :rfc:`8684#section-3.1` defines; one below it is the
-                option list's to report (:issue:`3258`).
+                option list's to report (:issue:`3258`). Parsed on its own, a
+                subtype the cut left as zero, this one's, bounds no length.
+
+        .. versionchanged:: 1.12.1
+
+           A subtype the cut left as zero bounds no length (:issue:`3830`).
 
         """
         # NOTE: :rfc:`8684` section 3.1 defines the lengths 4, 12, 20, 22 and 24, and the schema's
         # field conditions follow from them, so the option list reports one between them (#3258).
-        if schema.length > 24:
+        if schema.length > 24 and not cut_on_its_own(schema, 'test'):
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_MPTCPCapable(
@@ -2155,7 +2189,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             ProtocolError: If the length is above the one the ``A``, ``a``, ``M``
                 and ``m`` flags give, and is not, with ``M`` set, that plus the
                 2-octet checksum; one below it is the option list's to report
-                (:issue:`3258`).
+                (:issue:`3258`). Parsed on its own, flags the cut left as zero
+                give no length.
 
         Note:
             The reserved field spans the 4 low bits of the subtype octet and the
@@ -2173,11 +2208,17 @@ class TCP(Transport[Data_TCP, Schema_TCP],
            A length below the one the flags give is the option list's to report,
            and is read on (:issue:`3258`).
 
+        .. versionchanged:: 1.12.1
+
+           Flags the cut left as zero give no length (:issue:`3830`).
+
         """
         flags = schema.flags
         size = 4 + ((8 if flags['a'] else 4) if flags['A'] else 0) \
             + ((8 if flags['m'] else 4) + 6 if flags['M'] else 0)
-        if schema.length > size and not (flags['M'] and schema.length == size + 2):
+        # NOTE: Flags the cut left as zero give no length to check (#3830).
+        if schema.length > size and not (flags['M'] and schema.length == size + 2) \
+                and not cut_on_its_own(schema, 'flags'):
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         data = Data_MPTCPDSS(
@@ -2515,7 +2556,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         Raises:
             ProtocolError: If length is neither ``2`` nor even from ``6`` to
-                ``18`` (:rfc:`7413#section-4.1.1`).
+                ``18`` (:rfc:`7413#section-4.1.1`), unless the cut left it as
+                zero, parsed on its own.
 
         .. versionchanged:: 1.10.0
 
@@ -2523,8 +2565,14 @@ class TCP(Transport[Data_TCP, Schema_TCP],
            RFC sizes it, so the option list reports no Length of ``3`` to ``5``,
            which this refuses as it refuses any other (:issue:`3258`).
 
+        .. versionchanged:: 1.12.1
+
+           A Length the cut left as zero is the short read's (:issue:`3830`).
+
         """
-        if not (schema.length == 2 or (6 <= schema.length <= 18 and schema.length % 2 == 0)):
+        # NOTE: A Length the cut left as zero declares nothing to check (#3830).
+        if not (schema.length == 2 or (6 <= schema.length <= 18 and schema.length % 2 == 0)) \
+                and not cut_on_its_own(schema, 'length'):
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
         # a length of 2 is a cookie request (RFC 7413 Section 4.1.1),
@@ -2587,6 +2635,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             nonconforming(f'{where} invalid option: a second TCP-ENO option in a SYN segment', mimic=mimic)
 
         contents = schema.contents
+        # NOTE: Parsed on its own, the octets past the cut are the zeros it left, which hold no suboption (#3830).
+        record = cut_at(schema)
+        if record is not None and cut_on_its_own(schema, 'contents'):
+            contents = contents[:record.count] if record.field == 'contents' else b''
         suboptions = []  # type: list[Data_ENOSuboption]
         problems = []  # type: list[str]
         index = 0
@@ -2600,12 +2652,14 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             if octet >= 0x80:
                 end = index + 3 + (octet & 0x1f)
                 if end > len(contents) or contents[index + 1] < 0xa0:
-                    reason = ('running past the option' if end > len(contents)
-                              else f'followed by {contents[index + 1]:#04x}, no TEP identifier with data')
-                    nonconforming(f'{where} invalid length byte: {octet:#04x} at octet {index}, {reason}',
-                                  mimic=mimic)
+                    # NOTE: A length byte whose data the cut ends inside is the short read's.
+                    if end > len(schema.contents) or end <= len(contents):
+                        reason = ('running past the option' if end > len(schema.contents)
+                                  else f'followed by {contents[index + 1]:#04x}, no TEP identifier with data')
+                        nonconforming(f'{where} invalid length byte: {octet:#04x} at octet {index}, {reason}',
+                                      mimic=mimic)
                     return Data_EncryptionNegotiation(kind=schema.kind, length=schema.length, suboptions=(),
-                                                      data=contents)
+                                                      data=schema.contents)
                 suboptions.append(Data_ENOTEPSuboption(tep=Enum_EncryptionProtocol.get(contents[index + 1] & 0x7f),
                                                        data=contents[index + 2:end], explicit=True))
                 index = end
@@ -2668,12 +2722,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         .. versionadded:: 1.13.0
 
         """
-        if schema.length not in (2, 5, 8, 11):
+        # NOTE: A Length the cut left as zero declares nothing to check (#3830).
+        if schema.length not in (2, 5, 8, 11) and not cut_on_its_own(schema, 'length'):
             # NOTE: ``dissect_tcpopt_acc_ecn`` flags the length, and dpkt and Scapy keep the option as octets.
             nonconforming(f'{self.alias}: [OptNo {schema.kind}] invalid length: {schema.length}, not 2, 5, 8 or 11',
                           mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
 
-        count = min((schema.length - 2) // 3, 3)
+        count = min(max(schema.length - 2, 0) // 3, 3)
         fields = self._read_uints(schema.data[:3 * count], size=3, what='counter fields') + (None,) * (3 - count)
         first, eceb, last = fields
         ee0b, ee1b = (first, last) if schema.kind == Enum_Option.Accurate_ECN_Order_0 else (last, first)

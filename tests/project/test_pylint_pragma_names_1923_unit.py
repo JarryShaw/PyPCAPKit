@@ -58,6 +58,7 @@ KNOWN_MESSAGES = frozenset({
     'broad-except',
     'comparison-with-callable',
     'consider-using-f-string',
+    'consider-using-in',
     'consider-using-with',
     'else-if-used',
     'exec-used',

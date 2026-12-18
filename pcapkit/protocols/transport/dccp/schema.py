@@ -14,6 +14,7 @@ from pcapkit.corekit.fields.misc import ConditionalField, PayloadField
 from pcapkit.corekit.fields.numbers import (EnumField, NumberField, PortEnumField, UInt8Field,
                                             UInt32Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField
+from pcapkit.corekit.schema.short_read import option_data_length
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.protocols.transport.dccp.const import (ACK_TYPES, DCCP_MIN_HEADER_LEN,
                                                     DCCP_SINGLE_OCTET_OPTION_MAX, RESET_TYPE,
@@ -113,7 +114,7 @@ class UnassignedOption(Option):
 
     #: Option data, absent from a single-octet option.
     data: 'bytes' = ConditionalField(
-        BytesField(length=lambda pkt: pkt['length'] - 2),
+        BytesField(length=option_data_length(2)),
         lambda pkt: pkt['type'] > DCCP_SINGLE_OCTET_OPTION_MAX,
     )
 
@@ -156,7 +157,7 @@ class Change(Option, code=[Enum_Option.Change_L, Enum_Option.Change_R]):
     )
     #: Preference list or value; a length under 2 is refused, as in every
     #: option that has a length (:rfc:`4340#section-5.8`).
-    value: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - (3 if pkt['length'] > 2 else 2))
+    value: 'bytes' = BytesField(length=lambda pkt: option_data_length(3 if pkt['length'] > 2 else 2)(pkt))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Option', length: 'int', value: 'bytes',
@@ -175,7 +176,7 @@ class Confirm(Option, code=[Enum_Option.Confirm_L, Enum_Option.Confirm_R]):
     #: Value, then the preference list for a server-priority feature; a length
     #: under 2 is refused, as in every option that has a length
     #: (:rfc:`4340#section-5.8`).
-    value: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - (3 if pkt['length'] > 2 else 2))
+    value: 'bytes' = BytesField(length=lambda pkt: option_data_length(3 if pkt['length'] > 2 else 2)(pkt))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Option', length: 'int', value: 'bytes',
@@ -187,7 +188,7 @@ class InitCookie(Option, code=Enum_Option.Init_Cookie):
     """Header schema for DCCP init cookie option."""
 
     #: Cookie.
-    cookie: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    cookie: 'bytes' = BytesField(length=option_data_length(2))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Option', length: 'int', cookie: 'bytes') -> 'None': ...
@@ -199,7 +200,7 @@ class NDPCount(Option, code=Enum_Option.NDP_Count):
 
     #: NDP count, ``length - 2`` octets, read and rebuilt at that width;
     #: :rfc:`4340#section-7.7` allows one to six.
-    count: 'int' = NumberField(length=lambda pkt: pkt['length'] - 2, signed=False)
+    count: 'int' = NumberField(length=option_data_length(2), signed=False)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Option', length: 'int', count: 'int') -> 'None': ...
@@ -210,7 +211,7 @@ class AckVector(Option, code=[Enum_Option.Ack_Vector_Nonce_0, Enum_Option.Ack_Ve
     """Header schema for DCCP Ack Vector options."""
 
     #: Vector, one state and run length per octet.
-    vector: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    vector: 'bytes' = BytesField(length=option_data_length(2))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Option', length: 'int', vector: 'bytes') -> 'None': ...
@@ -221,7 +222,7 @@ class DataDropped(Option, code=Enum_Option.Data_Dropped):
     """Header schema for DCCP data dropped option."""
 
     #: Vector, one normal or drop block per octet.
-    vector: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    vector: 'bytes' = BytesField(length=option_data_length(2))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Option', length: 'int', vector: 'bytes') -> 'None': ...
@@ -232,7 +233,7 @@ class Timestamp(Option, code=Enum_Option.Timestamp):
     """Header schema for DCCP timestamp option."""
 
     #: Timestamp value.
-    timestamp: 'int' = NumberField(length=lambda pkt: pkt['length'] - 2, signed=False)
+    timestamp: 'int' = NumberField(length=option_data_length(2), signed=False)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Option', length: 'int', timestamp: 'int') -> 'None': ...
@@ -243,7 +244,7 @@ class TimestampEcho(Option, code=Enum_Option.Timestamp_Echo):
     """Header schema for DCCP timestamp echo option."""
 
     #: Timestamp echo.
-    timestamp: 'int' = NumberField(length=lambda pkt: min(pkt['length'] - 2, 4), signed=False)
+    timestamp: 'int' = NumberField(length=lambda pkt: min(option_data_length(2)(pkt), 4), signed=False)
     #: Elapsed time, absent from a 6-octet option.
     elapsed: 'int' = ConditionalField(
         NumberField(length=lambda pkt: pkt['length'] - 6, signed=False),
@@ -260,7 +261,7 @@ class ElapsedTime(Option, code=Enum_Option.Elapsed_Time):
     """Header schema for DCCP elapsed time option."""
 
     #: Elapsed time, two or four octets.
-    elapsed: 'int' = NumberField(length=lambda pkt: pkt['length'] - 2, signed=False)
+    elapsed: 'int' = NumberField(length=option_data_length(2), signed=False)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Option', length: 'int', elapsed: 'int') -> 'None': ...
@@ -271,7 +272,7 @@ class DataChecksum(Option, code=Enum_Option.Data_Checksum):
     """Header schema for DCCP data checksum option."""
 
     #: CRC-32c of the application data.
-    checksum: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    checksum: 'bytes' = BytesField(length=option_data_length(2))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Option', length: 'int', checksum: 'bytes') -> 'None': ...

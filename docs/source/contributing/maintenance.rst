@@ -459,9 +459,9 @@ The steps that the graphs compress:
    :file:`CHANGELOG.md` out of its diff, as ``CONTRIBUTING.md``'s *Changelog Entries*
    asks. Where nothing is user-visible, or the pull request carries the entry itself,
    as the central changelog pull request does (:ref:`release-lines`), the box is left
-   unticked and marked N/A with the reason. The coordinator gives it its type label
-   (:ref:`process`) once it opens. Comments of 8 lines or fewer and
-   bodies of 15 or fewer are recommendations, not hard limits.
+   unticked and marked N/A with the reason. The coordinator gives every pull request
+   its type label once it opens, except Dependabot's (:ref:`process`). Comments of 8
+   lines or fewer and bodies of 15 or fewer are recommendations, not hard limits.
 *  **At push time the coordinator checks the work against its base branch's head
    with** ``git merge-tree`` and rebases it only on a conflict, so a worker never
    restacks mid-round (:issue:`3876`). A push to an existing branch uses

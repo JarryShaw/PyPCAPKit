@@ -75,17 +75,20 @@ The control packets are read as ``ppp.control_packet``:
 * Link-Quality-Reports, whose fields fill 48 octets and have no Length
   (:rfc:`1989#section-2.6`).
 
-The data of an option is kept as octets. A packet whose Length is below its fixed
-fields, which it counts, is read with empty data and warned of, and refused on
-construction (:issue:`3235`), but as :ref:`mimic-mode-ppp` has it. LCP discards
-such a packet (:rfc:`1661#section-5`), as the protocols sharing its format do,
-and PAP, VSAP, CHAP and BAP count the same fields (:rfc:`1334#section-2.2`,
-:rfc:`3772#section-4.2`, :rfc:`1994#section-4`). An option Length below its Type
-and Length fields, options overrunning their packet's Length, a BAP Type
-:rfc:`2125` does not define, a Response datagram short of its Response Code and a
-VSNCP packet short of its OUI are refused, as nothing more can be read. A CBCP Code
-other than those [MS-CBCP] defines is read and warned of, and refused on
-construction, but as :ref:`mimic-mode-ppp` has it.
+The data of an option is kept as octets. An option Length its specification does
+not allow is warned of and read on, and refused on construction (:issue:`3885`),
+but in a Configure-Reject, which echoes the options it rejects unmodified
+(:rfc:`1661#section-5.4`), and as :ref:`mimic-mode-ppp` has it. A packet whose
+Length is below its fixed fields, which it counts, is read with empty data and
+warned of, and refused on construction (:issue:`3235`), but as :ref:`mimic-mode-ppp`
+has it. LCP discards such a packet (:rfc:`1661#section-5`), as the protocols sharing
+its format do, and PAP, VSAP, CHAP and BAP count the same fields
+(:rfc:`1334#section-2.2`, :rfc:`3772#section-4.2`, :rfc:`1994#section-4`). An option
+Length below its Type and Length fields, options overrunning their packet's Length,
+a BAP Type :rfc:`2125` does not define, a Response datagram short of its Response
+Code and a VSNCP packet short of its OUI are refused, as nothing more can be read.
+A CBCP Code other than those [MS-CBCP] defines is read and warned of, and refused
+on construction, but as :ref:`mimic-mode-ppp` has it.
 
 A Multilink fragment's header (:rfc:`1990#section-3`) is in the long sequence
 number format, or in the short one LCP negotiated, which the fragment does not
@@ -288,6 +291,49 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        the octets past the packet, which :rfc:`1661#section-5` treats as
        padding; as unset for the rest, which it does not bind
        (:file:`scapy/layers/ppp.py`)
+   * - PPP, an option Length its specification does not allow,
+       :meth:`PPP._read_options
+       <pcapkit.protocols.link.ppp.protocol.PPP._read_options>`
+     - unset
+     - warned of on a parse and read on, its data kept as octets, rebuilt
+       byte-exactly, and refused on a fresh construction, as
+       :rfc:`1661#section-6` has a receiver Configure-Nak it: ECP's and CCP's
+       OUI below 6 (:rfc:`1968#section-4.1`, :rfc:`1962#section-4.1`); ECP's
+       DESE, 3DESE and DESE-bis other than 10 (:rfc:`1969#section-4`,
+       :rfc:`2420#section-2`, :rfc:`2419#section-4`); CCP's Stac LZS other
+       than 5 (:rfc:`1974#section-4`), Microsoft PPC and LZS-DCP other than 6
+       (:rfc:`2118#section-2`, :rfc:`1967#section-4`), Gandalf FZA below 3
+       (:rfc:`1993#section-3`), BSD Compress other than 3
+       (:rfc:`1977#section-3`), MVRCA other than 4 (:rfc:`1975`) and Deflate
+       other than 4 (:rfc:`1979#section-3`, as verified erratum 527 corrects
+       its 3); BACP's Favored-Peer other than 6 (:rfc:`2125#section-4.1`); and
+       BAP's No-Phone-Number-Needed other than 2, and Link-Discriminator and
+       Call-Status other than 4 (:rfc:`2125#section-6`). In a Configure-Reject,
+       which echoes the options it rejects unmodified (:rfc:`1661#section-5.4`),
+       such a Length is read and built silently. In a capture cut short, an
+       option is checked where its Length octet is captured, as one the cut
+       leaves out reads 0
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_ccp``, ``dissect_bacp`` and ``dissect_bap`` flag
+       each such Length and read on, but a Stac LZS option above 5, which
+       ``dissect_ccp_stac_opt`` reads unflagged, as Ascend's at 6, is read and
+       built silently, and a Length Wireshark flags in a Configure-Reject is
+       warned of on a parse, a rebuild and a construction, and built, as the
+       Reject echoes it. ECP and the individual-link ECP and CCP have no
+       dissector, and are as unset (:file:`dissectors/packet-ppp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
+       (:file:`dpkt/ppp.py`)
+   * -
+     - ``scapy``
+     - read and built silently in ECP, as ``PPP_ECP_Option`` and
+       ``PPP_ECP_Option_OUI`` check no Length, an OUI option below 6 read by
+       its Length where Scapy misreads past it, as third-party engines are best
+       effort (:issue:`1687`); as unset otherwise, since Scapy 2.8.0 binds none
+       of the individual-link ECP, CCP and its individual-link form, BACP and
+       BAP to ``PPP`` (:file:`scapy/layers/ppp.py`)
    * - PPP, a CBCP Code other than 1 to 3,
        :meth:`PPP._read_control_cbcp
        <pcapkit.protocols.link.ppp.protocol.PPP._read_control_cbcp>`

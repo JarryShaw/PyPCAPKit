@@ -1301,6 +1301,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
     # Defaults.
     ##########################################################################
 
+    #: A refusal drops the warnings its options gave before it, which the
+    #: option list (:issue:`3791`) and the message (:issue:`3798`) hand on, as a
+    #: trial parse drops those of a layer it replaces (:issue:`1580`,
+    #: :issue:`3895`).
+    __hold_warnings__ = True
+
     #: Message type to method mapping. A :obj:`str` value names the methods
     #: ``_read_msg_${name}`` and ``_make_msg_${name}``, falling back to
     #: ``_read_msg_unknown`` / ``_make_msg_unknown`` when they do not exist; any

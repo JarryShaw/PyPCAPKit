@@ -60,6 +60,7 @@ header 12 octets long. The fields of the packet type, then the options, follow.
    .. automethod:: make
    .. automethod:: register_option
    .. automethod:: index_member
+   .. automethod:: unpack
 
    .. rubric:: Utilities
 
