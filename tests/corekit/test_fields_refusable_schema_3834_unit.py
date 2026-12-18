@@ -7,7 +7,7 @@ refuses, or whose read raises, takes the warnings of its read with it, and a bod
 them to the enclosing block that holds, for a trial parse to keep or drop with its layer
 (#3791, #3798). The Mobility Header's ``MessageField`` and HTTP/2's ``FrameField`` are built
 on it with the constructor they had, and a message whose read raises still hands its
-warnings on.
+warnings on, which MH's own hold drops with its refusal (#3895).
 
 """
 
@@ -206,8 +206,8 @@ class LayerFieldTests(unittest.TestCase):
         self.assertIs(type(parsed.payload), Raw)  # type: ignore[attr-defined]
         self.assertEqual([str(item.message) for item in caught], [])
 
-    def test_a_message_whose_read_raises_hands_its_warnings_on(self) -> None:
-        """Parsed on its own, a message whose options raise still reports a kept option's warning."""
+    def test_a_message_whose_read_raises_is_refused_alone(self) -> None:
+        """Parsed on its own, MH drops the kept option's warning its raising message hands on (#3895)."""
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.utilities.exceptions import ProtocolError
         from pcapkit.utilities.warnings import ProtocolWarning
@@ -219,10 +219,7 @@ class LayerFieldTests(unittest.TestCase):
             warnings.simplefilter('always')
             with self.assertRaisesRegex(ProtocolError, 'runs past the end of the data'):
                 MH(data, len(data))
-        self.assertEqual([str(item.message) for item in caught if issubclass(item.category, ProtocolWarning)],
-                         ['Field options has an option whose Length disagrees with its fields: '
-                          '<Option.Binding_Refresh_Advice: 2> at offset 0 of 8 declares 6 octet(s), '
-                          'more than its fields take (4)'])
+        self.assertEqual([str(item.message) for item in caught if issubclass(item.category, ProtocolWarning)], [])
 
 
 if __name__ == '__main__':
