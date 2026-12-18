@@ -6,10 +6,13 @@ hyphenated alias, in a :mod:`pcapkit` module or on a page under :file:`docs/sour
 release pip installs without being asked for a pre-release: a final release or a post-release,
 never an alpha, beta, release candidate or development release.
 
-A directive is read where reST runs one, as JarryShaw/DictDumper@c2cc2cf reads it: opening its
-line past any indent, so not in an inline literal, and not in a literal block's body, after a
-paragraph ending ``::`` or a ``code-block``, ``code`` or ``sourcecode`` directive. One indented
-in another directive, a docstring or a ``#:`` doc-comment is read.
+A directive is read where reST runs one, as JarryShaw/DictDumper@c2cc2cf and
+JarryShaw/DictDumper@ce4a8d5 read it: opening its line past any indent, so not in an inline
+literal, and not in a literal block's body, after a paragraph ending ``::`` or a ``code-block``,
+``code`` or ``sourcecode`` directive. One indented in another directive, a docstring or a ``#:``
+doc-comment is read. Its ``::`` follows at most one space and precedes a space or the line's end,
+as docutils' directive pattern has it, once tabs expand to every 8 columns: from the source line's
+start, or for a ``#:`` doc-comment from its text's, as Sphinx expands each.
 
 """
 
@@ -30,18 +33,23 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCES = ((ROOT / 'pcapkit', '*.py'), (ROOT / 'docs' / 'source', '*.rst'))
 
 #: A version directive opening its line, capturing its name and the version it names; reST
-#: matches a directive's name in any case and allows any whitespace after the ``..``, Sphinx
-#: runs each under a hyphenated alias too, ``version-deprecated`` for ``deprecated``, and an
-#: empty version is captured to be refused.
+#: matches a directive's name in any case, takes spaces after the ``..``, at most one before the
+#: ``::`` and a space or the line's end after it, Sphinx runs each under a hyphenated alias too,
+#: ``version-deprecated`` for ``deprecated``, and an empty version is captured to be refused.
 DIRECTIVE = re.compile(r'^\s*\.\.\s+(?P<name>version(?:added|changed|removed)|deprecated'
-                       r'|version-(?:added|changed|deprecated|removed))::[ \t]*(?P<version>\S*)',
+                       r'|version-(?:added|changed|deprecated|removed))[ ]?::(?:[ ]+|$)(?P<version>\S*)',
                        re.IGNORECASE)
-#: A directive whose body is a literal block, shown as code rather than run as reST.
-CODE = re.compile(r'^\s*\.\.\s+(?:code-block|code|sourcecode)::', re.IGNORECASE)
+#: A directive whose body is a literal block, shown as code rather than run as reST, with at most
+#: one space before its ``::``; nothing need follow it, as a line docutils reads as a comment runs
+#: no body either.
+CODE = re.compile(r'^\s*\.\.\s+(?:code-block|code|sourcecode)[ ]?::', re.IGNORECASE)
 #: Explicit markup, such as a directive, which may end in ``::`` without opening a literal block.
 MARKUP = re.compile(r'^\s*\.\.\s')
 #: A doc-comment's ``#:`` and the space after it, which Sphinx drops from its text.
 COMMENT = re.compile(r'^(?P<indent>\s*)#: ?')
+#: The columns between tab stops, as docutils, Sphinx's ``prepare_docstring`` and
+#: ``inspect.cleandoc`` expand a tab.
+TAB_WIDTH = 8
 
 
 def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple[str, str]]':
@@ -49,15 +57,19 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
 
     A literal block's body runs to the last line indented past the one opening it, a paragraph
     ending ``::`` or a :data:`CODE` directive, and is skipped. A ``.py`` file's ``#:`` doc-comment
-    is read without its marker.
+    is read without its marker. Tabs expand to every :data:`TAB_WIDTH` columns, from the line's
+    start, or for a doc-comment from its text's.
 
     """
     found: 'list[tuple[str, str]]' = []
     for path in paths:
         literal: 'int | None' = None  # the indent a literal block's body is past, while one is open
         for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), start=1):
-            if path.suffix == '.py':
-                line = COMMENT.sub(r'\g<indent>', line, count=1)
+            comment = COMMENT.match(line) if path.suffix == '.py' else None
+            if comment is None:
+                line = line.expandtabs(TAB_WIDTH)
+            else:
+                line = comment['indent'].expandtabs(TAB_WIDTH) + line[comment.end():].expandtabs(TAB_WIDTH)
             indent = len(line) - len(line.lstrip())
             if literal is not None and (not line.strip() or indent > literal):
                 continue
@@ -160,6 +172,56 @@ class ReadingTests(unittest.TestCase):
             ('page.rst:15: deprecated', '9.9.7')])
         self.assertEqual(self.read('module.py', 'class A:', '    """Doc.', '', '    .. versionadded:: 9.9.9',
                                    '    """'), [('module.py:4: versionadded', '9.9.9')])
+
+    def test_one_space_before_the_delimiter_is_read(self) -> 'None':
+        """docutils runs a directive with one space before its ``::``, so it is read, named as written."""
+        self.assertEqual(self.read('page.rst', '.. versionadded :: 9.9.9', '.. Version-Changed :: 9.9.8'),
+                         [('page.rst:1: versionadded', '9.9.9'), ('page.rst:2: Version-Changed', '9.9.8')])
+
+    def test_two_spaces_before_the_delimiter_are_not_read(self) -> 'None':
+        """Two spaces before its ``::`` make the line a comment, as docutils reads it; one space does not."""
+        self.assertEqual(self.read('page.rst', '.. versionadded  :: 1.0.0rc1', '.. versionchanged :: 9.9.9'),
+                         [('page.rst:2: versionchanged', '9.9.9')])
+
+    def test_a_code_block_spaced_before_its_delimiter_is_not_read(self) -> 'None':
+        """A ``code-block``, ``code`` or ``sourcecode`` directive with one space before its ``::`` runs, so
+        its body is skipped."""
+        self.assertEqual(self.read(
+            'page.rst',
+            '.. code-block :: rst', '', '   .. versionadded:: 1.0.0rc1', '',  # 1
+            '.. code :: rst', '', '   .. versionchanged:: 1.0.0rc1', '',       # 5
+            '.. sourcecode :: rst', '', '   .. deprecated:: 1.0.0rc1', '',     # 9
+            '.. versionremoved:: 9.9.8',                                      # 13
+        ), [('page.rst:13: versionremoved', '9.9.8')])
+
+    def test_a_page_tab_landing_one_space_is_read(self) -> 'None':
+        """docutils expands a page's tab to the next multiple of 8 columns: one space after ``.. versionadded``."""
+        self.assertEqual(self.read('page.rst', '.. versionadded\t:: 9.9.9'), [('page.rst:1: versionadded', '9.9.9')])
+
+    def test_a_page_tab_landing_three_spaces_is_not_read(self) -> 'None':
+        """After ``.. deprecated`` a tab expands to three spaces, which make the line a comment."""
+        self.assertEqual(self.read('page.rst', '.. deprecated\t:: 1.0.0rc1'), [])
+
+    def test_a_doc_comment_tab_expands_by_its_text_columns(self) -> 'None':
+        """Sphinx expands a ``#:`` doc-comment's tab from its text after the marker, not from its source line:
+        one space after ``.. versionadded``, and eight after an indented ``.. version-added``."""
+        self.assertEqual(self.read('module.py', '#: .. versionadded\t:: 9.9.9', 'X = 1', '',
+                                   'class A:', '    #: .. version-added\t:: 1.0.0rc1', '    y = 2'),
+                         [('module.py:1: versionadded', '9.9.9')])
+
+    def test_a_doc_comment_tab_landing_three_spaces_is_not_read(self) -> 'None':
+        """After ``.. deprecated`` a doc-comment's tab expands to three spaces, which make the line a comment."""
+        self.assertEqual(self.read('module.py', '#: .. deprecated\t:: 1.0.0rc1', 'X = 1'), [])
+
+    def test_no_space_after_the_delimiter_is_not_read(self) -> 'None':
+        """docutils needs a space or the line's end after the ``::``, so the line is a comment."""
+        self.assertEqual(self.read('page.rst', '.. versionadded::9.9.9', '.. versionadded ::9.9.8'), [])
+
+    def test_a_spaced_pre_release_is_refused(self) -> 'None':
+        """One space before the ``::`` hides no pre-release from :class:`DirectiveTests`' rule."""
+        found = self.read('page.rst', '.. versionadded :: 1.0.0rc1')
+        self.assertEqual([where for where, version in found if not is_final_or_post(version)],
+                         ['page.rst:1: versionadded'])
 
 
 class DirectiveTests(unittest.TestCase):
