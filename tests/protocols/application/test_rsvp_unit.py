@@ -13,8 +13,9 @@ and so is one inside an object, whose Length and C-Type are checked as a whole o
 Wireshark refuses a short SESSION, RSVP_HOP or TIME_VALUES where the first of its fields
 it reads past the capture runs past the wire too, and reads it as unset where that field
 ends on the wire, which :class:`TestShortObjectsUnderEachMimic` checks with each value set
-before a fresh interpreter starts, as ``PCAPKIT_MIMIC`` is read at import. Every octet
-string here is built by hand, and every message rebuilds byte-exactly.
+before a fresh interpreter starts, as ``PCAPKIT_MIMIC`` is read at import. Under every
+value an object is read by its C-Type, and contents of no format stay octets, short or
+not. Every octet string here is built by hand, and every message rebuilds byte-exactly.
 
 Each test imports :mod:`pcapkit` itself.
 
@@ -428,11 +429,59 @@ class TestRSVP(unittest.TestCase):
         # NOTE: A class IANA keeps no C-Type registry for reads its C-Type as an int.
         self.assertIs(type(self._parse(rsvp(1, obj(0, 1))).info.body[0].c_type), int)
 
+    def test_each_object_is_read_by_its_c_type_under_each_mimic(self) -> None:
+        """Not by its Class-Num alone, as Scapy 2.8.0 reads an RSVP_HOP or a TIME_VALUES.
+
+        Nor is a short object of no format refused under ``wireshark``, though Wireshark reads a
+        SESSION of C-Type 7 and an RSVP_HOP of C-Type 3 or 4 by the layouts RFC 3209 and RFC 3473
+        give them, calling the frame "Malformed Packet" where the fields it reads run past the
+        octets on the wire, as where such an object ends the message.
+
+        """
+        lih = struct.pack('!I', 7)
+        cases = (
+            (rsvp(1, obj(3, 2, bytes(range(0x20, 0x30)) + lih), TIME_VALUES), ('Hop', 'TimeValues')),
+            # NOTE: An IPv4 IF_ID RSVP_HOP of one TLV, and an IPv6 one (RFC 3473 section 8.1.1).
+            (rsvp(1, obj(3, 3, bytes((192, 0, 2, 1)) + lih + struct.pack('!HH', 1, 8) + bytes((192, 0, 2, 2))),
+                  TIME_VALUES), ('bytes', 'TimeValues')),
+            (rsvp(1, obj(3, 4, ipaddress.ip_address('2001:db8::1').packed + lih), TIME_VALUES),
+             ('bytes', 'TimeValues')),
+            *((rsvp(1, obj(5, 2, contents), HOP), ('bytes', 'Hop')) for contents in (b'', bytes(4), bytes(8))),
+            (rsvp(1, HOP, TIME_VALUES, obj(1, 7, bytes((198, 51, 100, 1)))), ('Hop', 'TimeValues', 'bytes')),
+            (rsvp(1, SESSION, obj(3, 3)), ('Session', 'bytes')),
+        )
+        for (message, kinds), value in itertools.product(cases, VALUES):
+            with self.subTest(message=message.hex(), mimic=value), mimic(value):
+                with collect_protocol_warnings() as messages:
+                    packet = self._parse(message)
+                    self.assertEqual(tuple(type(item.contents).__name__ for item in packet.info.body), kinds)
+                    self._assert_rebuilds(packet)
+                self.assertEqual(messages, [])
+        self.assertEqual(self._parse(cases[0][0]).info.body[0].contents.address,
+                         ipaddress.ip_address(bytes(range(0x20, 0x30))))
+
     def test_octets_past_the_rsvp_length_are_the_next_layer(self) -> None:
         packet = self._parse(PATH + b'\xde\xad')
         self.assertEqual((packet.length, packet.info.length), (len(PATH), len(PATH)))
         self.assertEqual((type(packet.payload).__name__, packet.payload.data), ('Raw', b'\xde\xad'))
         self._assert_rebuilds(packet)
+
+    def test_octets_past_the_length_given_are_not_on_the_wire(self) -> None:
+        """So ``wireshark`` refuses a short SESSION whose Port only data past that length holds."""
+        from pcapkit.protocols.application.rsvp.protocol import RSVP
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        short, _, warning = SHORT[0]
+        message = rsvp(1, TIME_VALUES, short)
+        data = message + bytes((17, 0)) + struct.pack('!H', 5004)
+        with mimic('wireshark'):
+            with self.assertRaises(ProtocolError) as context:
+                RSVP(data, len(message))
+            self.assertEqual(str(context.exception), f'RSVP: {warning}')
+            with collect_protocol_warnings() as messages:
+                packet = RSVP(data, len(data))
+            self.assertEqual((packet.info.body[-1].contents, packet.payload.data), (short[4:], data[len(message):]))
+        self.assertEqual(messages, [])
 
     def test_a_cut_inside_the_header_is_refused(self) -> None:
         """A cut there leaves no RSVP Length to read the message by."""
@@ -1183,6 +1232,27 @@ class TheInstalledScapyTests(unittest.TestCase):
 
         hop = IP(ipv4(rsvp(1, obj(3, 1, bytes((192, 0, 2, 1))), TIME_VALUES)))['RSVP_HOP']
         self.assertEqual((hop.neighbor, hop.inface), ('192.0.2.1', int.from_bytes(TIME_VALUES[:4], 'big')))
+
+    def test_scapy_reads_an_rsvp_hop_or_a_time_values_whatever_its_c_type(self) -> None:
+        """``RSVP_HOP`` reads 8 octets and ``RSVP_Time`` 4 of any C-Type, the octets after them as the next object."""
+        from scapy.layers.inet import IP
+
+        lih = struct.pack('!I', 7)
+        # NOTE: An IPv6 and an IPv4 IF_ID RSVP_HOP (RFC 2205 appendix A.2, RFC 3473 section 8.1.1), what Scapy
+        # reads their first 8 octets as, and the Length it reads of the object after them.
+        for raw, fields in ((obj(3, 2, bytes(range(0x20, 0x30)) + lih), ('32.33.34.35', 0x24252627, 0x2829)),
+                            (obj(3, 3, bytes((192, 0, 2, 1)) + lih + struct.pack('!HH', 1, 8) + bytes((192, 0, 2, 2))),
+                             ('192.0.2.1', 7, 1))):
+            message = rsvp(1, raw, TIME_VALUES)
+            with self.subTest(c_type=raw[3]), assert_no_logs(self, 'scapy', logging.WARNING):
+                hop = IP(ipv4(message))['RSVP_HOP']
+                self.assertEqual((hop.neighbor, hop.inface, hop.payload.Length), fields)
+                self.assertNotIn('RSVP_Time', self.layers(message))
+        hop = obj(3, 4, ipaddress.ip_address('2001:db8::1').packed + lih)
+        self.assertEqual(self.layers(rsvp(1, hop))[:3], ['RSVP', 'RSVP_Object', 'RSVP_HOP'])
+        message = rsvp(1, obj(5, 2, struct.pack('!I', 30000)), HOP)
+        self.assertEqual(self.layers(message), ['RSVP', 'RSVP_Object', 'RSVP_Time', 'RSVP_Object', 'RSVP_HOP'])
+        self.assertEqual(IP(ipv4(message))['RSVP_Time'].refresh, 30000)
 
     def test_scapy_binds_ipv4_alone(self) -> None:
         from scapy.contrib.rsvp import RSVP as Scapy_RSVP

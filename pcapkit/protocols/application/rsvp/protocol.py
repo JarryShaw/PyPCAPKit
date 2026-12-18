@@ -538,6 +538,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         # RSVP Length gives it; one whose Length the cut left out is checked at the least it can be.
         end = self.__header__.length - RSVP_HEADER_LENGTH
         wire = self._rsvp_wire - RSVP_HEADER_LENGTH
+        # NOTE: Data past the length given is not on the wire, so the capture holds none of it.
         captured = min(len(self), self._rsvp_wire) - RSVP_HEADER_LENGTH
         offset = 0
         while offset < len(data):
