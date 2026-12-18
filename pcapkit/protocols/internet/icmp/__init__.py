@@ -32,6 +32,9 @@ from pcapkit.protocols.internet.icmp.schema import \
     ExtendedInformationObject as Schema_ExtendedInformationObject
 from pcapkit.protocols.internet.icmp.schema import Extension as Schema_Extension
 from pcapkit.protocols.internet.icmp.schema import ExtensionObject as Schema_ExtensionObject
+from pcapkit.protocols.internet.icmp.schema import \
+    FMIPv4LinkLayerAddressOption as Schema_FMIPv4LinkLayerAddressOption
+from pcapkit.protocols.internet.icmp.schema import FMIPv4Option as Schema_FMIPv4Option
 from pcapkit.protocols.internet.icmp.schema import HAckMessage as Schema_HAckMessage
 from pcapkit.protocols.internet.icmp.schema import HIMessage as Schema_HIMessage
 from pcapkit.protocols.internet.icmp.schema import \
@@ -48,6 +51,7 @@ from pcapkit.protocols.internet.icmp.schema import ReflectAllObject as Schema_Re
 from pcapkit.protocols.internet.icmp.schema import RtSolPrMessage as Schema_RtSolPrMessage
 from pcapkit.protocols.internet.icmp.schema import UnknownCARDOption as Schema_UnknownCARDOption
 from pcapkit.protocols.internet.icmp.schema import UnknownCXTPMessage as Schema_UnknownCXTPMessage
+from pcapkit.protocols.internet.icmp.schema import UnknownFMIPv4Option as Schema_UnknownFMIPv4Option
 from pcapkit.protocols.internet.icmp.schema import UnknownObject as Schema_UnknownObject
 
 # Data Models
@@ -69,6 +73,9 @@ from pcapkit.protocols.internet.icmp.data import \
     ExtendedInterfaceInformationObject as Data_ExtendedInterfaceInformationObject
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import ExtensionObject as Data_ExtensionObject
+from pcapkit.protocols.internet.icmp.data import \
+    FMIPv4LinkLayerAddressOption as Data_FMIPv4LinkLayerAddressOption
+from pcapkit.protocols.internet.icmp.data import FMIPv4Option as Data_FMIPv4Option
 from pcapkit.protocols.internet.icmp.data import HAckMessage as Data_HAckMessage
 from pcapkit.protocols.internet.icmp.data import HIMessage as Data_HIMessage
 from pcapkit.protocols.internet.icmp.data import \
@@ -90,6 +97,7 @@ from pcapkit.protocols.internet.icmp.data import ReflectAllObject as Data_Reflec
 from pcapkit.protocols.internet.icmp.data import RtSolPrMessage as Data_RtSolPrMessage
 from pcapkit.protocols.internet.icmp.data import UnknownCARDOption as Data_UnknownCARDOption
 from pcapkit.protocols.internet.icmp.data import UnknownCXTPMessage as Data_UnknownCXTPMessage
+from pcapkit.protocols.internet.icmp.data import UnknownFMIPv4Option as Data_UnknownFMIPv4Option
 from pcapkit.protocols.internet.icmp.data import UnknownObject as Data_UnknownObject
 
 __all__ = ['ICMP']

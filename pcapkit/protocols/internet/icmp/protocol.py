@@ -28,7 +28,9 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 from pcapkit.const.icmp.card_option_type import CARDOptionType as Enum_CARDOptionType
 from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as Enum_CXTPMessageType
 from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
+from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as Enum_FMIPv4OptionType
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.icmp.const import (_SCAPY_EXTENSIONS, EXTENDED_INFORMATION_MESSAGES,
@@ -54,6 +56,9 @@ from pcapkit.protocols.internet.icmp.data import \
     ExtendedInterfaceInformationObject as Data_ExtendedInterfaceInformationObject
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import ExtensionObject as Data_ExtensionObject
+from pcapkit.protocols.internet.icmp.data import \
+    FMIPv4LinkLayerAddressOption as Data_FMIPv4LinkLayerAddressOption
+from pcapkit.protocols.internet.icmp.data import FMIPv4Option as Data_FMIPv4Option
 from pcapkit.protocols.internet.icmp.data import HAckMessage as Data_HAckMessage
 from pcapkit.protocols.internet.icmp.data import HIMessage as Data_HIMessage
 from pcapkit.protocols.internet.icmp.data import \
@@ -75,6 +80,7 @@ from pcapkit.protocols.internet.icmp.data import ReflectAllObject as Data_Reflec
 from pcapkit.protocols.internet.icmp.data import RtSolPrMessage as Data_RtSolPrMessage
 from pcapkit.protocols.internet.icmp.data import UnknownCARDOption as Data_UnknownCARDOption
 from pcapkit.protocols.internet.icmp.data import UnknownCXTPMessage as Data_UnknownCXTPMessage
+from pcapkit.protocols.internet.icmp.data import UnknownFMIPv4Option as Data_UnknownFMIPv4Option
 from pcapkit.protocols.internet.icmp.data import UnknownObject as Data_UnknownObject
 from pcapkit.protocols.internet.icmp.schema import CARDOption as Schema_CARDOption
 from pcapkit.protocols.internet.icmp.schema import CARDReplyOption as Schema_CARDReplyOption
@@ -90,6 +96,9 @@ from pcapkit.protocols.internet.icmp.schema import \
     ExtendedInformationObject as Schema_ExtendedInformationObject
 from pcapkit.protocols.internet.icmp.schema import Extension as Schema_Extension
 from pcapkit.protocols.internet.icmp.schema import ExtensionObject as Schema_ExtensionObject
+from pcapkit.protocols.internet.icmp.schema import \
+    FMIPv4LinkLayerAddressOption as Schema_FMIPv4LinkLayerAddressOption
+from pcapkit.protocols.internet.icmp.schema import FMIPv4Option as Schema_FMIPv4Option
 from pcapkit.protocols.internet.icmp.schema import HAckMessage as Schema_HAckMessage
 from pcapkit.protocols.internet.icmp.schema import HIMessage as Schema_HIMessage
 from pcapkit.protocols.internet.icmp.schema import \
@@ -106,6 +115,7 @@ from pcapkit.protocols.internet.icmp.schema import ReflectAllObject as Schema_Re
 from pcapkit.protocols.internet.icmp.schema import RtSolPrMessage as Schema_RtSolPrMessage
 from pcapkit.protocols.internet.icmp.schema import UnknownCARDOption as Schema_UnknownCARDOption
 from pcapkit.protocols.internet.icmp.schema import UnknownCXTPMessage as Schema_UnknownCXTPMessage
+from pcapkit.protocols.internet.icmp.schema import UnknownFMIPv4Option as Schema_UnknownFMIPv4Option
 from pcapkit.protocols.internet.icmp.schema import UnknownObject as Schema_UnknownObject
 from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.protocol import _PT, _ST, _forwards_keywords, _nothing_to_parse
@@ -139,6 +149,9 @@ if TYPE_CHECKING:
     CXTPMessageParser = Callable[[Schema_CXTPMessage, NamedArg(int, 'message')], Optional[Data_CXTPMessage]]
     CXTPMessageConstructor = Callable[[Enum_CXTPMessageType, DefaultArg(Optional[Data_CXTPMessage]), KwArg(Any)],
                                       bytes]
+    FMIPv4OptionParser = Callable[[Schema_FMIPv4Option, NamedArg(int, 'message')], Optional[Data_FMIPv4Option]]
+    FMIPv4OptionConstructor = Callable[[Enum_FMIPv4OptionType, DefaultArg(Optional[Data_FMIPv4Option]),
+                                        KwArg(Any)], Schema_FMIPv4Option]
 
 __all__ = ['ICMP']
 
@@ -232,6 +245,18 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             Enum_CXTPMessageType.CTAA: 'ctaa',
         },
     )  # type: DefaultDict[Enum_CXTPMessageType | int, str | tuple[CXTPMessageParser, CXTPMessageConstructor]]
+
+    #: FMIPv4 option type to method mapping (:rfc:`4988#section-6`), which ICMPv4
+    #: reads, for the FMIPv4 messages it carries. A :obj:`str` value names the methods
+    #: ``_read_fmipv4_${name}`` and ``_make_fmipv4_${name}``, falling back to
+    #: ``_read_fmipv4_none`` / ``_make_fmipv4_none``; any other value is a
+    #: ``(parser, constructor)`` pair of callables.
+    __fmipv4_option__ = collections.defaultdict(
+        lambda: 'none',
+        {
+            Enum_FMIPv4OptionType.Link_Layer_Address_Option_Format: 'lla',
+        },
+    )  # type: DefaultDict[Enum_FMIPv4OptionType | int, str | tuple[FMIPv4OptionParser, FMIPv4OptionConstructor]]
 
     #: Code of the message a member's ``read`` or ``make`` is at, by which
     #: :meth:`_object_in_scope` scopes the Extended Information Object
@@ -384,6 +409,31 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         if incumbent is not None:
             warn(f'CXTP message {code} already registered, overwriting', RegistryWarning)
         cls.__cxtp_message__[code] = meth
+
+    @classmethod
+    def register_fmipv4_option(cls, code: 'Enum_FMIPv4OptionType',
+                               meth: 'str | tuple[FMIPv4OptionParser, FMIPv4OptionConstructor]') -> 'None':
+        """Register an FMIPv4 option parser.
+
+        Args:
+            code: Type of the option.
+            meth: Name ``X`` of the ``_read_fmipv4_X`` and ``_make_fmipv4_X``
+                methods, or a ``(parser, constructor)`` pair of callables, see
+                :attr:`__fmipv4_option__`.
+
+        Warns:
+            RegistryWarning: If a different entry is already registered for
+                ``code``; it is overwritten.
+
+        .. versionadded:: 1.13.0
+
+        """
+        incumbent = cls.__fmipv4_option__.get(code)
+        if incumbent is not None and incumbent == meth:
+            return
+        if incumbent is not None:
+            warn(f'FMIPv4 option {code} already registered, overwriting', RegistryWarning)
+        cls.__fmipv4_option__[code] = meth
 
     ##########################################################################
     # Data models.
@@ -947,7 +997,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         return model, data[size:]
 
     def _read_mobility_rtsolpr_for_ipv4(self, data: 'bytes', *,
-                                        message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':  # pylint: disable=unused-argument
+                                        message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
         """Read the body of an FMIPv4 Router Solicitation for Proxy Advertisement message.
 
         Structure of the message [:rfc:`4988#section-5.3`]:
@@ -969,7 +1019,12 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             message: type of the message
 
         Returns:
-            The body, and its options, as captured.
+            The body, its options each read by the method
+            :attr:`__fmipv4_option__` registers for its type, and no octets
+            after it.
+
+        Raises:
+            ProtocolError: If an option length is zero or runs past ``data``.
 
         .. versionadded:: 1.13.0
 
@@ -977,10 +1032,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         # NOTE: The Reserved field is "ignored by the receiver" (RFC 4988 section 5.3), so it is kept as read.
         schema = cast('Schema_RtSolPrMessage', Schema_RtSolPrMessage.unpack(  # type: ignore[call-arg,misc]
             data, len(data), {}))
-        return Data_RtSolPrMessage(reserved=schema.reserved, id=schema.id), schema.data
+        return Data_RtSolPrMessage(reserved=schema.reserved, id=schema.id,
+                                   options=self._read_fmipv4_options(schema.data, message=message)), b''
 
     def _read_mobility_prrtadv_for_ipv4(self, data: 'bytes', *,
-                                        message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':  # pylint: disable=unused-argument
+                                        message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
         """Read the body of an FMIPv4 Proxy Router Advertisement message.
 
         Structure of the message [:rfc:`4988#section-5.4`]:
@@ -1002,7 +1058,12 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             message: type of the message
 
         Returns:
-            The body, and its options, as captured.
+            The body, its options each read by the method
+            :attr:`__fmipv4_option__` registers for its type, and no octets
+            after it.
+
+        Raises:
+            ProtocolError: If an option length is zero or runs past ``data``.
 
         .. versionadded:: 1.13.0
 
@@ -1010,10 +1071,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         # NOTE: The Reserved field is "ignored by the receiver" (RFC 4988 section 5.4), so it is kept as read.
         schema = cast('Schema_PrRtAdvMessage', Schema_PrRtAdvMessage.unpack(  # type: ignore[call-arg,misc]
             data, len(data), {}))
-        return Data_PrRtAdvMessage(reserved=schema.reserved, id=schema.id), schema.data
+        return Data_PrRtAdvMessage(reserved=schema.reserved, id=schema.id,
+                                   options=self._read_fmipv4_options(schema.data, message=message)), b''
 
     def _read_mobility_hi_for_ipv4(self, data: 'bytes', *,
-                                   message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':  # pylint: disable=unused-argument
+                                   message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
         """Read the body of an FMIPv4 Handover Initiate message.
 
         Structure of the message [:rfc:`4988#section-5.5`]:
@@ -1035,7 +1097,12 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             message: type of the message
 
         Returns:
-            The body, and its options, as captured.
+            The body, its options each read by the method
+            :attr:`__fmipv4_option__` registers for its type, and no octets
+            after it.
+
+        Raises:
+            ProtocolError: If an option length is zero or runs past ``data``.
 
         .. versionadded:: 1.13.0
 
@@ -1044,11 +1111,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         schema = cast('Schema_HIMessage', Schema_HIMessage.unpack(  # type: ignore[call-arg,misc]
             data, len(data), {}))
         flags = schema.flags
-        return Data_HIMessage(s=bool(flags['s']), u=bool(flags['u']), reserved=flags['reserved'],
-                              id=schema.id), schema.data
+        return Data_HIMessage(s=bool(flags['s']), u=bool(flags['u']), reserved=flags['reserved'], id=schema.id,
+                              options=self._read_fmipv4_options(schema.data, message=message)), b''
 
     def _read_mobility_hack_for_ipv4(self, data: 'bytes', *,
-                                     message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':  # pylint: disable=unused-argument
+                                     message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
         """Read the body of an FMIPv4 Handover Acknowledge message.
 
         Structure of the message [:rfc:`4988#section-5.6`]:
@@ -1070,7 +1137,12 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             message: type of the message
 
         Returns:
-            The body, and its options, as captured.
+            The body, its options each read by the method
+            :attr:`__fmipv4_option__` registers for its type, and no octets
+            after it.
+
+        Raises:
+            ProtocolError: If an option length is zero or runs past ``data``.
 
         .. versionadded:: 1.13.0
 
@@ -1078,7 +1150,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         # NOTE: The Reserved field is "ignored by the receiver" (RFC 4988 section 5.6), so it is kept as read.
         schema = cast('Schema_HAckMessage', Schema_HAckMessage.unpack(  # type: ignore[call-arg,misc]
             data, len(data), {}))
-        return Data_HAckMessage(reserved=schema.reserved, id=schema.id), schema.data
+        return Data_HAckMessage(reserved=schema.reserved, id=schema.id,
+                                options=self._read_fmipv4_options(schema.data, message=message)), b''
 
     def _read_card_none(self, schema: 'Schema_UnknownCARDOption', *,
                         message: 'int') -> 'Data_UnknownCARDOption':  # pylint: disable=unused-argument
@@ -1389,6 +1462,69 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             reserved=schema.header['flags'],
             previous_address=ipaddress.ip_address(schema.previous_address),
             statuses=tuple(statuses),
+        )
+
+    def _read_fmipv4_none(self, schema: 'Schema_UnknownFMIPv4Option', *,
+                          message: 'int') -> 'Data_UnknownFMIPv4Option':  # pylint: disable=unused-argument
+        """Read an FMIPv4 option not decoded.
+
+        Args:
+            schema: parsed option schema
+            message: type of the message
+
+        Returns:
+            Parsed option data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_UnknownFMIPv4Option(
+            type=schema.type,
+            length=schema.length,
+            data=schema.data,
+        )
+
+    def _read_fmipv4_lla(self, schema: 'Schema_FMIPv4LinkLayerAddressOption', *,
+                         message: 'int') -> 'Data_FMIPv4LinkLayerAddressOption':
+        """Read the FMIPv4 Link-Layer Address option.
+
+        Structure of the option [:rfc:`4988#section-6.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |  Option-Code  |     LLA ...
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The address keeps the padding after it, as captured: its length is the
+        link's, which the option does not carry.
+
+        Args:
+            schema: parsed option schema
+            message: type of the message
+
+        Returns:
+            Parsed option data.
+
+        Warns:
+            ProtocolWarning: If the Option-Code is not one of the 0 to 7 the RFC
+                gives, on a parse or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: RFC 4988 section 6 fixes the Option-Codes as RFC 4068's 0 to 7, whatever MH's registry holds.
+        if schema.code > 7:
+            nonconforming(f'{self.alias}: [TypeNo {message}] [FMIPv4 {schema.type}] invalid Option-Code: '
+                          f'{int(schema.code)}, not 0 to 7')
+        return Data_FMIPv4LinkLayerAddressOption(
+            type=schema.type,
+            length=schema.length,
+            code=schema.code,
+            lla=schema.lla,
         )
 
     def _make_obj_none(self, code: 'Enum_ExtensionClass', message: 'Optional[Data_UnknownObject]' = None, /, *,  # pylint: disable=unused-argument
@@ -1885,6 +2021,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     def _make_mobility_rtsolpr_for_ipv4(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
                                         message: 'Optional[Data_RtSolPrMessage]' = None, /, *,
                                         reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
+                                        options: 'Iterable[Data_FMIPv4Option | Mapping[str, Any]]' = (),
                                         **kwargs: 'Any') -> 'bytes':
         """Make the body of an FMIPv4 Router Solicitation for Proxy Advertisement message.
 
@@ -1893,25 +2030,29 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             message: body data
             reserved: reserved bits
             id: identifier
+            options: options, see :meth:`_make_fmipv4_options`
             **kwargs: arbitrary keyword arguments
 
         Returns:
             Octets of the body, from the reserved octets of the message on.
 
         Raises:
-            ProtocolError: If a value does not fit its field.
+            ProtocolError: If a value does not fit its field, or an option
+                cannot be made.
 
         .. versionadded:: 1.13.0
 
         """
         if message is not None:
-            reserved, id = message.reserved, message.id
+            reserved, id, options = message.reserved, message.id, message.options
         return Schema_RtSolPrMessage(reserved=self._make_uint(reserved, bits=8, name='reserved bits'),
-                                     id=self._make_uint(id, bits=16, name='identifier'), data=b'').pack()
+                                     id=self._make_uint(id, bits=16, name='identifier'),
+                                     data=self._make_fmipv4_options(options)).pack()
 
     def _make_mobility_prrtadv_for_ipv4(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
                                         message: 'Optional[Data_PrRtAdvMessage]' = None, /, *,
                                         reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
+                                        options: 'Iterable[Data_FMIPv4Option | Mapping[str, Any]]' = (),
                                         **kwargs: 'Any') -> 'bytes':
         """Make the body of an FMIPv4 Proxy Router Advertisement message.
 
@@ -1920,26 +2061,30 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             message: body data
             reserved: reserved bits
             id: identifier
+            options: options, see :meth:`_make_fmipv4_options`
             **kwargs: arbitrary keyword arguments
 
         Returns:
             Octets of the body, from the reserved octets of the message on.
 
         Raises:
-            ProtocolError: If a value does not fit its field.
+            ProtocolError: If a value does not fit its field, or an option
+                cannot be made.
 
         .. versionadded:: 1.13.0
 
         """
         if message is not None:
-            reserved, id = message.reserved, message.id
+            reserved, id, options = message.reserved, message.id, message.options
         return Schema_PrRtAdvMessage(reserved=self._make_uint(reserved, bits=8, name='reserved bits'),
-                                     id=self._make_uint(id, bits=16, name='identifier'), data=b'').pack()
+                                     id=self._make_uint(id, bits=16, name='identifier'),
+                                     data=self._make_fmipv4_options(options)).pack()
 
     def _make_mobility_hi_for_ipv4(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
                                    message: 'Optional[Data_HIMessage]' = None, /, *,
                                    s: 'bool' = False, u: 'bool' = False, reserved: 'int' = 0,
                                    id: 'int' = 0,  # pylint: disable=redefined-builtin
+                                   options: 'Iterable[Data_FMIPv4Option | Mapping[str, Any]]' = (),
                                    **kwargs: 'Any') -> 'bytes':
         """Make the body of an FMIPv4 Handover Initiate message.
 
@@ -1950,19 +2095,21 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             u: U flag
             reserved: reserved bits
             id: identifier
+            options: options, see :meth:`_make_fmipv4_options`
             **kwargs: arbitrary keyword arguments
 
         Returns:
             Octets of the body, from the reserved octets of the message on.
 
         Raises:
-            ProtocolError: If a value does not fit its field.
+            ProtocolError: If a value does not fit its field, or an option
+                cannot be made.
 
         .. versionadded:: 1.13.0
 
         """
         if message is not None:
-            s, u, reserved, id = message.s, message.u, message.reserved, message.id
+            s, u, reserved, id, options = message.s, message.u, message.reserved, message.id, message.options
         return Schema_HIMessage(
             flags={
                 's': self._make_uint(s, bits=1, name='s'),
@@ -1970,12 +2117,13 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                 'reserved': self._make_uint(reserved, bits=6, name='reserved bits'),
             },
             id=self._make_uint(id, bits=16, name='identifier'),
-            data=b'',
+            data=self._make_fmipv4_options(options),
         ).pack()
 
     def _make_mobility_hack_for_ipv4(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
                                      message: 'Optional[Data_HAckMessage]' = None, /, *,
                                      reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
+                                     options: 'Iterable[Data_FMIPv4Option | Mapping[str, Any]]' = (),
                                      **kwargs: 'Any') -> 'bytes':
         """Make the body of an FMIPv4 Handover Acknowledge message.
 
@@ -1984,21 +2132,24 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             message: body data
             reserved: reserved bits
             id: identifier
+            options: options, see :meth:`_make_fmipv4_options`
             **kwargs: arbitrary keyword arguments
 
         Returns:
             Octets of the body, from the reserved octets of the message on.
 
         Raises:
-            ProtocolError: If a value does not fit its field.
+            ProtocolError: If a value does not fit its field, or an option
+                cannot be made.
 
         .. versionadded:: 1.13.0
 
         """
         if message is not None:
-            reserved, id = message.reserved, message.id
+            reserved, id, options = message.reserved, message.id, message.options
         return Schema_HAckMessage(reserved=self._make_uint(reserved, bits=8, name='reserved bits'),
-                                  id=self._make_uint(id, bits=16, name='identifier'), data=b'').pack()
+                                  id=self._make_uint(id, bits=16, name='identifier'),
+                                  data=self._make_fmipv4_options(options)).pack()
 
     def _make_card_none(self, code: 'Enum_CARDOptionType', message: 'Optional[Data_UnknownCARDOption]' = None, /, *,  # pylint: disable=unused-argument
                         data: 'bytes' = b'\x00\x00\x00\x00\x00\x00', **kwargs: 'Any') -> 'Schema_UnknownCARDOption':
@@ -2313,6 +2464,81 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             previous_address=previous.packed,
             data=octets,
         ).pack()
+
+    def _make_fmipv4_none(self, type: 'Enum_FMIPv4OptionType',  # pylint: disable=redefined-builtin,unused-argument
+                          message: 'Optional[Data_UnknownFMIPv4Option]' = None, /, *,
+                          data: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
+                          **kwargs: 'Any') -> 'Schema_UnknownFMIPv4Option':
+        """Make an FMIPv4 option not decoded.
+
+        Args:
+            type: option type
+            message: option data
+            data: octets after the type and the length, by default the zeros
+                filling one 8-octet unit
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If the option is no whole number of 8-octet units.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            data = message.data
+        data = bytes(data)
+        if (2 + len(data)) % 8:
+            raise ProtocolError(f'{self.alias}: [FMIPv4 {type}] invalid option data: {len(data)} octet(s), not a '
+                                'whole number of 8-octet units with the type and the length')
+        return Schema_UnknownFMIPv4Option(
+            type=type,
+            length=self._make_uint((2 + len(data)) // 8, bits=8, name='FMIPv4 option length'),
+            data=data,
+        )
+
+    def _make_fmipv4_lla(self, type: 'Enum_FMIPv4OptionType',  # pylint: disable=redefined-builtin,unused-argument
+                         message: 'Optional[Data_FMIPv4LinkLayerAddressOption]' = None, /, *,
+                         code: 'Enum_LLACode | int' = Enum_LLACode.Wildcard, lla: 'bytes' = b'',
+                         **kwargs: 'Any') -> 'Schema_FMIPv4LinkLayerAddressOption':
+        """Make the FMIPv4 Link-Layer Address option.
+
+        The option's total size "MUST be a multiple of 8 octets", and to pad it
+        "the padN option [rfc2460] MUST be used" (:rfc:`4988#section-6.1`), so an
+        address short of whole units is padded with one: of nine octets where one
+        is short, since a PadN option holds two at least (:rfc:`2460#section-4.2`).
+
+        Args:
+            type: option type
+            message: option data
+            code: Option-Code
+            lla: link-layer address, and any padding after it
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            code, lla = message.code, message.lla
+        lla = bytes(lla)
+        pad = -(3 + len(lla)) % 8
+        if pad:
+            pad += 8 if pad == 1 else 0
+            lla += bytes([1, pad - 2]) + bytes(pad - 2)
+        return Schema_FMIPv4LinkLayerAddressOption(
+            type=type,
+            length=self._make_uint((3 + len(lla)) // 8, bits=8, name='FMIPv4 option length'),
+            code=self._make_index(code, Enum_LLACode, bits=8, name='Option-Code'),
+            lla=lla,
+        )
 
     @staticmethod
     def _member_of_version(version: 'Any') -> 'Type[ICMP]':
@@ -3534,6 +3760,110 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             raise ProtocolError(f'{self.alias}: [CXTP {code}] invalid addresses: of two families, which one V '
                                 'flag cannot give')
         return values
+
+    def _read_fmipv4_options(self, data: 'bytes', *, message: 'int') -> 'tuple[Data_FMIPv4Option, ...]':
+        """Read the options of an FMIPv4 message, each by the method :attr:`__fmipv4_option__` gives its type.
+
+        An option whose length ends inside the fields of its type is read as not
+        decoded, as is one of a type without a row of :rfc:`4988`, which
+        :class:`~pcapkit.const.icmp.fmipv4_option_type.FMIPv4OptionType` has no
+        member for.
+
+        Args:
+            data: octets of the options
+            message: type of the message
+
+        Returns:
+            The options, in order.
+
+        Raises:
+            ProtocolError: If an option length is zero or runs past ``data``.
+
+        Warns:
+            ProtocolWarning: If an option length ends inside the fields of its
+                type, on a parse or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        options = []  # type: list[Data_FMIPv4Option]
+        offset = 0
+        while offset < len(data):
+            size = 8 * data[offset + 1] if offset + 1 < len(data) else 0
+            if not size or offset + size > len(data):
+                raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: FMIPv4 option of '
+                                    f'{size} octet(s), none or past the {len(data) - offset} octet(s) left')
+            # NOTE: get() refuses a type without a row of RFC 4988, which is read as not decoded; an int keys a
+            # member's entry.
+            octets, code = data[offset:offset + size], cast('Enum_FMIPv4OptionType', data[offset])
+            name = self._lookup_registry(self.__fmipv4_option__, code)
+            if isinstance(name, str):
+                meth = cast('FMIPv4OptionParser', getattr(self, f'_read_fmipv4_{name}', self._read_fmipv4_none))
+            else:
+                meth = name[0]
+            model = None  # type: Optional[Data_FMIPv4Option]
+            if meth != self._read_fmipv4_none:  # pylint: disable=comparison-with-callable
+                schema = Schema_FMIPv4Option.registry[code].unpack(  # pylint: disable=unsubscriptable-object
+                    octets, size, {'__data_end__': True})
+                if '__short_read__' not in schema.__dict__:
+                    model = meth(schema, message=message)
+                else:
+                    # NOTE: As an option whose Length ends inside its fields is warned of and read on (#3236);
+                    # a cut never reaches here, see _read_mobility.
+                    nonconforming(f'{self.alias}: [TypeNo {message}] [FMIPv4 {code}] invalid option length: '
+                                  f'{size} octet(s), short of the fields of its type')
+            if model is None:
+                unknown = Schema_UnknownFMIPv4Option.unpack(  # type: ignore[call-arg,misc]
+                    octets, size, {'__data_end__': True})  # type: Schema_UnknownFMIPv4Option
+                model = self._read_fmipv4_none(unknown, message=message)
+            options.append(model)
+            offset += size
+        return tuple(options)
+
+    def _make_fmipv4_options(self, items: 'Iterable[Data_FMIPv4Option | Mapping[str, Any]]') -> 'bytes':
+        """Make the options of an FMIPv4 message.
+
+        Args:
+            items: each a data model, an
+                :class:`~pcapkit.protocols.internet.icmp.data.UnknownFMIPv4Option`
+                made as its octets; or a mapping of ``type`` and the keywords of
+                the constructor :attr:`__fmipv4_option__` registers for it
+
+        Returns:
+            Octets of the options.
+
+        Raises:
+            ProtocolError: If an item is neither, or has no ``type``.
+            UnexpectedKeyword: If a mapping holds a key the constructor does not take.
+
+        .. versionadded:: 1.13.0
+
+        """
+        octets = b''
+        for item in items:
+            if isinstance(item, Data_FMIPv4Option):
+                code, fields = item.type, None  # type: Enum_FMIPv4OptionType, Optional[dict[str, Any]]
+                unknown = isinstance(item, Data_UnknownFMIPv4Option)
+            elif isinstance(item, collections.abc.Mapping):
+                fields = dict(item)
+                if 'type' not in fields:
+                    raise ProtocolError(f'{self.alias}: FMIPv4 option has no type')
+                code = self._make_index(fields.pop('type'), Enum_FMIPv4OptionType, bits=8, name='FMIPv4 option type')
+                unknown = False
+            else:
+                raise ProtocolError(f'{self.alias}: invalid FMIPv4 option: {item!r}')
+            name = 'none' if unknown else self._lookup_registry(self.__fmipv4_option__, code)
+            if isinstance(name, str):
+                meth = cast('FMIPv4OptionConstructor', getattr(self, f'_make_fmipv4_{name}', self._make_fmipv4_none))
+            else:
+                meth = name[1]
+            if fields is None:
+                octets += meth(code, cast('Data_FMIPv4Option', item)).pack()
+            else:
+                self._check_builder(meth, fields, name=f'[FMIPv4 {code}]')
+                octets += meth(code, **fields).pack()
+        return octets
 
     @staticmethod
     def _mimic(*, wireshark: 'Optional[Literal["accept", "refuse"]]' = None,

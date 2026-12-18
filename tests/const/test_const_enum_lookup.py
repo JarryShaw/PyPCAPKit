@@ -90,6 +90,8 @@ EXPECTED_TO_REJECT_ZERO = frozenset({
     'pcapkit.const.icmp.card_option_type.CARDOptionType',
     # IANA's ICMP Extension Object Classes registry lists no Class-Num 0, nor a band holding it (#3745).
     'pcapkit.const.icmp.extension_class.ExtensionClass',
+    # The FMIPv4 option types are IANA's rows of RFC 4988, and none is 0 (#3787).
+    'pcapkit.const.icmp.fmipv4_option_type.FMIPv4OptionType',
     'pcapkit.const.sctp.cause_code.CauseCode',
     'pcapkit.const.sctp.parameter.Parameter',
     'pcapkit.const.mh.mn_id_subtype.MNIDSubtype',

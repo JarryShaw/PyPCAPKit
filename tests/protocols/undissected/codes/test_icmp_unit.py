@@ -6,7 +6,7 @@ reaches the generic reader: ``_read_data_type_none`` of
 :class:`~pcapkit.protocols.internet.icmpv4.protocol.ICMPv4` or
 :class:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6`, :meth:`ICMPv6._read_opt_none
 <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_none>`, or the ``_read_obj_none``,
-``_read_mobility_none``, ``_read_card_none`` or ``_read_cxtp_none`` of
+``_read_mobility_none``, ``_read_card_none``, ``_read_cxtp_none`` or ``_read_fmipv4_none`` of
 :class:`~pcapkit.protocols.internet.icmp.protocol.ICMP`.
 
 """
@@ -70,6 +70,7 @@ class ICMPCodesTests(_ledger.CodesLedger):
         'icmp-mobility-subtype': ('RtSolPr', 'PrRtAdv', 'HI', 'HAck'),
         'icmp-card-option': (),
         'icmp-cxtp-message': (),
+        'icmp-fmipv4-option': ('New_IPv4_Address', 'New_Router_Prefix_Information'),
     }
     FORMATLESS = {
         'icmpv4-type': {

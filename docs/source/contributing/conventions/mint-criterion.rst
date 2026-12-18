@@ -69,7 +69,8 @@ Measured against the tree, by class:
 * **Raise for any unknown value**: :class:`~pcapkit.const.reg.apptype.apptype.AppType`,
   :class:`~pcapkit.const.ipv6.extension_header.ExtensionHeader` and
   :class:`~pcapkit.const.pcapng.tls_key_label.TLSKeyLabel`;
-  :class:`~pcapkit.const.icmp.card_option_type.CARDOptionType` and
+  :class:`~pcapkit.const.icmp.card_option_type.CARDOptionType`,
+  :class:`~pcapkit.const.icmp.fmipv4_option_type.FMIPv4OptionType` and
   :class:`~pcapkit.const.icmp.extended_information_subtype.ExtendedInformationSubtype`,
   whose values without a row reach ``super()._missing_`` and so raise; and
   :class:`~pcapkit.const.hip.transport.Transport`,

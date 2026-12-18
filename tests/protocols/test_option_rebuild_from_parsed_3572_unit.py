@@ -151,6 +151,7 @@ TO_DICT_FORMS = {
     'icmp-card-option': _from_records,
     'icmp-cxtp-message': _from_model,
     'icmp-extension-object': _from_records,
+    'icmp-fmipv4-option': _from_records,
     'icmp-mobility-subtype': _from_ppp,
     'icmpv4-type': _from_icmp,
     'icmpv6-nd-option': _from_pairs,

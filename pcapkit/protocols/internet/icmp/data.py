@@ -17,6 +17,8 @@ if TYPE_CHECKING:
     from pcapkit.const.icmp.card_option_type import CARDOptionType as Enum_CARDOptionType
     from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as Enum_CXTPMessageType
     from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
+    from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as Enum_FMIPv4OptionType
+    from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
 __all__ = [
@@ -34,6 +36,7 @@ __all__ = [
     'CARDSubOption',
     'UnknownCXTPMessage', 'CTARMessage', 'CTAAMessage', 'ContextDataBlock', 'ContextStatus',
     'RtSolPrMessage', 'PrRtAdvMessage', 'HIMessage', 'HAckMessage',
+    'FMIPv4Option', 'UnknownFMIPv4Option', 'FMIPv4LinkLayerAddressOption',
 ]
 
 
@@ -643,9 +646,11 @@ class RtSolPrMessage(MobilityMessage):
     reserved: 'int'
     #: Identifier, which a reply copies.
     id: 'int'
+    #: Options, in the order read.
+    options: 'tuple[FMIPv4Option, ...]'
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', id: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, reserved: 'int', id: 'int', options: 'tuple[FMIPv4Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -660,9 +665,11 @@ class PrRtAdvMessage(MobilityMessage):
     reserved: 'int'
     #: Identifier of the solicitation answered, or zero if unsolicited.
     id: 'int'
+    #: Options, in the order read.
+    options: 'tuple[FMIPv4Option, ...]'
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', id: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, reserved: 'int', id: 'int', options: 'tuple[FMIPv4Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -682,9 +689,12 @@ class HIMessage(MobilityMessage):
     reserved: 'int'
     #: Identifier, which a reply copies.
     id: 'int'
+    #: Options, in the order read.
+    options: 'tuple[FMIPv4Option, ...]'
 
     if TYPE_CHECKING:
-        def __init__(self, s: 'bool', u: 'bool', reserved: 'int', id: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, s: 'bool', u: 'bool', reserved: 'int', id: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     options: 'tuple[FMIPv4Option, ...]') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -699,6 +709,53 @@ class HAckMessage(MobilityMessage):
     reserved: 'int'
     #: Identifier of the HI message answered.
     id: 'int'
+    #: Options, in the order read.
+    options: 'tuple[FMIPv4Option, ...]'
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', id: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, reserved: 'int', id: 'int', options: 'tuple[FMIPv4Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+
+
+class FMIPv4Option(Data):
+    """Data model for an FMIPv4 option (:rfc:`4988#section-6`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option type.
+    type: 'Enum_FMIPv4OptionType'
+    #: Length of the option, in units of 8 octets, type and length included.
+    length: 'int'
+
+
+@info_final
+class UnknownFMIPv4Option(FMIPv4Option):
+    """Data model for an FMIPv4 option not decoded.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option data, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+
+
+@info_final
+class FMIPv4LinkLayerAddressOption(FMIPv4Option):
+    """Data model for the FMIPv4 Link-Layer Address option (:rfc:`4988#section-6.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option-Code, which names the node or access point the address is of.
+    code: 'Enum_LLACode'
+    #: Link-layer address and its padding, as captured, since their split is the link's.
+    lla: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'Enum_LLACode', lla: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long

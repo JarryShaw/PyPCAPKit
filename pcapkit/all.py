@@ -127,6 +127,7 @@ __all__ = [
     'register_ipx',
     'register_icmp_type', 'register_icmpv6_option',
     'register_icmp_object', 'register_icmp_mobility', 'register_icmp_card_option', 'register_icmp_cxtp_message',
+    'register_icmp_fmipv4_option',
     'register_ipv4_option', 'register_hip_parameter', 'register_hopopt_option',
     'register_ipv6_opts_option', 'register_ipv6_route_routing', 'register_ipv6_route_srh_tlv',
     'register_mh_message', 'register_mh_option', 'register_mh_extension',

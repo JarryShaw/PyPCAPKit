@@ -23,6 +23,7 @@ SCHEMA_REGISTRARS = (
     'register_http_frame',
     'register_icmp_card_option',
     'register_icmp_cxtp_message',
+    'register_icmp_fmipv4_option',
     'register_icmp_object',
     'register_ipv4_option',
     'register_ipv6_opts_option',
@@ -873,6 +874,7 @@ class ProtocolRegistryTests(unittest.TestCase):
         from pcapkit.const.icmp.card_option_type import CARDOptionType
         from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType
         from pcapkit.const.icmp.extension_class import ExtensionClass
+        from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType
         from pcapkit.const.ipv4.option_number import OptionNumber
         from pcapkit.const.ipv6.option import Option as IPv6Option
         from pcapkit.const.ipv6.routing import Routing
@@ -923,6 +925,9 @@ class ProtocolRegistryTests(unittest.TestCase):
              reg_internet.Schema_ICMP_CARDOption, 'register_card_option', CARDOptionType.CARD_Request_option),
             (registry.register_icmp_cxtp_message, reg_internet.ICMP, '_read_cxtp_unit',
              reg_internet.Schema_ICMP_CXTPMessage, 'register_cxtp_message', CXTPMessageType.CTAR),
+            (registry.register_icmp_fmipv4_option, reg_internet.ICMP, '_read_fmipv4_unit',
+             reg_internet.Schema_ICMP_FMIPv4Option, 'register_fmipv4_option',
+             FMIPv4OptionType.Link_Layer_Address_Option_Format),
             (registry.register_tcp_option, reg_transport.TCP, '_read_mode_unit',
              reg_transport.Schema_TCP_Option, 'register_option', TCPOption.No_Operation),
             (registry.register_tcp_mp_option, reg_transport.TCP, '_read_mptcp_unit',
