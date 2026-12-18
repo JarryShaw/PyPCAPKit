@@ -80,7 +80,6 @@ tuna = "*"
 build = "*"
 setuptools = "*"
 wheel = "*"
-twine = "*"
 
 # Dependabot's ``/`` job resolves on this Python. Without it, the job takes the
 # lowest it ships that ``requires-python`` allows, too old for the docs pins it
