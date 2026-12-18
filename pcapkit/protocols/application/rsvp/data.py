@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
-__all__ = ['RSVP', 'Object', 'ObjectContents', 'Session', 'Hop', 'TimeValues']
+__all__ = ['RSVP', 'Object', 'ObjectContents', 'Session', 'Hop', 'TimeValues', 'FilterSpec', 'FlowLabelFilterSpec']
 
 
 class ObjectContents(Data):
@@ -132,3 +132,33 @@ class TimeValues(ObjectContents):
 
     if TYPE_CHECKING:
         def __init__(self, refresh_period: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class FilterSpec(ObjectContents):
+    """Data model for an IPv4/UDP or IPv6/UDP FILTER_SPEC or SENDER_TEMPLATE object (:rfc:`2205#appendix-A.9`)."""
+
+    #: SrcAddress.
+    address: 'Union[IPv4Address, IPv6Address]'
+    #: The two octets ahead of SrcPort, which the RFC leaves unused.
+    reserved: 'int'
+    #: SrcPort, zero for none.
+    port: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, address: 'Union[IPv4Address, IPv6Address]', reserved: 'int', port: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class FlowLabelFilterSpec(ObjectContents):
+    """Data model for an IPv6 Flow-label FILTER_SPEC or SENDER_TEMPLATE object (:rfc:`2205#appendix-A.9`)."""
+
+    #: SrcAddress.
+    address: 'IPv6Address'
+    #: The octet ahead of Flow Label, which the RFC leaves unused.
+    reserved: 'int'
+    #: Flow Label, of 24 bits.
+    flow_label: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, address: 'IPv6Address', reserved: 'int', flow_label: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

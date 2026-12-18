@@ -32,6 +32,8 @@ _CONTENTS = {
     1: {'address': '192.0.2.1', 'protocol': 17, 'police': True, 'port': 5004},
     3: {'address': '192.0.2.2', 'lih': 1},
     5: {'refresh_period': 30000},
+    10: {'address': '192.0.2.3', 'port': 4000},
+    11: {'address': '192.0.2.4', 'port': 4000},
 }  # type: dict[int, dict[str, Any]]
 
 
@@ -46,7 +48,8 @@ def _rsvp_message_registry() -> 'Any':
 
 
 def _rsvp_message_overrides() -> 'dict[Any, dict[str, Any]]':
-    objects = tuple({'class_num': code, 'contents': dict(contents)} for code, contents in _CONTENTS.items())
+    # NOTE: The SESSION, RSVP_HOP and TIME_VALUES a Path message opens with -- see the module docstring.
+    objects = tuple({'class_num': code, 'contents': dict(_CONTENTS[code])} for code in (1, 3, 5))
     return {code: {'body': objects} for code in _rsvp_message_registry()}
 
 

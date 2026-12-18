@@ -42,6 +42,8 @@ from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.rsvp.const import (RSVP_HEADER_LENGTH, RSVP_OBJECT_HEADER_LENGTH,
                                                       RSVP_VERSION)
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
+from pcapkit.protocols.application.rsvp.data import FilterSpec as Data_FilterSpec
+from pcapkit.protocols.application.rsvp.data import FlowLabelFilterSpec as Data_FlowLabelFilterSpec
 from pcapkit.protocols.application.rsvp.data import Hop as Data_Hop
 from pcapkit.protocols.application.rsvp.data import Object as Data_Object
 from pcapkit.protocols.application.rsvp.data import Session as Data_Session
@@ -134,6 +136,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
       octets (:rfc:`2205#appendix-A`);
     * a SESSION whose DestAddress or Protocol Id is zero
       (:rfc:`2205#appendix-A.1`);
+    * a FILTER_SPEC or SENDER_TEMPLATE whose SrcAddress is zero
+      (:rfc:`2205#appendix-A.9`);
     * contents a format registered with :meth:`register_object` refuses,
       which are kept as raw octets.
 
@@ -179,6 +183,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             Enum_ClassNum.SESSION: 'session',               # [RFC 2205]
             Enum_ClassNum.RSVP_HOP: 'hop',                  # [RFC 2205]
             Enum_ClassNum.TIME_VALUES: 'time_values',       # [RFC 2205]
+            Enum_ClassNum.FILTER_SPEC: 'filter_spec',       # [RFC 2205]
+            Enum_ClassNum.SENDER_TEMPLATE: 'filter_spec',   # [RFC 2205]
         },
     )  # type: DefaultDict[Enum_ClassNum | int, str | tuple[ObjectParser, ObjectConstructor]]
 
@@ -642,6 +648,39 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                                 f'{RSVP_OBJECT_HEADER_LENGTH + len(data)}')
         return Data_TimeValues(refresh_period=int.from_bytes(data, 'big'))
 
+    def _read_obj_filter_spec(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                              data: 'bytes') -> 'Data_FilterSpec | Data_FlowLabelFilterSpec | bytes':
+        """Read a FILTER_SPEC or SENDER_TEMPLATE object of C-Type 1, 2 or 3 (:rfc:`2205#appendix-A.9`).
+
+        A SENDER_TEMPLATE is defined as a FILTER_SPEC is (:rfc:`2205#appendix-A.10`).
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents.
+
+        Returns:
+            Parsed contents; ``data`` itself for another C-Type.
+
+        Raises:
+            ProtocolError: If ``data`` is not of its C-Type's size.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a zero SrcAddress.
+
+        """
+        if c_type not in (1, 2, 3):
+            return data
+        name = self._rsvp_name('Class-Num', class_num)
+        address, rest = self._read_rsvp_address(name, c_type, data, 4)
+        if not int(address):
+            nonconforming(f'{self.alias}: {name} zero SrcAddress', mimic=self._mimic())
+        if c_type == 3:
+            return Data_FlowLabelFilterSpec(address=address, reserved=rest[0],
+                                            flow_label=int.from_bytes(rest[1:], 'big'))
+        return Data_FilterSpec(address=address, reserved=int.from_bytes(rest[:2], 'big'),
+                               port=int.from_bytes(rest[2:], 'big'))
+
     def _make_msg_unknown(self, type_: 'Enum_MessageType', data: 'Any') -> 'bytes':
         """Make a body with no format registered.
 
@@ -764,6 +803,35 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return self._make_pack(self._make_uint(data.get('refresh_period', 0), bits=32, name=f'{name} refresh_period'),
                                size=4)
 
+    def _make_obj_filter_spec(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                              data: 'Data_FilterSpec | Data_FlowLabelFilterSpec | Mapping[str, Any]') -> 'bytes':
+        """Make a FILTER_SPEC or SENDER_TEMPLATE object of C-Type 1, 2 or 3.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents fields, i.e. ``address``, ``reserved`` and, for
+                C-Type 1 or 2, ``port``, or for C-Type 3, ``flow_label``.
+
+        Returns:
+            Contents.
+
+        Raises:
+            ProtocolError: If ``c_type`` is none of them, or a field does not
+                fit.
+            FieldValueError: If ``address`` is not of its C-Type's family.
+
+        """
+        name = self._rsvp_name('Class-Num', class_num)
+        self._check_rsvp_c_type(name, c_type, (1, 2, 3))
+        address = self._make_rsvp_address(name, 1 if c_type == 1 else 2, data.get('address', 0))
+        if c_type == 3:
+            return address + bytes((self._make_uint(data.get('reserved', 0), bits=8, name=f'{name} reserved'),)) + \
+                self._make_pack(self._make_uint(data.get('flow_label', 0), bits=24, name=f'{name} flow_label'), size=3)
+        return address + self._make_pack(self._make_uint(data.get('reserved', 0), bits=16, name=f'{name} reserved'),
+                                         size=2) + \
+            self._make_pack(self._make_uint(data.get('port', 0), bits=16, name=f'{name} port'), size=2)
+
     @staticmethod
     def _mimic(*, wireshark: 'Optional[Literal["accept", "refuse"]]' = 'accept'
                ) -> 'Optional[Literal["accept", "refuse"]]':
@@ -801,15 +869,18 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             wire: Octets on the wire after the object.
 
         Returns:
-            ``dissect_rsvp_session`` and ``dissect_rsvp_hop`` read the fields of
-            a SESSION or an RSVP_HOP of C-Type 1 or 2, and
+            ``dissect_rsvp_session``, ``dissect_rsvp_hop`` and
+            ``dissect_rsvp_template_filter`` read the fields of a SESSION, an
+            RSVP_HOP, a FILTER_SPEC or a SENDER_TEMPLATE of C-Type 1 or 2, and
             ``dissect_rsvp_time_values`` that of a TIME_VALUES of C-Type 1, at
             their offsets whatever the Length, those of a short object out of
             the octets after it, and throw at the first the capture does not
             hold: ``'refuse'`` where it runs past the octets on the wire too
             (:issue:`3296`), and :obj:`None` where not, as a capture cut stays a
             short read (:issue:`2880`). ``'accept'`` where the capture holds
-            them, and for other contents.
+            them, and for other contents. ``dissect_rsvp_template_filter``
+            reads a FILTER_SPEC or SENDER_TEMPLATE of C-Type 3 as data, to the
+            Length, so only a cut inside it is :obj:`None`.
 
         """
         address = 4 if c_type == 1 else 16
@@ -820,6 +891,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             ends = [address, address + 4]
         elif class_num == Enum_ClassNum.TIME_VALUES and c_type == 1:
             ends = [4]
+        elif class_num in (Enum_ClassNum.FILTER_SPEC, Enum_ClassNum.SENDER_TEMPLATE) and c_type in (1, 2, 3):
+            # NOTE: ``summary_template`` reads an IPv4 one's SrcPort ahead of its SrcAddress, and
+            # ``dissect_rsvp_template_filter`` a Flow-label one's contents as data, to the Length.
+            ends = [address + 4] if c_type == 1 else [address, address + 4] if c_type == 2 else [size]
         else:
             return 'accept'
         end = next((end for end in ends if end > size + captured), None)
@@ -950,13 +1025,14 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         Returns:
             Octets of the address and the 4 after it, which
             :meth:`_read_obj_session` and :meth:`_read_obj_hop` read for C-Type
-            1 or 2, and of the 4 :meth:`_read_obj_time_values` reads for C-Type
-            1; :obj:`None` for another format or C-Type, whose size no header
+            1 or 2 and :meth:`_read_obj_filter_spec` for C-Type 1, 2 or 3, and
+            of the 4 :meth:`_read_obj_time_values` reads for C-Type 1;
+            :obj:`None` for another format or C-Type, whose size no header
             gives.
 
         """
         entry = self._lookup_registry(self.__object__, class_num)  # type: Any
-        if entry in ('session', 'hop') and c_type in (1, 2):
+        if entry in ('session', 'hop') and c_type in (1, 2) or entry == 'filter_spec' and c_type in (1, 2, 3):
             return (4 if c_type == 1 else 16) + 4
         if entry == 'time_values' and c_type == 1:
             return 4
@@ -964,11 +1040,11 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
 
     def _read_rsvp_address(self, name: 'str', c_type: 'IntEnum | int', data: 'bytes',
                            size: 'int') -> 'tuple[ipaddress.IPv4Address | ipaddress.IPv6Address, bytes]':
-        """Read the address contents open with, of the family their C-Type gives: 1 IPv4, 2 IPv6.
+        """Read the address contents open with, of the family their C-Type gives: 1 IPv4, another IPv6.
 
         Args:
             name: The object, for the error message.
-            c_type: C-Type, 1 or 2.
+            c_type: C-Type.
             data: Contents.
             size: Octets of the contents past the address.
 
