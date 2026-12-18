@@ -1689,6 +1689,15 @@ class PPP(Link[Data_PPP, Schema_PPP],
            An option Length its specification does not allow is warned of on
            a parse and refused on a construction (:issue:`3885`).
 
+        .. versionchanged:: 1.13.0
+
+           Under ``PCAPKIT_MIMIC=wireshark``, an OSINLCP, BCP, PPPMuxCP or
+           CBCP option Length Wireshark flags is warned of, as are those of
+           CCP's types 25 and 27 and BAP's Link-Type and Phone-Delta
+           (:issue:`3874`). An OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP or
+           PPPMuxCP option Length its specification does not allow is warned
+           of on a parse and refused on a construction (:issue:`3904`).
+
         """
         if getattr(self.__header__, '__short_read__', None) is None:
             for option in options:
@@ -1713,7 +1722,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
             if item.type in checks and item.length >= 2:
                 length, exact, allowed = checks[item.type]
                 if (item.length != length) if exact else (item.length < length):
-                    report = anomalous if rejected or item.length in allowed else nonconforming
+                    report = (anomalous if rejected or allowed is None or item.length in allowed
+                              else nonconforming)
                     report(f'{self.alias}: {item.type!r} option length {item.length} is '
                            f'{"not" if exact else "below"} {length}')
         return read
