@@ -127,6 +127,16 @@ Without a context, a TLV has no ``hmac_status``.
 .. mermaid::
 
    flowchart TD
+       accTitle: SRH HMAC Status
+       accDescr {
+           Flowchart: _read_srh_tlv_hmac gives TRUNCATED for a TLV cut short, NO_KEY
+           with no key for its HMAC Key ID, and NO_IP_HEADER with no IPv6 layer carrying
+           it. Once that layer is parsed, _verify_hmac checks the Destination Address,
+           giving DST_MISMATCH with a warning where it fails, then the HMAC over the
+           Text, giving AUTH_FAILED with a warning where it differs, and VERIFIED where
+           it matches.
+       }
+
        READ["_read_srh_tlv_hmac"] --> CUT{"is the TLV<br/>cut short?"}
        CUT -->|"yes"| TRUNCATED["TRUNCATED"]
        CUT -->|"no"| KEY{"a key for its<br/>HMAC Key ID?"}

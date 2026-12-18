@@ -26,6 +26,14 @@ holds a protocol whose RFC assigns it a destination port alone, as
 .. mermaid::
 
    flowchart TD
+       accTitle: UDP Port Dispatch
+       accDescr {
+           Flowchart: a destination port UDP.__dstport__ holds gives its protocol,
+           whatever the source port. Otherwise UDP.__proto__ gives the lower port's
+           protocol where it holds the lower port, else the higher port's where it holds
+           the higher port, and else Raw, recording the lower port.
+       }
+
        DST{"UDP.__dstport__ holds<br/>the destination port?"}
        DST -->|yes| BOUND["its protocol,<br/>whatever the source port"]
        DST -->|no| LOW{"UDP.__proto__ holds<br/>the lower port?"}

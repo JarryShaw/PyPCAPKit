@@ -32,6 +32,20 @@ Object by its code as well, Code 8 of an ICMPv6 Destination Unreachable alone
        nodeSpacing: 20
    ---
    flowchart TD
+       accTitle: ICMP Extension Objects
+       accDescr {
+           Flowchart: by the message type, ICMPv4 3, 11 and 12 and ICMPv6 1 and 3 read
+           the original datagram field with _read_original_datagram, then the structure
+           the length attribute places, and ICMPv4 42 and ICMPv6 160 read with
+           _read_probe, then the structure. _read_extension reads the ICMP Extension
+           Structure, and _read_object each object by its Class-Num through __object__:
+           1 as MPLSLabelStackObject, 2, 5 and 7 as InterfaceInformationObject,
+           NodeIdentificationObject and ExtendedInterfaceInformationObject, 3 as
+           InterfaceIdentificationByName, ByIndex and ByAddress, 4 and 6 as
+           ExtendedInformationObject and ReflectAllObject, and any other, or one out of
+           the message's scope, as UnknownObject.
+       }
+
        TYPE{"the message type"}
        TYPE -->|"ICMPv4 3, 11, 12<br/>ICMPv6 1, 3"| ORIG["_read_original_datagram<br/>the original datagram field"]
        TYPE -->|"ICMPv4 42<br/>ICMPv6 160"| PROBE["_read_probe"]
@@ -60,6 +74,20 @@ by its subtype:
        nodeSpacing: 20
    ---
    flowchart TD
+       accTitle: ICMP Experimental Mobility Subtypes
+       accDescr {
+           Flowchart: _read_mobility reads the body by its subtype through __mobility__.
+           Subtype 0, CARD, goes to _read_card_options, which reads each option by type
+           through __card_option__: 137, of ICMPv4, as CARDSignatureOption, 138 and 139
+           as CARDRequestOption and CARDReplyOption, and any other as UnknownCARDOption.
+           Subtype 1, CXTP, goes to _read_mobility_cxtp, which reads by type through
+           __cxtp_message__ at version 1: 1 and 2 as CTARMessage and CTAAMessage, and
+           any other as UnknownCXTPMessage. 6 to 9, FMIPv4, of ICMPv4 alone, are
+           RtSolPrMessage, PrRtAdvMessage, HIMessage and HAckMessage with the reserved
+           octets read, and any other subtype, or one out of the message's scope, goes
+           to _read_mobility_none, kept as its octets.
+       }
+
        MOB["_read_mobility"] --> SUB{"__mobility__,<br/>by subtype"}
        SUB -->|"0, CARD"| CARD{"_read_card_options<br/>__card_option__,<br/>by type"}
        SUB -->|"1, CXTP"| CXTP{"_read_mobility_cxtp<br/>__cxtp_message__,<br/>by type, at version 1"}

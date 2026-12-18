@@ -26,6 +26,17 @@ its Code Suffix, see
 .. mermaid::
 
    flowchart TD
+       accTitle: Duplicate Address Message Layouts
+       accDescr {
+           Flowchart: by the Code Suffix, 0 lays the message out as Status, TID,
+           Lifetime, EUI-64 and Registered Address, and 5 to 15 as data, its octets. 1
+           to 4 go by the type: 158, EDAC, is Status, TID, Lifetime, ROVR and Registered
+           Address, and 157, EDAR, goes by the P-Field, 0 to 2 as P-Field, TID,
+           Lifetime, ROVR and Registered Address, and 3 as P-Field, TID, Lifetime, ROVR,
+           Prefix, r and Prefix Length. Each layout but the data is followed by options,
+           read by _read_nd_options.
+       }
+
        SFX{"Code Suffix"}
        SFX -->|"0"| DA["Status, TID, Lifetime, EUI-64,<br/>Registered Address"]
        SFX -->|"1 to 4"| TYPE{"the type"}

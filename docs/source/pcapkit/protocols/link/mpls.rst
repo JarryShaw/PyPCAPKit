@@ -34,6 +34,17 @@ its S bit set, and what each entry is follows from the entries before it:
 .. mermaid::
 
    flowchart TD
+       accTitle: MPLS Stack Entry Kinds
+       accDescr {
+           Flowchart: an entry within a network action sub-stack, as the NASL of its
+           Format B entry counts, is Format D, AdditionalData, within the additional
+           data of the opcode before, as its NAL counts, and Format C, SubsequentOpcode,
+           otherwise. Outside one, the entry before it decides: after an Extension Label
+           it is an extended special-purpose label, after an Entropy Label Indicator an
+           Entropy Label, after an MPLS Network Actions label Format B, InitialOpcode,
+           and after any other, or none, a label.
+       }
+
        N{"within a network action sub-stack,<br/>as the NASL of its Format B entry counts?"}
        N -->|yes| A{"within the additional data of the<br/>opcode before, as its NAL counts?"}
        A -->|yes| D["Format D,<br/>AdditionalData"]
@@ -49,6 +60,15 @@ The entry at its bottom decides what follows:
 .. mermaid::
 
    flowchart TD
+       accTitle: MPLS Next-Layer Dispatch
+       accDescr {
+           Flowchart: mpls.stack runs through the entry with S set, and a bottom entry
+           that is an extended special-purpose label, an Entropy Label, or a Format B, C
+           or D entry leaves Raw. A label at the bottom goes through MPLS.__proto__: 0,
+           IPv4 Explicit NULL, gives IPv4, 2, IPv6 Explicit NULL, gives IPv6, and any
+           other, unless registered, Raw.
+       }
+
        S["mpls.stack, through<br/>the entry with S set"] --> X{"the bottom entry a label, not an extended<br/>special-purpose one or an Entropy Label?"}
        X -->|"no: an extended special-purpose label,<br/>an Entropy Label, or a Format B, C or D entry"| RAW["Raw"]
        X -->|yes| L{"MPLS.__proto__, by<br/>the label at the bottom"}

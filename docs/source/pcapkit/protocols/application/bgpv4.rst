@@ -166,6 +166,18 @@ After each message, the rest of the segment is read as follows:
 .. mermaid::
 
    flowchart TD
+       accTitle: BGP Message Chaining
+       accDescr {
+           Flowchart: after a BGPv4 layer reads the message its Length gives, the rest
+           of the segment, if any, is kept as Raw where the parse was told to stop at
+           BGP, by protocol='BGP' or layer='Application', or where _opens_whole_message
+           finds no header whose Length ends in the rest, the segment ending inside it.
+           Past FRAME_LAYER_LIMIT the rest is kept as Raw with a ProtocolWarning, and
+           otherwise BGPv4.read reads it as following another: a ProtocolError keeps the
+           rest as Raw with the parser's error, and a message read starts the loop
+           again.
+       }
+
        M["a BGPv4 layer: the<br/>message its Length gives"] --> S
        S{"the parse told<br/>to stop at BGP?"}
        S -->|"yes: protocol='BGP'<br/>or layer='Application'"| RAW["the rest, if any,<br/>kept as Raw"]

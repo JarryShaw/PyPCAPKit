@@ -40,6 +40,18 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
 .. mermaid::
 
    flowchart TD
+       accTitle: RSVP Body Decoding
+       accDescr {
+           Flowchart: where __message__ lacks the Message Type, the body is kept as
+           octets, and where it holds another format registered with register_message,
+           the body is decoded. Path, Resv, PathErr, ResvErr, PathTear, ResvTear and
+           ResvConf read each object to the RSVP Length, as a Length, a Class-Num, a
+           C-Type and the contents, which are decoded where __object__ has the Class-Num
+           and its C-Type a format, as SESSION and RSVP_HOP of C-Type 1 or 2,
+           TIME_VALUES of C-Type 1, or another format registered with register_object,
+           and kept as octets otherwise.
+       }
+
        T{"__message__ has<br/>the Message Type?"}
        T -->|no| R["the body kept as octets"]
        T -->|"yes: another format registered<br/>with register_message"| B["the body decoded"]
