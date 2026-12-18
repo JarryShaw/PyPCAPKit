@@ -20,7 +20,7 @@ __all__ = [
 if TYPE_CHECKING:
     from typing import IO, Any, Callable, Optional, Type
 
-    from typing_extensions import Self
+    from typing_extensions import Literal, Self
 
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
@@ -30,6 +30,31 @@ _TC = TypeVar('_TC')
 _TS = TypeVar('_TS', bound='Schema')
 _TP = TypeVar('_TP', bound='ProtocolBase')
 _TN = TypeVar('_TN', bound='NoValueType')
+_TF = TypeVar('_TF', bound='FieldBase')
+
+#: The attributes of the cut policy a field was given itself; see
+#: :class:`~pcapkit.corekit.fields.field.FieldBase`.
+_POLICY = ('_on_cut', '_sized_by', '_refused')
+
+
+def _hand_on(wrapper: 'FieldBase', field: '_TF') -> '_TF':
+    """Give the field a wrapper yields the cut policy the wrapper was given itself.
+
+    Args:
+        wrapper: The wrapping field, as declared.
+        field: The field it yields, as just called.
+
+    Returns:
+        ``field``, or a copy of it holding that policy where it holds another.
+
+    """
+    given = vars(wrapper)
+    own = {key: given[key] for key in _POLICY if key in given}
+    if all(getattr(field, key) is value for key, value in own.items()):
+        return field
+    field = field.__copy__()
+    vars(field).update(own)
+    return field
 
 
 class NoValueField(FieldBase[_TN]):
@@ -82,6 +107,12 @@ class ConditionalField(FieldBase[_TC]):
         condition: Field condition function (this function should return a bool
             value and accept the current packet data as its only argument).
 
+    .. versionchanged:: 1.13.0
+
+       The cut policy it is given is handed to the field it yields; given none,
+       it reports its field's, so a schema reads one policy at either level
+       (:issue:`3890`).
+
     """
 
     @property
@@ -125,6 +156,21 @@ class ConditionalField(FieldBase[_TC]):
         return True
 
     @property
+    def on_cut(self) -> 'Literal["keep", "refuse"]':
+        """What the field does with data ending inside it; its own policy, else its field's."""
+        return vars(self).get('_on_cut', self._field.on_cut)
+
+    @property
+    def sized_by(self) -> 'Optional[str]':
+        """The field whose value sizes this one; its own, else its field's."""
+        return vars(self).get('_sized_by', self._field.sized_by)
+
+    @property
+    def refused(self) -> 'Optional[Callable[[Any, dict[str, Any]], bool]]':
+        """Whether the layer refuses the value read; its own check, else its field's."""
+        return vars(self).get('_refused', self._field.refused)
+
+    @property
     def field(self) -> 'FieldBase[_TC]':
         """Field instance."""
         return self._field
@@ -149,7 +195,7 @@ class ConditionalField(FieldBase[_TC]):
         """
         new_self = self.__copy__()
         if new_self._condition(packet):
-            new_self._field = new_self._field(packet)
+            new_self._field = _hand_on(self, new_self._field(packet))
         return new_self
 
     def pre_process(self, value: '_TC', packet: 'dict[str, Any]') -> 'Any':  # pylint: disable=unused-argument
@@ -387,6 +433,12 @@ class SwitchField(FieldBase[_TC]):
         selector: Callable function to select field type, which should accept
             the current packet as its only argument and return a field instance.
 
+    .. versionchanged:: 1.13.0
+
+       Its cut policy is its own, as the fields it selects are chosen per packet
+       and so are not part of a schema's declaration; it is handed to the field
+       it selects (:issue:`3890`).
+
     """
 
     @property
@@ -453,7 +505,7 @@ class SwitchField(FieldBase[_TC]):
 
         """
         new_self = self.__copy__()
-        new_self._field = new_self._selector(packet)(packet)
+        new_self._field = _hand_on(self, new_self._selector(packet)(packet))
         new_self._field.name = self.name
         return new_self
 

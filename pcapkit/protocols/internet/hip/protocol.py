@@ -252,8 +252,7 @@ from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
-from pcapkit.utilities.warnings import (ProtocolWarning, RegistryWarning, hold_warnings, warn,
-                                        warn_missing_extra)
+from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn, warn_missing_extra
 
 if TYPE_CHECKING:
     from datetime import timedelta
@@ -1478,6 +1477,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
     # Defaults.
     ##########################################################################
 
+    #: The parameter list hands on the warnings of each parameter it keeps, which a
+    #: refusal after it drops, as a trial parse drops those of a layer it replaces
+    #: (:issue:`3791`, :issue:`3828`).
+    __hold_warnings__ = True
+
     #: Parameter code to method mapping, see :meth:`_read_hip_param` and/or
     #: :meth:`_make_hip_param`. A :obj:`str` value names the methods
     #: ``_read_param_${name}`` and ``_make_param_${name}``, falling back to
@@ -1832,33 +1836,6 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 schema.checksum = compute_checksum(schema.pack()[:size],
                                                    prefix=_PSEUDO_HEADER.klass(pseudo, size))
         return schema
-
-    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_HIP':
-        """Unpack (parse) packet data.
-
-        The warnings of the header's parameters are held until it is kept, so
-        that a header refused raises its
-        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3828`),
-        and one kept reports them, or hands them to an enclosing
-        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
-
-        Args:
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            Parsed packet data.
-
-        .. versionadded:: 1.12.1
-
-        """
-        # NOTE: The parameter list hands on the warnings of each parameter it keeps, which a refusal
-        # after it drops, as a trial parse drops those of a layer it replaces (#3791, #3828).
-        with hold_warnings(hand_on=True) as held:
-            held.discard = True
-            info = super().unpack(length, **kwargs)
-            held.discard = False
-        return info
 
     @classmethod
     def register_parameter(cls, code: 'Enum_Parameter', meth: 'str | tuple[ParameterParser, ParameterConstructor]') -> 'None':

@@ -54,6 +54,7 @@ from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import MultiDict
 from pcapkit.corekit.protochain import ProtoChain
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at, record_cut
 from pcapkit.corekit.sentinels import ABSENT, NO_VALUE
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.data import Packet as Data_Packet
@@ -82,6 +83,7 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.apptype import AppType
     from pcapkit.corekit.context import ProtocolContext
     from pcapkit.corekit.enum import EnumLookup
+    from pcapkit.corekit.schema.short_read import Cut
     from pcapkit.corekit.sentinels import NoValueType
 
 __all__ = ['Protocol', 'ProtocolBase']
@@ -972,6 +974,26 @@ def _stops_without_a_file(cls: 'type', names: 'Iterable[str]') -> 'TypeError':
     return TypeError(f'{cls.__name__}: no file to parse, so no {listed}')
 
 
+@contextlib.contextmanager
+def _hold_parse(hold: 'bool') -> 'Iterator[None]':
+    """Hold a parse's warnings until it is kept, as :attr:`ProtocolBase.__hold_warnings__` declares.
+
+    Args:
+        hold: Whether the protocol declares it.
+
+    A parse that raises drops them; one kept reports them, or hands them to an
+    enclosing :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
+
+    """
+    if not hold:
+        yield
+        return
+    with hold_warnings(hand_on=True) as held:
+        held.discard = True
+        yield
+        held.discard = False
+
+
 def _short_of_hint(klass: 'Type[ProtocolBase]', captured: 'int') -> 'bool':
     """Tell whether ``captured`` octets may be too few for a ``klass`` header.
 
@@ -1338,6 +1360,18 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: call alone; otherwise :data:`None`.
     __short_read__: 'Optional[tuple[str, int]]' = None
 
+    #: Whether :meth:`unpack` holds the warnings of the parse until it is kept,
+    #: so that a header refused raises its
+    #: :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone, and one kept
+    #: reports them, or hands them to an enclosing
+    #: :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds. A
+    #: header whose lists hand on the warnings of what they keep declares it, as
+    #: :class:`~pcapkit.protocols.internet.hip.protocol.HIP` does (:issue:`3828`,
+    #: :issue:`3890`).
+    #:
+    #: .. versionadded:: 1.13.0
+    __hold_warnings__: 'bool' = False
+
     #: The next-layer state :meth:`_from_parent` hands this layer, keyed as
     #: :data:`~pcapkit.protocols.protocol._NEXT_LAYER_KEYWORDS`. :meth:`__init__`
     #: and :meth:`_parse` take it over the keywords they are given, so a default
@@ -1628,7 +1662,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         # NOTE: Cut back before ``unpack`` reads and verifies it, at the width
         # ``from_data`` passes on (#2703, #2761).
-        header.__dict__['__short_read__'] = target.__short_read__
+        record = cast('Cut', cut_at(target))
+        record_cut(header, record.field, record.count, cause=record.cause, replace=True)
         header._cut_short_read()  # pylint: disable=protected-access
         return bytes(header)
 
@@ -1687,33 +1722,41 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            so a cut inside it warns nothing and resolves no length below zero
            (:issue:`2880`).
 
+        .. versionchanged:: 1.13.0
+
+           Holds the parse's warnings until it is kept, where the class declares
+           :attr:`__hold_warnings__`.
+
         """
-        packet = kwargs.get('__packet__', {})  # packet data
-        # NOTE: On its own a layer is given the octets captured, so the header it parses ends
-        # with the data; inside a frame the frame's lengths say where it ends (#2880).
-        if cast('Optional[_ST]', self.__header__) is None and not frame_depth.get():
-            packet['__data_end__'] = True
-        if cast('Optional[_ST]', self.__header__) is None and self.__short_read__ is not None:
-            # NOTE: A rebuilt short read is parsed as quietly as its made header was read,
-            # and keeps the record of a cut its octets may not show (#2711, #2761).
-            with hold_warnings() as held:
-                held.discard = True
-                header = cast('_ST', self.__schema__.unpack(self._file, length, packet))  # type: ignore[call-arg,misc]
-            header.__dict__['__short_read__'] = self.__short_read__
-            self.__header__ = header
-        elif cast('Optional[_ST]', self.__header__) is None:
-            self.__header__ = cast('_ST', self.__schema__.unpack(self._file, length, packet))  # type: ignore[call-arg,misc]
-        elif self._make_raw and _holds_raw(self.__header__):
-            # NOTE: A schema may accept octets :meth:`read` rejects, e.g. an option
-            # overrunning the option area, so the read is covered too (#1394).
-            try:
-                parsed = cast('_ST', type(self.__header__).unpack(io.BytesIO(self._data), length, packet))  # type: ignore[call-arg,misc]
-                if _raw_where_parsed(self.__header__, parsed):
-                    self.__header__ = parsed
-                return self.read(length, **kwargs)
-            except (BaseError, struct.error) as error:  # pylint: disable=no-member
-                raise ProtocolError(f'{type(self).__name__}: malformed raw item given to make(): {error}') from error
-        return self.read(length, **kwargs)
+        with _hold_parse(self.__hold_warnings__):
+            packet = kwargs.get('__packet__', {})  # packet data
+            # NOTE: On its own a layer is given the octets captured, so the header it parses ends
+            # with the data; inside a frame the frame's lengths say where it ends (#2880).
+            if cast('Optional[_ST]', self.__header__) is None and not frame_depth.get():
+                carry_cut(packet)
+            if cast('Optional[_ST]', self.__header__) is None and self.__short_read__ is not None:
+                # NOTE: A rebuilt short read is parsed as quietly as its made header was read,
+                # and keeps the record of a cut its octets may not show (#2711, #2761).
+                with hold_warnings() as held:
+                    held.discard = True
+                    header = cast('_ST', self.__schema__.unpack(self._file, length, packet))  # type: ignore[call-arg,misc]
+                record = cast('Cut', cut_at(self))
+                record_cut(header, record.field, record.count, replace=True,
+                           cause='declared' if frame_depth.get() else 'capture')
+                self.__header__ = header
+            elif cast('Optional[_ST]', self.__header__) is None:
+                self.__header__ = cast('_ST', self.__schema__.unpack(self._file, length, packet))  # type: ignore[call-arg,misc]
+            elif self._make_raw and _holds_raw(self.__header__):
+                # NOTE: A schema may accept octets :meth:`read` rejects, e.g. an option
+                # overrunning the option area, so the read is covered too (#1394).
+                try:
+                    parsed = cast('_ST', type(self.__header__).unpack(io.BytesIO(self._data), length, packet))  # type: ignore[call-arg,misc]
+                    if _raw_where_parsed(self.__header__, parsed):
+                        self.__header__ = parsed
+                    return self.read(length, **kwargs)
+                except (BaseError, struct.error) as error:  # pylint: disable=no-member
+                    raise ProtocolError(f'{type(self).__name__}: malformed raw item given to make(): {error}') from error
+            return self.read(length, **kwargs)
 
     @staticmethod
     def decode(byte: bytes, *, encoding: 'Optional[str]' = None,

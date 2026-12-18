@@ -97,7 +97,8 @@ placing each by the questions above. So
 **A capture cut belongs to the built-in short read of**
 :class:`~pcapkit.protocols.schema.Schema`. :meth:`Schema.unpack
 <pcapkit.protocols.schema.Schema.unpack>` records the field the data ends
-inside, through ``_note_short_read``, as ``__short_read__``;
+inside, through :func:`~pcapkit.corekit.schema.short_read.record_cut`, as
+``__short_read__``;
 :meth:`~pcapkit.protocols.schema.Schema._cut_short_read` packs back only the
 octets read; and :func:`~pcapkit.corekit.schema.short_read.keep_short_read` and
 :func:`~pcapkit.corekit.schema.short_read.replay_short_read` carry the record through
@@ -105,6 +106,30 @@ octets read; and :func:`~pcapkit.corekit.schema.short_read.keep_short_read` and
 through them, never through an ``unpack`` override of its own or a length callable
 clamped to the octets present, which hides the cut from the record. Ruled in review
 of :pr:`2682` (:issue:`2680`), and applied to option areas on :issue:`2694`.
+
+**Every cut is one record, read and made through one API, and configured on the
+fields.** Ruled by the owner on :issue:`3890`, over a fix per protocol: a short-read
+logic simply configured and shared across protocols.
+
+*  :class:`~pcapkit.corekit.schema.short_read.Cut` holds where the data ended and
+   why: ``'capture'`` where the parse was told its data ends where the capture does,
+   through :func:`~pcapkit.corekit.schema.short_read.carry_cut`, or ``'declared'``
+   where it ends at a length declared around it. A schema and its packet hold the
+   one record, a list item's or an option's as much as the header's, and the
+   protocol's info its ``(field, count)`` pair, since a dump writes each value's type.
+*  A protocol asks the core rather than the record's keys:
+   :func:`~pcapkit.corekit.schema.short_read.cut_at` for the record,
+   :func:`~pcapkit.corekit.schema.short_read.field_cut` for whether a check's own
+   field was cut, and :func:`~pcapkit.corekit.schema.short_read.record_cut` to
+   record one.
+*  A field declares its policy: ``on_cut``, what it does with data ending inside it;
+   ``sized_by``, the field whose check a cut inside it waives; and ``refused``,
+   whether its layer refuses the value read
+   (:class:`~pcapkit.corekit.fields.field.FieldBase`).
+*  A protocol that holds a parse's warnings until it is kept declares
+   :attr:`~pcapkit.protocols.protocol.ProtocolBase.__hold_warnings__`, which
+   :meth:`Protocol.unpack <pcapkit.protocols.protocol.Protocol.unpack>` reads, rather
+   than overriding ``unpack``.
 
 **A rebuild is read at the width its parse read the header at.**
 :func:`~pcapkit.corekit.schema.short_read.keep_short_read` records that width beside

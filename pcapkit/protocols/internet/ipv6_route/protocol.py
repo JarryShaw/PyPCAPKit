@@ -665,7 +665,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             isinstance(schema.data, Schema_SourceRoute) and not ipv6_route_scapy_tail(schema.length, schema.type))
         nested = schema.data.__dict__.get('__short_read__') if cuts else None
         if nested is not None and record is None and ipv6_route.get('__declared__') is None:
-            ipv6_route.__update__({'__short_read__': nested, '__short_width__': length})
+            ipv6_route.__update__({'__short_read__': tuple(nested), '__short_width__': length})
 
         if extension:
             # NOTE: As an IPv6 extension header the upper layer belongs to the enclosing

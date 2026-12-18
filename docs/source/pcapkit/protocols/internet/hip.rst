@@ -56,10 +56,10 @@ Octets      Bits        Name                    Description
 
    .. automethod:: read
    .. automethod:: make
-   .. automethod:: unpack
    .. automethod:: register_parameter
    .. automethod:: id
    .. automethod:: index_member
+   .. automethod:: unpack
 
    .. rubric:: Data Models
 

@@ -23,6 +23,7 @@
 import abc
 import contextlib
 import contextvars
+import inspect
 import io
 import re
 import struct
@@ -37,7 +38,7 @@ __all__ = ['Field']
 if TYPE_CHECKING:
     from typing import IO, Any, Callable, Iterator, Optional
 
-    from typing_extensions import Self
+    from typing_extensions import Literal, Self
 
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.schema import Schema
@@ -242,10 +243,38 @@ _RE_NEGATIVE_LENGTH_TEMPLATE = re.compile(r'^[@=<>!]?-\d+')
 class FieldMeta(abc.ABCMeta, Generic[_T]):
     """Meta class to add dynamic support to :class:`FieldBase`.
 
-    It defines nothing of its own, so a field class is built exactly as by
-    :class:`abc.ABCMeta`.
+    A field class is built exactly as by :class:`abc.ABCMeta`. Its fields take
+    the keywords of a cut policy, read here so that no field class repeats them:
+    ``on_cut``, ``sized_by`` and ``refused``, kept as :attr:`FieldBase.on_cut`,
+    :attr:`FieldBase.sized_by` and :attr:`FieldBase.refused` (:issue:`3890`). A
+    class whose own ``__init__`` takes ``refused``, as
+    :class:`~pcapkit.corekit.fields.misc.RefusableSchemaField`'s does, is given it.
+
+    .. versionchanged:: 1.13.0
+
+       Fields take the keywords of a cut policy.
 
     """
+
+    def __init__(cls, *args: 'Any', **kwargs: 'Any') -> 'None':
+        super().__init__(*args, **kwargs)
+        #: bool: Whether the class's own ``__init__`` takes ``refused``.
+        cls._takes_refused = 'refused' in inspect.signature(cls.__init__).parameters
+
+    def __call__(cls, *args: 'Any', on_cut: 'Optional[Literal["keep", "refuse"]]' = None,
+                 sized_by: 'Optional[str]' = None, **kwargs: 'Any') -> 'Any':
+        if on_cut not in (None, 'keep', 'refuse'):
+            raise ValueError(f'on_cut must be keep or refuse, not {on_cut!r}')
+        refused = None if cls._takes_refused else kwargs.pop('refused', None)
+        field = super().__call__(*args, **kwargs)
+        # NOTE: Only what was given is kept on the field, so a wrapper given none reports its field's.
+        if on_cut is not None:
+            field._on_cut = on_cut
+        if sized_by is not None:
+            field._sized_by = sized_by
+        if refused is not None:
+            field._refused = refused
+        return field
 
 
 class FieldBase(Generic[_T], metaclass=FieldMeta):
@@ -269,8 +298,51 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         _callback: 'Callable[[Self, dict[str, Any]], None]'
 
     # NOTE: Declared on the class so :attr:`default` answers even for a field whose ``__init__`` does
-    # not chain to this one, as ``ListField``'s does not (#422).
+    # not chain to this one, as ``ListField``'s does not (#422); so is the cut policy.
     _default: '_T | NoValueType' = NO_VALUE
+    _on_cut: 'Literal["keep", "refuse"]' = 'keep'
+    _sized_by: 'Optional[str]' = None
+    _refused: 'Optional[Callable[[Any, dict[str, Any]], bool]]' = None
+
+    @property
+    def on_cut(self) -> 'Literal["keep", "refuse"]':
+        """What the field does with data ending inside it.
+
+        ``'keep'`` reads it as the cut leaves it, the missing octets as zeros,
+        and the short read records the cut; ``'refuse'`` refuses it, as a field
+        the cut leaves nothing to decide by does. An
+        :class:`~pcapkit.corekit.fields.collections.OptionField` applies it to
+        an option the cut lands inside.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._on_cut
+
+    @property
+    def sized_by(self) -> 'Optional[str]':
+        """The field whose value sizes this one, or :data:`None`.
+
+        A check of that field is waived by a cut inside this one, as
+        :func:`~pcapkit.corekit.schema.short_read.field_cut` tells.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._sized_by
+
+    @property
+    def refused(self) -> 'Optional[Callable[[Any, dict[str, Any]], bool]]':
+        """Whether the layer refuses the value read, or :data:`None` for no check.
+
+        Called with the value and the packet. A
+        :class:`~pcapkit.corekit.fields.misc.RefusableSchemaField` drops the
+        warnings of a read it is true of; the layer raises the refusal itself.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._refused
 
     @property
     def name(self) -> 'str':

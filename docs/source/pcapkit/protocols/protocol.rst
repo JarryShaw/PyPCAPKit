@@ -106,6 +106,8 @@ The built-in families, those bases included, derive from
       :no-value:
    .. autoattribute:: __own_make_keywords__
       :no-value:
+   .. autoattribute:: __hold_warnings__
+      :no-value:
 
    .. autoattribute:: __schema__
       :no-value:

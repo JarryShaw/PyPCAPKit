@@ -8,8 +8,10 @@ capture through to the protocol's info, by which a protocol rebuilt from that in
 is cut back to the octets its header had (:issue:`1458`), for the layer base classes
 and the PCAP global header alike, and tells a protocol's checks of a header parsed on
 its own where the cut fell (:issue:`2880`), and those of its own length how many octets
-were on the wire (:issue:`3531`, :issue:`3537`). It names the protocol and schema classes
-for type checking only, since those import it.
+were on the wire (:issue:`3531`, :issue:`3537`). Every cut is one :class:`Cut` record,
+read through :func:`cut_at` and :func:`field_cut` and made through :func:`record_cut`
+(:issue:`3890`). It names the protocol and schema classes for type checking only,
+since those import it.
 
 .. versionadded:: 1.6.0
 
@@ -23,6 +25,17 @@ for type checking only, since those import it.
 
    ``pcapkit.corekit.schema.shortread``, now
    :mod:`pcapkit.corekit.schema.short_read` (:issue:`3153`).
+
+.. autoclass:: pcapkit.corekit.schema.short_read.Cut
+   :members: field, count
+
+.. autofunction:: pcapkit.corekit.schema.short_read.cut_at
+
+.. autofunction:: pcapkit.corekit.schema.short_read.field_cut
+
+.. autofunction:: pcapkit.corekit.schema.short_read.record_cut
+
+.. autofunction:: pcapkit.corekit.schema.short_read.carry_cut
 
 .. autofunction:: pcapkit.corekit.schema.short_read.keep_short_read
 

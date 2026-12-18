@@ -25,9 +25,11 @@ from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, Pa
                                          SchemaField)
 from pcapkit.corekit.fields.strings import PaddingField
 from pcapkit.corekit.infoclass import FinalisedState
+from pcapkit.corekit.schema.short_read import Cut, cut_at, record_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities.compat import Mapping, final
-from pcapkit.utilities.exceptions import NoDefaultValue, ProtocolUnbound, SchemaError, stacklevel
+from pcapkit.utilities.exceptions import (NoDefaultValue, ProtocolError, ProtocolUnbound,
+                                          SchemaError, stacklevel)
 from pcapkit.utilities.importlib import import_lock
 from pcapkit.utilities.pickle import ReduceAsProtocol2
 from pcapkit.utilities.warnings import RegistryWarning, SchemaWarning, UnknownFieldWarning, warn
@@ -47,6 +49,31 @@ _ST = TypeVar('_ST', bound='Type[Schema]')
 
 #: The bookkeeping attributes :meth:`Schema.__new__` gives every instance.
 _BOOKKEEPING = ('__map__', '__map_reverse__', '__buffer__', '__updated__')
+
+
+def _note_cut(schema: 'Schema', field: 'FieldBase', length: 'int', byte: 'bytes',
+              packet: 'dict[str, Any]', cause: 'str') -> 'None':
+    """Record a field the data ends inside, as its cut policy has it.
+
+    Args:
+        schema: The schema being unpacked.
+        field: The field just read.
+        length: Octets it declares.
+        byte: Octets read for it.
+        packet: Unpacked data, where the fields after it find the record.
+        cause: Why the data ended; see :class:`~pcapkit.corekit.schema.short_read.Cut`.
+
+    Raises:
+        ProtocolError: If the data ends inside a field whose ``on_cut`` is
+            ``'refuse'``, other than an option list, which decides per option.
+
+    """
+    if len(byte) >= length:
+        return
+    if field.on_cut == 'refuse' and not isinstance(field, OptionField):
+        raise ProtocolError(f'{type(schema).__name__}: field {field.name} is cut short: '
+                            f'{len(byte)} of {length} octet(s) present')
+    record_cut(schema, field.name, len(byte), cause=cause, packet=packet)  # type: ignore[arg-type]
 
 
 def schema_final(cls: '_ST', *, _finalised: 'bool' = True) -> '_ST':
@@ -578,16 +605,18 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
               what it is: usually padding, but the PCAP-NG name resolution block
               reads further options from it.
             * ``__short_read__`` -- for the fields after the one the data ends
-              inside, the ``(name, octets read)`` pair recorded, or that of a
+              inside, the :class:`~pcapkit.corekit.schema.short_read.Cut`
+              recorded, or that of a
               :class:`~pcapkit.corekit.fields.misc.ForwardMatchField` the data
               ends inside first, which the record leaves out as it consumes
               nothing. A field callback can so tell a value the end of the data
               left as zero from one read, and leave it to the short read.
-            * ``__data_end__`` -- that ``length`` ends where the data does, as a
-              :class:`~pcapkit.corekit.fields.collections.ListField` says of an
-              item it counts, and :meth:`Protocol.unpack
+            * ``__data_end__`` -- that ``length`` ends where the data does, as
+              :func:`~pcapkit.corekit.schema.short_read.carry_cut` marks it: a
+              :class:`~pcapkit.corekit.fields.collections.ListField` of an item
+              it counts, and :meth:`Protocol.unpack
               <pcapkit.protocols.protocol.Protocol.unpack>` of a layer parsed on
-              its own (:issue:`2880`). Fields running past ``length`` are then
+              its own (:issue:`2880`). It is the cause the record holds. Fields running past ``length`` are then
               the cut the short read records, and do not warn that
               ``__length__`` fell below zero (:issue:`2749`); past the cut it
               reads as zero, so a field it sizes reads nothing (:issue:`2848`).
@@ -615,6 +644,10 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             items being its
             :attr:`~pcapkit.corekit.fields.collections.ListField.shortfall`.
 
+            A field whose
+            :attr:`~pcapkit.corekit.fields.field.FieldBase.on_cut` is
+            ``'refuse'`` refuses the data ending inside it.
+
         .. versionchanged:: 1.6.0
 
            The field the data ends inside is given to the fields after it, as
@@ -631,6 +664,11 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
            whose length the zeros the cut left resolve below zero
            (:issue:`2880`).
 
+        .. versionchanged:: 1.13.0
+
+           Records each cut as a :class:`~pcapkit.corekit.schema.short_read.Cut`,
+           and refuses one inside a field whose ``on_cut`` is ``'refuse'``.
+
         """
         # force cast arg type since decorator changed their signatures
         if TYPE_CHECKING:
@@ -645,6 +683,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         # NOTE: Fields running past a length that ends with the data are the cut its
         # short read records, not an overrun (#2749).
         data_end = packet.pop('__data_end__', False)
+        cause = 'capture' if data_end else 'declared'
         # NOTE: Where ``data`` holds the data ends, past it the zero fill of a list of schema
         # items the data ends inside, which the field a read crosses it in is told of (#2760).
         present = cast('int', packet.pop('__data_present__', -1))
@@ -675,7 +714,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
                 # NOTE: A payload of a declared length the data ends inside is recorded as
                 # any field is; one taking what is left, as a trailer does, is not (#2711).
                 if declared >= 0:
-                    self._note_short_read(field.name, length, payload, packet)
+                    _note_cut(self, field, length, payload, packet, cause)
 
                 packet['__length__'] -= length
                 packet[field.name] = payload
@@ -688,7 +727,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
 
                 byte = data.read(length)
                 self.__buffer__[field.name] = byte
-                self._note_short_read(field.name, length, byte, packet)
+                _note_cut(self, field, length, byte, packet, cause)
 
                 packet[field.name] = byte
                 packet['__length__'] -= length
@@ -710,7 +749,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             byte = data.read(min(length, sys.maxsize))
             self.__buffer__[field.name] = byte
             if not isinstance(field, (ForwardMatchField, OptionField)):
-                self._note_short_read(field.name, length, byte, packet)
+                _note_cut(self, field, length, byte, packet, cause)
 
             context = packet.copy()
             if 0 <= fill < data.tell():
@@ -719,7 +758,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             if isinstance(field, ListField) and field.shortfall > 0:
                 # NOTE: The data ended before the items the list counts, each at least an
                 # octet, so it declares that many past those read (#2711).
-                self._note_short_read(field.name, len(byte) + field.shortfall, byte, packet)
+                _note_cut(self, field, len(byte) + field.shortfall, byte, packet, cause)
             if isinstance(field, SchemaField) and isinstance(value, Schema):
                 # NOTE: On the nested schema, so the unread octets go wherever the value goes
                 # (see ``pack``); summed from its buffers, as ``len`` may pack it again.
@@ -743,7 +782,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
                 # NOTE: Left out of the record, but what it matched past the end of the
                 # data is zeros all the same, so the fields after it are told (#2727).
                 if len(byte) < length:
-                    packet.setdefault('__short_read__', (field.name, len(byte)))
+                    packet.setdefault('__short_read__', Cut(field.name, len(byte), cause))
             elif isinstance(field, OptionField) and field.option_padding > 0:
                 # NOTE: The option list ended before its declared area: give back what was read
                 # of the rest, for the following fields to read and record a cut in (#2685).
@@ -755,10 +794,10 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
                 self.__buffer__[field.name] = byte[:kept]
                 packet['__length__'] -= consumed
                 if kept == len(byte):
-                    self._note_short_read(field.name, length, byte, packet)
+                    _note_cut(self, field, length, byte, packet, cause)
             else:
                 if isinstance(field, OptionField):
-                    self._note_short_read(field.name, length, byte, packet)
+                    _note_cut(self, field, length, byte, packet, cause)
                 packet['__length__'] -= length
 
             if packet['__length__'] < 0 and not data_end:
@@ -1027,38 +1066,20 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             return
         return super().__delattr__(name)
 
-    def _note_short_read(self, name: 'str', length: 'int', byte: 'bytes',
-                         packet: 'Optional[dict[str, Any]]' = None) -> 'None':
-        """Record the first field the data ends inside, for :meth:`_cut_short_read`.
-
-        Args:
-            name: Field name.
-            length: Octets the field declares.
-            byte: Octets actually read for it.
-            packet: Unpacked data, where the fields after it find the record,
-                unless a forward match the data ended inside is there first
-                (see :meth:`unpack`). Without it, the record is kept on the
-                schema alone.
-
-        """
-        if len(byte) < length and '__short_read__' not in self.__dict__:
-            self.__dict__['__short_read__'] = (name, len(byte))
-            if packet is not None:
-                packet.setdefault('__short_read__', self.__dict__['__short_read__'])
-
     def _cut_short_read(self) -> 'None':
         """Cut the packed buffers back to the octets a short read consumed.
 
         A schema whose data ended inside one of its fields records, as
-        ``__short_read__``, that field's name and how many of its octets were
-        there (see :meth:`unpack`). Its value is read as though the missing
+        ``__short_read__``, the :class:`~pcapkit.corekit.schema.short_read.Cut`
+        naming that field and how many of its octets were there (see
+        :meth:`unpack`). Its value is read as though the missing
         octets were zeros, so packing it writes the field at full width and
         every field after it besides, none of which was captured. Only the
         octets read are kept here, so a truncated header packs back to exactly
         what was captured (:issue:`1458`).
 
         """
-        record = self.__dict__.get('__short_read__')
+        record = cut_at(self)
         if record is None:
             return
 

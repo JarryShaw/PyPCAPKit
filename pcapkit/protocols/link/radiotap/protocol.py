@@ -2221,7 +2221,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
 
         record = schema.__dict__.get('__short_read__')
         if record is not None:
-            entry.__update__({'__short_read__': record})
+            entry.__update__({'__short_read__': tuple(record)})
         return entry
 
     def _make_tlv_data(self, tlv_type: 'Enum_FieldType',
