@@ -155,6 +155,7 @@ from pcapkit.const.tls.extension_type import ExtensionType as Enum_ExtensionType
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.short_read import carry_cut
 from pcapkit.protocols.application.dtls.const import (_CID_MAX_LENGTH, _CID_OFFSET,
                                                       _CIPHERTEXT_MIN_LENGTH,
                                                       _DTLS13_LEGACY_VERSIONS, _DTLSV1_2_VERSION,
@@ -741,7 +742,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         # NOTE: On its own a record ends with the data, so the record a cut ends inside warns
         # nothing before ``read`` refuses it (#2880, #3798).
         if not frame_depth.get():
-            packet = {**packet, '__data_end__': True}
+            packet = carry_cut(dict(packet))
         if not unified or _unified_flags(octets[0])['connection_id']:
             data = self._data if length is None else self._data[:length]
             cid_length = _record_cid_length(data, self._get_context(DTLSContext))

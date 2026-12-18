@@ -28,6 +28,7 @@ from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, Sc
 from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, UInt16Field,
                                             UInt32Field)
 from pcapkit.corekit.fields.strings import BytesField
+from pcapkit.corekit.schema.short_read import carry_cut
 from pcapkit.protocols.application.ssl.const import (_ECH_CONFIG_VERSION, _ECH_CONFIRMATION_LENGTH,
                                                      _OCSP_REQUEST_TYPES, _SCAPY_MESSAGES,
                                                      _SHA1_HASH_LENGTH, _SHA1_HASH_TYPES,
@@ -113,7 +114,7 @@ def _item(schema: 'Type[Schema]') -> 'SchemaField':
         the vector ends inside records the cut rather than warns.
 
     """
-    return SchemaField(schema=schema, packet={'__data_end__': True})
+    return SchemaField(schema=schema, packet=carry_cut({}))
 
 
 def _wireshark(other: 'Optional[Type[Schema]]',
@@ -293,7 +294,7 @@ class _Structures:
             return BytesField(length=pkt['__length__'])
         if not pkt['__length__'] and (self.empty(dtls=dtls) or self.omitted(msg_type, dtls=dtls)):
             layout = Empty
-        return SchemaField(length=pkt['__length__'], schema=layout, packet={'__data_end__': True})
+        return SchemaField(length=pkt['__length__'], schema=layout, packet=carry_cut({}))
 
 
 def _structure(*messages: 'Enum_HandshakeType | int', schema: 'Type[Schema]', dtls_only: 'bool' = False,
@@ -655,7 +656,7 @@ class CertificateStatusRequest(Schema):
     status_type: 'int' = UInt8Field()
     #: The request, for ``ocsp``, the one type it is defined for.
     request: 'OCSPStatusRequest' = ConditionalField(
-        SchemaField(length=lambda pkt: pkt['__length__'], schema=OCSPStatusRequest, packet={'__data_end__': True}),
+        SchemaField(length=lambda pkt: pkt['__length__'], schema=OCSPStatusRequest, packet=carry_cut({})),
         lambda pkt: pkt['status_type'] == 1,
     )
 
@@ -676,7 +677,7 @@ class WiresharkCertificateStatusRequest(Schema):
     #: The request, for ``ocsp`` and ``ocsp_multi``.
     request: 'WiresharkOCSPStatusRequest' = ConditionalField(
         SchemaField(length=lambda pkt: pkt['__length__'], schema=WiresharkOCSPStatusRequest,
-                    packet={'__data_end__': True}),
+                    packet=carry_cut({})),
         lambda pkt: pkt['status_type'] in (1, 2),
     )
 
@@ -695,7 +696,7 @@ class ScapyCertificateStatusRequest(Schema):
     #: The request, for ``ocsp``.
     request: 'ScapyOCSPStatusRequest' = ConditionalField(
         SchemaField(length=lambda pkt: pkt['__length__'], schema=ScapyOCSPStatusRequest,
-                    packet={'__data_end__': True}),
+                    packet=carry_cut({})),
         lambda pkt: pkt['status_type'] == 1,
     )
 
@@ -748,7 +749,7 @@ class WiresharkCertificateStatus(Schema):
                                          lambda pkt: pkt['status_type'] == 1)
     #: The responses, for ``ocsp_multi``.
     response_list: 'OCSPResponseList' = ConditionalField(
-        SchemaField(length=lambda pkt: pkt['__length__'], schema=OCSPResponseList, packet={'__data_end__': True}),
+        SchemaField(length=lambda pkt: pkt['__length__'], schema=OCSPResponseList, packet=carry_cut({})),
         lambda pkt: pkt['status_type'] == 2,
     )
 
@@ -1874,7 +1875,7 @@ def _tlmsp_probe() -> 'ForwardMatchField':
 def _tlmsp_address(probe: 'str') -> 'SchemaField':
     """A TLMSP ``Address`` field, which has no length of its own, sized by the forward match ``probe`` names."""
     return SchemaField(length=lambda pkt: _tlmsp_address_size(pkt.get(probe)), schema=TLMSPAddress,
-                       packet={'__data_end__': True})
+                       packet=carry_cut({}))
 
 
 @schema_final
@@ -2643,7 +2644,7 @@ class KeyShareServerHello(Schema):
 
     #: Key share selected.
     server_share: 'KeyShareEntry' = SchemaField(length=lambda pkt: pkt['__length__'], schema=KeyShareEntry,
-                                                packet={'__data_end__': True})
+                                                packet=carry_cut({}))
 
     if TYPE_CHECKING:
         def __init__(self, server_share: 'KeyShareEntry') -> 'None': ...
@@ -3126,7 +3127,7 @@ class ECHClientHello(Schema):
     type: 'int' = UInt8Field()
     #: Cipher suite, for ``outer``.
     cipher_suite: 'HpkeSymmetricCipherSuite' = ConditionalField(
-        SchemaField(length=4, schema=HpkeSymmetricCipherSuite, packet={'__data_end__': True}), _ech_outer)
+        SchemaField(length=4, schema=HpkeSymmetricCipherSuite, packet=carry_cut({})), _ech_outer)
     #: ``config_id``, for ``outer``.
     config_id: 'int' = ConditionalField(UInt8Field(), _ech_outer)
     #: Length of :attr:`enc`, for ``outer``.
@@ -3220,7 +3221,7 @@ def _ech_config_contents(pkt: 'dict[str, Any]') -> 'FieldBase':
 
     """
     if pkt['version'] == _ECH_CONFIG_VERSION and not isinstance(pkt.get('contents'), bytes):
-        return SchemaField(length=pkt['length'], schema=ECHConfigContents, packet={'__data_end__': True})
+        return SchemaField(length=pkt['length'], schema=ECHConfigContents, packet=carry_cut({}))
     return BytesField(length=pkt['length'])
 
 
