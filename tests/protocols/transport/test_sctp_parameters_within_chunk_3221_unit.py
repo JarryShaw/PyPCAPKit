@@ -202,6 +202,8 @@ class SCTPParametersWithinChunkTests(unittest.TestCase):
                                  (25, 0xAABBCCDD, 65536, 10, 10, 1, bytes(5)))
 
     def test_an_item_its_reader_refuses_keeps_the_list_raw(self) -> None:
+        from pcapkit.corekit.schema.short_read import cut_at
+
         # a Missing Mandatory Parameter cause (RFC 9260, section 3.3.10.2) counting five
         # missing parameters, of which its Length of 10 holds one
         area = struct.pack('!HHIH', 2, 10, 5, 7)
@@ -216,6 +218,10 @@ class SCTPParametersWithinChunkTests(unittest.TestCase):
                         target = chunks(proto)[0]
                         self.assertEqual(target.error, area)
                         self.assertEqual(target.get('padding'), None if kept == 2 else bytes(kept))
+                        # keep_raw records the short padding as a capture cut (#3890)
+                        record = cut_at(proto.__header__.chunks[0])
+                        self.assertEqual(None if record is None else (*record, record.cause),
+                                         None if kept == 2 else ('padding', kept, 'capture'))
                         self.assert_rebuilds(proto, raw)
 
     def test_make_takes_the_raw_octets(self) -> None:
