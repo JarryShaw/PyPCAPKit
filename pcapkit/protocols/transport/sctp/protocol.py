@@ -620,16 +620,15 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
        :class:`~pcapkit.protocols.application.ngap.protocol.NGAP` joins, where each
        fell back to :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3012`).
 
+    .. versionchanged:: 1.12.1
+
+       A header refused reports none of its chunks' warnings (:issue:`3895`).
+
     """
 
     ##########################################################################
     # Defaults.
     ##########################################################################
-
-    #: A refusal drops the warnings its chunks gave before it, which the
-    #: parameter lists hand on (:issue:`3791`), as a trial parse drops those of
-    #: a layer it replaces (:issue:`1580`, :issue:`3895`).
-    __hold_warnings__ = True
 
     #: Payload of the packet, i.e. the user data of the first DATA or I-DATA
     #: chunk found in the packet, as located by :meth:`self.read <SCTP.read>`.

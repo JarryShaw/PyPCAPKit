@@ -126,10 +126,11 @@ logic simply configured and shared across protocols.
    ``sized_by``, the field whose check a cut inside it waives; and ``refused``,
    whether its layer refuses the value read
    (:class:`~pcapkit.corekit.fields.field.FieldBase`).
-*  A protocol that holds a parse's warnings until it is kept declares
+*  Every protocol holds a parse's warnings until it is kept, through
    :attr:`~pcapkit.protocols.protocol.ProtocolBase.__hold_warnings__`, which
    :meth:`Protocol.unpack <pcapkit.protocols.protocol.Protocol.unpack>` reads, rather
-   than overriding ``unpack``.
+   than overriding ``unpack`` (:issue:`3945`). A class whose warnings must be
+   reported as they are found opts out by setting it to :data:`False`.
 
 **A rebuild is read at the width its parse read the header at.**
 :func:`~pcapkit.corekit.schema.short_read.keep_short_read` records that width beside

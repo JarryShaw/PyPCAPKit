@@ -976,10 +976,10 @@ def _stops_without_a_file(cls: 'type', names: 'Iterable[str]') -> 'TypeError':
 
 @contextlib.contextmanager
 def _hold_parse(hold: 'bool') -> 'Iterator[None]':
-    """Hold a parse's warnings until it is kept, as :attr:`ProtocolBase.__hold_warnings__` declares.
+    """Hold a parse's warnings until it is kept, unless :attr:`ProtocolBase.__hold_warnings__` is false.
 
     Args:
-        hold: Whether the protocol declares it.
+        hold: The protocol's :attr:`~ProtocolBase.__hold_warnings__`.
 
     A parse that raises drops them; one kept reports them, or hands them to an
     enclosing :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
@@ -1099,6 +1099,12 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         This class is for internal use only. For customisation, subclass
         :class:`Protocol` to create a new protocol stack, or the matching
         layer base class above for a new protocol in an existing layer.
+
+    .. versionchanged:: 1.13.0
+
+       Every protocol holds its parse's warnings until it is kept, so a kept
+       layer reports them as its parse ends, and a refused one drops them
+       (:attr:`__hold_warnings__`, :issue:`3945`).
 
     """
 
@@ -1362,13 +1368,12 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: so that a header refused raises its
     #: :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone, and one kept
     #: reports them, or hands them to an enclosing
-    #: :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds. A
-    #: header whose lists hand on the warnings of what they keep declares it, as
-    #: :class:`~pcapkit.protocols.internet.hip.protocol.HIP` does (:issue:`3828`,
-    #: :issue:`3890`).
+    #: :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
+    #: Every protocol holds (:issue:`3945`); a class whose warnings must be
+    #: reported as they are found sets it to :data:`False`.
     #:
     #: .. versionadded:: 1.13.0
-    __hold_warnings__: 'bool' = False
+    __hold_warnings__: 'bool' = True
 
     #: The next-layer state :meth:`_from_parent` hands this layer, keyed as
     #: :data:`~pcapkit.protocols.protocol._NEXT_LAYER_KEYWORDS`. :meth:`__init__`
@@ -1722,8 +1727,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         .. versionchanged:: 1.13.0
 
-           Holds the parse's warnings until it is kept, where the class declares
-           :attr:`__hold_warnings__`.
+           Holds the parse's warnings until it is kept, unless the class sets
+           :attr:`__hold_warnings__` to :data:`False` (:issue:`3945`).
 
         """
         with _hold_parse(self.__hold_warnings__):

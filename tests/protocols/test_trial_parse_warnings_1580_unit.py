@@ -101,7 +101,7 @@ def _holding_nothing() -> 'Iterator[None]':
     """Hold nothing, in a trial parse or in a header holding its options' warnings (#3828, #3830, #3868, #3884)."""
     import pcapkit.protocols.protocol as protocol_module
 
-    # NOTE: A header holds in ``Protocol.unpack``, as its class declares ``__hold_warnings__`` (#3890).
+    # NOTE: A header holds in ``Protocol.unpack``, unless its class sets ``__hold_warnings__`` false (#3890, #3945).
     with unittest.mock.patch.object(protocol_module, 'hold_warnings', _HoldNothing):
         yield
 

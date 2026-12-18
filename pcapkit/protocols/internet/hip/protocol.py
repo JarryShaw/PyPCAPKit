@@ -1471,16 +1471,15 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
        warns a :exc:`~pcapkit.utilities.warnings.MissingExtraWarning` naming
        ``pip install pypcapkit[crypto]`` (:issue:`3659`).
 
+    .. versionchanged:: 1.12.1
+
+       A header refused reports none of its parameters' warnings (:issue:`3828`).
+
     """
 
     ##########################################################################
     # Defaults.
     ##########################################################################
-
-    #: The parameter list hands on the warnings of each parameter it keeps, which a
-    #: refusal after it drops, as a trial parse drops those of a layer it replaces
-    #: (:issue:`3791`, :issue:`3828`).
-    __hold_warnings__ = True
 
     #: Parameter code to method mapping, see :meth:`_read_hip_param` and/or
     #: :meth:`_make_hip_param`. A :obj:`str` value names the methods

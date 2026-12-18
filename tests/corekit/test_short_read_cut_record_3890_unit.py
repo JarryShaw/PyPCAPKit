@@ -4,8 +4,8 @@
 :class:`~pcapkit.corekit.schema.short_read.Cut` holds where the data ended and why, and still
 reads as the ``(field, count)`` pair the protocols compare. ``Schema.unpack`` records it with
 the cause its packet gives, ``cut_at``, ``field_cut`` and ``record_cut`` read and make it, and
-the fields take ``on_cut``, ``sized_by`` and ``refused``. A protocol holding a parse's warnings
-declares ``__hold_warnings__``, which HIP does in place of an ``unpack`` of its own.
+the fields take ``on_cut``, ``sized_by`` and ``refused``. Every protocol holds a parse's warnings
+through ``__hold_warnings__`` (#3945), so HIP has no ``unpack`` of its own.
 
 """
 
@@ -323,13 +323,13 @@ class WrapperPolicyTests(unittest.TestCase):
 
 
 class HoldDeclarationTests(unittest.TestCase):
-    """Holding a parse's warnings by a class-level declaration."""
+    """Holding a parse's warnings by a class-level attribute."""
 
-    def test_hip_declares_the_hold_rather_than_overriding_unpack(self) -> None:
+    def test_hip_holds_by_default_rather_than_overriding_unpack(self) -> None:
         from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.protocol import Protocol
 
-        self.assertEqual((HIP.__hold_warnings__, Protocol.__hold_warnings__), (True, False))
+        self.assertEqual((HIP.__hold_warnings__, Protocol.__hold_warnings__), (True, True))
         self.assertNotIn('unpack', vars(HIP))
 
     def test_a_held_parse_drops_its_warnings_on_a_raise_and_hands_them_on_once_kept(self) -> None:

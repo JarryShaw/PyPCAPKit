@@ -332,11 +332,6 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
     # Defaults.
     ##########################################################################
 
-    #: The option list hands on the warnings of each option it keeps, which a
-    #: refusal after it drops, as a trial parse drops those of a layer it
-    #: replaces (:issue:`3791`, :issue:`3868`).
-    __hold_warnings__ = True
-
     #: Option code to method mapping, see :meth:`_read_ipv4_options` and/or
     #: :meth:`_make_ipv4_options`. A :obj:`str` value names the methods
     #: ``_read_opt_${name}`` and ``_make_opt_${name}``, falling back to

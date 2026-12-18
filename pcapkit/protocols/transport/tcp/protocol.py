@@ -485,6 +485,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
        :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT`
        (:issue:`2977`).
 
+    .. versionchanged:: 1.12.1
+
+       A header refused reports none of its options' warnings (:issue:`3868`).
+
     .. versionchanged:: 1.13.0
 
        * Port 179 binds
@@ -499,11 +503,6 @@ class TCP(Transport[Data_TCP, Schema_TCP],
     ##########################################################################
     # Defaults.
     ##########################################################################
-
-    #: The option list hands on the warnings of each option it keeps, which a
-    #: refusal after it drops, as a trial parse drops those of a layer it
-    #: replaces (:issue:`3791`, :issue:`3868`).
-    __hold_warnings__ = True
 
     #: Protocol index mapping for decoding next layer, see
     #: :meth:`self._decode_next_layer

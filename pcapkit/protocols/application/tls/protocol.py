@@ -348,13 +348,20 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
                 :meth:`_read_tls_record`) nor an SSLv2 record.
 
         Note:
-            The TLS trial's warnings are dropped when SSLv2 parses the record
-            (:issue:`2525`), and the SSLv2 trial's when it fails. When the record
-            is not parsed, the TLS trial's are dropped only under
-            :func:`~pcapkit.corekit.decorators.beholder` (:issue:`2308`).
+            The TLS trial's warnings are dropped when it rejects the record, as
+            any refused parse's are (:attr:`~pcapkit.protocols.protocol.ProtocolBase.__hold_warnings__`),
+            and the SSLv2 trial's when it fails (:issue:`2525`). A record kept
+            hands its warnings to an enclosing block that holds, so a rebuild
+            reports them once (:issue:`3945`).
+
+        .. versionchanged:: 1.13.0
+
+           A record kept hands its warnings to an enclosing
+           :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds,
+           rather than reporting them past it.
 
         """
-        with hold_warnings() as trial:
+        with hold_warnings(hand_on=True) as trial:
             try:
                 return super().unpack(length, **kwargs)
             except ProtocolError:
