@@ -472,18 +472,24 @@ class FMIPv4OptionTests(unittest.TestCase):
                         construct(layer)
 
     def test_a_malformed_option_is_refused(self) -> None:
+        from pcapkit.utilities.contextvars import frame_depth
         from pcapkit.utilities.exceptions import ProtocolError
 
         prefix = 'ICMPv4: [TypeNo 41] invalid format: FMIPv4 option of'
-        for case, options, text in (
+        # On its own the data ends inside the last two, a cut (#3958), so they are refused inside a frame.
+        for case, options, text, depth in (
                 ('of no length', bytes.fromhex('1400') + bytes(6),
-                 f'{prefix} 0 octet(s), none or past the 8 octet(s) left'),
+                 f'{prefix} 0 octet(s), none or past the 8 octet(s) left', 0),
                 ('past the message', bytes.fromhex('1402') + bytes(6),
-                 f'{prefix} 16 octet(s), none or past the 8 octet(s) left'),
-                ('a type alone', b'\x14', f'{prefix} 0 octet(s), none or past the 1 octet(s) left'),
+                 f'{prefix} 16 octet(s), none or past the 8 octet(s) left', 1),
+                ('a type alone', b'\x14', f'{prefix} 0 octet(s), none or past the 1 octet(s) left', 1),
         ):
-            with self.subTest(case=case), self.assertRaisesRegex(ProtocolError, f'^{re.escape(text)}$'):
-                parse(message(6, '00' '0001', options=options))
+            token = frame_depth.set(depth)
+            try:
+                with self.subTest(case=case), self.assertRaisesRegex(ProtocolError, f'^{re.escape(text)}$'):
+                    parse(message(6, '00' '0001', options=options))
+            finally:
+                frame_depth.reset(token)
 
     def test_a_construction_pads_the_address(self) -> None:
         """An address short of whole 8-octet units takes a PadN option, of nine octets where one is short."""
