@@ -2473,16 +2473,20 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 BOOTP header is, or it is nested deeper than
                 :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT` allows.
 
+        .. versionchanged:: 1.13.0
+
+           A message kept hands its warnings to an enclosing
+           :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds,
+           rather than reporting them past it (:issue:`3945`).
+
         """
         token = self._enter_dhcpv6_layer(code)
         # NOTE: A message refused, as a short one is, leaves the option its octets, so its
-        # warnings go with it, as in ``Protocol._parse_next_layer`` (#2308, #2973).
+        # warnings go with it (#2308, #2973); one kept hands them to this layer's hold (#3945).
         trial = beholding.set(True)
         try:
-            with hold_warnings() as held:
-                held.discard = True
+            with hold_warnings(hand_on=True, discard_on_error=True):
                 message = DHCP(data, len(data), context=self._exctx)  # type: ignore[abstract]
-                held.discard = False
         finally:
             beholding.reset(trial)
             frame_depth.reset(token)

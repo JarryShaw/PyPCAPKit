@@ -255,16 +255,15 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
        :meth:`~pcapkit.protocols.protocol.Protocol.resolve_index` first
        (:issue:`2594`).
 
+    .. versionchanged:: 1.12.1
+
+       A header refused reports none of its options' warnings (:issue:`3884`).
+
     """
 
     ##########################################################################
     # Defaults.
     ##########################################################################
-
-    #: The option list hands on the warnings of each option it keeps, which a
-    #: refusal after it drops, as a trial parse drops those of a layer it
-    #: replaces (:issue:`3791`, :issue:`3884`).
-    __hold_warnings__ = True
 
     #: Option code to method mapping, see :meth:`_read_hopopt_options` and/or
     #: :meth:`_make_hopopt_options`. A :obj:`str` value names the methods

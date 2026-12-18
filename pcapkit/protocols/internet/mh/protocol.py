@@ -1295,17 +1295,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
          silent on, warns on a parse and on a construction alike. The MH-LLA
          maker takes ``code`` (:issue:`3271`).
 
+    .. versionchanged:: 1.12.1
+
+       A header refused reports none of its options' warnings (:issue:`3895`).
+
     """
 
     ##########################################################################
     # Defaults.
     ##########################################################################
-
-    #: A refusal drops the warnings its options gave before it, which the
-    #: option list (:issue:`3791`) and the message (:issue:`3798`) hand on, as a
-    #: trial parse drops those of a layer it replaces (:issue:`1580`,
-    #: :issue:`3895`).
-    __hold_warnings__ = True
 
     #: Message type to method mapping. A :obj:`str` value names the methods
     #: ``_read_msg_${name}`` and ``_make_msg_${name}``, falling back to

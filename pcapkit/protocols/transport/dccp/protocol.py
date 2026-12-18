@@ -195,15 +195,15 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
     layer under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, over the
     part of the packet the Checksum Coverage gives (:rfc:`4340#section-9`).
 
+    .. versionchanged:: 1.12.1
+
+       A header refused reports none of its options' warnings (:issue:`3895`).
+
     """
 
     ##########################################################################
     # Defaults.
     ##########################################################################
-
-    #: A refusal drops the warnings its options gave before it, as a trial
-    #: parse drops those of a layer it replaces (:issue:`1580`, :issue:`3895`).
-    __hold_warnings__ = True
 
     #: Protocol index mapping for decoding next layer, see
     #: :meth:`self._decode_next_layer

@@ -486,12 +486,8 @@ def _default_accepts(name: 'str', header: 'bytes') -> 'bool':
     try:
         # NOTE: The parser reads its own header, outside ``_parse_next_layer``,
         # so ``beholding`` would hold nothing here (#2526).
-        with hold_warnings() as held:
-            try:
-                protocol(header, len(header), protocol=name)
-            except Exception:
-                held.discard = True
-                raise
+        with hold_warnings(hand_on=True, discard_on_error=True):
+            protocol(header, len(header), protocol=name)
     except Exception:  # as beholder does
         return False
     return True
