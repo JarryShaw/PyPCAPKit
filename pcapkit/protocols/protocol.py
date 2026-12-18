@@ -401,6 +401,31 @@ def _forwards_keywords(func: '_FT') -> '_FT':
     return func
 
 
+def _layout(select: 'Callable[[Mapping[str, Any]], Type[Info]]') -> 'Callable[[_FT], _FT]':
+    """Mark a builder as writing one of several layouts, picked by a field of the item.
+
+    Of the data models the builder rebuilds from (see :func:`_model_fields`),
+    :meth:`ProtocolBase._check_builder
+    <pcapkit.protocols.protocol.ProtocolBase._check_builder>` and
+    :meth:`ProtocolBase._read_fields
+    <pcapkit.protocols.protocol.ProtocolBase._read_fields>` then take the fields
+    of the one ``select`` picks alone, since the builder drops a field only
+    another layout has (:issue:`3883`).
+
+    Args:
+        select: Picks the data model of the layout from the item's fields, as
+            the builder is given them, or a data model of the item.
+
+    Returns:
+        A decorator marking the builder.
+
+    """
+    def decorator(func: '_FT') -> '_FT':
+        func.__layout__ = select  # type: ignore[attr-defined]
+        return func
+    return decorator
+
+
 def _ships_builder(protocol: 'ProtocolBase', func: 'Callable[..., Any]') -> 'bool':
     """Tell whether ``func`` is a builder pcapkit ships, resolved by name.
 
@@ -598,6 +623,61 @@ def _builder_models(function: 'Callable[..., Any]', owner: 'Optional[type]') -> 
         reader = inspect.unwrap(reader)
         models += _named_models(inspect.signature(reader).return_annotation, getattr(reader, '__globals__', {}))
     return models
+
+
+@functools.lru_cache(maxsize=None)
+def _own_models(function: 'Callable[..., Any]', owner: 'type') -> 'tuple[Type[Info], ...]':
+    """Compute :func:`_builder_models`, once for each builder and the class it is bound to."""
+    return tuple(_builder_models(function, owner))
+
+
+def _foreign_fields(func: 'Callable[..., Any]', fields: 'Mapping[str, Any]') -> 'frozenset[str]':
+    """Name the fields only a layout other than the one an item's fields pick has.
+
+    Args:
+        func: Builder of the item.
+        fields: Fields given the builder.
+
+    Returns:
+        For a builder marked by :func:`_layout`, the fields of its data models
+        (see :func:`_model_fields`) that the data model of the layout
+        ``fields`` pick lacks; none for any other builder, or where the fields
+        of one of the models cannot be known.
+
+    """
+    select = getattr(func, '__layout__', None)
+    if select is None:
+        return frozenset()
+    owner = getattr(func, '__self__', None)
+    cls = None if owner is None else type(owner)  # type: Optional[type]
+    return _layout_foreign_fields(getattr(func, '__func__', func), cls, select(fields))
+
+
+@functools.lru_cache(maxsize=None)
+def _layout_foreign_fields(function: 'Callable[..., Any]', owner: 'Optional[type]',
+                           layout: 'Type[Info]') -> 'frozenset[str]':
+    """Compute :func:`_foreign_fields`, once for each builder, the class it is bound to and the layout picked.
+
+    Args:
+        function: Function of the builder.
+        owner: Class it is bound to, which holds its paired reader; :data:`None`
+            if it is unbound.
+        layout: Data model of the layout picked.
+
+    Returns:
+        As :func:`_foreign_fields`.
+
+    """
+    own = _fields_of(layout)
+    if own is None:
+        return frozenset()
+    fields = set()  # type: set[str]
+    for model in _builder_models(function, owner):
+        known = _fields_of(model)
+        if known is None:
+            return frozenset()
+        fields.update(known)
+    return frozenset(fields - own)
 
 
 def _nested_models(model: 'Type[Info]', field: 'str') -> 'list[Type[Info]]':
@@ -3814,7 +3894,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     def _check_builder(self, func: 'Callable[..., Any]', keywords: 'Mapping[str, Any]', /, *, name: 'str',
                        positional: 'int' = 1, extra: 'Iterable[str]' = (),
-                       alias: 'Optional[str]' = None) -> 'None':
+                       alias: 'Optional[str]' = None, typed: 'bool' = False) -> 'None':
         """Refuse a keyword that the signature of a builder does not name.
 
         A builder takes ``**kwargs`` and reads nothing out of it, so a keyword
@@ -3829,10 +3909,14 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         (see :func:`_alias_fields`), since the alias drops any other key
         (:issue:`3626`).
 
-        Only a builder pcapkit ships is checked (see :func:`_ships_builder`).
-        Neither is a data model given as the keywords, as a rebuild of parsed
-        data gives, a builder marked by :func:`_forwards_keywords`, which hands
-        them on, nor one whose data model's fields cannot be known.
+        Of a builder marked by :func:`_layout`, the fields only another layout
+        has are refused, signature keywords included (:issue:`3883`).
+
+        Only a builder pcapkit ships is checked (see :func:`_ships_builder`),
+        and neither one marked by :func:`_forwards_keywords`, which hands them
+        on, nor one whose data model's fields cannot be known. A data model
+        given as the keywords, as a rebuild of parsed data gives, is checked by
+        :meth:`_check_model` instead.
 
         Args:
             func: Builder the keywords are for.
@@ -3844,6 +3928,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             alias: prefix of the error message, for a caller whose
                 :attr:`alias` raises before ``read()`` sets it; :attr:`alias`
                 by default
+            typed: As for :meth:`_check_model`.
 
         Raises:
             UnexpectedKeyword: If one of ``keywords`` is neither a keyword
@@ -3851,19 +3936,28 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 data model, nor in ``extra``, or a key of a mapping given under
                 a mapping alias is neither one the alias names nor a field of
                 its nested data model.
+            ProtocolError: As :meth:`_check_model` raises.
 
         .. versionadded:: 1.11.0
 
+        .. versionchanged:: 1.12.1
+
+           Refuses a field only another layout has, and a data model of
+           another layout, taking ``typed`` (:issue:`3883`).
+
         """
-        if (not keywords or isinstance(keywords, Info) or getattr(func, '__forwards_keywords__', False)
-                or not _ships_builder(self, func)):
+        if not keywords or getattr(func, '__forwards_keywords__', False) or not _ships_builder(self, func):
+            return
+        if isinstance(keywords, Info):
+            self._check_model(func, keywords, name=name, typed=typed, alias=alias)
             return
         known = _model_fields(func)
         if known is None:
             return
         # NOTE: A shipped builder is a bound method, so its function's signature leads with ``self``.
         declared = _signature_keywords(getattr(func, '__func__', func), positional, hasattr(func, '__func__'))
-        self._check_keywords(keywords, declared.union(known, extra), name=name, alias=alias)
+        self._check_keywords(keywords, declared.union(known).difference(_foreign_fields(func, keywords)).union(extra),
+                             name=name, alias=alias)
         for key, fields in _alias_fields(func).items():
             value = keywords.get(key)
             if isinstance(value, collections.abc.Mapping) and not isinstance(value, Info):
@@ -3871,21 +3965,24 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     @contextlib.contextmanager
     def _read_fields(self, fields: 'Any', builder: 'Callable[..., Any]', /, *, name: 'str',
-                     model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None) -> 'Iterator[Any]':
+                     model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None,
+                     typed: 'bool' = False) -> 'Iterator[Any]':
         """Hand a builder the fields it reads out of a mapping, refusing one it never reads.
 
         A builder taking an item's fields as a mapping reads each it needs with
         ``get``, so a field it never asks for would be dropped, and the item built
         from defaults (:issue:`3572`). A field of the data model it rebuilds from,
         as a parsed one's ``to_dict()`` gives them, is taken unread (see
-        :func:`_model_fields`). An entry nested in the item, as a DHCP Relay
-        Agent Information sub-option, is checked so against the fields of its
-        own data model, given as ``model`` (:issue:`3600`).
+        :func:`_model_fields`), but one only another layout has, of a builder
+        marked by :func:`_layout` (:issue:`3883`). An entry nested in the item,
+        as a DHCP Relay Agent Information sub-option, is checked so against the
+        fields of its own data model, given as ``model`` (:issue:`3600`).
 
-        A data model, as a rebuild of parsed data gives, anything but a mapping,
-        and the fields of a builder pcapkit does not ship (see
-        :func:`_ships_builder`) are handed on as they are; the fields of one whose
-        data model's fields cannot be known are not checked.
+        A data model, as a rebuild of parsed data gives, is handed on as
+        :meth:`_check_model` checks it; anything but a mapping, and the fields
+        of a builder pcapkit does not ship (see :func:`_ships_builder`), as
+        they are. The fields of one whose data model's fields cannot be known
+        are not checked.
 
         Args:
             fields: Fields given the builder.
@@ -3897,6 +3994,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             alias: prefix of the error message, for a caller whose
                 :attr:`alias` raises before ``read()`` sets it; :attr:`alias`
                 by default
+            typed: As for :meth:`_check_model`.
 
         Yields:
             The fields, for the builder to read.
@@ -3904,19 +4002,75 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         Raises:
             UnexpectedKeyword: If the builder returns without asking for one of
                 ``fields`` that is no field of its data model.
+            ProtocolError: As :meth:`_check_model` raises.
 
         .. versionadded:: 1.11.0
 
+        .. versionchanged:: 1.12.1
+
+           Refuses a field only another layout has, and a data model of
+           another layout, taking ``typed`` (:issue:`3883`).
+
         """
-        if (isinstance(fields, Info) or not isinstance(fields, collections.abc.Mapping)
-                or not _ships_builder(self, builder)):
+        if not isinstance(fields, collections.abc.Mapping) or not _ships_builder(self, builder):
+            yield fields
+            return
+        if isinstance(fields, Info):
+            self._check_model(builder, fields, name=name, typed=typed, model=model, alias=alias)
             yield fields
             return
         reader = _FieldReader(fields)
         yield reader
-        known = _model_fields(builder) if model is None else _fields_of(model)
+        if model is None:
+            known = _model_fields(builder)  # type: Optional[frozenset[str]]
+            if known is not None:
+                known = known.difference(_foreign_fields(builder, fields))
+        else:
+            known = _fields_of(model)
         if known is not None:
             self._check_keywords(fields, reader.asked.union(known), name=name, alias=alias)
+
+    def _check_model(self, builder: 'Callable[..., Any]', data: 'Info', /, *, name: 'str', typed: 'bool' = False,
+                     model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None) -> 'None':
+        """Refuse a data model of another layout than the one a builder writes.
+
+        A builder reads a data model of another layout wherever it holds the
+        fields the builder reads, and drops the rest (:issue:`3883`). So one
+        holding a field only another layout of a builder marked by
+        :func:`_layout` has is refused, and, where the item's type picks the
+        builder, one that is none of the builder's own.
+
+        Args:
+            builder: Builder the data model is for.
+            data: The data model.
+            name: The item, for the error message, as ``[Field 1]``.
+            typed: Whether the item's type picks ``builder``, as a radiotap
+                field's or a PCAP-NG block's does, so that ``data`` must be an
+                instance of one of the data models it rebuilds from (see
+                :func:`_model_fields`), or of ``model``, or of a class they
+                derive from, as :meth:`from_data` rebuilds a mapping into. Off
+                elsewhere, since a data model of a parallel class, as a HOPOPT
+                option's given IPv6-Opts, builds the same item.
+            model: Data model of the entry, as for :meth:`_read_fields`.
+            alias: prefix of the error message, for a caller whose
+                :attr:`alias` raises before ``read()`` sets it; :attr:`alias`
+                by default
+
+        Raises:
+            ProtocolError: If ``data`` is of another layout.
+
+        .. versionadded:: 1.12.1
+
+        """
+        models = ()  # type: tuple[Type[Info], ...]
+        if typed:
+            models = (model,) if model is not None else _own_models(getattr(builder, '__func__', builder),
+                                                                    type(self))
+        foreign = _foreign_fields(builder, data) if model is None else frozenset()
+        other = models and not isinstance(data, models) and not any(issubclass(own, type(data)) for own in models)
+        if other or not foreign.isdisjoint(data):
+            raise ProtocolError(f'{self.alias if alias is None else alias}: {name} invalid data model of another '
+                                f'layout: {type(data).__name__}')
 
     @staticmethod
     def _lookup_next_layer(registry: 'DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]',

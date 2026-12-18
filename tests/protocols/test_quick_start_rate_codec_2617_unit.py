@@ -201,13 +201,17 @@ class FieldRefusalTests(unittest.TestCase):
                     option = parse(data).info.options[code]
                     self.assertEqual((option.ttl.seconds, option.nonce, option.reserved), (ttl, nonce, reserved))
 
-    def test_a_report_ignores_the_ttl_it_does_not_carry(self) -> None:
+    def test_a_report_refuses_the_ttl_it_does_not_carry(self) -> None:
+        """A TTL, in its field or not, is a key of the Request alone, so a Report refuses it (#3883)."""
         from pcapkit.const.ipv6.qs_function import QSFunction
+        from pcapkit.utilities.exceptions import UnexpectedKeyword
 
         for name, make, _, code, _ in ip_families():
-            with self.subTest(family=name):
-                args = dict(func=QSFunction.Report_of_Approved_Rate, rate=80)
-                self.assertEqual(make([(code, dict(args, ttl=300))]), make([(code, args)]))
+            for ttl in (5, 300):
+                with self.subTest(family=name, ttl=ttl):
+                    with self.assertRaisesRegex(UnexpectedKeyword,
+                                                r"unexpected keyword\(s\): 'ttl'(?: \(did you mean '\w+'\?\))?$"):
+                        make([(code, dict(func=QSFunction.Report_of_Approved_Rate, rate=80, ttl=ttl))])
 
 
 class RoundTripTests(unittest.TestCase):

@@ -190,7 +190,7 @@ class ModelRebuildNamesTests(unittest.TestCase):
 
     def test_each_case_changes_the_octets(self) -> None:
         """Each case's values are not its defaults, so a rebuild dropping them would show."""
-        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.exceptions import ProtocolError, UnexpectedKeyword
 
         for case in _cases():
             with self.subTest(case.label):
@@ -199,6 +199,11 @@ class ModelRebuildNamesTests(unittest.TestCase):
                 except ProtocolError:
                     # NOTE: The defaults build no item at all, as a route option's
                     # slot count fills more than the header has room for.
+                    continue
+                except UnexpectedKeyword as error:
+                    # NOTE: The defaults pick a layout lacking a common field, as an SMF DPD option's I-DPD
+                    # lacks ``hav`` (#3883), so a rebuild dropping the keyword is refused instead.
+                    self.assertTrue(any(repr(key) in str(error) for key in case.common), error)
                     continue
                 self.assertNotEqual(default.hex(), self.build(case, **case.common, **case.keyword).hex())
 
