@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """constants for BGP protocol family
 
-The message header every member shares.
+The message header every member shares, and the fixed fields of each BGP-2 message.
 
 .. versionadded:: 1.13.0
 

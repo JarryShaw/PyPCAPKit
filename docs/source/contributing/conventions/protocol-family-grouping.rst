@@ -168,7 +168,8 @@ a decision:
            format carries no version, as for ICMP and LinuxSLL, give the version they
            carry where it does, as for HTTP, IGMP, IP, L2TP, MQTT, OSPF, SNMP and STP,
            and give the member a discriminator names where the format carries one
-           instead: DHCP's option 53, NTP's Mode, and TALI's OPCODE and LENGTH. A
+           instead: DHCP's option 53, NTP's Mode, and TALI's OPCODE and LENGTH. BGP
+           octets give the version an OPEN carries, else their BGPContext's, else 4. A
            version gives its member, or raises ProtocolError where it has none, as for
            L2TP's 4.
        }
@@ -184,7 +185,7 @@ a decision:
        OCT -->|"no: ICMP, LinuxSLL"| ERR
        OCT -->|"yes: HTTP, IGMP,<br/>IP, L2TP, MQTT,<br/>OSPF, RIP, SNMP, STP"| HAS
        OCT -->|"no, but a discriminator:<br/>DHCP's option 53,<br/>NTP's Mode, TALI's<br/>OPCODE and LENGTH"| MEM
-       OCT -->|"in an OPEN alone:<br/>BGP, read by BGPv4,<br/>which checks it"| MEM
+       OCT -->|"in an OPEN alone:<br/>BGP, else its<br/>BGPContext's, else 4"| HAS
        HAS{"a member for<br/>that version?"}
        HAS -->|"no, e.g. L2TP's 4"| ERR
        HAS -->|yes| MEM["that member"]
@@ -228,8 +229,9 @@ And the member ``from_data`` gives through that base:
      - ``from_data``
    * - :class:`~pcapkit.protocols.application.bgp.protocol.BGP`
      - ``2``, ``4``
-     - :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`, whose parser
-       refuses an OPEN of another Version (:rfc:`4271#section-6.2`)
+     - :meth:`~pcapkit.protocols.application.bgp.protocol.BGP._version_of`: an OPEN's
+       Version, else the
+       :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext`'s, else 4
      - the data model; a :obj:`dict` is refused
    * - :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`
      - none, below
@@ -332,12 +334,13 @@ packets, so a capture mixing connections is never read by another connection's
 version.
 
 **BGP octets carry their version in an OPEN alone** (:issue:`2981`), as MQTT octets
-do in a CONNECT. So octets give
-:class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` whatever message they
-open with, and its parser refuses an OPEN of a Version other than 4
-(:rfc:`4271#section-6.2`); a BGP-2 message is read where ``version`` names it
-(:issue:`3749`). Its data models have no ``version`` field, only an OPEN's
-``message.version``, so
+do in a CONNECT, at the octet each version keeps there (:rfc:`1163#section-7`). So
+an OPEN gives the member of its Version, which refuses an OPEN of another, and any
+other message the member a
+:class:`~pcapkit.protocols.application.bgp.protocol.BGPContext`'s ``version`` names,
+else :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`, so that a BGP-4
+capture holding no OPEN is still read (:issue:`3749`). Its data models have no
+``version`` field, only an OPEN's ``message.version``, so
 :meth:`BGP.from_data <pcapkit.protocols.application.bgp.protocol.BGP.from_data>` reads
 the data model's class, as HTTP's does.
 

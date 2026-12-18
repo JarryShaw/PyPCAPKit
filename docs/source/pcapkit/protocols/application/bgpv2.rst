@@ -8,7 +8,8 @@ BGPv2 - Border Gateway Protocol, BGP-2
 :class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2`, the extractor for the
 Border Gateway Protocol message of :rfc:`1163`, BGP-2 as Appendix 3 of
 :rfc:`1267` names it, a member of the :class:`~pcapkit.protocols.application.bgp.protocol.BGP`
-family, whose base reads and builds its header. The message header is:
+family, whose base reads and builds its header and NOTIFICATION. The message header
+is:
 
 .. table::
 
@@ -50,6 +51,11 @@ it.
    .. automethod:: read
    .. automethod:: make
 
+   .. rubric:: Utilities
+
+   .. automethod:: _read_open
+   .. automethod:: _make_open
+
 Header Schemas
 --------------
 
@@ -65,5 +71,9 @@ Data Models
 .. module:: pcapkit.protocols.application.bgpv2.data
 
 .. autoclass:: pcapkit.protocols.application.bgpv2.data.BGPv2
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.bgpv2.data.Open
    :members:
    :show-inheritance:

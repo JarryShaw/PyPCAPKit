@@ -493,6 +493,8 @@ UNRELATED = {
     'pcapkit/protocols/application/bgp/protocol.py': ((6, 65535), 'the message Type 6, whose Length '
                                                       'Wireshark flags, and the 16-bit AFI of an '
                                                       'ADD-PATH family (RFC 4760 section 3)'),
+    'pcapkit/protocols/application/bgpv2/protocol.py': ((6,), 'the Authentication Data at octet 6 '
+                                                        'of an OPEN (RFC 1163 section 4.2)'),
     'pcapkit/protocols/application/bgpv2/schema.py': ((16,), 'the 16-octet Marker (RFC 1163 section '
                                                       '4.1)'),
     'pcapkit/protocols/application/bgpv4/const.py': ((6, 9, 12, 16, 32), 'the Attribute Type Codes 6, '
@@ -507,10 +509,10 @@ UNRELATED = {
                                                      'subtypes 6 to 9 Scapy reads by a class'),
     'pcapkit/protocols/application/bgpv4/protocol.py': ((6, 9, 12, 16, 20, 32, 65535),
                                                         'the message Type 6 Wireshark reads as a '
-                                                        'dynamic capability message, the Length at '
-                                                        'octet 16 and the BGP Identifier and Opt Parm '
-                                                        'Len at octets 5 to 9 of an OPEN (RFC 4271 '
-                                                        'sections 4.1 and 4.2), the 12-bit Restart '
+                                                        'dynamic capability message, the BGP '
+                                                        'Identifier and Opt Parm Len at octets 5 to '
+                                                        '9 of an OPEN (RFC 4271 section 4.2), the '
+                                                        '12-bit Restart '
                                                         'Time and the 6 octets of a Graceful Restart '
                                                         'capability of one address family (RFC 4724 '
                                                         'section 3), an AGGREGATOR of 6 or 8 octets '

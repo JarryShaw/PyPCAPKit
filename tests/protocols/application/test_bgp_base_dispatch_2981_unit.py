@@ -4,12 +4,11 @@
 A versioned family's base never yields an instance of itself: parsing octets
 through :class:`~pcapkit.protocols.application.bgp.protocol.BGP`, constructing it
 from fields, and its ``from_data`` all give a member. The ``version`` keyword names
-it from fields, and is the only thing that does; octets give ``BGPv4`` whatever
-message they open with, unless it names another member: only an OPEN carries a
-Version, which is 4 (RFC 4271, section 4.2), and BGPv4 refuses any other (RFC 4271,
-section 6.2).
-``from_data`` reads the class of its data model and refuses a ``dict``, as no key of
-one names a version.
+it from fields, and is the only thing that does. Octets carry their version in an
+OPEN alone (RFC 1163 and RFC 4271, section 4.2), so an OPEN gives the member of its
+Version, which refuses an OPEN of another (section 6.2), and another message the
+member a ``BGPContext`` names, else ``BGPv4``. ``from_data`` reads the class of its
+data model and refuses a ``dict``, as no key of one names a version.
 
 The checks are :mod:`tests.protocols._versioned_base`'s; this module holds the
 family's tables, and checks the octets on its own, as only an OPEN carries a
@@ -82,51 +81,64 @@ class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
             'defaults': ({}, 4, KEEPALIVE),
             'BGP-2 defaults': ({}, 2, KEEPALIVE),
             'OPEN': ({'type': 1, 'message': OPEN}, 4, open_()),
-            'BGP-2 OPEN': ({'type': 1, 'message': OPEN_2[19:]}, 2, OPEN_2),
+            'BGP-2 OPEN': ({'type': 1, 'message': {'my_as': 65001, 'hold_time': 180}}, 2, OPEN_2),
             'UPDATE': ({'type': 2, 'message': {
                 'path_attributes': [{'type': 1, 'value': {'origin': 0}},
                                     {'type': 2, 'value': {'segments': [{'asns': [65001]}]}},
                                     {'type': 3, 'value': {'address': '10.0.0.1'}}],
                 'nlri': [{'prefix': '192.0.2.0/24'}]}}, 4, UPDATE),
             'NOTIFICATION': ({'type': 3, 'message': {'code': 4}}, 4, NOTIFICATION),
+            'BGP-2 NOTIFICATION': ({'type': 3, 'message': {'code': 4}}, 2, NOTIFICATION),
             'ROUTE-REFRESH': ({'type': 5, 'message': {'afi': 1, 'safi': 1}}, 4, ROUTE_REFRESH),
         }
 
     def versionless_fields(self) -> 'dict[str, dict[str, object]]':
         """Even an OPEN, the one message that carries a version."""
-        return {'no fields': {}, 'KEEPALIVE': {'type': 4}, 'OPEN': {'type': 1, 'message': OPEN}}
+        return {'no fields': {}, 'KEEPALIVE': {'type': 4}, 'OPEN': {'type': 1, 'message': OPEN},
+                'BGP-2 OPEN': {'type': 1, 'message': {'my_as': 65001, 'hold_time': 180}}}
 
     def foreign_fields(self) -> 'dict[int, dict[str, object]]':
         """``hold_time``, which an OPEN carries in its message rather than its header."""
         return {version: {'hold_time': 180} for version in self.MEMBERS}
 
-    def test_octets_give_bgpv4_or_the_member_version_names(self) -> None:
-        """As that member parses them; BGPv4 reads each message after as itself."""
+    def test_octets_give_the_member_of_their_version(self) -> None:
+        """An OPEN's Version, else a context's, else 4; and so does each message after it."""
+        from pcapkit.protocols.application.bgp.protocol import BGPContext
+
         base = self.base()
         for label, (octets, version) in self.OCTETS.items():
             member = self.member(version)
+            given = [{'version': version}, {'context': BGPContext(version=version)}]
+            if octets[18] == 1 or version == 4:
+                given.append({})
             for raw in (octets, octets + KEEPALIVE):
                 direct = member(raw)
                 for source in SOURCES:
-                    for kwargs in ({'version': version}, *([{}] if version == 4 else [])):
+                    for kwargs in given:
                         with self.subTest(octets=label, chained=raw != octets, source=source, **kwargs):
                             layer = parse(base, raw, source, **kwargs)
                             self.assertIs(type(layer), member)
                             self.assertIsInstance(layer, base)
                             self.assertEqual((layer.data, str(layer.protochain)), (raw, str(direct.protochain)))
-                            if raw != octets and version == 4:
+                            if raw != octets:
                                 self.assertIs(type(layer.payload), member)
 
     def test_an_open_of_another_version_is_the_member_s_refusal(self) -> None:
-        """The base reads no Version off an OPEN; BGPv4 refuses one but 4 (RFC 4271, section 6.2)."""
+        """One of no member's Version is the base's; one another member's, that member's (section 6.2)."""
         from pcapkit.utilities.exceptions import ProtocolError
 
         base = self.base()
-        for version in (1, 2, 3, 5):
-            for kwargs in ({}, {'version': 4}):
-                with self.subTest(open_version=version, **kwargs):
-                    with self.assertRaisesRegex(ProtocolError, rf'^BGP-4: \[Type 1\] unsupported version: {version}$'):
-                        base(open_(version), **kwargs)
+        for version in (1, 3, 5):
+            with self.subTest(open_version=version):
+                with self.assertRaisesRegex(ProtocolError, rf'^BGP: invalid version: {version}$'):
+                    base(open_(version))
+        for octets, version in ((OPEN_2, 2), (open_(), 4)):
+            for other in self.others(version):
+                with self.subTest(open_version=version, version=other):
+                    refusal = rf'^BGP-{other}: \[Type 1\] ' + (
+                        'invalid length: 25' if other == 4 else f'unsupported version: {version}')
+                    with self.assertRaisesRegex(ProtocolError, refusal + '$'):
+                        base(octets, version=other)
 
     def test_the_class_call_constructs_as_from_fields_does(self) -> None:
         """Keywords alone construct, the base the member ``version`` names (#3081).
