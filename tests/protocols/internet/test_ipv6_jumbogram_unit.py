@@ -63,8 +63,8 @@ ERRORS = {
     'Payload Length 0, Hop-by-Hop Options header, no Jumbo Payload option': (
         ipv6(0, 0, bytes([6, 0, 1, 4, 0, 0, 0, 0]) + TCP),
         'Payload Length 0 and a Hop-by-Hop Options header with no Jumbo Payload option'),
-    'Payload Length 0, Next Header 0, nothing after the header': (
-        ipv6(0, 0, b''), 'Payload Length 0 and a Hop-by-Hop Options header with no Jumbo Payload option'),
+    # NOTE: Parsed on its own, nothing after the header is a cut that may hide the Hop-by-Hop Options header,
+    # read quietly; inside a frame it warns, as test_ipv6_jumbo_payload_cut_3870_unit has it (#3870).
     'Payload Length 28, Jumbo Payload Length 70000': (
         ipv6(8 + len(TCP), 0, hbh(6, 70000) + TCP), 'Jumbo Payload option with a non-zero Payload Length 28'),
     'Payload Length 4, Jumbo Payload option past it': (

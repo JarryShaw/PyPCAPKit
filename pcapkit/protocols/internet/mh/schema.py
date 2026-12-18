@@ -60,6 +60,7 @@ from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, Pa
 from pcapkit.corekit.fields.numbers import (EnumField, UInt8Field, UInt16Field, UInt32Field,
                                             UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField, StringField
+from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.datetime import fromtimestamp
@@ -2849,13 +2850,15 @@ def _message_refused(message: 'Packet', packet: 'dict[str, Any]') -> 'bool':
 
     Returns:
         Whether ``MH.read`` refuses it, its fields running past the Header Len the
-        data holds, or ``MH._read_msg_has``, it counting more addresses than it holds.
+        data holds, or ``MH._read_msg_has``, it counting addresses past the Header
+        Len, cut or not.
 
     """
     # NOTE: ``Schema.unpack`` notes the data field's short read before unpacking it, so the
-    # context tells what ``MH.read`` reads off the header (#3834).
+    # context tells what ``MH.read`` and ``MH._read_msg_has`` read off the header (#3833, #3834).
     return (('__short_read__' not in packet and '__short_read__' in message.__dict__)
-            or (isinstance(message, HomeAgentSwitchMessage) and message.count != len(message.addresses)))
+            or (isinstance(message, HomeAgentSwitchMessage)
+                and 8 + 16 * message.count > ext_len_to_octets(packet['length'])))
 
 
 class MessageField(RefusableSchemaField[Packet]):
@@ -2864,9 +2867,9 @@ class MessageField(RefusableSchemaField[Packet]):
     A message :class:`~pcapkit.protocols.internet.mh.protocol.MH` refuses takes
     the warnings of its read with it, the refusal being the only signal
     (:issue:`3798`): one the data holds whose fields run past its Header Len
-    (:issue:`2669`), and a Home Agent Switch message holding fewer addresses than
-    it counts. A message kept hands them on, as an option does, and so does a read
-    that raises.
+    (:issue:`2669`), and a Home Agent Switch message counting addresses past its
+    Header Len, cut or not (:issue:`3833`). A message kept hands them on, as an
+    option does, and so does a read that raises.
 
     .. versionadded:: 1.12.1
 

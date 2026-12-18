@@ -614,7 +614,13 @@ class HeartbeatMessage(MH):
 
 @info_final
 class HomeAgentSwitchMessage(MH):
-    """Data model for MH Home Agent Switch message type."""
+    """Data model for MH Home Agent Switch message type.
+
+    .. versionchanged:: 1.12.1
+
+       New optional field ``count`` (:issue:`3833`).
+
+    """
 
     #: The reserved octet of the message body, as captured. Named apart
     #: from :attr:`MH.reserved`, the reserved octet of the fixed header.
@@ -626,6 +632,10 @@ class HomeAgentSwitchMessage(MH):
     options: 'OrderedMultiInfo[Enum_Option, Option]'
 
     if TYPE_CHECKING:
+        #: ``# of Addresses``, present only where the capture cut the message
+        #: short of the addresses it counts.
+        count: 'int'
+
         def __init__(self, next: 'TransType', length: 'int', type: 'Packet', reserved: 'int', chksum: 'bytes',
                      msg_reserved: 'bytes', addresses: 'tuple[IPv6Address, ...]',
                      options: 'OrderedMultiDict[Enum_Option, Option]') -> 'None': ...

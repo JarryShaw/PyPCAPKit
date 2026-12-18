@@ -92,7 +92,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        Length of 0 beside a Hop-by-Hop Options header and no Jumbo Payload
        option, the option beside a non-zero Payload Length or a Fragment
        header, and a Jumbo Payload Length below 65,536 -- warns on a parse and
-       is refused on a construction
+       is refused on a construction. Parsed on its own, a packet whose data
+       ends inside that header is not taken to lack the option, which the cut
+       may hide (:issue:`3870`)
    * -
      - ``wireshark``
      - as unset, as ``dissect_ipv6`` and ``dissect_opt_jumbo`` flag each with
@@ -102,7 +104,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        65,536, tshark stops at the Hop-by-Hop Options header as a malformed
        packet, which :mod:`pcapkit` does not follow, as it reads on past each
        error (:issue:`3270`), so it flags a layer inside past its octets that
-       tshark never reaches
+       tshark never reaches. A packet parsed on its own whose data ends inside
+       that header is taken to lack the option, as tshark 5.0.1 flags a frame
+       the capture cuts inside it with "IPv6 payload length equals 0 and
+       Hop-By-Hop present and Jumbo Payload option missing"
    * -
      - ``dpkt``
      - each is read and built silently, as ``IP6.unpack`` checks none of them

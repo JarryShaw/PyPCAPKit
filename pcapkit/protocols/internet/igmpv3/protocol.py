@@ -536,7 +536,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             ProtocolError: If it does not: under
                 :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` where
                 ``dissect_igmp_v3_report`` ends the frame "Malformed Packet",
-                as measured on tshark 5.0.0, the first field of a record
+                as measured on tshark 5.0.1, the first field of a record
                 counted that the data does not hold whole ending past the
                 message's ``length``, and otherwise on a construction, unless
                 it is ``'scapy'``.
@@ -559,7 +559,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             return
 
         octets = body.__buffer__.get('records', b'') + body.__buffer__.get('payload', b'')
-        # NOTE: Where tshark 5.0.0 throws, as measured: the first of a counted record's Record Type, Number of
+        # NOTE: Where tshark 5.0.1 throws, as measured: the first of a counted record's Record Type, Number of
         # Sources, Multicast Address, sources and Aux Data that the data does not hold whole.
         offset, end, problem = 0, -1, ''
         for _ in range(count):
