@@ -10,12 +10,13 @@ A directive is read where reST runs one, as JarryShaw/DictDumper@c2cc2cf,
 JarryShaw/DictDumper@ce4a8d5, JarryShaw/DictDumper@379ae0b, JarryShaw/DictDumper@95f3927 and
 JarryShaw/DictDumper@d00a5e8 read it: opening its line past any indent, bullet, enumerator, field
 marker, option or footnote's or citation's label, so not in an inline literal, not on the next line
-of a paragraph or of explicit markup's text, not in a doctest block or a simple table docutils
-refuses, and not in a literal block's body, after a paragraph ending ``::`` or a ``code-block``,
-``code`` or ``sourcecode`` directive. That body is the lines indented past where its opening line's
-reST starts, or in a field or an option past the least indent of its lines after the marker, as
-docutils indents a list item's body and a field's; after the paragraph it may instead be a quoted
-literal block, at that indent. In a module only a docstring or a ``#:`` doc-comment holds reST. A
+of a paragraph or of explicit markup's text, not in a doctest block, a comment, a page's overline
+title or a simple table docutils refuses, and not in a literal block's body, after a paragraph
+ending ``::`` or a ``code-block``, ``code`` or ``sourcecode`` directive. That body is the lines
+indented past where its opening line's reST starts, or in a field or an option past the least indent
+of its lines after the marker, as docutils indents a list item's body and a field's; after the
+paragraph it may instead be a quoted literal block, at that indent. In a module only a docstring or
+a ``#:`` doc-comment holds reST. A
 docstring's or an attribute's first line is read as Sphinx takes it, and a Google entry's text past
 its colon and its literal block, as napoleon writes them. One indented in another directive, a
 docstring or a ``#:`` doc-comment is read, and so is a ``#:`` doc-comment after an assignment, as
@@ -293,10 +294,11 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
     A literal block's body, after a paragraph ending ``::`` or a :data:`CODE` directive, runs to the
     last line indented past where that line's reST starts (:func:`opening`), or for a field or an
     option past its :func:`body`, and is skipped, as is a paragraph's :func:`quoted` literal block; in
-    a Google entry outside :data:`UNFIXED` whose block's first line is at that edge, the body is the
-    whole block, which napoleon indents. In a ``.py`` file only a string or a run of ``#:`` lines
-    (:func:`prose`) opens one. A doctest block, up to a blank line or one short of its ``>>>``, and a
-    simple table docutils refuses (:func:`table`) are skipped. A directive line continuing a paragraph,
+    a Google entry outside :data:`UNFIXED`, or a :data:`RETURNS` section's first line, whose block opens
+    at its body's edge, the body is the whole block, which napoleon indents. In a ``.py`` file only a
+    string or a run of ``#:`` lines (:func:`prose`) opens one. A doctest block, up to a blank line or
+    one short of its ``>>>``, a comment's indented block, the title and underline after a page's
+    overline, and a simple table docutils refuses (:func:`table`) are skipped. A directive line continuing a paragraph,
     at its edge with no blank line or :data:`BREAK` between, is not read, nor one continuing explicit
     markup's text, as its arguments, content or comment; a marker with no text after it, and a table's
     row, opens none. In a ``.py`` file both lines are in one string or run, whose first line's edge
@@ -385,6 +387,11 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                     # its content or a comment.
                     end = (CONSTRUCT.match(line, start) or markup).end()
                     para = (body(lines, number - 1, start), unit) if line[end:].strip() else None
+                    if end == markup.end() and not line.startswith('_', end) and (
+                            line[end:].strip() or ''.join(lines[number:number + 1]).strip()):
+                        # NOTE: a comment, not a target, holds the lines indented past it, blank ones between
+                        # too, as docutils' ``Body.comment`` reads one; an empty one before a blank line, none.
+                        literal = start if field is None else body(lines, number - 1, field)
                 elif unit is not None and unit == number and unit in margins:
                     doc = line.lstrip() if number in remarks else heads.get(number, '')
                     if doc and opening(doc) == (0, None) and not BREAK.match(doc):
@@ -399,13 +406,19 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                     skip, rows = (end + 1, 0) if refused else (0, end + 1)
                 if number <= rows:  # a table's row, not a paragraph
                     para = None
+                elif (not module and start == 0 and field is None and UNDERLINE.match(line) and not MARKUP.match(line)
+                      and line.rstrip() != '__' and ''.join(lines[number:number + 1]).strip()):
+                    skip = number + 2  # a page's overline: its title and underline are the next two lines
             # NOTE: a field marker's own colons, as in ``:F::``, open no literal block.
             paragraph = line[start:].rstrip().endswith('::') and (continuing or not MARKUP.match(line, start))
             if unit is not None and (paragraph or (not continuing and CODE.match(line, start))):
                 literal = start if field is None else body(lines, number - 1, field)
+                first = next((len(row) - len(row.lstrip()) for row in lines[number:] if row.strip()), indent)
                 if entry and section is not None and section[2] not in UNFIXED:
-                    first = next((len(row) - len(row.lstrip()) for row in lines[number:] if row.strip()), indent)
                     literal = indent if first == literal else literal
+                elif number == returns and start == indent == first and line.rstrip().endswith('::'):
+                    # NOTE: unlike JarryShaw/DictDumper@95f3927: napoleon's _format_field fixes Returns too.
+                    literal = indent - 1  # the rest of the section, at the text's edge or past it
                 if paragraph and (quote := quoted(lines, number - 1, literal)) > number:
                     literal = None
     return found
@@ -866,6 +879,51 @@ class ReadingTests(unittest.TestCase):
             '"""Sum \\', '.. versionadded:: 1.0.0rc1', '"""', '',                          # 1
             'def f():', '    """Sum \\\\', '', '    .. versionchanged:: 9.9.9', '    """',  # 5
         ), [('module.py:8: versionchanged', '9.9.9')])
+
+    def test_a_returns_block_at_its_text_s_edge_is_literal(self) -> 'None':
+        """napoleon's ``_format_field`` runs ``_fix_field_desc`` on a ``Returns`` section's text too, so when
+        the block after its ``::`` opens at the text's edge the whole block is literal, with or without a
+        type; when it opens deeper, the literal block ends at that edge."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        Example::', '', '        code', '',     # 1
+            '        .. versionadded:: 9.9.9', '    """', '',                                                 # 9
+            'def g():', '    """Summary.', '', '    Returns:', '        int: Example::', '', '        code',      # 12
+            '', '        .. versionadded:: 9.9.8', '    """', '',                                             # 19
+            'def h():', '    """Summary.', '', '    Returns:', '        int: Example::', '', '            code',  # 23
+            '', '        .. versionadded:: 1.0.0rc1', '    """',                                               # 30
+        ), [('module.py:31: versionadded', '1.0.0rc1')])
+
+    def test_an_overline_holds_its_title(self) -> 'None':
+        """On a page, docutils reads the line right after an overline as a section's title, indented too, so
+        a directive there does not run; after a transition's blank line it does."""
+        self.assertEqual(self.read(
+            'page.rst',
+            '=====', '.. versionadded:: 1.0.0rc1', '=====', '',          # 1
+            '-----', '   .. versionchanged:: 1.0.0rc2', '-----', '',     # 5
+            '=====', '', '.. versionadded:: 9.9.9',                      # 9
+        ), [('page.rst:11: versionadded', '9.9.9')])
+
+    def test_a_comment_holds_its_indented_block(self) -> 'None':
+        """docutils' comment holds the lines indented past it, blank ones between too, unless it is empty
+        and a blank line follows, when the block is a quote; a target's block ends at a blank line."""
+        self.assertEqual(self.read(
+            'page.rst',
+            '..', '   .. versionadded:: 1.0.0rc1', '',                    # 1
+            '.. A comment.', '', '   .. versionchanged:: 1.0.0rc2', '',  # 4
+            '.. _target:', '', '   .. deprecated:: 9.9.8', '',            # 8
+            '..', '', '   .. versionadded:: 9.9.9',                       # 12
+        ), [('page.rst:10: deprecated', '9.9.8'), ('page.rst:14: versionadded', '9.9.9')])
+
+    def test_a_simple_table_border_unlike_its_top_ends_it(self) -> 'None':
+        """docutils refuses a simple table at a border longer or shorter than its top and reads on from the
+        line after it, so a directive there runs, though a border like the top follows."""
+        self.assertEqual(self.read(
+            'page.rst',
+            '=====  =====', 'A      B', '=======  =====', '.. versionadded:: 9.9.9', '',  # 1
+            '=====  =====', 'A      B', '===  =====', '.. versionchanged:: 9.9.8', '',     # 6
+            '=====  =====', 'C      D', '=====  =====',                                   # 11
+        ), [('page.rst:4: versionadded', '9.9.9'), ('page.rst:9: versionchanged', '9.9.8')])
 
 
 class DirectiveTests(unittest.TestCase):
