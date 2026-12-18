@@ -395,7 +395,12 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 glued = (entry and section[2] in WARNS and dashed(lines, number - 1, body(lines, number - 1, field))
                          or number == opens and section is not None and start == indent
                          and dashed(lines, number - 1, indent))
-                for begin in (None if glued else start, partition(line) if number == returns else None):
+                # NOTE: docutils indents by spaces only, so past the margin Sphinx cuts, or a page's start,
+                # another space, such as a no-break space, opens a paragraph (#3913).
+                cut = (margins.get(unit) if module else 0) if unit != number else None
+                bare = (cut is not None and section is None and line[cut:cut + 1].isspace()
+                        and not line[cut:cut + 1].isascii())
+                for begin in (None if glued or bare else start, partition(line) if number == returns else None):
                     match = None if begin is None else DIRECTIVE.match(line, begin)
                     if match is not None:
                         found.append((f'{where}:{number}: {match["name"]}', match['version']))
@@ -532,6 +537,18 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual(self.read('page.rst', '..\u00a0Note::', '', '   .. versionadded:: 9.9.9'), [])
         self.assertEqual(self.read('page.rst', '..', '', '   .. versionadded:: 1.0.0rc1'),
                          [('page.rst:3: versionadded', '1.0.0rc1')])
+
+    def test_a_non_breaking_space_opening_a_line_makes_a_paragraph(self) -> 'None':
+        """docutils indents by spaces only, so a non-breaking space opening a page's line, or a docstring's
+        past the margin Sphinx cuts, makes a paragraph; within that margin, or after a space, whose block
+        docutils indents past it, the directive is read."""
+        self.assertEqual(self.read('page.rst', '\u00a0.. versionadded:: 1.0.0rc1', 'Text.',
+                                   '\u00a0.. versionadded:: 1.0.0rc2', '', '   \u00a0.. versionadded:: 9.9.9'),
+                         [('page.rst:5: versionadded', '9.9.9')])
+        self.assertEqual(self.read('module.py', 'def f():', '    """Summary.', '',
+                                   '       \u00a0.. versionadded:: 9.9.8', '',
+                                   '        \u00a0.. versionadded:: 1.0.0rc3', '', '        Text.', '    """'),
+                         [('module.py:4: versionadded', '9.9.8')])
 
     def test_a_code_block_is_not_read(self) -> 'None':
         """A ``code-block``, ``code`` or ``sourcecode`` directive's body is skipped, its options too."""
