@@ -129,7 +129,8 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
         """
         return ('BGP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_BGPv2':  # pylint: disable=unused-argument
+    def read(self, length: 'Optional[int]' = None, *, chained: 'bool' = False,  # pylint: disable=arguments-differ
+             **kwargs: 'Any') -> 'Data_BGPv2':  # pylint: disable=unused-argument
         """Read Border Gateway Protocol, BGP-2.
 
         Structure of BGP-2 message header [:rfc:`1163`]:
@@ -152,6 +153,7 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
 
         Args:
             length: Length of packet data.
+            chained: Whether the message follows another in its segment.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -168,7 +170,7 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
         if length is None:
             length = len(self)
         schema = self.__header__
-        cut = self._check_classful_header(schema, length, BGPV2_MINIMUM, 2)
+        cut = self._check_classful_header(schema, length, BGPV2_MINIMUM, 2, chained=chained)
 
         type_ = schema.type
         if cut is not None:

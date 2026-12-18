@@ -255,10 +255,11 @@ payload as octets, dispatching no port to its ``BGP`` (:file:`dpkt/tcp.py`).
        (:rfc:`1163#section-4.1`)
    * -
      - ``wireshark``
-     - as unset, departing from ``dissect_bgp``, whose ``tcp_dissect_pdus``
-       reassembles a message across segments, which :mod:`pcapkit` does not
-       follow, as it reads a message within its segment
-       (:file:`dissectors/packet-bgp.c`)
+     - as unset, as ``dissect_bgp`` hands each message by its Length to
+       ``dissect_bgp_pdu``, which reads a later one's Marker as the Marker row
+       has it; departing from it where its ``tcp_dissect_pdus`` reassembles a
+       message across segments, which :mod:`pcapkit` does not follow, as it
+       reads a message within its segment (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
@@ -276,8 +277,11 @@ payload as octets, dispatching no port to its ``BGP`` (:file:`dpkt/tcp.py`).
        may compute it (:rfc:`1163#section-4.1`)
    * -
      - ``wireshark``
-     - it is refused, as ``dissect_bgp`` reads no message there, scanning on for
-       a Marker of all ones (:file:`dissectors/packet-bgp.c`)
+     - that of a message opening the segment is refused, as ``dissect_bgp``
+       reads no message there, scanning on for a Marker of all ones; that of a
+       later message is as unset, as ``dissect_bgp_pdu`` flags it with
+       ``ei_bgp_marker_invalid`` and reads on (:issue:`3316`,
+       :file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``

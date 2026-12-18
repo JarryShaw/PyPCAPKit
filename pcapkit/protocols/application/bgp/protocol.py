@@ -665,7 +665,7 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                       protocol=self._exproto, context=self._exctx, chained=True)
 
     def _check_classful_header(self, schema: 'Schema_BGPv2', length: 'int', minimum: 'dict[int, int]',
-                               version: 'int') -> 'Optional[int]':
+                               version: 'int', *, chained: 'bool') -> 'Optional[int]':
         """Refuse a BGP-2 header that lays out no message, and check its Marker, Type and Length.
 
         Args:
@@ -674,6 +674,7 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             minimum: Octets of the fixed fields past the header of each Type that
                 has them, in the member's version.
             version: The member's own version.
+            chained: Whether the message follows another in its segment.
 
         Returns:
             As :meth:`_check_bgp_header` returns, so that the octets past the
@@ -697,9 +698,9 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         cut = self._check_bgp_header(schema, length, minimum)
         type_ = schema.type
         if schema.marker != BGP_MARKER:
-            # NOTE: Wireshark and Scapy find no message there; the RFC requires all ones of an
-            # OPEN alone, as the authentication the OPEN names may compute another's.
-            mimic = self._mimic(wireshark='refuse', scapy='refuse')
+            # NOTE: Wireshark finds no message there, and flags one after another; Scapy finds none. The
+            # RFC requires all ones of an OPEN alone, as the authentication it names may compute another's.
+            mimic = self._mimic(wireshark=None if chained else 'refuse', scapy='refuse')
             if type_ == Enum_MessageType.OPEN:
                 nonconforming(f'{self.alias}: [Type 1] invalid marker: {schema.marker.hex()}', mimic=mimic)
             elif mimic is not None:

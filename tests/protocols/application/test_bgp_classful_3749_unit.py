@@ -577,6 +577,22 @@ class ClassfulChainTests(ClassfulTestCase):
                 layer = BGPv2(KEEPALIVE + tail)
                 self.assertEqual((str(layer.protochain), layer.payload.info.error), ('BGP-2:Raw', f'BGP-2: {message}'))
 
+    def test_a_marker_after_another(self) -> None:
+        """As unset under Wireshark too, whose dissect_bgp_pdu flags it, the first message's refused."""
+        from pcapkit.protocols.application.bgpv2.protocol import BGPv2
+
+        for tail, warned in ((msg(4, marker=ZEROS), []), (open2(marker=ZEROS), [f'BGP-2: [Type 1] {ZERO_MARKER}'])):
+            raw = KEEPALIVE + tail
+            for value, chain in ((None, 'BGP-2:BGP-2'), ('wireshark', 'BGP-2:BGP-2'), ('dpkt', 'BGP-2:BGP-2'),
+                                 ('scapy', 'BGP-2:Raw')):
+                with self.subTest(type=tail[18], mimic=value), mimic(value):
+                    with collect_protocol_warnings() as parsed:
+                        layer = BGPv2(raw)
+                    with collect_protocol_warnings() as rebuilt:
+                        octets = BGPv2.from_data(layer.info).data
+                    expected = [] if value == 'scapy' else warned
+                    self.assertEqual((str(layer.protochain), parsed, octets, rebuilt), (chain, expected, raw, expected))
+
     def test_a_stop_at_the_layer(self) -> None:
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2
 
