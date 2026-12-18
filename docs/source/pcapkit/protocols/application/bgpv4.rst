@@ -62,14 +62,8 @@ header is:
    .. automethod:: register_capability
    .. automethod:: register_attribute
 
-   .. rubric:: Data Models
-
-   .. automethod:: __length_hint__
-
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
-   .. automethod:: _mimic
    .. automethod:: _mimic_bgp_message
    .. automethod:: _check_bgp_length
    .. automethod:: _read_bgp_message
@@ -291,8 +285,9 @@ the value breaks is judged as that engine reads it.
        <pcapkit.protocols.application.bgpv4.protocol.BGPv4.read>`
      - unset
      - it is read, the octets past its header kept as captured, zeros past the
-       cut, and rebuilt as captured; parsed on its own, it is refused
-       (:issue:`3835`, :issue:`3842`)
+       cut, and rebuilt as captured, save an OPEN the capture holds a Version
+       other than 4 of, refused as a whole one is; parsed on its own, it is
+       refused (:issue:`3835`, :issue:`3842`)
    * -
      - ``wireshark``
      - as unset, departing from ``dissect_bgp_pdu``, which reads the octets past
@@ -377,7 +372,11 @@ the value breaks is judged as that engine reads it.
        one of them, run past what holds them, :meth:`BGPv4._read_msg_open
        <pcapkit.protocols.application.bgpv4.protocol.BGPv4._read_msg_open>`
      - unset
-     - it is refused, as no layout is known past them (:rfc:`4271#section-6.2`)
+     - it is refused, as no layout is known past them, as is one of another
+       version the capture cut past its Version, by
+       :meth:`BGP._check_bgp_version
+       <pcapkit.protocols.application.bgp.protocol.BGP._check_bgp_version>`
+       (:rfc:`4271#section-6.2`, :issue:`3234`)
    * -
      - ``wireshark``
      - as unset where ``dissect_bgp_open`` throws reading past them; one of

@@ -33,7 +33,7 @@ Appendix 3 of :rfc:`1267` names it, a member of the
 from typing import TYPE_CHECKING
 
 from pcapkit.const.bgpv2.message_type import MessageType as Enum_MessageType
-from pcapkit.protocols.application.bgp.const import BGP_HEADER_LENGTH, BGP_MARKER
+from pcapkit.protocols.application.bgp.const import BGP_MARKER, BGPV2_MINIMUM
 from pcapkit.protocols.application.bgp.protocol import BGP
 from pcapkit.protocols.application.bgpv2.data import BGPv2 as Data_BGPv2
 from pcapkit.protocols.application.bgpv2.schema import BGPv2 as Schema_BGPv2
@@ -55,19 +55,22 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
 
     A message is its header, the Marker, Length and Type, then the octets its
     Length leaves (:rfc:`1163#section-4.1`), kept as raw octets, none for a
-    KEEPALIVE (:rfc:`1163#section-4.4`). A Length below 19, and a message shorter
-    on the wire than its Length, are refused, as no layout is known past them. A
-    message opening its segment that the capture cut short, inside a frame whose
-    lengths hold it, is read, the octets past its header kept as captured, zeros
-    past the cut, and rebuilt as captured, as
-    :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` reads one
-    (:issue:`3842`).
+    KEEPALIVE (:rfc:`1163#section-4.4`). A Length below 19, a message shorter on
+    the wire than its Length or than the fixed fields of its Type
+    (:rfc:`1163#section-4`), and an OPEN of a version other than 2 are refused,
+    as no layout is known past them. A message opening its segment that the
+    capture cut short, inside a frame whose lengths hold it, is read, the octets
+    past its header kept as captured, zeros past the cut, and rebuilt as
+    captured, as :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`
+    reads one (:issue:`3842`); its header is checked as a whole message's is, and
+    an OPEN's Version where the capture holds it.
 
     A message breaking one of these format rules warns on a parse and is refused
-    on a construction, as :ref:`rfc-conformance` has it: a Type other than 1 to
-    4, a Length over 4096, and that of a KEEPALIVE other than 19
-    (:rfc:`1163#section-6.1`). Under :envvar:`PCAPKIT_MIMIC`, each is checked as
-    unset, as :ref:`mimic-mode-bgp` has it.
+    on a construction, as :ref:`rfc-conformance` has it: the Marker of an OPEN
+    not all ones (:rfc:`1163#section-4.1`), a Type other than 1 to 4, a Length
+    over 4096, and that of a KEEPALIVE other than 19 (:rfc:`1163#section-6.1`).
+    Under :envvar:`PCAPKIT_MIMIC`, each follows the engine it names, as
+    :ref:`mimic-mode-bgp` tabulates.
 
     .. versionadded:: 1.13.0
 
@@ -151,7 +154,7 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
         if length is None:
             length = len(self)
         schema = self.__header__
-        self._check_classful_header(schema, length)
+        self._check_classful_header(schema, length, BGPV2_MINIMUM, 2)
 
         bgp = Data_BGPv2(
             marker=schema.marker,
@@ -206,35 +209,3 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
             message=body,
             payload=payload,
         )
-
-    ##########################################################################
-    # Data models.
-    ##########################################################################
-
-    def __length_hint__(self) -> 'int':
-        """Return an estimated length for the object, the header's."""
-        return BGP_HEADER_LENGTH
-
-    ##########################################################################
-    # Utilities.
-    ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_BGPv2') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'marker': data.marker,
-            # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.length,
-            'type': data.type,
-            'message': data.message,
-            'payload': cls._make_payload(data),
-        }

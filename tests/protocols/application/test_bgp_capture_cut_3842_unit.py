@@ -6,8 +6,9 @@ one cuts it short rather than ending it: TCP hands ``BGPv4`` the octets captured
 Length the IPv4 total length backs. ``BGPv4.read`` refused the cut as a message shorter
 than its Length, so TCP kept the payload ``Raw``, where TLS and HTTP/2 read the same cut.
 The octets past the header are kept as captured, zeros past the cut, unread by the Type,
-and rebuild as captured. A cut in the header, a segment shorter than the Length, and a
-message the data ends inside on its own (#3835) are still refused.
+and rebuild as captured. A cut in the header, a segment shorter than the Length, a
+message the data ends inside on its own (#3835), and an OPEN holding a Version other
+than 4 (#3234) are still refused.
 
 Every octet string is built here.
 
@@ -20,6 +21,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
+from tests._support import mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -43,6 +45,11 @@ MESSAGES = {
     'NOTIFICATION': msg(3, bytes.fromhex('0604')),
     'ROUTE-REFRESH': msg(5, bytes.fromhex('0001' '00' '01')),
 }
+
+
+def open_(version: int) -> bytes:
+    """``MESSAGES['OPEN']`` of ``version`` (RFC 4271 section 4.2)."""
+    return MESSAGES['OPEN'][:19] + bytes((version,)) + MESSAGES['OPEN'][20:]
 
 
 def datagram(app: bytes) -> bytes:
@@ -164,6 +171,31 @@ class StillRefusedTests(unittest.TestCase):
             with self.subTest(message=name, keep=keep):
                 self.assert_raw(datagram(message[:19 + keep]),
                                 f'BGP-4: length {len(message)} past the {19 + keep} octet(s) on the wire')
+
+    def test_an_open_of_another_version(self) -> None:
+        """Cut or whole, once the capture holds its Version, under every value of ``PCAPKIT_MIMIC``;
+        cut before it, the OPEN reads short (#3234)."""
+        from pcapkit.protocols.application.bgpv4.protocol import BGPv4
+        from pcapkit.protocols.internet.ipv4.protocol import IPv4
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for version in (1, 2, 3, 5):
+            message = open_(version)
+            packet = datagram(message)
+            for keep in range(len(message) - 18):
+                raw = packet[:len(packet) - len(message) + 19 + keep]
+                for value in (None, 'wireshark', 'dpkt', 'scapy'):
+                    with self.subTest(version=version, keep=keep, mimic=value), mimic(value):
+                        if not keep:
+                            ipv4 = IPv4(raw, len(raw))
+                            self.assertEqual((str(ipv4.protochain), ipv4.payload.payload.info['__short_read__']),
+                                             ('IPv4:TCP:BGP-4', ('message', 0)))
+                            continue
+                        error = f'BGP-4: [Type 1] unsupported version: {version}'
+                        self.assert_raw(raw, error)
+                        with self.assertRaises(ProtocolError) as caught:
+                            BGPv4(message[:19 + keep], len(message))
+                        self.assertEqual(str(caught.exception), error)
 
 
 if __name__ == '__main__':

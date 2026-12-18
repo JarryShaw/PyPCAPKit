@@ -483,10 +483,13 @@ UNRELATED = {
                                                  'PyPCAPFile, not a length'),
     'pcapkit/protocols/application/asap/const.py': ((6,), 'the ASAP_HANDLE_RESOLUTION_RESPONSE '
                                                     'message type (RFC 5352 section 2.2.6)'),
-    'pcapkit/protocols/application/bgp/const.py': ((16,), 'the 16-octet Marker (RFC 1163 and RFC '
-                                                   '4271 section 4.1)'),
-    'pcapkit/protocols/application/bgp/protocol.py': ((65535,), 'the 16-bit AFI of an ADD-PATH '
-                                                      'family (RFC 4760 section 3)'),
+    'pcapkit/protocols/application/bgp/const.py': ((6, 16), 'the 6 octets of a BGP-2 OPEN up to its '
+                                                   'Authentication Data (RFC 1163 section 4.2), and '
+                                                   'the 16-octet Marker (RFC 1163 and RFC 4271 '
+                                                   'section 4.1)'),
+    'pcapkit/protocols/application/bgp/protocol.py': ((6, 65535), 'the message Type 6, whose Length '
+                                                      'Wireshark flags, and the 16-bit AFI of an '
+                                                      'ADD-PATH family (RFC 4760 section 3)'),
     'pcapkit/protocols/application/bgpv2/schema.py': ((16,), 'the 16-octet Marker (RFC 1163 section '
                                                       '4.1)'),
     'pcapkit/protocols/application/bgpv4/const.py': ((6, 9, 12, 16, 32), 'the Attribute Type Codes 6, '

@@ -43,9 +43,10 @@ from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.bgp.const import BGP_HEADER_LENGTH, BGP_MAX_LENGTH
+from pcapkit.protocols.application.bgp.const import BGP_HEADER_LENGTH, BGP_MARKER, BGP_MAX_LENGTH
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities import config
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -56,8 +57,15 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
     from pcapkit.corekit.context import ContextRegistry
     from pcapkit.corekit.sentinels import NoValueType
+    from pcapkit.protocols.application.bgpv2.data import BGPv2 as Data_BGPv2
     from pcapkit.protocols.application.bgpv2.schema import BGPv2 as Schema_BGPv2
+    from pcapkit.protocols.application.bgpv4.data import BGPv4 as Data_BGPv4
+    from pcapkit.protocols.application.bgpv4.schema import BGPv4 as Schema_BGPv4
     from pcapkit.protocols.protocol import ProtocolBase
+
+    #: What an engine does with a value breaking a rule, as :meth:`BGP._mimic` picks
+    #: it for a member: reads it silently, refuses it, or flags it.
+    Verdict = Optional[Literal['accept', 'refuse']]
 
 __all__ = ['BGP', 'BGPContext']
 
@@ -186,7 +194,9 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     ``version`` names the member; without it, octets give
     :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`, and fields are
     refused (:issue:`2574`). :meth:`from_data` reads the class of its data model.
-    See :meth:`__new__`. It holds the readers and builders of the BGP-2 header.
+    See :meth:`__new__`. It holds what the members share, the refusals of a header
+    and of an OPEN of another version, and the readers and builders of the BGP-2
+    header.
 
     Note:
         The subpackage does not track the dispatch tier. BGP is dispatched from
@@ -371,9 +381,115 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         member = cls._member_of_version(4 if version is None else version)
         return member.__new__(member, file, length, **kwargs)
 
+    def __length_hint__(self) -> 'int':
+        """Return an estimated length for the object, the header's."""
+        return BGP_HEADER_LENGTH
+
     ##########################################################################
     # Utilities.
     ##########################################################################
+
+    @classmethod
+    def _make_data(cls, data: 'Data_BGPv2 | Data_BGPv4') -> 'dict[str, Any]':  # type: ignore[override]
+        """Create key-value pairs from ``data`` for protocol construction.
+
+        Args:
+            data: protocol data
+
+        Returns:
+            Key-value pairs for protocol construction.
+
+        """
+        return {
+            'marker': data.marker,
+            # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
+            'total_length': data.length,
+            'type': data.type,
+            'message': data.message,
+            'payload': cls._make_payload(data),
+        }
+
+    @staticmethod
+    def _mimic(*, wireshark: 'Verdict', scapy: 'Verdict' = 'accept') -> 'Verdict':
+        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a message breaking a rule.
+
+        Args:
+            wireshark: What ``dissect_bgp`` in :file:`epan/dissectors/packet-bgp.c`
+                does with it, as the reader works out.
+            scapy: What Scapy 2.8.0's ``BGP`` layers in :file:`scapy/contrib/bgp.py`
+                do with it, which flag nothing: they read a value silently, or fail
+                on it, as
+                :func:`~pcapkit.protocols.application.bgpv4.protocol._scapy_capability`
+                and :func:`~pcapkit.protocols.application.bgpv4.protocol._scapy_attribute`
+                work out.
+
+        Returns:
+            ``wireshark`` under ``'wireshark'``; ``scapy`` under ``'scapy'``;
+            :obj:`None` under ``'dpkt'``, whose ``TCP`` dispatches no port to its
+            ``BGP``, and unset.
+
+        """
+        if config.MIMIC == 'wireshark':
+            return wireshark
+        if config.MIMIC == 'scapy':
+            return scapy
+        return None
+
+    def _check_bgp_header(self, schema: 'Schema_BGPv2 | Schema_BGPv4', length: 'int',
+                          minimum: 'dict[int, int]') -> 'Optional[int]':
+        """Refuse a message header that lays out no message.
+
+        A cut in the header, a segment shorter than it, and a Length below 19 or
+        short of the fixed fields of its Type leave no layout to read the message
+        by, and a Length past the octets on the wire no end; parsed on its own, the
+        wire ends with the data (:issue:`3835`). A cut in a message the wire holds
+        is the short read's (:issue:`3842`).
+
+        Args:
+            schema: The header, as parsed.
+            length: Octets from the header on.
+            minimum: Octets of the fixed fields past the header of each Type that
+                has them, in the member's version.
+
+        Returns:
+            The octets past the header a capture cut the message to, inside a
+            frame whose lengths hold it, past which ``schema.message`` is zeros;
+            :obj:`None` for a whole message.
+
+        Raises:
+            ProtocolError: If the octets end inside the header, or the Length is
+                below 19, past the octets on the wire, or short of the fixed
+                fields of its Type, whether the capture cut the message or not.
+
+        """
+        cut = schema.__dict__.get('__short_read__')
+        if (cut is not None and cut[0] != 'message') or length < BGP_HEADER_LENGTH:
+            raise ProtocolError(f'{self.alias}: invalid format: {min(length, len(self))} octet(s) for the header')
+        if schema.length < BGP_HEADER_LENGTH:
+            raise ProtocolError(f'{self.alias}: invalid length: {schema.length}')
+        if schema.length > length:
+            raise ProtocolError(f'{self.alias}: length {schema.length} past the {length} octet(s) on the wire')
+        if len(schema.message) < minimum.get(int(schema.type), 0):
+            raise ProtocolError(f'{self.alias}: [Type {int(schema.type)}] invalid length: {schema.length}')
+        return None if cut is None else cut[1]
+
+    def _check_bgp_version(self, type_: 'int', octets: 'bytes', version: 'int') -> 'None':
+        """Refuse an OPEN of a version other than the member's own.
+
+        Args:
+            type_: Type.
+            octets: The octets past the header the capture holds.
+            version: The member's own version.
+
+        Raises:
+            ProtocolError: If ``type_`` is an OPEN's and ``octets`` hold a Version
+                other than ``version``, whether the capture cut the message or
+                not, as a version naming another layout is structural
+                (:issue:`3234`).
+
+        """
+        if type_ == Enum_MessageType.OPEN and octets and octets[0] != version:
+            raise ProtocolError(f'{self.alias}: [Type 1] unsupported version: {octets[0]}')
 
     @staticmethod
     def _member_of_version(version: 'Any') -> 'Type[BGP]':
@@ -432,48 +548,49 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 else f'{klass.__name__}: no version of its own to match version={version!r}')
         return cast('Type[Self]', klass)
 
-    def _check_classful_header(self, schema: 'Schema_BGPv2', length: 'int') -> 'bool':
-        """Refuse a BGP-2 header that lays out no message, and check its Type and Length.
+    def _check_classful_header(self, schema: 'Schema_BGPv2', length: 'int', minimum: 'dict[int, int]',
+                               version: 'int') -> 'None':
+        """Refuse a BGP-2 header that lays out no message, and check its Marker, Type and Length.
 
         Args:
             schema: The header, as parsed.
             length: Octets from the header on.
-
-        Returns:
-            Whether the capture cut the message, which the octets on the wire
-            hold, so that the octets past its header are kept as read, zeros
-            past the cut, as :meth:`BGPv4.read
-            <pcapkit.protocols.application.bgpv4.protocol.BGPv4.read>` keeps
-            them (:issue:`3842`).
+            minimum: Octets of the fixed fields past the header of each Type that
+                has them, in the member's version.
+            version: The member's own version.
 
         Raises:
-            ProtocolError: If the octets end inside the header, or the Length is
-                below 19 or past the octets on the wire, which end with the
-                data when the message is parsed on its own (:issue:`3835`).
+            ProtocolError: As :meth:`_check_bgp_header` and :meth:`_check_bgp_version`
+                refuse; on a construction, as the warnings below are; under
+                :envvar:`PCAPKIT_MIMIC`, as :ref:`mimic-mode-bgp` has it.
 
         Warns:
-            ProtocolWarning: On a parse or a rebuild, for a Type other than 1 to
-                4, a Length over 4096, and that of a KEEPALIVE other than 19
-                (:rfc:`1163#section-6.1`).
+            ProtocolWarning: On a parse or a rebuild, for the Marker of an OPEN not
+                all ones (:rfc:`1163#section-4.1`), a Type other than 1 to 4, a
+                Length over 4096, and that of a KEEPALIVE other than 19
+                (:rfc:`1163#section-6.1`), whether the capture cut the message or
+                not; under :envvar:`PCAPKIT_MIMIC`, as :ref:`mimic-mode-bgp` has it.
 
         """
-        # NOTE: As BGPv4.read has it, a cut in the header or a short segment leaves no layout to
-        # read the message by, and a Length past the octets on the wire no end (#3835); a cut in
-        # a message the wire holds is the short read's (#3842).
-        cut = schema.__dict__.get('__short_read__')
-        if (cut is not None and cut[0] != 'message') or length < BGP_HEADER_LENGTH:
-            raise ProtocolError(f'{self.alias}: invalid format: {min(length, len(self))} octet(s) for the header')
-        if schema.length < BGP_HEADER_LENGTH:
-            raise ProtocolError(f'{self.alias}: invalid length: {schema.length}')
-        if schema.length > length:
-            raise ProtocolError(f'{self.alias}: length {schema.length} past the {length} octet(s) on the wire')
+        cut = self._check_bgp_header(schema, length, minimum)
         type_ = schema.type
+        if schema.marker != BGP_MARKER:
+            # NOTE: Wireshark and Scapy find no message there; the RFC requires all ones of an
+            # OPEN alone, as the authentication the OPEN names may compute another's.
+            mimic = self._mimic(wireshark='refuse', scapy='refuse')
+            if type_ == Enum_MessageType.OPEN:
+                nonconforming(f'{self.alias}: [Type 1] invalid marker: {schema.marker.hex()}', mimic=mimic)
+            elif mimic is not None:
+                anomalous(f'{self.alias}: invalid marker: {schema.marker.hex()}', mimic=mimic)
         if type_.name == 'Unassigned':
-            nonconforming(f'{self.alias}: invalid message type: {int(type_)}')
+            nonconforming(f'{self.alias}: invalid message type: {int(type_)}', mimic=self._mimic(wireshark='accept'))
         if schema.length > BGP_MAX_LENGTH or (type_ == Enum_MessageType.KEEPALIVE
                                               and schema.length != BGP_HEADER_LENGTH):
-            nonconforming(f'{self.alias}: [Type {int(type_)}] invalid length: {schema.length}')
-        return cut is not None
+            # NOTE: Wireshark flags the Length of a KEEPALIVE, an OPEN and a Type 6 message alone.
+            flagged = type_ in (Enum_MessageType.OPEN, Enum_MessageType.KEEPALIVE, 6)
+            nonconforming(f'{self.alias}: [Type {int(type_)}] invalid length: {schema.length}',
+                          mimic=self._mimic(wireshark=None if flagged else 'accept'))
+        self._check_bgp_version(type_, schema.message if cut is None else schema.message[:cut], version)
 
     def _make_classful_message(self, type_: 'Enum_MessageType', message: 'Any') -> 'bytes':
         """Make the message past a BGP-2 header.

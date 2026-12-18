@@ -24,8 +24,8 @@ family, whose base reads and builds its header. The message header is:
    19       152 ``bgp.message``            Message, by Type
    ====== ===== ========================== ====================================
 
-Under :envvar:`PCAPKIT_MIMIC`, a message is read as unset, as
-:ref:`mimic-mode-bgp` has it.
+Under :envvar:`PCAPKIT_MIMIC`, a message is read as :ref:`mimic-mode-bgp` has
+it.
 
 .. versionadded:: 1.13.0
 
@@ -49,14 +49,6 @@ Under :envvar:`PCAPKIT_MIMIC`, a message is read as unset, as
    .. automethod:: id
    .. automethod:: read
    .. automethod:: make
-
-   .. rubric:: Data Models
-
-   .. automethod:: __length_hint__
-
-   .. rubric:: Utilities
-
-   .. automethod:: _make_data
 
 Header Schemas
 --------------
