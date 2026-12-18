@@ -6,10 +6,14 @@ Release Process
    The **operational contract** for cutting a release: what a maintainer touches
    by hand, what the workflow does unattended, and the precautions that follow.
 
-   **The only manual edit is bumping** :data:`pcapkit.__version__`, with
-   :file:`CITATION.cff` moved to match (`The One Manual Step`_). Everything
-   else -- the ``v*`` tag, the GitHub Release, the PyPI and Anaconda uploads, the
-   ``conda-*`` tag and its commit to ``main`` -- is produced by
+   **A final release's manual steps are the central changelog pull request, the docs
+   sweep, the version bump and the** ``github-release`` **approval.** A minor release
+   adds the test-suite audit, the merge of ``develop`` into ``main``, and its
+   milestones: the next line's opened before the release is published, and its own
+   closed once it is (`Release Lines`_). The bump moves :data:`pcapkit.__version__`,
+   with :file:`CITATION.cff` moved to match (`The Version Bump`_). Everything else --
+   the ``v*`` tag, the GitHub Release, the PyPI and Anaconda uploads, the ``conda-*``
+   tag and its commit to ``main`` -- is produced by
    ``.github/workflows/create-release.yml`` and is never hand-made.
 
 .. _release-lines:
@@ -53,25 +57,33 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
 #. **At a minor release, a test-suite audit** runs beside the docs sweep, on the
    owner's ask in review of :pr:`3147` (:issue:`3146`), with its rules on
    :issue:`3148`. It looks for slow, overlapping and mis-tiered tests and for copied
-   setup. Its trims merge into ``develop`` as pull requests grouped by area, before
-   ``develop`` merges into ``main``. Each keeps the coverage of every :mod:`pcapkit`
-   module it touches, and drops a test only when a named mutation shows another still
-   catches what it guarded.
+   setup. Its trims land in ``develop`` before ``develop`` merges into ``main``:
+   straight to it where :ref:`a direct change <maintenance-direct-changes>` is
+   allowed, and otherwise as pull requests grouped by area. Each keeps the coverage
+   of every :mod:`pcapkit` module it touches, and drops a test only when a named
+   mutation shows another still catches what it guarded.
 #. **At a minor release,** ``develop`` **merges into** ``main`` (:issue:`2942`) through
    a pull request from ``merge/develop-X.Y.0``, a copy of ``develop`` kept at its tip
    until the merge; Milestone reads that name as ``develop``'s own (:doc:`workflows`).
    The repository deletes a merged pull request's head branch (:issue:`3693`), which
    removes the copy and leaves ``develop``, so nothing is deleted by hand
    (:issue:`3737`).
-#. **The version-bump push** (`The One Manual Step`_) starts the release. The changelog
+#. **At a minor release, the next line's milestone opens** by hand before the release
+   is published, unless it is open already, with the rest of :ref:`the line's setup
+   <process-release-scope>` (:issue:`3860`). The reconcile the published release
+   dispatches moves a line's issues to *Todo* only once its milestone is open
+   (``started_milestones`` in :file:`util/project_status.py`), and Milestone creates
+   no milestone: once this line's closes, it gives new items the lowest open one above
+   it (``target_milestone`` in :file:`util/milestone.py`).
+#. **The version-bump push** (`The Version Bump`_) starts the release. The changelog
    pull request merges no later than that push, since the release ships its run's
    commit, whose :file:`CHANGELOG.md` leads the release body.
 #. **At a minor release, the milestone closes once the release is published**
    (:issue:`3580`, :ref:`process`). The published release also dispatches the reconcile
    that moves the next line's issues to *Todo* (:doc:`workflows`).
 
-The One Manual Step
--------------------
+The Version Bump
+----------------
 
 :file:`util/bump_version.py` bumps :data:`pcapkit.__version__`; its docstring is the
 authority. Given the current version, read from ``pcapkit/__init__.py`` through
